@@ -1,0 +1,181 @@
+# SPDX-License-Identifier: BSD-3-Clause
+"""Tests for tools/maint_tools/submodule_check.py (stand-in parent and mutation check)."""
+
+from __future__ import annotations
+
+import importlib.util
+import io
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "submodule_check.py"
+SPEC = importlib.util.spec_from_file_location("submodule_check", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = MODULE
+SPEC.loader.exec_module(MODULE)
+
+HAS_PYTEST = importlib.util.find_spec("pytest") is not None
+PY = sys.executable
+
+CORE = "def double(x):\n    return 2 * x\n"
+TEST = "from ..core import double\n\n\ndef test_double():\n    assert double(3) == 6\n"
+
+
+def _checkout(root: Path) -> Path:
+    """A fake checkout: scikitplot/fakepkg with one function and one test."""
+    pkg = root / "scikitplot" / "fakepkg"
+    (pkg / "tests").mkdir(parents=True)
+    (root / "scikitplot" / "__init__.py").write_text("raise ImportError('full build')\n")
+    (pkg / "__init__.py").write_text("")
+    (pkg / "core.py").write_text(CORE)
+    (pkg / "tests" / "__init__.py").write_text("")
+    (pkg / "tests" / "test_core.py").write_text(TEST)
+    (root / "scikitplot" / "helper").mkdir()
+    (root / "scikitplot" / "helper" / "__init__.py").write_text("")
+    return root
+
+
+def _spec(tmp: Path, mutations, **extra) -> Path:
+    path = tmp / "spec.json"
+    path.write_text(json.dumps({"package": "fakepkg", "mutations": mutations, **extra}))
+    return path
+
+
+class BuildTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.root = _checkout(self.tmp / "repo")
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_the_parent_is_empty_and_the_package_copied(self) -> None:
+        dest = MODULE.build(self.tmp / "out", "fakepkg", root=self.root, extra=["helper"])
+        self.assertEqual((dest / "scikitplot" / "__init__.py").read_text(), "")
+        self.assertEqual((dest / "scikitplot" / "fakepkg" / "core.py").read_text(), CORE)
+        self.assertTrue((dest / "scikitplot" / "helper" / "__init__.py").is_file())
+        self.assertTrue((dest / MODULE.MARKER).is_file())
+
+    def test_a_rebuild_is_idempotent_and_drops_stale_files(self) -> None:
+        dest = MODULE.build(self.tmp / "out", "fakepkg", root=self.root)
+        (dest / "scikitplot" / "fakepkg" / "stale.py").write_text("x = 1\n")
+        MODULE.build(dest, "fakepkg", root=self.root)
+        self.assertFalse((dest / "scikitplot" / "fakepkg" / "stale.py").exists())
+
+    def test_a_foreign_directory_is_never_deleted(self) -> None:
+        foreign = self.tmp / "mine"
+        foreign.mkdir()
+        (foreign / "keep.txt").write_text("precious")
+        with self.assertRaises(ValueError):
+            MODULE.build(foreign, "fakepkg", root=self.root)
+        self.assertEqual((foreign / "keep.txt").read_text(), "precious")
+
+    def test_names_are_checked(self) -> None:
+        for name in ("../etc", "missing", "a b"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                MODULE.build(self.tmp / "out", name, root=self.root)
+
+
+class SpecTests(unittest.TestCase):
+    def test_invalid_specs_are_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            tmp = Path(raw)
+            good = {"label": "a", "file": "core.py", "old": "2", "new": "3"}
+            for bad in (
+                {"mutations": [good]},
+                {"package": "fakepkg", "mutations": []},
+                {"package": "fakepkg", "mutations": [{"label": "a"}]},
+                {"package": "fakepkg", "mutations": [good, good]},
+                {"package": "fakepkg", "mutations": [good], "memory_mib": 0},
+                {"package": "fakepkg", "mutations": [good], "memory_mib": True},
+            ):
+                path = tmp / "spec.json"
+                path.write_text(json.dumps(bad))
+                with self.subTest(spec=bad), self.assertRaises(ValueError):
+                    MODULE.load_spec(path)
+
+    def test_the_committed_specs_are_valid(self) -> None:
+        for path in sorted((SCRIPT.parent / "mutations").glob("*.json")):
+            with self.subTest(spec=path.name):
+                spec = MODULE.load_spec(path)
+                package = SCRIPT.parents[2] / "scikitplot" / spec["package"]
+                for item in spec["mutations"]:
+                    text = (package / item["file"]).read_text(encoding="utf-8")
+                    self.assertEqual(text.count(item["old"]), 1, item["label"])
+
+
+@unittest.skipUnless(HAS_PYTEST, "the runs need pytest")
+class RunTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.root = _checkout(self.tmp / "repo")
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_the_suite_runs_under_the_stand_in(self) -> None:
+        dest = MODULE.build(self.tmp / "out", "fakepkg", root=self.root)
+        run = MODULE.run_tests(dest, "fakepkg", python=PY, args=["-q"])
+        self.assertEqual(run["status"], 0, run["summary"])
+        self.assertIn("1 passed", run["summary"])
+
+    def test_a_behaviour_change_is_killed_and_a_no_op_survives(self) -> None:
+        spec = MODULE.load_spec(
+            _spec(
+                self.tmp,
+                [
+                    {"label": "triple", "file": "core.py", "old": "2 * x", "new": "3 * x"},
+                    {"label": "commute", "file": "core.py", "old": "2 * x", "new": "x * 2"},
+                ],
+            )
+        )
+        report = MODULE.mutate(spec, root=self.root, python=PY, workdir=self.tmp / "w")
+        killed = {r["label"]: r["killed"] for r in report["results"]}
+        self.assertEqual(killed, {"triple": True, "commute": False})
+        # The checkout itself is never edited.
+        self.assertEqual((self.root / "scikitplot/fakepkg/core.py").read_text(), CORE)
+
+    def test_an_old_text_that_does_not_occur_once_is_an_error(self) -> None:
+        spec = MODULE.load_spec(
+            _spec(self.tmp, [{"label": "x", "file": "core.py", "old": "absent", "new": ""}])
+        )
+        with self.assertRaises(ValueError):
+            MODULE.mutate(spec, root=self.root, python=PY, workdir=self.tmp / "w")
+
+    def test_a_failing_baseline_concludes_nothing(self) -> None:
+        (self.root / "scikitplot/fakepkg/core.py").write_text(CORE.replace("2 *", "5 *"))
+        spec = MODULE.load_spec(
+            _spec(self.tmp, [{"label": "x", "file": "core.py", "old": "5 * x", "new": "x"}])
+        )
+        with self.assertRaises(ValueError):
+            MODULE.mutate(spec, root=self.root, python=PY, workdir=self.tmp / "w")
+
+    def test_main_exit_status_and_json(self) -> None:
+        spec = _spec(
+            self.tmp, [{"label": "commute", "file": "core.py", "old": "2 * x", "new": "x * 2"}]
+        )
+        original = MODULE.repo_root
+        MODULE.repo_root = lambda start=None: self.root
+        try:
+            out = io.StringIO()
+            with redirect_stdout(out):
+                status = MODULE.main(["mutate", str(spec), "--json"])
+            self.assertEqual(status, 1)
+            self.assertEqual(json.loads(out.getvalue())["survived"], ["commute"])
+            for bad in (self.tmp / "missing.json", self.tmp / "broken.json"):
+                if bad.name == "broken.json":
+                    bad.write_text("{not json")
+                with redirect_stderr(io.StringIO()):
+                    self.assertEqual(MODULE.main(["mutate", str(bad)]), 2)
+        finally:
+            MODULE.repo_root = original
+
+
+if __name__ == "__main__":
+    unittest.main()

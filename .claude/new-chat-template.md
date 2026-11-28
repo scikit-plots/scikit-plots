@@ -193,7 +193,11 @@ one line.
 ## 5. Verification before delivery
 
 - The submodule's full test suite, on the newest CPython and on Python 3.8
-  (a stand-in parent package is fine), with and without optional tiers.
+  (a stand-in parent package is fine:
+  `tools/maint_tools/submodule_check.py standin PKG DEST --run PYTHON`),
+  with and without optional tiers.
+- A mutation spec under `tools/maint_tools/mutations/` for the code the fix
+  adds, run with `submodule_check.py mutate SPEC`: every mutation killed.
 - The submodule's probes under `_maintenance/evidence/`, and a check that
   default output is byte-identical when the change is opt-in.
 - A change to a corpus reader or filter: snapshot a real folder of files

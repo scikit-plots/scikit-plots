@@ -1,0 +1,88 @@
+{
+  "package": "rank_bm25",
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "memory_mib": 8000,
+  "mutations": [
+    {
+      "label": "adaptive: drop the occurrence clamp",
+      "file": "_adaptive.py",
+      "old": "np.minimum(np.floor(c + 0.5), MAX_OCCURRENCE + 1.0)",
+      "new": "np.floor(c + 0.5)"
+    },
+    {
+      "label": "adaptive: stop on a non-strict decrease",
+      "file": "_adaptive.py",
+      "old": "gain[1:top] > gain[2 : top + 1]",
+      "new": "gain[1:top] >= gain[2 : top + 1]"
+    },
+    {
+      "label": "BM25T: idf (N + 1) / df",
+      "file": "_rank_bm25.py",
+      "old": "math.log(self.corpus_size / d) for d in df",
+      "new": "math.log((self.corpus_size + 1) / d) for d in df"
+    },
+    {
+      "label": "adaptive load: skip the k1 domain check",
+      "file": "_rank_bm25.py",
+      "old": "            if not self._k1_in_domain(float(value)):",
+      "new": "            if False:"
+    },
+    {
+      "label": "adaptive load: skip the positivity check",
+      "file": "_rank_bm25.py",
+      "old": "                or not (math.isfinite(value) and value > 0)\n",
+      "new": ""
+    },
+    {
+      "label": "adaptive save: do not persist term_k1",
+      "file": "_rank_bm25.py",
+      "old": "        return {\"term_k1\": dict(self._term_k1)}",
+      "new": "        return {}"
+    },
+    {
+      "label": "engine: ignore the per-term k1",
+      "file": "_engine.py",
+      "old": "idf[columns], tfs, doc_len[rows], None if k1 is None else k1[columns]",
+      "new": "idf[columns], tfs, doc_len[rows], None if k1 is None else k1[columns] * 0 + 1.0"
+    },
+    {
+      "label": "analyzer: no Turkic mapping",
+      "file": "_identity.py",
+      "old": "text = text.replace(\"I\", \"\\u0131\").replace(\"\\u0130\", \"i\")",
+      "new": "pass"
+    },
+    {
+      "label": "analyzer: lower instead of casefold",
+      "file": "_identity.py",
+      "old": "            text = text.casefold()",
+      "new": "            text = text.lower()"
+    },
+    {
+      "label": "analyzer: no normalization after folding",
+      "file": "_identity.py",
+      "old": "        if form is not None:\n            text = unicodedata.normalize(form, text)\n        return text",
+      "new": "        return text"
+    },
+    {
+      "label": "analyzer: stop words compared unfolded",
+      "file": "_identity.py",
+      "old": "            stop = self._folded_stopwords",
+      "new": "            stop = self.stopwords"
+    },
+    {
+      "label": "analyzer: fingerprint omits strip_accents",
+      "file": "_identity.py",
+      "old": "                _field(\"strip_accents\", int(self.strip_accents)),\n",
+      "new": ""
+    },
+    {
+      "label": "analyzer: region tags not recognised",
+      "file": "_identity.py",
+      "old": "        return primary in _TURKIC_LANGUAGES",
+      "new": "        return self.language in _TURKIC_LANGUAGES"
+    }
+  ]
+}

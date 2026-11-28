@@ -483,6 +483,28 @@ earlier runs. `--timeout SECONDS` ends the whole process group (status 124,
 as `timeout(1)`). The exit status is the first failing run's. Windows
 reports no peak (`null`). Tests: `tests/test_run_measured.py`.
 
+## One submodule without the full build (`submodule_check.py`)
+
+`scikitplot` has compiled extensions, so an interpreter without them built
+cannot import the library. A submodule that imports nothing else from it
+runs its suite under an empty parent package (a stand-in), and a mutation
+spec proves its tests guard what a change claims:
+
+```bash
+# Suite of one submodule on another interpreter (exit status is pytest's).
+python -B tools/maint_tools/submodule_check.py standin rank_bm25 /tmp/standin \
+  --run /path/to/python3.8 -- -q
+
+# Every edit in the spec must make the suite fail (exit 1 if one survives).
+python -B tools/maint_tools/submodule_check.py mutate tools/maint_tools/mutations/rank_bm25.json
+```
+
+`standin` rebuilds the destination on every run and deletes only a directory
+it created (marker `.scikitplot-standin`). `mutate` runs the unmutated suite
+first and concludes nothing if it fails; each mutation's `old` text must
+occur exactly once in its file. Committed specs: `mutations/`; a test checks
+that each still matches the source. Tests: `tests/test_submodule_check.py`.
+
 ## Sweeps of the whole package (`sweep_static.py`, `sweep_runtime.py`)
 
 A review of one submodule finds what its reviewer looks for; a sweep finds
