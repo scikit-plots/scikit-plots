@@ -1,0 +1,8 @@
+- :meth:`BM25.load <scikitplot.rank_bm25.BM25Okapi.load>` refuses a saved
+  index it cannot trust instead of scoring it: a ``current.json`` naming a
+  folder outside the index root, a published ``index.json`` that no longer
+  hashes to its generation's name, and statistics that contradict the
+  postings (``corpus_size``, ``doc_len``, ``avgdl``, ``doc_ids``, or an
+  invalid postings layout), each with a ``ValueError`` naming the cause
+  rather than a ``KeyError``. An index of an earlier schema still gets the
+  message to rebuild it.

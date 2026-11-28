@@ -28,6 +28,7 @@ import json
 import math
 import os
 import pathlib
+import re
 import shutil
 import uuid
 from multiprocessing import Pool
@@ -274,6 +275,180 @@ def _load_array(root, name, record, mmap_mode):
             "(dtype, shape or content changed)."
         )
     return array
+
+
+#: A published generation's folder name: ``generation-`` + SHA-256 of its
+#: ``index.json`` bytes, as :meth:`BM25.save` writes it.
+_GENERATION_NAME = re.compile(r"generation-([0-9a-f]{64})")
+
+#: Keys every ``bm25-index/2`` state holds.
+_REQUIRED_KEYS = (
+    "schema", "recipe", "identity", "parameters", "analyzer", "corpus_size",
+    "avgdl", "doc_len", "vocabulary", "arrays", "idf", "doc_ids",
+)  # fmt: skip
+
+
+def _current_generation(root):
+    """
+    Resolve the generation the pointer at ``root`` names.
+
+    Raises
+    ------
+    ValueError
+        If the pointer is missing, is not JSON, or does not name a folder
+        ``generation-<sha256>`` directly inside ``root``.
+
+    Notes
+    -----
+    **Developer.** The name is matched, not joined blindly: a pointer naming
+    ``"../elsewhere"`` previously loaded a generation from outside the index
+    root.
+    """
+    pointer = root / _POINTER_NAME
+    if not pointer.is_file():
+        raise ValueError(
+            f"{root} has no {_POINTER_NAME}; there is no way to know "
+            "which generation is current."
+        )
+    try:
+        name = json.loads(pointer.read_text(encoding="utf-8")).get("generation")
+    except (ValueError, AttributeError):
+        name = None
+    if not isinstance(name, str) or not _GENERATION_NAME.fullmatch(name):
+        raise ValueError(
+            f"{pointer} does not name a generation (a folder 'generation-' plus "
+            "64 hex digits in the same root); it was edited or written by an "
+            "incompatible writer."
+        )
+    generation = root / name
+    if not (generation / _INDEX_NAME).is_file():
+        raise ValueError(f"{pointer} names {name}, which holds no {_INDEX_NAME}.")
+    return generation
+
+
+def _read_state(root):
+    """
+    Read a generation's ``index.json`` as a JSON object, with its raw bytes.
+
+    Raises
+    ------
+    ValueError
+        If the file is not UTF-8 JSON holding an object.
+    """
+    raw = (root / _INDEX_NAME).read_bytes()
+    try:
+        state = json.loads(raw.decode("utf-8"))
+    except ValueError as exc:
+        raise ValueError(f"index at {root}: {_INDEX_NAME} is not JSON: {exc}") from None
+    if not isinstance(state, dict):
+        # A defect of the artifact, not of a caller's argument: load reports
+        # every artifact defect as ValueError.
+        raise ValueError(  # ruff: ignore[type-check-without-type-error]
+            f"index at {root}: {_INDEX_NAME} is not a JSON object."
+        )
+    return state, raw
+
+
+def _require_published_state(root, state, raw):
+    """
+    Verify a current-schema state: its digest, when named for one, and its keys.
+
+    Raises
+    ------
+    ValueError
+        If the bytes do not hash to the digest the folder is named for, or a
+        required key is missing.
+
+    Notes
+    -----
+    **Developer.** :meth:`BM25.save` names a generation for the SHA-256 of
+    these bytes, and the state records the digest of every array, so a
+    generation loaded by its published name is verified end to end. A folder
+    with another name (the candidate :meth:`BM25.save` verifies, or a copy)
+    is checked for structure only. Runs after the schema check, so an index
+    of an earlier schema gets the "rebuild" message, not a digest error.
+    """
+    published = _GENERATION_NAME.fullmatch(root.name)
+    if published and hashlib.sha256(raw).hexdigest() != published.group(1):
+        raise ValueError(
+            f"index at {root}: {_INDEX_NAME} does not hash to the digest its "
+            "folder is named for; it changed after it was published."
+        )
+    missing = [key for key in _REQUIRED_KEYS if key not in state]
+    if (
+        missing
+        or not isinstance(state["arrays"], dict)
+        or any(name not in state["arrays"] for name in _ARRAYS)
+    ):
+        raise ValueError(
+            f"index at {root}: {_INDEX_NAME} lacks {missing or 'array records'}; "
+            "it was written by an incompatible writer."
+        )
+
+
+def _require_consistent_state(root, state, terms, arrays):
+    """
+    Refuse a generation whose statistics contradict its own postings.
+
+    Raises
+    ------
+    ValueError
+        If ``corpus_size``, ``doc_len``, ``avgdl`` or ``doc_ids`` disagree
+        with each other or with the postings, or the postings are not a valid
+        term-major layout over ``corpus_size`` rows.
+
+    Notes
+    -----
+    **Developer.** Every check is exact and reads the arrays once (with
+    ``mmap_mode="r"`` too). ``doc_len[r]`` must equal the sum of row ``r``'s
+    term frequencies and ``avgdl`` the mean recomputed as the build computes
+    it, so an edited length or average is refused rather than scored.
+    """
+
+    def refuse(detail):
+        raise ValueError(f"index at {root}: {detail}; the generation is inconsistent.")
+
+    size = state["corpus_size"]
+    lengths = state["doc_len"]
+    if isinstance(size, bool) or not isinstance(size, int) or size < 1:
+        refuse(f"corpus_size is {size!r}")
+    if not isinstance(lengths, list) or len(lengths) != size:
+        refuse(f"doc_len does not hold {size} lengths")
+    if any(isinstance(n, bool) or not isinstance(n, int) or n < 0 for n in lengths):
+        refuse("doc_len holds a value that is not a non-negative integer")
+    total = sum(lengths)
+    if total == 0 or state["avgdl"] != total / size:
+        refuse(f"avgdl is {state['avgdl']!r}, not the mean of doc_len")
+    ids = state["doc_ids"]
+    if ids is not None and (
+        not isinstance(ids, list)
+        or len(ids) != size
+        or len(set(ids)) != size
+        or not all(isinstance(i, str) for i in ids)
+    ):
+        refuse(f"doc_ids is not {size} distinct strings")
+    indptr, rows, tfs = arrays["indptr"], arrays["rows"], arrays["tfs"]
+    n_terms = len(terms)
+    if indptr.ndim != 1 or indptr.size != n_terms + 1 or int(indptr[0]) != 0:
+        refuse("indptr does not have one offset per term plus one, from 0")
+    nnz = int(indptr[-1])
+    if np.any(np.diff(indptr) < 1) or rows.shape != (nnz,) or tfs.shape != (nnz,):
+        refuse("indptr, rows and tfs do not describe one non-empty column per term")
+    if nnz and (int(rows.min()) < 0 or int(rows.max()) >= size or int(tfs.min()) < 1):
+        refuse("a posting names a row outside the corpus or a count below 1")
+    if nnz > 1:
+        # Rows ascend strictly within a column; a decrease is allowed only at
+        # a column start.
+        steps = np.diff(rows.astype(np.int64))
+        starts = np.zeros(nnz - 1, dtype=bool)
+        starts[indptr[1:-1] - 1] = True
+        if np.any((steps <= 0) & ~starts):
+            refuse("a column repeats a row or lists rows out of order")
+    per_row = np.bincount(
+        rows.astype(np.int64), weights=tfs.astype(np.float64), minlength=size
+    )
+    if not np.array_equal(per_row, np.asarray(lengths, dtype=np.float64)):
+        refuse("doc_len differs from the token counts the postings hold")
 
 
 def _check_backend(backend):
@@ -1240,8 +1415,13 @@ class BM25:
         TypeError
             If called on :class:`BM25` itself, which has no formula.
         ValueError
-            If the root has no readable pointer (a root with no pointer is
-            refused rather than guessed at); the generation was written under
+            If the root has no readable pointer, or its pointer does not name
+            a ``generation-<sha256>`` folder in the root (a root with no
+            pointer is refused rather than guessed at); a published
+            generation's ``index.json`` does not hash to its folder's name;
+            a required key is missing; the statistics contradict the postings
+            (``corpus_size``, ``doc_len``, ``avgdl``, ``doc_ids``, or an
+            invalid postings layout); the generation was written under
             another schema; its recipe is not this class's recipe (another
             scorer, or an earlier version of this one's formula); a parameter
             is missing, unknown or outside its domain; or the recorded
@@ -1259,6 +1439,11 @@ class BM25:
         inside the formula. ``identity`` is recomputed from what the generation
         declares and must equal the recorded value, so edited metadata is
         refused; the arrays are covered separately by their SHA-256 digests.
+        A generation loaded through its root (or by its published folder
+        name) is verified end to end: the folder name is the digest of
+        ``index.json``, which records the digest of every array. Every load,
+        including a renamed copy, also checks that the statistics agree with
+        the postings, at a cost linear in the number of postings.
         """
         if cls._term_contribution is BM25._term_contribution:
             raise TypeError(
@@ -1267,18 +1452,11 @@ class BM25:
                 f"{cls.__name__} has no scoring formula."
             )
         root = pathlib.Path(os.fspath(directory))
-        if not (root / _INDEX_NAME).is_file():
-            pointer = root / _POINTER_NAME
-            if not pointer.is_file():
-                raise ValueError(
-                    f"{root} has no {_POINTER_NAME}; there is no way to know "
-                    "which generation is current."
-                )
-            name = json.loads(pointer.read_text(encoding="utf-8"))["generation"]
-            root = root / name
         if mmap_mode not in (None, "r"):
             raise ValueError(f"mmap_mode must be None or 'r', got {mmap_mode!r}.")
-        state = json.loads((root / _INDEX_NAME).read_text(encoding="utf-8"))
+        if not (root / _INDEX_NAME).is_file():
+            root = _current_generation(root)
+        state, raw = _read_state(root)
         schema = state.get("schema")
         if schema not in _READABLE_SCHEMAS:
             raise ValueError(
@@ -1286,6 +1464,7 @@ class BM25:
                 f"version reads {_READABLE_SCHEMAS}. Rebuild the index from its "
                 "corpus with this version."
             )
+        _require_published_state(root, state, raw)
         recipe = state.get("recipe")
         if recipe != cls.RECIPE_ID:
             owner = _scorer_for_recipe(recipe)
@@ -1316,6 +1495,7 @@ class BM25:
             name: _load_array(root, name, state["arrays"][name], mmap_mode)
             for name in _ARRAYS
         }
+        _require_consistent_state(root, state, terms, arrays)
         if set(terms) != set(obj.idf) or len(terms) != len(obj.idf):
             raise ValueError(f"index at {root}: vocabulary and idf disagree.")
         obj.tokenizer = None
