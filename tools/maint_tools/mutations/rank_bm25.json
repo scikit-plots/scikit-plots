@@ -143,6 +143,12 @@
       "file": "_rank_bm25.py",
       "old": "            key=lambda child: (child.stat().st_mtime_ns, child.name),",
       "new": "            key=lambda child: child.stat().st_mtime_ns,"
+    },
+    {
+      "label": "save: write index.json in text mode",
+      "file": "_rank_bm25.py",
+      "old": "                (candidate / _INDEX_NAME).write_bytes(payload.encode(\"utf-8\"))",
+      "new": "                (candidate / _INDEX_NAME).write_text(payload, encoding=\"utf-8\")"
     }
   ]
 }

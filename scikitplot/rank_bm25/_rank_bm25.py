@@ -1404,7 +1404,10 @@ class BM25:
                 candidate.mkdir(parents=True)
                 for name, array in self._persisted().items():
                     np.save(candidate / f"{name}.npy", array)
-                (candidate / _INDEX_NAME).write_text(payload, encoding="utf-8")
+                # The bytes hashed are the bytes written: write_text would
+                # translate "\n" to "\r\n" on Windows, and load would then
+                # refuse every index saved there as changed after publication.
+                (candidate / _INDEX_NAME).write_bytes(payload.encode("utf-8"))
                 type(self).load(candidate)
                 os.replace(candidate, generation)
             except BaseException:
