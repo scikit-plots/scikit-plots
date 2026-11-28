@@ -4,6 +4,7 @@ bm25-index/2: arrays persisted; recipe, parameters and identity verified on load
 
 from __future__ import annotations
 
+import hashlib
 import json
 import pathlib
 
@@ -114,10 +115,30 @@ def _saved(tmp_path, cls=BM25Plus, **params):
 
 
 def _edit(index_json, **changes):
+    """
+    Edit a published state and publish it again under its new digest.
+
+    An edit in place is refused by the digest alone; republishing (as a
+    writer that produces inconsistent content would) reaches the checks
+    each test is about. Returns the new ``index.json``.
+    """
     state = json.loads(index_json.read_text(encoding="utf-8"))
     state.update(changes)
-    index_json.write_text(json.dumps(state), encoding="utf-8")
-    return state
+    return _publish(index_json, state)
+
+
+def _publish(index_json, state):
+    """Write ``state`` and rename its generation for the new digest."""
+    payload = json.dumps(state).encode("utf-8")
+    generation = index_json.parent
+    root = generation.parent
+    target = root / ("generation-" + hashlib.sha256(payload).hexdigest())
+    index_json.write_bytes(payload)
+    generation.rename(target)
+    (root / "current.json").write_text(
+        json.dumps({"generation": target.name}), encoding="utf-8"
+    )
+    return target / "index.json"
 
 
 @pytest.mark.parametrize(
@@ -141,9 +162,9 @@ def test_an_earlier_recipe_version_is_refused(tmp_path):
 
 def test_the_generation_directory_is_checked_like_the_root(tmp_path):
     _root, index_json = _saved(tmp_path)
-    _edit(index_json, recipe="unknown/9")
+    edited = _edit(index_json, recipe="unknown/9")
     with pytest.raises(ValueError, match="'unknown/9'"):
-        BM25Plus.load(index_json.parent)
+        BM25Plus.load(edited.parent)
 
 
 @pytest.mark.parametrize(
@@ -186,6 +207,135 @@ def test_parameters_are_validated_at_load(tmp_path, parameters, error, match):
     _edit(index_json, parameters=parameters)
     with pytest.raises(error, match=match):
         BM25Plus.load(root)
+
+
+# -- the pointer, the digest and the generation's own consistency --------------
+
+
+@pytest.mark.parametrize(
+    "pointer",
+    [
+        '{"generation": "../elsewhere"}',
+        '{"generation": "generation-' + "0" * 64 + '"}',
+        '{"generation": "generation-ABC"}',
+        '{"other": 1}',
+        '["generation"]',
+        "not json",
+    ],
+    ids=["outside", "absent", "malformed", "no-key", "not-object", "not-json"],
+)
+def test_the_pointer_must_name_a_generation_in_the_root(tmp_path, pointer):
+    root, index_json = _saved(tmp_path)
+    (tmp_path / "elsewhere").mkdir()
+    for item in index_json.parent.iterdir():
+        (tmp_path / "elsewhere" / item.name).write_bytes(item.read_bytes())
+    (root / "current.json").write_text(pointer, encoding="utf-8")
+    with pytest.raises(ValueError, match="current.json"):
+        BM25Plus.load(root)
+
+
+@pytest.mark.parametrize("via", ["root", "generation"])
+def test_a_published_state_edited_in_place_is_refused(tmp_path, via):
+    root, index_json = _saved(tmp_path)
+    state = json.loads(index_json.read_text(encoding="utf-8"))
+    state["avgdl"] = state["avgdl"] * 2
+    index_json.write_text(json.dumps(state, indent=2, sort_keys=True), encoding="utf-8")
+    with pytest.raises(ValueError, match="does not hash to the digest"):
+        BM25Plus.load(root if via == "root" else index_json.parent)
+
+
+@pytest.mark.parametrize(
+    ("change", "match"),
+    [
+        ({"corpus_size": 99}, "doc_len does not hold 99"),
+        ({"corpus_size": 0}, "corpus_size is 0"),
+        ({"corpus_size": True}, "corpus_size is True"),
+        ({"avgdl": 1e-9}, "avgdl"),
+        ({"doc_len": [500, 1, 2, 1, 2]}, "doc_len differs"),
+        ({"doc_len": [-1, 1, 2, 1, 2]}, "non-negative integer"),
+        ({"doc_len": [True, 1, 2, 1, 2]}, "non-negative integer"),
+        ({"doc_ids": ["a"]}, "doc_ids"),
+        ({"doc_ids": list("aabcd")}, "doc_ids"),
+        ({"doc_ids": list("abcdea")}, "doc_ids"),
+        ({"doc_ids": [1, 2, 3, 4, 5]}, "doc_ids"),
+    ],
+)
+def test_statistics_that_contradict_the_postings_are_refused(tmp_path, change, match):
+    _root, index_json = _saved(tmp_path)
+    state = json.loads(index_json.read_text(encoding="utf-8"))
+    if "doc_len" in change and change["doc_len"][0] == 500:
+        # Keep avgdl consistent with the edited lengths: the postings check
+        # must be what refuses it.
+        change["avgdl"] = sum(change["doc_len"]) / len(change["doc_len"])
+    if "corpus_size" in change and change["corpus_size"] == 99:
+        assert state["corpus_size"] == 5
+    edited = _edit(index_json, **change)
+    with pytest.raises(ValueError, match=match):
+        BM25Plus.load(edited.parent.parent)
+
+
+@pytest.mark.parametrize("key", ["doc_len", "vocabulary", "doc_ids"])
+def test_a_missing_key_is_a_value_error(tmp_path, key):
+    _root, index_json = _saved(tmp_path)
+    state = json.loads(index_json.read_text(encoding="utf-8"))
+    del state[key]
+    edited = _publish(index_json, state)
+    with pytest.raises(ValueError, match="lacks"):
+        BM25Plus.load(edited.parent.parent)
+
+
+def _replace_array(index_json, name, mutate):
+    """Change one array and record its new digest, then republish."""
+    from .._rank_bm25 import _array_record
+
+    path = index_json.parent / f"{name}.npy"
+    array = np.load(path)
+    array = mutate(array.copy())
+    np.save(path, array)
+    state = json.loads(index_json.read_text(encoding="utf-8"))
+    arrays = dict(state["arrays"])
+    arrays[name] = _array_record(array)
+    return _edit(index_json, arrays=arrays)
+
+
+@pytest.mark.parametrize(
+    ("name", "mutate", "match"),
+    [
+        ("rows", lambda a: a + 100, "outside the corpus"),
+        ("tfs", lambda a: a * 0, "count below 1"),
+        ("indptr", lambda a: a + 1, "from 0"),
+        ("indptr", lambda a: a[:-1], "one offset per term"),
+    ],
+)
+def test_postings_that_are_not_a_valid_layout_are_refused(tmp_path, name, mutate, match):
+    _root, index_json = _saved(tmp_path)
+    edited = _replace_array(index_json, name, mutate)
+    with pytest.raises(ValueError, match=match):
+        BM25Plus.load(edited.parent.parent)
+
+
+def test_a_column_that_repeats_a_row_is_refused(tmp_path):
+    # Columns a and b each hold rows [0, 1]. Rewritten as a -> [0, 0] and
+    # b -> [1, 1], every row keeps its token total, so only the layout check
+    # can refuse it.
+    BM25Plus([["a", "b"], ["a", "b"]]).save(tmp_path / "i")
+    index_json = _generation(tmp_path / "i") / "index.json"
+    edited = _replace_array(index_json, "rows", lambda rows: rows * 0 + [0, 0, 1, 1])
+    with pytest.raises(ValueError, match="repeats a row"):
+        BM25Plus.load(edited.parent.parent)
+
+
+def test_a_renamed_copy_is_still_checked_for_consistency(tmp_path):
+    _root, index_json = _saved(tmp_path)
+    copy = tmp_path / "copy"
+    copy.mkdir()
+    for item in index_json.parent.iterdir():
+        (copy / item.name).write_bytes(item.read_bytes())
+    state = json.loads((copy / "index.json").read_text(encoding="utf-8"))
+    state["corpus_size"] = 4
+    (copy / "index.json").write_text(json.dumps(state), encoding="utf-8")
+    with pytest.raises(ValueError, match="doc_len does not hold 4"):
+        BM25Plus.load(copy)
 
 
 def test_the_base_class_cannot_load(tmp_path):

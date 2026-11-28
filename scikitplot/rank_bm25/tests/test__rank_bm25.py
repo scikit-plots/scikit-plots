@@ -1,3 +1,4 @@
+import hashlib
 import json
 import math
 import re
@@ -213,11 +214,18 @@ def test_adaptive_reload_recomputes_k1_bit_for_bit(cls, tmp_path):
 
 
 def _edit_saved_state(root, edit):
+    """Edit the current state and publish it again under its new digest."""
     pointer = json.loads((root / "current.json").read_text(encoding="utf-8"))
-    path = root / pointer["generation"] / "index.json"
-    state = json.loads(path.read_text(encoding="utf-8"))
+    generation = root / pointer["generation"]
+    state = json.loads((generation / "index.json").read_text(encoding="utf-8"))
     edit(state)
-    path.write_text(json.dumps(state), encoding="utf-8")
+    payload = json.dumps(state).encode("utf-8")
+    (generation / "index.json").write_bytes(payload)
+    target = root / ("generation-" + hashlib.sha256(payload).hexdigest())
+    generation.rename(target)
+    (root / "current.json").write_text(
+        json.dumps({"generation": target.name}), encoding="utf-8"
+    )
 
 
 @pytest.mark.parametrize(

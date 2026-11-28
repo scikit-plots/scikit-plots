@@ -83,6 +83,42 @@
       "file": "_identity.py",
       "old": "        return primary in _TURKIC_LANGUAGES",
       "new": "        return self.language in _TURKIC_LANGUAGES"
+    },
+    {
+      "label": "load: follow the pointer without matching its name",
+      "file": "_rank_bm25.py",
+      "old": "    if not isinstance(name, str) or not _GENERATION_NAME.fullmatch(name):",
+      "new": "    if not isinstance(name, str):"
+    },
+    {
+      "label": "load: skip the published digest",
+      "file": "_rank_bm25.py",
+      "old": "    if published and hashlib.sha256(raw).hexdigest() != published.group(1):",
+      "new": "    if False:"
+    },
+    {
+      "label": "load: skip the per-row token check",
+      "file": "_rank_bm25.py",
+      "old": "    if not np.array_equal(per_row, np.asarray(lengths, dtype=np.float64)):",
+      "new": "    if False:"
+    },
+    {
+      "label": "load: skip the avgdl check",
+      "file": "_rank_bm25.py",
+      "old": "    if total == 0 or state[\"avgdl\"] != total / size:",
+      "new": "    if total == 0:"
+    },
+    {
+      "label": "load: skip the doc_ids check",
+      "file": "_rank_bm25.py",
+      "old": "        or len(ids) != size\n",
+      "new": ""
+    },
+    {
+      "label": "load: allow repeated rows in a column",
+      "file": "_rank_bm25.py",
+      "old": "        if np.any((steps <= 0) & ~starts):",
+      "new": "        if False:"
     }
   ]
 }
