@@ -92,7 +92,7 @@ therefore cannot be silently omitted from this page.
      - ``scikitplot.rank_bm25``
      - same as scikit-plots core
      - pure Python
-     - BM25 ranking algorithms (Okapi BM25, BM25L, BM25+) from scikit-plots.
+     - BM25 ranking algorithms (Okapi BM25, BM25L, BM25+, BM25-Adpt, BM25T, ATIRE, Lucene) from scikit-plots.
    * - ``scikit-plots-corpus``
      - ``scikitplot.corpus``
      - >=3.9
