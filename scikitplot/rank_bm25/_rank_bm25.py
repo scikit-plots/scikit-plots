@@ -1415,7 +1415,10 @@ class BM25:
         # Keep the current generation and the most recent other one, so a reader
         # that opened the previous build keeps it. Counting inside the loop while
         # removing directories, as an earlier version of this did, prunes a
-        # different set depending on iteration order.
+        # different set depending on iteration order. The order is by integer
+        # nanoseconds, then by name: equal times (a coarse filesystem clock, a
+        # restored copy) previously fell back to the order the filesystem lists
+        # the folder in, so the same saves kept different builds.
         others = sorted(
             (
                 child
@@ -1424,7 +1427,7 @@ class BM25:
                 and child.name.startswith("generation-")
                 and child.name != generation.name
             ),
-            key=lambda child: child.stat().st_mtime,
+            key=lambda child: (child.stat().st_mtime_ns, child.name),
             reverse=True,
         )
         for stale in others[_RETAINED_GENERATIONS - 1 :]:
