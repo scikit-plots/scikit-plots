@@ -16,7 +16,7 @@ scikitplot.rank_bm25._identity.Recipe
 import pytest
 
 from .._identity import RECIPES, Analyzer, Recipe, lexical_identity
-from .._rank_bm25 import BM25Adpt, BM25L, BM25Okapi, BM25Plus, BM25T
+from .._rank_bm25 import BM25Adpt, BM25Atire, BM25L, BM25Lucene, BM25Okapi, BM25Plus, BM25T
 
 CORPUS = [["a", "b"], ["b"], ["c"]]
 
@@ -92,7 +92,9 @@ def test_an_analyzer_is_stable_across_processes():
 # -- S-16: the recipe is named --------------------------------------------
 
 
-@pytest.mark.parametrize("scorer", [BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T])
+@pytest.mark.parametrize(
+    "scorer", [BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T, BM25Atire, BM25Lucene]
+)
 def test_every_scorer_names_its_recipe(scorer):
     """A class name is not a recipe; the formula is identified explicitly."""
     recipe = scorer(CORPUS).recipe
@@ -102,8 +104,8 @@ def test_every_scorer_names_its_recipe(scorer):
 
 
 def test_recipes_are_distinct():
-    """Five formulas, five identities."""
-    scorers = (BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T)
+    """One identity per formula."""
+    scorers = (BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T, BM25Atire, BM25Lucene)
     identifiers = {scorer(CORPUS).recipe.identifier for scorer in scorers}
     assert len(identifiers) == len(scorers)
 

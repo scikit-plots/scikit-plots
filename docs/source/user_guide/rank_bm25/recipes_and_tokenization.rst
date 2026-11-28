@@ -4,7 +4,9 @@ Recipes and tokenization
 ========================
 
 The concrete scorers are :class:`BM25Okapi`, :class:`BM25L`,
-:class:`BM25Plus`, :class:`BM25Adpt` and :class:`BM25T`; the last two estimate
+:class:`BM25Plus`, :class:`BM25Adpt`, :class:`BM25T`, :class:`BM25Atire` and
+:class:`BM25Lucene` (also named :class:`BM25NonNegIdf` and :class:`BM25SmoothIdf`
+for their idf). BM25Adpt and BM25T estimate
 ``k1`` per term from the collection, so ``b`` is their only parameter. Each
 exposes a named/versioned ``recipe`` so persisted or
 reported results can identify the implemented formula rather than relying only

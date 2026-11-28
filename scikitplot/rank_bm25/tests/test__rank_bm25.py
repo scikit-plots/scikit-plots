@@ -7,7 +7,7 @@ import warnings
 import numpy as np
 import pytest
 
-from .._rank_bm25 import BM25Adpt, BM25L, BM25Okapi, BM25Plus, BM25T
+from .._rank_bm25 import BM25Adpt, BM25Atire, BM25L, BM25Lucene, BM25Okapi, BM25Plus, BM25T
 
 
 corpus = [
@@ -47,7 +47,7 @@ def test_tokenizer():
 #: Row 1 is empty; row 3 is non-empty and holds none of the query terms.
 EMPTY_CORPUS = [["a", "b"], [], ["b", "c", "c"], ["d"]]
 EMPTY_QUERY = ["b", "zz", "c", "b"]
-RECIPE_CLASSES = (BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T)
+RECIPE_CLASSES = (BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T, BM25Atire, BM25Lucene)
 
 
 def _historic_contribution(index, idf, frequency, length, term=None):
@@ -56,8 +56,10 @@ def _historic_contribution(index, idf, frequency, length, term=None):
     if isinstance(index, (BM25Adpt, BM25T)):
         k1 = index.term_k1.get(term, 1.0)
         return idf * (frequency * (k1 + 1) / (frequency + k1 * norm))
-    if isinstance(index, BM25Okapi):
+    if isinstance(index, (BM25Okapi, BM25Atire)):
         return idf * (frequency * (index.k1 + 1) / (frequency + index.k1 * norm))
+    if isinstance(index, BM25Lucene):
+        return idf * (frequency / (frequency + index.k1 * norm))
     if isinstance(index, BM25L):
         ctd = frequency / norm
         return idf * (index.k1 + 1) * (ctd + index.delta) / (index.k1 + ctd + index.delta)
@@ -285,3 +287,55 @@ def test_an_unseen_query_term_contributes_nothing(cls):
     index = cls(_zipf_corpus())
     with_unseen = index.get_scores(["w1", "never-seen"])
     assert with_unseen.tobytes() == (index.get_scores(["w1"]) + 0.0).tobytes()
+
+
+# -- constant-k1 recipes with other idfs: BM25Atire and BM25Lucene ---------------
+
+
+def test_bm25atire_idf_is_log_n_over_df():
+    corpus = [["a", "b"], ["a"], ["a", "c", "c"]]
+    index = BM25Atire(corpus)
+    assert index.idf == {"a": math.log(3 / 3), "b": math.log(3 / 1), "c": math.log(3 / 1)}
+    assert min(index.idf.values()) == 0.0
+
+
+def test_bm25lucene_idf_is_smoothed_and_positive():
+    corpus = [["a", "b"], ["a"], ["a", "c", "c"]]
+    index = BM25Lucene(corpus)
+    expected = {t: math.log(1 + (3 - df + 0.5) / (df + 0.5)) for t, df in {"a": 3, "b": 1, "c": 1}.items()}
+    assert index.idf == expected
+    assert min(index.idf.values()) > 0
+
+
+@pytest.mark.parametrize(("cls", "k1", "b"), [(BM25Atire, 0.9, 0.4), (BM25Lucene, 1.2, 0.75)])
+def test_the_defaults_are_the_documented_ones(cls, k1, b):
+    assert cls(_zipf_corpus()).parameters == {"k1": k1, "b": b}
+
+
+@pytest.mark.parametrize("cls", [BM25Atire, BM25Lucene])
+def test_new_constant_k1_engine_matches_the_reference(cls):
+    corpus = _zipf_corpus()
+    fast, reference = cls(corpus, backend="numpy"), cls(corpus, backend="reference")
+    rng = np.random.default_rng(1)
+    for _ in range(20):
+        query = [f"w{int(i)}" for i in rng.integers(0, 220, size=4)]
+        assert fast.get_scores(query).tobytes() == reference.get_scores(query).tobytes()
+
+
+def test_the_descriptive_names_are_aliases():
+    from .. import _rank_bm25
+    from .._rank_bm25 import BM25NonNegIdf, BM25SmoothIdf
+
+    assert BM25NonNegIdf is BM25Atire
+    assert BM25SmoothIdf is BM25Lucene
+    assert {"BM25NonNegIdf", "BM25SmoothIdf"} <= set(_rank_bm25.__all__)
+
+
+@pytest.mark.parametrize(("built", "loader"), [("BM25Atire", "BM25NonNegIdf"), ("BM25SmoothIdf", "BM25Lucene")])
+def test_an_index_saved_under_one_name_loads_under_the_other(built, loader, tmp_path):
+    from .. import _rank_bm25
+
+    index = getattr(_rank_bm25, built)(_zipf_corpus())
+    index.save(tmp_path)
+    loaded = getattr(_rank_bm25, loader).load(tmp_path)
+    assert loaded.get_scores(["w1", "w2"]).tobytes() == index.get_scores(["w1", "w2"]).tobytes()

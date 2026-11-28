@@ -16,9 +16,9 @@ scikitplot.rank_bm25._rank_bm25.BM25
 import numpy as np
 import pytest
 
-from .._rank_bm25 import BM25Adpt, BM25L, BM25Okapi, BM25Plus, BM25T
+from .._rank_bm25 import BM25Adpt, BM25Atire, BM25L, BM25Lucene, BM25Okapi, BM25Plus, BM25T
 
-CLASSES = (BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T)
+CLASSES = (BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T, BM25Atire, BM25Lucene)
 GOOD = [["hello", "there"], ["quite", "windy"]]
 
 

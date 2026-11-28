@@ -1,0 +1,7 @@
+- :class:`~scikitplot.rank_bm25.BM25Atire` (idf ``log(N / df)``, never negative;
+  defaults ``k1=0.9``, ``b=0.4``) and :class:`~scikitplot.rank_bm25.BM25Lucene`
+  (idf ``log(1 + (N - df + 0.5) / (df + 0.5))`` and the term part without
+  ``(k1 + 1)``; defaults ``k1=1.2``, ``b=0.75``, exact document lengths) are
+  two more BM25 recipes. They are also available under the descriptive names
+  :class:`~scikitplot.rank_bm25.BM25NonNegIdf` and
+  :class:`~scikitplot.rank_bm25.BM25SmoothIdf`, which are the same classes.

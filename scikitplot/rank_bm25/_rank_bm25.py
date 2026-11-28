@@ -61,6 +61,10 @@ __all__ = [  # ruff: ignore[unsorted-dunder-all]
     "BM25Plus",
     "BM25Adpt",
     "BM25T",
+    "BM25Atire",
+    "BM25Lucene",
+    "BM25NonNegIdf",
+    "BM25SmoothIdf",
 ]
 
 
@@ -1835,6 +1839,180 @@ class BM25Plus(BM25):
             self.idf[word] = idf
 
 
+class BM25Atire(BM25):
+    """
+    BM25 with the idf ``log(N / df)``, never negative.
+
+    Parameters
+    ----------
+    corpus, tokenizer, doc_ids, workers, backend
+        As for :class:`BM25`.
+    k1 : float, optional
+        Term-frequency saturation, ``> 0``.
+    b : float, optional
+        Length-normalisation strength, in ``[0, 1]``.
+
+    See Also
+    --------
+    BM25Okapi : Floors negative idfs instead.
+    BM25Lucene : A smoothed idf that is always positive.
+
+    Notes
+    -----
+    **User.** Also available as :data:`BM25NonNegIdf`, the same class under a
+    name that says what it does. The term part is the standard
+    ``(k1 + 1) tf / (k1 norm + tf)``.
+    A term in every document gets idf 0, so it neither raises nor lowers a
+    score; no term gets a negative idf, so no floor is needed. The defaults
+    are the values the variant is evaluated with in the literature.
+
+    **Developer.** One ``k1`` for every term: the three-argument formula, so
+    the precomputed engine applies, with an absent-term contribution of 0.
+
+    References
+    ----------
+    .. [1] Trotman, A., Puurula, A. and Burgess, B. "Improvements to BM25 and
+       language models examined", ADCS 2014.
+    .. [2] Kamphuis, C., de Vries, A. P., Boytsov, L. and Lin, J. "Which BM25
+       do you mean? A large-scale reproducibility study of scoring variants",
+       ECIR 2020.
+
+    Examples
+    --------
+    >>> from scikitplot.rank_bm25 import BM25Atire, BM25NonNegIdf
+    >>> index = BM25Atire([["a", "b"], ["a"], ["a", "c"]])
+    >>> index.idf["a"], round(index.idf["b"], 4)
+    (0.0, 1.0986)
+    >>> BM25NonNegIdf is BM25Atire
+    True
+    """
+
+    RECIPE_ID: str = "bm25-atire/1"
+
+    _PARAMETER_DOMAINS = MappingProxyType(
+        {
+            "k1": {"minimum": 0, "exclusive_minimum": True},
+            "b": {"minimum": 0, "maximum": 1},
+        }
+    )
+
+    def _term_contribution(self, idf, frequency, length):
+        """``idf * (k1 + 1) tf / (tf + k1 norm)``; 0 where the term is absent."""
+        return idf * (
+            frequency
+            * (self.k1 + 1)
+            / (frequency + self.k1 * self._length_norm(length))
+        )
+
+    def __init__(  # ruff: ignore[too-many-positional-arguments]
+        self,
+        corpus,
+        tokenizer=None,
+        k1=0.9,
+        b=0.4,
+        doc_ids=None,
+        workers=None,
+        backend="auto",
+    ):
+        self._set_parameters({"k1": k1, "b": b})
+        super().__init__(
+            corpus, tokenizer, doc_ids=doc_ids, workers=workers, backend=backend
+        )
+
+    def _calc_idf(self, nd):
+        for word, freq in nd.items():
+            self.idf[word] = math.log(self.corpus_size / freq)
+
+
+class BM25Lucene(BM25):
+    """
+    BM25 with a smoothed, always positive idf.
+
+    Parameters
+    ----------
+    corpus, tokenizer, doc_ids, workers, backend
+        As for :class:`BM25`.
+    k1 : float, optional
+        Term-frequency saturation, ``> 0``.
+    b : float, optional
+        Length-normalisation strength, in ``[0, 1]``.
+
+    See Also
+    --------
+    BM25Atire : The idf ``log(N / df)``, zero for a term in every document.
+
+    Notes
+    -----
+    **User.** Also available as :data:`BM25SmoothIdf`, the same class under a
+    name that says what it does. The idf is
+    ``log(1 + (N - df + 0.5) / (df + 0.5))``, positive for
+    every term, and the term part is ``tf / (tf + k1 norm)``: without the
+    ``(k1 + 1)`` factor, which scales every score by the same constant and so
+    changes no ranking. Document lengths are exact. The engine this variant
+    is named for stores them approximately, so scores agree with it only
+    where it records lengths exactly. The defaults are that engine's.
+
+    **Developer.** One ``k1`` for every term: the three-argument formula, so
+    the precomputed engine applies, with an absent-term contribution of 0.
+
+    References
+    ----------
+    .. [1] Kamphuis, C., de Vries, A. P., Boytsov, L. and Lin, J. "Which BM25
+       do you mean? A large-scale reproducibility study of scoring variants",
+       ECIR 2020.
+
+    Examples
+    --------
+    >>> from scikitplot.rank_bm25 import BM25Lucene, BM25SmoothIdf
+    >>> index = BM25Lucene([["a", "b"], ["a"], ["a", "c"]])
+    >>> round(index.idf["a"], 4), round(index.idf["b"], 4)
+    (0.1335, 0.9808)
+    >>> BM25SmoothIdf is BM25Lucene
+    True
+    """
+
+    RECIPE_ID: str = "bm25-lucene/1"
+
+    _PARAMETER_DOMAINS = MappingProxyType(
+        {
+            "k1": {"minimum": 0, "exclusive_minimum": True},
+            "b": {"minimum": 0, "maximum": 1},
+        }
+    )
+
+    def _term_contribution(self, idf, frequency, length):
+        """``idf * tf / (tf + k1 norm)``; 0 where the term is absent."""
+        return idf * (frequency / (frequency + self.k1 * self._length_norm(length)))
+
+    def __init__(  # ruff: ignore[too-many-positional-arguments]
+        self,
+        corpus,
+        tokenizer=None,
+        k1=1.2,
+        b=0.75,
+        doc_ids=None,
+        workers=None,
+        backend="auto",
+    ):
+        self._set_parameters({"k1": k1, "b": b})
+        super().__init__(
+            corpus, tokenizer, doc_ids=doc_ids, workers=workers, backend=backend
+        )
+
+    def _calc_idf(self, nd):
+        for word, freq in nd.items():
+            self.idf[word] = math.log(
+                1 + (self.corpus_size - freq + 0.5) / (freq + 0.5)
+            )
+
+
+#: Descriptive alias of :class:`BM25Atire`: the same class.
+BM25NonNegIdf = BM25Atire
+
+#: Descriptive alias of :class:`BM25Lucene`: the same class.
+BM25SmoothIdf = BM25Lucene
+
+
 class _AdaptiveK1(BM25):
     """
     Shared machinery of the recipes that estimate ``k1`` per term.
@@ -2144,7 +2322,7 @@ class BM25T(_AdaptiveK1):
 
 
 #: Every scorer class this module ships, in documentation order.
-_SCORERS = (BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T)
+_SCORERS = (BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T, BM25Atire, BM25Lucene)
 
 
 def _scorer_for_recipe(recipe):

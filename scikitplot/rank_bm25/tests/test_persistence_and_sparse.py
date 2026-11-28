@@ -20,11 +20,11 @@ import numpy as np
 import pytest
 
 from .._identity import Analyzer
-from .._rank_bm25 import BM25Adpt, BM25L, BM25Okapi, BM25Plus, BM25T
+from .._rank_bm25 import BM25Adpt, BM25Atire, BM25L, BM25Lucene, BM25Okapi, BM25Plus, BM25T
 
 CORPUS = [["alpha", "beta"], ["beta"], ["gamma"]]
 IDS = ["doc-a", "doc-b", "doc-c"]
-CLASSES = (BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T)
+CLASSES = (BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T, BM25Atire, BM25Lucene)
 
 
 @pytest.mark.parametrize("scorer", CLASSES)

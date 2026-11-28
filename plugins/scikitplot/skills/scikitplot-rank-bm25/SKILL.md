@@ -1,6 +1,6 @@
 ---
 name: scikitplot-rank-bm25
-description: "Use scikitplot.rank_bm25 (scikit-plots) in any Python project. BM25 ranking algorithms (Okapi BM25, BM25L, BM25+, BM25-Adpt, BM25T) from scikit-plots. Use when code imports scikitplot.rank_bm25 or needs CALIBRATION_METHODS, ScoreCalibrator, RECIPES, Analyzer, Recipe, lexical_identity, BM25, BM25Okapi."
+description: "Use scikitplot.rank_bm25 (scikit-plots) in any Python project. BM25 ranking algorithms (Okapi BM25, BM25L, BM25+, BM25-Adpt, BM25T, ATIRE, Lucene) from scikit-plots. Use when code imports scikitplot.rank_bm25 or needs CALIBRATION_METHODS, ScoreCalibrator, RECIPES, Analyzer, Recipe, lexical_identity, BM25, BM25Okapi."
 license: BSD-3-Clause
 metadata:
   scikitplot-module: "scikitplot.rank_bm25"
@@ -67,6 +67,10 @@ Declared in `scikitplot.rank_bm25.__all__`, in that order.
 | `BM25Plus` | class | BM25+: a ``delta`` lower bound on every term's contribution. |
 | `BM25Adpt` | class | BM25-Adpt: ``k1`` and term weight estimated per term by information gain. |
 | `BM25T` | class | BM25T: ``k1`` estimated per term from a log-logistic model of its counts. |
+| `BM25Atire` | class | BM25 with the idf ``log(N / df)``, never negative. |
+| `BM25Lucene` | class | BM25 with a smoothed, always positive idf. |
+| `BM25NonNegIdf` | class | BM25 with the idf ``log(N / df)``, never negative. |
+| `BM25SmoothIdf` | class | BM25 with a smoothed, always positive idf. |
 | `require_count` | function | Return ``value`` as a non-negative count within its declared maximum. |
 | `require_index` | function | Return ``value`` as a position valid in ``[0, count)``. |
 

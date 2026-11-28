@@ -370,6 +370,22 @@ RECIPES: dict[str, Recipe] = {
             ),
         ),
         Recipe(
+            name="bm25-atire",
+            version="1",
+            notes=(
+                "BM25 with idf log(N / df), never negative and 0 for a term in "
+                "every document, and the standard (k1 + 1) term part."
+            ),
+        ),
+        Recipe(
+            name="bm25-lucene",
+            version="1",
+            notes=(
+                "BM25 with idf log(1 + (N - df + 0.5) / (df + 0.5)), always "
+                "positive, and the term part without (k1 + 1); exact lengths."
+            ),
+        ),
+        Recipe(
             name="bm25adpt-information-gain",
             version="1",
             notes=(
