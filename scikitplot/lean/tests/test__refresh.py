@@ -22,6 +22,7 @@ import textwrap
 
 import pytest
 
+from .. import _index as _index_module
 from .._index import LeanIndex, main
 
 FILES = {
@@ -185,10 +186,19 @@ def test_a_skipped_file_is_read_again(tmp_path):
     assert index.summary()["skipped_files"][0]["file"] == "A/Big.lean"
 
 
-def test_a_new_first_layer_file_may_not_name_another_layer(tmp_path):
+def test_a_new_first_layer_file_may_not_name_another_layer(tmp_path, monkeypatch):
     base = _write(tmp_path / "base", FILES)
     index = _layered(tmp_path, base, _write(tmp_path / "proj", PROJECT))
-    _write(base, {"p:/X.lean": "theorem x : 1 = 1 := rfl\n"})
+    new = _write(base, {"X.lean": "theorem x : 1 = 1 := rfl\n"}) / "X.lean"
+    listed = _index_module._lean_files
+
+    def with_a_layer_label(root, *, include_hidden):
+        # A POSIX folder named "p:" lists as "p:/X.lean"; Windows forbids ':'
+        # in file names, so the label is supplied by the listing itself.
+        found, refused = listed(root, include_hidden=include_hidden)
+        return [*found, (new, "p:/X.lean")], refused
+
+    monkeypatch.setattr(_index_module, "_lean_files", with_a_layer_label)
     with pytest.raises(ValueError, match="would name another layer"):
         index.refresh("")
 
