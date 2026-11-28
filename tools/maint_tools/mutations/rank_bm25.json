@@ -179,6 +179,12 @@
       "file": "_calibration.py",
       "old": "            if not isinstance(platt, bool):\n                # A state defect, reported as ValueError like every other.\n",
       "new": "            platt = bool(platt)\n            if False:\n"
+    },
+    {
+      "label": "validation: accept a NumPy boolean",
+      "file": "_validation.py",
+      "old": "        or getattr(getattr(value, \"dtype\", None), \"kind\", None) == \"b\"\n",
+      "new": "        or False\n"
     }
   ]
 }

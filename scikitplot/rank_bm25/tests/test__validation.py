@@ -143,3 +143,38 @@ def test_the_module_depends_only_on_the_standard_library():
 
     assert _indexing.__doc__
     assert not hasattr(_indexing, "np")
+
+
+class _NumpyOneBool:
+    """A boolean as NumPy 1.x presents it: dtype kind "b" and an ``__index__``."""
+
+    class dtype:  # noqa: N801 - mirrors numpy's attribute name
+        kind = "b"
+
+    def __init__(self, value):
+        self._value = value
+
+    def __index__(self):
+        return int(self._value)
+
+    def __repr__(self):
+        return f"np.{self._value}_"
+
+
+@pytest.mark.parametrize("value", [True, False])
+def test_a_numpy_boolean_is_rejected_even_with_an_index(value):
+    """NumPy 1.x gives ``np.True_`` an ``__index__``; it is still not a position."""
+    with pytest.raises(TypeError, match="bool"):
+        require_index(_NumpyOneBool(value), 3)
+    with pytest.raises(TypeError, match="bool"):
+        require_count(_NumpyOneBool(value))
+
+
+def test_real_numpy_booleans_are_rejected():
+    np = pytest.importorskip("numpy")
+    for value in (np.True_, np.False_, np.array(True)):
+        with pytest.raises(TypeError, match="bool"):
+            require_index(value, 3)
+        with pytest.raises(TypeError, match="bool"):
+            require_count(value)
+    assert require_index(np.int64(2), 3) == 2

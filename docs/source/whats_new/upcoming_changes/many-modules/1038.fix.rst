@@ -1,0 +1,5 @@
+- Row positions and counts given as NumPy booleans are refused with a
+  ``TypeError`` in :mod:`scikitplot.corpus`, :mod:`scikitplot.mcp` and
+  :mod:`scikitplot.rank_bm25`. Python's ``True`` already was, but with NumPy
+  1.x ``np.True_`` passed as ``1`` (``get_top_ids(n=np.True_)`` returned one
+  hit), because NumPy 1.x gives its booleans an ``__index__``.
