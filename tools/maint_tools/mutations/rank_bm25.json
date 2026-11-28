@@ -185,6 +185,12 @@
       "file": "_validation.py",
       "old": "        or getattr(getattr(value, \"dtype\", None), \"kind\", None) == \"b\"\n",
       "new": "        or False\n"
+    },
+    {
+      "label": "batch: index with the unconverted positions",
+      "file": "_rank_bm25.py",
+      "old": "        positions = _require_valid_positions(doc_ids, len(self.doc_freqs))",
+      "new": "        positions = list(doc_ids)\n        _require_valid_positions(positions, len(self.doc_freqs))"
     }
   ]
 }
