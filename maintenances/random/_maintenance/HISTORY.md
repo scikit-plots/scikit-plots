@@ -50,3 +50,25 @@ persistence does not round-trip, **that declaration is wrong** and must change.
 Hence `check_trackers.py`, which turned the family's defining coupling — nine
 relative-path references into another submodule's headers — from an undocumented
 convention into a checked rule.
+
+---
+
+## Records refresh after the unbiased bounded draws (2026-11-28)
+
+Two runtime changes landed after the records were last refreshed at 9b92c266:
+ba33a1a0 (#865) and 583b6490 (#906). They made `Kiss32Random.index`,
+`Kiss64Random.index` and `KissGenerator.integers` unbiased (a draw below
+`2**w mod n` is rejected before the modulo; a 32-bit generator joins two draws
+for `n > 2**32`), validated their bounds (`bool` refused, `operator.index`,
+`size_t` ceiling), and made `KissSeedSequence.spawn` reserve its child range
+under a lock so two threads never share a spawn key.
+`tests/test_kiss_bounded.py` was added.
+
+Reviewed before the records were refreshed: each rejection threshold is
+`2**w mod n`, computed as `(0 - n) % n` in unsigned arithmetic, so every
+residue is reached equally often. The module suite passed on CPython 3.12 with
+the GIL (170 passed) and on CPython 3.13.14 free-threaded with the GIL disabled
+(170 passed, five runs), and the GIL stays disabled after the extension is
+imported. `native_build` and `module_tests` are now GREEN with logs under
+`evidence/`. `cross_platform` stays UNAVAILABLE because no Windows run was
+made, so release remains BLOCKED on that gate alone.

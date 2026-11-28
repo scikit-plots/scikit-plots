@@ -1,7 +1,7 @@
 $ python -B maintenances/random/_maintenance/tests/test_contract.py
 ...........
 ----------------------------------------------------------------------
-Ran 11 tests in 0.713s
+Ran 11 tests in 0.197s
 
 OK
 
@@ -10,14 +10,14 @@ $ python -B maintenances/random/_maintenance/check_trackers.py --json
   "subsystem": "scikitplot.random",
   "maintenance_status": "PASS",
   "release_status": "BLOCKED",
-  "runtime_fingerprint": "765eb8f81cbbbdaa777939bb9fe2254493536a5baac0d3d40b4b1752f74a881e",
+  "runtime_fingerprint": "fb8757e495c8de96ef5bb06925c18e194ad2a64d218cd87dbf7e6ea0b7de1805",
   "inventory": {
-    "runtime_files": 12,
-    "runtime_bytes": 201742,
+    "runtime_files": 13,
+    "runtime_bytes": 214627,
     "source_files": 6,
-    "source_loc": 5109,
-    "test_files": 4,
-    "test_loc": 1435
+    "source_loc": 5284,
+    "test_files": 5,
+    "test_loc": 1603
   },
   "lanes": [
     {
