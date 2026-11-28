@@ -137,7 +137,10 @@ class _Api:
 
 
 def _main(api, *args, monkeypatch=None):
-    return prune.main(["--repo", "o/r", *args], request=api)
+    # The runs are dated relative to NOW, so ages are measured from NOW too:
+    # measured from the wall clock, a run "0.5 days old" was 15 days old a
+    # fortnight later and the age tests failed by the calendar alone.
+    return prune.main(["--repo", "o/r", *args], request=api, now=NOW)
 
 
 class TestCommand:
