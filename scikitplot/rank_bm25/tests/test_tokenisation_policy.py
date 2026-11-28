@@ -97,9 +97,40 @@ def test_workers_one_stays_in_process():
 
 def test_an_unpicklable_tokenizer_under_workers_says_why():
     """Opting into parallelism is opting into its requirement, and the error says so."""
-    with pytest.raises(Exception) as excinfo:
+    with pytest.raises(TypeError, match="needs a picklable tokenizer"):
         BM25Okapi(["a b"], tokenizer=lambda t: t.split(), workers=2)
-    assert "pickl" in str(excinfo.value).lower() or "workers" in str(excinfo.value).lower()
+
+
+def _decode_strictly(text):
+    """Module-level, so picklable: fails like a strict byte decoder."""
+    if "bad" in text:
+        raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
+    return text.split()
+
+
+def _lookup(text):
+    return {"known": ["known"]}[text]
+
+
+@pytest.mark.parametrize(
+    ("tokenizer", "error", "match"),
+    [
+        (_decode_strictly, UnicodeDecodeError, "invalid start byte"),
+        (_lookup, KeyError, "bad text"),
+    ],
+)
+def test_a_tokenizer_error_in_a_worker_is_raised_unchanged(tokenizer, error, match):
+    with pytest.raises(error, match=match) as excinfo:
+        BM25Okapi(["known", "bad text"], tokenizer=tokenizer, workers=2)
+    assert "picklable" not in str(excinfo.value)
+
+
+def test_a_picklable_tokenizer_gives_the_same_index_in_workers():
+    texts = ["a b a", "b c", "c c d"]
+    serial = BM25Okapi(texts, tokenizer=str.split)
+    parallel = BM25Okapi(texts, tokenizer=str.split, workers=2)
+    assert parallel.doc_freqs == serial.doc_freqs
+    assert parallel.get_scores(["a", "c"]).tobytes() == serial.get_scores(["a", "c"]).tobytes()
 
 
 # -- Unicode case folding -------------------------------------------------------

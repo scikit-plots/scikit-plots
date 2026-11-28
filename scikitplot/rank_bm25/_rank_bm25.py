@@ -28,6 +28,7 @@ import json
 import math
 import os
 import pathlib
+import pickle
 import re
 import shutil
 import uuid
@@ -684,19 +685,28 @@ class BM25:
         and a lambda tokenizer failed on pickling with no way to opt out. The
         cost and the picklability requirement now both follow from a choice the
         caller made.
+
+        Picklability is checked before the pool starts, and an exception the
+        tokenizer raises in a worker propagates unchanged. The previous code
+        rebuilt every exception as ``type(exc)(message)``: an ordinary
+        tokenizer error was reported as a picklability problem, and an
+        exception whose constructor takes several arguments (for example
+        ``UnicodeDecodeError``) became an unrelated ``TypeError``.
         """
         workers = getattr(self, "_workers", None)
         if not workers or workers <= 1:
             return [self.tokenizer(document) for document in corpus]
         try:
-            with Pool(workers) as pool:
-                return pool.map(self.tokenizer, corpus)
-        except Exception as exc:  # noqa: BLE001 - reported, not swallowed
-            raise type(exc)(
-                f"{exc}. Parallel tokenisation requires a picklable tokenizer; "
-                "a lambda or a closure is not. Drop workers= to tokenise in "
-                "this process."
+            pickle.dumps(self.tokenizer)
+        except Exception as exc:  # noqa: BLE001 - any pickling failure
+            raise TypeError(
+                f"workers={workers} needs a picklable tokenizer, and "
+                f"{self.tokenizer!r} is not ({type(exc).__name__}: {exc}); a "
+                "lambda or a closure is not. Use a module-level function or an "
+                "Analyzer, or drop workers= to tokenise in this process."
             ) from exc
+        with Pool(workers) as pool:
+            return pool.map(self.tokenizer, corpus)
 
     def _calc_idf(self, nd):
         raise NotImplementedError()

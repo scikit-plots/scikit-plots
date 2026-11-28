@@ -119,6 +119,12 @@
       "file": "_rank_bm25.py",
       "old": "        if np.any((steps <= 0) & ~starts):",
       "new": "        if False:"
+    },
+    {
+      "label": "workers: skip the picklability check",
+      "file": "_rank_bm25.py",
+      "old": "            pickle.dumps(self.tokenizer)\n",
+      "new": "            pass\n"
     }
   ]
 }
