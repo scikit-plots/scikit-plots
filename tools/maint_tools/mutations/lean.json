@@ -1,0 +1,23 @@
+{
+  "package": "lean",
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-k",
+    "base_label_starts_with or may_not_name_another_layer"
+  ],
+  "mutations": [
+    {
+      "label": "add_folder: no base-label prefix guard",
+      "file": "_index.py",
+      "old": "        if held:",
+      "new": "        if False:"
+    },
+    {
+      "label": "refresh: no first-layer label guard",
+      "file": "_index.py",
+      "old": "                if self._layer_of_label(label):",
+      "new": "                if False:"
+    }
+  ]
+}
