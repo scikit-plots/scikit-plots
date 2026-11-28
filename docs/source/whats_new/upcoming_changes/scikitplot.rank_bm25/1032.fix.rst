@@ -1,0 +1,5 @@
+- With ``workers=``, an error a tokenizer raises is now reported as itself.
+  Every such error was reported as a picklability problem, and one whose
+  type takes several constructor arguments (``UnicodeDecodeError``) became an
+  unrelated ``TypeError``; an unpicklable tokenizer is now refused with a
+  ``TypeError`` before any process starts.
