@@ -287,8 +287,18 @@ def _optional_number(kind: Callable[[str], Any]) -> Callable[[str], Any]:
     return convert
 
 
-def main(argv: list[str] | None = None, request: Request | None = None) -> int:
-    """Run the command line; return the exit status (0 ok, 1 API, 2 usage)."""
+def main(
+    argv: list[str] | None = None,
+    request: Request | None = None,
+    now: dt.datetime | None = None,
+) -> int:
+    """
+    Run the command line; return the exit status (0 ok, 1 API, 2 usage).
+
+    ``now`` is the moment ages are measured from (default: the current UTC
+    time); tests pass a fixed one, so ``--older-than-days`` means the same
+    on every day they run.
+    """
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
     parser.add_argument("--keep-latest", type=int, default=25)
@@ -311,7 +321,7 @@ def main(argv: list[str] | None = None, request: Request | None = None) -> int:
             apply=args.apply,
             keep_latest=args.keep_latest,
             created_before=cutoff(
-                dt.datetime.now(dt.timezone.utc),
+                now or dt.datetime.now(dt.timezone.utc),
                 args.before.strip() or None,
                 args.older_than_days,
             ),
