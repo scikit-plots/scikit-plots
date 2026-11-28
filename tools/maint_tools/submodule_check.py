@@ -16,7 +16,8 @@ Usage
 ::
 
     python -B tools/maint_tools/submodule_check.py standin PKG DEST
-        [--with OTHER ...] [--run PYTHON] [--json] [-- PYTEST_ARG ...]
+        [--with OTHER ...] [--run PYTHON] [--warnings-as-errors] [--json]
+        [-- PYTEST_ARG ...]
 
     python -B tools/maint_tools/submodule_check.py mutate SPEC.json
         [--python PYTHON] [--workdir DIR] [--memory-mib N] [--json]
@@ -47,8 +48,8 @@ Spec format
 
 ``file`` is relative to ``scikitplot/<package>``; ``old`` must occur in it
 exactly once, so a spec that no longer matches the source fails loudly
-instead of testing nothing. ``with``, ``pytest_args`` and ``memory_mib`` are
-optional; ``--memory-mib`` overrides the spec's value.
+instead of testing nothing. ``with``, ``pytest_args``, ``memory_mib`` and
+``warnings_as_errors`` are optional; ``--memory-mib`` overrides the spec's value.
 
 Notes
 -----
@@ -78,6 +79,8 @@ from pathlib import Path
 
 #: Marker file identifying a directory this tool created.
 MARKER = ".scikitplot-standin"
+#: ``pytest.ini`` written for ``warnings_as_errors``.
+PYTEST_INI_ERRORS = "[pytest]\nfilterwarnings = error\n"
 _PACKAGE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _IGNORE = shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.pyc")
 
@@ -108,16 +111,29 @@ def repo_root(start: Path | None = None) -> Path:
     raise SystemExit("submodule_check: could not locate the repository root")
 
 
-def _require_package(root: Path, name: str) -> Path:
+def _require_package(root: Path, name: str, *, module_ok: bool = False) -> Path:
+    """
+    Return ``scikitplot/<name>`` (a package), or ``scikitplot/<name>.py``.
+
+    A single module is accepted only when ``module_ok``: the package under
+    test must be a package, but what it needs beside it may be one file (the
+    core's ``_distributions.py``, say).
+    """
     if not _PACKAGE.fullmatch(name):
         raise ValueError(f"package name must be an identifier, got {name!r}")
     path = root / "scikitplot" / name
-    if not (path / "__init__.py").is_file():
-        raise ValueError(f"scikitplot/{name} is not a package in {root}")
-    return path
+    if (path / "__init__.py").is_file():
+        return path
+    module = root / "scikitplot" / f"{name}.py"
+    if module_ok and module.is_file():
+        return module
+    kind = "a package or a module" if module_ok else "a package"
+    raise ValueError(f"scikitplot/{name} is not {kind} in {root}")
 
 
-def build(dest: Path, package: str, *, root: Path, extra=()) -> Path:
+def build(
+    dest: Path, package: str, *, root: Path, extra=(), warnings_as_errors=False
+) -> Path:
     """
     Rebuild a stand-in parent at ``dest`` holding ``package`` and ``extra``.
 
@@ -130,7 +146,10 @@ def build(dest: Path, package: str, *, root: Path, extra=()) -> Path:
     root : Path
         Checkout root to copy from.
     extra : iterable of str, optional
-        Further packages under ``scikitplot/`` the package needs.
+        Further packages, or single modules (``name`` for
+        ``scikitplot/name.py``), under ``scikitplot/`` the package needs.
+    warnings_as_errors : bool, optional
+        Write a ``pytest.ini`` that turns every warning into an error.
 
     Returns
     -------
@@ -143,7 +162,8 @@ def build(dest: Path, package: str, *, root: Path, extra=()) -> Path:
         If a name is not a package, or ``dest`` holds files this tool did
         not create.
     """
-    sources = [_require_package(root, name) for name in (package, *extra)]
+    sources = [_require_package(root, package)]
+    sources += [_require_package(root, name, module_ok=True) for name in extra]
     dest = Path(dest)
     if dest.exists():
         if not dest.is_dir():
@@ -158,8 +178,13 @@ def build(dest: Path, package: str, *, root: Path, extra=()) -> Path:
     parent.mkdir(parents=True)
     (dest / MARKER).write_text("stand-in parent; safe to delete\n", encoding="utf-8")
     (parent / "__init__.py").write_text("", encoding="utf-8")
+    if warnings_as_errors:
+        (dest / "pytest.ini").write_text(PYTEST_INI_ERRORS, encoding="utf-8")
     for source in sources:
-        shutil.copytree(source, parent / source.name, ignore=_IGNORE)
+        if source.is_dir():
+            shutil.copytree(source, parent / source.name, ignore=_IGNORE)
+        else:
+            shutil.copy2(source, parent / source.name)
     return dest
 
 
@@ -245,6 +270,9 @@ def load_spec(path: Path) -> dict:
     spec.setdefault("with", [])
     spec.setdefault("pytest_args", ["-x", "-q"])
     spec.setdefault("memory_mib", None)
+    spec.setdefault("warnings_as_errors", False)
+    if not isinstance(spec["warnings_as_errors"], bool):
+        raise ValueError("'warnings_as_errors' must be a bool")
     memory = spec["memory_mib"]
     if memory is not None and (isinstance(memory, bool) or not isinstance(memory, int) or memory <= 0):
         raise ValueError(f"'memory_mib' must be a positive integer, got {memory!r}")
@@ -292,14 +320,26 @@ def mutate(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=Non
     """
     package = spec["package"]
     dest = Path(workdir) / "standin"
-    build(dest, package, root=root, extra=spec["with"])
+    build(
+        dest,
+        package,
+        root=root,
+        extra=spec["with"],
+        warnings_as_errors=spec["warnings_as_errors"],
+    )
     args = spec["pytest_args"]
     baseline = run_tests(dest, package, python=python, args=args, memory_mib=memory_mib)
     if baseline["status"] != 0:
         raise ValueError(f"the unmutated suite does not pass: {baseline['summary']}")
     results = []
     for item in spec["mutations"]:
-        build(dest, package, root=root, extra=spec["with"])
+        build(
+            dest,
+            package,
+            root=root,
+            extra=spec["with"],
+            warnings_as_errors=spec["warnings_as_errors"],
+        )
         target = dest / "scikitplot" / package / item["file"]
         text = target.read_text(encoding="utf-8")
         count = text.count(item["old"])
@@ -324,6 +364,11 @@ def _parser() -> argparse.ArgumentParser:
     standin.add_argument("dest", type=Path)
     standin.add_argument("--with", dest="extra", action="append", default=[])
     standin.add_argument("--run", metavar="PYTHON")
+    standin.add_argument(
+        "--warnings-as-errors",
+        action="store_true",
+        help="write a pytest.ini turning every warning into an error",
+    )
     standin.add_argument("--json", action="store_true")
     standin.add_argument("pytest_args", nargs="*")
     mut = sub.add_parser("mutate", help="run a mutation spec")
@@ -341,7 +386,13 @@ def main(argv=None) -> int:
     root = repo_root()
     try:
         if args.command == "standin":
-            dest = build(args.dest, args.package, root=root, extra=args.extra)
+            dest = build(
+                args.dest,
+                args.package,
+                root=root,
+                extra=args.extra,
+                warnings_as_errors=args.warnings_as_errors,
+            )
             report = {"dest": str(dest), "run": None}
             if args.run:
                 report["run"] = run_tests(

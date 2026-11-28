@@ -500,7 +500,11 @@ python -B tools/maint_tools/submodule_check.py mutate tools/maint_tools/mutation
 ```
 
 `standin` rebuilds the destination on every run and deletes only a directory
-it created (marker `.scikitplot-standin`). `mutate` runs the unmutated suite
+it created (marker `.scikitplot-standin`). `--with` adds packages or single
+modules the submodule needs (`--with _testing --with _distributions`), and
+`--warnings-as-errors` writes a `pytest.ini` that turns every warning into an
+error. cleanprompt's `maintenances/cleanprompt/_maintenance/tools/standin.py`
+is a thin wrapper over this builder. `mutate` runs the unmutated suite
 first and concludes nothing if it fails; each mutation's `old` text must
 occur exactly once in its file. Committed specs: `mutations/`; a test checks
 that each still matches the source. Tests: `tests/test_submodule_check.py`.

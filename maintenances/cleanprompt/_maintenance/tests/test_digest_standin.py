@@ -47,6 +47,8 @@ class TestStandin:
         assert (dest / "scikitplot/__init__.py").read_text(encoding="utf-8") == ""
         assert (dest / "scikitplot/cleanprompt/_engine.py").is_file()
         assert (dest / "scikitplot/_testing").is_dir()
+        # cleanprompt imports the core's install hints (_corpus.py).
+        assert (dest / "scikitplot/_distributions.py").is_file()
         assert "filterwarnings = error" in (dest / "pytest.ini").read_text(
             encoding="utf-8"
         )

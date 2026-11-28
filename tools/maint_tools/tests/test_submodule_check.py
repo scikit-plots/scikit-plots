@@ -36,6 +36,7 @@ def _checkout(root: Path) -> Path:
     (pkg / "tests" / "test_core.py").write_text(TEST)
     (root / "scikitplot" / "helper").mkdir()
     (root / "scikitplot" / "helper" / "__init__.py").write_text("")
+    (root / "scikitplot" / "_core.py").write_text("HINT = 'install the core'\n")
     return root
 
 
@@ -75,6 +76,25 @@ class BuildTests(unittest.TestCase):
             MODULE.build(foreign, "fakepkg", root=self.root)
         self.assertEqual((foreign / "keep.txt").read_text(), "precious")
 
+    def test_a_single_module_can_accompany_the_package(self) -> None:
+        dest = MODULE.build(self.tmp / "out", "fakepkg", root=self.root, extra=["_core"])
+        self.assertEqual(
+            (dest / "scikitplot" / "_core.py").read_text(), "HINT = 'install the core'\n"
+        )
+        # The package under test itself must be a package, not a module.
+        with self.assertRaises(ValueError):
+            MODULE.build(self.tmp / "bad", "_core", root=self.root)
+
+    def test_warnings_as_errors_writes_a_pytest_ini(self) -> None:
+        plain = MODULE.build(self.tmp / "plain", "fakepkg", root=self.root)
+        self.assertFalse((plain / "pytest.ini").exists())
+        strict = MODULE.build(
+            self.tmp / "strict", "fakepkg", root=self.root, warnings_as_errors=True
+        )
+        self.assertEqual(
+            (strict / "pytest.ini").read_text(encoding="utf-8"), MODULE.PYTEST_INI_ERRORS
+        )
+
     def test_names_are_checked(self) -> None:
         for name in ("../etc", "missing", "a b"):
             with self.subTest(name=name), self.assertRaises(ValueError):
@@ -93,6 +113,7 @@ class SpecTests(unittest.TestCase):
                 {"package": "fakepkg", "mutations": [good, good]},
                 {"package": "fakepkg", "mutations": [good], "memory_mib": 0},
                 {"package": "fakepkg", "mutations": [good], "memory_mib": True},
+                {"package": "fakepkg", "mutations": [good], "warnings_as_errors": 1},
             ):
                 path = tmp / "spec.json"
                 path.write_text(json.dumps(bad))
@@ -140,6 +161,17 @@ class RunTests(unittest.TestCase):
         self.assertEqual(killed, {"triple": True, "commute": False})
         # The checkout itself is never edited.
         self.assertEqual((self.root / "scikitplot/fakepkg/core.py").read_text(), CORE)
+
+    def test_a_warning_fails_the_suite_only_when_asked(self) -> None:
+        warn = "import warnings\nwarnings.warn('legacy', DeprecationWarning)\n"
+        test = self.root / "scikitplot/fakepkg/tests/test_core.py"
+        test.write_text(warn + TEST)
+        loose = MODULE.build(self.tmp / "loose", "fakepkg", root=self.root)
+        strict = MODULE.build(
+            self.tmp / "strict", "fakepkg", root=self.root, warnings_as_errors=True
+        )
+        self.assertEqual(MODULE.run_tests(loose, "fakepkg", python=PY)["status"], 0)
+        self.assertNotEqual(MODULE.run_tests(strict, "fakepkg", python=PY)["status"], 0)
 
     def test_an_old_text_that_does_not_occur_once_is_an_error(self) -> None:
         spec = MODULE.load_spec(
