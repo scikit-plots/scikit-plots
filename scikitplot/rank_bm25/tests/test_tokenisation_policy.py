@@ -135,11 +135,11 @@ def test_a_picklable_tokenizer_gives_the_same_index_in_workers():
 
 # -- Unicode case folding -------------------------------------------------------
 
-DOTTED_I = "İ"  # LATIN CAPITAL LETTER I WITH DOT ABOVE
-DOTLESS_I = "ı"  # LATIN SMALL LETTER DOTLESS I
+DOTTED_I = "\u0130"  # LATIN CAPITAL LETTER I WITH DOT ABOVE
+DOTLESS_I = "\u0131"  # LATIN SMALL LETTER DOTLESS I
 ISTANBUL_DOCS = [
-    DOTTED_I + "stanbul büyük bir şehir",
-    "Ankara başkent",
+    DOTTED_I + "stanbul b\u00fcy\u00fck bir \u015fehir",
+    "Ankara ba\u015fkent",
     "ISTANBUL traffic",
 ]
 
@@ -147,19 +147,19 @@ ISTANBUL_DOCS = [
 @pytest.mark.parametrize(
     ("analyzer", "text", "expected"),
     [
-        (Analyzer("w"), "Straße STRASSE", ["strasse", "strasse"]),
-        (Analyzer("w"), "ΟΔΟΣ οδος", ["οδοσ"] * 2),
-        (Analyzer("w"), "ＦＵＬＬ full", ["full", "full"]),
-        (Analyzer("w"), "café café", ["café", "café"]),
-        (Analyzer("w"), DOTTED_I + "stanbul", ["i̇stanbul"]),
+        (Analyzer("w"), "Stra\u00dfe STRASSE", ["strasse", "strasse"]),
+        (Analyzer("w"), "\u039f\u0394\u039f\u03a3 \u03bf\u03b4\u03bf\u03c2", ["\u03bf\u03b4\u03bf\u03c3"] * 2),
+        (Analyzer("w"), "\uff26\uff35\uff2c\uff2c full", ["full", "full"]),
+        (Analyzer("w"), "cafe\u0301 caf\u00e9", ["caf\u00e9", "caf\u00e9"]),
+        (Analyzer("w"), DOTTED_I + "stanbul", ["i\u0307stanbul"]),
         (Analyzer("w", language="tr"), DOTTED_I + "stanbul ISTANBUL", ["istanbul", DOTLESS_I + "stanbul"]),
         (Analyzer("w", language="az-Latn-AZ"), DOTTED_I + "I", ["i" + DOTLESS_I]),
         (Analyzer("w", language="tr_TR"), DOTTED_I, ["i"]),
-        (Analyzer("w", language="en"), DOTTED_I, ["i̇"]),
-        (Analyzer("w", strip_accents=True), DOTTED_I + "stanbul ISTANBUL café", ["istanbul", "istanbul", "cafe"]),
-        (Analyzer("w", normalization="NFC"), "Ｆ café", ["ｆ", "café"]),
-        (Analyzer("w", normalization=None), "café", ["café"]),
-        (Analyzer("w", lowercase=False), "Straße", ["Straße"]),
+        (Analyzer("w", language="en"), DOTTED_I, ["i\u0307"]),
+        (Analyzer("w", strip_accents=True), DOTTED_I + "stanbul ISTANBUL caf\u00e9", ["istanbul", "istanbul", "cafe"]),
+        (Analyzer("w", normalization="NFC"), "\uff26 cafe\u0301", ["\uff46", "caf\u00e9"]),
+        (Analyzer("w", normalization=None), "cafe\u0301", ["cafe\u0301"]),
+        (Analyzer("w", lowercase=False), "Stra\u00dfe", ["Stra\u00dfe"]),
     ],
 )
 def test_folding_follows_unicode(analyzer, text, expected):
@@ -209,7 +209,7 @@ def test_ascii_text_folds_as_before():
 
 def test_stopwords_match_however_they_are_cased():
     analyzer = Analyzer("w", stopwords={"The", "STRASSE"})
-    assert analyzer.tokenize("the Straße end") == ["end"]
+    assert analyzer.tokenize("the Stra\u00dfe end") == ["end"]
     assert analyzer.stopwords == frozenset({"The", "STRASSE"})
 
 
