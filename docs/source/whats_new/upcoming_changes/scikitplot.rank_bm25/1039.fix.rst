@@ -1,0 +1,3 @@
+- ``get_batch_scores`` scores positions given as any integer-like object
+  (one with ``__index__``): it checked each position and then indexed NumPy
+  with the original objects, which NumPy refused with an ``IndexError``.
