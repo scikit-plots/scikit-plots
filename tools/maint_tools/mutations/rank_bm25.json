@@ -149,6 +149,36 @@
       "file": "_rank_bm25.py",
       "old": "                (candidate / _INDEX_NAME).write_bytes(payload.encode(\"utf-8\"))",
       "new": "                (candidate / _INDEX_NAME).write_text(payload, encoding=\"utf-8\")"
+    },
+    {
+      "label": "calibrator state: accept a negative slope",
+      "file": "_calibration.py",
+      "old": "                if obj.slope_ < 0:",
+      "new": "                if False:"
+    },
+    {
+      "label": "calibrator state: accept values outside [0, 1]",
+      "file": "_calibration.py",
+      "old": "    if np.any(np.diff(values) < 0) or values[0] < 0.0 or values[-1] > 1.0:",
+      "new": "    if np.any(np.diff(values) < 0):"
+    },
+    {
+      "label": "calibrator state: accept unsorted thresholds",
+      "file": "_calibration.py",
+      "old": "    if np.any(np.diff(thresholds) <= 0):",
+      "new": "    if False:"
+    },
+    {
+      "label": "calibrator state: accept any logit offset",
+      "file": "_calibration.py",
+      "old": "            if obj._logit_offset != expected:",
+      "new": "            if False:"
+    },
+    {
+      "label": "calibrator state: coerce platt_targets",
+      "file": "_calibration.py",
+      "old": "            if not isinstance(platt, bool):\n                # A state defect, reported as ValueError like every other.\n",
+      "new": "            platt = bool(platt)\n            if False:\n"
     }
   ]
 }

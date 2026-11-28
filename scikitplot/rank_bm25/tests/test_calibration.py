@@ -190,3 +190,74 @@ def test_contract_refusals():
     del state["slope"]
     with pytest.raises(ValueError, match="missing 'slope'"):
         ScoreCalibrator.from_dict(state)
+
+
+# -- from_dict accepts only states fit and shift_prior can produce --------------
+
+_SCORES = [0.1, 0.4, 0.35, 0.8, 1.2, 1.5, 0.05, 0.9]
+_LABELS = [0, 0, 1, 0, 1, 1, 0, 1]
+_QUERIES = ["q1", "q1", "q2", "q2", "q3", "q3", "q4", "q4"]
+
+
+def _fitted(method):
+    return ScoreCalibrator(method).fit(
+        _SCORES, _LABELS, query_ids=_QUERIES, population="bm25-top8"
+    )
+
+
+@pytest.mark.parametrize("method", ["sigmoid", "isotonic"])
+def test_a_state_round_trips_through_json_and_shifts(method):
+    import json
+
+    fitted = _fitted(method)
+    grid = [-1.0, 0.3, 0.7, 2.0]
+    for calibrator in (fitted, fitted.shift_prior(0.1, population="all")):
+        restored = ScoreCalibrator.from_dict(json.loads(json.dumps(calibrator.to_dict())))
+        assert restored.predict_proba(grid).tolist() == calibrator.predict_proba(grid).tolist()
+    twice = fitted.shift_prior(0.1, population="a").shift_prior(0.3, population="b")
+    once = fitted.shift_prior(0.3, population="b")
+    assert twice.predict_proba(grid).tolist() == once.predict_proba(grid).tolist()
+
+
+@pytest.mark.parametrize(
+    ("change", "match"),
+    [
+        ({"platt_targets": "false"}, "platt_targets must be a bool"),
+        ({"population": ""}, "population"),
+        ({"population": 3}, "population"),
+        ({"prevalence": 7.0}, "prevalence must lie strictly"),
+        ({"prevalence": True}, "prevalence must be a real number"),
+        ({"train_prevalence": 0.0}, "train_prevalence must lie strictly"),
+        ({"logit_offset": float("nan")}, "logit_offset must be finite"),
+        ({"logit_offset": 0.5}, "logit_offset does not follow"),
+        ({"n_samples": -3}, "contradict"),
+        ({"n_samples": 2.5}, "n_samples must be an integer"),
+        ({"n_queries": 99}, "contradict"),
+        ({"query_digests": ["abc"]}, "SHA-256"),
+        ({"query_digests": "notalist"}, "SHA-256"),
+        ({"slope": -5.0}, "reverses the ranking"),
+        ({"slope": float("inf")}, "slope must be finite"),
+        ({"intercept": "1"}, "intercept must be a real number"),
+    ],
+)
+def test_a_sigmoid_state_fit_cannot_produce_is_refused(change, match):
+    state = {**_fitted("sigmoid").to_dict(), **change}
+    with pytest.raises(ValueError, match=match):
+        ScoreCalibrator.from_dict(state)
+
+
+@pytest.mark.parametrize(
+    ("change", "match"),
+    [
+        ({"thresholds": [3.0, 0.0, 1.0, 2.0, 4.0, 5.0, 6.0, 7.0]}, "strictly increasing"),
+        ({"values": [0.0, 0.0, 0.0, 0.5, 0.5, 5.0, 5.0, 5.0]}, "probabilities in"),
+        ({"values": [1.0, 1.0, 1.0, 0.5, 0.5, 0.0, 0.0, 0.0]}, "non-decreasing"),
+        ({"values": [0.0, 1.0]}, "equal-length"),
+        ({"thresholds": [], "values": []}, "non-empty"),
+        ({"values": ["a"] * 8}, "must be numbers"),
+    ],
+)
+def test_an_isotonic_state_fit_cannot_produce_is_refused(change, match):
+    state = {**_fitted("isotonic").to_dict(), **change}
+    with pytest.raises(ValueError, match=match):
+        ScoreCalibrator.from_dict(state)
