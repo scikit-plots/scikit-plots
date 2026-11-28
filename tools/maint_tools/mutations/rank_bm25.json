@@ -191,6 +191,30 @@
       "file": "_rank_bm25.py",
       "old": "        positions = _require_valid_positions(doc_ids, len(self.doc_freqs))",
       "new": "        positions = list(doc_ids)\n        _require_valid_positions(positions, len(self.doc_freqs))"
+    },
+    {
+      "label": "BM25Atire: idf log((N + 1) / df)",
+      "file": "_rank_bm25.py",
+      "old": "            self.idf[word] = math.log(self.corpus_size / freq)\n",
+      "new": "            self.idf[word] = math.log((self.corpus_size + 1) / freq)\n"
+    },
+    {
+      "label": "BM25Lucene: idf without the 1 +",
+      "file": "_rank_bm25.py",
+      "old": "                1 + (self.corpus_size - freq + 0.5) / (freq + 0.5)\n",
+      "new": "                (self.corpus_size - freq + 0.5) / (freq + 0.5)\n"
+    },
+    {
+      "label": "BM25Lucene: term part with (k1 + 1)",
+      "file": "_rank_bm25.py",
+      "old": "        return idf * (frequency / (frequency + self.k1 * self._length_norm(length)))",
+      "new": "        return idf * (frequency * (self.k1 + 1) / (frequency + self.k1 * self._length_norm(length)))"
+    },
+    {
+      "label": "alias BM25SmoothIdf names the wrong class",
+      "file": "_rank_bm25.py",
+      "old": "BM25SmoothIdf = BM25Lucene\n",
+      "new": "BM25SmoothIdf = BM25Atire\n"
     }
   ]
 }

@@ -16,6 +16,10 @@ The algorithms implemented are:
 * BM25+ (:class:`BM25Plus`)
 * BM25-Adpt (:class:`BM25Adpt`), ``k1`` estimated per term by information gain
 * BM25T (:class:`BM25T`), ``k1`` estimated per term by a log-logistic model
+* BM25 with the idf ``log(N / df)`` (:class:`BM25Atire`, alias
+  :class:`BM25NonNegIdf`)
+* BM25 with the smoothed idf ``log(1 + (N - df + 0.5) / (df + 0.5))``
+  (:class:`BM25Lucene`, alias :class:`BM25SmoothIdf`)
 
 .. seealso::
   * https://github.com/dorianbrown/rank_bm25

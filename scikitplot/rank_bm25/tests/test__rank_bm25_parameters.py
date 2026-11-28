@@ -19,10 +19,10 @@ import math
 
 import pytest
 
-from .._rank_bm25 import BM25L, BM25Okapi, BM25Plus
+from .._rank_bm25 import BM25Atire, BM25L, BM25Lucene, BM25Okapi, BM25Plus
 
 CORPUS = [["a", "b"], ["b"], ["c"]]
-CLASSES = (BM25Okapi, BM25L, BM25Plus)
+CLASSES = (BM25Okapi, BM25L, BM25Plus, BM25Atire, BM25Lucene)
 
 
 @pytest.mark.parametrize("scorer", CLASSES)

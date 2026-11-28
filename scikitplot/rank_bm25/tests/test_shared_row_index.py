@@ -16,11 +16,11 @@ import numpy as np
 import pytest
 
 from .._validation import require_index
-from .._rank_bm25 import BM25Adpt, BM25L, BM25Okapi, BM25Plus, BM25T
+from .._rank_bm25 import BM25Adpt, BM25Atire, BM25L, BM25Lucene, BM25Okapi, BM25Plus, BM25T
 
 CORPUS = [["a", "b"], ["b"], ["c"]]
 DOCUMENTS = ["first", "second", "third"]
-CLASSES = (BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T)
+CLASSES = (BM25Okapi, BM25L, BM25Plus, BM25Adpt, BM25T, BM25Atire, BM25Lucene)
 
 
 @pytest.mark.parametrize("scorer", CLASSES)

@@ -14,6 +14,8 @@ So far the algorithms that have been implemented are:
 - [x] BM25+
 - [x] BM25-Adpt
 - [x] BM25T
+- [x] BM25 with the ATIRE idf (`BM25Atire`, alias `BM25NonNegIdf`)
+- [x] BM25 with the Lucene idf (`BM25Lucene`, alias `BM25SmoothIdf`)
 
 These algorithms were taken from [this paper](http://www.cs.otago.ac.nz/homepages/andrew/papers/2014-2.pdf), which gives a nice overview of each method, and also benchmarks them against each other. A nice inclusion is that they compare different kinds of preprocessing like stemming vs no-stemming, stopword removal or not, etc. Great read if you're new to the topic.
 

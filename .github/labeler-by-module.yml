@@ -731,7 +731,6 @@
     - "plugins/scikitplot/agents/scikitplot-rank-bm25.md"
     - "docs/source/user_guide/rank_bm25/**/*"
     - "galleries/examples/rank_bm25/**/*"
-    - "upcoming_changes/scikitplot/rank_bm25/**/*"
     - "docs/source/whats_new/upcoming_changes/scikitplot.rank_bm25/**/*"
 
 "scikitplot/seaborn":
