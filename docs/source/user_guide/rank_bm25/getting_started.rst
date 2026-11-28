@@ -24,18 +24,18 @@ same environment: both own ``scikitplot.rank_bm25`` files. See
 
 .. code-block:: python
 
-   from scikitplot.rank_bm25 import BM25Okapi
+   from scikitplot.rank_bm25 import Analyzer, BM25Okapi
 
    texts = [
        "hello there good man",
        "it is quite windy in london",
        "how is the weather today",
    ]
-   corpus = [text.lower().split() for text in texts]
+   analyzer = Analyzer("words")  # Unicode case folding
    ids = ["greeting", "london-weather", "question"]
 
-   index = BM25Okapi(corpus, doc_ids=ids)
-   hits = index.get_top_ids("windy london".split(), n=2)
+   index = BM25Okapi(texts, tokenizer=analyzer, doc_ids=ids)
+   hits = index.get_top_ids(analyzer.tokenize("Windy London"), n=2)
 
 ``get_top_ids`` is the preferred retrieval surface when results need stable
 identity. An out-of-vocabulary query returns no sparse candidates instead of

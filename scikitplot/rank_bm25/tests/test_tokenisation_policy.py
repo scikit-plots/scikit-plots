@@ -100,3 +100,120 @@ def test_an_unpicklable_tokenizer_under_workers_says_why():
     with pytest.raises(Exception) as excinfo:
         BM25Okapi(["a b"], tokenizer=lambda t: t.split(), workers=2)
     assert "pickl" in str(excinfo.value).lower() or "workers" in str(excinfo.value).lower()
+
+
+# -- Unicode case folding -------------------------------------------------------
+
+DOTTED_I = "İ"  # LATIN CAPITAL LETTER I WITH DOT ABOVE
+DOTLESS_I = "ı"  # LATIN SMALL LETTER DOTLESS I
+ISTANBUL_DOCS = [
+    DOTTED_I + "stanbul büyük bir şehir",
+    "Ankara başkent",
+    "ISTANBUL traffic",
+]
+
+
+@pytest.mark.parametrize(
+    ("analyzer", "text", "expected"),
+    [
+        (Analyzer("w"), "Straße STRASSE", ["strasse", "strasse"]),
+        (Analyzer("w"), "ΟΔΟΣ οδος", ["οδοσ"] * 2),
+        (Analyzer("w"), "ＦＵＬＬ full", ["full", "full"]),
+        (Analyzer("w"), "café café", ["café", "café"]),
+        (Analyzer("w"), DOTTED_I + "stanbul", ["i̇stanbul"]),
+        (Analyzer("w", language="tr"), DOTTED_I + "stanbul ISTANBUL", ["istanbul", DOTLESS_I + "stanbul"]),
+        (Analyzer("w", language="az-Latn-AZ"), DOTTED_I + "I", ["i" + DOTLESS_I]),
+        (Analyzer("w", language="tr_TR"), DOTTED_I, ["i"]),
+        (Analyzer("w", language="en"), DOTTED_I, ["i̇"]),
+        (Analyzer("w", strip_accents=True), DOTTED_I + "stanbul ISTANBUL café", ["istanbul", "istanbul", "cafe"]),
+        (Analyzer("w", normalization="NFC"), "Ｆ café", ["ｆ", "café"]),
+        (Analyzer("w", normalization=None), "café", ["café"]),
+        (Analyzer("w", lowercase=False), "Straße", ["Straße"]),
+    ],
+)
+def test_folding_follows_unicode(analyzer, text, expected):
+    assert analyzer.tokenize(text) == expected
+
+
+def test_str_lower_misses_the_turkish_probe_and_folding_finds_it():
+    query = ["istanbul"]
+    lowered = BM25Okapi(ISTANBUL_DOCS, tokenizer=lambda s: s.lower().split())
+    assert lowered.get_scores(query)[0] == 0
+    turkish = BM25Okapi(ISTANBUL_DOCS, tokenizer=Analyzer("w", language="tr"))
+    scores = turkish.get_scores(Analyzer("w", language="tr").tokenize("istanbul"))
+    # Turkish rules: the dotted capital matches "istanbul"; "ISTANBUL" is
+    # "\u0131stanbul", a different word, as a Turkish reader takes it.
+    assert scores[0] > 0 and scores[2] == 0
+    insensitive = Analyzer("w", strip_accents=True)
+    scores = BM25Okapi(ISTANBUL_DOCS, tokenizer=insensitive).get_scores(query)
+    assert scores[0] > 0 and scores[2] > 0 and scores[1] == 0
+
+
+@pytest.mark.parametrize("normalization", ["NFKC", "NFC", None])
+@pytest.mark.parametrize("language", [None, "tr"])
+@pytest.mark.parametrize("strip_accents", [False, True])
+def test_folding_is_idempotent(normalization, language, strip_accents):
+    analyzer = Analyzer(
+        "w", language=language, normalization=normalization, strip_accents=strip_accents
+    )
+    # Every code point of the BMP outside the surrogates; the full range was
+    # checked when the design was settled.
+    text = "".join(chr(cp) for cp in range(0x10000) if not 0xD800 <= cp <= 0xDFFF)
+    once = analyzer.fold(text)
+    assert analyzer.fold(once) == once
+
+
+@pytest.mark.parametrize("normalization", ["NFKC", "NFC"])
+def test_text_is_normalized_again_after_folding(normalization):
+    # U+01F0 (j with caron) case-folds to "j" + U+030C; the second
+    # normalization composes it back, so both spellings give one token.
+    analyzer = Analyzer("w", normalization=normalization)
+    assert analyzer.tokenize("\u01f0 j\u030c") == ["\u01f0", "\u01f0"]
+
+
+def test_ascii_text_folds_as_before():
+    text = "Hello there GOOD man! It is quite windy in London"
+    assert Analyzer("w").tokenize(text) == text.lower().split()
+
+
+def test_stopwords_match_however_they_are_cased():
+    analyzer = Analyzer("w", stopwords={"The", "STRASSE"})
+    assert analyzer.tokenize("the Straße end") == ["end"]
+    assert analyzer.stopwords == frozenset({"The", "STRASSE"})
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"normalization": "NFC"}, {"normalization": None}, {"strip_accents": True}, {"language": "tr"}],
+)
+def test_every_folding_option_moves_the_fingerprint(change):
+    assert Analyzer("w").fingerprint != Analyzer("w", **change).fingerprint
+
+
+def test_a_non_turkic_language_tag_folds_like_no_tag():
+    assert Analyzer("w", language="de").tokenize(DOTTED_I) == Analyzer("w").tokenize(DOTTED_I)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "error"),
+    [
+        ({"normalization": "NFD"}, ValueError),
+        ({"normalization": "nfkc"}, ValueError),
+        ({"strip_accents": 1}, TypeError),
+        ({"lowercase": "yes"}, TypeError),
+    ],
+)
+def test_folding_options_are_validated(kwargs, error):
+    with pytest.raises(error):
+        Analyzer("w", **kwargs)
+
+
+def test_folding_options_survive_save_and_load(tmp_path):
+    analyzer = Analyzer("w", language="tr", normalization="NFC", strip_accents=True)
+    built = BM25Okapi(ISTANBUL_DOCS, tokenizer=analyzer)
+    built.save(tmp_path)
+    loaded = BM25Okapi.load(tmp_path)
+    assert loaded.analyzer == analyzer
+    assert loaded.identity == built.identity
+    query = analyzer.tokenize("ISTANBUL")
+    assert loaded.get_scores(query).tobytes() == built.get_scores(query).tobytes()

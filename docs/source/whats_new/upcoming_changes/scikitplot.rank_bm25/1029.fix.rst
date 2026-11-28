@@ -1,0 +1,10 @@
+- :class:`~scikitplot.rank_bm25.Analyzer` folds case by the Unicode rules
+  instead of ``str.lower``, which left sharp s unfolded and turned a capital I
+  with dot above into ``i`` plus a combining dot, so a Turkish "Istanbul" never
+  matched ``istanbul``. Text is normalized (``normalization="NFKC"`` by
+  default, or ``"NFC"`` or ``None``), case-folded with the Turkic mappings
+  when ``language`` is ``"tr"`` or ``"az"``, and optionally stripped of accents
+  (``strip_accents=True``) for matching across spelling conventions; stop words
+  are compared after folding. ASCII text tokenizes as before. The analyzer
+  fingerprint records the new options, so an index saved with an
+  ``Analyzer`` must be built again.
