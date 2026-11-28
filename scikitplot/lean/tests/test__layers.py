@@ -272,8 +272,11 @@ def test_a_snapshot_of_an_earlier_development_version_is_refused(tmp_path):
 
 
 def test_a_layer_name_a_base_label_starts_with_is_refused(tmp_path):
-    base = _write(tmp_path / "base", {"q:/A.lean": "theorem a : 1 = 1 := rfl\n"})
+    # The label is given, not read from a folder named "q:": Windows forbids
+    # ':' in file names, and the guard is about labels, not paths.
+    base = _write(tmp_path / "base", {"A.lean": "theorem a : 1 = 1 := rfl\n"})
     index = LeanIndex.from_folder(base)
+    index.add_file(base / "A.lean", label="q:/A.lean")
     with pytest.raises(ValueError, match="already starts with 'q:'"):
         index.add_folder(_write(tmp_path / "proj", PROJECT), name="q")
 
