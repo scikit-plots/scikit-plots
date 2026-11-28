@@ -1,7 +1,7 @@
 $ python -B maintenances/memmap/_maintenance/tests/test_contract.py
 ...........
 ----------------------------------------------------------------------
-Ran 11 tests in 0.698s
+Ran 11 tests in 0.178s
 
 OK
 
@@ -10,14 +10,14 @@ $ python -B maintenances/memmap/_maintenance/check_trackers.py --json
   "subsystem": "scikitplot.memmap",
   "maintenance_status": "PASS",
   "release_status": "BLOCKED",
-  "runtime_fingerprint": "6c8678a1e76a2437da88e4035a5fc4fc68c65bbc6946e7d4d0d27231a9c1b5cd",
+  "runtime_fingerprint": "33d5135d4310f60c057613465681320182364c9fd8eca5b26d8e2a312f020f3c",
   "inventory": {
-    "runtime_files": 9,
-    "runtime_bytes": 97038,
-    "source_files": 5,
-    "source_loc": 2478,
-    "test_files": 2,
-    "test_loc": 710
+    "runtime_files": 11,
+    "runtime_bytes": 131290,
+    "source_files": 6,
+    "source_loc": 2758,
+    "test_files": 3,
+    "test_loc": 1323
   },
   "lanes": [
     {

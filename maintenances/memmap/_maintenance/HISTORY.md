@@ -50,3 +50,22 @@ persistence does not round-trip, **that declaration is wrong** and must change.
 Hence `check_trackers.py`, which turned the family's defining coupling — nine
 relative-path references into another submodule's headers — from an undocumented
 convention into a checked rule.
+
+---
+
+## Records refresh after the free-threading change (2026-11-28)
+
+Two runtime changes landed after the records were last refreshed at 9b92c266:
+ba33a1a0 (#865) and bdc727ca (#869). Together they reworked
+`_memmap/mem_map.pyx` and added `_memmap/mem_map_lock.h`, a `PyMutex` lock
+compiled in only under `Py_GIL_DISABLED` and a no-op otherwise, plus
+`tests/test_mem_map_threads.py`. Their titles said "doc", so the records were
+never refreshed and `check_trackers.py` reported the area stale.
+
+The change was reviewed and verified before the records were refreshed, not
+blessed blind: the module suite passed on CPython 3.12 with the GIL
+(65 passed, 1 skipped) and on CPython 3.13.14 free-threaded with the GIL
+disabled (66 passed, five runs), and the GIL stays disabled after the
+extension is imported. `native_build` and `module_tests` are now GREEN with
+logs under `evidence/`. `cross_platform` stays UNAVAILABLE because no Windows
+run was made, so release remains BLOCKED on that gate alone.
