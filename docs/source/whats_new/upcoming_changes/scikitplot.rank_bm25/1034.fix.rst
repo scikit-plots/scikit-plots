@@ -1,0 +1,4 @@
+- ``save`` replaces an index's ``current.json`` atomically. It was rewritten
+  in place, so a save failing while writing it (a full disk) truncated the
+  pointer and left an index whose generations were all intact unloadable;
+  now the previous generation stays current.

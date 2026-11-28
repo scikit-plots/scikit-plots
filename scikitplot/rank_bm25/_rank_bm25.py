@@ -22,6 +22,7 @@ BM25-Adpt and BM25T.
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import hashlib
 import json
@@ -287,6 +288,38 @@ _REQUIRED_KEYS = (
     "schema", "recipe", "identity", "parameters", "analyzer", "corpus_size",
     "avgdl", "doc_len", "vocabulary", "arrays", "idf", "doc_ids",
 )  # fmt: skip
+
+
+def _replace_atomically(path, text):
+    """
+    Replace the file at ``path`` with ``text``, atomically.
+
+    Raises
+    ------
+    OSError
+        If the text cannot be written. ``path`` is then unchanged and no
+        temporary file is left behind.
+
+    Notes
+    -----
+    **Developer.** The text goes to a temporary file in the same folder,
+    flushed to disk, and ``os.replace`` swaps it in: a reader sees the old
+    file or the new one, never a partial one, on POSIX and on Windows. The
+    pointer was previously rewritten in place, so a save failing mid-write
+    (a full disk) truncated it and left an index whose generations were all
+    intact unloadable.
+    """
+    temporary = path.parent / f".{path.name}.{uuid.uuid4().hex}.tmp"
+    try:
+        with open(temporary, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            temporary.unlink()
+        raise
 
 
 def _current_generation(root):
@@ -1332,8 +1365,9 @@ class BM25:
         Raises
         ------
         OSError
-            If the generation could not be written. Nothing is published in that
-            case, and any previously published generation is untouched.
+            If the generation or the pointer could not be written. Nothing is
+            published in that case, and any previously published generation
+            stays current: the pointer is replaced atomically.
 
         Notes
         -----
@@ -1377,7 +1411,7 @@ class BM25:
                 shutil.rmtree(candidate, ignore_errors=True)
                 raise
         pointer = json.dumps({"generation": generation.name}, indent=2)
-        (root / _POINTER_NAME).write_text(pointer, encoding="utf-8")
+        _replace_atomically(root / _POINTER_NAME, pointer)
         # Keep the current generation and the most recent other one, so a reader
         # that opened the previous build keeps it. Counting inside the loop while
         # removing directories, as an earlier version of this did, prunes a

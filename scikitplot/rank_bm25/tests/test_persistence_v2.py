@@ -366,3 +366,49 @@ def test_unknown_mmap_mode_is_refused(tmp_path):
     BM25Okapi(CORPUS, doc_ids=IDS).save(tmp_path / "i")
     with pytest.raises(ValueError, match="mmap_mode"):
         BM25Okapi.load(tmp_path / "i", mmap_mode="w+")
+
+
+# -- the pointer is replaced atomically -----------------------------------------
+
+
+def _fail_fsync(_fd):
+    raise OSError(28, "No space left on device")
+
+
+@pytest.mark.parametrize("where", ["while writing", "while swapping"])
+def test_a_save_that_fails_at_the_pointer_keeps_the_previous_index(
+    tmp_path, monkeypatch, where
+):
+    from .. import _rank_bm25 as module
+
+    root = tmp_path / "i"
+    first = BM25Okapi(CORPUS, doc_ids=IDS)
+    first.save(root)
+    pointer = (root / "current.json").read_bytes()
+    if where == "while writing":
+        monkeypatch.setattr(module.os, "fsync", _fail_fsync)
+    else:
+        real = module.os.replace
+
+        def replace(src, dst):
+            if pathlib.Path(dst).name == "current.json":
+                raise OSError(28, "No space left on device")
+            return real(src, dst)
+
+        monkeypatch.setattr(module.os, "replace", replace)
+    with pytest.raises(OSError, match="No space left"):
+        BM25Okapi([["other", "words"], ["here"]]).save(root)
+    monkeypatch.undo()
+    assert (root / "current.json").read_bytes() == pointer
+    loaded = BM25Okapi.load(root)
+    assert loaded.get_scores(["alpha"]).tobytes() == first.get_scores(["alpha"]).tobytes()
+    assert not list(root.glob(".current.json.*"))
+
+
+def test_a_successful_save_leaves_no_temporary_pointer(tmp_path):
+    root = tmp_path / "i"
+    BM25Okapi(CORPUS).save(root)
+    BM25Okapi(CORPUS[:3]).save(root)
+    assert sorted(p.name for p in root.iterdir() if not p.name.startswith("generation-")) == [
+        "current.json"
+    ]

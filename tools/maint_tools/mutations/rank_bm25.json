@@ -125,6 +125,18 @@
       "file": "_rank_bm25.py",
       "old": "            pickle.dumps(self.tokenizer)\n",
       "new": "            pass\n"
+    },
+    {
+      "label": "save: rewrite the pointer in place",
+      "file": "_rank_bm25.py",
+      "old": "        _replace_atomically(root / _POINTER_NAME, pointer)",
+      "new": "        (root / _POINTER_NAME).write_text(pointer, encoding=\"utf-8\")"
+    },
+    {
+      "label": "save: leave the temporary pointer behind on failure",
+      "file": "_rank_bm25.py",
+      "old": "            temporary.unlink()\n",
+      "new": "            pass\n"
     }
   ]
 }
