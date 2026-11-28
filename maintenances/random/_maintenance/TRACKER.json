@@ -2,14 +2,14 @@
   "schema_version": 2,
   "subsystem": "scikitplot.random",
   "runtime_root": "scikitplot/random",
-  "runtime_fingerprint": "765eb8f81cbbbdaa777939bb9fe2254493536a5baac0d3d40b4b1752f74a881e",
+  "runtime_fingerprint": "fb8757e495c8de96ef5bb06925c18e194ad2a64d218cd87dbf7e6ea0b7de1805",
   "inventory": {
-    "runtime_files": 12,
-    "runtime_bytes": 201742,
+    "runtime_files": 13,
+    "runtime_bytes": 214627,
     "source_files": 6,
-    "source_loc": 5109,
-    "test_files": 4,
-    "test_loc": 1435
+    "source_loc": 5284,
+    "test_files": 5,
+    "test_loc": 1603
   },
   "generated_from": "current runtime subtree; __pycache__ excluded"
 }

@@ -1,0 +1,7 @@
+# Native builds of scikit-plots (Meson, editable), on main e8a72e57
+
+CPython 3.12 (GIL): uv pip install --no-build-isolation -Cbuild-dir=BUILD -e .   -> built
+CPython 3.13.14 free-threaded: uv pip install --no-deps --no-build-isolation -Cbuild-dir=BUILD -e .   -> built (dependencies left out: kiwisolver, via matplotlib, has no free-threaded wheel)
+
+kiss_random extension imported on both; on 3.13t the GIL stays disabled after import (see module-tests.log).
+On 3.13t the test dependency scipy was added afterwards from its free-threaded wheel (scipy 1.17.1).

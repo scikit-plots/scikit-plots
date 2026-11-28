@@ -1,25 +1,25 @@
 {
   "schema_version": 1,
   "subsystem": "scikitplot.random",
-  "runtime_fingerprint": "765eb8f81cbbbdaa777939bb9fe2254493536a5baac0d3d40b4b1752f74a881e",
+  "runtime_fingerprint": "fb8757e495c8de96ef5bb06925c18e194ad2a64d218cd87dbf7e6ea0b7de1805",
   "gates": {
     "maintenance_contract": {
       "status": "GREEN",
       "detail": "Maintenance contract regression suite and structural checker passed on the supplied workspace.",
       "log": "maintenances/random/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "c3ded170bd27a3044114d2c6bba7a11f352c2ceace72bb4b32095c334e329585"
+      "sha256": "09c00e7577bcc32aa5d7c885a6fa7cc411860ad218848beb1e4f88400c7f0c22"
     },
     "native_build": {
-      "status": "UNAVAILABLE",
-      "detail": "No clean Meson/Cython native build executed in this maintenance-and-skill-only pass.",
-      "log": null,
-      "sha256": null
+      "status": "GREEN",
+      "detail": "Editable Meson builds on CPython 3.12 (GIL) and CPython 3.13.14 free-threaded; the extension imports on both.",
+      "log": "maintenances/random/_maintenance/evidence/native-build.log",
+      "sha256": "184b58dd420417f2bbeae9d18ce557be4c81a84f0ce31f6d11694591b9defcc4"
     },
     "module_tests": {
-      "status": "UNAVAILABLE",
-      "detail": "Runtime extension tests require a built extension and were not executed in this pass.",
-      "log": null,
-      "sha256": null
+      "status": "GREEN",
+      "detail": "scikitplot.random suite: 170 passed on CPython 3.12; 170 passed on CPython 3.13.14 free-threaded with the GIL disabled, five runs; the GIL stays disabled after import.",
+      "log": "maintenances/random/_maintenance/evidence/module-tests.log",
+      "sha256": "52ed002bd60ccbbefe7c9ee099fa16472703d11a482dca6625a58a5efcf4a994"
     },
     "cross_platform": {
       "status": "UNAVAILABLE",
