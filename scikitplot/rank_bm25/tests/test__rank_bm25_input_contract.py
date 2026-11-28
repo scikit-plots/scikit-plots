@@ -126,3 +126,23 @@ def test_batch_positions_may_be_any_iterable_of_int(scorer):
     expected = model.get_batch_scores(query, [0, 2])
     for positions in ((0, 2), np.array([0, 2]), iter([0, 2]), range(0, 3, 2)):
         assert model.get_batch_scores(query, positions) == expected
+
+
+class _Row:
+    """A position given through ``__index__``, as a user type would."""
+
+    def __init__(self, row):
+        self._row = row
+
+    def __index__(self):
+        return self._row
+
+
+@pytest.mark.parametrize("scorer", CLASSES)
+def test_batch_positions_are_used_as_the_integers_they_validate_to(scorer):
+    index = scorer([["a", "b"], ["b"], ["c"]])
+    expected = index.get_batch_scores(["b"], [1, 2])
+    assert index.get_batch_scores(["b"], [_Row(1), _Row(2)]) == expected
+    assert index.get_batch_scores(["b"], iter([1, 2])) == expected
+    numpy = pytest.importorskip("numpy")
+    assert index.get_batch_scores(["b"], numpy.array([1, 2])) == expected

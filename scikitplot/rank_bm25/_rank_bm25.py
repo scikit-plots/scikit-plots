@@ -215,7 +215,7 @@ def _require_matching_documents(corpus_size, documents):
 
 def _require_valid_positions(doc_ids, corpus_size):
     """
-    Check that every requested position exists in the index.
+    Return every requested position as an ``int``, checked against the index.
 
     Parameters
     ----------
@@ -223,6 +223,11 @@ def _require_valid_positions(doc_ids, corpus_size):
         Requested row positions.
     corpus_size : int
         Number of rows the index holds.
+
+    Returns
+    -------
+    list of int
+        The positions, converted, in the order given.
 
     Raises
     ------
@@ -237,9 +242,14 @@ def _require_valid_positions(doc_ids, corpus_size):
     :func:`scikitplot._utils._indexing.require_index`, so this boundary and the
     corpus artifact answer the same question the same way. Expressed as a
     raised exception rather than ``assert`` so the guard survives ``python -O``.
+    The converted values are what callers index with: an object accepted
+    through ``__index__`` (a NumPy integer, a user type) used to be checked,
+    then passed on unconverted, where NumPy indexing refused it.
     """
-    for position in doc_ids:
+    return [
         require_index(position, corpus_size, name="document position")
+        for position in doc_ids
+    ]
 
 
 def _array_record(array):
@@ -847,8 +857,7 @@ class BM25:
         query = self._require_query_tokens(query)
         # One list, used for every step: NumPy reads a tuple index as one
         # index per axis, so ``doc_ids=(0, 2)`` raised IndexError.
-        positions = list(doc_ids)
-        _require_valid_positions(positions, len(self.doc_freqs))
+        positions = _require_valid_positions(doc_ids, len(self.doc_freqs))
         score = np.zeros(len(positions))
         doc_len = np.array(self.doc_len)[positions]
         for q in query:
