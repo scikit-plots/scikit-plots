@@ -215,6 +215,9 @@ one line.
   - `tools/maint_tools/check_path_lengths.py check`
   - `tools/maint_tools/check_test_module_names.py`
   - `tools/maint_tools/check_refused_requirements.py`
+  - `tools/maint_tools/generate_affiliated_index.py check` (`sync --apply`
+    when a partial distribution's summary or file list in
+    `scikitplot/_distributions.py` changed)
   - `pre-commit run --files <every file the change touches>` (the hooks CI
     runs: codespell, ruff format, ruff check and more; black alone accepts
     formatting that `ruff format` rewrites)
