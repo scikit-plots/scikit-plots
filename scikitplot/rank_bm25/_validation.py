@@ -61,9 +61,14 @@ def _as_integral(value: Any, name: str) -> int:
     ------
     TypeError
         If the value is a ``bool``, or is not integral. ``bool`` is checked
-        first because it is an ``int`` subclass.
+        first because it is an ``int`` subclass. A NumPy boolean (any object
+        whose ``dtype.kind`` is ``"b"``) is refused the same way: NumPy 1.x
+        gives it an ``__index__``, so ``np.True_`` passed as ``1``.
     """
-    if isinstance(value, bool):
+    if (
+        isinstance(value, bool)
+        or getattr(getattr(value, "dtype", None), "kind", None) == "b"
+    ):
         raise TypeError(
             f"{name} must be an integer, got bool {value!r}; True is not a "
             "position or a count."
