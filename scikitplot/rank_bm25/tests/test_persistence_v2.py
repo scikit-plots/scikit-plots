@@ -450,3 +450,28 @@ def test_the_most_recent_earlier_generation_is_kept(tmp_path):
     assert sorted(p.name for p in root.glob("generation-*")) == sorted(
         [first.name, current.name]
     )
+
+
+# -- the bytes hashed are the bytes written -------------------------------------
+
+
+def test_the_saved_index_json_hashes_to_its_folder_name(tmp_path):
+    generation = BM25Okapi(CORPUS, doc_ids=IDS).save(tmp_path / "i")
+    raw = (generation / "index.json").read_bytes()
+    assert generation.name == "generation-" + hashlib.sha256(raw).hexdigest()
+    assert b"\r" not in raw
+
+
+def test_a_save_under_windows_newlines_still_loads(tmp_path, monkeypatch):
+    # Text-mode writes on Windows turn "\n" into "\r\n". Reproduced here on
+    # every platform by translating whatever is written as text.
+    real = pathlib.Path.write_text
+
+    def windows_text(self, data, *args, **kwargs):
+        return real(self, data.replace("\n", "\r\n"), *args, **kwargs)
+
+    monkeypatch.setattr(pathlib.Path, "write_text", windows_text)
+    built = BM25Okapi(CORPUS, doc_ids=IDS)
+    built.save(tmp_path / "i")
+    loaded = BM25Okapi.load(tmp_path / "i")
+    assert loaded.get_scores(["alpha"]).tobytes() == built.get_scores(["alpha"]).tobytes()

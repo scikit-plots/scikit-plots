@@ -1,0 +1,6 @@
+- An index saved on Windows loads again. ``save`` wrote ``index.json`` in text
+  mode, which turns every newline into ``\r\n`` on Windows, so the file no
+  longer hashed to the generation name it is published under and ``load``
+  refused it as changed after publication. The bytes hashed are now the bytes
+  written. An index saved on Windows since the digest check must be saved
+  again.
