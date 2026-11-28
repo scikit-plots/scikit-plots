@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
+import unicodedata
 from typing import Any, Iterable, Mapping
 
 __all__ = [
@@ -90,13 +91,38 @@ class Analyzer:
         Name of the stemmer applied, if any. A name rather than a callable: a
         callable has no identity that survives the process.
     lowercase : bool, optional
-        Whether text is case-folded before splitting.
+        Whether text is case-folded before splitting: Unicode full case
+        folding (``str.casefold``), so sharp s (U+00DF) and ``"ss"`` give one
+        token and Greek final sigma folds to sigma. With ``language`` ``"tr"``
+        or ``"az"`` (any region, e.g. ``"tr-TR"``) the Turkic mappings apply
+        instead: ``I`` folds to dotless i (U+0131) and I with dot above
+        (U+0130) to ``i``.
+    normalization : {"NFKC", "NFC"} or None, optional
+        Unicode normalization applied before and after folding. ``"NFKC"``
+        also unifies compatibility forms (full-width Latin letters become
+        ASCII); ``"NFC"`` only composes; ``None`` applies none.
+    strip_accents : bool, optional
+        Whether non-spacing marks are removed after canonical decomposition,
+        for accent-insensitive matching: e with acute is ``e``, and without a
+        Turkic ``language`` a capital I with dot above folds to plain ``i``,
+        so the Turkish and English spellings of a name meet.
 
     Notes
     -----
     **User.** Two indexes built with analyzers that share a fingerprint hold
     comparable frequencies. Two that do not, do not -- whatever their class
-    names say.
+    names say. ``str.lower`` is not folding: it leaves sharp s unchanged and
+    turns I with dot above into ``i`` plus a combining dot (U+0307), so it
+    cannot match ``"istanbul"``. Text that mixes Turkish and other casing
+    conventions matches across both only with ``strip_accents=True``, which
+    also removes the distinctions accents carry (s with cedilla is ``s``).
+
+    **Developer.** :meth:`fold` is normalize, fold, then normalize again
+    (and NFC after stripping when ``normalization`` is ``None``); applied
+    twice it gives the result of once, for every code point and every
+    combination of options, on the Unicode data of Python 3.8 and 3.13. The
+    Unicode data version is the running Python's, so a character newer than
+    it folds as itself; the fingerprint does not include that version.
     """
 
     name: str
@@ -105,6 +131,8 @@ class Analyzer:
     stopwords: frozenset[str] = frozenset()
     stemmer: str | None = None
     lowercase: bool = True
+    normalization: str | None = "NFKC"
+    strip_accents: bool = False
 
     def __post_init__(self) -> None:
         """
@@ -131,8 +159,14 @@ class Analyzer:
                     f"Analyzer.{field_name} must be a string or None, got "
                     f"{type(value).__name__}."
                 )
-        if not isinstance(self.lowercase, bool):
-            raise TypeError("Analyzer.lowercase must be a bool.")
+        for field_name in ("lowercase", "strip_accents"):
+            if not isinstance(getattr(self, field_name), bool):
+                raise TypeError(f"Analyzer.{field_name} must be a bool.")
+        if self.normalization not in _NORMALIZATIONS:
+            raise ValueError(
+                f"Analyzer.normalization must be one of {_NORMALIZATIONS}, got "
+                f"{self.normalization!r}."
+            )
         words = self.stopwords
         if isinstance(words, str) or not hasattr(words, "__iter__"):
             raise TypeError(
@@ -143,6 +177,11 @@ class Analyzer:
         if any(not isinstance(word, str) for word in frozen):
             raise TypeError("Analyzer.stopwords must contain only strings.")
         object.__setattr__(self, "stopwords", frozen)
+        # Compared after folding, so a stop word matches however it is cased:
+        # "The" removes "the". Derived from the declaration, not a field.
+        object.__setattr__(
+            self, "_folded_stopwords", frozenset(self.fold(w) for w in frozen)
+        )
 
     @property
     def fingerprint(self) -> str:
@@ -164,8 +203,72 @@ class Analyzer:
                 _field("stopwords", f"{len(self.stopwords)}:{stopwords}"),
                 _field("stemmer", self.stemmer),
                 _field("lowercase", int(bool(self.lowercase))),
+                _field("fold", self._fold_algorithm),
+                _field("normalization", self.normalization),
+                _field("strip_accents", int(self.strip_accents)),
             ]
         )
+
+    @property
+    def _turkic(self) -> bool:
+        """Whether ``language`` names Turkish or Azerbaijani, any region."""
+        if self.language is None:
+            return False
+        primary = self.language.replace("_", "-").split("-", 1)[0].lower()
+        return primary in _TURKIC_LANGUAGES
+
+    @property
+    def _fold_algorithm(self) -> str | None:
+        """Versioned name of the case mapping, recorded in the fingerprint."""
+        if not self.lowercase:
+            return None
+        return "casefold-turkic/1" if self._turkic else "casefold/1"
+
+    def fold(self, text: str) -> str:
+        """
+        Normalize, case-fold and strip accents from ``text`` as declared.
+
+        Parameters
+        ----------
+        text : str
+            Text to fold.
+
+        Returns
+        -------
+        str
+            The folded text; ``fold(fold(text)) == fold(text)``.
+
+        Examples
+        --------
+        >>> from scikitplot.rank_bm25 import Analyzer
+        >>> Analyzer("words").fold("Stra\u00dfe \uff21\uff22\uff23")
+        'strasse abc'
+        >>> Analyzer("words", language="tr").fold("\u0130stanbul ISPARTA")
+        'istanbul \u0131sparta'
+        >>> Analyzer("words", strip_accents=True).fold(
+        ...     "Caf\u00e9 \u0130stanbul ISTANBUL"
+        ... )
+        'cafe istanbul istanbul'
+        """
+        form = self.normalization
+        if form is not None:
+            text = unicodedata.normalize(form, text)
+        if self.lowercase:
+            if self._turkic:
+                # CaseFolding.txt status T: I -> dotless i, I-dot -> i.
+                text = text.replace("I", "\u0131").replace("\u0130", "i")
+            text = text.casefold()
+        if self.strip_accents:
+            text = "".join(
+                char
+                for char in unicodedata.normalize("NFD", text)
+                if unicodedata.category(char) != "Mn"
+            )
+            if form is None:
+                text = unicodedata.normalize("NFC", text)
+        if form is not None:
+            text = unicodedata.normalize(form, text)
+        return text
 
     def tokenize(self, text: str) -> list[str]:
         """
@@ -191,11 +294,18 @@ class Analyzer:
         stemming implementation, and pretending to apply one would be worse than
         declaring that a build used it.
         """
-        prepared = text.lower() if self.lowercase else text
-        tokens = prepared.split()
+        tokens = self.fold(text).split()
         if self.stopwords:
-            tokens = [token for token in tokens if token not in self.stopwords]
+            stop = self._folded_stopwords
+            tokens = [token for token in tokens if token not in stop]
         return tokens
+
+
+#: Accepted ``Analyzer.normalization`` values.
+_NORMALIZATIONS = ("NFKC", "NFC", None)
+
+#: Primary language subtags with the Turkic case mappings of CaseFolding.txt.
+_TURKIC_LANGUAGES = frozenset({"tr", "az"})
 
 
 @dataclasses.dataclass(frozen=True)

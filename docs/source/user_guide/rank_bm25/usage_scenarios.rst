@@ -45,7 +45,7 @@ Quick start: bind results to document identities
 Tokenize the corpus, assign one stable identity per row, then query with tokens
 produced by the same analysis policy::
 
-   from scikitplot.rank_bm25 import BM25Okapi
+   from scikitplot.rank_bm25 import Analyzer, BM25Okapi
 
    documents = [
        "Hello there good man!",
@@ -53,10 +53,10 @@ produced by the same analysis policy::
        "How is the weather today?",
    ]
    doc_ids = ["greeting", "london-weather", "weather-question"]
-   corpus = [text.lower().split() for text in documents]
+   analyzer = Analyzer("words")  # Unicode case folding
 
-   index = BM25Okapi(corpus, doc_ids=doc_ids)
-   query = "windy london".split()
+   index = BM25Okapi(documents, tokenizer=analyzer, doc_ids=doc_ids)
+   query = analyzer.tokenize("windy london")
 
    hits = index.get_top_ids(query, n=2)
    # [('london-weather', <score>)]
