@@ -219,6 +219,67 @@ def _fit_isotonic(scores, labels):
     return unique.astype(np.float64), values.astype(np.float64)
 
 
+_HEX_DIGEST = frozenset("0123456789abcdef")
+#: Length of a SHA-256 hex digest, as ``_digest`` writes it.
+_DIGEST_LENGTH = 64
+#: Fewest labelled pairs fit accepts: one of each class.
+_MIN_SAMPLES = 2
+
+
+def _state_number(state, key, *, integer=False):
+    """Return ``state[key]`` as a finite number, refusing bools and strings."""
+    value = state[key]
+    kinds = (int,) if integer else (int, float)
+    if isinstance(value, bool) or not isinstance(value, kinds):
+        kind = "an integer" if integer else "a real number"
+        # A defect of the saved state, not of a caller's argument: from_dict
+        # reports every state defect as ValueError.
+        raise ValueError(  # ruff: ignore[type-check-without-type-error]
+            f"calibrator state: {key} must be {kind}, got {value!r}."
+        )
+    if not integer and not math.isfinite(value):
+        raise ValueError(f"calibrator state: {key} must be finite, got {value!r}.")
+    return int(value) if integer else float(value)
+
+
+def _state_rate(state, key):
+    """Return ``state[key]`` as a rate strictly inside ``(0, 1)``."""
+    rate = _state_number(state, key)
+    if not 0.0 < rate < 1.0:
+        raise ValueError(
+            f"calibrator state: {key} must lie strictly between 0 and 1, got {rate!r}."
+        )
+    return rate
+
+
+def _state_points(state):
+    """Return isotonic ``(thresholds, values)``, as :func:`_fit_isotonic` makes them."""
+    try:
+        thresholds = np.asarray(state["thresholds"], dtype=np.float64)
+        values = np.asarray(state["values"], dtype=np.float64)
+    except (TypeError, ValueError):
+        raise ValueError(
+            "calibrator state: thresholds and values must be numbers."
+        ) from None
+    if (
+        thresholds.ndim != 1
+        or thresholds.shape != values.shape
+        or thresholds.size == 0
+        or not (np.isfinite(thresholds).all() and np.isfinite(values).all())
+    ):
+        raise ValueError(
+            "calibrator state: thresholds and values must be equal-length, "
+            "non-empty lists of finite numbers."
+        )
+    if np.any(np.diff(thresholds) <= 0):
+        raise ValueError("calibrator state: thresholds must be strictly increasing.")
+    if np.any(np.diff(values) < 0) or values[0] < 0.0 or values[-1] > 1.0:
+        raise ValueError(
+            "calibrator state: values must be non-decreasing probabilities in [0, 1]."
+        )
+    return thresholds, values
+
+
 class ScoreCalibrator:
     """
     Monotone map from BM25 scores to probabilities of relevance.
@@ -490,25 +551,84 @@ class ScoreCalibrator:
         Raises
         ------
         ValueError
-            If the schema is not this one, or a required field is missing.
+            If the schema is not this one, a required field is missing, or
+            the state is not one :meth:`fit` and :meth:`shift_prior` can
+            produce: a field of the wrong type, a prevalence outside
+            ``(0, 1)``, a prior offset that does not follow from the two
+            prevalences, counts that contradict each other, a negative or
+            non-finite sigmoid slope, or isotonic points that are not
+            increasing thresholds with non-decreasing values in ``[0, 1]``.
+
+        Notes
+        -----
+        **Developer.** Each check is a property :meth:`fit` guarantees, so a
+        state that fails one was edited or written by another tool. Without
+        them a restored calibrator could reverse the ranking (a negative
+        slope, decreasing values), return a "probability" of 3, or return
+        NaN. The offset check is exact: :meth:`shift_prior` computes it with
+        this same expression.
         """
         if not isinstance(state, dict) or state.get("schema") != _SCHEMA:
             raise ValueError(f"state is not a {_SCHEMA!r} calibrator.")
         try:
-            obj = cls(state["method"], platt_targets=bool(state["platt_targets"]))
-            obj.population = state["population"]
-            obj.prevalence_ = float(state["prevalence"])
-            obj._train_prevalence = float(state["train_prevalence"])
-            obj._logit_offset = float(state["logit_offset"])
-            obj.n_samples_ = int(state["n_samples"])
-            obj.n_queries_ = int(state["n_queries"])
-            obj._query_digests = frozenset(state["query_digests"])
+            platt = state["platt_targets"]
+            if not isinstance(platt, bool):
+                # A state defect, reported as ValueError like every other.
+                raise ValueError(  # ruff: ignore[type-check-without-type-error]
+                    f"calibrator state: platt_targets must be a bool, got {platt!r}."
+                )
+            obj = cls(state["method"], platt_targets=platt)
+            population = state["population"]
+            if not isinstance(population, str) or not population.strip():
+                raise ValueError(
+                    "calibrator state: population must be a non-empty string."
+                )
+            obj.population = population
+            obj.prevalence_ = _state_rate(state, "prevalence")
+            obj._train_prevalence = _state_rate(state, "train_prevalence")
+            obj._logit_offset = _state_number(state, "logit_offset")
+            expected = (
+                0.0
+                if obj.prevalence_ == obj._train_prevalence
+                else _logit(obj.prevalence_) - _logit(obj._train_prevalence)
+            )
+            if obj._logit_offset != expected:
+                raise ValueError(
+                    "calibrator state: logit_offset does not follow from prevalence "
+                    "and train_prevalence."
+                )
+            obj.n_samples_ = _state_number(state, "n_samples", integer=True)
+            obj.n_queries_ = _state_number(state, "n_queries", integer=True)
+            digests = state["query_digests"]
+            if not isinstance(digests, list) or not all(
+                isinstance(d, str)
+                and len(d) == _DIGEST_LENGTH
+                and set(d) <= _HEX_DIGEST
+                for d in digests
+            ):
+                raise ValueError(
+                    "calibrator state: query_digests must be a list of SHA-256 hex digests."
+                )
+            obj._query_digests = frozenset(digests)
+            if not (
+                len(obj._query_digests) == len(digests) == obj.n_queries_
+                and obj.n_samples_ >= _MIN_SAMPLES
+                and 1 <= obj.n_queries_ <= obj.n_samples_
+            ):
+                raise ValueError(
+                    "calibrator state: n_samples, n_queries and query_digests "
+                    "contradict each other."
+                )
             if obj.method == "sigmoid":
-                obj.slope_ = float(state["slope"])
-                obj.intercept_ = float(state["intercept"])
+                obj.slope_ = _state_number(state, "slope")
+                obj.intercept_ = _state_number(state, "intercept")
+                if obj.slope_ < 0:
+                    raise ValueError(
+                        f"calibrator state: slope is {obj.slope_!r}; a negative slope "
+                        "reverses the ranking, and fit never produces one."
+                    )
             else:
-                obj.thresholds_ = np.asarray(state["thresholds"], dtype=np.float64)
-                obj.values_ = np.asarray(state["values"], dtype=np.float64)
+                obj.thresholds_, obj.values_ = _state_points(state)
         except KeyError as exc:
             raise ValueError(f"calibrator state is missing {exc.args[0]!r}.") from exc
         obj.fitted = True

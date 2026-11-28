@@ -1,0 +1,7 @@
+- :meth:`ScoreCalibrator.from_dict <scikitplot.rank_bm25.ScoreCalibrator.from_dict>`
+  accepts only states :meth:`~scikitplot.rank_bm25.ScoreCalibrator.fit` and
+  :meth:`~scikitplot.rank_bm25.ScoreCalibrator.shift_prior` can produce. It
+  accepted any values, so a restored calibrator could reverse the ranking (a
+  negative slope, decreasing isotonic values), return a "probability" of 3 or
+  NaN, read ``"false"`` as ``True``, or fail later in ``shift_prior``; each is
+  now a ``ValueError`` naming the field.
