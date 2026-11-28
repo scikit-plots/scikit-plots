@@ -194,7 +194,7 @@ one line.
 
 - The submodule's full test suite, on the newest CPython and on Python 3.8
   (a stand-in parent package is fine:
-  `tools/maint_tools/submodule_check.py standin PKG DEST --run PYTHON`),
+  `tools/maint_tools/submodule_check.py standin PKG DEST --with-auto --run PYTHON`),
   with and without optional tiers.
 - A mutation spec under `tools/maint_tools/mutations/` for the code the fix
   adds, run with `submodule_check.py mutate SPEC`: every mutation killed.

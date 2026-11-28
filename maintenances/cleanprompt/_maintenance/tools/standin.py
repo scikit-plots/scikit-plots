@@ -20,7 +20,10 @@ The same as::
     python -B tools/maint_tools/submodule_check.py standin cleanprompt DEST \
         --with _testing --with _distributions --warnings-as-errors --run PYTHON
 
-**Developer notes.** A thin wrapper: building is
+**Developer notes.** ``WITH`` must name everything cleanprompt imports from
+the rest of ``scikitplot`` when it is imported; the shared builder reads that
+from the source and refuses a stand-in that misses one, naming it. A thin
+wrapper: building is
 ``tools/maint_tools/submodule_check.py``'s ``build``, so there is one stand-in
 builder in the repository. Idempotent: ``DEST`` is rebuilt from scratch on
 every run, and only a directory that builder created (marker
@@ -52,14 +55,18 @@ def _root() -> Path:
     raise SystemExit(msg)
 
 
+_SHARED = {}
+
+
 def _shared(root: Path):
-    """Load ``tools/maint_tools/submodule_check.py`` from the checkout."""
-    path = root / "tools" / "maint_tools" / "submodule_check.py"
-    spec = importlib.util.spec_from_file_location("submodule_check", path)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules.setdefault(spec.name, module)
-    spec.loader.exec_module(module)
-    return module
+    """Load ``tools/maint_tools/submodule_check.py`` from the checkout, once."""
+    path = (root / "tools" / "maint_tools" / "submodule_check.py").resolve()
+    if path not in _SHARED:
+        spec = importlib.util.spec_from_file_location("_submodule_check", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _SHARED[path] = module
+    return _SHARED[path]
 
 
 def build(dest: Path, root: Path | None = None) -> Path:
@@ -106,7 +113,9 @@ def main(argv: list[str] | None = None) -> int:
     if not args.run:
         return 0
     run = _shared(root).run_tests(dest, PACKAGE, python=args.run, args=["-q"])
-    sys.stdout.write(run["summary"] + "\n")
+    # On failure the tail holds pytest's last lines and its errors; a
+    # collection error previously printed an empty line and exit status 4.
+    sys.stdout.write("\n".join(run["tail"] or [run["summary"]]) + "\n")
     return run["status"]
 
 

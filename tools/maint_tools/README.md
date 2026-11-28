@@ -500,11 +500,21 @@ python -B tools/maint_tools/submodule_check.py mutate tools/maint_tools/mutation
 ```
 
 `standin` rebuilds the destination on every run and deletes only a directory
-it created (marker `.scikitplot-standin`). `--with` adds packages or single
-modules the submodule needs (`--with _testing --with _distributions`), and
-`--warnings-as-errors` writes a `pytest.ini` that turns every warning into an
-error. cleanprompt's `maintenances/cleanprompt/_maintenance/tools/standin.py`
-is a thin wrapper over this builder. `mutate` runs the unmutated suite
+it created (marker `.scikitplot-standin`). What the submodule imports from the
+rest of `scikitplot` when it is imported (its tests included) is read from its
+source with `ast`: a name not given with `--with` is refused, naming the
+flags to add, and `--with-auto` adds every such name, following their own
+needs. `--with` takes packages or single modules (`--with _distributions`),
+and `--warnings-as-errors` writes a `pytest.ini` that turns every warning into
+an error. A failed run prints pytest's last 40 lines, stderr included.
+cleanprompt's `maintenances/cleanprompt/_maintenance/tools/standin.py` is a
+thin wrapper over this builder.
+
+A stand-in holds what a submodule needs to be imported, nothing more: imports
+inside functions (optional, lazy siblings) and third-party optional
+dependencies are not provided, so a suite that exercises them needs the full
+build. rank_bm25, lean and cleanprompt run in full; mcp's suite does not
+(it uses corpus lazily and the MCP SDK). `mutate` runs the unmutated suite
 first and concludes nothing if it fails; each mutation's `old` text must
 occur exactly once in its file. Committed specs: `mutations/`; a test checks
 that each still matches the source. Tests: `tests/test_submodule_check.py`.
