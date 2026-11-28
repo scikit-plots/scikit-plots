@@ -1,0 +1,3 @@
+- ``save`` keeps the same earlier generation whatever order the filesystem
+  lists the index folder in: generations with equal modification times are
+  ordered by name, and times are compared in integer nanoseconds.

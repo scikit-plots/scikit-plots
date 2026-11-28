@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import pathlib
 
 import numpy as np
@@ -412,3 +413,40 @@ def test_a_successful_save_leaves_no_temporary_pointer(tmp_path):
     assert sorted(p.name for p in root.iterdir() if not p.name.startswith("generation-")) == [
         "current.json"
     ]
+
+
+# -- which earlier generation a save keeps ---------------------------------------
+
+
+@pytest.mark.parametrize("listing", ["ascending", "descending"])
+def test_the_generation_kept_does_not_depend_on_listing_order(
+    tmp_path, monkeypatch, listing
+):
+    root = tmp_path / "i"
+    older = [BM25Okapi(c).save(root) for c in ([["a"], ["b"]], [["c"], ["d"]])]
+    same = 1_000_000_000_000_000_000
+    for generation in older:
+        os.utime(generation, ns=(same, same))
+    real = pathlib.Path.iterdir
+    reverse = listing == "descending"
+    monkeypatch.setattr(
+        pathlib.Path, "iterdir", lambda self: iter(sorted(real(self), reverse=reverse))
+    )
+    current = BM25Okapi([["e"], ["f"]]).save(root)
+    monkeypatch.undo()
+    kept = sorted(p.name for p in root.glob("generation-*"))
+    # Equal times: the later name sorts first, so it is the one kept.
+    expected = sorted([current.name, max(g.name for g in older)])
+    assert kept == expected
+
+
+def test_the_most_recent_earlier_generation_is_kept(tmp_path):
+    root = tmp_path / "i"
+    first = BM25Okapi([["a"], ["b"]]).save(root)
+    second = BM25Okapi([["c"], ["d"]]).save(root)
+    os.utime(first, ns=(2_000_000_000_000_000_000, 2_000_000_000_000_000_000))
+    os.utime(second, ns=(1_000_000_000_000_000_000, 1_000_000_000_000_000_000))
+    current = BM25Okapi([["e"], ["f"]]).save(root)
+    assert sorted(p.name for p in root.glob("generation-*")) == sorted(
+        [first.name, current.name]
+    )

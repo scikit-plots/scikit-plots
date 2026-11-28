@@ -137,6 +137,12 @@
       "file": "_rank_bm25.py",
       "old": "            temporary.unlink()\n",
       "new": "            pass\n"
+    },
+    {
+      "label": "save: prune by time only, ties in listing order",
+      "file": "_rank_bm25.py",
+      "old": "            key=lambda child: (child.stat().st_mtime_ns, child.name),",
+      "new": "            key=lambda child: child.stat().st_mtime_ns,"
     }
   ]
 }
