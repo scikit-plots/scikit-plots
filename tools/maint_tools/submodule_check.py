@@ -16,13 +16,17 @@ Usage
 ::
 
     python -B tools/maint_tools/submodule_check.py standin PKG DEST
-        [--with OTHER ...] [--run PYTHON] [--json] [-- PYTEST_ARG ...]
+        [--with OTHER ...] [--with-auto] [--run PYTHON] [--warnings-as-errors] [--json]
+        [-- PYTEST_ARG ...]
 
     python -B tools/maint_tools/submodule_check.py mutate SPEC.json
         [--python PYTHON] [--workdir DIR] [--memory-mib N] [--json]
 
 ``standin`` rebuilds ``DEST`` with ``scikitplot/PKG`` (and every ``--with``
-package) under an empty parent; with ``--run`` it runs
+package or module) under an empty parent. What the package imports from the
+rest of ``scikitplot`` when it is imported is read from its source
+(:func:`needed_with`); a name not given is refused with the ``--with`` to add,
+or added by ``--with-auto``. with ``--run`` it runs
 ``PYTHON -I -m pytest scikitplot/PKG/tests`` there, and the exit status is
 pytest's.
 
@@ -47,8 +51,8 @@ Spec format
 
 ``file`` is relative to ``scikitplot/<package>``; ``old`` must occur in it
 exactly once, so a spec that no longer matches the source fails loudly
-instead of testing nothing. ``with``, ``pytest_args`` and ``memory_mib`` are
-optional; ``--memory-mib`` overrides the spec's value.
+instead of testing nothing. ``with``, ``pytest_args``, ``memory_mib`` and
+``warnings_as_errors`` are optional; ``--memory-mib`` overrides the spec's value.
 
 Notes
 -----
@@ -68,6 +72,7 @@ one) is ever deleted, so a mistyped path cannot remove unrelated files.
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import re
 import shutil
@@ -78,6 +83,10 @@ from pathlib import Path
 
 #: Marker file identifying a directory this tool created.
 MARKER = ".scikitplot-standin"
+#: Lines of pytest output kept when a run fails.
+_TAIL_LINES = 40
+#: ``pytest.ini`` written for ``warnings_as_errors``.
+PYTEST_INI_ERRORS = "[pytest]\nfilterwarnings = error\n"
 _PACKAGE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _IGNORE = shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.pyc")
 
@@ -108,16 +117,136 @@ def repo_root(start: Path | None = None) -> Path:
     raise SystemExit("submodule_check: could not locate the repository root")
 
 
-def _require_package(root: Path, name: str) -> Path:
+def _require_package(root: Path, name: str, *, module_ok: bool = False) -> Path:
+    """
+    Return ``scikitplot/<name>`` (a package), or ``scikitplot/<name>.py``.
+
+    A single module is accepted only when ``module_ok``: the package under
+    test must be a package, but what it needs beside it may be one file (the
+    core's ``_distributions.py``, say).
+    """
     if not _PACKAGE.fullmatch(name):
         raise ValueError(f"package name must be an identifier, got {name!r}")
     path = root / "scikitplot" / name
-    if not (path / "__init__.py").is_file():
-        raise ValueError(f"scikitplot/{name} is not a package in {root}")
-    return path
+    if (path / "__init__.py").is_file():
+        return path
+    module = root / "scikitplot" / f"{name}.py"
+    if module_ok and module.is_file():
+        return module
+    kind = "a package or a module" if module_ok else "a package"
+    raise ValueError(f"scikitplot/{name} is not {kind} in {root}")
 
 
-def build(dest: Path, package: str, *, root: Path, extra=()) -> Path:
+_DEFERRED = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
+
+
+def _is_type_checking(node) -> bool:
+    """Whether ``node`` is ``if TYPE_CHECKING:`` (or ``typing.TYPE_CHECKING``)."""
+    if not isinstance(node, ast.If):
+        return False
+    test = node.test
+    return (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
+        isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
+    )
+
+
+def _import_time_nodes(tree):
+    """Yield the import statements a module runs when it is imported."""
+    stack = list(tree.body)
+    while stack:
+        node = stack.pop()
+        if isinstance(node, _DEFERRED) or _is_type_checking(node):
+            continue  # runs only when called, or never
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            yield node
+        stack.extend(ast.iter_child_nodes(node))
+
+
+def parent_imports(root: Path, name: str) -> set:
+    """
+    Names under ``scikitplot/`` that ``name`` imports when it is imported.
+
+    Parameters
+    ----------
+    root : Path
+        Checkout root.
+    name : str
+        A package or a single module under ``scikitplot/``.
+
+    Returns
+    -------
+    set of str
+        Each ``scikitplot.<x>`` (``x`` not ``name`` itself) that a file of
+        ``name``, its tests included, imports at import time: relative
+        imports reaching above ``name``, and absolute ``scikitplot.<x>``.
+
+    Notes
+    -----
+    **Developer.** Read from the source with :mod:`ast`; nothing is imported
+    or run. An import inside a function or a lambda, or under
+    ``if TYPE_CHECKING:``, is left out: it does not run when the package is
+    imported, so a stand-in does not need it. Class bodies and top-level
+    ``try``/``if`` blocks do run, so their imports count.
+    """
+    base = root / "scikitplot" / name
+    files = sorted(base.rglob("*.py")) if base.is_dir() else [base.with_suffix(".py")]
+    found = set()
+    for path in files:
+        depth = len(path.relative_to(root / "scikitplot").parts) - 1
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in _import_time_nodes(tree):
+            if isinstance(node, ast.ImportFrom) and node.level > depth:
+                if node.level != depth + 1:
+                    continue  # above scikitplot itself: not this checkout's code
+                targets = [node.module.split(".")[0]] if node.module else [
+                    alias.name for alias in node.names
+                ]
+            elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                module = node.module or ""
+                targets = [module.split(".")[1]] if module.startswith("scikitplot.") else []
+            elif isinstance(node, ast.Import):
+                targets = [
+                    alias.name.split(".")[1]
+                    for alias in node.names
+                    if alias.name.startswith("scikitplot.")
+                ]
+            else:
+                continue
+            found.update(t for t in targets if t != name)
+    return found
+
+
+def needed_with(root: Path, package: str, extra=()) -> list:
+    """
+    Every name ``package`` and ``extra`` need beside them, transitively.
+
+    Returns
+    -------
+    list of str
+        Sorted names not already given, each a package or a module under
+        ``scikitplot/``.
+    """
+    given = {package, *extra}
+    pending, needed = sorted(given), set()
+    while pending:
+        current = pending.pop()
+        for name in sorted(parent_imports(root, current)):
+            if name not in given and name not in needed:
+                _require_package(root, name, module_ok=True)
+                needed.add(name)
+                pending.append(name)
+    return sorted(needed)
+
+
+def build(
+    dest: Path,
+    package: str,
+    *,
+    root: Path,
+    extra=(),
+    warnings_as_errors=False,
+    auto_with=False,
+) -> Path:
     """
     Rebuild a stand-in parent at ``dest`` holding ``package`` and ``extra``.
 
@@ -130,7 +259,12 @@ def build(dest: Path, package: str, *, root: Path, extra=()) -> Path:
     root : Path
         Checkout root to copy from.
     extra : iterable of str, optional
-        Further packages under ``scikitplot/`` the package needs.
+        Further packages, or single modules (``name`` for
+        ``scikitplot/name.py``), under ``scikitplot/`` the package needs.
+    warnings_as_errors : bool, optional
+        Write a ``pytest.ini`` that turns every warning into an error.
+    auto_with : bool, optional
+        Add every name :func:`needed_with` finds instead of refusing.
 
     Returns
     -------
@@ -143,7 +277,16 @@ def build(dest: Path, package: str, *, root: Path, extra=()) -> Path:
         If a name is not a package, or ``dest`` holds files this tool did
         not create.
     """
-    sources = [_require_package(root, name) for name in (package, *extra)]
+    sources = [_require_package(root, package)]
+    sources += [_require_package(root, name, module_ok=True) for name in extra]
+    missing = needed_with(root, package, extra)
+    if missing and not auto_with:
+        flags = " ".join(f"--with {name}" for name in missing)
+        raise ValueError(
+            f"scikitplot/{package} needs {', '.join('scikitplot.' + m for m in missing)} "
+            f"when it is imported; add {flags} (or --with-auto)"
+        )
+    sources += [_require_package(root, name, module_ok=True) for name in missing]
     dest = Path(dest)
     if dest.exists():
         if not dest.is_dir():
@@ -158,8 +301,13 @@ def build(dest: Path, package: str, *, root: Path, extra=()) -> Path:
     parent.mkdir(parents=True)
     (dest / MARKER).write_text("stand-in parent; safe to delete\n", encoding="utf-8")
     (parent / "__init__.py").write_text("", encoding="utf-8")
+    if warnings_as_errors:
+        (dest / "pytest.ini").write_text(PYTEST_INI_ERRORS, encoding="utf-8")
     for source in sources:
-        shutil.copytree(source, parent / source.name, ignore=_IGNORE)
+        if source.is_dir():
+            shutil.copytree(source, parent / source.name, ignore=_IGNORE)
+        else:
+            shutil.copy2(source, parent / source.name)
     return dest
 
 
@@ -197,8 +345,10 @@ def run_tests(dest: Path, package: str, *, python: str, args=(), memory_mib=None
     Returns
     -------
     dict
-        ``{"status": int, "summary": str}``: pytest's exit status and the
-        last line it printed.
+        ``{"status": int, "summary": str, "tail": list of str}``: pytest's
+        exit status, the last line it printed (its last error line when it
+        printed nothing, as for a collection error), and, when it failed, its
+        last :data:`_TAIL_LINES` lines of output.
     """
     command = [
         python, "-I", "-m", "pytest", "-p", "no:cacheprovider",
@@ -213,7 +363,13 @@ def run_tests(dest: Path, package: str, *, python: str, args=(), memory_mib=None
         check=False,
     )
     lines = [line for line in done.stdout.splitlines() if line.strip()]
-    return {"status": done.returncode, "summary": lines[-1] if lines else ""}
+    errors = [line for line in done.stderr.splitlines() if line.strip()]
+    # pytest prints usage errors to stderr, followed by context lines
+    # ("rootdir: ..."), so the informative line is the last one naming an error.
+    flagged = [line for line in errors if "error" in line.lower()]
+    summary = lines[-1] if lines else (flagged or errors or [""])[-1]
+    tail = (lines + errors)[-_TAIL_LINES:] if done.returncode else []
+    return {"status": done.returncode, "summary": summary, "tail": tail}
 
 
 def load_spec(path: Path) -> dict:
@@ -245,6 +401,9 @@ def load_spec(path: Path) -> dict:
     spec.setdefault("with", [])
     spec.setdefault("pytest_args", ["-x", "-q"])
     spec.setdefault("memory_mib", None)
+    spec.setdefault("warnings_as_errors", False)
+    if not isinstance(spec["warnings_as_errors"], bool):
+        raise ValueError("'warnings_as_errors' must be a bool")
     memory = spec["memory_mib"]
     if memory is not None and (isinstance(memory, bool) or not isinstance(memory, int) or memory <= 0):
         raise ValueError(f"'memory_mib' must be a positive integer, got {memory!r}")
@@ -292,14 +451,26 @@ def mutate(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=Non
     """
     package = spec["package"]
     dest = Path(workdir) / "standin"
-    build(dest, package, root=root, extra=spec["with"])
+    build(
+        dest,
+        package,
+        root=root,
+        extra=spec["with"],
+        warnings_as_errors=spec["warnings_as_errors"],
+    )
     args = spec["pytest_args"]
     baseline = run_tests(dest, package, python=python, args=args, memory_mib=memory_mib)
     if baseline["status"] != 0:
         raise ValueError(f"the unmutated suite does not pass: {baseline['summary']}")
     results = []
     for item in spec["mutations"]:
-        build(dest, package, root=root, extra=spec["with"])
+        build(
+            dest,
+            package,
+            root=root,
+            extra=spec["with"],
+            warnings_as_errors=spec["warnings_as_errors"],
+        )
         target = dest / "scikitplot" / package / item["file"]
         text = target.read_text(encoding="utf-8")
         count = text.count(item["old"])
@@ -324,6 +495,16 @@ def _parser() -> argparse.ArgumentParser:
     standin.add_argument("dest", type=Path)
     standin.add_argument("--with", dest="extra", action="append", default=[])
     standin.add_argument("--run", metavar="PYTHON")
+    standin.add_argument(
+        "--warnings-as-errors",
+        action="store_true",
+        help="write a pytest.ini turning every warning into an error",
+    )
+    standin.add_argument(
+        "--with-auto",
+        action="store_true",
+        help="add every package or module the submodule needs at import time",
+    )
     standin.add_argument("--json", action="store_true")
     standin.add_argument("pytest_args", nargs="*")
     mut = sub.add_parser("mutate", help="run a mutation spec")
@@ -341,7 +522,14 @@ def main(argv=None) -> int:
     root = repo_root()
     try:
         if args.command == "standin":
-            dest = build(args.dest, args.package, root=root, extra=args.extra)
+            dest = build(
+                args.dest,
+                args.package,
+                root=root,
+                extra=args.extra,
+                warnings_as_errors=args.warnings_as_errors,
+                auto_with=args.with_auto,
+            )
             report = {"dest": str(dest), "run": None}
             if args.run:
                 report["run"] = run_tests(
@@ -350,7 +538,7 @@ def main(argv=None) -> int:
             if args.json:
                 print(json.dumps(report, indent=2))
             elif report["run"] is not None:
-                print(report["run"]["summary"])
+                print("\n".join(report["run"]["tail"]) or report["run"]["summary"])
             else:
                 print(dest)
             return report["run"]["status"] if report["run"] else 0

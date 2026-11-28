@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import runpy
 import sys
 import tempfile
 import unittest
@@ -36,6 +37,7 @@ def _checkout(root: Path) -> Path:
     (pkg / "tests" / "test_core.py").write_text(TEST)
     (root / "scikitplot" / "helper").mkdir()
     (root / "scikitplot" / "helper" / "__init__.py").write_text("")
+    (root / "scikitplot" / "_core.py").write_text("HINT = 'install the core'\n")
     return root
 
 
@@ -75,10 +77,99 @@ class BuildTests(unittest.TestCase):
             MODULE.build(foreign, "fakepkg", root=self.root)
         self.assertEqual((foreign / "keep.txt").read_text(), "precious")
 
+    def test_a_single_module_can_accompany_the_package(self) -> None:
+        dest = MODULE.build(self.tmp / "out", "fakepkg", root=self.root, extra=["_core"])
+        self.assertEqual(
+            (dest / "scikitplot" / "_core.py").read_text(), "HINT = 'install the core'\n"
+        )
+        # The package under test itself must be a package, not a module.
+        with self.assertRaises(ValueError):
+            MODULE.build(self.tmp / "bad", "_core", root=self.root)
+
+    def test_warnings_as_errors_writes_a_pytest_ini(self) -> None:
+        plain = MODULE.build(self.tmp / "plain", "fakepkg", root=self.root)
+        self.assertFalse((plain / "pytest.ini").exists())
+        strict = MODULE.build(
+            self.tmp / "strict", "fakepkg", root=self.root, warnings_as_errors=True
+        )
+        self.assertEqual(
+            (strict / "pytest.ini").read_text(encoding="utf-8"), MODULE.PYTEST_INI_ERRORS
+        )
+
     def test_names_are_checked(self) -> None:
         for name in ("../etc", "missing", "a b"):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 MODULE.build(self.tmp / "out", name, root=self.root)
+
+
+class ImportScanTests(unittest.TestCase):
+    """What a package imports from the rest of scikitplot when imported."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = _checkout(Path(self._tmp.name) / "repo")
+        self.pkg = self.root / "scikitplot" / "fakepkg"
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def _write(self, relative: str, text: str) -> None:
+        path = self.pkg / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def test_only_imports_that_run_at_import_time_count(self) -> None:
+        (self.root / "scikitplot" / "other").mkdir()
+        (self.root / "scikitplot" / "other" / "__init__.py").write_text("")
+        self._write(
+            "uses.py",
+            "from .._core import HINT\n"
+            "try:\n    from ..helper import x\nexcept ImportError:\n    x = None\n"
+            "class C:\n    from ..other import y\n"
+            "def later():\n    from ..lazy import z\n"
+            "f = lambda: __import__('x')\n"
+            "from typing import TYPE_CHECKING\n"
+            "if TYPE_CHECKING:\n    from ..typing_only import T\n"
+            "import scikitplot.absolute_one\n"
+            "from . import core\n",
+        )
+        found = MODULE.parent_imports(self.root, "fakepkg")
+        self.assertEqual(found, {"_core", "helper", "other", "absolute_one"})
+
+    def test_a_test_file_reaches_one_level_further(self) -> None:
+        self._write("tests/test_more.py", "from ..._core import HINT\nfrom .. import core\n")
+        self.assertEqual(MODULE.parent_imports(self.root, "fakepkg"), {"_core"})
+
+    def test_needs_are_followed_transitively(self) -> None:
+        self._write("uses.py", "from ..helper import x\n")
+        (self.root / "scikitplot" / "helper" / "__init__.py").write_text(
+            "from .._core import HINT\n"
+        )
+        self.assertEqual(MODULE.needed_with(self.root, "fakepkg"), ["_core", "helper"])
+        self.assertEqual(MODULE.needed_with(self.root, "fakepkg", ["helper"]), ["_core"])
+
+    def test_build_refuses_an_unmet_need_and_names_the_flag(self) -> None:
+        self._write("uses.py", "from .._core import HINT\n")
+        dest = Path(self._tmp.name) / "out"
+        with self.assertRaises(ValueError) as raised:
+            MODULE.build(dest, "fakepkg", root=self.root)
+        self.assertIn("--with _core", str(raised.exception))
+        MODULE.build(dest, "fakepkg", root=self.root, extra=["_core"])
+        MODULE.build(dest, "fakepkg", root=self.root, auto_with=True)
+        self.assertTrue((dest / "scikitplot" / "_core.py").is_file())
+
+    def test_a_need_that_does_not_exist_is_refused(self) -> None:
+        self._write("uses.py", "from ..absent import x\n")
+        with self.assertRaises(ValueError):
+            MODULE.needed_with(self.root, "fakepkg")
+
+    def test_the_real_cleanprompt_wrapper_covers_every_need(self) -> None:
+        repo = SCRIPT.parents[2]
+        if not (repo / "scikitplot" / "cleanprompt").is_dir():
+            self.skipTest("no cleanprompt in this checkout")
+        wrapper = repo / "maintenances/cleanprompt/_maintenance/tools/standin.py"
+        names = runpy.run_path(str(wrapper))  # defines; main runs only as a script
+        self.assertEqual(MODULE.needed_with(repo, names["PACKAGE"], names["WITH"]), [])
 
 
 class SpecTests(unittest.TestCase):
@@ -93,6 +184,7 @@ class SpecTests(unittest.TestCase):
                 {"package": "fakepkg", "mutations": [good, good]},
                 {"package": "fakepkg", "mutations": [good], "memory_mib": 0},
                 {"package": "fakepkg", "mutations": [good], "memory_mib": True},
+                {"package": "fakepkg", "mutations": [good], "warnings_as_errors": 1},
             ):
                 path = tmp / "spec.json"
                 path.write_text(json.dumps(bad))
@@ -119,6 +211,24 @@ class RunTests(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
+    def test_a_failing_run_keeps_the_error_output(self) -> None:
+        (self.root / "scikitplot/fakepkg/tests/test_core.py").write_text(
+            "from ..missing import nothing\n"
+        )
+        dest = MODULE.build(self.tmp / "out", "fakepkg", root=self.root)
+        run = MODULE.run_tests(dest, "fakepkg", python=PY, args=["-q"])
+        self.assertNotEqual(run["status"], 0)
+        self.assertTrue(run["summary"])
+        self.assertTrue(any("missing" in line for line in run["tail"]))
+
+    def test_a_usage_error_on_stderr_is_reported(self) -> None:
+        # pytest writes usage errors to stderr only; stdout stays empty.
+        dest = MODULE.build(self.tmp / "out", "fakepkg", root=self.root)
+        run = MODULE.run_tests(dest, "fakepkg", python=PY, args=["--no-such-option"])
+        self.assertNotEqual(run["status"], 0)
+        self.assertIn("no-such-option", run["summary"])
+        self.assertTrue(any("no-such-option" in line for line in run["tail"]))
+
     def test_the_suite_runs_under_the_stand_in(self) -> None:
         dest = MODULE.build(self.tmp / "out", "fakepkg", root=self.root)
         run = MODULE.run_tests(dest, "fakepkg", python=PY, args=["-q"])
@@ -140,6 +250,17 @@ class RunTests(unittest.TestCase):
         self.assertEqual(killed, {"triple": True, "commute": False})
         # The checkout itself is never edited.
         self.assertEqual((self.root / "scikitplot/fakepkg/core.py").read_text(), CORE)
+
+    def test_a_warning_fails_the_suite_only_when_asked(self) -> None:
+        warn = "import warnings\nwarnings.warn('legacy', DeprecationWarning)\n"
+        test = self.root / "scikitplot/fakepkg/tests/test_core.py"
+        test.write_text(warn + TEST)
+        loose = MODULE.build(self.tmp / "loose", "fakepkg", root=self.root)
+        strict = MODULE.build(
+            self.tmp / "strict", "fakepkg", root=self.root, warnings_as_errors=True
+        )
+        self.assertEqual(MODULE.run_tests(loose, "fakepkg", python=PY)["status"], 0)
+        self.assertNotEqual(MODULE.run_tests(strict, "fakepkg", python=PY)["status"], 0)
 
     def test_an_old_text_that_does_not_occur_once_is_an_error(self) -> None:
         spec = MODULE.load_spec(
