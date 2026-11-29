@@ -313,7 +313,7 @@ def server_runtime_status() -> dict[str, object]:
 
     Notes
     -----
-    Tier model (see ``RULESET.md``): the retrieval contracts, result/provenance
+    Tier model: the retrieval contracts, result/provenance
     models, native search APIs, and Corpus/Annoy adapters are **Tier L** (Python
     3.8+). The MCP *protocol server* is **Tier S** (Python >= 3.10 with
     ``mcp>=2.0.0,<3``). There is deliberately no ad-hoc JSON-RPC "MCP fallback".

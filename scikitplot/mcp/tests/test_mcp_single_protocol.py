@@ -1,5 +1,5 @@
 """
-Enforce the single-MCP-wire-protocol invariant (RULESET INV-8; policy #2/#6/#7).
+Enforce the single-MCP-wire-protocol invariant (invariant INV-8).
 
 scikit-plots SHALL have exactly ONE implementation of the MCP wire protocol: the
 official-SDK integration in `_server.py`. Python 3.8/3.9 keep the SDK-free

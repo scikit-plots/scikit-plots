@@ -288,9 +288,15 @@ scikitplot/mcp/
 ├── _hybrid.py         # deterministic Reciprocal Rank Fusion
 ├── _demo.py           # dependency-free in-memory retriever (default)
 ├── _corpus_annoy.py   # Corpus + Annoy retriever adapters
-├── plugins/           # per-client plugin bundles
-├── integrations/      # agent/framework adapters
-└── _maintenance/      # design, policy, review artifacts (for maintainers)
+├── _fusion.py         # weighted reciprocal rank fusion contract
+├── _capabilities.py   # SDK-free capability and runtime-status probe
+├── _outcome.py        # retrieval outcome envelope
+├── _validation.py     # row-index and count contract at public boundaries
+├── _version.py        # package version
+├── _plugins/          # per-client plugin bundles
+├── _integrations/     # agent/framework adapters
+└── tests/
 ```
 
-Maintainer docs: `MAINTAINING.md` and `_maintenance/RULESET.md`.
+Maintainer docs live outside the package, in the repository:
+`maintenances/mcp/MAINTAINING.md` and `maintenances/mcp/_maintenance/`.

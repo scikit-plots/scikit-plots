@@ -1,12 +1,12 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.mcp",
-  "runtime_fingerprint": "2945dd1f20ea7084799cc376754673328ce8741105c956bf2e72583647235181",
+  "runtime_fingerprint": "3207f1c9264823a2b8e632beabaf8e053c05b0edf362ff3ac1633489340e037e",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "bda90dcbcb4f3bbe49dcf2aebd7a2981972f16b14661ad33921a4e32b117b8a9",
+      "sha256": "6ee773c9d7c87e8b8701794dbe5fd93f0d3b61ee40ddf11a81ee6acd47e0f21e",
       "note": "Contract regression suite (16 tests), live-probe tool tests (6) and structural checker pass."
     },
     "tier_l_tests": {
