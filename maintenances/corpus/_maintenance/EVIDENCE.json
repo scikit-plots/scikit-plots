@@ -7,7 +7,7 @@
       "status": "GREEN",
       "detail": "Corpus maintenance regression suite (13 tests) and structural checker pass on the complete runtime.",
       "log": "maintenances/corpus/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "38c8e075932ba876adb78df3dcd49d2da735a550f2d5f974395b3c7b816b7bc3"
+      "sha256": "a10ecf690e595bd5ee614377df097a7318c23dc8946634e9608676a9391c41cd"
     },
     "runtime_source": {
       "status": "GREEN",
@@ -29,9 +29,9 @@
     },
     "cross_module": {
       "status": "GREEN",
-      "detail": "scikitplot.mcp suite passes (398) and the corpus Annoy backend runs in the corpus suite; the 9 _cli failures are its toml output format, not a corpus boundary.",
+      "detail": "scikitplot.mcp suite passes (398) and the corpus Annoy backend runs in the corpus suite; the 9 _cli failures are its toml output format (fixed in #1051), not a corpus boundary.",
       "log": "maintenances/corpus/_maintenance/evidence/cross-module.log",
-      "sha256": "a30e7680c37a789a9ad3cce969c5a0d94970e553e4f2e677f2833a34f102248b"
+      "sha256": "a0216a594dffd845c52ce04587e6d86ff90058c2fb1b266d0edea983c41d5213"
     }
   }
 }
