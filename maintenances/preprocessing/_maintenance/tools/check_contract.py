@@ -235,7 +235,10 @@ def main(argv=None):
     try:
         root=discover_repo(Path(__file__)); m,fp,inv,me,re=run_checks(root)
         if a.update:
-            if me or re: raise ContractError('--update refuses to bless a failing maintenance/runtime contract')
+            # The fingerprint drift is what --update repairs, so it alone does
+            # not block it; any other maintenance or runtime error does.
+            if [x for x in me if not x.startswith('evidence runtime fingerprint drift')] or re:
+                raise ContractError('--update refuses to bless a failing maintenance/runtime contract')
             p=root/m['maintenance_root']/'_maintenance/EVIDENCE.json'; ev=load_json(p); ev['runtime_fingerprint']=fp; p.write_text(json.dumps(ev,indent=2)+'\n',encoding='utf-8')
         payload={'subsystem':m['subsystem'],'maintenance_status':'PASS' if not me else 'FAIL','runtime_status':'PASS' if not re else 'FAIL','maintenance_errors':me,'runtime_findings':re,'inventory':inv,'runtime_fingerprint':fp}
         print(json.dumps(payload,indent=2) if a.json else '\n'.join([f"maintenance: {payload['maintenance_status']}",f"runtime: {payload['runtime_status']}",*['- '+x for x in me+re]]))

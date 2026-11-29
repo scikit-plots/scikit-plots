@@ -227,7 +227,10 @@ def main(argv=None):
     try:
         root=discover_repo(Path(__file__)); m,fp,inv,me,re=run_checks(root)
         if a.update:
-            if me or re: raise ContractError('--update refuses to bless a failing maintenance/runtime contract')
+            # The fingerprint drift is what --update repairs, so it alone does
+            # not block it; any other maintenance or runtime error does.
+            if [x for x in me if not x.startswith('evidence runtime fingerprint drift')] or re:
+                raise ContractError('--update refuses to bless a failing maintenance/runtime contract')
             ep=root/m['maintenance_root']/'_maintenance/EVIDENCE.json'; ev=load_json(ep); ev['runtime_fingerprint']=fp; ep.write_text(json.dumps(ev,indent=2)+'\n')
         payload={'subsystem':'scikitplot.decile','maintenance_status':'PASS' if not me else 'FAIL','runtime_status':'PASS' if not re else 'FAIL','runtime_fingerprint':fp,'inventory':inv,'maintenance_errors':me,'runtime_errors':re}
         print(json.dumps(payload,indent=2) if a.json else f"maintenance: {payload['maintenance_status']}\nruntime: {payload['runtime_status']}\n"+'\n'.join('FAIL: '+x for x in me+re))
