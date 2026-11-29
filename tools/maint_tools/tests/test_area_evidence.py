@@ -156,6 +156,26 @@ class RefreshTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("log hash mismatch", out.getvalue())
 
+    def test_failing_maintenance_log_is_red(self) -> None:
+        # The demo checker does not run the contract tests, as some real
+        # checkers do not: only the tool can see that the log failed.
+        contract = self.co.area / "tests" / "test_contract.py"
+        contract.write_text('import sys\nprint("FAILED (failures=1)")\nsys.exit(1)\n')
+        gate = ("maintenance_tests", "GREEN", f"{MAINT}/evidence/maintenance-tests.log", "claimed")
+        report = self._refresh(gates=[gate])
+        self.assertEqual(report["maintenance_status"], "FAIL")
+        self.assertEqual(
+            report["errors"]["maintenance-tests.log"],
+            [f"exit 1: python -B {MAINT}/tests/test_contract.py"],
+        )
+        ev = self.co.read_evidence()
+        self.assertEqual(ev["gates"]["maintenance_tests"]["status"], "RED")
+        self.assertEqual(MODULE.check(self.co.area, self.co.root)["maintenance_status"], "PASS")
+        with redirect_stdout(StringIO()):
+            status = MODULE.main(["refresh", AREA, "--repo", str(self.co.root), "--date", "2026-11-29",
+                                  "--gate", *gate])
+        self.assertEqual(status, 1)
+
     def test_idempotent(self) -> None:
         self.assertTrue(self._refresh()["changed"])
         first = {p.name: p.read_bytes() for p in self.co.area.rglob("*") if p.is_file()}
