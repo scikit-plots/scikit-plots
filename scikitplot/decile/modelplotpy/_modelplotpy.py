@@ -369,10 +369,12 @@ class ModelPlotPy:
                 for k in self.models[i].classes_.astype("str").astype("O"):
                     #? Added small proportion to prevent equal decile bounds
                     # and reset to 0-1 range (to prevent probs > 1.0)
-                    np.random.seed(self.seed)
+                    # A private generator seeded as np.random.seed(self.seed)
+                    # was: the same draws, without resetting the process-wide
+                    # NumPy RNG that the caller's own code relies on.
+                    jitter = np.random.RandomState(self.seed).uniform(size=(n, 1))
                     prob_plus_smallrandom = _range01(
-                        dataset[["prob_" + k]]
-                        + (np.random.uniform(size=(n, 1)) / 1000000)
+                        dataset[["prob_" + k]] + (jitter / 1000000)
                     )
                     # _range01 returns a numpy ndarray (shape (n, 1) or (n,)).
                     # Flatten to 1-D so pd.qcut receives a plain vector.
