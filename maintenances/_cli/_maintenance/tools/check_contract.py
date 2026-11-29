@@ -321,7 +321,11 @@ def optionality_checks(root: Path, m: dict) -> list[str]:
                     errors.append(f"forbidden subsystem/plane module-scope import {module!r} at {rel}:{line}")
 
     spec_path = rr / "_spec.py"
-    allowed_spec_roots = {"__future__", "dataclasses", "typing"}
+    # Standard-library modules the IR may import at module scope. ``sys`` is
+    # needed for the Python-version check that keeps ``dataclass(slots=...)``
+    # off Python 3.8 and 3.9; it is imported by the interpreter before any
+    # user code, so it costs nothing.
+    allowed_spec_roots = {"__future__", "dataclasses", "sys", "typing"}
     for line, module in module_scope_imports(spec_path):
         root_name = module.lstrip(".").split(".")[0]
         if root_name not in allowed_spec_roots:

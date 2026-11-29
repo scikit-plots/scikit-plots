@@ -15,10 +15,10 @@ Structured stdout must remain parseable. Missing optional serializers/backends
 must fail with semantic exit/error behavior rather than raw dependency tracebacks
 where the CLI contract promises recovery.
 
-Current review findings are in `STATE.json`. In particular, do not assume the
-`CommandSpec.capabilities` field is enforced: the supplied runtime declares it but
-no dispatch path consumes it. Source also references a missing `EXTENDING.md`.
-These are runtime findings, not permission to weaken the maintenance gate.
+Current review findings are in `STATE.json`. The `CommandSpec.capabilities`
+field is gone (F-32): a delegated command's missing part is reported when its
+entry point is imported. How to add a command is in
+`scikitplot/_cli/EXTENDING.md`, which `_spec.py` and `registry.py` point to.
 
 Run:
 

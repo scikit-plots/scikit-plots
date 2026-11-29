@@ -1,2 +1,66 @@
-..................                                                       [100%]
-18 passed in 1.45s
+$ python -B maintenances/_cli/_maintenance/tests/test_contract.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 2.115s
+
+OK
+
+$ python -B maintenances/_cli/_maintenance/check_trackers.py --json
+{
+  "subsystem": "scikitplot._cli",
+  "maintenance_status": "PASS",
+  "runtime_status": "PASS",
+  "release_status": "PASS",
+  "runtime_fingerprint": "d0f3e5a99d9aa5f80e3fbf240bfaf0993d6a2ed4297b2fea74aa9fc26157b313",
+  "inventory": {
+    "tracked_files": 44,
+    "python_files": 43,
+    "runtime_python_files": 24,
+    "test_python_files": 19,
+    "command_python_files": 8,
+    "frontend_python_files": 3,
+    "markdown_files": 1
+  },
+  "lanes": [
+    {
+      "id": "runtime-architecture",
+      "checks": {
+        "runtime_presence": [],
+        "contracts": [],
+        "optionality": [],
+        "parity": [],
+        "io": [],
+        "delegation": [],
+        "planes": []
+      }
+    },
+    {
+      "id": "continuation",
+      "checks": {
+        "handoff": [],
+        "inventory": [],
+        "hygiene": []
+      }
+    },
+    {
+      "id": "verification",
+      "checks": {
+        "evidence": []
+      }
+    }
+  ],
+  "errors": {
+    "manifest": [],
+    "runtime_presence": [],
+    "contracts": [],
+    "optionality": [],
+    "parity": [],
+    "io": [],
+    "delegation": [],
+    "planes": [],
+    "handoff": [],
+    "hygiene": [],
+    "evidence": [],
+    "inventory": []
+  }
+}
