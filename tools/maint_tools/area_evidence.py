@@ -167,6 +167,13 @@ def parse_command(text: str, root: Path, area_dir: Path) -> List[str]:
     """
     Return the argument list for a recorded ``python -B SCRIPT ...`` line.
 
+    ``python -B -m pytest ARG ...`` is accepted too, for an area whose
+    contract tests are a pytest module with no ``__main__`` runner: run as a
+    script it would run nothing and exit 0. Every argument that does not
+    start with ``-`` must then be a path inside the area, and an option's
+    value must be joined to it (``-pno:cacheprovider``, ``-o=addopts=``),
+    so no other code is named.
+
     Parameters
     ----------
     text : str
@@ -179,7 +186,8 @@ def parse_command(text: str, root: Path, area_dir: Path) -> List[str]:
     Returns
     -------
     list of str
-        ``[sys.executable, "-B", script, *args]``.
+        ``[sys.executable, "-B", script, *args]`` or
+        ``[sys.executable, "-B", "-m", "pytest", *args]``.
 
     Raises
     ------
@@ -192,6 +200,15 @@ def parse_command(text: str, root: Path, area_dir: Path) -> List[str]:
     rest = words[1:]
     while rest and rest[0] == "-B":
         rest = rest[1:]
+    if rest[:2] == ["-m", "pytest"]:
+        args = rest[2:]
+        paths = [a for a in args if not a.startswith("-")]
+        if not paths:
+            raise UsageError(f"pytest needs a path in the area: {text!r}")
+        for arg in paths:
+            if not (root / arg).exists() or not _inside(root / arg, area_dir):
+                raise UsageError(f"pytest path is not in {area_dir.relative_to(root)}: {arg}")
+        return [sys.executable, "-B", "-m", "pytest", *args]
     if not rest or rest[0].startswith("-"):
         raise UsageError(f"expected a script after python: {text!r}")
     script = root / rest[0]

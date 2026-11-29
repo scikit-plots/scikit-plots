@@ -191,6 +191,14 @@ class RefreshTests(unittest.TestCase):
         second = {p.name: p.read_bytes() for p in self.co.area.rglob("*") if p.is_file()}
         self.assertEqual(first, second)
 
+    def test_pytest_command_is_run(self) -> None:
+        (self.co.area / "tests" / "test_demo.py").write_text("def test_ok():\n    assert True\n")
+        cmd = f"python -B -m pytest -q -pno:cacheprovider -o=addopts= {MAINT}/tests/test_demo.py"
+        report = self._refresh(commands=[cmd])
+        self.assertEqual(report["maintenance_status"], "PASS", report)
+        log = (self.co.area / "evidence" / "maintenance-tests.log").read_text()
+        self.assertIn("1 passed", log)
+
     def test_command_option_when_log_records_none(self) -> None:
         co = Checkout(log_header=False)
         self.addCleanup(co.close)
@@ -259,6 +267,11 @@ class RefusalTests(unittest.TestCase):
         self._refused("not a file in", commands=["python -B evil.py"])
         self._refused("not a python command", commands=["sh -c true"])
         self._refused("expected a script", commands=["python -c pass"])
+
+    def test_pytest_paths_must_be_in_the_area(self) -> None:
+        self._refused("pytest needs a path", commands=["python -B -m pytest -q"])
+        self._refused("pytest path is not in", commands=["python -B -m pytest -q runtime.txt"])
+        self._refused("pytest path is not in", commands=["python -B -m pytest -q --rootdir /etc"])
 
     def test_lanes_layout_refused(self) -> None:
         (self.co.area / "EVIDENCE.json").write_text(json.dumps({"lanes": []}))

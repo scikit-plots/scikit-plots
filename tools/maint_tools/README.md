@@ -534,7 +534,9 @@ python -B tools/maint_tools/area_evidence.py refresh random \
 It runs `check_trackers.py --update`, writes the new fingerprint, sets each
 named gate (status, log, SHA-256), and captures the maintenance log again by
 running the `$ COMMAND` lines it records (or `--command`, for a log that
-records none). The capture runs while the records are consistent and goes
+records none; `python -B -m pytest PATH...` is accepted when every path is
+in the area and option values are joined, for contract tests with no
+`__main__` runner). The capture runs while the records are consistent and goes
 through a temporary file, so the log does not show the failure of its own
 hash check. A command in that log that exits non-zero sets its gate RED
 and the refresh fails, since some checkers do not run the contract tests
