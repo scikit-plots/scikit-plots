@@ -437,7 +437,7 @@ def plot_lift(
     """
     # Convert input to numpy arrays for efficient processing
 
-    pl = decile_table(y_true, y_score)
+    pl = decile_table(y_true, y_score, pos_label=pos_label, class_index=class_index)
 
     ##################################################################
     ## Plotting
@@ -571,7 +571,7 @@ def plot_lift_decile_wise(
     """
     # Convert input to numpy arrays for efficient processing
 
-    pldw = decile_table(y_true, y_score)
+    pldw = decile_table(y_true, y_score, pos_label=pos_label, class_index=class_index)
 
     ##################################################################
     ## Plotting
@@ -721,7 +721,7 @@ def plot_cumulative_gain(
     """
     # Convert input to numpy arrays for efficient processing
 
-    pcg = decile_table(y_true, y_score)
+    pcg = decile_table(y_true, y_score, pos_label=pos_label, class_index=class_index)
 
     ##################################################################
     ## Plotting
@@ -879,7 +879,7 @@ def plot_ks_statistic(
     """
     # Convert input to numpy arrays for efficient processing
 
-    pks = decile_table(y_true, y_score)
+    pks = decile_table(y_true, y_score, pos_label=pos_label, class_index=class_index)
 
     ##################################################################
     ## Plotting
@@ -1062,7 +1062,9 @@ def report(
     dc = decile_table(
         y_true,
         y_score,
-        round_decimal=digits,
+        pos_label=pos_label,
+        class_index=class_index,
+        digits=digits,
         feature_infos=feature_infos,
     )
     ##################################################################
@@ -1074,6 +1076,8 @@ def report(
     plot_lift(
         y_true,
         y_score,
+        pos_label=pos_label,
+        class_index=class_index,
         fig=fig,
         ax=ax[0][0],
         show_fig=False,
@@ -1082,6 +1086,8 @@ def report(
     plot_lift_decile_wise(
         y_true,
         y_score,
+        pos_label=pos_label,
+        class_index=class_index,
         fig=fig,
         ax=ax[0][1],
         show_fig=False,
@@ -1090,6 +1096,8 @@ def report(
     plot_cumulative_gain(
         y_true,
         y_score,
+        pos_label=pos_label,
+        class_index=class_index,
         fig=fig,
         ax=ax[1][0],
         show_fig=False,
@@ -1098,6 +1106,8 @@ def report(
     plot_ks_statistic(
         y_true,
         y_score,
+        pos_label=pos_label,
+        class_index=class_index,
         fig=fig,
         ax=ax[1][1],
         show_fig=False,
