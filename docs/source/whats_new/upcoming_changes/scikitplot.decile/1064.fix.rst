@@ -1,0 +1,5 @@
+- :mod:`scikitplot.decile` imports and works without ``seaborn`` installed.
+  ``scikitplot.decile.kds`` took one pandas-compatibility helper from the
+  vendored seaborn copy, and importing that copy needs the installed
+  ``seaborn`` package, which only the ``core`` extra declares. The helper now
+  lives in ``kds``.
