@@ -9,7 +9,11 @@ import sys
 
 import pytest
 
-from scikitplot.mcp import _server
+# The server tier needs pydantic (the [mcp] extra); without it this module
+# is skipped, so the rest of the suite still runs on a base install.
+pytest.importorskip("pydantic")
+
+from .. import _server
 
 
 def test_create_server_requires_python_310(monkeypatch):

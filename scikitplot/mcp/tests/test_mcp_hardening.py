@@ -8,8 +8,12 @@ import time
 
 import pytest
 
-from scikitplot.mcp._core import RetrievedChunk
-from scikitplot.mcp._server import (
+# The server tier needs pydantic (the [mcp] extra); without it this module
+# is skipped, so the rest of the suite still runs on a base install.
+pytest.importorskip("pydantic")
+
+from .._core import RetrievedChunk
+from .._server import (
     SearchService,
     server_capabilities,
     _forbid_unknown_tool_arguments,

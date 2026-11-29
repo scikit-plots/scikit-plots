@@ -10,6 +10,12 @@ See Also
 scikitplot.mcp._core.MAX_RESOURCE_CHARS
 """
 
+import pytest
+
+# The server tier needs pydantic (the [mcp] extra); without it this module
+# is skipped, so the rest of the suite still runs on a base install.
+pytest.importorskip("pydantic")
+
 from .. import _core, _server
 
 

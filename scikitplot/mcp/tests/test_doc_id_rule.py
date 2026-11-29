@@ -13,6 +13,10 @@ scikitplot.mcp._core.is_valid_doc_id
 
 import pytest
 
+# The server tier needs pydantic (the [mcp] extra); without it this module
+# is skipped, so the rest of the suite still runs on a base install.
+pytest.importorskip("pydantic")
+
 from .. import __main__ as entry
 from .. import _core, _server
 

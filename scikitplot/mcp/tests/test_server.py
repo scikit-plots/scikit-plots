@@ -12,15 +12,20 @@ from pathlib import Path
 from typing import get_type_hints
 
 import pytest
-from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError, create_model
-from starlette.requests import Request
+
+# pydantic (the [mcp] extra) and starlette (with the MCP SDK, Python >= 3.10)
+# are optional: without them this module is skipped, not a collection error.
+pytest.importorskip("pydantic")
+pytest.importorskip("starlette")
+from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError, create_model  # noqa: E402
+from starlette.requests import Request  # noqa: E402
 
 _PKG_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_PKG_ROOT))
 
-from scikitplot.mcp._demo import builtin_demo_retriever  # noqa: E402
-from scikitplot.mcp._server import SearchDocsOutput, SearchService, create_server  # noqa: E402
-from scikitplot.mcp._version import __version__  # noqa: E402
+from .._demo import builtin_demo_retriever  # noqa: E402
+from .._server import SearchDocsOutput, SearchService, create_server  # noqa: E402
+from .._version import __version__  # noqa: E402
 
 
 class FakeToolAnnotations:

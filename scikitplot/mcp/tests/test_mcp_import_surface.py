@@ -72,7 +72,8 @@ def test_cli_introspection_without_pydantic():
 
 def test_searchservice_lazily_requires_pydantic_but_is_reachable():
     # SearchService is a server-tier export: reachable from the package, backed by
-    # pydantic (present in this environment).
+    # pydantic, which is optional (the [mcp] extra).
+    pytest.importorskip("pydantic")
     import scikitplot.mcp as M
     from scikitplot.mcp._demo import builtin_demo_retriever
     out = M.SearchService(builtin_demo_retriever()).search("doc", 3)
