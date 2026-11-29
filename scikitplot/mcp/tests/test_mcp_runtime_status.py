@@ -7,8 +7,14 @@ lets callers detect this without importing the SDK or catching an exception.
 """
 import sys
 
-from scikitplot.mcp._server import SearchService, server_runtime_status
-from scikitplot.mcp._demo import builtin_demo_retriever
+import pytest
+
+from ._extras import PYDANTIC_MIN
+
+# Tier L: the status probe lives in the pydantic-free ``_capabilities``, so
+# these tests run on a base install; only the SearchService one needs pydantic.
+from .._capabilities import server_runtime_status
+from .._demo import builtin_demo_retriever
 
 
 def test_status_shape_and_consistency():
@@ -88,6 +94,9 @@ def test_probe_does_not_import_the_sdk():
 
 
 def test_sdk_free_retrieval_is_alive():
+    pytest.importorskip("pydantic", minversion=PYDANTIC_MIN)  # SearchService is the server tier
+    from .._server import SearchService  # noqa: PLC0415
+
     # The native search API works with no MCP SDK installed (Tier L guarantee).
     out = SearchService(builtin_demo_retriever()).search("documentation", k=5)
     assert out.count == len(out.passages) == len(out.citations)   # invariant
@@ -96,8 +105,6 @@ def test_sdk_free_retrieval_is_alive():
 
 def test_capability_vocabulary_matches_corpus_when_corpus_is_installed():
     """M03: MCP must consume Corpus's CapabilityStatus, not define a rival one."""
-    import pytest
-
     corpus = pytest.importorskip("scikitplot.corpus")
     from scikitplot.mcp._capabilities import (
         assert_capability_vocabulary_matches_corpus,

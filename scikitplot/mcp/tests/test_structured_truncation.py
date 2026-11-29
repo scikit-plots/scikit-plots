@@ -13,6 +13,12 @@ scikitplot.mcp._core.build_search_docs_result
 
 import pytest
 
+from ._extras import PYDANTIC_MIN
+
+# The server tier needs pydantic (the [mcp] extra); without it this module
+# is skipped, so the rest of the suite still runs on a base install.
+pytest.importorskip("pydantic", minversion=PYDANTIC_MIN)
+
 from .. import _core, _server
 
 
