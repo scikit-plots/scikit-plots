@@ -22,7 +22,7 @@ import click
 
 from .._spec import CommandSpec, Param
 from ..context import Context
-from ..errors import CliError
+from ..errors import CliError, report
 from ..loader import dispatch
 from ..registry import BUILTIN_COMMANDS
 
@@ -210,10 +210,7 @@ def run(argv: Sequence[str] | None = None) -> int:
     except click.exceptions.Abort:
         return 130
     except CliError as exc:
-        sys.stderr.write(f"Error: {exc}\n")
-        if exc.hint:
-            sys.stderr.write(f"Hint: {exc.hint}\n")
-        return exc.exit_code
+        return report(exc)
 
 
 __all__ = ["build_group", "run"]

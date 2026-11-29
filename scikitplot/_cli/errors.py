@@ -15,6 +15,9 @@ lets command/alias resolution distinguish *not found* from *import failed* from
 
 from __future__ import annotations
 
+import sys
+from typing import TextIO
+
 from . import exit_codes
 
 
@@ -76,10 +79,46 @@ class CapabilityMissingError(CliError):
         )
 
 
+def report(exc: CliError, stream: TextIO | None = None) -> int:
+    """Write ``exc`` for a person and return its exit code.
+
+    Parameters
+    ----------
+    exc : CliError
+        The error to report.
+    stream : file-like or None, default None
+        Where to write; ``None`` is :data:`sys.stderr` at call time, so a
+        test that replaces ``sys.stderr`` sees the text.
+
+    Returns
+    -------
+    int
+        ``exc.exit_code``.
+
+    Notes
+    -----
+    **User notes.** The message is ``Error: ...`` and, when the error has
+    one, a ``Hint: ...`` line, both on standard error. Standard output stays
+    empty, so a structured format piped to another program never receives
+    half a document.
+
+    **Developer notes.** The one place this text is produced. Both
+    frontends' ``run`` and :func:`scikitplot._cli.app.main` call it, so the
+    two frontends return the same code and print the same text for the same
+    failure.
+    """
+    out = sys.stderr if stream is None else stream
+    out.write(f"Error: {exc}\n")
+    if exc.hint:
+        out.write(f"Hint: {exc.hint}\n")
+    return exc.exit_code
+
+
 __all__ = [
     "CapabilityMissingError",
     "CliError",
     "CommandNotFoundError",
     "HandlerLoadError",
     "UsageError",
+    "report",
 ]

@@ -19,6 +19,7 @@ from typing import Sequence
 
 from .._spec import CommandSpec, Param
 from ..context import Context
+from ..errors import CliError, report
 from ..loader import dispatch
 from ..registry import BUILTIN_COMMANDS
 
@@ -195,8 +196,20 @@ def _split_delegated(argv: Sequence[str]):
 
 
 def run(argv: Sequence[str] | None = None) -> int:
-    """Parse ``argv`` and dispatch. Returns a process exit code."""
-    argv = list(sys.argv[1:] if argv is None else argv)
+    """Parse ``argv`` and dispatch. Returns a process exit code.
+
+    A :class:`~scikitplot._cli.errors.CliError` is reported on standard
+    error and its exit code returned, as the click frontend does, so both
+    frontends give the same result for the same failure.
+    """
+    try:
+        return _run(list(sys.argv[1:] if argv is None else argv))
+    except CliError as exc:
+        return report(exc)
+
+
+def _run(argv: list) -> int:
+    """Parse ``argv`` and dispatch; a ``CliError`` propagates to :func:`run`."""
 
     delegated = _split_delegated(argv)
     if delegated is not None:
