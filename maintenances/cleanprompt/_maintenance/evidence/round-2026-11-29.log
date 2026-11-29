@@ -1,0 +1,15 @@
+# records refresh, 2026-11-29, on main 4531e752 (runtime changes since #909: #911, #935, #984)
+
+## every installed tier (CPython 3.12.3, full editable build)
+$ python -m pytest -q -p no:cacheprovider --pyargs scikitplot.cleanprompt
+3227 passed, 138 skipped, 3260 warnings in 100.29s (0:01:40)
+
+## no optional tier, stand-in parent (CPython 3.8)
+$ python -B maintenances/cleanprompt/_maintenance/tools/standin.py /tmp/cp-standin --run python3.8
+3129 passed, 236 skipped in 39.65s
+
+## maintenance plane
+$ python -m pytest -q maintenances/cleanprompt/_maintenance/tests
+105 passed in 140.62s (0:02:20)
+$ python -B maintenances/cleanprompt/_maintenance/check_trackers.py
+maintenance=PASS runtime=PASS release=UNVERIFIED
