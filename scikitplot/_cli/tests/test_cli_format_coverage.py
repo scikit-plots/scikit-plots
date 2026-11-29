@@ -18,8 +18,8 @@ import sys
 
 import pytest
 
-from scikitplot._cli import exit_codes
-from scikitplot._cli.registry import BUILTIN_COMMANDS
+from .. import exit_codes
+from ..registry import BUILTIN_COMMANDS
 
 #: Optional modules that write each format; any one of them is enough.
 _WRITERS = {"toml": ("tomli_w", "toml"), "yaml": ("yaml",)}
@@ -42,7 +42,7 @@ for _spec in BUILTIN_COMMANDS:
 
 @pytest.mark.parametrize("name,fmt", _MATRIX)
 def test_command_supports_every_declared_format(name, fmt, monkeypatch):
-    from scikitplot._cli._frontends import _argparse
+    from .._frontends import _argparse
     buf = io.StringIO()
     monkeypatch.setattr(sys, "stdout", buf)
     code = _argparse.run([name, "--format", fmt])

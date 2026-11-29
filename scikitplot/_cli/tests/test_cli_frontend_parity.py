@@ -52,7 +52,7 @@ def _capture(run, argv, monkeypatch):
 @pytest.mark.parametrize("argv", MATRIX)
 def test_frontend_parity(argv, monkeypatch):
     pytest.importorskip("click")
-    from scikitplot._cli._frontends import _argparse, _click
+    from .._frontends import _argparse, _click
     code_a, out_a = _capture(_argparse.run, argv, monkeypatch)
     code_c, out_c = _capture(_click.run, argv, monkeypatch)
     assert code_a == code_c, (argv, code_a, code_c)
@@ -78,8 +78,8 @@ def test_frontend_parity_without_a_toml_writer(argv, monkeypatch, capsys):
     whether or not a writer is installed here.
     """
     pytest.importorskip("click")
-    from scikitplot._cli import exit_codes
-    from scikitplot._cli._frontends import _argparse, _click
+    from .. import exit_codes
+    from .._frontends import _argparse, _click
 
     monkeypatch.setitem(sys.modules, "tomli_w", None)
     monkeypatch.setitem(sys.modules, "toml", None)
