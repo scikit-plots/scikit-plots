@@ -1,11 +1,31 @@
-KDS forwarding probe (runtime source unchanged):
-plot_lift(..., class_index=0, pos_label=0) -> internal decile_table kwargs: {}
-report(..., class_index=0, pos_label=0, digits=2) -> internal decile_table kwargs: {'round_decimal': 2, 'feature_infos': True}
-Therefore class_index/pos_label are dropped and report precision is silently sent under an ignored keyword.
+# decile runtime contracts, on main 0e1b330f
+$ python -B maintenances/decile/_maintenance/tools/probe_contracts.py
+LABELS INFO:
 
-Legacy RNG probe:
-Seed caller RNG with 12345. Expected next 3 values without interference:
-[0.9296160928171479, 0.3163755545817859, 0.18391881167709445]
-After legacy ModelPlotPy(..., seed=7).prepare_scores_and_ntiles(), next 3 values:
-[0.16550140046578743, 0.414901772573252, 0.44812065750272334]
-global_rng_unchanged: False
+ prob_min         : Minimum probability in a particular decile
+ prob_max         : Minimum probability in a particular decile
+ prob_avg         : Average probability in a particular decile
+ cnt_events       : Count of events in a particular decile
+ cnt_resp         : Count of responders in a particular decile
+ cnt_non_resp     : Count of non-responders in a particular decile
+ cnt_resp_rndm    : Count of responders if events assigned randomly in a particular decile
+ cnt_resp_wiz     : Count of best possible responders in a particular decile
+ resp_rate        : Response Rate in a particular decile [(cnt_resp/cnt_cust)*100]
+ cum_events       : Cumulative sum of events decile-wise
+ cum_resp         : Cumulative sum of responders decile-wise
+ cum_resp_wiz     : Cumulative sum of best possible responders decile-wise
+ cum_non_resp     : Cumulative sum of non-responders decile-wise
+ cum_events_pct   : Cumulative sum of percentages of events decile-wise
+ cum_resp_pct     : Cumulative sum of percentages of responders decile-wise
+ cum_resp_pct_wiz : Cumulative sum of percentages of best possible responders decile-wise
+ cum_non_resp_pct : Cumulative sum of percentages of non-responders decile-wise
+ KS               : KS Statistic decile-wise
+ lift             : Cumuative Lift Value decile-wise
+plot_lift: decile_table received {'pos_label': 1, 'class_index': 0}
+plot_lift_decile_wise: decile_table received {'pos_label': 1, 'class_index': 0}
+plot_cumulative_gain: decile_table received {'pos_label': 1, 'class_index': 0}
+plot_ks_statistic: decile_table received {'pos_label': 1, 'class_index': 0}
+report: decile_table received {'pos_label': 1, 'class_index': 0, 'digits': 2}
+global RNG unchanged by prepare_scores_and_ntiles: True
+PASS
+exit 0

@@ -23,13 +23,25 @@ def make_runtime_clean(root):
     for child in ('plot_lift','plot_lift_decile_wise','plot_cumulative_gain','plot_ks_statistic'):
         needle=f'{child}(\n        y_true,\n        y_score,'
         repl=f'{child}(\n        y_true,\n        y_score,\n        pos_label=pos_label,\n        class_index=class_index,'
-        s=s.replace(needle,repl)
+        if repl not in s:  # idempotent: the live tree already forwards (PR 1061)
+            s=s.replace(needle,repl)
     p.write_text(s)
     p=root/'scikitplot/decile/modelplotpy/_modelplotpy.py'; s=p.read_text(); s=s.replace('                    np.random.seed(self.seed)\n',''); p.write_text(s)
 
+def make_runtime_broken(root):
+    """Reintroduce the two defects fixed in PRs 1061/1062 into a clone."""
+    p=root/'scikitplot/decile/kds/_kds.py'; s=p.read_text()
+    for v in ('pl','pldw','pcg','pks'):
+        s=s.replace(f'{v} = decile_table(y_true, y_score, pos_label=pos_label, class_index=class_index)',f'{v} = decile_table(y_true, y_score)')
+    p.write_text(s)
+    p=root/'scikitplot/decile/modelplotpy/_modelplotpy.py'; s=p.read_text()
+    s=s.replace('prob_plus_smallrandom = _range01(', 'np.random.seed(self.seed)\n                    prob_plus_smallrandom = _range01(',1); p.write_text(s)
+
 def test_baseline_maintenance_passes(): assert maint_errs(REPO)==[]
-def test_baseline_runtime_finds_kds(): assert any('KDS' in x for x in runtime_errs(REPO))
-def test_baseline_runtime_finds_rng(): assert any('NumPy RNG' in x for x in runtime_errs(REPO))
+def test_live_runtime_is_clean(): assert runtime_errs(REPO)==[]
+def test_reintroduced_defects_are_found(tmp_path):
+    r=clone(tmp_path); make_runtime_broken(r); found=runtime_errs(r)
+    assert any('KDS' in x for x in found) and any('NumPy RNG' in x for x in found), found
 def test_clean_shaped_runtime_can_pass(tmp_path):
     r=clone(tmp_path); make_runtime_clean(r); assert runtime_errs(r)==[]
 def test_missing_required_file_detected(tmp_path):
@@ -61,5 +73,5 @@ def test_shallow_skill_detected(tmp_path):
 def test_foreign_cwd_discovery(monkeypatch,tmp_path):
     monkeypatch.chdir(tmp_path); assert c.discover_repo(TOOL)==REPO
 def test_update_refuses_failing_runtime(tmp_path):
-    r=clone(tmp_path); # baseline is failing by design; contract itself must expose errors
+    r=clone(tmp_path); make_runtime_broken(r)
     assert runtime_errs(r)
