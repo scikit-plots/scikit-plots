@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.cython",
-  "review_date": "2026-09-12",
+  "review_date": "2026-11-29",
   "maintenance_status": "PASS",
-  "runtime_status": "FAIL",
+  "runtime_status": "PASS",
   "release_status": "BLOCKED",
   "findings": [
     {
@@ -17,10 +17,10 @@
     {
       "id": "CYTHON-HYG-001",
       "severity": "low",
-      "status": "OPEN",
+      "status": "RESOLVED",
       "owner": "scikitplot.cython packaging/source tree",
       "summary": "Checked-in bytecode cache ships in the runtime source tree",
-      "detail": "scikitplot/cython/__pycache__/_lock.cpython-311.pyc is present in the uploaded archive. Source releases should not carry interpreter-specific bytecode; the contract gate fails closed while any __pycache__ or .pyc remains."
+      "detail": "scikitplot/cython/__pycache__/_lock.cpython-311.pyc is present in the uploaded archive. Source releases should not carry interpreter-specific bytecode; the contract gate fails closed while any __pycache__ or .pyc remains. Resolved 2026-11-29: no bytecode is tracked under scikitplot/cython (git ls-files). In a git checkout the hygiene check now counts tracked files only, so a test run's own untracked __pycache__ no longer turns the contract red; outside git (an archive) every file on disk still counts."
     },
     {
       "id": "CYTHON-TEST-002",
@@ -28,15 +28,15 @@
       "status": "OPEN",
       "owner": "scikitplot.cython tests",
       "summary": "Full-suite setuptools/distutils state pollution masks three real-compile checks",
-      "detail": "In a clean package-root harness the suite reports 1240 passed / 8 skipped. Three skips explicitly cite CYTHON-CON-002 global-state pollution; each passes when executed in isolation. test_second_call_uses_cache_not_reimport evicts setuptools/distutils modules without restoring sys.modules, so later real-build evidence is order-dependent. Release evidence must not count those skips as successful compilation coverage."
+      "detail": "In a clean package-root harness the suite reports 1240 passed / 8 skipped. Three skips explicitly cite CYTHON-CON-002 global-state pollution; each passes when executed in isolation. test_second_call_uses_cache_not_reimport evicts setuptools/distutils modules without restoring sys.modules, so later real-build evidence is order-dependent. Release evidence must not count those skips as successful compilation coverage. Still open 2026-11-29: the complete-checkout suite (1304 passed, 8 skipped) keeps the same three CYTHON-CON-002 skips; five other skips are Windows-only or Python < 3.12 only."
     },
     {
       "id": "CYTHON-EVID-001",
       "severity": "info",
-      "status": "UNAVAILABLE",
+      "status": "RESOLVED",
       "owner": "supplied snapshot",
       "summary": "Uploaded archive lacks top-level scikitplot package root",
-      "detail": "There is no scikitplot/__init__.py in this partial archive. Direct pytest collection therefore treats scikitplot/cython/tests as package cython.tests and shadows external Cython's lowercase cython helper. A throwaway package-root harness was used only to evaluate the submodule; installed-package/wheel behavior still requires a complete checkout."
+      "detail": "There is no scikitplot/__init__.py in this partial archive. Direct pytest collection therefore treats scikitplot/cython/tests as package cython.tests and shadows external Cython's lowercase cython helper. A throwaway package-root harness was used only to evaluate the submodule; installed-package/wheel behavior still requires a complete checkout. Resolved 2026-11-29: the suite runs in the complete checkout on CPython 3.12 and 3.13t (evidence/actual-snapshot-suite.log)."
     }
   ]
 }

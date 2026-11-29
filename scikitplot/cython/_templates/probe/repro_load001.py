@@ -16,6 +16,8 @@ except ImportError:
             break
 from scikitplot.cython._loader import import_extension
 
+_bug = False
+
 # Put a "prior working module" in sys.modules
 name = "load001_victim"
 prior = types.ModuleType(name)
@@ -27,9 +29,14 @@ bad = Path("/tmp/does_not_exist_load001.so")
 try:
     import_extension(name=name, path=bad)
     print("RESULT: unexpectedly succeeded")
+    _bug = True
 except Exception as e:
     still = sys.modules.get(name)
     if still is prior and getattr(still, "MARKER", None) == "prior-working-module":
         print("RESULT: prior module PRESERVED (fixed)")
     else:
         print(f"RESULT: prior module DESTROYED (BUG) — sys.modules[{name!r}]={still!r}")
+        _bug = True
+
+# Exit 0 = fixed behaviour holds; 1 = the bug is present (as every probe here).
+sys.exit(1 if _bug else 0)

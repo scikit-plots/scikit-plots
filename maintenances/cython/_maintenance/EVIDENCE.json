@@ -1,19 +1,19 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.cython",
-  "runtime_fingerprint": "fbf1f551516a627d7907e6d10a3686c175633b868995c13d329c10d3a4d22ef8",
+  "runtime_fingerprint": "7a995465167f6d18d1c6a392f89dbbe13512f3acbaa384af57a0f5160f0b5c7a",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/cython/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "cea6df3c417b0ac9dca5714e7b6b4aabb1a1d221126948b2886e4c8e9b340df4",
-      "note": "Live maintenance contract regression suite: 19 passed."
+      "sha256": "2cbc8117f910e8046df53b1ca17787704994f176f3721be3ee9917a2185dcf26",
+      "note": "Maintenance contract regression suite (19 tests) and structural checker pass."
     },
     "actual_snapshot_suite": {
-      "status": "UNAVAILABLE",
+      "status": "GREEN",
       "log": "maintenances/cython/_maintenance/evidence/actual-snapshot-suite.log",
-      "sha256": "3f83bcfe81ca15d649ba0f930e867f5c459614d7ea6b0b60e4e1c5b90c571347",
-      "note": "Direct pytest collection from the uploaded partial snapshot fails because scikitplot/__init__.py is absent; tests are imported as top-level cython.tests. This is a snapshot/package-root limitation, not a runtime failure verdict."
+      "sha256": "6d78714e3bc7de0efcd4670e45712adb29ccf27435b52e9e6f767f161da0ae1a",
+      "note": "Complete checkout: 1304 passed, 8 skipped on CPython 3.12 and on CPython 3.13t with the GIL disabled."
     },
     "package_root_harness_suite": {
       "status": "GREEN",
@@ -34,16 +34,16 @@
       "note": "The three full-suite CYTHON-CON-002 compile skips each pass when executed in a fresh Python process: 1/1 + 1/1 + 1/1."
     },
     "probe_battery": {
-      "status": "UNAVAILABLE",
-      "log": "maintenances/cython/_maintenance/evidence/probe-battery-unavailable.log",
-      "sha256": "90f982a1494cc0998f0ac6dcd9ab6948821cb7fad89ff15d2c18b709102e3155",
-      "note": "Representative probe subset is green, but the entire shipped probe directory was not completed as one bounded release run."
+      "status": "GREEN",
+      "log": "maintenances/cython/_maintenance/evidence/probe-battery.log",
+      "sha256": "c2c518b8c5016a90faaf7878527bb6c3d80c11ca7d187c8ddcb89b9e1a176796",
+      "note": "All 29 shipped probes in one bounded run exit 0 (one exit convention: 0 = fixed)."
     },
     "packaging_source_hygiene": {
-      "status": "RED",
+      "status": "GREEN",
       "log": "maintenances/cython/_maintenance/evidence/source-hygiene-contract.log",
-      "sha256": "0cc55bf200f087d7212bf4ff302e83dadb38ff9d30936a5474ef9027cf7c4769",
-      "note": "Runtime contract fails closed because the source archive contains scikitplot/cython/__pycache__/_lock.cpython-311.pyc."
+      "sha256": "a3d1f29901c6bf8febee4063355208d2e0bca5ee67bf0757d21b52dfd587ed97",
+      "note": "No bytecode or __pycache__ tracked under scikitplot/cython; the runtime contract passes on a clean tree."
     },
     "cross_platform_toolchains": {
       "status": "UNAVAILABLE",

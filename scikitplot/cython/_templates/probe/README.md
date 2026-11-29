@@ -18,26 +18,29 @@ python -m scikitplot.cython._templates.probe.repro_con001      # if importable a
 python path/to/scikitplot/cython/_templates/probe/repro_con001.py
 ```
 
-Exit code `0` means the probe's success condition held.
+Exit code `0` means the probe's success condition held, for every script here,
+`repro_*` included: `0` = fixed, `1` = the defect is present, `2` = inconclusive
+(`repro_con001.py` only). A whole run is one loop over the directory with no
+per-script exceptions.
 
 | Script | Finding | What it checks | Pass condition |
 |---|---|---|---|
-| `repro_con001.py` | CYTHON-CON-001 | Two processes entering `build_lock` on the same path | Exit 1 = **exclusive** (no overlap). Exit 0 = bug reproduced (overlap) |
+| `repro_con001.py` | CYTHON-CON-001 | Two processes entering `build_lock` on the same path | Exclusive, no overlap (exit 0); overlap = bug (exit 1) |
 | `compile_probe.py` | CYTHON-CACHE-001 | Real single-module Cython build + cache reuse via staging/publish | `add(2,3)=5`, `used_cache` flips `False→True` |
 | `probe_cache001_concurrency.py` | CYTHON-CACHE-001 | Two processes building the **same key** concurrently | Exactly 1 published entry, `used_cache=[False,True]`, 0 staging leftovers |
 | `probe_gc001_race.py` | CYTHON-GC-001 | GC running while a build holds the per-key lock | Entry survives; reported in `skipped_active`, not `deleted` |
 | `probe_load002_symlink.py` | CYTHON-LOAD-002 | Raw native-byte staging: symlink refusal, private 0700 dir, atomic publish | All properties hold (exit 0) |
-| `repro_api001.py` | CYTHON-API-001 | Importing a normal absolute `.pyx` under the default policy | Prints "imported OK" on a fixed tree; `SecurityError` on the unpatched tree |
+| `repro_api001.py` | CYTHON-API-001 | Importing a normal absolute `.pyx` under the default policy | Prints "imported OK" (exit 0); `SecurityError` on the unpatched tree |
 | `probe_cache002_containment.py` | CYTHON-CACHE-002 | Cache artifact selection is contained to the entry + integrity-checked | Absolute/traversal refused; mismatched hash raises (exit 0) |
-| `repro_pin001.py` | CYTHON-PIN-001 | Corrupt `pins.json` handling | Raises `PinRegistryError`; `pin()` refuses to clobber |
+| `repro_pin001.py` | CYTHON-PIN-001 | Corrupt `pins.json` handling | Raises `PinRegistryError`; `pin()` refuses to clobber (exit 0) |
 | `probe_wasm001_capabilities.py` | CYTHON-WASM-001 | Platform capability contract + template .pxi/support asset guard | Contract coherent; browser=prebuilt-only; no missing assets; guard detects drops (exit 0) |
-| `repro_load001.py` | CYTHON-LOAD-001 | Failed reload vs prior `sys.modules` entry | Prints "PRESERVED" on a fixed tree; "DESTROYED" on the unpatched tree |
+| `repro_load001.py` | CYTHON-LOAD-001 | Failed reload vs prior `sys.modules` entry | Prints "PRESERVED" (exit 0); "DESTROYED" on the unpatched tree (exit 1) |
 | `probe_cache003_fingerprint.py` | CYTHON-CACHE-003 | Cache fingerprint includes toolchain/ABI; compiler change re-keys | Fingerprint complete; different compiler → different key (exit 0) |
-| `repro_tpl001.py` | CYTHON-TPL-001 | Template/workflow/example resolver path containment | On a fixed tree, absolute/traversal names raise `ValueError` |
-| `repro_pkg001.py` | CYTHON-PKG-001 | Package/module name validation | Malformed dotted names raise `ValueError` before build |
+| `repro_tpl001.py` | CYTHON-TPL-001 | Template/workflow/example resolver path containment | Absolute/traversal names raise `ValueError` (exit 0) |
+| `repro_pkg001.py` | CYTHON-PKG-001 | Package/module name validation | Malformed dotted names raise `ValueError` before build (exit 0) |
 | `probe_con002_threadsafety.py` | CYTHON-CON-002 | Thread-safety of setuptools singleton + compiler registry | Exactly-once init; concurrent registry ops clean (exit 0) |
 | `probe_res001_budget.py` | CYTHON-RES-001 | Build deadline + bounded output (in-process) | Deadline raises; results propagate; output keeps tail (exit 0) |
-| `repro_cache004.py` | CYTHON-CACHE-004 | Transactional cache export | Interrupted export preserves the prior export (no partial dest) |
+| `repro_cache004.py` | CYTHON-CACHE-004 | Transactional cache export | Interrupted export preserves the prior export, no partial dest (exit 0) |
 | `probe_comp001_capabilities.py` | CYTHON-COMP-001 | Versioned compiler capability descriptor | Built-ins declare caps; legacy default conservative (exit 0) |
 | `probe_api002_stability.py` | CYTHON-API-002 | API stability tiers cover the whole public surface | Total coverage; tiers partition; accessors behave (exit 0) |
 | `probe_typ001_stub_parity.py` | CYTHON-TYP-001 | Runtime `__all__` vs packaged `.pyi` parity | Every public symbol declared in the stub (exit 0) |
@@ -52,10 +55,9 @@ Exit code `0` means the probe's success condition held.
 | `probe_test001_exclusivity.py` | CYTHON-TEST-001 | Interprocess build-lock exclusivity | two-process: held→timeout, released→acquired (exit 0) |
 | `probe_perf001_dedup.py` | CYTHON-PERF-001 | Normalized-path dedup + bounded traversal | duplicate includes collapse; parent not duplicated; budgeted scan (exit 0) |
 
-> Note on `repro_con001.py`: its exit-code polarity is inverted relative to the
-> others — it is a *reproduction* of the original bug, so on a **fixed** tree it
-> exits `1` (lock is exclusive, defect absent). The others are *verifications*
-> and exit `0` on success.
+> `repro_con001.py` used to exit `1` on a fixed tree, and four other `repro_*`
+> scripts exited `0` whatever they found, so a battery run could not be judged
+> by exit codes. Since 2026-11-29 every script follows the rule above.
 
 ## Adding a new probe
 

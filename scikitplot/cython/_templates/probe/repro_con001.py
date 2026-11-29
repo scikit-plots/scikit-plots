@@ -3,7 +3,8 @@
 Mirrors the review's Appendix C probe:
   Spawn two processes, synchronize start, enter build_lock(same_path),
   record entry/exit while sleeping inside the context, assert overlap.
-Exit code 0 => overlap observed (bug present). Exit code 1 => exclusive (fixed).
+Exit code 0 => exclusive (fixed). Exit code 1 => overlap observed (bug present).
+Exit code 2 => inconclusive. (Exit 0 means fixed, as for every probe here.)
 """
 from __future__ import annotations
 
@@ -73,14 +74,14 @@ def main() -> int:
         print(f"overlap = {overlap}  (second entered {overlap_amt:.3f}s before first exited)")
         if overlap:
             print("VERDICT: NON-EXCLUSIVE lock reproduced (CYTHON-CON-001 present)")
-            return 0
+            return 1
         print("VERDICT: lock held exclusively (no overlap)")
-        return 1
+        return 0
     # If exactly one acquired and the other timed out/failed, that's exclusive behaviour.
     if len(ok_rows) == 1 and len(err_rows) == 1:
         print(f"one acquired, one blocked -> {err_rows[0][2]}")
         print("VERDICT: lock held exclusively (contention serialized)")
-        return 1
+        return 0
     print("VERDICT: inconclusive")
     return 2
 

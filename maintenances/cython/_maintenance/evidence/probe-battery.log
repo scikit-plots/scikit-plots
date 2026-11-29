@@ -1,0 +1,33 @@
+# Full probe battery (scikitplot/cython/_templates/probe/*.py), on main d2f9996e with this branch, CPython 3.12.3
+# one loop, each script 300 s max, from an empty directory; every script: exit 0 = fixed / property holds
+exit 0  compile_probe.py  VERDICT: OK
+exit 0  probe_abi001_runtime.py  VERDICT: OK
+exit 0  probe_api002_stability.py  VERDICT: OK
+exit 0  probe_batch001_partial.py  VERDICT: OK
+exit 0  probe_cache001_concurrency.py  VERDICT: OK
+exit 0  probe_cache002_containment.py  VERDICT: OK
+exit 0  probe_cache003_fingerprint.py  VERDICT: OK
+exit 0  probe_comp001_capabilities.py  VERDICT: OK
+exit 0  probe_con002_threadsafety.py  VERDICT: OK
+exit 0  probe_gc001_race.py  VERDICT: OK
+exit 0  probe_load002_symlink.py  VERDICT: OK
+exit 0  probe_obs001_diagnostics.py  VERDICT: OK
+exit 0  probe_perf001_dedup.py  VERDICT: OK
+exit 0  probe_port001_toolchain.py  VERDICT: OK
+exit 0  probe_res001_budget.py  VERDICT: OK
+exit 0  probe_sch001_schema.py  VERDICT: OK
+exit 0  probe_sec002_strict.py  VERDICT: OK
+exit 0  probe_test001_exclusivity.py  VERDICT: OK
+exit 0  probe_tpl002_validation.py  VERDICT: OK
+exit 0  probe_typ001_stub_parity.py  VERDICT: OK
+exit 0  probe_wasm001_capabilities.py  VERDICT: OK
+exit 0  repro_api001.py  RESULT: imported OK, add(2,3) = 5
+exit 0  repro_api003_sanitize.py  VERDICT: OK
+exit 0  repro_cache004.py  RESULT: destination intact
+exit 0  repro_con001.py  VERDICT: lock held exclusively (no overlap)
+exit 0  repro_load001.py  RESULT: prior module PRESERVED (fixed)
+exit 0  repro_pin001.py  RESULT: PinRegistryError raised (FIXED): pin registry /tmp/tmpu528m_hp/cache/pin
+exit 0  repro_pkg001.py
+exit 0  repro_tpl001.py  RESULT: every escape refused
+
+probes: 29 exit 0, 0 non-zero

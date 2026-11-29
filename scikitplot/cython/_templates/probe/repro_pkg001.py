@@ -16,6 +16,8 @@ except ImportError:
             break
 from scikitplot.cython._builder import build_extension_package_from_code_result
 
+_bug = False
+
 # Try a malformed package_name with traversal — should be REJECTED before building
 for bad in ["../evil", "foo/bar", "1foo", "foo..bar", "foo.class", "foo bar"]:
     with tempfile.TemporaryDirectory() as td:
@@ -26,8 +28,13 @@ for bad in ["../evil", "foo/bar", "1foo", "foo..bar", "foo.class", "foo bar"]:
                 cache_dir=Path(td),
             )
             print(f"  package_name={bad!r:14} -> ACCEPTED (BUG: no validation)")
+            _bug = True
         except ValueError as e:
             print(f"  package_name={bad!r:14} -> ValueError (validated)")
         except Exception as e:
             # Reached builder internals with a bad name => not validated up front
             print(f"  package_name={bad!r:14} -> {type(e).__name__}: {str(e)[:45]} (reached build)")
+            _bug = True
+
+# Exit 0 = fixed behaviour holds; 1 = the bug is present (as every probe here).
+sys.exit(1 if _bug else 0)

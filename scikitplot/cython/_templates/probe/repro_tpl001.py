@@ -1,5 +1,6 @@
 """CYTHON-TPL-001 repro: template/workflow/example resolvers must contain
 paths to the _templates root. On a fixed tree, escapes raise ValueError.
+Exit 0 = every escape refused (fixed); 1 = an escape got through (bug).
 """
 import sys
 from pathlib import Path
@@ -18,22 +19,27 @@ from scikitplot.cython._templates_api import get_template_path, get_workflow_pat
 root = _TEMPLATE_ROOT.resolve()
 print("template root:", root)
 
-# 1) Absolute path escape via get_template_path (extension form)
-try:
-    r = get_template_path("/etc/hostname.pyx")  # absolute → _TEMPLATE_ROOT / abs == abs
+_bug = False
+for label, call, arg in (
+    ("get_template_path", get_template_path, "/etc/hostname.pyx"),  # absolute path
+    ("get_workflow_path", get_workflow_path, "../../.."),           # traversal
+):
+    try:
+        r = call(arg)
+    except ValueError as e:
+        print(f"{label}({arg!r}) -> ValueError (refused, fixed): {e}")
+        continue
+    except FileNotFoundError as e:
+        # The containment check passed and the lookup ran: an escape if the
+        # path it tried lies outside the root.
+        tried = str(e)
+        escaped = str(root) not in tried
+        print(f"{label}({arg!r}) -> FileNotFoundError, tried {tried} (escaped={escaped})")
+        _bug = _bug or escaped
+        continue
     inside = str(Path(r).resolve()).startswith(str(root))
-    print(f"1) get_template_path('/etc/hostname.pyx') -> {r}  inside_root={inside}")
-    if not inside: print("   BUG: escaped template root")
-except FileNotFoundError as e:
-    # file may not exist, but check what path it TRIED
-    tried = str(e)
-    print(f"1) tried path: {tried}  (escaped={'_templates' not in tried})")
+    print(f"{label}({arg!r}) -> {Path(r).resolve()}  inside_root={inside}")
+    _bug = _bug or not inside
 
-# 2) Traversal via get_workflow_path
-try:
-    r = get_workflow_path("../../..")  # climbs out
-    inside = str(Path(r).resolve()).startswith(str(root))
-    print(f"2) get_workflow_path('../../..') -> {Path(r).resolve()}  inside_root={inside}")
-    if not inside: print("   BUG: escaped workflow root")
-except FileNotFoundError as e:
-    print(f"2) FileNotFoundError (dir may not exist): {e}")
+print("RESULT:", "BUG: escaped the template root" if _bug else "every escape refused")
+sys.exit(1 if _bug else 0)

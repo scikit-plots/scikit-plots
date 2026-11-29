@@ -43,10 +43,12 @@ def errors(root: Path):
     return contract.run_checks(root)[3:]
 
 
-def test_current_tree_fails_closed_only_for_source_bytecode_hygiene():
+def test_current_tree_passes():
+    # In a git checkout only tracked bytecode counts, so a test run's own
+    # __pycache__ directories do not turn the live tree red.
     _, _, _, maintenance, runtime = contract.run_checks(REPO)
     assert maintenance == []
-    assert any("bytecode/cache" in e for e in runtime)
+    assert runtime == []
 
 
 def test_clean_synthetic_runtime_contract_passes(tmp_path: Path):
@@ -171,18 +173,25 @@ def test_evidence_fingerprint_drift_is_rejected(tmp_path: Path):
     assert any("evidence runtime fingerprint drift" in e for e in maintenance)
 
 
-def test_update_refuses_to_bless_failing_runtime():
-    cp = subprocess.run([sys.executable, "-B", str(REPO / "maintenances/cython/_maintenance/check_trackers.py"), "--update"], cwd="/tmp", text=True, capture_output=True)
+def test_update_refuses_to_bless_failing_runtime(tmp_path: Path):
+    # A synthetic checkout (no .git, so every file on disk counts) whose
+    # runtime carries bytecode: --update must refuse and leave EVIDENCE alone.
+    root = make_repo(tmp_path)
+    pycdir = root / "scikitplot/cython/__pycache__"; pycdir.mkdir(); (pycdir / "x.pyc").write_bytes(b"x")
+    evidence = root / "maintenances/cython/_maintenance/EVIDENCE.json"
+    before = evidence.read_bytes()
+    cp = subprocess.run([sys.executable, "-B", str(root / "maintenances/cython/_maintenance/check_trackers.py"), "--update"], cwd=str(tmp_path), text=True, capture_output=True)
     assert cp.returncode != 0
     assert "refuses to bless" in (cp.stdout + cp.stderr)
+    assert evidence.read_bytes() == before
 
 
 def test_wrapper_discovers_repo_from_foreign_cwd():
     cp = subprocess.run([sys.executable, "-B", str(REPO / "maintenances/cython/_maintenance/check_trackers.py"), "--json"], cwd="/tmp", text=True, capture_output=True)
-    assert cp.returncode == 1  # current source hygiene finding is intentionally red
+    assert cp.returncode == 0, cp.stdout + cp.stderr
     payload = json.loads(cp.stdout)
     assert payload["maintenance_status"] == "PASS"
-    assert payload["runtime_status"] == "FAIL"
+    assert payload["runtime_status"] == "PASS"
     assert "scikitplot.cython" == payload["subsystem"]
 
 

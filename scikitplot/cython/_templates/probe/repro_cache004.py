@@ -16,6 +16,8 @@ except ImportError:
             sys.path.insert(0, str(_cand))
             break
 from scikitplot.cython._public import export_cached
+
+_bug = False
 import shutil
 
 with tempfile.TemporaryDirectory() as td:
@@ -52,7 +54,12 @@ with tempfile.TemporaryDirectory() as td:
         print(f"dest after failed export: files={files}, artifact={art!r}, meta_present={meta_ok}")
         if art == b"PARTIAL" or not meta_ok:
             print("RESULT: BUG — destination left CORRUPT (old export destroyed, new incomplete)")
+            _bug = True
         else:
             print("RESULT: destination intact")
     else:
         print("RESULT: dest/key missing entirely (old export destroyed)")
+        _bug = True
+
+# Exit 0 = fixed behaviour holds; 1 = the bug is present (as every probe here).
+sys.exit(1 if _bug else 0)
