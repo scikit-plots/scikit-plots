@@ -1,7 +1,7 @@
 $ python -B maintenances/corpus/_maintenance/tests/test_contract.py
 .............
 ----------------------------------------------------------------------
-Ran 13 tests in 3.195s
+Ran 13 tests in 2.670s
 
 OK
 

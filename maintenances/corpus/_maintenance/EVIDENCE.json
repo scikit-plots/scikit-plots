@@ -7,7 +7,7 @@
       "status": "GREEN",
       "detail": "Corpus maintenance regression suite (13 tests) and structural checker pass on the complete runtime.",
       "log": "maintenances/corpus/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "71b48a34c284a539fbd345353d7957edae1eec3195145a2f03edb5e898006be8"
+      "sha256": "38c8e075932ba876adb78df3dcd49d2da735a550f2d5f974395b3c7b816b7bc3"
     },
     "runtime_source": {
       "status": "GREEN",
@@ -19,13 +19,13 @@
       "status": "GREEN",
       "detail": "scikitplot.corpus: 6966 passed, 167 skipped on CPython 3.12; 6775 passed, 358 skipped on CPython 3.13.14 free-threaded with the GIL disabled; the GIL stays disabled after import.",
       "log": "maintenances/corpus/_maintenance/evidence/module-tests.log",
-      "sha256": "3a4dc4c81b7904c1e4fd38bd997956812c0bf46a99361456d09b8e7d6798ed08"
+      "sha256": "103bda788e901d60b81904852fb2ee9ea2ee88f47379d529629d835844193b02"
     },
     "gallery_examples": {
       "status": "GREEN",
-      "detail": "All 13 galleries/examples/corpus scripts exit 0 in the default offline mode on CPython 3.12 (optional ASR not enabled).",
+      "detail": "All 13 galleries/examples/corpus scripts exit 0 in the default offline mode on CPython 3.12 and on 3.13t with the GIL disabled, with the same final output (optional ASR not enabled).",
       "log": "maintenances/corpus/_maintenance/evidence/gallery-examples.log",
-      "sha256": "39073430e610ee8e2b0db779261f9cca0f679c0a424c24f20785b18fe6507979"
+      "sha256": "0bfdadcf2a6f7e694987b55f265daf36c492019267ae15484f2808b4bedda61e"
     },
     "cross_module": {
       "status": "GREEN",

@@ -14,3 +14,21 @@ $ python -B galleries/examples/corpus/plot_corpus_policy_bundle_script.py  -> ex
 $ python -B galleries/examples/corpus/plot_corpus_who_per_file_script.py  -> exit 0: Network requests:     0 in the normal gallery path
 $ python -B galleries/examples/corpus/plot_corpus_who_youtube_script.py  -> exit 0: Temporary transcript-proxy workspace cleaned.
 $ python -B galleries/examples/corpus/plot_corpus_who_zip_script.py  -> exit 0: [SKIP] Archive ASR: optional execution is disabled. Set SCIKITPLOT_GALLERY_RUN_ASR=1 to opt in.
+
+# The same 13 scripts on CPython 3.13.14 free-threaded, -X gil=0
+
+$ python3.13t -X gil=0 -B galleries/examples/corpus/plot_corpus_a_tale_of_two_cities_mp3_script.py  -> exit 0: Temporary audio workspace cleaned.
+$ python3.13t -X gil=0 -B galleries/examples/corpus/plot_corpus_backend_policy_script.py  -> exit 0: strict BackendPolicy(name='strict', order=(), include_unlisted=True, allow_fallback=True, require_ready=False,
+$ python3.13t -X gil=0 -B galleries/examples/corpus/plot_corpus_code_reader_script.py  -> exit 0: 300 files, 104,850 lines, each line in exactly one chunk; read twice, identical; 0.07 s
+$ python3.13t -X gil=0 -B galleries/examples/corpus/plot_corpus_fluent_corpus_script.py  -> exit 0: variant fingerprints: ['3e79673a12b5ff2d0b43b1d537332a1c9f1c89c699f4ba98c4085a18f193a03e', '05c9ee9179c373e034
+$ python3.13t -X gil=0 -B galleries/examples/corpus/plot_corpus_fluent_hamlet_retrieval_script.py  -> exit 0: Runtime closed: True
+$ python3.13t -X gil=0 -B galleries/examples/corpus/plot_corpus_hamlet_custom_components_script.py  -> exit 0: Plan top hit: Hamlet
+$ python3.13t -X gil=0 -B galleries/examples/corpus/plot_corpus_knowledge_script.py  -> exit 0: Source image: /home/claude/scikit-plots/galleries/examples/corpus/data/echo_of_the_wise/AI_Generated_Image_1ix
+$ python3.13t -X gil=0 -B galleries/examples/corpus/plot_corpus_lean_reader_script.py  -> exit 0: all 5,002 lines are in exactly one chunk
+$ python3.13t -X gil=0 -B galleries/examples/corpus/plot_corpus_levenshtein_script.py  -> exit 0: 1 b 0.96 levenshtein:internal
+$ python3.13t -X gil=0 -B galleries/examples/corpus/plot_corpus_policy_bundle_script.py  -> exit 0: Policy bundle example completed without network/model side effects.
+$ python3.13t -X gil=0 -B galleries/examples/corpus/plot_corpus_who_per_file_script.py  -> exit 0: Network requests:     0 in the normal gallery path
+$ python3.13t -X gil=0 -B galleries/examples/corpus/plot_corpus_who_youtube_script.py  -> exit 0: Temporary transcript-proxy workspace cleaned.
+$ python3.13t -X gil=0 -B galleries/examples/corpus/plot_corpus_who_zip_script.py  -> exit 0: [SKIP] Archive ASR: optional execution is disabled. Set SCIKITPLOT_GALLERY_RUN_ASR=1 to opt in.
+
+Every final line, the variant fingerprints included, is the same on both interpreters except the code reader's timing.

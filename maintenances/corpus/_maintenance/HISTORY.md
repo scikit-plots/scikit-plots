@@ -12,7 +12,8 @@ stale.
 Verified before the refresh: `scikitplot.corpus` gives 6966 passed,
 167 skipped on CPython 3.12 and 6775 passed, 358 skipped on CPython 3.13.14
 free-threaded with the GIL disabled (more optional readers are missing there).
-All 13 gallery examples exit 0 in the default offline mode, and the MCP suite
+All 13 gallery examples exit 0 in the default offline mode on both
+interpreters, with the same results, and the MCP suite
 passes (398). All five release gates are GREEN, so release is PASS for the
 first time.
 
