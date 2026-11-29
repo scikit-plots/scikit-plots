@@ -28,6 +28,7 @@ enforcing Python 3-like behavior in Python 2.
 from __future__ import annotations
 
 import contextlib
+import warnings
 import matplotlib.pyplot as plt  # type: ignore[reportMissingModuleSource]
 import numpy as np  # type: ignore[reportMissingModuleSource]
 import pandas as pd  # type: ignore[reportMissingModuleSource]
@@ -161,13 +162,9 @@ def decile_table(
         If None, returns all class probabilities in the 2D case. Ignored if y_score is 1D.
 
         .. versionadded:: 0.3.9
-    labels : array-like of shape (n_classes,), default=None
-        List of labels to index the matrix.
-        This may be used to reorder or select a subset of labels.
-        If None is given, those that appear at least once in y_true or
-        y_pred are used in sorted order.
-    sample_weightarray-like of shape (n_samples,), default=None
-        Sample weights.
+    labels : None
+        Not used: the table is always built for the class that ``pos_label``
+        and ``class_index`` select. Passing anything else warns.
     change_deciles : int, optional, default=10
         The number of partitions for creating the table. Defaults to 10 for deciles.
     digits : int, optional, default=6
@@ -177,6 +174,9 @@ def decile_table(
     feature_infos : bool, optional, default=None
         If True, prints a legend for the abbreviations of decile table column names.
     **kwargs : dict, optional
+        Not used. A keyword this function does not know warns and is ignored:
+        it is usually a misspelled option (``round_decimal`` for ``digits``)
+        or one it does not support (``sample_weight``).
 
         .. versionadded:: 0.3.9
 
@@ -229,7 +229,14 @@ def decile_table(
       >>> )
 
     """
-    # Convert input to numpy arrays for efficient processing
+    ignored = sorted(kwargs) + (["labels"] if labels is not None else [])
+    if ignored:
+        warnings.warn(
+            f"decile_table ignores {ignored}: it has no such option, so the table "
+            "is built as if they were not passed",
+            UserWarning,
+            stacklevel=2,
+        )
 
     # Create DataFrame
     df = pd.DataFrame()
