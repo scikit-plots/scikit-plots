@@ -28,7 +28,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from . import (
-    __main__,
     _capabilities,
     _core,
     _corpus_annoy,
@@ -41,7 +40,6 @@ from . import (
 )
 
 # Eager: pydantic-free, dependency-light modules (Legacy Retrieval tier).
-from .__main__ import *  # noqa: F403
 from ._capabilities import *  # noqa: F403
 from ._core import *  # noqa: F403
 from ._corpus_annoy import *  # noqa: F403
@@ -59,10 +57,21 @@ _SERVER_EXPORTS = (
     "create_server",
 )
 
+# Names served lazily from ``__main__`` (the ``python -m scikitplot.mcp`` entry
+# point). Importing ``__main__`` here made ``python -m scikitplot.mcp`` find it
+# already in ``sys.modules`` and run it a second time as ``__main__``: runpy
+# warned (``RuntimeWarning``), an error under ``-W error``, and its module-level
+# code ran twice.
+_MAIN_EXPORTS = (
+    "RuntimeConfig",
+    "main",
+)
+
 from ._validation import *  # noqa: F403
 from ._version import *  # noqa: F403
 
 if TYPE_CHECKING:  # for type checkers/IDEs only; not executed at runtime
+    from .__main__ import RuntimeConfig, main  # noqa: F401
     from ._server import (  # noqa: F401
         CitationOutput,
         SearchDocsOutput,
@@ -71,7 +80,7 @@ if TYPE_CHECKING:  # for type checkers/IDEs only; not executed at runtime
     )
 
 __all__ = []
-__all__ += __main__.__all__
+__all__ += list(_MAIN_EXPORTS)
 __all__ += _capabilities.__all__
 __all__ += _core.__all__
 __all__ += _corpus_annoy.__all__
@@ -85,12 +94,18 @@ __all__ += _version.__all__
 
 def __getattr__(name: str) -> Any:
     """
-    PEP 562 lazy access for the pydantic-backed server exports.
+    PEP 562 lazy access for the server exports and the entry point.
 
     Accessing e.g. ``scikitplot.mcp.SearchService`` imports ``_server`` (and thus
     ``pydantic``) only on first use; a base install can ``import scikitplot.mcp``
-    and use the retrieval core without pydantic installed.
+    and use the retrieval core without pydantic installed. ``RuntimeConfig`` and
+    ``main`` come from ``__main__``, imported on first access so that
+    ``python -m scikitplot.mcp`` runs that module once.
     """
+    if name in _MAIN_EXPORTS:
+        from . import __main__ as _main  # ruff: ignore[import-outside-top-level]
+
+        return getattr(_main, name)
     if name in _SERVER_EXPORTS:
         from . import _server  # ruff: ignore[import-outside-top-level]
 
