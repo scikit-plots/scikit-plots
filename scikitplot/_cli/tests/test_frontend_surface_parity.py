@@ -19,7 +19,7 @@ scikitplot._cli._frontends._click.build_group
 
 import pytest
 
-from .._frontends import _argparse, _click
+from .._frontends import _argparse
 from ..registry import BUILTIN_COMMANDS
 
 EXPECTED = {command.name for command in BUILTIN_COMMANDS}
@@ -34,9 +34,21 @@ def _argparse_commands():
     raise AssertionError("no subparser action found")
 
 
+def _click_frontend():
+    """Return the click frontend, or skip: click is an optional dependency.
+
+    Imported here, not at module scope, so the argparse checks still run on
+    an install without click instead of the whole module failing to collect.
+    """
+    pytest.importorskip("click")
+    from .._frontends import _click  # noqa: PLC0415
+
+    return _click
+
+
 def _click_commands():
     """Return the command names the click group exposes."""
-    return set(_click.build_group().commands)
+    return set(_click_frontend().build_group().commands)
 
 
 def test_argparse_exposes_every_registered_command():
@@ -66,7 +78,7 @@ def test_every_declared_option_reaches_both_frontends(spec):
     }
     click_flags = {
         flag
-        for param in _click.build_group().commands[spec.name].params
+        for param in _click_frontend().build_group().commands[spec.name].params
         for flag in getattr(param, "opts", ())
     }
     for prm in spec.params:

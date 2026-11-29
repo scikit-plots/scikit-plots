@@ -15,12 +15,16 @@ import sys
 
 import pytest
 
-from scikitplot._cli import logging as cli_logging
+from .. import context as ctx_mod
+from .. import logging as cli_logging
 
 
 def _verbosity_seen(run, argv, monkeypatch):
-    """Return the net verbosity that reaches the Context for ``argv``."""
-    import scikitplot._cli.context as ctx_mod
+    """Return the net verbosity that reaches the Context for ``argv``.
+
+    Only the frontend that owns ``run`` is patched, so the argparse cases do
+    not import click, an optional dependency.
+    """
     seen = {}
     orig = ctx_mod.Context
 
@@ -29,9 +33,7 @@ def _verbosity_seen(run, argv, monkeypatch):
             seen["v"] = k.get("verbosity", 0)
             super().__init__(*a, **k)
 
-    from scikitplot._cli._frontends import _argparse, _click
-    monkeypatch.setattr(_argparse, "Context", Probe)
-    monkeypatch.setattr(_click, "Context", Probe)
+    monkeypatch.setattr(sys.modules[run.__module__], "Context", Probe)
     buf = io.StringIO()
     monkeypatch.setattr(sys, "stdout", buf)
     try:
@@ -56,14 +58,14 @@ CASES = [
 
 @pytest.mark.parametrize("argv,expected", CASES)
 def test_argparse_verbosity(argv, expected, monkeypatch):
-    from scikitplot._cli._frontends import _argparse
+    from .._frontends import _argparse
     assert _verbosity_seen(_argparse.run, argv, monkeypatch) == expected
 
 
 @pytest.mark.parametrize("argv,expected", CASES)
 def test_click_verbosity_parity(argv, expected, monkeypatch):
     pytest.importorskip("click")
-    from scikitplot._cli._frontends import _click
+    from .._frontends import _click
     assert _verbosity_seen(_click.run, argv, monkeypatch) == expected
 
 
@@ -78,7 +80,7 @@ def test_resolve_and_level():
 
 def test_vv_sets_debug_level_and_stays_on_stderr(monkeypatch, capsys):
     import logging as pylogging
-    from scikitplot._cli._frontends import _argparse
+    from .._frontends import _argparse
     _argparse.run(["doctor", "-vv"])
     assert pylogging.getLogger("scikitplot").level == pylogging.DEBUG
     captured = capsys.readouterr()
@@ -89,7 +91,7 @@ def test_vv_sets_debug_level_and_stays_on_stderr(monkeypatch, capsys):
 def test_default_level_is_warning(monkeypatch):
     import io
     import logging as pylogging
-    from scikitplot._cli._frontends import _argparse
+    from .._frontends import _argparse
     buf = io.StringIO()
     monkeypatch.setattr(sys, "stdout", buf)
     _argparse.run(["doctor"])
@@ -99,7 +101,7 @@ def test_default_level_is_warning(monkeypatch):
 def test_debug_does_not_contaminate_json(monkeypatch):
     import io
     import json
-    from scikitplot._cli._frontends import _argparse
+    from .._frontends import _argparse
     buf = io.StringIO()
     monkeypatch.setattr(sys, "stdout", buf)
     code = _argparse.run(["doctor", "-vv", "--format", "json"])
