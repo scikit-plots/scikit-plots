@@ -1,4 +1,13 @@
-Direct command: python -B -m pytest scikitplot/decile -q -p no:cacheprovider
-Result: collection ERROR before decile runtime tests.
-All three test modules failed while importing scikitplot/decile as top-level `decile`; relative imports reached beyond the top-level package because this archive has no scikitplot/__init__.py/package shell. Required shared modules are also absent: _docstrings, _preprocess, _testing._pytesttester, api._utils.validation, externals._seaborn._compat, utils._matplotlib.
-Classification: UNAVAILABLE complete-package evidence, not a decile assertion failure.
+# scikitplot.decile in the complete checkout, on main 0e1b330f
+$ python -m pytest -q -p no:cacheprovider --pyargs scikitplot.decile   # CPython 3.12.3
+344 passed, 356 warnings, 13 subtests passed in 28.95s
+$ python3.13t -X gil=0 -m pytest -q -p no:cacheprovider --pyargs scikitplot.decile   # CPython 3.13.14 free-threaded, seaborn not installed
+344 passed, 356 warnings, 13 subtests passed in 55.90s
+
+# gallery examples (galleries/examples/decile), CPython 3.12.3, decile_table's ignored-keyword warning as an error
+$ python -B galleries/examples/decile/plot_cumulative_gain_script.py  -> exit 0
+$ python -B galleries/examples/decile/plot_ks_statistic_script.py  -> exit 0
+$ python -B galleries/examples/decile/plot_lift_script.py  -> exit 0
+$ python -B galleries/examples/decile/plot_modelplotpy_legacy_script.py  -> exit 0
+$ python -B galleries/examples/decile/plot_modelplotpy_script.py  -> exit 0
+$ python -B galleries/examples/decile/plot_report_script.py  -> exit 0

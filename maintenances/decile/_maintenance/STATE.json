@@ -1,29 +1,21 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.decile",
-  "reviewed_on": "2026-09-12",
+  "reviewed_on": "2026-11-29",
   "maintenance_status": "PASS",
-  "runtime_status": "FAIL",
-  "integration_status": "UNAVAILABLE",
+  "runtime_status": "PASS",
+  "integration_status": "PASS",
   "release_status": "BLOCKED",
-  "runtime_findings": [
-    "DEC-KDS-001 KDS class-selection and report precision arguments are silently dropped/renamed at internal calls",
-    "DEC-RNG-001 legacy ModelPlotPy mutates process-global NumPy RNG via np.random.seed"
-  ],
-  "snapshot_blockers": [
-    "scikitplot/__init__.py absent",
-    "scikitplot/_docstrings.py absent",
-    "scikitplot/_preprocess.py absent",
-    "scikitplot/_testing/_pytesttester.py absent",
-    "scikitplot/api/_utils/validation.py absent",
-    "scikitplot/externals/_seaborn/_compat.py absent",
-    "scikitplot/utils/_matplotlib.py absent"
-  ],
+  "runtime_findings": [],
+  "snapshot_blockers": [],
   "evidence_summary": {
-    "current_harness": "139 passed",
-    "legacy_harness": "185 passed + 6 subtests",
-    "kds_harness": "12 passed with 9 sklearn convergence warnings",
-    "full_harness": "336 passed + 6 subtests",
-    "negative_probes": "KDS forwarding failed; legacy global RNG changed"
-  }
+    "complete_checkout": "344 passed on CPython 3.12 and on 3.13t (seaborn absent)",
+    "gallery": "6/6 examples exit 0",
+    "contract_probes": "PASS (tools/probe_contracts.py)"
+  },
+  "resolved_findings": [
+    "DEC-KDS-001 fixed in #1061 (plots and report forward class_index, pos_label, digits; decile_table warns on keywords it ignores)",
+    "DEC-RNG-001 fixed in #1062 (private RandomState; identical ntiles)",
+    "decile imports without seaborn (#1064)"
+  ]
 }

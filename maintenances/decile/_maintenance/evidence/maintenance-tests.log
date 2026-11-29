@@ -1,2 +1,41 @@
-...................                                                      [100%]
-19 passed in 3.36s
+$ python -B -m pytest -q -pno:cacheprovider -o=addopts= maintenances/decile/_maintenance/tests
+
+maintenances/decile/_maintenance/tests/test_contract.py::test_baseline_maintenance_passes PASSED [  4%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_live_runtime_is_clean PASSED [  9%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_reintroduced_defects_are_found PASSED [ 14%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_clean_shaped_runtime_can_pass PASSED [ 19%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_missing_required_file_detected PASSED [ 23%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_inventory_drift_detected PASSED [ 28%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_public_symbol_drift_detected PASSED [ 33%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_top_level_api_drift_detected PASSED [ 38%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_kds_plot_argument_drop_detected PASSED [ 42%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_kds_report_digits_alias_detected PASSED [ 47%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_kds_report_child_drop_detected PASSED [ 52%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_rng_seed_detected PASSED [ 57%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_runtime_plane_violation_detected PASSED [ 61%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_bad_review_check_detected PASSED [ 66%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_executable_metadata_rejected PASSED [ 71%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_missing_skill_detected PASSED [ 76%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_shallow_skill_detected PASSED [ 80%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_foreign_cwd_discovery PASSED [ 85%]
+maintenances/decile/_maintenance/tests/test_contract.py::test_update_refuses_failing_runtime PASSED [ 90%]
+maintenances/decile/_maintenance/tests/test_probe_contracts.py::test_no_module_scope_runtime_import PASSED [ 95%]
+maintenances/decile/_maintenance/tests/test_probe_contracts.py::test_help_runs_isolated PASSED [100%]
+
+============================= 21 passed in 31.95s ==============================
+
+$ python -B maintenances/decile/_maintenance/check_trackers.py --json
+{
+  "subsystem": "scikitplot.decile",
+  "maintenance_status": "PASS",
+  "runtime_status": "PASS",
+  "runtime_fingerprint": "0ea401f60aaf825068a6e0668264a513e79e11d053583fd06dcf54e983f4fe44",
+  "inventory": {
+    "tracked_files": 12,
+    "production_python_files": 6,
+    "test_python_files": 3,
+    "test_support_python_files": 3
+  },
+  "maintenance_errors": [],
+  "runtime_errors": []
+}
