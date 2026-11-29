@@ -31,7 +31,8 @@ Usage
 ``LOG`` is a path under ``maintenances/AREA/_maintenance/evidence/``, written
 before this tool runs (the module tests of a built extension, say). The exit
 status is 0 when the area's checker reports ``maintenance=PASS``, 1 when it
-does not, and 2 for a usage error, before anything is written.
+does not, and 2 when the request is refused or the area's checker refuses
+``--update``; nothing is written then.
 
 Notes
 -----
@@ -103,6 +104,10 @@ _DATE_KEYS = ("recorded_on", "updated_at")
 
 class UsageError(ValueError):
     """A request this tool refuses before it writes anything."""
+
+
+class CheckerError(RuntimeError):
+    """The area's checker gave no usable report (it refused, or crashed)."""
 
 
 def _repo_root(start: Path) -> Path:
@@ -246,12 +251,12 @@ def check(area_dir: Path, root: Path, *args: str) -> Dict[str, Any]:
     try:
         report = json.loads(done.stdout.decode("utf-8"))
     except ValueError:
-        raise RuntimeError(
+        raise CheckerError(
             "check_trackers.py printed no JSON report:\n"
             + done.stderr.decode("utf-8", errors="replace")
         ) from None
     if not isinstance(report, dict) or "runtime_fingerprint" not in report:
-        raise RuntimeError("check_trackers.py report has no runtime_fingerprint")
+        raise CheckerError("check_trackers.py report has no runtime_fingerprint")
     return report
 
 
@@ -347,16 +352,27 @@ def refresh(
     if before.get("maintenance_status") == "PASS" and not checked and not commands:
         return _report(area, before, [], changed=False)
 
-    check(area_dir, root, "--update")
-    fingerprint = check(area_dir, root)["runtime_fingerprint"]
-    evidence["runtime_fingerprint"] = fingerprint
-    for key in _DATE_KEYS:
-        if key in evidence:
-            evidence[key] = when
+    original = evidence_path.read_bytes()
+    # Gates first: a checker whose --update refuses while a log hash is stale
+    # (cython's does) must see the named gates already current.
     for name, status, log, detail in checked:
         _set_gate(recorded, name, status, log, detail, root)
     if maintenance is not None and log_path.is_file():
         recorded[maintenance]["sha256"] = _sha256(log_path)
+    _dump(evidence_path, evidence)
+
+    try:
+        check(area_dir, root, "--update")
+    except CheckerError:
+        evidence_path.write_bytes(original)  # a refused refresh writes nothing
+        raise
+    # --update may rewrite EVIDENCE.json itself (cython writes the fingerprint).
+    evidence = _load(evidence_path)
+    recorded = evidence["gates"]
+    evidence["runtime_fingerprint"] = check(area_dir, root)["runtime_fingerprint"]
+    for key in _DATE_KEYS:
+        if key in evidence:
+            evidence[key] = when
     _dump(evidence_path, evidence)
 
     failed: List[str] = []
@@ -435,6 +451,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         report = refresh(args.area, root, args.gate, args.command, args.date)
     except (UsageError, ValueError) as exc:
         sys.stderr.write(f"area_evidence.py: {exc}\n")
+        return 2
+    except CheckerError as exc:
+        sys.stderr.write(f"area_evidence.py: the area's checker refused or failed: {exc}\n")
         return 2
     if args.json:
         sys.stdout.write(json.dumps(report, indent=2) + "\n")

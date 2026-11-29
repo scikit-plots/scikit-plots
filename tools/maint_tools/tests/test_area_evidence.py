@@ -38,9 +38,17 @@ ap = argparse.ArgumentParser(); ap.add_argument("--json", action="store_true")
 ap.add_argument("--update", action="store_true"); a = ap.parse_args()
 fp = hashlib.sha256((root / "runtime.txt").read_bytes()).hexdigest()
 tracker_path = here / "TRACKER.json"
-if a.update:
-    tracker_path.write_text(json.dumps({"runtime_fingerprint": fp}) + "\\n")
 ev = json.loads((here / "EVIDENCE.json").read_text())
+def hash_errors():
+    return [n for n, g in ev["gates"].items() if g.get("log")
+            and hashlib.sha256((root / g["log"]).read_bytes()).hexdigest() != g["sha256"]]
+if a.update:
+    # "refuse": like a checker that never blesses; "strict": like cython's,
+    # which refuses while any log hash is stale.
+    if (here / "refuse").exists() or ((here / "strict").exists() and hash_errors()):
+        sys.stderr.write("refusing --update\\n")
+        sys.exit(1)
+    tracker_path.write_text(json.dumps({"runtime_fingerprint": fp}) + "\\n")
 errors = []
 if json.loads(tracker_path.read_text())["runtime_fingerprint"] != fp:
     errors.append("TRACKER.json runtime_fingerprint is stale")
@@ -192,6 +200,31 @@ class RefreshTests(unittest.TestCase):
         report = MODULE.refresh(AREA, co.root, commands=[cmd], date="2026-11-29")
         self.assertEqual(report["maintenance_status"], "PASS")
         self.assertEqual(MODULE.recorded_commands(co.area / "evidence" / "maintenance-tests.log"), [cmd])
+
+
+class CheckerRefusalTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.co = Checkout()
+        self.addCleanup(self.co.close)
+        (self.co.root / "runtime.txt").write_text("version 2\n")
+
+    def test_strict_checker_sees_named_gates_first(self) -> None:
+        # The stale log is named as a gate, so it is current before --update.
+        (self.co.area / "evidence" / "other.log").write_text("rerun\n")
+        (self.co.area / "strict").write_text("")
+        gate = ("other", "GREEN", f"{MAINT}/evidence/other.log", "rerun")
+        report = MODULE.refresh(AREA, self.co.root, gates=[gate], date="2026-11-29")
+        self.assertEqual(report["maintenance_status"], "PASS", report)
+
+    def test_refused_update_writes_nothing_and_exits_2(self) -> None:
+        (self.co.area / "refuse").write_text("")
+        before = (self.co.area / "EVIDENCE.json").read_bytes()
+        gate = ("other", "GREEN", f"{MAINT}/evidence/other.log", "x")
+        with redirect_stderr(StringIO()) as err:
+            status = MODULE.main(["refresh", AREA, "--repo", str(self.co.root), "--gate", *gate])
+        self.assertEqual(status, 2)
+        self.assertIn("refused or failed", err.getvalue())
+        self.assertEqual((self.co.area / "EVIDENCE.json").read_bytes(), before)
 
 
 class RefusalTests(unittest.TestCase):
