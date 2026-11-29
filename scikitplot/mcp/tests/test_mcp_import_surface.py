@@ -110,3 +110,33 @@ def test_mcp_extra_declares_server_dependencies():
     # declared rather than inherited from the SDK transitively.
     assert any('starlette' in l for l in block.splitlines()), (
         'the [mcp] extra must declare starlette explicitly')
+
+
+def test_package_import_does_not_load_the_entry_point():
+    # ``import scikitplot.mcp`` must not import ``scikitplot.mcp.__main__``:
+    # ``python -m scikitplot.mcp`` would then find it in ``sys.modules`` and
+    # run it a second time as ``__main__`` (runpy's RuntimeWarning). The entry
+    # point's names stay reachable from the package, lazily.
+    probe = (
+        "import sys\n"
+        "import scikitplot.mcp as M\n"
+        "assert 'scikitplot.mcp.__main__' not in sys.modules, 'entry point imported'\n"
+        "assert {'main', 'RuntimeConfig'} <= set(M.__all__) and 'main' in dir(M)\n"
+        "assert M.main.__module__ == 'scikitplot.mcp.__main__'\n"
+    )
+    r = subprocess.run(
+        [sys.executable, "-c", probe],
+        capture_output=True, text=True, cwd=str(_REPO_ROOT),
+    )
+    assert r.returncode == 0, r.stderr[-500:]
+
+
+def test_python_dash_m_runs_without_a_runpy_warning():
+    # With ``-W error::RuntimeWarning`` the warning above is an exit status 1.
+    r = subprocess.run(
+        [sys.executable, "-W", "error::RuntimeWarning", "-m", "scikitplot.mcp",
+         "--print-effective-config"],
+        capture_output=True, text=True, cwd=str(_REPO_ROOT),
+    )
+    assert r.returncode == 0, r.stderr[-500:]
+    assert "found in sys.modules" not in r.stderr
