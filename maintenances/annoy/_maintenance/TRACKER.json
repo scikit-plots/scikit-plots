@@ -2,13 +2,13 @@
   "schema_version": 2,
   "subsystem": "scikitplot.annoy",
   "runtime_root": "scikitplot/annoy",
-  "runtime_fingerprint": "b114e5026268cd6931eefc3a09a9f9281b3a9e4389ece20132e86cbb7d03bf0e",
+  "runtime_fingerprint": "5e3ae26a2ead0c860a84429a0bf996234b29a5531304ff60a83b6ed51914d49f",
   "inventory": {
-    "runtime_files": 89,
-    "runtime_bytes": 2398654,
-    "source_files": 23,
-    "source_loc": 10182,
-    "test_files": 46,
-    "test_loc": 6134
+    "runtime_files": 84,
+    "runtime_bytes": 748360,
+    "source_files": 25,
+    "source_loc": 11063,
+    "test_files": 52,
+    "test_loc": 7809
   }
 }

@@ -1,0 +1,11 @@
+# Template generation by the Meson build, on main 54772f3d
+
+scikitplot/annoy/_annoy/meson.build runs scikitplot/_build_utils/tempita.py (present: yes) on annoylib.pyx.in and annoylib.pxd.in.
+Generated in the free-threaded build directory:
+scikitplot/annoy/_annoy/annoylib.cpython-313t-x86_64-linux-gnu.so
+scikitplot/annoy/_annoy/annoylib.pxd
+scikitplot/annoy/_annoy/annoylib.pyx
+Generated in the CPython 3.12 build directory:
+scikitplot/annoy/_annoy/annoylib.cpython-312-x86_64-linux-gnu.so
+scikitplot/annoy/_annoy/annoylib.pxd
+scikitplot/annoy/_annoy/annoylib.pyx

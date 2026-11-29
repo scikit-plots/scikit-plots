@@ -1,38 +1,38 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.annoy",
-  "runtime_fingerprint": "b114e5026268cd6931eefc3a09a9f9281b3a9e4389ece20132e86cbb7d03bf0e",
-  "recorded_on": "2026-09-12",
+  "runtime_fingerprint": "5e3ae26a2ead0c860a84429a0bf996234b29a5531304ff60a83b6ed51914d49f",
+  "recorded_on": "2026-11-29",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/annoy/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "994aa5d5c506c756f454524ff2aaa59f3eb7a1ebd588f7ed6c99eebc716dae49",
+      "sha256": "e675ab067585471549ea4f938694f53a756c395800ca4106b12c07afce6fb87e",
       "note": "18 contract regression tests pass."
     },
     "template_generation": {
-      "status": "RED",
-      "log": "maintenances/annoy/_maintenance/evidence/missing-generator.log",
-      "sha256": "7354aaf72510f7eb76028f660a886ce52a9d2eb1d9c13f179572838e023391d9",
-      "note": "Official Meson generation helper is missing; clean project generation remains blocked."
+      "status": "GREEN",
+      "log": "maintenances/annoy/_maintenance/evidence/template-generation.log",
+      "sha256": "7e60ca798849df9498b2814e88fbebf946db804acff87451fd875b7e6242dd46",
+      "note": "The Meson build runs _build_utils/tempita.py on annoylib.pyx.in and annoylib.pxd.in; both were generated in the editable CPython 3.12 and 3.13t builds."
     },
     "cython_extension": {
-      "status": "UNAVAILABLE",
-      "log": null,
-      "sha256": null,
-      "note": "clean Cython extension build not performed"
+      "status": "GREEN",
+      "log": "maintenances/annoy/_maintenance/evidence/template-generation.log",
+      "sha256": "7e60ca798849df9498b2814e88fbebf946db804acff87451fd875b7e6242dd46",
+      "note": "annoylib compiled and linked on CPython 3.12 (GIL) and CPython 3.13.14 free-threaded, C++17."
     },
     "native_backend_compat": {
-      "status": "UNAVAILABLE",
-      "log": null,
-      "sha256": null,
-      "note": "paired cexternals/_annoy + Annoy integration build/runtime not performed"
+      "status": "GREEN",
+      "log": "maintenances/annoy/_maintenance/evidence/module-tests.log",
+      "sha256": "4d82eb855aa6b44cef53ebd00ff1e673c98dcf3bdba3d8698b40bdd93084886b",
+      "note": "scikitplot.cexternals._annoy built in the same builds; its Python tests pass (13 on each). The C++ tests under cexternals/_annoy/tests were not run."
     },
     "module_tests": {
-      "status": "UNAVAILABLE",
-      "log": null,
-      "sha256": null,
-      "note": "runtime tests not claimed from historical logs"
+      "status": "GREEN",
+      "log": "maintenances/annoy/_maintenance/evidence/module-tests.log",
+      "sha256": "4d82eb855aa6b44cef53ebd00ff1e673c98dcf3bdba3d8698b40bdd93084886b",
+      "note": "scikitplot.annoy: 804 passed, 2 skipped, 1 xfailed on CPython 3.12 and on 3.13t with the GIL disabled; the GIL stays disabled after import."
     },
     "cross_platform": {
       "status": "UNAVAILABLE",
