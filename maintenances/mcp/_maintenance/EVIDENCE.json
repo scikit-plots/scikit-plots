@@ -1,61 +1,61 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.mcp",
-  "runtime_fingerprint": "78bea1addbab7853d587c1248f1af9a34b626d48869463543f58fd24ec6e1524",
+  "runtime_fingerprint": "2945dd1f20ea7084799cc376754673328ce8741105c956bf2e72583647235181",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "59459f73b3bdc2551bf7ec295bc570f910c8f9b03cfbf55c12f8b714f6f37691",
-      "note": "16/16 contract regression tests pass."
+      "sha256": "bda90dcbcb4f3bbe49dcf2aebd7a2981972f16b14661ad33921a4e32b117b8a9",
+      "note": "Contract regression suite (16 tests), live-probe tool tests (6) and structural checker pass."
     },
     "tier_l_tests": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/tier-l-tests.log",
-      "sha256": "c50e2493ac26c7e9b15babc5fea32161fee04ea64c9dab4cdca6f378f23b6d05",
-      "note": "94 passed, 1 skipped across SDK-free/import/protocol-boundary/plugin/integration tests."
+      "sha256": "1c8850424be1f9249fa389cfdb907ada19706d6c0253a2f071410f71c32f855b",
+      "note": "Without pydantic or the MCP SDK (CPython 3.13t, GIL disabled): 310 passed, 11 skipped, each skip naming the missing package."
     },
     "server_model_tests": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/server-model-tests.log",
-      "sha256": "3484d510469573a10dfa4591e38dca9aa3b97322d8ab24d844f45209d34afa45",
-      "note": "69 passed across pydantic wire models, hardening, runtime status, version guard, and CLI tests."
+      "sha256": "0731cd41c2fea1712b7dcf93fd8c33feef510c402635a836344696350c0f983d",
+      "note": "pydantic 2 server tier: wire models, hardening, status, version guard, CLI, doc-id, limits, truncation: 107 passed (CPython 3.12)."
     },
     "cli_self_test": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/cli-self-test.log",
-      "sha256": "2fe94a69a41cfce22043d2d4844846957f8a4fd5b5211a5f425d93e54a5cda44",
-      "note": "Built-in read-only self-test completed with bounded source-cited untrusted output."
+      "sha256": "2714d584282fce14a2bd1c2017c8cd0da587d2257ca9219dc3447892a1cb57d5",
+      "note": "python -m scikitplot.mcp --self-test --self-test-require-match exits 0 with source-cited untrusted output."
     },
     "sdk_in_memory": {
-      "status": "UNAVAILABLE",
-      "log": "maintenances/mcp/_maintenance/evidence/sdk-unavailable.log",
-      "sha256": "818785507ab1e4d4ddb62645b5ffae4a878404f75240bc5daf4f272d47a29e16",
-      "note": "External mcp distribution is not installed in the review environment."
+      "status": "GREEN",
+      "log": "maintenances/mcp/_maintenance/evidence/sdk-in-memory.log",
+      "sha256": "0bcf151dc8d1fb9646c6a3ef1659b8faea49192ca7a1f2d7ce16e8a82ea388b3",
+      "note": "Official mcp 2.3.0 Client against the in-process server: 15 passed."
     },
     "stdio_live": {
-      "status": "UNAVAILABLE",
-      "log": "maintenances/mcp/_maintenance/evidence/sdk-unavailable.log",
-      "sha256": "818785507ab1e4d4ddb62645b5ffae4a878404f75240bc5daf4f272d47a29e16",
-      "note": "Requires the external MCP SDK."
+      "status": "GREEN",
+      "log": "maintenances/mcp/_maintenance/evidence/stdio-live.log",
+      "sha256": "01127feceeb19782d4279c66fd5eef0e7eefc6ecf54be2a1752b1dcf6c4185f0",
+      "note": "tools/live_probe.py stdio: a separate python -m scikitplot.mcp process over stdio; tools/list, two identical search_docs calls, resources/read all pass."
     },
     "http_live": {
-      "status": "UNAVAILABLE",
-      "log": "maintenances/mcp/_maintenance/evidence/sdk-unavailable.log",
-      "sha256": "818785507ab1e4d4ddb62645b5ffae4a878404f75240bc5daf4f272d47a29e16",
-      "note": "Requires the external MCP SDK."
+      "status": "GREEN",
+      "log": "maintenances/mcp/_maintenance/evidence/http-live.log",
+      "sha256": "3233295ea191e872a31287f64e5a54cd6f6719ea61d1bc3cb0cc262ce3916602",
+      "note": "tools/live_probe.py http: Streamable HTTP on a free 127.0.0.1 port; /healthz 200, tools/list, two identical search_docs calls, resources/read all pass."
     },
     "corpus_annoy_integration": {
-      "status": "UNAVAILABLE",
+      "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/corpus-annoy.log",
-      "sha256": "39d49034a14107d15d7b21989459ce132e4aeff1d990faf215f72847ac61b1f4",
-      "note": "Corpus ingestion ran, but the explicitly requested Annoy backend is unavailable in this environment; no fallback was accepted."
+      "sha256": "587e6206cf578bc7def38c4e3a45f57242f5eade0ff7b9095690ce5d31ef1731",
+      "note": "--corpus-annoy over 3 repository Markdown files: self-test with a required match succeeds; probe_hybrid shows each mode and degraded/failed status when the embedder fails, with no silent fallback."
     },
     "packaging_extra": {
-      "status": "UNAVAILABLE",
-      "log": "maintenances/mcp/_maintenance/evidence/packaging-unavailable.log",
-      "sha256": "7b1b16727e8642038c6263476f4a69b6a0b329ceae6228aaa1827f5a8f8e50e5",
-      "note": "The supplied archive omits root packaging metadata."
+      "status": "GREEN",
+      "log": "maintenances/mcp/_maintenance/evidence/packaging-extra.log",
+      "sha256": "5cd4c746249991c4923dd4dcc907c78c3aa52cd46649947ee686172b787c9a7e",
+      "note": "Built wheel with [mcp] in a fresh venv resolves mcp, pydantic, starlette and serves over HTTP; the extra resolves on Python 3.10 and is refused on 3.9, as intended."
     }
   }
 }

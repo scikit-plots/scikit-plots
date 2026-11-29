@@ -1,2 +1,3 @@
-.....................................................................    [100%]
-69 passed in 1.08s
+# Server tier: pydantic wire models, hardening, status, version guard, CLI, on main e1f8cc1f
+$ python -m pytest -q test_server.py test_mcp_hardening.py test_mcp_runtime_status.py test_mcp_version_guard.py test_cli.py test_doc_id_rule.py test_resource_limits.py test_structured_truncation.py   # CPython 3.12.3, pydantic 2.14.4, starlette 1.10.0
+107 passed, 107 warnings in 3.37s

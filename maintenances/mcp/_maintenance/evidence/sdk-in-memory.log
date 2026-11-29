@@ -1,0 +1,3 @@
+# Official MCP SDK client against the in-process server, on main e1f8cc1f
+$ python -m pytest -q test_protocol_in_memory.py   # CPython 3.12.3, mcp 2.3.0, pytest-asyncio
+15 passed, 15 warnings in 2.87s

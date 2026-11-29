@@ -1,5 +1,26 @@
 # History
 
+## 2026-11-29 - every release lane green; live transports probed
+
+The records described the 2026-09-12 repository slice (no packaging metadata,
+no MCP SDK, no Annoy), so five release lanes were UNAVAILABLE, and the area
+failed its own plane rule: `evidence/probe_lexical.py` and `probe_hybrid.py`
+imported the runtime at module scope. Both probes now import inside `main()`;
+their output is unchanged (the lexical probe also had the corpus area's path
+in its docstring).
+
+Two runtime defects were found and fixed first: `python -m scikitplot.mcp` ran
+its entry point twice, because the package imported its own `__main__` (#1054,
+with a package-wide guard), and the suite did not run without pydantic (#1055).
+
+New `tools/live_probe.py` starts a real `python -m scikitplot.mcp` and drives
+it with the official SDK `Client` over stdio, or over Streamable HTTP on a free
+local port after `/healthz` answers: tools/list, two identical `search_docs`
+calls that must agree, and `resources/read` of the first citation. Evidence
+per lane is under `evidence/`; the two `*-unavailable.log` files are gone. The
+release test now checks that release follows the gates (one live lane not
+GREEN blocks it) instead of asserting BLOCKED for the live tree.
+
 ## 2026-11-10 — research self-test round, PR 927
 
 The 22,034 research chunks were run through the MCP retrievers and

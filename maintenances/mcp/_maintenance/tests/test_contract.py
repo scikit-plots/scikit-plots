@@ -62,6 +62,18 @@ class MCPContractTests(unittest.TestCase):
         self.assertEqual(self.inspect()["runtime_status"], "PASS")
 
     def test_release_is_blocked_without_all_live_evidence(self):
+        # Release is PASS only while every release gate is GREEN; any live
+        # lane that is not (here stdio_live) blocks it.
+        root = self.root / MAN["maintenance_root"]
+        gates = json.loads((root / "REVIEW.json").read_text())["release_gates"]
+        evidence = root / "_maintenance" / "EVIDENCE.json"
+        ev = json.loads(evidence.read_text())
+        for name in gates:
+            ev["gates"][name]["status"] = "GREEN"
+        evidence.write_text(json.dumps(ev, indent=2) + "\n")
+        self.assertEqual(self.inspect()["release_status"], "PASS")
+        ev["gates"]["stdio_live"]["status"] = "UNAVAILABLE"
+        evidence.write_text(json.dumps(ev, indent=2) + "\n")
         self.assertEqual(self.inspect()["release_status"], "BLOCKED")
 
     def test_foreign_cwd_cli(self):

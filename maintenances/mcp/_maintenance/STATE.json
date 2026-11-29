@@ -1,27 +1,26 @@
 {
   "schema_version": 3,
   "subsystem": "scikitplot.mcp",
-  "reviewed_date": "2026-09-12",
+  "reviewed_date": "2026-11-29",
   "maintenance_status": "PASS",
-  "runtime_status": "PASS_STRUCTURAL",
-  "release_status": "BLOCKED",
-  "current_focus": "MCP maintenance/skill reset complete; live official-SDK, transport, Corpus+Annoy, and packaging evidence remain release gates.",
+  "runtime_status": "PASS",
+  "release_status": "PASS",
+  "current_focus": "Every release lane has current evidence (2026-11-29): Tier L without pydantic, the pydantic server tier, the official SDK in memory and over live stdio and Streamable HTTP, Corpus+Annoy, and the [mcp] extra from a built wheel.",
   "known_constraints": [
-    "The supplied archive is a repository slice and contains no root pyproject.toml, so [mcp] packaging metadata cannot be revalidated here.",
-    "The current environment does not provide a confirmed external MCP SDK v2 installation for live protocol evidence.",
+    "Live lanes are proven with tools/live_probe.py: one fixed exchange with the built-in demo corpus on 127.0.0.1, not throughput, authentication or a remote client.",
+    "The [mcp] extra resolves only on Python >= 3.10 (the SDK's Requires-Python, no marker on purpose); on 3.8/3.9 install it fails loudly and the Tier L surface works without it.",
     "Historical M00-M14 completion labels are provenance, not present release evidence."
   ],
   "verified": [
-    "New MCP contract regression suite: 16/16 passed.",
-    "SDK-free/runtime-boundary test lane: 94 passed, 1 skipped.",
-    "Server-model/hardening/CLI lane: 69 passed.",
-    "Built-in read-only CLI self-test passed.",
-    "Static architecture preserves lazy official-SDK import and call-time Corpus/Annoy adapters."
+    "Contract regression suite: 16/16 passed.",
+    "Tier L without pydantic or the MCP SDK (CPython 3.13t, GIL disabled): 310 passed, 11 skipped (#1055).",
+    "Server tier with pydantic 2: 107 passed.",
+    "Official mcp 2.3.0 Client in memory: 15 passed; live stdio and Streamable HTTP probes pass.",
+    "Corpus+Annoy profile self-test with a required match, and degraded/failed legs when the embedder fails.",
+    "[mcp] extra from a built wheel in a fresh venv serves over HTTP; refused on Python 3.9, resolves on 3.10.",
+    "python -m scikitplot.mcp runs its entry point once (#1054)."
   ],
   "open_findings": [
-    "Runtime README/docstrings still contain historical references to scikitplot/mcp/_maintenance or _maintenance/RULESET.md; this maintenance-only campaign leaves runtime sources untouched and records the references as documentation debt.",
-    "Live official MCP SDK protocol evidence remains unavailable until mcp>=2,<3 is provisioned.",
-    "Corpus+Annoy integration remains unavailable in this environment because the explicitly requested Annoy backend is unavailable; the adapter correctly refuses silent fallback.",
-    "Packaging-extra verification requires the full checkout containing root packaging metadata."
+    "Runtime README/docstrings still contain historical references to scikitplot/mcp/_maintenance or _maintenance/RULESET.md; this maintenance-only campaign leaves runtime sources untouched and records the references as documentation debt."
   ]
 }
