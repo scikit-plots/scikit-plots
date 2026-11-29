@@ -232,6 +232,8 @@ release-note fragments (`864.*.rst` under `security`, `scikitplot.cleanprompt`
 and `scikitplot._cli`), missing from the tree, were restored from the text the
 notes recorded.
 
+- `upcoming_changes/scikitplot/cleanprompt/audio-redaction.md` — open
+- `upcoming_changes/scikitplot/cleanprompt/image-redaction.md` — open
 - `upcoming_changes/scikitplot/cleanprompt/locale-identifier-packs.md` — open
 - `upcoming_changes/scikitplot/cleanprompt/surrogate-provider-protocol.md` — open
 

@@ -6,9 +6,9 @@
       "status": "PASS"
     },
     {
-      "artifact": "evidence/focused-tests.log",
+      "artifact": "evidence/round-2026-11-29.log",
       "id": "focused_runtime_tests_native",
-      "result": "2513 passed, 10 skipped, no harness edits (CPython 3.11.16 with every tier, cryptography 50.0.2; the 4 extra skips are the scikitplot.corpus bridge tests, absent from the isolated root this round ran in)",
+      "result": "3227 passed, 138 skipped with every installed tier (CPython 3.12.3); 3129 passed, 236 skipped with no optional tier on a stand-in parent (CPython 3.8); after #911, #935 and #984",
       "status": "PASS"
     },
     {
@@ -360,8 +360,8 @@
       "status": "PASS"
     }
   ],
-  "runtime_tree_fingerprint": "2afc135a92b3562a0a17c0e0038f8a4668b1c9324fdd2a6192464311bc75c058",
+  "runtime_tree_fingerprint": "88ea7064a0d3f7b076ab0ed38561dc0554932b5e31de6a49ded9e51d5e1a1895",
   "schema_version": 3,
   "subsystem": "scikitplot.cleanprompt",
-  "updated_at": "2026-11-06"
+  "updated_at": "2026-11-29"
 }
