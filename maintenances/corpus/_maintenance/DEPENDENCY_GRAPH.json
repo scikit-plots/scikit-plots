@@ -2,6 +2,6 @@
   "schema_version": 1,
   "subsystem": "scikitplot.corpus",
   "status": "UNAVAILABLE",
-  "reason": "runtime snapshot is empty; no source-derived graph can be produced",
+  "reason": "runtime present; no source-derived graph has been generated yet",
   "graph": {}
 }

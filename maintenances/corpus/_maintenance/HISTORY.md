@@ -1,5 +1,28 @@
 # Corpus maintenance history
 
+## 2026-11-29 - records refreshed for the present runtime
+
+The records were written on 2026-09-13 for a snapshot whose
+`scikitplot/corpus/` was empty: TRACKER.json held a zero inventory,
+`runtime_source` was RED, and four contract tests asserted runtime `FAIL` and
+release `BLOCKED` for the live tree. The runtime had been present for the
+whole campaign since (64 commits), so `check_trackers.py` reported the records
+stale.
+
+Verified before the refresh: `scikitplot.corpus` gives 6966 passed,
+167 skipped on CPython 3.12 and 6775 passed, 358 skipped on CPython 3.13.14
+free-threaded with the GIL disabled (more optional readers are missing there).
+All 13 gallery examples exit 0 in the default offline mode, and the MCP suite
+passes (398). All five release gates are GREEN, so release is PASS for the
+first time.
+
+The four snapshot tests were rewritten to the current contract, without
+losing what they guarded: the live tree passes; an emptied runtime still
+fails closed, and refresh still refuses it; release follows the gates.
+`STATE.json`, `REGISTRY.md`, the handoff, `MAINTAINING.md`, the skill and the
+dependency map no longer describe the runtime as missing. The dependency graph
+was not derived and stays `UNAVAILABLE`.
+
 ## 2026-11-24 — PDF text inside figures, PR 957
 
 - **CX-47 (fixed): the pdfminer path dropped text inside form XObjects.**

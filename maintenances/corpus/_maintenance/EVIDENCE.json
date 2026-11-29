@@ -1,37 +1,37 @@
 {
   "schema_version": 1,
   "subsystem": "scikitplot.corpus",
-  "runtime_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "runtime_fingerprint": "93212bd06dc05a6509ef65d1b19d8aa9ac3e3b9e84f890e96ab311997abf0d89",
   "gates": {
     "maintenance_contract": {
       "status": "GREEN",
-      "detail": "Corpus maintenance regression suite passed; structural checker correctly reports maintenance PASS, runtime FAIL, release BLOCKED for the supplied partial snapshot.",
+      "detail": "Corpus maintenance regression suite (13 tests) and structural checker pass on the complete runtime.",
       "log": "maintenances/corpus/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "b0bc342a28123249c5bf349518bd9672b656aee8d593f955b2e4f87d90647a38"
+      "sha256": "71b48a34c284a539fbd345353d7957edae1eec3195145a2f03edb5e898006be8"
     },
     "runtime_source": {
-      "status": "RED",
-      "detail": "Supplied scikitplot/corpus runtime directory is empty; required source contracts are absent.",
-      "log": null,
-      "sha256": null
+      "status": "GREEN",
+      "detail": "Runtime present (133 source files, 169 test files); every required source contract and the plane separation pass.",
+      "log": "maintenances/corpus/_maintenance/evidence/runtime-source.log",
+      "sha256": "2307515624df64d13bc415acdca40b9652a935097090a0688d694b0e45b8e5bd"
     },
     "module_tests": {
-      "status": "UNAVAILABLE",
-      "detail": "Cannot run Corpus module tests because the runtime/tests are absent from the supplied snapshot.",
-      "log": null,
-      "sha256": null
+      "status": "GREEN",
+      "detail": "scikitplot.corpus: 6966 passed, 167 skipped on CPython 3.12; 6775 passed, 358 skipped on CPython 3.13.14 free-threaded with the GIL disabled; the GIL stays disabled after import.",
+      "log": "maintenances/corpus/_maintenance/evidence/module-tests.log",
+      "sha256": "3a4dc4c81b7904c1e4fd38bd997956812c0bf46a99361456d09b8e7d6798ed08"
     },
     "gallery_examples": {
-      "status": "UNAVAILABLE",
-      "detail": "Corpus examples/gallery cannot be verified from the supplied snapshot.",
-      "log": null,
-      "sha256": null
+      "status": "GREEN",
+      "detail": "All 13 galleries/examples/corpus scripts exit 0 in the default offline mode on CPython 3.12 (optional ASR not enabled).",
+      "log": "maintenances/corpus/_maintenance/evidence/gallery-examples.log",
+      "sha256": "39073430e610ee8e2b0db779261f9cca0f679c0a424c24f20785b18fe6507979"
     },
     "cross_module": {
-      "status": "UNAVAILABLE",
-      "detail": "MCP/Annoy/CLI consumer compatibility was not established by this partial Corpus archive.",
-      "log": null,
-      "sha256": null
+      "status": "GREEN",
+      "detail": "scikitplot.mcp suite passes (398) and the corpus Annoy backend runs in the corpus suite; the 9 _cli failures are its toml output format, not a corpus boundary.",
+      "log": "maintenances/corpus/_maintenance/evidence/cross-module.log",
+      "sha256": "a30e7680c37a789a9ad3cce969c5a0d94970e553e4f2e677f2833a34f102248b"
     }
   }
 }
