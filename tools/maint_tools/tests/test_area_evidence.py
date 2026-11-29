@@ -1,0 +1,223 @@
+# SPDX-License-Identifier: BSD-3-Clause
+"""Tests for tools/maint_tools/area_evidence.py (refresh a maintenance area's records).
+
+Each test builds a small checkout in a temporary folder: one runtime file and
+an area whose ``check_trackers.py`` does what the real ones do (fingerprint
+the runtime, compare TRACKER.json and EVIDENCE.json, check each gate's log
+hash). No build and no ``scikitplot`` import is needed.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "area_evidence.py"
+SPEC = importlib.util.spec_from_file_location("area_evidence", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = MODULE
+SPEC.loader.exec_module(MODULE)
+
+AREA = "demo"
+MAINT = f"maintenances/{AREA}/_maintenance"
+
+#: A minimal checker with the real ones' contract: --update, --json, errors.
+CHECKER = '''\
+import argparse, hashlib, json, sys
+from pathlib import Path
+here = Path(__file__).resolve().parent
+root = here.parents[2]
+ap = argparse.ArgumentParser(); ap.add_argument("--json", action="store_true")
+ap.add_argument("--update", action="store_true"); a = ap.parse_args()
+fp = hashlib.sha256((root / "runtime.txt").read_bytes()).hexdigest()
+tracker_path = here / "TRACKER.json"
+if a.update:
+    tracker_path.write_text(json.dumps({"runtime_fingerprint": fp}) + "\\n")
+ev = json.loads((here / "EVIDENCE.json").read_text())
+errors = []
+if json.loads(tracker_path.read_text())["runtime_fingerprint"] != fp:
+    errors.append("TRACKER.json runtime_fingerprint is stale")
+if ev["runtime_fingerprint"] != fp:
+    errors.append("EVIDENCE.json runtime_fingerprint is stale")
+for name, gate in ev["gates"].items():
+    if gate.get("log"):
+        if hashlib.sha256((root / gate["log"]).read_bytes()).hexdigest() != gate["sha256"]:
+            errors.append(f"evidence gate {name}: log hash mismatch")
+status = "FAIL" if errors else "PASS"
+report = {"runtime_fingerprint": fp, "maintenance_status": status,
+          "release_status": "BLOCKED", "errors": {"evidence": errors, "other": []}}
+print(json.dumps(report) if a.json else f"demo: maintenance={status}")
+sys.exit(0 if status == "PASS" else 1)
+'''
+
+#: A maintenance test the log records; prints a fixed line.
+CONTRACT = 'print("contract OK")\n'
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+class Checkout:
+    """A temporary checkout holding one area with a stale record set."""
+
+    def __init__(self, log_header: bool = True) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        (self.root / "tools").mkdir()
+        self.area = self.root / MAINT
+        (self.area / "evidence").mkdir(parents=True)
+        (self.area / "tests").mkdir()
+        (self.area / "check_trackers.py").write_text(CHECKER)
+        (self.area / "tests" / "test_contract.py").write_text(CONTRACT)
+        (self.root / "runtime.txt").write_text("version 1\n")
+        log = self.area / "evidence" / "maintenance-tests.log"
+        header = f"$ python -B {MAINT}/tests/test_contract.py\n" if log_header else ""
+        log.write_text(header + "contract OK\n")
+        (self.area / "evidence" / "other.log").write_text("old other\n")
+        (self.area / "TRACKER.json").write_text(json.dumps({"runtime_fingerprint": "old"}))
+        self.evidence = {
+            "schema_version": 2,
+            "runtime_fingerprint": "old",
+            "recorded_on": "2026-01-01",
+            "gates": {
+                "maintenance_tests": {
+                    "status": "GREEN",
+                    "log": f"{MAINT}/evidence/maintenance-tests.log",
+                    "sha256": _sha(log),
+                    "note": "contract tests pass",
+                },
+                "other": {
+                    "status": "GREEN",
+                    "log": f"{MAINT}/evidence/other.log",
+                    "sha256": _sha(self.area / "evidence" / "other.log"),
+                },
+                "module_tests": {"status": "UNAVAILABLE", "log": None, "sha256": None},
+            },
+        }
+        self.write_evidence()
+
+    def write_evidence(self) -> None:
+        (self.area / "EVIDENCE.json").write_text(json.dumps(self.evidence, indent=2) + "\n")
+
+    def read_evidence(self) -> dict:
+        return json.loads((self.area / "EVIDENCE.json").read_text())
+
+    def close(self) -> None:
+        self._tmp.cleanup()
+
+
+class RefreshTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.co = Checkout()
+        self.addCleanup(self.co.close)
+        (self.co.root / "runtime.txt").write_text("version 2\n")
+        self.module_log = self.co.area / "evidence" / "module-tests.log"
+        self.module_log.write_text("170 passed\n")
+
+    def _refresh(self, **kwargs):
+        return MODULE.refresh(AREA, self.co.root, date="2026-11-29", **kwargs)
+
+    def test_stale_area_passes_after_refresh(self) -> None:
+        gate = ("module_tests", "GREEN", f"{MAINT}/evidence/module-tests.log", "170 passed")
+        report = self._refresh(gates=[gate])
+        self.assertEqual(report["maintenance_status"], "PASS", report)
+        ev = self.co.read_evidence()
+        fp = hashlib.sha256(b"version 2\n").hexdigest()
+        self.assertEqual(ev["runtime_fingerprint"], fp)
+        self.assertEqual(ev["recorded_on"], "2026-11-29")
+        self.assertEqual(ev["gates"]["module_tests"]["sha256"], _sha(self.module_log))
+        self.assertEqual(ev["gates"]["module_tests"]["detail"], "170 passed")
+        self.assertEqual(sorted(report["gates"]), ["maintenance_tests", "module_tests"])
+
+    def test_maintenance_log_is_captured_from_a_consistent_state(self) -> None:
+        self._refresh()
+        log = (self.co.area / "evidence" / "maintenance-tests.log").read_text()
+        self.assertEqual(log, f"$ python -B {MAINT}/tests/test_contract.py\ncontract OK\n")
+        ev = self.co.read_evidence()
+        self.assertEqual(ev["gates"]["maintenance_tests"]["note"], "contract tests pass")
+        self.assertNotIn("detail", ev["gates"]["maintenance_tests"])
+        self.assertEqual([], list(self.co.area.joinpath("evidence").glob(".capture-*")))
+
+    def test_drifted_log_is_not_blessed(self) -> None:
+        (self.co.area / "evidence" / "other.log").write_text("changed\n")
+        report = self._refresh()
+        self.assertEqual(report["maintenance_status"], "FAIL")
+        self.assertEqual(report["errors"], {"evidence": ["evidence gate other: log hash mismatch"]})
+        with redirect_stdout(StringIO()) as out:
+            status = MODULE.main(["refresh", AREA, "--repo", str(self.co.root), "--date", "2026-11-29"])
+        self.assertEqual(status, 1)
+        self.assertIn("log hash mismatch", out.getvalue())
+
+    def test_idempotent(self) -> None:
+        self.assertTrue(self._refresh()["changed"])
+        first = {p.name: p.read_bytes() for p in self.co.area.rglob("*") if p.is_file()}
+        self.assertFalse(self._refresh()["changed"])
+        second = {p.name: p.read_bytes() for p in self.co.area.rglob("*") if p.is_file()}
+        self.assertEqual(first, second)
+
+    def test_command_option_when_log_records_none(self) -> None:
+        co = Checkout(log_header=False)
+        self.addCleanup(co.close)
+        with self.assertRaisesRegex(MODULE.UsageError, "pass --command"):
+            MODULE.refresh(AREA, co.root, date="2026-11-29")
+        cmd = f"python -B {MAINT}/tests/test_contract.py"
+        report = MODULE.refresh(AREA, co.root, commands=[cmd], date="2026-11-29")
+        self.assertEqual(report["maintenance_status"], "PASS")
+        self.assertEqual(MODULE.recorded_commands(co.area / "evidence" / "maintenance-tests.log"), [cmd])
+
+
+class RefusalTests(unittest.TestCase):
+    """Every refusal happens before anything is written."""
+
+    def setUp(self) -> None:
+        self.co = Checkout()
+        self.addCleanup(self.co.close)
+        self.before = {p: p.read_bytes() for p in self.co.root.rglob("*") if p.is_file()}
+
+    def tearDown(self) -> None:
+        after = {p: p.read_bytes() for p in self.co.root.rglob("*") if p.is_file()}
+        self.assertEqual(self.before, after)
+
+    def _refused(self, pattern: str, **kwargs) -> None:
+        with self.assertRaisesRegex(MODULE.UsageError, pattern):
+            MODULE.refresh(kwargs.pop("area", AREA), self.co.root, date="2026-11-29", **kwargs)
+
+    def test_bad_area_name(self) -> None:
+        self._refused("plain folder name", area="../x")
+        self._refused("no check_trackers.py", area="missing")
+
+    def test_bad_status(self) -> None:
+        self._refused("status must be", gates=[("g", "OK", f"{MAINT}/evidence/other.log", "d")])
+
+    def test_log_outside_evidence(self) -> None:
+        self._refused("not a file under", gates=[("g", "GREEN", "runtime.txt", "d")])
+
+    def test_command_outside_area(self) -> None:
+        (self.co.root / "evil.py").write_text("")
+        self.before = {p: p.read_bytes() for p in self.co.root.rglob("*") if p.is_file()}
+        self._refused("not a file in", commands=["python -B evil.py"])
+        self._refused("not a python command", commands=["sh -c true"])
+        self._refused("expected a script", commands=["python -c pass"])
+
+    def test_lanes_layout_refused(self) -> None:
+        (self.co.area / "EVIDENCE.json").write_text(json.dumps({"lanes": []}))
+        self.before = {p: p.read_bytes() for p in self.co.root.rglob("*") if p.is_file()}
+        self._refused("layout is not handled")
+
+    def test_cli_usage_error_exit_2(self) -> None:
+        with redirect_stderr(StringIO()) as err:
+            status = MODULE.main(["refresh", "../x", "--repo", str(self.co.root)])
+        self.assertEqual(status, 2)
+        self.assertIn("plain folder name", err.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

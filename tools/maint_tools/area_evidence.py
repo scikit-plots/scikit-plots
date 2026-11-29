@@ -1,0 +1,430 @@
+#!/usr/bin/env python3
+"""
+Refresh a maintenance area's records after its runtime was reviewed.
+
+Why this exists
+---------------
+A maintenance area (``maintenances/<area>/_maintenance/``) records the
+fingerprint of the runtime it describes in ``TRACKER.json`` and
+``EVIDENCE.json``. Any change to the runtime makes both stale, and the
+area's ``check_trackers.py`` then fails. Refreshing them by hand takes five
+steps that are easy to get wrong in the same way each time:
+
+1. ``check_trackers.py --update`` regenerates ``TRACKER.json``;
+2. ``EVIDENCE.json`` takes the new fingerprint;
+3. each gate verified in this pass gets its status, its log and the log's
+   SHA-256;
+4. the maintenance log is captured again, by running the commands it
+   records. It must be captured while the records are consistent, or the
+   log shows the failure of its own hash check. So the run is written to a
+   temporary file, which then replaces the log, and the log is hashed again.
+5. ``check_trackers.py`` decides the result. This tool does not.
+
+Usage
+-----
+::
+
+    python -B tools/maint_tools/area_evidence.py refresh AREA
+        [--gate NAME STATUS LOG DETAIL ...] [--command "python -B PATH ..."]
+        [--date YYYY-MM-DD] [--repo ROOT] [--json]
+
+``LOG`` is a path under ``maintenances/AREA/_maintenance/evidence/``, written
+before this tool runs (the module tests of a built extension, say). The exit
+status is 0 when the area's checker reports ``maintenance=PASS``, 1 when it
+does not, and 2 for a usage error, before anything is written.
+
+Notes
+-----
+**What it never does.** It does not re-hash a log that it was not given as a
+``--gate``, except the maintenance log, which it captures again itself. A
+log that changed after it was recorded stays a failure, so that drift is
+not blessed blind. It does not change ``REVIEW.json``, and it does not set a
+gate that was not named.
+
+**Idempotent.** An area whose checker already reports PASS is left as it
+is unless a ``--gate`` or ``--command`` is given: a test log records its run
+time, so capturing it again would change it every time.
+
+**Which commands run.** The maintenance log's own ``$ COMMAND`` lines, or
+``--command`` when the log has none. Each one must be ``python`` (optionally
+with ``-B``) followed by a script inside the area's ``_maintenance``
+directory. It runs without a shell, with this interpreter, from the
+repository root, and with ``PYTHONDONTWRITEBYTECODE=1``. ``--command``
+replaces the recorded commands, and the log then carries them as ``$``
+lines, so the next refresh needs no ``--command``.
+
+**Layouts.** Only the layout whose ``EVIDENCE.json`` holds a ``gates``
+object (``runtime_fingerprint`` plus per-gate ``log`` and ``sha256``) is
+handled. An area that keeps a ``lanes`` list is refused with exit 2.
+
+**Developer notes.** Standard library only; no import of ``scikitplot``.
+Python 3.8 and newer. The JSON is written with two-space indentation and
+non-ASCII kept, as the areas write it, and the key order is preserved.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as _dt
+import hashlib
+import json
+import os
+import shlex
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence
+
+#: Version of the ``--json`` report.
+FORMAT = 1
+
+#: Statuses a gate may be given; the areas' checkers accept these.
+STATUSES = ("GREEN", "RED", "UNAVAILABLE", "BLOCKED")
+
+#: Name of the maintenance log, which this tool captures itself.
+MAINTENANCE_LOG = "maintenance-tests.log"
+
+#: Prefix of a recorded command line in a log.
+_PROMPT = "$ "
+
+#: Keys a gate's description is kept under, in order of preference.
+_DETAIL_KEYS = ("detail", "note")
+
+#: Keys an area records its refresh date under.
+_DATE_KEYS = ("recorded_on", "updated_at")
+
+
+class UsageError(ValueError):
+    """A request this tool refuses before it writes anything."""
+
+
+def _repo_root(start: Path) -> Path:
+    """Return the checkout root above ``start`` (the folder holding ``maintenances``)."""
+    for candidate in (start, *start.parents):
+        if (candidate / "maintenances").is_dir() and (candidate / "tools").is_dir():
+            return candidate
+    raise UsageError(f"no scikit-plots checkout above {start}")
+
+
+def _area_dir(root: Path, area: str) -> Path:
+    """Return ``maintenances/AREA/_maintenance`` for a plain area name."""
+    if not area or "/" in area or "\\" in area or area in (".", ".."):
+        raise UsageError(f"area must be a plain folder name, got {area!r}")
+    path = root / "maintenances" / area / "_maintenance"
+    if not (path / "check_trackers.py").is_file():
+        raise UsageError(f"{path.relative_to(root)} has no check_trackers.py")
+    return path
+
+
+def _sha256(path: Path) -> str:
+    """Return the hex SHA-256 of a file's bytes."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _load(path: Path) -> Dict[str, Any]:
+    """Return a JSON object from ``path``."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise UsageError(f"{path} does not hold a JSON object")
+    return data
+
+
+def _dump(path: Path, data: Dict[str, Any]) -> None:
+    """Write ``data`` as the areas write it: indent 2, non-ASCII kept, LF."""
+    text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    path.write_bytes(text.encode("utf-8"))
+
+
+def _inside(path: Path, parent: Path) -> bool:
+    """Return whether ``path`` resolves inside ``parent``."""
+    try:
+        path.resolve().relative_to(parent.resolve())
+    except ValueError:
+        return False
+    return True
+
+
+def _env() -> Dict[str, str]:
+    """Return the environment the area's commands run in."""
+    env = dict(os.environ)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    return env
+
+
+def parse_command(text: str, root: Path, area_dir: Path) -> List[str]:
+    """
+    Return the argument list for a recorded ``python -B SCRIPT ...`` line.
+
+    Parameters
+    ----------
+    text : str
+        The command as the log records it, without the ``$`` prompt.
+    root : pathlib.Path
+        Checkout root; a relative script path is taken from here.
+    area_dir : pathlib.Path
+        The area's ``_maintenance`` directory, which the script must be in.
+
+    Returns
+    -------
+    list of str
+        ``[sys.executable, "-B", script, *args]``.
+
+    Raises
+    ------
+    UsageError
+        If the command is not ``python`` running a script in the area.
+    """
+    words = shlex.split(text)
+    if not words or words[0] not in ("python", "python3"):
+        raise UsageError(f"not a python command: {text!r}")
+    rest = words[1:]
+    while rest and rest[0] == "-B":
+        rest = rest[1:]
+    if not rest or rest[0].startswith("-"):
+        raise UsageError(f"expected a script after python: {text!r}")
+    script = root / rest[0]
+    if not script.is_file() or not _inside(script, area_dir):
+        raise UsageError(f"script is not a file in {area_dir.relative_to(root)}: {rest[0]}")
+    return [sys.executable, "-B", str(script), *rest[1:]]
+
+
+def recorded_commands(log: Path) -> List[str]:
+    """Return the ``$ COMMAND`` lines of a log, in order, without the prompt."""
+    if not log.is_file():
+        return []
+    lines = log.read_text(encoding="utf-8").splitlines()
+    return [line[len(_PROMPT):] for line in lines if line.startswith(_PROMPT)]
+
+
+def capture(commands: Sequence[str], root: Path, area_dir: Path) -> str:
+    """
+    Run ``commands`` and return the log text: each ``$`` line, then its output.
+
+    Output is stdout and stderr together, as a terminal shows it. Runs are
+    separated by one blank line; the text ends with a newline.
+    """
+    parts = []
+    for text in commands:
+        argv = parse_command(text, root, area_dir)
+        done = subprocess.run(  # noqa: S603 - argv is validated, no shell
+            argv,
+            cwd=str(root),
+            env=_env(),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            check=False,
+        )
+        out = done.stdout.decode("utf-8", errors="replace").replace("\r\n", "\n")
+        if not out.endswith("\n"):
+            out += "\n"
+        parts.append(f"{_PROMPT}{text}\n{out}")
+    return "\n".join(parts)
+
+
+def check(area_dir: Path, root: Path, *args: str) -> Dict[str, Any]:
+    """Run the area's ``check_trackers.py --json`` (plus ``args``) and return its report."""
+    done = subprocess.run(  # noqa: S603 - fixed script inside the area
+        [sys.executable, "-B", str(area_dir / "check_trackers.py"), *args, "--json"],
+        cwd=str(root),
+        env=_env(),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    try:
+        report = json.loads(done.stdout.decode("utf-8"))
+    except ValueError:
+        raise RuntimeError(
+            "check_trackers.py printed no JSON report:\n"
+            + done.stderr.decode("utf-8", errors="replace")
+        ) from None
+    if not isinstance(report, dict) or "runtime_fingerprint" not in report:
+        raise RuntimeError("check_trackers.py report has no runtime_fingerprint")
+    return report
+
+
+def _gate_log(value: str, root: Path, area_dir: Path) -> str:
+    """Return a gate log path, relative to the root, after checking it."""
+    path = root / value
+    if not path.is_file() or not _inside(path, area_dir / "evidence"):
+        raise UsageError(f"gate log is not a file under {area_dir.relative_to(root)}/evidence: {value}")
+    return path.resolve().relative_to(root.resolve()).as_posix()
+
+
+def _set_gate(gates: Dict[str, Any], name: str, status: str, log: str, detail: str, root: Path) -> None:
+    """Set one gate, keeping its other keys and the detail key it already uses."""
+    entry = gates.get(name)
+    entry = dict(entry) if isinstance(entry, dict) else {}
+    key = next((k for k in _DETAIL_KEYS if k in entry), _DETAIL_KEYS[0])
+    entry.update({"status": status, "log": log, "sha256": _sha256(root / log), key: detail})
+    gates[name] = entry
+
+
+def _maintenance_gate(gates: Dict[str, Any]) -> Optional[str]:
+    """Return the name of the gate whose log is the maintenance log, if one is."""
+    names = [
+        name
+        for name, entry in gates.items()
+        if isinstance(entry, dict) and str(entry.get("log") or "").endswith("/" + MAINTENANCE_LOG)
+    ]
+    if len(names) > 1:
+        raise UsageError(f"several gates record {MAINTENANCE_LOG}: {names}")
+    return names[0] if names else None
+
+
+def refresh(
+    area: str,
+    root: Path,
+    gates: Sequence[Sequence[str]] = (),
+    commands: Optional[Sequence[str]] = None,
+    date: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Refresh one area's records and return the area checker's verdict.
+
+    Parameters
+    ----------
+    area : str
+        Folder name under ``maintenances/``.
+    root : pathlib.Path
+        Checkout root.
+    gates : sequence of (name, status, log, detail), default ()
+        Gates verified in this pass. ``log`` is relative to ``root``.
+    commands : sequence of str or None, default None
+        Commands for the maintenance log; ``None`` uses the ones it records.
+    date : str or None, default None
+        ISO date for ``recorded_on`` / ``updated_at`` when the file has one;
+        ``None`` is today's date in UTC.
+
+    Returns
+    -------
+    dict
+        ``area``, ``runtime_fingerprint``, ``maintenance_status``,
+        ``release_status``, ``changed``, ``gates`` (names set) and
+        ``errors`` (the checker's, empty lists dropped). An area that
+        already passes, asked for no gate and no command, is left
+        untouched (``changed`` false), so a second refresh writes nothing.
+
+    Raises
+    ------
+    UsageError
+        For a refused request; nothing has been written then.
+    """
+    area_dir = _area_dir(root, area)
+    evidence_path = area_dir / "EVIDENCE.json"
+    evidence = _load(evidence_path)
+    recorded = evidence.get("gates")
+    if not isinstance(recorded, dict) or "runtime_fingerprint" not in evidence:
+        raise UsageError(f"{area}: EVIDENCE.json has no gates object; this layout is not handled")
+    for name, status, log, _detail in gates:
+        if status not in STATUSES:
+            raise UsageError(f"gate {name}: status must be one of {STATUSES}, got {status!r}")
+    checked = [(n, s, _gate_log(log, root, area_dir), d) for n, s, log, d in gates]
+    when = date or _dt.datetime.now(_dt.timezone.utc).date().isoformat()
+    _dt.date.fromisoformat(when)  # raises ValueError for a malformed date
+
+    maintenance = _maintenance_gate(recorded)
+    log_path = area_dir / "evidence" / MAINTENANCE_LOG
+    to_run = list(commands) if commands else recorded_commands(log_path)
+    if maintenance is not None and not to_run:
+        raise UsageError(f"{area}: {MAINTENANCE_LOG} records no '$ ' commands; pass --command")
+    for text in to_run:
+        parse_command(text, root, area_dir)
+
+    before = check(area_dir, root)
+    if before.get("maintenance_status") == "PASS" and not checked and not commands:
+        return _report(area, before, [], changed=False)
+
+    check(area_dir, root, "--update")
+    fingerprint = check(area_dir, root)["runtime_fingerprint"]
+    evidence["runtime_fingerprint"] = fingerprint
+    for key in _DATE_KEYS:
+        if key in evidence:
+            evidence[key] = when
+    for name, status, log, detail in checked:
+        _set_gate(recorded, name, status, log, detail, root)
+    if maintenance is not None and log_path.is_file():
+        recorded[maintenance]["sha256"] = _sha256(log_path)
+    _dump(evidence_path, evidence)
+
+    if maintenance is not None:
+        text = capture(to_run, root, area_dir)
+        fd, tmp = tempfile.mkstemp(dir=str(log_path.parent), prefix=".capture-")
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(text.encode("utf-8"))
+        os.replace(tmp, str(log_path))
+        recorded[maintenance]["sha256"] = _sha256(log_path)
+        _dump(evidence_path, evidence)
+
+    names = [name for name, *_ in checked] + ([maintenance] if maintenance else [])
+    return _report(area, check(area_dir, root), names, changed=True)
+
+
+def _report(area: str, report: Dict[str, Any], gates: List[str], changed: bool) -> Dict[str, Any]:
+    """Return this tool's report from the area checker's."""
+    errors = {k: v for k, v in (report.get("errors") or {}).items() if v}
+    return {
+        "format": FORMAT,
+        "area": area,
+        "changed": changed,
+        "runtime_fingerprint": report["runtime_fingerprint"],
+        "maintenance_status": report.get("maintenance_status"),
+        "release_status": report.get("release_status"),
+        "gates": gates,
+        "errors": errors,
+    }
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="area_evidence.py",
+        description="Refresh a maintenance area's records after its runtime was reviewed.",
+    )
+    sub = parser.add_subparsers(dest="action", required=True)
+    ref = sub.add_parser("refresh", help="update TRACKER.json, EVIDENCE.json and the maintenance log")
+    ref.add_argument("area", help="folder name under maintenances/")
+    ref.add_argument(
+        "--gate",
+        nargs=4,
+        action="append",
+        default=[],
+        metavar=("NAME", "STATUS", "LOG", "DETAIL"),
+        help="a gate verified in this pass (repeatable); LOG is under the area's evidence/",
+    )
+    ref.add_argument(
+        "--command",
+        action="append",
+        default=None,
+        help="command for the maintenance log (repeatable); default: the ones it records",
+    )
+    ref.add_argument("--date", default=None, help="ISO date for recorded_on/updated_at (default: today, UTC)")
+    ref.add_argument("--repo", default=None, help="checkout root (default: found above this file)")
+    ref.add_argument("--json", action="store_true", help="print the report as JSON")
+    return parser
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    """Run the command line; return the exit status."""
+    args = _parser().parse_args(argv)
+    try:
+        root = _repo_root(Path(args.repo).resolve() if args.repo else Path(__file__).resolve().parent)
+        report = refresh(args.area, root, args.gate, args.command, args.date)
+    except (UsageError, ValueError) as exc:
+        sys.stderr.write(f"area_evidence.py: {exc}\n")
+        return 2
+    if args.json:
+        sys.stdout.write(json.dumps(report, indent=2) + "\n")
+    else:
+        sys.stdout.write(
+            f"{report['area']}: maintenance={report['maintenance_status']} "
+            f"release={report['release_status']}\n"
+        )
+        for lane, problems in report["errors"].items():
+            for problem in problems:
+                sys.stdout.write(f"  {lane}: {problem}\n")
+    return 0 if report["maintenance_status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

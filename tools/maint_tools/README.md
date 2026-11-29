@@ -519,6 +519,29 @@ first and concludes nothing if it fails; each mutation's `old` text must
 occur exactly once in its file. Committed specs: `mutations/`; a test checks
 that each still matches the source. Tests: `tests/test_submodule_check.py`.
 
+## Refresh a maintenance area's records (`area_evidence.py`)
+
+Any runtime change makes an area's `TRACKER.json` and `EVIDENCE.json` stale,
+and its `check_trackers.py` then fails. After the change has been reviewed
+and verified, one command refreshes them:
+
+```bash
+python -B tools/maint_tools/area_evidence.py refresh random \
+  --gate module_tests GREEN maintenances/random/_maintenance/evidence/module-tests.log \
+         "170 passed on CPython 3.12 and on 3.13t with the GIL disabled"
+```
+
+It runs `check_trackers.py --update`, writes the new fingerprint, sets each
+named gate (status, log, SHA-256), and captures the maintenance log again by
+running the `$ COMMAND` lines it records (or `--command`, for a log that
+records none). The capture runs while the records are consistent and goes
+through a temporary file, so the log does not show the failure of its own
+hash check. The area's checker gives the verdict: exit 0 for PASS, 1 otherwise,
+2 for a refused request (nothing written). A log that was not named, and
+changed after it was recorded, is not re-hashed, so that drift stays a
+failure. An area that already passes is left untouched. Only the `gates`
+layout of `EVIDENCE.json` is handled. Tests: `tests/test_area_evidence.py`.
+
 ## Sweeps of the whole package (`sweep_static.py`, `sweep_runtime.py`)
 
 A review of one submodule finds what its reviewer looks for; a sweep finds
