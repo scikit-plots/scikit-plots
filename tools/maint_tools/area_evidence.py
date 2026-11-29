@@ -45,6 +45,12 @@ gate that was not named.
 is unless a ``--gate`` or ``--command`` is given: a test log records its run
 time, so capturing it again would change it every time.
 
+**A failing maintenance log is RED.** When a command recorded in the
+maintenance log exits non-zero, that gate is set to RED whatever status it
+had or was given, and the refresh reports ``maintenance=FAIL`` (exit 1), even
+if the area's checker passes. Some checkers do not run the area's own
+contract tests, so a log of failing tests would otherwise be recorded GREEN.
+
 **Which commands run.** The maintenance log's own ``$ COMMAND`` lines, or
 ``--command`` when the log has none. Each one must be ``python`` (optionally
 with ``-B``) followed by a script inside the area's ``_maintenance``
@@ -74,7 +80,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 #: Version of the ``--json`` report.
 FORMAT = 1
@@ -197,14 +203,17 @@ def recorded_commands(log: Path) -> List[str]:
     return [line[len(_PROMPT):] for line in lines if line.startswith(_PROMPT)]
 
 
-def capture(commands: Sequence[str], root: Path, area_dir: Path) -> str:
+def capture(commands: Sequence[str], root: Path, area_dir: Path) -> Tuple[str, List[str]]:
     """
-    Run ``commands`` and return the log text: each ``$`` line, then its output.
+    Run ``commands``; return the log text and the commands that failed.
 
-    Output is stdout and stderr together, as a terminal shows it. Runs are
-    separated by one blank line; the text ends with a newline.
+    The text holds each ``$`` line, then its output: stdout and stderr
+    together, as a terminal shows it. Runs are separated by one blank line;
+    the text ends with a newline. A failed command is listed as
+    ``"exit N: COMMAND"``.
     """
     parts = []
+    failed = []
     for text in commands:
         argv = parse_command(text, root, area_dir)
         done = subprocess.run(  # noqa: S603 - argv is validated, no shell
@@ -219,7 +228,9 @@ def capture(commands: Sequence[str], root: Path, area_dir: Path) -> str:
         if not out.endswith("\n"):
             out += "\n"
         parts.append(f"{_PROMPT}{text}\n{out}")
-    return "\n".join(parts)
+        if done.returncode != 0:
+            failed.append(f"exit {done.returncode}: {text}")
+    return "\n".join(parts), failed
 
 
 def check(area_dir: Path, root: Path, *args: str) -> Dict[str, Any]:
@@ -348,28 +359,40 @@ def refresh(
         recorded[maintenance]["sha256"] = _sha256(log_path)
     _dump(evidence_path, evidence)
 
+    failed: List[str] = []
     if maintenance is not None:
-        text = capture(to_run, root, area_dir)
+        text, failed = capture(to_run, root, area_dir)
         fd, tmp = tempfile.mkstemp(dir=str(log_path.parent), prefix=".capture-")
         with os.fdopen(fd, "wb") as handle:
             handle.write(text.encode("utf-8"))
         os.replace(tmp, str(log_path))
         recorded[maintenance]["sha256"] = _sha256(log_path)
+        if failed:
+            # The log records a failure, so it cannot back a GREEN gate.
+            recorded[maintenance]["status"] = "RED"
         _dump(evidence_path, evidence)
 
     names = [name for name, *_ in checked] + ([maintenance] if maintenance else [])
-    return _report(area, check(area_dir, root), names, changed=True)
+    return _report(area, check(area_dir, root), names, changed=True, failed=failed)
 
 
-def _report(area: str, report: Dict[str, Any], gates: List[str], changed: bool) -> Dict[str, Any]:
-    """Return this tool's report from the area checker's."""
+def _report(
+    area: str,
+    report: Dict[str, Any],
+    gates: List[str],
+    changed: bool,
+    failed: Sequence[str] = (),
+) -> Dict[str, Any]:
+    """Return this tool's report from the area checker's, plus failed log commands."""
     errors = {k: v for k, v in (report.get("errors") or {}).items() if v}
+    if failed:
+        errors[MAINTENANCE_LOG] = list(failed)
     return {
         "format": FORMAT,
         "area": area,
         "changed": changed,
         "runtime_fingerprint": report["runtime_fingerprint"],
-        "maintenance_status": report.get("maintenance_status"),
+        "maintenance_status": "FAIL" if failed else report.get("maintenance_status"),
         "release_status": report.get("release_status"),
         "gates": gates,
         "errors": errors,

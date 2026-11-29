@@ -1,0 +1,9 @@
+# Corpus consumers, on main 1e541aec, CPython 3.12.3 GIL build
+
+$ python -m pytest -q -p no:cacheprovider --pyargs scikitplot.mcp   # with pytest-asyncio and mcp 2.3.0 (test_nogil extra)
+398 passed, 1 skipped, 400 warnings in 12.18s
+$ python -m pytest -q -p no:cacheprovider --pyargs scikitplot._cli
+9 failed, 181 passed, 1 skipped, 193 warnings in 5.63s
+  The 9 _cli failures are all the toml output format: no TOML writer was installed (tomli-w comes with the test extra),
+  and _argparse.run let the CapabilityMissingError escape where _click.run returns exit 69. Fixed in #1051. None touches corpus.
+The corpus Annoy backend is exercised by the corpus suite (module-tests.log).

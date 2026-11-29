@@ -6,7 +6,7 @@
 > fingerprints and inventories); refreshing them is open decision D6 there.
 > Where every other record lives: [`maintenances/README.md`](../README.md).
 
-This is the live human entry point for Corpus maintenance. The supplied `corpus.zip` snapshot is **not a complete Corpus runtime snapshot**: `scikitplot/corpus/` is empty, while the inherited maintenance records describe a much larger historical implementation. Therefore historical “COMPLETE” claims are provenance, not current truth.
+This is the live human entry point for Corpus maintenance. The records were first written for a `corpus.zip` snapshot whose `scikitplot/corpus/` was empty. The runtime is now present and was reverified on 2026-11-29 (`_maintenance/EVIDENCE.json`). Historical "COMPLETE" claims remain provenance, not current truth.
 
 ## First commands
 

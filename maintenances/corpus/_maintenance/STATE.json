@@ -9,15 +9,15 @@
     "maintenances/corpus",
     "plugins/scikitplot-dev/skills/scikitplot-corpus-dev"
   ],
-  "runtime_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "status": "maintenance_verified_runtime_missing",
-  "next_action": "Restore or provide the actual scikitplot/corpus runtime snapshot, then rerun structural, canonical test, gallery/example, and cross-module gates before carrying forward historical Corpus claims.",
+  "runtime_fingerprint": "93212bd06dc05a6509ef65d1b19d8aa9ac3e3b9e84f890e96ab311997abf0d89",
+  "status": "maintenance_verified_runtime_verified",
+  "next_action": "Keep the records current: after a runtime change, reverify (module tests, gallery examples, consumers) and refresh with tools/maint_tools/area_evidence.py. Derive DEPENDENCY_GRAPH.json from source.",
   "findings": [
     {
       "id": "CORPUS-001",
-      "status": "blocking",
+      "status": "resolved",
       "summary": "The supplied scikitplot/corpus runtime directory is empty although inherited records describe a completed implementation.",
-      "evidence_or_action": "Treat runtime as FAIL and release as BLOCKED; restore source before semantic continuation."
+      "evidence_or_action": "The runtime is present: 133 source files, 169 test files; every required contract passes (evidence/runtime-source.log, 2026-11-29)."
     },
     {
       "id": "CORPUS-002",
@@ -39,15 +39,15 @@
     },
     {
       "id": "CORPUS-005",
-      "status": "deferred",
+      "status": "resolved",
       "summary": "Historical core-contract module/symbol list has not been revalidated because the runtime is absent.",
-      "evidence_or_action": "MAINTENANCE.json encodes it as restoration tripwires only; update from source evidence after restoration."
+      "evidence_or_action": "check_trackers.py validates every required path and symbol against the present runtime: runtime PASS (evidence/runtime-source.log)."
     },
     {
       "id": "CORPUS-006",
-      "status": "deferred",
+      "status": "resolved",
       "summary": "Historical canonical suite and gallery/cross-module claims are not current execution evidence.",
-      "evidence_or_action": "Keep corresponding release gates RED/UNAVAILABLE until rerun."
+      "evidence_or_action": "Fresh runs on 2026-11-29: module tests, all 13 gallery examples and the MCP consumer suite (evidence/module-tests.log, gallery-examples.log, cross-module.log)."
     }
   ]
 }

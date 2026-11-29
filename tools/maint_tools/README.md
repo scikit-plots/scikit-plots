@@ -536,7 +536,9 @@ named gate (status, log, SHA-256), and captures the maintenance log again by
 running the `$ COMMAND` lines it records (or `--command`, for a log that
 records none). The capture runs while the records are consistent and goes
 through a temporary file, so the log does not show the failure of its own
-hash check. The area's checker gives the verdict: exit 0 for PASS, 1 otherwise,
+hash check. A command in that log that exits non-zero sets its gate RED
+and the refresh fails, since some checkers do not run the contract tests
+themselves. Otherwise the area's checker gives the verdict: exit 0 for PASS, 1 otherwise,
 2 for a refused request (nothing written). A log that was not named, and
 changed after it was recorded, is not re-hashed, so that drift stays a
 failure. An area that already passes is left untouched. Only the `gates`
