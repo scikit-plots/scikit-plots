@@ -10,6 +10,8 @@ import sys
 
 import pytest
 
+from ._extras import PYDANTIC_MIN, STARLETTE_MIN
+
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]  # contains scikitplot/
 
 
@@ -73,7 +75,7 @@ def test_cli_introspection_without_pydantic():
 def test_searchservice_lazily_requires_pydantic_but_is_reachable():
     # SearchService is a server-tier export: reachable from the package, backed by
     # pydantic, which is optional (the [mcp] extra).
-    pytest.importorskip("pydantic")
+    pytest.importorskip("pydantic", minversion=PYDANTIC_MIN)
     import scikitplot.mcp as M
     from scikitplot.mcp._demo import builtin_demo_retriever
     out = M.SearchService(builtin_demo_retriever()).search("doc", 3)
@@ -111,3 +113,18 @@ def test_mcp_extra_declares_server_dependencies():
     # declared rather than inherited from the SDK transitively.
     assert any('starlette' in l for l in block.splitlines()), (
         'the [mcp] extra must declare starlette explicitly')
+
+
+def test_skip_floors_match_the_mcp_extra():
+    # The tests skip below these floors (tests/_extras.py); they must be the
+    # floors the extra declares, not a looser or stricter copy.
+    pp = _REPO_ROOT / "pyproject.toml"
+    if not pp.exists():
+        pytest.skip("pyproject.toml not present in this layout")
+    import re
+
+    text = pp.read_text(encoding="utf-8")
+    start = text.find("\nmcp = [")
+    block = text[start: start + text[start:].find("\n]") + 2]
+    declared = dict(re.findall(r"'(pydantic|starlette)>=([0-9.]+)", block))
+    assert declared == {"pydantic": PYDANTIC_MIN, "starlette": STARLETTE_MIN}, declared

@@ -13,10 +13,12 @@ from typing import get_type_hints
 
 import pytest
 
+from ._extras import PYDANTIC_MIN, STARLETTE_MIN
+
 # pydantic (the [mcp] extra) and starlette (with the MCP SDK, Python >= 3.10)
 # are optional: without them this module is skipped, not a collection error.
-pytest.importorskip("pydantic")
-pytest.importorskip("starlette")
+pytest.importorskip("pydantic", minversion=PYDANTIC_MIN)
+pytest.importorskip("starlette", minversion=STARLETTE_MIN)
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError, create_model  # noqa: E402
 from starlette.requests import Request  # noqa: E402
 

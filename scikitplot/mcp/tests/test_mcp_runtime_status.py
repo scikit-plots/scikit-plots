@@ -9,6 +9,8 @@ import sys
 
 import pytest
 
+from ._extras import PYDANTIC_MIN
+
 # Tier L: the status probe lives in the pydantic-free ``_capabilities``, so
 # these tests run on a base install; only the SearchService one needs pydantic.
 from .._capabilities import server_runtime_status
@@ -92,7 +94,7 @@ def test_probe_does_not_import_the_sdk():
 
 
 def test_sdk_free_retrieval_is_alive():
-    pytest.importorskip("pydantic")  # SearchService is the server tier
+    pytest.importorskip("pydantic", minversion=PYDANTIC_MIN)  # SearchService is the server tier
     from .._server import SearchService  # noqa: PLC0415
 
     # The native search API works with no MCP SDK installed (Tier L guarantee).
