@@ -237,8 +237,11 @@ class TestSelectionIsForwarded(unittest.TestCase):
 
 
 class TestUnknownKeywordsWarn(unittest.TestCase):
-    """decile_table used to swallow any keyword: report's round_decimal went
-    unnoticed for that reason, and sample_weight is silently unweighted."""
+    """decile_table used to swallow any keyword.
+
+    report's round_decimal went unnoticed for that reason, and sample_weight
+    gave a silently unweighted table.
+    """
 
     def setUp(self):
         rng = np.random.default_rng(1)
