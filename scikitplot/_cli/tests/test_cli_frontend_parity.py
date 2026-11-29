@@ -52,7 +52,7 @@ def _capture(run, argv, monkeypatch):
 @pytest.mark.parametrize("argv", MATRIX)
 def test_frontend_parity(argv, monkeypatch):
     pytest.importorskip("click")
-    from scikitplot._cli._frontends import _argparse, _click
+    from .._frontends import _argparse, _click
     code_a, out_a = _capture(_argparse.run, argv, monkeypatch)
     code_c, out_c = _capture(_click.run, argv, monkeypatch)
     assert code_a == code_c, (argv, code_a, code_c)
@@ -66,3 +66,29 @@ def test_frontend_parity(argv, monkeypatch):
         assert tomllib.loads(out_a) == tomllib.loads(out_c), argv
     else:
         assert out_a == out_c, (argv, repr(out_a), repr(out_c))
+
+
+@pytest.mark.parametrize("argv", [a for a in MATRIX if "toml" in a])
+def test_frontend_parity_without_a_toml_writer(argv, monkeypatch, capsys):
+    """Both frontends refuse the same way when no TOML writer is installed.
+
+    The argparse frontend used to let ``CapabilityMissingError`` escape from
+    ``run`` while click returned exit code 69; only ``app.main`` hid the
+    difference. ``None`` in ``sys.modules`` makes an import fail, so this runs
+    whether or not a writer is installed here.
+    """
+    pytest.importorskip("click")
+    from .. import exit_codes
+    from .._frontends import _argparse, _click
+
+    monkeypatch.setitem(sys.modules, "tomli_w", None)
+    monkeypatch.setitem(sys.modules, "toml", None)
+    results = []
+    for run in (_argparse.run, _click.run):
+        code, out = _capture(run, argv, monkeypatch)
+        results.append((code, out, capsys.readouterr().err))
+    assert results[0] == results[1], (argv, results)
+    code, out, err = results[0]
+    assert (code, out) == (exit_codes.UNAVAILABLE, ""), argv
+    assert err.startswith("Error: Required capability 'toml' is not available.\n"), err
+    assert "Hint: Install a TOML writer: pip install tomli-w" in err, err

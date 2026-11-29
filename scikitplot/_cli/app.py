@@ -17,7 +17,7 @@ import sys
 from typing import Mapping, Sequence
 
 from . import exit_codes
-from .errors import CliError
+from .errors import CliError, report
 
 #: The frontends this entry point can honour. One set, named in the refusal so
 #: a caller who mistyped learns what is accepted rather than silently getting
@@ -106,10 +106,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         return _argparse.run(argv)
     except CliError as exc:
-        sys.stderr.write(f"Error: {exc}\n")
-        if exc.hint:
-            sys.stderr.write(f"Hint: {exc.hint}\n")
-        return exc.exit_code
+        return report(exc)
     except KeyboardInterrupt:  # pragma: no cover - interactive
         sys.stderr.write("Interrupted.\n")
         return exit_codes.INTERRUPTED
