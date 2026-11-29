@@ -42,7 +42,7 @@ from ...api._utils.validation import (
     validate_y_probas_decorator,
     validate_y_true_decorator,
 )
-from ...externals._seaborn._compat import groupby_apply_include_groups
+from ...externals._packaging.version import parse as _parse_version
 from ...utils._matplotlib import save_plot_decorator
 
 ## Define __all__ to specify the public interface of the module, not required default all above func
@@ -56,6 +56,23 @@ __all__ = [
     "report",
 ]
 
+
+
+def _groupby_apply_include_groups(val):
+    """
+    Return ``{"include_groups": val}`` on pandas >= 2.2, where it exists, else ``{}``.
+
+    Notes
+    -----
+    **Developer notes.** The same rule as seaborn's private helper, kept here:
+    importing it from ``scikitplot.externals._seaborn`` loaded that whole
+    vendored copy, which imports the installed ``seaborn`` package, so
+    ``scikitplot.decile.kds`` failed to import without seaborn, a dependency
+    of the ``core`` extra only.
+    """
+    if _parse_version(pd.__version__) < _parse_version("2.2.0"):
+        return {}
+    return {"include_groups": val}
 
 def print_labels(**kwargs):
     """
@@ -274,7 +291,7 @@ def decile_table(
                     ]
                 ),
             ),
-            **groupby_apply_include_groups(
+            **_groupby_apply_include_groups(
                 False
             ),  # Deprecated since version 2.2.0: Setting include_groups to True is deprecated.
         )

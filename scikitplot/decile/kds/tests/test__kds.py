@@ -266,3 +266,37 @@ class TestUnknownKeywordsWarn(unittest.TestCase):
         with _w.catch_warnings():
             _w.simplefilter("error", UserWarning)
             decile_table(self.y, self.p, digits=2, change_deciles=5, class_index=1)
+
+
+class TestWithoutSeaborn(unittest.TestCase):
+    """scikitplot.decile works without seaborn, a dependency of the core extra only."""
+
+    def test_import_and_table_with_seaborn_blocked(self):
+        import pathlib
+        import subprocess
+        import sys
+
+        probe = (
+            "import sys\n"
+            "sys.modules['seaborn'] = None\n"
+            "import numpy as np\n"
+            "import scikitplot.decile\n"
+            "from scikitplot.decile.kds import decile_table\n"
+            "rng = np.random.default_rng(0)\n"
+            "t = decile_table(rng.integers(0, 2, 100), rng.random(100))\n"
+            "assert len(t) == 10, len(t)\n"
+            "assert 'scikitplot.externals._seaborn' not in sys.modules\n"
+        )
+        root = pathlib.Path(__file__).resolve().parents[4]
+        r = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, cwd=str(root))
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+
+    def test_include_groups_follows_the_pandas_version(self):
+        from unittest import mock
+
+        from .. import _kds
+
+        with mock.patch.object(_kds.pd, "__version__", "2.1.4"):
+            self.assertEqual(_kds._groupby_apply_include_groups(False), {})
+        with mock.patch.object(_kds.pd, "__version__", "2.2.0"):
+            self.assertEqual(_kds._groupby_apply_include_groups(False), {"include_groups": False})
