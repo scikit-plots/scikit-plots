@@ -1,0 +1,15 @@
+- :func:`~scikitplot.decile.kds.plot_lift`,
+  :func:`~scikitplot.decile.kds.plot_lift_decile_wise`,
+  :func:`~scikitplot.decile.kds.plot_cumulative_gain` and
+  :func:`~scikitplot.decile.kds.plot_ks_statistic` now draw the class you ask
+  for: ``class_index`` and ``pos_label`` reached the plot but not the decile
+  table it is drawn from, so ``class_index=0`` plotted class 1.
+  :func:`~scikitplot.decile.kds.report` now passes ``class_index``,
+  ``pos_label`` and ``digits`` to the table and to all four panels; ``digits``
+  had been passed under a name the table ignored, so it always used 6.
+- :func:`~scikitplot.decile.kds.decile_table` warns (``UserWarning``) when it
+  is given a keyword it has no option for, or ``labels``, instead of ignoring
+  it silently; the table is unchanged. This is how ``round_decimal`` went
+  unnoticed, and ``sample_weight``, listed in its docstring but never
+  implemented, produced an unweighted table. The docstring no longer lists
+  ``sample_weight``.

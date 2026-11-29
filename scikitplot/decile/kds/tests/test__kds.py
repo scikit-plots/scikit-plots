@@ -10,6 +10,8 @@ from .._kds import (
     plot_cumulative_gain,
     plot_ks_statistic,
     plot_lift,
+    plot_lift_decile_wise,
+    report,
 )
 
 
@@ -179,3 +181,88 @@ class TestPlotKSStatistic(unittest.TestCase):
         # Optionally, you could also add cases for invalid inputs
         # with pytest.raises(ValueError):
         #     plot_cumulative_gain(['a', 'b'], [[0.8, 0.2], [0.2, 0.8]])  # Invalid y_true
+
+
+class TestSelectionIsForwarded(unittest.TestCase):
+    """Every plot and ``report`` builds its table with the caller's selection.
+
+    The plots used to call ``decile_table(y_true, y_score)``, so
+    ``class_index`` and ``pos_label`` never reached it: ``plot_lift(...,
+    class_index=0)`` drew the table of class 1. ``report`` also passed
+    ``round_decimal`` (which ``decile_table`` swallows in ``**kwargs``)
+    instead of ``digits``.
+    """
+
+    def setUp(self):
+        rng = np.random.default_rng(0)
+        self.y = rng.integers(0, 2, 400)
+        p1 = rng.random(400)
+        self.P = np.c_[1 - p1, p1]
+        self.seen = []
+        from .. import _kds
+
+        self._kds = _kds
+        self._orig = _kds.decile_table
+
+        def spy(*args, **kwargs):
+            table = self._orig(*args, **kwargs)
+            self.seen.append(table)
+            return table
+
+        _kds.decile_table = spy
+
+    def tearDown(self):
+        self._kds.decile_table = self._orig
+        plt.close("all")
+
+    def _expected(self, **kwargs):
+        return self._orig(self.y, self.P, **kwargs)["lift"].tolist()
+
+    def test_each_plot_uses_the_requested_class(self):
+        for plot in (plot_lift, plot_lift_decile_wise, plot_cumulative_gain, plot_ks_statistic):
+            with self.subTest(plot=plot.__name__):
+                self.seen.clear()
+                plot(self.y, self.P, class_index=0)
+                self.assertEqual(self.seen[0]["lift"].tolist(), self._expected(class_index=0))
+                self.assertNotEqual(self._expected(class_index=0), self._expected(class_index=1))
+
+    def test_report_forwards_selection_and_digits(self):
+        self.seen.clear()
+        table = report(self.y, self.P, class_index=0, digits=2)
+        self.assertEqual(table["lift"].tolist(), self._expected(class_index=0, digits=2))
+        self.assertTrue(all(round(v, 2) == v for v in table["lift"]))
+        # the four panels were drawn from the same selection
+        for drawn in self.seen[1:]:
+            self.assertEqual(drawn["lift"].tolist(), self._expected(class_index=0))
+
+
+class TestUnknownKeywordsWarn(unittest.TestCase):
+    """decile_table used to swallow any keyword.
+
+    report's round_decimal went unnoticed for that reason, and sample_weight
+    gave a silently unweighted table.
+    """
+
+    def setUp(self):
+        rng = np.random.default_rng(1)
+        self.y = rng.integers(0, 2, 200)
+        self.p = rng.random(200)
+
+    def test_unknown_keyword_warns_and_table_is_unchanged(self):
+        from .._kds import decile_table
+
+        plain = decile_table(self.y, self.p)
+        for extra in ({"round_decimal": 2}, {"sample_weight": np.ones(200)}, {"labels": [0, 1]}):
+            with self.subTest(extra=sorted(extra)):
+                with self.assertWarnsRegex(UserWarning, "decile_table ignores"):
+                    table = decile_table(self.y, self.p, **extra)
+                self.assertTrue(table.equals(plain))
+
+    def test_known_options_do_not_warn(self):
+        import warnings as _w
+
+        from .._kds import decile_table
+
+        with _w.catch_warnings():
+            _w.simplefilter("error", UserWarning)
+            decile_table(self.y, self.p, digits=2, change_deciles=5, class_index=1)

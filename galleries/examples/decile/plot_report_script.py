@@ -38,16 +38,7 @@ y_val_prob = model.predict_proba(X_val)
 
 
 # %%
-sp.kds.decile_table(
-    y_val,
-    y_val_prob,
-    save_fig=True,
-    save_fig_filename="",
-    # overwrite=True,
-    add_timestamp=True,
-    # verbose=True,
-    display_term_tables=True,
-)
+sp.kds.decile_table(y_val, y_val_prob)
 
 
 # %%
