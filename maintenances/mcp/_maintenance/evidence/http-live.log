@@ -1,0 +1,18 @@
+# Live http transport: a separate python -m scikitplot.mcp process and the official SDK client, on main e1f8cc1f
+$ python -B maintenances/mcp/_maintenance/tools/live_probe.py http --json   # CPython 3.12.3
+{
+  "count": 1,
+  "doc_ids": [
+    "transport"
+  ],
+  "failed": [],
+  "format": 1,
+  "health_status": 200,
+  "sdk": "2.3.0",
+  "status": "PASS",
+  "tools": [
+    "search_docs"
+  ],
+  "transport": "http"
+}
+exit 0

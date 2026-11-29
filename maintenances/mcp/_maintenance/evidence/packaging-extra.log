@@ -1,0 +1,15 @@
+# [mcp] extra from a built wheel, on main e1f8cc1f
+# uv build --wheel (Meson), CPython 3.12.3; installed with its [mcp] extra into a fresh venv
+$ uv pip install 'scikit-plots[mcp] @ file://.../scikit_plots-0.5.dev0-cp312-cp312-linux_x86_64.whl'
+  resolved: mcp 2.3.0, pydantic 2.14.4, starlette 1.10.0
+$ live_probe.py http --python <fresh venv python>
+http: PASS (mcp SDK 2.3.0; tools ['search_docs']; count 1; doc_ids ['transport'])
+  exit 0
+$ scikitplot mcp --list-capabilities   # the console script of the fresh venv
+  exit 0, valid JSON: yes
+
+# The extra must not resolve below Python 3.10 (the SDK's Requires-Python; no marker on purpose)
+$ uv pip compile pyproject.toml --extra mcp --python-version 3.9
+  exit 1:       Python>=3.10 and mcp>=2.0.0 depends on Python>=3.10, we can conclude
+$ uv pip compile pyproject.toml --extra mcp --python-version 3.10
+  exit 0: resolves; mcp==2.3.0 pydantic==2.14.4 starlette==1.7.0

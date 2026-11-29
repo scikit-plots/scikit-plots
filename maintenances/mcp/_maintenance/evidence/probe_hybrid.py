@@ -14,9 +14,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-from scikitplot import corpus
-from scikitplot.mcp._corpus_annoy import CorpusAnnoyRetriever
-
 QUERIES = ("roc_auc_score", "ValueError", "train_test_split", "how are errors reported")
 
 
@@ -36,6 +33,12 @@ class _Broken:
 
 
 def main(docs: str) -> int:
+    """Run each retrieval mode over ``docs``, then with a failing embedder."""
+    # Imported here: the maintenance plane must not import the runtime at
+    # module scope (check_trackers.py checks this).
+    from scikitplot import corpus  # noqa: PLC0415
+    from scikitplot.mcp._corpus_annoy import CorpusAnnoyRetriever  # noqa: PLC0415
+
     for mode in ("semantic", "hybrid", "keyword"):
         with tempfile.TemporaryDirectory() as tmp:
             for p in Path(docs).glob("*.md"):

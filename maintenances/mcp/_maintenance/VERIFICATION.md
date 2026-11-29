@@ -28,6 +28,14 @@ The useful release lanes are deliberately independent:
 - **packaging_extra** — `[mcp]` dependency metadata/resolver behavior from the
   full packaging checkout.
 
+The live lanes are reproduced with one command each; both exit 2 (UNAVAILABLE)
+where the official SDK is not installed:
+
+```sh
+python -B maintenances/mcp/_maintenance/tools/live_probe.py stdio --json
+python -B maintenances/mcp/_maintenance/tools/live_probe.py http --json   # free 127.0.0.1 port
+```
+
 Never infer one lane from another. In particular, static `mcp` imports and
 pydantic model tests cannot make `sdk_in_memory` green.
 

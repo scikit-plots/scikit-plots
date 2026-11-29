@@ -2,13 +2,13 @@
   "schema_version": 2,
   "subsystem": "scikitplot.mcp",
   "runtime_root": "scikitplot/mcp",
-  "runtime_fingerprint": "78bea1addbab7853d587c1248f1af9a34b626d48869463543f58fd24ec6e1524",
+  "runtime_fingerprint": "2945dd1f20ea7084799cc376754673328ce8741105c956bf2e72583647235181",
   "inventory": {
-    "tracked_files": 58,
-    "python_files": 31,
-    "test_python_files": 16,
-    "plugin_json_files": 17,
+    "tracked_files": 68,
+    "python_files": 45,
+    "test_python_files": 28,
+    "plugin_json_files": 14,
     "integration_python_files": 5,
-    "markdown_files": 8
+    "markdown_files": 7
   }
 }
