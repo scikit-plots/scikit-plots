@@ -23,12 +23,24 @@ class CorpusContractTests(unittest.TestCase):
             body='\n'.join(f'class {s}: pass' for s in item.get('symbols',[])) or '# contract marker\n'
             self.write(item['path'],body+'\n')
         self.write(MAN['runtime_root']+'/tests/test_smoke.py','def test_smoke(): assert True\n')
+    def empty_runtime(self):
+        # The state the records were first written for: the runtime folder exists, empty.
+        rt=self.root/MAN['runtime_root']; shutil.rmtree(rt); rt.mkdir()
+    def set_gate(self,name,status):
+        p=self.root/MAN['maintenance_root']/'_maintenance'/'EVIDENCE.json'; v=json.loads(p.read_text())
+        v['gates'][name]['status']=status; p.write_text(json.dumps(v))
     def test_current_maintenance_plane_passes(self): self.assertEqual(self.inspect()['maintenance_status'],'PASS')
-    def test_current_snapshot_fails_runtime_closed(self): self.assertEqual(self.inspect()['runtime_status'],'FAIL')
-    def test_release_is_blocked(self): self.assertEqual(self.inspect()['release_status'],'BLOCKED')
+    def test_current_runtime_passes(self): self.assertEqual(self.inspect()['runtime_status'],'PASS')
+    def test_empty_runtime_fails_closed(self):
+        self.empty_runtime(); self.assertEqual(self.inspect()['runtime_status'],'FAIL')
+    def test_release_follows_the_gates(self):
+        gates=json.loads((self.root/MAN['maintenance_root']/'REVIEW.json').read_text())['release_gates']
+        for g in gates: self.set_gate(g,'GREEN')
+        self.assertEqual(self.inspect()['release_status'],'PASS')
+        self.set_gate(gates[-1],'UNAVAILABLE'); self.assertEqual(self.inspect()['release_status'],'BLOCKED')
     def test_foreign_cwd_cli(self):
         r=subprocess.run([sys.executable,'-B',str(TOOL),'--repo',str(self.root),'--json'],cwd=self.root.parent,text=True,capture_output=True)
-        self.assertEqual(r.returncode,0,r.stderr+r.stdout); self.assertEqual(json.loads(r.stdout)['runtime_status'],'FAIL')
+        self.assertEqual(r.returncode,0,r.stderr+r.stdout); self.assertEqual(json.loads(r.stdout)['runtime_status'],'PASS')
     def test_populated_contract_can_clear_runtime_shape(self):
         self.populate_contract_runtime(); self.assertEqual(self.inspect()['runtime_status'],'PASS')
     def test_missing_required_module_fails(self):
@@ -45,6 +57,7 @@ class CorpusContractTests(unittest.TestCase):
     def test_inventory_drift_fails_maintenance(self):
         self.write(MAN['runtime_root']+'/new.py','# drift\n'); self.assertTrue(self.inspect()['errors']['inventory']); self.assertEqual(self.inspect()['maintenance_status'],'FAIL')
     def test_refresh_refuses_missing_runtime(self):
+        self.empty_runtime()
         with self.assertRaises(c.ContractError): c.inspect(self.root,refresh=True)
 
 if __name__=='__main__': unittest.main()

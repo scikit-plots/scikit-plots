@@ -1,0 +1,27 @@
+# scikitplot.corpus runtime source contracts, on main 1e541aec
+
+$ python -B maintenances/corpus/_maintenance/check_trackers.py --json   # runtime fields only
+{
+  "runtime_status": "PASS",
+  "inventory": {
+    "runtime_files": 322,
+    "runtime_bytes": 6307152,
+    "source_files": 133,
+    "source_loc": 94828,
+    "test_files": 169,
+    "test_loc": 62356
+  },
+  "runtime_lane": {
+    "id": "runtime",
+    "checks": {
+      "runtime_presence": [],
+      "contracts": [],
+      "planes": []
+    }
+  },
+  "errors": {
+    "runtime_presence": [],
+    "contracts": [],
+    "planes": []
+  }
+}

@@ -8,7 +8,7 @@
 4. Current tests/examples.
 5. Historical notes/checkpoints.
 
-The inherited R00–R16 / IMPL-01–18 narrative is historical until the runtime that produced it is present and reverified. This supplied snapshot has an empty runtime tree, so do not continue from “COMPLETE”.
+The inherited R00-R16 / IMPL-01-18 narrative is historical. The runtime is present and was reverified on 2026-11-29 (see `EVIDENCE.json`); later work continues from the current tree and the per-round logs under `evidence/`, not from that narrative.
 
 ## Planes
 
@@ -28,7 +28,7 @@ python -B maintenances/corpus/_maintenance/review_subsystem.py --json
 python -B maintenances/corpus/_maintenance/tests/test_contract.py
 ```
 
-Expected on the supplied partial archive: maintenance `PASS`, runtime `FAIL`, release `BLOCKED`. The exact next action is to restore/provide the actual Corpus runtime snapshot, then rerun the gates before reviewing any historical defect or architecture claim.
+Expected on the current tree: maintenance `PASS`, runtime `PASS`, release `PASS`. A runtime change makes the records stale: reverify, then refresh with `tools/maint_tools/area_evidence.py refresh corpus`. If the runtime tree is ever missing or incomplete, the checker reports runtime `FAIL` and release `BLOCKED`; restore the source, do not lower the contract.
 
 ## Lexical search (2026-09-28)
 

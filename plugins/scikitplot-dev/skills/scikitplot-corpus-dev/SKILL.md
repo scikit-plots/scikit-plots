@@ -38,7 +38,7 @@ runtime_status      current Corpus runtime satisfies restoration contracts
 release_status      current execution/integration evidence is GREEN
 ```
 
-The supplied `corpus.zip` has an empty `scikitplot/corpus/`, so the correct outcome is maintenance `PASS`, runtime `FAIL`, release `BLOCKED`. Do not fabricate runtime files, lower the contract, or use `--update` to bless that absence. Retrieve/restore the actual runtime first.
+On the current tree the outcome is maintenance `PASS`, runtime `PASS`, release `PASS`. If `scikitplot/corpus/` is missing or incomplete, the correct outcome is runtime `FAIL` and release `BLOCKED`: do not fabricate runtime files, lower the contract, or use `--update` to bless that absence; restore the runtime first.
 
 ## Preserve the core semantic rule
 
