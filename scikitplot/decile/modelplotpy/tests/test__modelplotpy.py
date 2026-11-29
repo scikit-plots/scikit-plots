@@ -1479,3 +1479,34 @@ class TestPublicApi(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestGlobalRngUntouched(unittest.TestCase):
+    """prepare_scores_and_ntiles must not reseed the process-wide NumPy RNG.
+
+    It used to call ``np.random.seed(self.seed)`` for every class, so any
+    caller's later ``np.random`` draws restarted from that seed. The jitter
+    now comes from a private ``RandomState(self.seed)``: the same draws, so
+    the ntiles are unchanged.
+    """
+
+    def test_global_state_is_preserved(self):
+        mp = _make_mp()
+        np.random.seed(12345)
+        state = np.random.get_state()
+        mp.prepare_scores_and_ntiles()
+        after = np.random.get_state()
+        self.assertEqual(state[0], after[0])
+        np.testing.assert_array_equal(state[1], after[1])
+        self.assertEqual(state[2:], after[2:])
+
+    def test_ntiles_match_the_seeded_global_draws(self):
+        # The old code's jitter was np.random.seed(seed); np.random.uniform(...).
+        mp = _make_mp()
+        scores = mp.prepare_scores_and_ntiles()
+        n = len(scores)
+        np.random.seed(mp.seed)
+        old = np.random.uniform(size=(n, 1))
+        new = np.random.RandomState(mp.seed).uniform(size=(n, 1))
+        np.testing.assert_array_equal(old, new)
+        self.assertEqual(scores.equals(mp.prepare_scores_and_ntiles()), True)

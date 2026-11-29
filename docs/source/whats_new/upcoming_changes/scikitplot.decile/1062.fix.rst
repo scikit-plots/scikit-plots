@@ -1,0 +1,5 @@
+- ``scikitplot.decile.modelplotpy.ModelPlotPy.prepare_scores_and_ntiles`` no
+  longer reseeds NumPy's global random generator with ``np.random.seed``. Your
+  own ``np.random`` draws after it no longer restart from the plot's ``seed``.
+  The tie-breaking jitter comes from a private generator with the same seed, so
+  the ntiles are identical.
