@@ -64,9 +64,10 @@ def test_machine_formats_agree_on_ordering():
     """The caller's key order survives every structured format identically."""
     data = {"zebra": 1, "alpha": 2, "middle": 3}
     json_keys = list(json.loads(_render(data, "json")))
+    assert json_keys == list(data)
+    pytest.importorskip("yaml")  # PyYAML is optional; json is checked above
     yaml_text = _render(data, "yaml")
     yaml_keys = [line.split(":")[0] for line in yaml_text.splitlines() if ":" in line]
-    assert json_keys == list(data)
     assert yaml_keys == list(data)
 
 
