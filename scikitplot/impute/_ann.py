@@ -36,7 +36,6 @@ import warnings
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 
 # cpu_count()            # tells you how many CPUs are available
 # Parallel(n_jobs=-1)    # uses cpu_count() workers (all CPUs)
@@ -72,11 +71,17 @@ from ..utils._path import PathNamer, make_path, make_temp_path, normalize_direct
 from ..utils._time import Timer
 from ._privacy import OutsourcedIndexMixin
 
+# The in-tree Annoy extension only. It used to fall back to the external
+# ``annoy`` package on *any* exception, which hid a broken build behind a
+# different library with its own index format. If the extension is not
+# built, the Annoy backend now says so when it is used.
 try:
-    # from ..annoy import Index as AnnoyIndex  # cpp based
     from ..annoy._annoy import Index as AnnoyIndex  # cython based
-except Exception:  # pragma: no cover - fallback to external annoy  # noqa: BLE001
-    from annoy import AnnoyIndex  # cpp based
+except ImportError as e:
+    AnnoyIndex = None
+    _ANNOY_IMPORT_ERROR = e
+else:
+    _ANNOY_IMPORT_ERROR = None
 
 try:
     import voyager
@@ -672,6 +677,17 @@ class ANNImputer(OutsourcedIndexMixin, _BaseImputer):
             "index_store_path must be None, a path-like (str/PathLike), or PathNamer."
         )
 
+    def _ensure_annoy_available(self) -> None:
+        """Raise a clear error if backend='annoy' but the extension is not built."""
+        if AnnoyIndex is None:
+            msg = (
+                f"{self.__class__.__name__}(backend='annoy') needs the in-tree "
+                "Annoy extension scikitplot.annoy._annoy, which could not be "
+                f"imported: {_ANNOY_IMPORT_ERROR}. Rebuild or reinstall "
+                "scikit-plots, or use backend='voyager'."
+            )
+            raise ImportError(msg) from _ANNOY_IMPORT_ERROR
+
     def _ensure_voyager_available(self) -> None:
         """Raise a clear error if backend='voyager' but voyager is not installed."""
         if voyager is None:
@@ -917,6 +933,7 @@ class ANNImputer(OutsourcedIndexMixin, _BaseImputer):
         * index storage via :meth:`_store_index` according to
           :attr:`index_access` (in-memory or external file).
         """
+        self._ensure_annoy_available()
         with Timer("Building `AnnoyIndex` for nearest neighbors approximate search..."):
             # Path used to *persist* the index when index_access='external'
             external_path = self._resolve_index_store_path()
@@ -1516,6 +1533,7 @@ class ANNImputer(OutsourcedIndexMixin, _BaseImputer):
         - parallelises neighbour lookups over rows using :mod:`joblib`,
         - writes the imputed rows back into ``X`` in-place.
         """
+        self._ensure_annoy_available()
         with Timer("Transforming with Annoy..."):
 
             def _loader(path: str):

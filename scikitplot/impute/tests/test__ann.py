@@ -1571,3 +1571,49 @@ class TestANNImputerRobustness(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+# ---------------------------------------------------------------------------
+# The Annoy backend uses the in-tree extension only
+# ---------------------------------------------------------------------------
+
+_REPO_ROOT = __import__("pathlib").Path(__file__).resolve().parents[3]
+
+
+def _run(code):
+    import subprocess
+    import sys
+
+    return subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, cwd=str(_REPO_ROOT)
+    )
+
+
+def test_annoy_index_is_the_in_tree_extension():
+    from .. import _ann
+
+    assert _ann.AnnoyIndex.__module__.startswith("scikitplot.annoy")
+    assert _ann._ANNOY_IMPORT_ERROR is None
+
+
+def test_missing_extension_does_not_fall_back_to_external_annoy():
+    # Block the in-tree extension: impute still imports, never imports the
+    # external ``annoy`` package, and the Annoy backend fails with the reason.
+    probe = (
+        "import sys\n"
+        "sys.modules['scikitplot.annoy._annoy'] = None\n"
+        "import numpy as np\n"
+        "from scikitplot.impute._ann import ANNImputer\n"
+        "assert 'annoy' not in sys.modules, 'external annoy imported'\n"
+        "X = np.array([[1.0, np.nan], [2.0, 3.0], [4.0, 5.0], [6.0, 7.0]])\n"
+        "try:\n"
+        "    ANNImputer(backend='annoy', n_neighbors=2).fit(X)\n"
+        "except ImportError as e:\n"
+        "    assert 'scikitplot.annoy._annoy' in str(e), e\n"
+        "    print('refused')\n"
+        "else:\n"
+        "    raise SystemExit('fit succeeded without the extension')\n"
+    )
+    r = _run(probe)
+    assert r.returncode == 0, r.stderr[-800:]
+    assert "refused" in r.stdout

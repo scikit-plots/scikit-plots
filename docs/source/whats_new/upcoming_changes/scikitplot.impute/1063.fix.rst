@@ -1,0 +1,7 @@
+- :class:`~scikitplot.impute.ANNImputer` with ``backend="annoy"`` uses the
+  Annoy extension built with scikit-plots and nothing else. It used to fall
+  back silently to the separate ``annoy`` package on *any* error importing that
+  extension, so a broken build ran on a different library with its own index
+  format. If the extension cannot be imported, ``fit`` and ``transform`` now
+  raise an ``ImportError`` that gives the reason; ``backend="voyager"`` is
+  unaffected. ``scikitplot.impute`` no longer imports pandas.
