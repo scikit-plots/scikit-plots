@@ -5,6 +5,7 @@ import argparse
 import ast
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -282,10 +283,31 @@ def plane_checks(root: Path, m: dict) -> list[str]:
     return errors
 
 
+def _git_tracked(root: Path, runtime_root: str):
+    """Return the tracked paths under ``runtime_root``, or None outside a git checkout."""
+    if not (root / ".git").exists():
+        return None
+    try:
+        cp = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", runtime_root],
+                            capture_output=True, check=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return [Path(n) for n in cp.stdout.decode("utf-8", "replace").split("\0") if n]
+
+
 def hygiene_checks(root: Path, m: dict) -> list[str]:
+    # A source archive must not carry bytecode. In a git checkout only tracked
+    # files count: a test or build run leaves untracked __pycache__ dirs, which
+    # do not ship and must not turn the contract red. Elsewhere (an archive)
+    # every file on disk counts.
     rr=root/m["runtime_root"]; errors=[]
-    caches=[p for p in rr.rglob('__pycache__') if p.is_dir()]
-    pycs=[p for p in rr.rglob('*.pyc') if p.is_file()]
+    tracked=_git_tracked(root, m["runtime_root"])
+    if tracked is None:
+        caches=[p for p in rr.rglob('__pycache__') if p.is_dir()]
+        pycs=[p for p in rr.rglob('*.pyc') if p.is_file()]
+    else:
+        caches=[root/p for p in tracked if "__pycache__" in p.parts]
+        pycs=[root/p for p in tracked if p.suffix==".pyc"]
     if caches or pycs:
         names=sorted({p.relative_to(root).as_posix() for p in caches+pycs})
         errors.append("runtime source contains interpreter bytecode/cache artifacts: " + ", ".join(names[:6]))
@@ -369,7 +391,10 @@ def main(argv=None) -> int:
         root=discover_repo(Path(__file__))
         m,fp,inv,maint_err,runtime_err=run_checks(root)
         if args.update:
-            if maint_err or runtime_err:
+            # The fingerprint drift is what --update repairs, so it alone does
+            # not block it; any other maintenance or runtime error does.
+            blocking=[e for e in maint_err if not e.startswith('evidence runtime fingerprint drift')]
+            if blocking or runtime_err:
                 raise ContractError('--update refuses to bless a failing maintenance/runtime contract')
             ep=root/m['maintenance_root']/'_maintenance/EVIDENCE.json'; ev=load_json(ep); ev['runtime_fingerprint']=fp; ep.write_text(json.dumps(ev,indent=2)+'\n',encoding='utf-8')
         payload={

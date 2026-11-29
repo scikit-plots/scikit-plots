@@ -58,8 +58,13 @@ class TestRuntimeCapabilities:
 
 class TestSafeDefaults:
     def test_standard_interpreter_passes(self) -> None:
-        # The sandbox is a standard GIL, main interpreter → no error.
-        check_runtime_supported()
+        # A standard GIL build, main interpreter -> no error. The capabilities
+        # are given, not read from the host: on a free-threaded CPython
+        # (3.13t) the real host is rightly refused (see the tests below).
+        with mock.patch.object(
+            _profiles, "runtime_capabilities", return_value=self._caps()
+        ):
+            check_runtime_supported()
 
     def _caps(self, **overrides) -> RuntimeCapabilities:
         base = RuntimeCapabilities(

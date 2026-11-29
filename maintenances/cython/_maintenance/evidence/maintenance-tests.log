@@ -1,3 +1,42 @@
-...................                                                      [100%]
-19 passed in 5.04s
-exit=0
+$ python -B -m pytest -q -pno:cacheprovider -o=addopts= maintenances/cython/_maintenance/tests
+
+maintenances/cython/_maintenance/tests/test_contract.py::test_current_tree_passes PASSED [  5%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_clean_synthetic_runtime_contract_passes PASSED [ 10%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_missing_required_runtime_file_is_detected PASSED [ 15%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_module_scope_cython_dependency_is_rejected PASSED [ 21%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_sibling_submodule_dependency_is_rejected PASSED [ 26%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_runtime_to_maintenance_plane_import_is_rejected PASSED [ 31%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_maintenance_to_runtime_plane_import_is_rejected PASSED [ 36%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_security_choke_point_drift_is_detected PASSED [ 42%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_cache_fingerprint_drift_is_detected PASSED [ 47%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_lock_exclusivity_marker_drift_is_detected PASSED [ 52%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_orphan_template_metadata_is_detected PASSED [ 57%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_probe_catalog_is_contractual PASSED [ 63%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_skill_must_be_substantive PASSED [ 68%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_executable_metadata_surface_is_rejected PASSED [ 73%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_unknown_review_check_is_rejected PASSED [ 78%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_evidence_fingerprint_drift_is_rejected PASSED [ 84%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_update_refuses_to_bless_failing_runtime PASSED [ 89%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_wrapper_discovers_repo_from_foreign_cwd PASSED [ 94%]
+maintenances/cython/_maintenance/tests/test_contract.py::test_checked_in_pycache_is_detected_and_clean_tree_clears_it PASSED [100%]
+
+============================== 19 passed in 5.43s ==============================
+
+$ python -B maintenances/cython/_maintenance/check_trackers.py --json
+{
+  "subsystem": "scikitplot.cython",
+  "maintenance_status": "PASS",
+  "runtime_status": "PASS",
+  "runtime_fingerprint": "7a995465167f6d18d1c6a392f89dbbe13512f3acbaa384af57a0f5160f0b5c7a",
+  "inventory": {
+    "tracked_files": 367,
+    "production_python_files": 17,
+    "test_python_files": 43,
+    "template_files": 306,
+    "template_sources": 168,
+    "template_metadata": 105,
+    "markdown_files": 29
+  },
+  "maintenance_errors": [],
+  "runtime_errors": []
+}
