@@ -319,7 +319,7 @@ def to_corpus_status(status: str) -> Any:
     **Developer-focused.** The import is performed here, at call time, so that
     importing :mod:`scikitplot.mcp` never pulls in ``scikitplot.corpus``. That
     module-scope boundary is enforced by
-    ``scikitplot/mcp/_maintenance/check_trackers.py``.
+    ``maintenances/mcp/_maintenance/check_trackers.py`` in the repository.
     """
     if status not in _TERMINAL:
         raise ValueError(

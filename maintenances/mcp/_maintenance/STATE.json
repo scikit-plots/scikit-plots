@@ -18,9 +18,8 @@
     "Official mcp 2.3.0 Client in memory: 15 passed; live stdio and Streamable HTTP probes pass.",
     "Corpus+Annoy profile self-test with a required match, and degraded/failed legs when the embedder fails.",
     "[mcp] extra from a built wheel in a fresh venv serves over HTTP; refused on Python 3.9, resolves on 3.10.",
-    "python -m scikitplot.mcp runs its entry point once (#1054)."
+    "python -m scikitplot.mcp runs its entry point once (#1054).",
+    "Runtime docs no longer name the removed _maintenance/RULESET.md or an in-package _maintenance/ (README layout matches the package)."
   ],
-  "open_findings": [
-    "Runtime README/docstrings still contain historical references to scikitplot/mcp/_maintenance or _maintenance/RULESET.md; this maintenance-only campaign leaves runtime sources untouched and records the references as documentation debt."
-  ]
+  "open_findings": []
 }

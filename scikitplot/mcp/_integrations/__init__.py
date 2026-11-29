@@ -4,7 +4,7 @@
 Optional, read-only adapters that expose scikit-plots documentation retrieval
 to agent frameworks.
 
-Design rules (see ``_maintenance/RULESET.md``):
+Design rules:
 
 * **Read-only.** Adapters expose only ``search_docs``; no writes, no graph logic.
 * **Optional.** A framework is imported lazily; its absence raises an actionable
