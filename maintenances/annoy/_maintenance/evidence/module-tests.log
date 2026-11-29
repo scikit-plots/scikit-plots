@@ -1,0 +1,12 @@
+# scikitplot.annoy and scikitplot.cexternals._annoy tests, on main 54772f3d
+
+$ python -m pytest -q -p no:cacheprovider --pyargs scikitplot.annoy   # CPython 3.12.3, GIL, editable Meson build
+804 passed, 2 skipped, 1 xfailed, 807 warnings in 132.93s (0:02:12)
+$ python -m pytest -q -p no:cacheprovider --pyargs scikitplot.cexternals._annoy
+13 passed, 15 warnings in 2.82s
+
+$ python3.13t -X gil=0 -m pytest -q -p no:cacheprovider --pyargs scikitplot.annoy   # CPython 3.13.14 free-threaded, GIL disabled, numpy 2.4.6
+804 passed, 2 skipped, 1 xfailed, 807 warnings in 166.35s (0:02:46)
+$ python3.13t -X gil=0 -m pytest -q -p no:cacheprovider --pyargs scikitplot.cexternals._annoy
+13 passed, 15 warnings in 4.65s
+GIL enabled after import: False

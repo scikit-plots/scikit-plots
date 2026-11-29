@@ -1,5 +1,61 @@
+$ python -B maintenances/annoy/_maintenance/tests/test_contract.py
 ..................
 ----------------------------------------------------------------------
-Ran 18 tests in 1.801s
+Ran 18 tests in 0.641s
 
 OK
+
+$ python -B maintenances/annoy/_maintenance/check_trackers.py --json
+{
+  "subsystem": "scikitplot.annoy",
+  "maintenance_status": "PASS",
+  "runtime_status": "PASS",
+  "release_status": "BLOCKED",
+  "runtime_fingerprint": "5e3ae26a2ead0c860a84429a0bf996234b29a5531304ff60a83b6ed51914d49f",
+  "inventory": {
+    "runtime_files": 84,
+    "runtime_bytes": 748360,
+    "source_files": 25,
+    "source_loc": 11063,
+    "test_files": 52,
+    "test_loc": 7809
+  },
+  "lanes": [
+    {
+      "id": "compiled-architecture",
+      "checks": {
+        "dependencies": [],
+        "generation": [],
+        "public_surface": [],
+        "build": [],
+        "planes": []
+      }
+    },
+    {
+      "id": "continuation",
+      "checks": {
+        "handoff": [],
+        "inventory": [],
+        "hygiene": []
+      }
+    },
+    {
+      "id": "verification",
+      "checks": {
+        "evidence": []
+      }
+    }
+  ],
+  "errors": {
+    "manifest": [],
+    "dependencies": [],
+    "generation": [],
+    "public_surface": [],
+    "build": [],
+    "planes": [],
+    "handoff": [],
+    "hygiene": [],
+    "evidence": [],
+    "inventory": []
+  }
+}

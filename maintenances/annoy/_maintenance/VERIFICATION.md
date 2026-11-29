@@ -14,8 +14,8 @@ Interpret the three statuses independently:
 - `runtime_status`: whether current static runtime/build contracts are intact.
 - `release_status`: whether current compile/test/platform evidence is complete.
 
-For the supplied snapshot, runtime is expected to fail on the missing Tempita
-helper. Once that is repaired, regenerate from both templates in a clean build,
+The Tempita helper (`scikitplot/_build_utils/tempita.py`) is present again,
+so the Meson build generates both templates. To verify a change, build,
 compile `scikitplot.annoy._annoy.annoylib`, build the independent
 `scikitplot.cexternals._annoy` extension, and run focused tests for dtype,
 persistence/error ownership, RNG/concurrency and the public high-level wrapper.

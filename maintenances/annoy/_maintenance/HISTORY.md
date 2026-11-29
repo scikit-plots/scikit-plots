@@ -4,6 +4,25 @@ Historical A00-A21 campaign material and the previously-live maintenance files
 are retained under `history/`. They may explain why code exists, but they do not
 establish current build/test status.
 
+## 2026-11-29 - records refreshed after ten runtime changes
+
+Ten pull requests changed the runtime after the records were last refreshed
+at 9b92c266 (#836 to #909, most titled "doc"): `_threads.py`, bundle
+directories in `_mixins/_io.py`, pickling and vector mixins, and
+`annoylib.pyx.in`, with about 1,800 added test lines. The records were
+never refreshed, so `check_trackers.py` reported them stale.
+
+Verified before the refresh: on CPython 3.12 (GIL) and on CPython 3.13.14
+free-threaded with the GIL disabled, `scikitplot.annoy` gives 804 passed,
+2 skipped, 1 xfailed, and `scikitplot.cexternals._annoy` gives 13 passed.
+The GIL stays disabled after import. The Tempita helper that the 2026-09-12
+log found missing is present, and the build generates both templates, so
+`template_generation`, `cython_extension`, `native_backend_compat` and
+`module_tests` are GREEN. `missing-generator.log` stays as the record of the
+earlier state. The C++ tests under `cexternals/_annoy/tests` were not run,
+and `cross_platform` stays UNAVAILABLE (no Windows or macOS run), so
+release remains BLOCKED on that gate.
+
 ## 2026-11-06 — unused metadata-routing mixin removed
 
 - `_mixins/_meta.py` defined `MetadataRoutingMixin` (`get_metadata_routing`,
