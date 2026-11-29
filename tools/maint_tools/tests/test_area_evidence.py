@@ -145,6 +145,14 @@ class RefreshTests(unittest.TestCase):
         self.assertEqual(ev["gates"]["module_tests"]["detail"], "170 passed")
         self.assertEqual(sorted(report["gates"]), ["maintenance_tests", "module_tests"])
 
+    def test_named_log_is_hashed_after_trailing_space_is_stripped(self) -> None:
+        self.module_log.write_text("170 passed   \nnext\t\n")
+        gate = ("module_tests", "GREEN", f"{MAINT}/evidence/module-tests.log", "170 passed")
+        self._refresh(gates=[gate])
+        self.assertEqual(self.module_log.read_text(), "170 passed\nnext\n")
+        ev = self.co.read_evidence()
+        self.assertEqual(ev["gates"]["module_tests"]["sha256"], _sha(self.module_log))
+
     def test_maintenance_log_is_captured_from_a_consistent_state(self) -> None:
         self._refresh()
         log = (self.co.area / "evidence" / "maintenance-tests.log").read_text()

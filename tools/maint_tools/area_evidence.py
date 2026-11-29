@@ -128,6 +128,24 @@ def _area_dir(root: Path, area: str) -> Path:
     return path
 
 
+def normalize_log(path: Path) -> bool:
+    """
+    Strip trailing spaces and tabs from each line of ``path``; return whether it changed.
+
+    The repository's pre-commit hooks make the same edit. Done before the
+    hash is taken, a log the hook would touch is hashed in its final form, so
+    the commit does not leave a hash mismatch behind.
+    """
+    data = path.read_bytes()
+    text = data.decode("utf-8", errors="surrogateescape")
+    lines = text.split("\n")
+    fixed = "\n".join(line.rstrip(" \t") for line in lines)
+    if fixed == text:
+        return False
+    path.write_bytes(fixed.encode("utf-8", errors="surrogateescape"))
+    return True
+
+
 def _sha256(path: Path) -> str:
     """Return the hex SHA-256 of a file's bytes."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -249,6 +267,7 @@ def capture(commands: Sequence[str], root: Path, area_dir: Path) -> Tuple[str, L
         out = done.stdout.decode("utf-8", errors="replace").replace("\r\n", "\n")
         if not out.endswith("\n"):
             out += "\n"
+        out = "\n".join(line.rstrip(" \t") for line in out.split("\n"))
         parts.append(f"{_PROMPT}{text}\n{out}")
         if done.returncode != 0:
             failed.append(f"exit {done.returncode}: {text}")
@@ -290,6 +309,7 @@ def _set_gate(gates: Dict[str, Any], name: str, status: str, log: str, detail: s
     entry = gates.get(name)
     entry = dict(entry) if isinstance(entry, dict) else {}
     key = next((k for k in _DETAIL_KEYS if k in entry), _DETAIL_KEYS[0])
+    normalize_log(root / log)
     entry.update({"status": status, "log": log, "sha256": _sha256(root / log), key: detail})
     gates[name] = entry
 
