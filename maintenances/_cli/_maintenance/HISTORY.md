@@ -1,5 +1,33 @@
 # History
 
+## 2026-11-29 - records refreshed; EXTENDING.md restored; release PASS
+
+The records still described the partial 2026-09-12 snapshot (no top-level
+package, no packaging metadata), and two runtime findings were open:
+
+- **CLI-MAINT-002.** `_spec.py` and `registry.py` point readers at
+  `EXTENDING.md`, which #834 deleted with the other old maintenance documents.
+  The guide is restored as `scikitplot/_cli/EXTENDING.md`, next to the registry
+  it documents (its links were written relative to it), and updated to the
+  current code: no `capabilities` field, `CliError` reported by both frontends
+  through `errors.report` (#1051), and the real behaviour of `scikitplot mcp`
+  without the MCP SDK.
+- **`_spec.py` bootstrap.** The checker allowed only `__future__`,
+  `dataclasses` and `typing`, so the `sys` import that keeps
+  `dataclass(slots=...)` off Python 3.8 and 3.9 failed it. `sys` is standard
+  library and already imported by the interpreter, so it is now allowed; a
+  test checks that a third-party import there (click) is still reported.
+
+Verified, with the suite fixed to run without its optional packages (#1052):
+194 passed on CPython 3.12 with click, PyYAML and tomli-w; 145 passed and
+49 skipped on CPython 3.13t without them; the parity tests pass and both
+frontends print byte-identical JSON; a wheel built with Meson and installed
+in a fresh venv runs the console script and `python -m scikitplot._cli`;
+`scikitplot mcp --help` reaches the MCP parser. All six release gates are
+GREEN. Two snapshot-era tests now hold the current contract: the runtime
+passes and a removed `EXTENDING.md` is still reported; release follows the
+gates.
+
 ## 2026-11-14 — `api` command: the installed public API (PR 942)
 
 Maintainer request: usage skills should show the API of the version a user

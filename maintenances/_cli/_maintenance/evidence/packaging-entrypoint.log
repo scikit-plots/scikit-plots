@@ -1,0 +1,14 @@
+# Console script and python -m from a built wheel, on main dd7e7d4c
+# uv build --wheel (Meson), CPython 3.12.3 -> scikit_plots-0.5.dev0-cp312-cp312-linux_x86_64.whl,
+# installed into a fresh venv with its declared dependencies; run from an empty directory
+$ scikitplot --version
+  exit 0: scikitplot 0.5.dev0+git.20261129.517f308
+$ scikitplot info --format json
+  exit 0, valid JSON on stdout
+$ python -m scikitplot._cli info --format json
+  exit 0, valid JSON on stdout
+$ scikitplot no-such-command
+  exit 2, stdout 0 lines, stderr: scikitplot: error: argument COMMAND: invalid choice: 'no-such-command' (choose from 'info', 'doctor'
+$ scikitplot mcp --help
+  exit 0, stdout 95 lines, stderr:
+imported from /tmp/wv/lib/python3.12/site-packages/...

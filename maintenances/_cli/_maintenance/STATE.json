@@ -1,10 +1,10 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot._cli",
-  "review_date": "2026-09-12",
+  "review_date": "2026-11-29",
   "maintenance_status": "PASS",
-  "runtime_status": "FAIL",
-  "release_status": "BLOCKED",
+  "runtime_status": "PASS",
+  "release_status": "PASS",
   "findings": [
     {
       "id": "CLI-MAINT-001",
@@ -17,18 +17,18 @@
     {
       "id": "CLI-MAINT-002",
       "severity": "low",
-      "status": "OPEN",
+      "status": "RESOLVED",
       "owner": "scikitplot._cli",
       "summary": "Runtime source references missing EXTENDING.md",
-      "detail": "_spec.py and registry.py direct maintainers to EXTENDING.md, but no such live document is present in the supplied _cli tree. Restore an extension contract document or remove/update those references."
+      "detail": "_spec.py and registry.py direct maintainers to EXTENDING.md, but no such live document is present in the supplied _cli tree. Restore an extension contract document or remove/update those references. Resolved 2026-11-29: the guide, removed in #834, is restored as scikitplot/_cli/EXTENDING.md next to the registry it documents, and updated to the current code (no capabilities field; CliError reporting shared by both frontends)."
     },
     {
       "id": "CLI-EVID-001",
       "severity": "info",
-      "status": "UNAVAILABLE",
+      "status": "RESOLVED",
       "owner": "review environment",
       "summary": "Full runtime suite is limited by incomplete project-root integration around supplied config/utils",
-      "detail": "scikitplot.config and scikitplot.utils are now present in the supplied snapshot. The remaining non-_cli blockers are the absent top-level scikitplot package integration (no scikitplot/__init__.py, scikitplot._testing, root logger/show_config, or scikitplot.exceptions) plus no TOML writer backend. The full suite remains an unavailable release lane rather than an _cli-owned failure."
+      "detail": "scikitplot.config and scikitplot.utils are now present in the supplied snapshot. The remaining non-_cli blockers are the absent top-level scikitplot package integration (no scikitplot/__init__.py, scikitplot._testing, root logger/show_config, or scikitplot.exceptions) plus no TOML writer backend. The full suite remains an unavailable release lane rather than an _cli-owned failure. Resolved 2026-11-29: in the complete checkout the full suite passes with click, PyYAML and tomli-w (194 passed, evidence/full-cli-suite.log), and the suite also runs without them (evidence/core-cli-tests.log)."
     }
   ]
 }

@@ -58,15 +58,42 @@ class CLIContractTests(unittest.TestCase):
     def test_current_maintenance_plane_passes(self):
         self.assertEqual(self.inspect()["maintenance_status"], "PASS")
 
-    def test_current_runtime_reports_known_contract_findings(self):
+    def test_current_runtime_passes(self):
+        r = self.inspect()
+        self.assertEqual(r["runtime_status"], "PASS", r["errors"])
+        # CLI-MAINT-001 resolved (round 33, F-32): the field is gone.
+        self.assertNotIn("spec.capabilities", "\n".join(r["errors"]["contracts"]))
+
+    def test_missing_extending_guide_is_reported(self):
+        # _spec.py and registry.py point readers at EXTENDING.md; without the
+        # file the reference is dead (CLI-MAINT-002, removed in #834, restored).
+        (self.root / MAN["runtime_root"] / "EXTENDING.md").unlink()
         r = self.inspect()
         self.assertEqual(r["runtime_status"], "FAIL")
-        joined = "\n".join(r["errors"]["contracts"])
-        # CLI-MAINT-001 resolved (round 33, F-32): the field is gone.
-        self.assertNotIn("spec.capabilities", joined)
-        self.assertIn("EXTENDING.md", joined)
+        self.assertIn("EXTENDING.md", "\n".join(r["errors"]["contracts"]))
 
-    def test_release_is_blocked(self):
+    def test_spec_bootstrap_stays_stdlib_only(self):
+        spec_py = self.root / MAN["runtime_root"] / "_spec.py"
+        text = spec_py.read_text(encoding="utf-8")
+        self.assertIn("\nimport sys\n", text)  # allowed: the slots version check
+        self.assertFalse(self.inspect()["errors"]["optionality"])
+        spec_py.write_text(text.replace("\nimport sys\n", "\nimport sys\nimport click\n", 1), encoding="utf-8")
+        joined = "\n".join(self.inspect()["errors"]["optionality"])
+        self.assertIn("_spec.py lost stdlib-only bootstrap: 'click'", joined)
+
+    def test_release_follows_the_gates(self):
+        # Release is PASS only while every release gate is GREEN; one gate
+        # that is not GREEN blocks it.
+        root = self.root / MAN["maintenance_root"]
+        gates = json.loads((root / "REVIEW.json").read_text())["release_gates"]
+        evidence = root / "_maintenance" / "EVIDENCE.json"
+        ev = json.loads(evidence.read_text())
+        for name in gates:
+            ev["gates"][name]["status"] = "GREEN"
+        evidence.write_text(json.dumps(ev, indent=2) + "\n")
+        self.assertEqual(self.inspect()["release_status"], "PASS")
+        ev["gates"][gates[-1]]["status"] = "UNAVAILABLE"
+        evidence.write_text(json.dumps(ev, indent=2) + "\n")
         self.assertEqual(self.inspect()["release_status"], "BLOCKED")
 
     def test_foreign_cwd_cli(self):
@@ -157,6 +184,7 @@ class CLIContractTests(unittest.TestCase):
         self.assertEqual(self.inspect()["maintenance_status"], "FAIL")
 
     def test_refresh_refuses_known_broken_runtime_contract(self):
+        (self.root / MAN["runtime_root"] / "EXTENDING.md").unlink()
         with self.assertRaises(c.ContractError):
             c.inspect(self.root, refresh=True)
 

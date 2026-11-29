@@ -2,14 +2,14 @@
   "schema_version": 2,
   "subsystem": "scikitplot._cli",
   "runtime_root": "scikitplot/_cli",
-  "runtime_fingerprint": "dc0914e4d6281db64f9e952f43e6d674cb335243c640910ed32be39c857737fe",
+  "runtime_fingerprint": "31bde0e011c2682552c175dfd69e98e0a37ccf718a71c7cac976396f5ada9b2b",
   "inventory": {
-    "tracked_files": 37,
-    "python_files": 37,
-    "runtime_python_files": 23,
-    "test_python_files": 14,
-    "command_python_files": 7,
+    "tracked_files": 44,
+    "python_files": 43,
+    "runtime_python_files": 24,
+    "test_python_files": 19,
+    "command_python_files": 8,
     "frontend_python_files": 3,
-    "markdown_files": 0
+    "markdown_files": 1
   }
 }
