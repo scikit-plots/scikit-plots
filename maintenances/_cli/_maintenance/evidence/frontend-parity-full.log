@@ -1,5 +1,5 @@
 # argparse/click frontend parity, on main dd7e7d4c with #1052
 $ python -m pytest -q -p no:cacheprovider --pyargs scikitplot._cli -k parity   # CPython 3.12.3, click 8.5.1
-47 passed, 147 deselected, 49 warnings in 3.56s
+47 passed, 147 deselected, 49 warnings in 3.54s
 $ SCIKITPLOT_CLI_FRONTEND=click scikitplot info --format json  vs the argparse default
 identical stdout (sha256 dad4ea0105a8afc8a1afc7ed6a48cfe74984f9220034822f2c5e626246025e81)

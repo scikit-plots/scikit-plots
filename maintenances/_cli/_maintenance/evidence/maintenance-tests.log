@@ -1,7 +1,7 @@
 $ python -B maintenances/_cli/_maintenance/tests/test_contract.py
 ....................
 ----------------------------------------------------------------------
-Ran 20 tests in 1.882s
+Ran 20 tests in 2.115s
 
 OK
 
@@ -11,7 +11,7 @@ $ python -B maintenances/_cli/_maintenance/check_trackers.py --json
   "maintenance_status": "PASS",
   "runtime_status": "PASS",
   "release_status": "PASS",
-  "runtime_fingerprint": "31bde0e011c2682552c175dfd69e98e0a37ccf718a71c7cac976396f5ada9b2b",
+  "runtime_fingerprint": "d0f3e5a99d9aa5f80e3fbf240bfaf0993d6a2ed4297b2fea74aa9fc26157b313",
   "inventory": {
     "tracked_files": 44,
     "python_files": 43,

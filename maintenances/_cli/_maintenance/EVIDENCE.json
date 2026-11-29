@@ -1,30 +1,30 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot._cli",
-  "runtime_fingerprint": "31bde0e011c2682552c175dfd69e98e0a37ccf718a71c7cac976396f5ada9b2b",
+  "runtime_fingerprint": "d0f3e5a99d9aa5f80e3fbf240bfaf0993d6a2ed4297b2fea74aa9fc26157b313",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/_cli/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "a2ff234afae83114bda0937a350679e7ef42b815ec50a3999cb96f19d75387b5",
+      "sha256": "5a8104e81ce9e4d9a7a256c49e1f9ab4f90a5efedff2868506236bd965a4f6ac",
       "note": "Maintenance contract regression suite (20 tests) and structural checker pass."
     },
     "core_cli_tests": {
       "status": "GREEN",
       "log": "maintenances/_cli/_maintenance/evidence/core-cli-tests.log",
-      "sha256": "0b7e35c25455e7d4e6f766a12af20f35ff227f553291a1191e0e9e2082240c8e",
+      "sha256": "2d58ac435f05c1810a14c23384ef0d175399871dc6df9be1db9cfd2c8d9b909a",
       "note": "Without click, PyYAML or tomli-w (argparse only), CPython 3.13t with the GIL disabled: 145 passed, 49 skipped, each skip naming the missing optional package."
     },
     "full_cli_suite": {
       "status": "GREEN",
       "log": "maintenances/_cli/_maintenance/evidence/full-cli-suite.log",
-      "sha256": "cbcf5ea0b791240a35fe52ead16e9485a404bcd8decc8572108b6f42e6639391",
+      "sha256": "dceee14c3595a16d31fcb77d80520e7c31338ac767b9a489cd6942d2936f0c20",
       "note": "Complete checkout with click, PyYAML and tomli-w, CPython 3.12: 194 passed."
     },
     "frontend_parity_full": {
       "status": "GREEN",
       "log": "maintenances/_cli/_maintenance/evidence/frontend-parity-full.log",
-      "sha256": "e37a6494bb029cbb367aefcd3cef331b43e2c3687c1b0ec537fd5bd8a21715e0",
+      "sha256": "d3f40a6bf850cdbf51b72bdc25161c92bfcf43a7805c591597e76ce21a11333e",
       "note": "click 8.5.1: the parity tests pass (47) and the installed command gives byte-identical JSON from both frontends."
     },
     "packaging_entrypoint": {
@@ -44,7 +44,7 @@
     "project_root_integration": {
       "status": "GREEN",
       "log": "maintenances/_cli/_maintenance/evidence/full-cli-suite.log",
-      "sha256": "cbcf5ea0b791240a35fe52ead16e9485a404bcd8decc8572108b6f42e6639391",
+      "sha256": "dceee14c3595a16d31fcb77d80520e7c31338ac767b9a489cd6942d2936f0c20",
       "note": "The complete checkout integrates scikitplot.config and scikitplot.utils through the real top-level package; the full _cli suite passes (194)."
     }
   }
