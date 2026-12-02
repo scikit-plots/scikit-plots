@@ -181,7 +181,7 @@ repos:
   # Documentation and Specialized Linting
   # - repo: https://github.com/woodruffw/zizmor-pre-commit
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: v1.31.1
+    rev: v1.33.1
     hooks:
       # pre-commit run zizmor --all-files --verbose
       - id: zizmor
