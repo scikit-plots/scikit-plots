@@ -1,3 +1,5 @@
+import os
+import subprocess
 import sys
 
 import pytest
@@ -32,3 +34,27 @@ def test__mem_available():
         assert available >= 0
     else:
         assert available is None or available >= 0
+
+
+def test_native_file_is_utf8_whatever_the_locale(tmp_path):
+    # Meson reads machine files as UTF-8; an interpreter path with non-ASCII
+    # characters must be written so under an ASCII locale too.
+    target = tmp_path / "native.ini"
+    executable = "/opt/caf\u00e9/bin/python"
+    code = (
+        "import sys\n"
+        "from scikitplot._lib._testutils import _write_interpreter_native_file\n"
+        "print(_write_interpreter_native_file(sys.argv[1], sys.argv[2]) == sys.argv[1])\n"
+    )
+    env = {**os.environ, "LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
+    done = subprocess.run(  # noqa: S603 - this interpreter, fixed arguments
+        [sys.executable, "-c", code, str(target), executable],
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "True"
+    assert target.read_bytes() == f"[binaries]\npython = '{executable}'".encode("utf-8")

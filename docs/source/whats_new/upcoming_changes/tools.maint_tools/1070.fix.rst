@@ -1,0 +1,7 @@
+- ``check_records.py`` checks that every note a ledger-note catalog
+  (``tools/maint_tools/catalogs/``) lists is still in ``upcoming_changes/``.
+  A note closed by deleting its file while its entry stayed would be written
+  again by the next ``ledger_notes.py render --apply``; ``ledger_notes.py
+  check`` reported this but needs a snapshot of the installed package, so it
+  ran nowhere on its own, and three such entries had come back since it was
+  added. The records checks run in pre-push and CI.

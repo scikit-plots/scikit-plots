@@ -279,7 +279,7 @@ def _get_mem_available():
 
     if sys.platform.startswith("linux"):
         info = {}
-        with open("/proc/meminfo") as f:
+        with open("/proc/meminfo", encoding="utf-8") as f:
             for line in f:
                 p = line.split()
                 info[p[0].strip(":").lower()] = float(p[1]) * 1e3
@@ -290,6 +290,37 @@ def _get_mem_available():
         return info["memfree"] + info["cached"]
 
     return None
+
+
+def _write_interpreter_native_file(path, executable=None):
+    """
+    Write a Meson native file that names the Python interpreter.
+
+    Parameters
+    ----------
+    path : str or os.PathLike
+        File to write.
+    executable : str, optional
+        Interpreter path; default ``sys.executable``.
+
+    Returns
+    -------
+    str
+        ``path`` as a string.
+
+    Notes
+    -----
+    **Developer notes:** Meson reads machine files as UTF-8, so the file is
+    written as UTF-8 whatever the locale; an interpreter path with non-ASCII
+    characters would otherwise be written in the locale's encoding (or fail
+    to encode). The content is unchanged from the inline version this
+    replaces.
+    """
+    executable = sys.executable if executable is None else executable
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("[binaries]\n")
+        f.write(f"python = '{executable}'")
+    return str(path)
 
 
 def _test_cython_extension(tmp_path, srcdir):
@@ -316,10 +347,9 @@ def _test_cython_extension(tmp_path, srcdir):
 
     # Ensure we use the correct Python interpreter even when `meson` is
     # installed in a different Python environment (see numpy#24956)
-    native_file = str(build_dir / "interpreter-native-file.ini")
-    with open(native_file, "w") as f:
-        f.write("[binaries]\n")
-        f.write(f"python = '{sys.executable}'")
+    native_file = _write_interpreter_native_file(
+        build_dir / "interpreter-native-file.ini"
+    )
 
     if sys.platform == "win32":
         subprocess.check_call(

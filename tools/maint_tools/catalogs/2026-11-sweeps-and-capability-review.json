@@ -8,110 +8,6 @@
  },
  "notes": [
   {
-   "path": "scikitplot/_build_utils/text-files-without-explicit-encoding.md",
-   "title": "_build_utils: text files read or written without an explicit encoding (6 places)",
-   "kind": "compatibility",
-   "area": "scikitplot/_build_utils",
-   "summary": "In build helpers, 6 calls open, read or write a text file without `encoding=`. Python then uses the locale's encoding: UTF-8 on most Linux and macOS systems, cp1252 or another code page on Windows and in some containers.",
-   "why": "The same file reads differently on two machines: non-ASCII text (names, accents, symbols) becomes mojibake or raises `UnicodeDecodeError` on Windows, and a file written there cannot be read back on Linux. Python 3.15 makes UTF-8 mode the default, which changes these calls' behaviour once more.",
-   "evidence": [
-    "`python -B tools/maint_tools/sweep_static.py --list open-without-encoding` and `--list path-text-without-encoding` (main cba9383):",
-    "`scikitplot/_build_utils/conv_template.py:281`: `with open(source) as fid:`",
-    "`scikitplot/_build_utils/conv_template.py:331`: `fid = open(file, 'r')`",
-    "`scikitplot/_build_utils/conv_template.py:334`: `outfile = open(newname, 'w')`",
-    "`scikitplot/_build_utils/gitversion.py:179`: `with open(os.devnull, \"w\") as devnull:`",
-    "`scikitplot/_build_utils/gitversion.py:193`: `with open(os.devnull, \"w\") as devnull:`",
-    "`scikitplot/_build_utils/process_src_template.py:43`: `with open(outfile, 'w') as f:`",
-    "Corrected in PR 973: `sweep_static.py` counted binary opens (`Path.open(\"rb\")`) as text mode; 1 such entry removed."
-   ],
-   "cause": "Each call relies on `locale.getpreferredencoding()`; nothing states which encoding the file is in.",
-   "expected": "Every text-mode open, `read_text` and `write_text` names its encoding (`utf-8`, or `utf-8-sig` when a byte-order mark may be present), and a decode error says which file and encoding failed.",
-   "affected": [
-    "`scikitplot/_build_utils` (files above)",
-    "`tools/maint_tools/sweep_static.py` (the check)"
-   ],
-   "constraints": "Files the package writes are UTF-8 from now on; files a user hands in keep their own encoding rules (readers that detect encodings are not changed here).",
-   "edges": [
-    "A path or content with non-ASCII characters on Windows (cp1252) and on a C/POSIX locale",
-    "A file with a UTF-8 byte-order mark",
-    "A file written by an older release in the locale encoding"
-   ],
-   "direction": "Add `encoding=\"utf-8\"` to each call; enable ruff's `PLW1514` (unspecified-encoding) for the area so new calls are caught; then `sweep_static.py --fail-on open-without-encoding` stays at zero for it.",
-   "accept": [
-    "`sweep_static.py --list open-without-encoding` and `--list path-text-without-encoding` print nothing for the area",
-    "The area's tests pass under `PYTHONUTF8=0 LC_ALL=C` and on Windows CI"
-   ],
-   "discovered": "@sweep-static",
-   "probes": [],
-   "ttype": "fix"
-  },
-  {
-   "path": "scikitplot/config/text-files-without-explicit-encoding.md",
-   "title": "config: text files read or written without an explicit encoding (1 place)",
-   "kind": "compatibility",
-   "area": "scikitplot/config",
-   "summary": "In configuration loading, 1 call opens, reads or writes a text file without `encoding=`. Python then uses the locale's encoding: UTF-8 on most Linux and macOS systems, cp1252 or another code page on Windows and in some containers.",
-   "why": "The same file reads differently on two machines: non-ASCII text (names, accents, symbols) becomes mojibake or raises `UnicodeDecodeError` on Windows, and a file written there cannot be read back on Linux. Python 3.15 makes UTF-8 mode the default, which changes these calls' behaviour once more.",
-   "evidence": [
-    "`python -B tools/maint_tools/sweep_static.py --list open-without-encoding` and `--list path-text-without-encoding` (main cba9383):",
-    "`scikitplot/config/_cbook.py:578`: `return path.open(\"r\")`",
-    "Corrected in PR 973: `sweep_static.py` counted binary opens (`Path.open(\"rb\")`) as text mode; 2 such entries removed."
-   ],
-   "cause": "Each call relies on `locale.getpreferredencoding()`; nothing states which encoding the file is in.",
-   "expected": "Every text-mode open, `read_text` and `write_text` names its encoding (`utf-8`, or `utf-8-sig` when a byte-order mark may be present), and a decode error says which file and encoding failed.",
-   "affected": [
-    "`scikitplot/config` (files above)",
-    "`tools/maint_tools/sweep_static.py` (the check)"
-   ],
-   "constraints": "Files the package writes are UTF-8 from now on; files a user hands in keep their own encoding rules (readers that detect encodings are not changed here).",
-   "edges": [
-    "A path or content with non-ASCII characters on Windows (cp1252) and on a C/POSIX locale",
-    "A file with a UTF-8 byte-order mark",
-    "A file written by an older release in the locale encoding"
-   ],
-   "direction": "Add `encoding=\"utf-8\"` to each call; enable ruff's `PLW1514` (unspecified-encoding) for the area so new calls are caught; then `sweep_static.py --fail-on open-without-encoding` stays at zero for it.",
-   "accept": [
-    "`sweep_static.py --list open-without-encoding` and `--list path-text-without-encoding` print nothing for the area",
-    "The area's tests pass under `PYTHONUTF8=0 LC_ALL=C` and on Windows CI"
-   ],
-   "discovered": "@sweep-static",
-   "probes": [],
-   "ttype": "fix"
-  },
-  {
-   "path": "scikitplot/_lib/text-files-without-explicit-encoding.md",
-   "title": "_lib: text files read or written without an explicit encoding (2 places)",
-   "kind": "compatibility",
-   "area": "scikitplot/_lib",
-   "summary": "In shared helpers, 2 calls open, read or write a text file without `encoding=`. Python then uses the locale's encoding: UTF-8 on most Linux and macOS systems, cp1252 or another code page on Windows and in some containers.",
-   "why": "The same file reads differently on two machines: non-ASCII text (names, accents, symbols) becomes mojibake or raises `UnicodeDecodeError` on Windows, and a file written there cannot be read back on Linux. Python 3.15 makes UTF-8 mode the default, which changes these calls' behaviour once more.",
-   "evidence": [
-    "`python -B tools/maint_tools/sweep_static.py --list open-without-encoding` and `--list path-text-without-encoding` (main cba9383):",
-    "`scikitplot/_lib/_testutils.py:282`: `with open(\"/proc/meminfo\") as f:`",
-    "`scikitplot/_lib/_testutils.py:320`: `with open(native_file, \"w\") as f:`"
-   ],
-   "cause": "Each call relies on `locale.getpreferredencoding()`; nothing states which encoding the file is in.",
-   "expected": "Every text-mode open, `read_text` and `write_text` names its encoding (`utf-8`, or `utf-8-sig` when a byte-order mark may be present), and a decode error says which file and encoding failed.",
-   "affected": [
-    "`scikitplot/_lib` (files above)",
-    "`tools/maint_tools/sweep_static.py` (the check)"
-   ],
-   "constraints": "Files the package writes are UTF-8 from now on; files a user hands in keep their own encoding rules (readers that detect encodings are not changed here).",
-   "edges": [
-    "A path or content with non-ASCII characters on Windows (cp1252) and on a C/POSIX locale",
-    "A file with a UTF-8 byte-order mark",
-    "A file written by an older release in the locale encoding"
-   ],
-   "direction": "Add `encoding=\"utf-8\"` to each call; enable ruff's `PLW1514` (unspecified-encoding) for the area so new calls are caught; then `sweep_static.py --fail-on open-without-encoding` stays at zero for it.",
-   "accept": [
-    "`sweep_static.py --list open-without-encoding` and `--list path-text-without-encoding` print nothing for the area",
-    "The area's tests pass under `PYTHONUTF8=0 LC_ALL=C` and on Windows CI"
-   ],
-   "discovered": "@sweep-static",
-   "probes": [],
-   "ttype": "fix"
-  },
-  {
    "path": "scikitplot/_lib/print-instead-of-logging.md",
    "title": "_lib: library code prints to standard output instead of logging (28 calls)",
    "kind": "other",
@@ -1144,35 +1040,6 @@
    "ttype": "other"
   },
   {
-   "path": "scikitplot/_api_listing/optional-dependency-module-internal-error.md",
-   "title": "`api` listing crashes on a module whose names need an optional extra",
-   "kind": "bug",
-   "area": "scikitplot/_api_listing.py",
-   "summary": "`python -m scikitplot api scikitplot.experimental` exits 70 with `Internal error: ModuleNotFoundError: No module named 'pydantic'` on an install without that extra.",
-   "why": "The listing is the documented way to read the installed API; it should list every name and mark the ones that need an extra, not stop.",
-   "evidence": [
-    "`sweep_runtime.py --api`: `experimental` api status 70.",
-    "Output: `Internal error: ModuleNotFoundError: No module named 'pydantic'` plus a hint that the install may predate the module, which is wrong here."
-   ],
-   "cause": "Describing a name imports it; an `ImportError` of an optional dependency is treated as an internal error.",
-   "expected": "Names whose access raises `ImportError` are listed with 'needs <extra>' (from the error or the extras map), and the command exits 0.",
-   "affected": [
-    "`scikitplot/_api_listing.py`"
-   ],
-   "constraints": "The listing still imports only `scikitplot` modules.",
-   "edges": [
-    "A lazy `__getattr__` raising `ModuleNotFoundError`",
-    "A name whose import raises another error (a real bug: report it)"
-   ],
-   "direction": "Catch `ImportError` per name, render a 'needs extra' line, and keep the exit status 0.",
-   "accept": [
-    "`python -m scikitplot api scikitplot.experimental` exits 0 without pydantic and marks the names"
-   ],
-   "discovered": "@sweep-runtime",
-   "probes": [],
-   "ttype": "fix"
-  },
-  {
    "path": "scikitplot/_api_listing/evaluated-annotations-render-as-typing-reprs.md",
    "title": "`api` listing prints typing reprs for modules with evaluated annotations (stats)",
    "kind": "docs-contract",
@@ -1225,34 +1092,6 @@
    "direction": "Write the docstrings; add a test that every callable in `__all__` has one.",
    "accept": [
     "`sweep_runtime.py --module annoy` reports undocumented = []"
-   ],
-   "discovered": "@sweep-runtime",
-   "probes": [],
-   "docs": "API reference.",
-   "release": "not-required"
-  },
-  {
-   "path": "scikitplot/rank_bm25/public-names-without-docstrings.md",
-   "title": "rank_bm25: public names without a docstring (BM25, BM25L, BM25Plus)",
-   "kind": "docs-contract",
-   "area": "scikitplot/rank_bm25",
-   "summary": "`scikitplot.rank_bm25.__all__` exports `BM25`, `BM25L`, `BM25Plus` with no docstring; the API listing and the API reference show them with no description.",
-   "why": "The engineering rules require NumPyDoc docstrings for every public name; users and assistants read the listing to choose a class.",
-   "evidence": [
-    "`sweep_runtime.py` (main cba9383): `rank_bm25` undocumented = ['BM25', 'BM25L', 'BM25Plus']."
-   ],
-   "cause": "Classes added or aliased without a docstring.",
-   "expected": "Each name has a NumPyDoc docstring (summary, parameters, examples where useful).",
-   "affected": [
-    "`scikitplot/rank_bm25`"
-   ],
-   "constraints": "Docstrings only.",
-   "edges": [
-    "Aliases that should point to the documented class instead"
-   ],
-   "direction": "Write the docstrings; add a test that every callable in `__all__` has one.",
-   "accept": [
-    "`sweep_runtime.py --module rank_bm25` reports undocumented = []"
    ],
    "discovered": "@sweep-runtime",
    "probes": [],
@@ -1403,40 +1242,6 @@
    ],
    "discovered": "@sweep-runtime",
    "probes": []
-  },
-  {
-   "path": "scikitplot/rank_bm25/case-folding-and-turkish-dotted-i.md",
-   "title": "rank_bm25: no Unicode case folding; a str.lower tokenizer breaks Turkish İ",
-   "kind": "bug",
-   "area": "scikitplot/rank_bm25",
-   "summary": "`BM25Okapi` scores pre-tokenised corpora case-sensitively, so `istanbul` never matches `İstanbul`; the common `tokenizer=lambda s: s.lower().split()` turns `İstanbul` into `i̇stanbul` (an i followed by U+0307), which still does not match.",
-   "why": "Keyword retrieval in Turkish and Azerbaijani silently misses documents; `str.lower` also leaves German `ß` and Greek final sigma unfolded.",
-   "evidence": [
-    "Probe (main cba9383): corpus `['İstanbul büyük bir şehir', 'Ankara başkent', 'ISTANBUL traffic']`, query `['istanbul']`: scores `[0, 0, 0]` (pre-split) and `[0, 0, 0.576]` with `str.lower`.",
-    "`'İstanbul'.lower()` is `'i̇stanbul'`."
-   ],
-   "cause": "Tokenisation is left to the caller; the documented examples lower-case with `str.lower`.",
-   "expected": "A default analyzer that applies NFKC and `casefold`, with language-aware folding (`tr`, `az`: `İ`→`i`, `I`→`ı`) when `Analyzer(language=...)` says so; documented examples use it.",
-   "affected": [
-    "`scikitplot/rank_bm25/`",
-    "the corpus keyword index that builds on it"
-   ],
-   "constraints": "Scores for already-folded ASCII corpora unchanged.",
-   "edges": [
-    "Turkish dotted and dotless i",
-    "German ß/ss",
-    "Greek final sigma",
-    "Full-width Latin",
-    "Combining accents (NFC vs NFD)"
-   ],
-   "direction": "Implement folding in `Analyzer`, use it when no tokenizer is given, and add the examples above as tests.",
-   "accept": [
-    "The probe query scores the two Istanbul documents above zero",
-    "Existing BM25 tests unchanged"
-   ],
-   "discovered": "@probe",
-   "probes": [],
-   "ttype": "fix"
   },
   {
    "path": "scikitplot/levenshtein/unicode-normalization-and-graphemes.md",
