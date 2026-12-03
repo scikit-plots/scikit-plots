@@ -22,6 +22,8 @@ Claude (skills, agents, MCP):
   (:data:`RETIRED`) must not come back.
 * ``plugins/_shared/skills/`` - skills every plugin carries, copied byte for
   byte into each plugin by ``--write-index``.
+* ``tools/maint_tools/catalogs/`` - probed ledger-note catalogs; every note
+  one lists is in ``upcoming_changes/`` (check ``catalogs``).
 
 Usage::
 
@@ -2065,6 +2067,48 @@ def check_memory(root: Path) -> list[str]:
     return errors
 
 
+#: Probed ledger-note catalogs (``tools/maint_tools/ledger_notes.py``).
+CATALOGS = "tools/maint_tools/catalogs"
+
+
+def check_catalogs(root: Path) -> list[str]:
+    """Check that every note a ledger-note catalog lists is on disk.
+
+    Notes
+    -----
+    A pull request closes a ledger note by deleting its file; if its catalog
+    entry stays, the next ``ledger_notes.py render --apply`` writes the closed
+    note again. ``ledger_notes.py check`` reports this too, but needs a
+    snapshot of the installed package and so runs nowhere on its own; this
+    check needs no build and runs with the other records checks.
+    """
+    folder = root / CATALOGS
+    if not folder.is_dir():
+        return []
+    errors = []
+    for path in sorted(folder.glob("*.json")):
+        rel = path.relative_to(root).as_posix()
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            errors.append(f"{rel}: not valid JSON ({exc})")
+            continue
+        notes = data.get("notes") if isinstance(data, dict) else None
+        if not isinstance(notes, list):
+            errors.append(f"{rel}: no 'notes' list")
+            continue
+        for index, note in enumerate(notes):
+            target = note.get("path") if isinstance(note, dict) else None
+            if not isinstance(target, str) or not target:
+                errors.append(f"{rel}: note {index} has no 'path'")
+            elif not (root / "upcoming_changes" / target).is_file():
+                errors.append(
+                    f"{rel}: {target} is not in upcoming_changes/; render it, "
+                    "or drop the entry if the note was closed"
+                )
+    return errors
+
+
 CHECKS = {
     "router": check_router,
     "rules": check_rules,
@@ -2074,6 +2118,7 @@ CHECKS = {
     "memory": check_memory,
     "skills": check_skills,
     "plugins": check_plugins,
+    "catalogs": check_catalogs,
 }
 
 
