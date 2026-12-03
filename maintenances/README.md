@@ -67,5 +67,7 @@ python -B maintenances/_repo/_maintenance/tools/check_records.py [--write-index]
 Fails when a retired location holds a file, a rule is malformed, duplicated
 or missing, an index or generated file is stale, a shared skill's copy differs
 from its source, an archived part changed, a link does not resolve, an active
-file is over budget, or the marketplace and the plugins disagree. CI runs it
+file is over budget, the marketplace and the plugins disagree, or a
+ledger-note catalog (`tools/maint_tools/catalogs/`) lists a note that is no
+longer in `upcoming_changes/`. CI runs it
 (`.github/workflows/pr_check_records.yml`).
