@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from .._testutils import _get_mem_available, _parse_size
+from .._testutils import _get_mem_available, _parse_size, _write_interpreter_native_file
 
 
 def test__parse_size():
@@ -36,9 +36,18 @@ def test__mem_available():
         assert available is None or available >= 0
 
 
+def test_native_file_holds_the_interpreter_path_bytes(tmp_path):
+    executable = "/opt/caf\u00e9/bin/python"
+    _write_interpreter_native_file(tmp_path / "n.ini", executable)
+    expected = b"[binaries]\npython = '" + os.fsencode(executable) + b"'"
+    assert (tmp_path / "n.ini").read_bytes() == expected
+
+
 def test_native_file_is_utf8_whatever_the_locale(tmp_path):
     # Meson reads machine files as UTF-8; an interpreter path with non-ASCII
-    # characters must be written so under an ASCII locale too.
+    # characters must be written so under an ASCII locale too. There the path
+    # reaches Python as surrogate escapes (as sys.executable would), which no
+    # text encoding can write; its original bytes must be written.
     target = tmp_path / "native.ini"
     executable = "/opt/caf\u00e9/bin/python"
     code = (

@@ -308,18 +308,26 @@ def _write_interpreter_native_file(path, executable=None):
     str
         ``path`` as a string.
 
+    Raises
+    ------
+    UnicodeEncodeError
+        If ``executable`` holds a character the file-system encoding cannot
+        represent (such a path cannot name a file on this system).
+
     Notes
     -----
-    **Developer notes:** Meson reads machine files as UTF-8, so the file is
-    written as UTF-8 whatever the locale; an interpreter path with non-ASCII
-    characters would otherwise be written in the locale's encoding (or fail
-    to encode). The content is unchanged from the inline version this
-    replaces.
+    **Developer notes:** a path is bytes to the operating system, and Meson
+    reads machine files as UTF-8. The interpreter path is written as its
+    original bytes (:func:`os.fsencode`), not encoded from text: under a
+    locale that cannot decode those bytes Python holds them as surrogate
+    escapes, which no text encoding can write, and :func:`os.fsencode`
+    restores them exactly. The layout is unchanged from the inline version
+    this replaces.
     """
     executable = sys.executable if executable is None else executable
-    with open(path, "w", encoding="utf-8") as f:
-        f.write("[binaries]\n")
-        f.write(f"python = '{executable}'")
+    data = b"[binaries]\npython = '" + os.fsencode(executable) + b"'"
+    with open(path, "wb") as f:
+        f.write(data)
     return str(path)
 
 
