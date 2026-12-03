@@ -326,12 +326,12 @@ docker pull scikitplot/scikit-plots:latest-devel-python3.11
 
 ```bash
 # docker run -it --rm scikitplot/scikit-plots[:latest|:latest-runtime|:latest-devel] -i -c "scikitplot -V"
-# docker run -it --rm -v "$(pwd):/work/notebooks:delegated" -p 8891:8891 scikitplot/scikit-plots:latest-devel
+# docker run -it --rm -v "$(pwd):/work/notebooks" -p 8891:8891 scikitplot/scikit-plots:latest-devel
 ```
 
 ```bash
 # docker run -it -v "$( (pwd -W >/dev/null 2>&1 && pwd -W) || pwd ):/work" -p 8891:8891 scikitplot/scikit-plots:latest-python3.11
-docker run -it -v "$(pwd):/work:delegated" -p 8891:8891 scikitplot/scikit-plots:latest-devel-python3.11
+docker run -it -v "$(pwd):/work" -p 8891:8891 scikitplot/scikit-plots:latest-devel-python3.11
 ```
 
  <h4>
