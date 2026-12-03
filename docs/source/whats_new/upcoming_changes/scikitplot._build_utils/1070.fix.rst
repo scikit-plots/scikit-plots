@@ -1,0 +1,6 @@
+- The build helpers read and write UTF-8 whatever the locale:
+  ``conv_template.py`` and ``process_src_template.py`` (``.src`` templates and
+  the generated C), and the output silencer of ``gitversion.py``
+  (``run_with_debug``, ``debug_wrapper``). Under a locale that is not UTF-8,
+  a template with non-ASCII text raised ``UnicodeDecodeError`` and a
+  silenced non-ASCII message raised ``UnicodeEncodeError``.
