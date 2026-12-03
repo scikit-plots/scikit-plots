@@ -575,7 +575,9 @@ def get_sample_data(fname, asfileobj=True, *, np_load=True):
                 return np.load(path)
             return path.open("rb")
         if suffix in [".csv", ".xrc", ".txt"]:
-            return path.open("r")
+            # Matplotlib's sample text files are ASCII, so UTF-8 reads them
+            # the same on every machine; the locale's encoding may not.
+            return path.open("r", encoding="utf-8")
         return path.open("rb")
     return str(path)
 

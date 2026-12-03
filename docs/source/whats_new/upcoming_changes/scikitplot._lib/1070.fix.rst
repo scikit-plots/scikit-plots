@@ -1,0 +1,3 @@
+- The test helper that builds the Cython examples writes its Meson native
+  file as UTF-8, as Meson reads it, so an interpreter path with non-ASCII
+  characters works under any locale; ``/proc/meminfo`` is read as UTF-8.
