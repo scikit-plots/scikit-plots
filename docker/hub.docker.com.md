@@ -121,12 +121,12 @@ docker pull scikitplot/scikit-plots:latest-devel-python3.11
 
 ```bash
 # docker run -it --rm scikitplot/scikit-plots[:latest|:latest-runtime|:latest-devel] -i -c "scikitplot -V"
-# docker run -it --rm -v "$(pwd):/work/notebooks:delegated" -p 8891:8891 scikitplot/scikit-plots:latest-devel
+# docker run -it --rm -v "$(pwd):/work/notebooks" -p 8891:8891 scikitplot/scikit-plots:latest-devel
 ```
 
 ```bash
 # docker run -it -v "$( (pwd -W >/dev/null 2>&1 && pwd -W) || pwd ):/work" -p 8891:8891 scikitplot/scikit-plots:latest-python3.11
-docker run -it -v "$(pwd):/work:delegated" -p 8891:8891 scikitplot/scikit-plots:latest-devel-python3.11
+docker run -it -v "$(pwd):/work" -p 8891:8891 scikitplot/scikit-plots:latest-devel-python3.11
 ```
 
  <h4>
@@ -172,6 +172,25 @@ Command: docker.io/scikitplot/scikit-plots
  https://docs.aws.amazon.com/AmazonECR/latest/userguide/getting-started-cli.html
  https://docs.aws.amazon.com/AmazonECR/latest/userguide/getting-started-cli.md
 -->
+
+ <h4>
+ 💡 Docker Bind-Mount Performance & Consistency Options
+ </h4>
+
+| Feature | `:consistent` (Default) | `:cached` (Legacy) | `:delegated` (Legacy) | **VirtioFS / Sync Shares** (Modern) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Who is the boss?** | **Both** (Strict 1:1 sync) | **Your computer (Host)** | **The Docker container** | **Automatic** (Engine-managed) |
+| **Use it when...** | You need strict sync—or want to bypass Synchronized File Shares. | Legacy macOS setups where Docker mostly **reads** host code. | Legacy macOS setups where Docker **writes** heavy build/test files. | Any modern Docker Desktop setup (VirtioFS is default; Sync Shares for huge repos). |
+| **Biggest Pro** | Guaranteed real-time sync; zero stale data. | Faster host-to-container reads on older Docker versions. | Faster container writes/compiles on older Docker versions. | Near-native speed without per-mount flag tuning; supports `.syncignore`. |
+| **Biggest Con** | Slowest I/O over VM boundary; disables Sync Shares. | Ignored by modern VirtioFS; slight delay seeing host edits. | Ignored by modern VirtioFS; risk of lost writes on crash. | Synchronized File Shares requires a paid Docker subscription (Pro/Team/Business). |
+
+> **Note:** No new consistency flags exist beyond `:consistent`, `:cached`, and `:delegated`. On modern Docker Desktop (VirtioFS), `:cached` and `:delegated` are no-ops kept only for backward compatibility—omit them and use **named volumes** for heavy folders like `node_modules`.
+
+Mount the volume with :cached or :delegated (sometimes helps with sync lag)
+- :cached Prioritizes container view of files, :delegated Prioritizes host view of files.
+- Try :cached first if your container mostly reads code and rarely writes.
+- If you actively build and write files inside container and want host to see changes fast, try :delegated.
+
 </div>
 
 ---
@@ -354,25 +373,16 @@ docker run -it -v "%cd%:/work" scikitplot/scikit-plots:latest
 
 #### ⚠️ One-Line Command path for POSIX shells (Git Bash `$(pwd -W)`, WSL/Linux/macOS `$(pwd)`) and PowerShell `$(pwd)`:
 ```sh
-# POSIX shells (Git Bash `$(pwd -W)`, WSL/Linux/macOS `$(pwd)`)
+## POSIX shells (Git Bash `$(pwd -W)`, WSL/Linux/macOS `$(pwd)`)
 docker run -it --rm -v "$( (pwd -W >/dev/null 2>&1 && pwd -W) || pwd ):/work/notebooks" -p 8891:8891 scikitplot/scikit-plots:latest
 ```
 ```sh
-# PowerShell `$(pwd)`
-docker run -it --rm -v "$(pwd):/work/notebooks" -p 8891:8891 scikitplot/scikit-plots:latest
-```
-
-Mount the volume with :cached or :delegated (sometimes helps with sync lag)
-- :cached Prioritizes container view of files, :delegated Prioritizes host view of files.
-- Try :cached first if your container mostly reads code and rarely writes.
-- If you actively build and write files inside container and want host to see changes fast, try :delegated.
-
-```sh
-# PowerShell `$(pwd)`
-docker run -it -v "$(pwd):/work/notebooks:delegated" -p 8891:8891 scikitplot/scikit-plots:latest
+## PowerShell `$(pwd)`
+# docker run -it --rm -v "$(pwd):/work/notebooks" -p 8891:8891 scikitplot/scikit-plots:latest
+docker run -it -v "$(pwd):/work/notebooks" -p 8891:8891 scikitplot/scikit-plots:latest
 ```
 ```sh
-# Optionally start jupyter notebook
+## Optionally start jupyter notebook
 docker run -it --rm -v "$(pwd):/work/notebooks" -p 8891:8891 scikitplot/scikit-plots:latest -ic "bash -ic 'jupyter notebook --notebook-dir=/work --ip=0.0.0.0 --no-browser --allow-root --port=8891'"
 ```
 

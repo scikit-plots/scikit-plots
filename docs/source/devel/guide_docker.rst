@@ -29,11 +29,14 @@ Docker Containerization Guidelines
 
 .. seealso::
 
-   * `"🐳 Run the latest scikit-plots container — with full or partial preinstallation — interactively" <https://hub.docker.com/r/scikitplot/scikit-plots>`__
-
-   * `"🐋 docker/README.md" <https://github.com/scikit-plots/scikit-plots/blob/main/docker/README.md>`__
-
-   * `"💡 bash-first-run-notice.txt" <https://github.com/scikit-plots/scikit-plots/blob/main/docker/scripts/bash-first-run-notice.txt>`__
+   * `🐳 Extended Docker Guide ``hub.docker.com``
+     <https://github.com/scikit-plots/scikit-plots/blob/main/docker/hub.docker.com.md>`__
+   * `🐳 Run the latest scikit-plots container — with full or partial preinstallation — interactively
+     <https://hub.docker.com/r/scikitplot/scikit-plots>`__
+   * `🐋 docker/README.md
+     <https://github.com/scikit-plots/scikit-plots/blob/main/docker/README.md>`__
+   * `💡 bash-first-run-notice.txt
+     <https://github.com/scikit-plots/scikit-plots/blob/main/docker/scripts/bash-first-run-notice.txt>`__
 
 🐋 Docker Containerization
 ---------------------------------------
@@ -49,6 +52,42 @@ Here's how containerization works:
 - **Efficiency**: Containers are more lightweight than virtual machines (VMs) because they share the host OS's kernel rather than running their own separate operating system. This makes them faster and more resource-efficient.
 
 - **Consistency**: The application inside the container runs the same way regardless of where it's deployed, ensuring consistency across environments.
+
+Docker Bind-Mount Performance & Consistency Options
+---------------------------------------------------
+
+.. list-table:: Docker Bind-Mount Consistency & Modern Alternatives
+   :widths: 16 21 21 21 21
+   :header-rows: 1
+
+   * - Feature
+     - ``:consistent`` (Default)
+     - ``:cached`` (Legacy)
+     - ``:delegated`` (Legacy)
+     - **VirtioFS / Sync Shares** (Modern)
+   * - **Who is the boss?**
+     - **Both** (Strict 1:1 sync)
+     - **Your computer (Host)**
+     - **The Docker container**
+     - **Automatic** (Engine-managed)
+   * - **Use it when...**
+     - You need strict sync—or want to bypass Synchronized File Shares.
+     - Legacy macOS setups where Docker mostly **reads** host code.
+     - Legacy macOS setups where Docker **writes** heavy build/test files.
+     - Any modern Docker Desktop setup (VirtioFS is default; Sync Shares for huge repos).
+   * - **Biggest Pro**
+     - Guaranteed real-time sync; zero stale data.
+     - Faster host-to-container reads on older Docker versions.
+     - Faster container writes/compiles on older Docker versions.
+     - Near-native speed without per-mount flag tuning; supports ``.syncignore``.
+   * - **Biggest Con**
+     - Slowest I/O over VM boundary; disables Sync Shares.
+     - Ignored by modern VirtioFS; slight delay seeing host edits.
+     - Ignored by modern VirtioFS; risk of lost writes on crash.
+     - Synchronized File Shares requires a paid Docker subscription (Pro/Team/Business).
+
+.. note::
+   No new consistency flags exist beyond ``:consistent``, ``:cached``, and ``:delegated``. On modern Docker Desktop (VirtioFS), ``:cached`` and ``:delegated`` are no-ops kept only for backward compatibility—omit them and use **named volumes** for heavy folders like ``node_modules``.
 
 🏷️ Github Codespaces Guide
 ----------------------------
