@@ -436,6 +436,47 @@ if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-c", os.devnull, "-q", "-p", "no:cacheprovider"]))
 
 
+class TestCatalogs:
+    """A ledger-note catalog lists only notes that are on disk."""
+
+    def _catalog(self, root: Path, body: str) -> None:
+        # tools/ is a symlink to the real checkout in the test tree: replace it
+        # by a folder of this test's own, so nothing real is written.
+        (root / "tools").unlink()
+        folder = root / "tools" / "maint_tools" / "catalogs"
+        folder.mkdir(parents=True)
+        (folder / "t.json").write_text(body, encoding="utf-8")
+
+    def test_a_note_on_disk_passes(self, tree):
+        present = next((tree / "upcoming_changes").rglob("*.md")).relative_to(
+            tree / "upcoming_changes"
+        )
+        self._catalog(tree, json.dumps({"notes": [{"path": present.as_posix()}]}))
+        assert "catalogs" not in _failing(tree)
+
+    def test_a_closed_note_fails(self, tree):
+        self._catalog(
+            tree, json.dumps({"notes": [{"path": "scikitplot/zz/closed-note.md"}]})
+        )
+        errors = _failing(tree)["catalogs"]
+        assert errors == [
+            "tools/maint_tools/catalogs/t.json: scikitplot/zz/closed-note.md is not in "
+            "upcoming_changes/; render it, or drop the entry if the note was closed"
+        ]
+
+    @pytest.mark.parametrize(
+        ("body", "message"),
+        [
+            ("{", "not valid JSON"),
+            ("[]", "no 'notes' list"),
+            ('{"notes": [{}]}', "note 0 has no 'path'"),
+        ],
+    )
+    def test_an_unusable_catalog_fails(self, tree, body, message):
+        self._catalog(tree, body)
+        assert message in _failing(tree)["catalogs"][0]
+
+
 class TestSecondReview:
     """One test per finding of the 4R re-review."""
 
