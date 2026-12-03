@@ -318,13 +318,20 @@ docker pull quay.io/scikit-plots/scikit-plots:latest-devel-python3.11
  </p>
 
 ```bash
+# docker pull scikitplot/scikit-plots:latest-runtime-python3.11
 docker pull scikitplot/scikit-plots:latest-devel-python3.11
 ```
+
+> ``latest[-devel|runtime][-jupyter][-python[3.8|3.9|3.10|3.11|3.12|3.13|3.14]]``
 
 ```bash
 # docker run -it --rm scikitplot/scikit-plots[:latest|:latest-runtime|:latest-devel] -i -c "scikitplot -V"
 # docker run -it --rm -v "$(pwd):/work/notebooks:delegated" -p 8891:8891 scikitplot/scikit-plots:latest-devel
-docker run -it -v "$( (pwd -W >/dev/null 2>&1 && pwd -W) || pwd ):/work" -p 8891:8891 scikitplot/scikit-plots:latest-python3.11
+```
+
+```bash
+# docker run -it -v "$( (pwd -W >/dev/null 2>&1 && pwd -W) || pwd ):/work" -p 8891:8891 scikitplot/scikit-plots:latest-python3.11
+docker run -it -v "$(pwd):/work:delegated" -p 8891:8891 scikitplot/scikit-plots:latest-devel-python3.11
 ```
 
  <h4>
@@ -640,8 +647,15 @@ micromamba search -c conda-forge "scikit-plots=0.4.0"
  </h3>
 
 ```sh
-## (Optionally) uv dep for Python 3.11
 sh -c 'curl -LsSf https://astral.sh/uv/install.sh | sh'
+```
+
+```sh
+## (Optionally) uv dep for Python 3.11
+## https://github.com/scikit-plots/scikit-plots/tree/main/docker/env_uv
+curl -O https://raw.githubusercontent.com/scikit-plots/scikit-plots/main/docker/env_uv/py311/pyproject.toml
+curl -O https://raw.githubusercontent.com/scikit-plots/scikit-plots/main/docker/env_uv/py311/uv.lock
+uv sync --project ./ --no-dev
 ```
 
  <h3>
@@ -664,6 +678,7 @@ sh -c 'curl -LsSf https://astral.sh/uv/install.sh | sh'
 
 ```sh
 ## (Optionally) Pipenv dep for Python 3.11
+## https://github.com/scikit-plots/scikit-plots/tree/main/docker/env_pipenv
 # wget https://raw.githubusercontent.com/scikit-plots/scikit-plots/main/docker/env_pipenv/Pipfile
 curl -O https://raw.githubusercontent.com/scikit-plots/scikit-plots/main/docker/env_pipenv/py311/Pipfile
 curl -O https://raw.githubusercontent.com/scikit-plots/scikit-plots/main/docker/env_pipenv/py311/Pipfile.lock
