@@ -601,7 +601,9 @@ python -B tools/maint_tools/ledger_notes.py check CATALOG --snapshot /tmp/snap  
 
 `check` also fails for a catalog note that is no longer on disk: a pull
 request that closes a note by deleting its file removes the catalog entry
-too, or the next `render --apply` writes the closed note again.
+too, or the next `render --apply` writes the closed note again. `check` needs
+a snapshot, so the same test without one runs with the records checks
+(`check_records.py`, check `catalogs`) in pre-push and CI.
 
 `render` writes nothing while a probe fails, creates missing notes, leaves
 identical ones alone and reports hand-edited ones (`--force` overwrites), so

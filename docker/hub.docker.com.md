@@ -15,8 +15,10 @@ These containers are a quick way to run or try scikit-plots. The source is avail
 [scikit-plots-github.io-docker]: https://scikit-plots.github.io/dev/devel/guide_python_env_manager.html
 [scikit-plots-docker]: https://github.com/scikit-plots/scikit-plots/tree/main/docker
 
+> ``latest[-devel|runtime][-jupyter][-python[3.8|3.9|3.10|3.11|3.12|3.13|3.14]]``
+
 - [scikitplot/scikit-plots:latest (runtime minimal)](https://hub.docker.com/r/scikitplot/scikit-plots/tags)
-- [scikitplot/scikit-plots:latest-runtime (alias `latest` == `latest-runtime`)](https://hub.docker.com/r/scikitplot/scikit-plots/tags)
+- [scikitplot/scikit-plots:latest-runtime (runtime minimal alias `latest` == `latest-runtime`)](https://hub.docker.com/r/scikitplot/scikit-plots/tags)
 - [scikitplot/scikit-plots:latest-devel (runtime pre-installed)](https://hub.docker.com/r/scikitplot/scikit-plots/tags)
 
 > 📘 See Also: [`the scikit-plots Env Manager`][scikit-plots-github.io-docker].
@@ -111,13 +113,20 @@ docker pull quay.io/scikit-plots/scikit-plots:latest-devel-python3.11
  </p>
 
 ```bash
+# docker pull scikitplot/scikit-plots:latest-runtime-python3.11
 docker pull scikitplot/scikit-plots:latest-devel-python3.11
 ```
+
+> ``latest[-devel|runtime][-jupyter][-python[3.8|3.9|3.10|3.11|3.12|3.13|3.14]]``
 
 ```bash
 # docker run -it --rm scikitplot/scikit-plots[:latest|:latest-runtime|:latest-devel] -i -c "scikitplot -V"
 # docker run -it --rm -v "$(pwd):/work/notebooks:delegated" -p 8891:8891 scikitplot/scikit-plots:latest-devel
-docker run -it -v "$( (pwd -W >/dev/null 2>&1 && pwd -W) || pwd ):/work" -p 8891:8891 scikitplot/scikit-plots:latest-python3.11
+```
+
+```bash
+# docker run -it -v "$( (pwd -W >/dev/null 2>&1 && pwd -W) || pwd ):/work" -p 8891:8891 scikitplot/scikit-plots:latest-python3.11
+docker run -it -v "$(pwd):/work:delegated" -p 8891:8891 scikitplot/scikit-plots:latest-devel-python3.11
 ```
 
  <h4>
