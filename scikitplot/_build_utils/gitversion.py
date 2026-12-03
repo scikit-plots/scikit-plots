@@ -175,8 +175,9 @@ def run_with_debug(func, *args, debug=False, **kwargs):
     if debug:
         return func(*args, **kwargs)
     else:
-        # with open(os.devnull, 'w') as f, contextlib.redirect_stdout(f):
-        with open(os.devnull, "w") as devnull:
+        # UTF-8, not the locale's encoding: under an ASCII locale a non-ASCII
+        # print would raise instead of being silenced.
+        with open(os.devnull, "w", encoding="utf-8") as devnull:
             with contextlib.redirect_stdout(devnull), contextlib.redirect_stderr(
                 devnull
             ):
@@ -190,7 +191,7 @@ def debug_wrapper(func):
         if debug:
             return func(*args, **kwargs)
         else:
-            with open(os.devnull, "w") as devnull:
+            with open(os.devnull, "w", encoding="utf-8") as devnull:
                 with contextlib.redirect_stdout(devnull), contextlib.redirect_stderr(
                     devnull
                 ):
