@@ -1,0 +1,3 @@
+- ``get_sample_data`` opens text sample files (``.csv``, ``.txt``, ``.xrc``) as
+  UTF-8 instead of in the locale's encoding, so they read the same on every
+  machine.
