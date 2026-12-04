@@ -1,0 +1,4 @@
+- ``scikitplot.preprocessing`` and the array API helpers of
+  ``scikitplot.utils`` work with NumPy 1.20 and 1.21 again: the vendored
+  array-api-compat's ``asarray`` used ``numpy._CopyMode`` (NumPy 1.22+), so
+  ``DummyCodeEncoder`` failed with NumPy 1.21 on Python 3.10.

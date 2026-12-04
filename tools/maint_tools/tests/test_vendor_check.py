@@ -9,7 +9,7 @@ import json
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "vendor_check.py"
@@ -75,6 +75,7 @@ class TidyTests(unittest.TestCase):
         self.assertEqual(MODULE.tidy_bytes(b"no newline"), b"no newline\n")
         self.assertEqual(MODULE.tidy_bytes(b"many\n\n\n"), b"many\n")
         self.assertEqual(MODULE.tidy_bytes(b"crlf\r\n\r\n"), b"crlf\r\n")
+        self.assertEqual(MODULE.tidy_bytes(b"x = 1  \ny\t\r\n"), b"x = 1\ny\r\n")
         self.assertEqual(MODULE.tidy_bytes(b""), b"")
         self.assertEqual(MODULE.tidy_bytes(b"\n\n"), b"\n\n")  # only blank: left as is
         self.assertIsNone(MODULE.tidy_bytes(b"bin\0ary"))
@@ -140,6 +141,73 @@ class TreeHashTests(unittest.TestCase):
             with redirect_stdout(out):
                 self.assertEqual(MODULE.main(["hash", str(tree)]), 0)
             self.assertEqual(out.getvalue().split(), ["sha256-tree-v1", MODULE.tree_hash(tree)])
+
+
+class PatchTests(unittest.TestCase):
+    """Patches are files applied in order; one that no longer applies is named."""
+
+    def _tree(self, root: Path) -> Path:
+        tree = root / "vendored"
+        tree.mkdir()
+        (tree / "m.py").write_text("a = 1\nb = 2\n")
+        return tree
+
+    def _patch(self, folder: Path, name: str, old: str, new: str) -> None:
+        folder.mkdir(exist_ok=True)
+        (folder / name).write_text(
+            "--- a/m.py\n+++ b/m.py\n@@ -1,2 +1,2 @@\n"
+            f"-{old}\n+{new}\n b = 2\n"
+        )
+
+    def test_applies_in_name_order_and_check_changes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tree, patches = self._tree(Path(tmp)), Path(tmp) / "patches"
+            self._patch(patches, "0002-second.patch", "a = 10", "a = 100")
+            self._patch(patches, "0001-first.patch", "a = 1", "a = 10")
+            with self.assertRaises(RuntimeError):  # 0002 cannot be checked alone
+                MODULE.apply_patches(tree, patches, check=True)
+            self.assertEqual((tree / "m.py").read_text(), "a = 1\nb = 2\n")
+            self.assertEqual(
+                MODULE.apply_patches(tree, patches), ["0001-first.patch", "0002-second.patch"]
+            )
+            self.assertEqual((tree / "m.py").read_text(), "a = 100\nb = 2\n")
+
+    def test_a_stale_patch_is_named_and_changes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tree, patches = self._tree(Path(tmp)), Path(tmp) / "patches"
+            self._patch(patches, "0001-stale.patch", "a = 5", "a = 6")
+            err = io.StringIO()
+            with redirect_stdout(io.StringIO()), redirect_stderr(err):
+                self.assertEqual(MODULE.main(["patch", str(tree), str(patches)]), 1)
+            self.assertIn("0001-stale.patch does not apply", err.getvalue())
+            self.assertEqual((tree / "m.py").read_text(), "a = 1\nb = 2\n")
+
+    def test_a_tree_inside_a_repository_is_patched_too(self) -> None:
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "init", "-q", tmp], check=True)
+            tree = Path(tmp) / "deep" / "vendored"
+            tree.mkdir(parents=True)
+            (tree / "m.py").write_text("a = 1\nb = 2\n")
+            patches = Path(tmp) / "patches"
+            self._patch(patches, "0001.patch", "a = 1", "a = 2")
+            self.assertEqual(MODULE.apply_patches(tree, patches), ["0001.patch"])
+            self.assertEqual((tree / "m.py").read_text(), "a = 2\nb = 2\n")
+
+    def test_every_committed_patch_is_in_its_vendored_tree(self) -> None:
+        # Applying a committed patch in reverse must succeed: the vendored
+        # tree carries it (else tree and patch have drifted apart).
+        repo = SCRIPT.parents[2]
+        root = repo / "tools" / "submodules" / "patches"
+        if not root.is_dir():
+            self.skipTest("no patches in this checkout")
+        targets = {"array_api_compat": repo / "scikitplot" / "externals" / "array_api_compat"}
+        for folder in sorted(p for p in root.iterdir() if p.is_dir()):
+            self.assertIn(folder.name, targets, f"no vendored folder known for {folder.name}")
+            for patch in sorted(folder.glob("*.patch")):
+                done = MODULE.git_apply(targets[folder.name], patch, "--reverse", "--check")
+                self.assertEqual(done.returncode, 0, f"{patch.name}: {done.stderr}")
 
 
 class FloorTests(unittest.TestCase):
