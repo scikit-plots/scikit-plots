@@ -303,10 +303,14 @@ repos:
       # - id: double-quote-string-fixer
       - id: end-of-file-fixer  # Ensures files end in a newline.
         exclude_types: [svg]
+        # Patches to vendored copies are exact diffs (tools/Makefile applies them).
+        exclude: ^tools/submodules/patches/
       - id: trailing-whitespace  # Trims trailing whitespace.
         name: Trim Trailing Whitespace
         description: This hook trims trailing whitespace.
         exclude_types: [svg]  # Python Covered by Ruff W291?
+        # A diff's blank context line is a single space: keep patches exact.
+        exclude: ^tools/submodules/patches/
       - id: mixed-line-ending  # Checks for mixed line endings.
 
   # Comprehensive CI pipeline:

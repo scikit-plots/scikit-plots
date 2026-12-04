@@ -26,6 +26,7 @@ Usage
         [--python PY --path P --import MODULE ...] [--json]
     python -B tools/maint_tools/vendor_check.py tidy DIR [--dry-run] [--json]
     python -B tools/maint_tools/vendor_check.py hash DIR [--readme NAME]
+    python -B tools/maint_tools/vendor_check.py patch DIR PATCHDIR [--check]
 
 ``upstream`` reads every ``vendor.lock.json`` under ``--root`` (default
 ``scikitplot``) and asks the repository (``git ls-remote``) for its newest
@@ -38,14 +39,21 @@ deletions and additions. Exit 1 when a content change, deletion or
 addition remains. ``floor`` parses every ``.py`` file under ``DIR`` with
 ``ast.parse(..., feature_version=X.Y)`` and, for each ``--import``, imports
 the module in ``--python`` with ``--path`` first on ``sys.path``. Exit 1 on
-any failure. ``tidy`` applies, in place, the two text rules this
+any failure. ``tidy`` applies, in place, the three text rules this
 repository's pre-commit hooks enforce and an upstream may break: a Unicode
 replacement character (U+FFFD, what is left of bytes that were not UTF-8)
-becomes a space, and a non-empty text file ends with exactly one newline.
+becomes a space, no line ends in spaces or tabs, and a non-empty text file
+ends with exactly one newline.
 A Makefile target runs it before ``vendor_repo.sh --update-hash``, so the
 lock is taken over the tree that will be committed. ``hash`` prints the
 tree hash every ``vendor.lock.json`` records (:func:`tree_hash`, mode
 :data:`TREE_MODE`); ``vendor_repo.sh`` and ``verify_vendor.py`` call it.
+``patch`` applies every ``*.patch`` file of ``PATCHDIR`` to ``DIR``, in
+name order, with ``git apply`` (paths relative to ``DIR``): the changes
+scikit-plots makes to a vendored copy are files a Makefile target applies
+after vendoring, never hand edits. A patch that no longer applies (the
+upstream code changed) stops the target and is named (exit 1); ``--check``
+only tests that every patch applies.
 
 Notes
 -----
@@ -71,6 +79,7 @@ import argparse
 import ast
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -303,6 +312,11 @@ def tidy_bytes(data: bytes):
     except UnicodeDecodeError:
         return None
     text = text.replace("\ufffd", " ")
+    stripped = []
+    for line in text.splitlines(keepends=True):
+        body = line.rstrip("\r\n")
+        stripped.append(body.rstrip(" \t") + line[len(body):])
+    text = "".join(stripped)
     if text.strip("\r\n"):
         newline = "\r\n" if text.rstrip("\r\n") != text and text.endswith("\r\n") else "\n"
         text = text.rstrip("\r\n") + newline
@@ -333,6 +347,60 @@ def tidy(directory: Path, dry_run=False) -> dict:
             if not dry_run:
                 path.write_bytes(fixed)
     return out
+
+
+def apply_patches(directory: Path, patch_dir: Path, check: bool = False) -> list:
+    """
+    Apply the ``*.patch`` files of ``patch_dir`` to ``directory``, in name order.
+
+    Parameters
+    ----------
+    directory : pathlib.Path
+        The vendored folder (patch paths are relative to it).
+    patch_dir : pathlib.Path
+        Folder of unified diffs (``git diff --relative`` in ``directory``).
+    check : bool, optional
+        Only test that each patch applies; change nothing.
+
+    Returns
+    -------
+    list of str
+        The patch file names, in the order applied.
+
+    Raises
+    ------
+    RuntimeError
+        Naming the first patch that does not apply, with git's message.
+    """
+    applied = []
+    for patch in sorted(Path(patch_dir).glob("*.patch")):
+        done = git_apply(directory, patch, "--check" if check else None)
+        if done.returncode:
+            raise RuntimeError(f"{patch.name} does not apply to {directory}: {done.stderr.strip()}")
+        if not check and git_apply(directory, patch, "--reverse", "--check").returncode:
+            # git exits 0 having changed nothing when a path is outside its
+            # reach: the patch must now be in the tree, or it was not applied.
+            raise RuntimeError(f"{patch.name} reported applied but is not in {directory}")
+        applied.append(patch.name)
+    return applied
+
+
+def git_apply(directory: Path, patch: Path, *flags):
+    """
+    Run ``git apply`` on ``directory`` as a plain folder, never as part of a repository.
+
+    Inside a repository, ``git apply`` reads patch paths from the
+    repository's top and silently skips those outside the current folder.
+    ``GIT_CEILING_DIRECTORIES`` set to the folder's parent stops git from
+    finding the enclosing repository, so the paths are relative to
+    ``directory`` wherever it is.
+    """
+    directory = Path(directory).resolve()
+    env = dict(os.environ, GIT_CEILING_DIRECTORIES=str(directory.parent))
+    env.pop("GIT_DIR", None)
+    env.pop("GIT_WORK_TREE", None)
+    args = ["git", "apply", "--whitespace=nowarn", *(f for f in flags if f), str(Path(patch).resolve())]
+    return subprocess.run(args, cwd=directory, env=env, capture_output=True, text=True, check=False)
 
 
 def tree_hash(directory: Path, readme: str = "README.md") -> str:
@@ -406,6 +474,10 @@ def _parser():
     hs = sub.add_parser("hash", help="print the portable tree hash of a vendored folder")
     hs.add_argument("directory", type=Path)
     hs.add_argument("--readme", default="README.md")
+    pt = sub.add_parser("patch", help="apply scikit-plots' patches to a vendored folder")
+    pt.add_argument("directory", type=Path)
+    pt.add_argument("patch_dir", type=Path)
+    pt.add_argument("--check", action="store_true")
     return parser
 
 
@@ -439,6 +511,15 @@ def main(argv=None) -> int:
             print(f"noise: {len(result['noise'])} files")
         lost = result["modified"] or result["deleted"] or result["added"]
         return 1 if result["exit"] or lost else 0
+    if args.command == "patch":
+        try:
+            names = apply_patches(args.directory, args.patch_dir, check=args.check)
+        except RuntimeError as exc:
+            print(f"vendor_check patch: {exc}", file=sys.stderr)
+            return 1
+        verb = "apply" if args.check else "applied"
+        print(f"patch: {len(names)} {verb}: {', '.join(names) or '(none)'}")
+        return 0
     if args.command == "hash":
         if not args.directory.is_dir():
             raise SystemExit(f"vendor_check hash: {args.directory} is not a folder")

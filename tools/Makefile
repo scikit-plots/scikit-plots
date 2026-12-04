@@ -45,6 +45,14 @@ aac:
 		--src-subdir "src/array_api_compat" \
 		--readme-name "README.md"
 
+	@# scikit-plots' patches (NumPy 1.20/1.21 support), the text rules of this
+	@# repository's hooks, then the lock over the tree that is committed.
+	@python ./maint_tools/vendor_check.py patch ../scikitplot/externals/array_api_compat ./submodules/patches/array_api_compat
+	@python ./maint_tools/vendor_check.py tidy ../scikitplot/externals/array_api_compat
+	@bash ./maint_tools/vendor_repo.sh \
+		--target-dir "../scikitplot/externals/array_api_compat" \
+		--update-hash
+
 # array-api-extra as xpx
 aae:
 	@bash ./maint_tools/vendor_repo.sh \

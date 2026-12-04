@@ -1055,3 +1055,36 @@ def test_matching_numpy_dtype(namespace, device_name, dtype_name):
     X_xp = xp.asarray(X_np, device=device)
     ret_dtype = _matching_numpy_dtype(X_xp, xp=xp)
     assert ret_dtype == X_np.dtype
+
+
+# ---------------------------------------------------------------------------
+# scikit-plots' patch to the vendored array-api-compat
+# (tools/submodules/patches/array_api_compat): asarray on NumPy 1.20 and 1.21,
+# which have no np._CopyMode. Removing it here runs that branch on any NumPy.
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("without_copy_mode", [False, True])
+def test_vendored_numpy_asarray_copy_modes(monkeypatch, without_copy_mode):
+    from ...externals.array_api_compat import numpy as xp_numpy  # noqa: PLC0415
+
+    if without_copy_mode:
+        if not hasattr(numpy, "_CopyMode"):
+            pytest.skip("this NumPy has no _CopyMode already")
+        monkeypatch.delattr(numpy, "_CopyMode")
+    base = numpy.arange(4.0)
+    # copy=None: only if needed. The same buffer for an array of that dtype,
+    # a new one for a list or a dtype change.
+    assert numpy.shares_memory(xp_numpy.asarray(base), base)
+    assert not numpy.shares_memory(xp_numpy.asarray(base, dtype=numpy.float32), base)
+    assert xp_numpy.asarray([1, 2]).tolist() == [1, 2]
+    # copy=True: always a new buffer.
+    copied = xp_numpy.asarray(base, copy=True)
+    assert not numpy.shares_memory(copied, base)
+    numpy.testing.assert_array_equal(copied, base)
+    # copy=False: never copy, so an error when a copy is needed (NumPy 2's rule).
+    assert numpy.shares_memory(xp_numpy.asarray(base, copy=False), base)
+    with pytest.raises(ValueError, match="copy"):
+        xp_numpy.asarray([1, 2], copy=False)
+    with pytest.raises(ValueError, match="copy"):
+        xp_numpy.asarray(base, dtype=numpy.float32, copy=False)

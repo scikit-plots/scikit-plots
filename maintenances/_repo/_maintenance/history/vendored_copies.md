@@ -98,3 +98,36 @@
 - Tests: `TreeHashTests` and `LockHashTests` (folder, CRLF checkout,
   `__pycache__`, generated files, content, names, binary CR bytes; an old
   mode lock refused, then accepted after `--update-hash`), 3.8 and 3.13.
+
+## Task: NumPy 1.20/1.21 through array-api-compat; patches as files (2026-12-05, PR 1093)
+
+### Context
+- Maintainer: NumPy >= 1.20 stays supported, whatever the requirements
+  declare. Each Python's oldest NumPy wheel, measured with `uv pip install
+  --only-binary :all:`: 3.8 and 3.9 1.20.0, 3.10 1.21.2, 3.11 1.23.2, 3.12
+  1.26.0, 3.13 2.1.0, 3.14 2.3.2.
+- On NumPy 1.21.2 (Python 3.10) `preprocessing` failed 14 tests and
+  `utils` 116, all `AttributeError: module 'numpy' has no attribute
+  '_CopyMode'`: array-api-compat (1.12 and 1.16, declared `numpy>=1.22`)
+  uses it in `numpy.asarray`.
+
+### Done
+- `tools/submodules/patches/array_api_compat/0001-numpy-before-1.22.patch`:
+  without `_CopyMode`, `asarray` uses `np.asarray` (copy only if needed on
+  every NumPy) and checks "never copy" by hand, raising as NumPy 2 does.
+- `vendor_check.py patch DIR PATCHDIR [--check]`: applies a copy's patches
+  in name order with `git apply`, outside any enclosing repository
+  (`GIT_CEILING_DIRECTORIES`: inside one, `git apply` from a subfolder skips
+  the paths silently and exits 0), and confirms each is then in the tree.
+  `tidy` also strips trailing whitespace (the third text hook).
+- `make aac`: vendor, patch, tidy, re-hash; `.gitignore` keeps
+  `tools/submodules/patches/**/*.patch`. Rule 174 (portability).
+
+### Results Review
+- Stand-ins, main 0fa73b6 vs branch: NumPy 1.21.2 `preprocessing` 14 failed
+  -> 190 passed, `utils` 116 failed -> 3 failed (scikit-learn 1.6.1
+  messages and tags, as main with that scikit-learn); NumPy 1.23.2, 1.26.0,
+  2.1.0 and 2.4.6 unchanged but for two new tests. Python 3.9 with NumPy
+  1.20.0: still not importable (array-api-compat needs Python 3.10).
+- `test_vendored_numpy_asarray_copy_modes` runs the patched branch on any
+  NumPy; a committed patch must reverse-apply to its tree (test).
