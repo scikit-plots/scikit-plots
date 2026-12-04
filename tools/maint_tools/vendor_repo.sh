@@ -26,52 +26,12 @@ log() {
 # Compute actual tree hash (mode + hash)
 # read -r ACTUAL_MODE ACTUAL_HASH < <(compute_tree_hash "$TARGET_DIR")
 compute_tree_hash() {
-    # Excludes vendor.lock.json, README.md, and .gitignore for reproducibility.
-    local EXCLUDES=("vendor.lock.json" "$README_NAME" ".gitignore")
-    local exclude_expr=()
-    for f in "${EXCLUDES[@]}"; do
-        exclude_expr+=(-not -name "$f")
-    done
-    local mode hash
-    local dir="$1"
-
-    # Try Bash + sha256sum pipeline first
-    if command -v sha256sum >/dev/null 2>&1 && command -v find >/dev/null 2>&1; then
-        mode="bash-sha256sum"
-        echo "⚙️  Using $mode mode for tree hash..." >&2
-        # Portable find + sort + sha256sum hash deterministically pipeline (to skip excluded files)
-        hash=$(
-            find "$dir" "${exclude_expr[@]}" -type f -print0 \
-            | sort -z \
-            | xargs -0 sha256sum \
-            | sort \
-            | sha256sum \
-            | awk '{print $1}'
-        )
-        echo "$mode $hash"
-    else
-        # Fallback: compute SHA256 of all files for integrity verification
-        mode="python-hashlib"
-        echo "⚙️  Falling back to $mode mode for tree hash..." >&2
-        hash=$(python - << EOF "$dir"
-import hashlib, os, sys
-root = sys.argv[1]
-exclude = {"vendor.lock.json", "$README_NAME", ".gitignore"}
-hasher = hashlib.sha256()
-for path, _, files in os.walk(root):
-    for f in sorted(files):
-        if f in exclude: continue
-        full = os.path.join(path, f)
-        rel = os.path.relpath(full, root)
-        hasher.update(rel.encode())
-        with open(full, "rb") as fp:
-            while chunk := fp.read(8192):
-                hasher.update(chunk)
-print(hasher.hexdigest())
-EOF
-)
-        echo "$mode $hash"
-    fi
+    # The portable hash every vendor.lock.json records (mode sha256-tree-v1):
+    # relative paths in byte order, text content as git stores it, generated
+    # files (lock, README, .gitignore, __pycache__) left out. One algorithm,
+    # in vendor_check.py, shared with verify_vendor.py: the same tree gives
+    # the same hash in any folder, locale or platform.
+    python "$(dirname "${BASH_SOURCE[0]}")/vendor_check.py" hash "$1" --readme "$README_NAME"
 }
 
 #######################################

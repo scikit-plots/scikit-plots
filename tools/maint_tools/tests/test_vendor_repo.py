@@ -58,5 +58,47 @@ class LineEndingTests(unittest.TestCase):
         self.assertEqual((self.root / "a.hpp").read_bytes(), b"one\r\ntwo\r\n")
 
 
+@unittest.skipIf(BASH is None, "bash is not available")
+class LockHashTests(unittest.TestCase):
+    """--update-hash writes the portable hash, and verify_vendor.py accepts it."""
+
+    def test_update_hash_then_verify_anywhere(self) -> None:
+        import importlib.util
+        import json
+        import sys
+
+        check_spec = importlib.util.spec_from_file_location(
+            "vendor_check_for_lock", SCRIPT.parent / "vendor_check.py"
+        )
+        check = importlib.util.module_from_spec(check_spec)
+        check_spec.loader.exec_module(check)
+        verify_spec = importlib.util.spec_from_file_location(
+            "verify_vendor_for_lock", SCRIPT.parent / "verify_vendor.py"
+        )
+        verify = importlib.util.module_from_spec(verify_spec)
+        sys.modules[verify_spec.name] = verify
+        verify_spec.loader.exec_module(verify)
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp) / "vendored"
+            tree.mkdir()
+            (tree / "a.py").write_bytes(b"x = 1\r\n")
+            (tree / "vendor.lock.json").write_text(
+                json.dumps({"repository": "r", "version": "1", "tree_mode": "bash-sha256sum", "tree_hash": "0"})
+            )
+            ok, info = verify.verify_vendor_lock(tree / "vendor.lock.json")
+            self.assertFalse(ok)  # an old mode is reported, not matched
+            self.assertEqual(info["expected_mode"], "bash-sha256sum")
+            done = run("--target-dir", str(tree), "--update-hash")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            lock = json.loads((tree / "vendor.lock.json").read_text())
+            self.assertEqual(lock["tree_mode"], "sha256-tree-v1")
+            self.assertEqual(lock["tree_hash"], check.tree_hash(tree))
+            moved = Path(tmp) / "elsewhere" / "copy"
+            shutil.copytree(tree, moved)
+            (moved / "a.py").write_bytes(b"x = 1\n")  # an LF checkout
+            ok, info = verify.verify_vendor_lock(moved / "vendor.lock.json")
+            self.assertTrue(ok, info)
+
+
 if __name__ == "__main__":
     unittest.main()

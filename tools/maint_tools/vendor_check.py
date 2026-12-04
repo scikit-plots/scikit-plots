@@ -25,6 +25,7 @@ Usage
     python -B tools/maint_tools/vendor_check.py floor DIR [--feature 3.8]
         [--python PY --path P --import MODULE ...] [--json]
     python -B tools/maint_tools/vendor_check.py tidy DIR [--dry-run] [--json]
+    python -B tools/maint_tools/vendor_check.py hash DIR [--readme NAME]
 
 ``upstream`` reads every ``vendor.lock.json`` under ``--root`` (default
 ``scikitplot``) and asks the repository (``git ls-remote``) for its newest
@@ -42,7 +43,9 @@ repository's pre-commit hooks enforce and an upstream may break: a Unicode
 replacement character (U+FFFD, what is left of bytes that were not UTF-8)
 becomes a space, and a non-empty text file ends with exactly one newline.
 A Makefile target runs it before ``vendor_repo.sh --update-hash``, so the
-lock is taken over the tree that will be committed.
+lock is taken over the tree that will be committed. ``hash`` prints the
+tree hash every ``vendor.lock.json`` records (:func:`tree_hash`, mode
+:data:`TREE_MODE`); ``vendor_repo.sh`` and ``verify_vendor.py`` call it.
 
 Notes
 -----
@@ -66,6 +69,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 import re
 import shutil
@@ -76,6 +80,12 @@ from pathlib import Path
 
 #: Files a vendoring run always rewrites: never reported as a hand edit.
 GENERATED = ("vendor.lock.json", "README.md")
+#: Name of the tree hash algorithm written into ``vendor.lock.json``.
+TREE_MODE = "sha256-tree-v1"
+#: Never part of a vendored tree's hash: written by the vendoring itself, or
+#: by running the code (Python byte code).
+_HASH_SKIP_FILES = ("vendor.lock.json", ".gitignore")
+_HASH_SKIP_DIRS = ("__pycache__", ".git")
 _UNSTABLE = re.compile(r"(rc|dev|alpha|beta|a\d|b\d|pre)", re.IGNORECASE)
 
 
@@ -325,6 +335,52 @@ def tidy(directory: Path, dry_run=False) -> dict:
     return out
 
 
+def tree_hash(directory: Path, readme: str = "README.md") -> str:
+    """
+    The portable hash of a vendored tree (mode :data:`TREE_MODE`).
+
+    Parameters
+    ----------
+    directory : pathlib.Path
+        The vendored folder.
+    readme : str, optional
+        Its generated README's name, left out like ``vendor.lock.json``.
+
+    Returns
+    -------
+    str
+        SHA-256 hex digest over, for each file in byte order of its
+        POSIX path relative to ``directory``: the path, a NUL byte, the
+        SHA-256 of its content and a newline. Text content (no NUL byte) is
+        hashed with CRLF and lone CR as LF, as git stores it.
+
+    Notes
+    -----
+    **Developer notes.** The same tree gives the same hash in any folder, on
+    any platform and locale, through a Windows checkout's CRLF, and after
+    the tests left ``__pycache__`` behind; the hash of the earlier
+    ``bash-sha256sum`` mode embedded the folder's absolute path and the
+    locale's sort order.
+    """
+    directory = Path(directory)
+    skip_files = set(_HASH_SKIP_FILES) | {readme}
+    entries = []
+    for path in directory.rglob("*"):
+        rel = path.relative_to(directory)
+        if not path.is_file() or path.name in skip_files or path.suffix == ".pyc":
+            continue
+        if any(part in _HASH_SKIP_DIRS for part in rel.parts[:-1]):
+            continue
+        data = path.read_bytes()
+        if b"\0" not in data:
+            data = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        entries.append((rel.as_posix().encode("utf-8"), hashlib.sha256(data).hexdigest()))
+    outer = hashlib.sha256()
+    for rel, digest in sorted(entries):
+        outer.update(rel + b"\0" + digest.encode("ascii") + b"\n")
+    return outer.hexdigest()
+
+
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0].strip())
     sub = parser.add_subparsers(dest="command", required=True)
@@ -347,6 +403,9 @@ def _parser():
     td.add_argument("directory", type=Path)
     td.add_argument("--dry-run", action="store_true")
     td.add_argument("--json", action="store_true")
+    hs = sub.add_parser("hash", help="print the portable tree hash of a vendored folder")
+    hs.add_argument("directory", type=Path)
+    hs.add_argument("--readme", default="README.md")
     return parser
 
 
@@ -380,6 +439,11 @@ def main(argv=None) -> int:
             print(f"noise: {len(result['noise'])} files")
         lost = result["modified"] or result["deleted"] or result["added"]
         return 1 if result["exit"] or lost else 0
+    if args.command == "hash":
+        if not args.directory.is_dir():
+            raise SystemExit(f"vendor_check hash: {args.directory} is not a folder")
+        print(f"{TREE_MODE} {tree_hash(args.directory, args.readme)}")
+        return 0
     if args.command == "tidy":
         result = tidy(args.directory, dry_run=args.dry_run)
         if args.json:

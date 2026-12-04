@@ -86,57 +86,26 @@ def _color(s, color):
     return f"{colors.get(color, '')}{s}{colors['reset']}"
 
 
+def _vendor_check():
+    """``vendor_check.py`` beside this file, loaded by path (no package import)."""
+    import importlib.util
+
+    path = Path(__file__).resolve().parent / "vendor_check.py"
+    spec = importlib.util.spec_from_file_location("_vendor_check", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def compute_tree_hash(directory: Path) -> Tuple[str, str]:
     """
-    Compute deterministic SHA256 hash of all files in a directory.
+    Return ``(mode, hash)`` of a vendored folder.
 
-    Returns:
-        (mode, hash)
-        - mode: "bash-sha256sum" or "python-hashlib"
-        - hash: the computed tree hash
+    The one algorithm is ``vendor_check.tree_hash`` (mode ``sha256-tree-v1``):
+    it does not depend on the folder's path, the locale or the platform.
     """
-    excludes = {"vendor.lock.json", "README.md", ".gitignore"}
-
-    # Try Bash + sha256sum mode if available
-    try:
-        subprocess.run(["sha256sum", "--version"], check=True, capture_output=True)
-        subprocess.run(["find", "--version"], check=True, capture_output=True)
-        mode = "bash-sha256sum"
-
-        # Build exclusion expression for bash
-        # exclude_args = " ".join(f"\\( -name {f!r} -prune \\) -o" for f in excludes)
-        cmd = (
-            f"find {directory} -type f "
-            f"{' '.join(f'-not -name ' + repr(f) for f in excludes)} "
-            r"-print0 | sort -z | xargs -0 sha256sum | sort | sha256sum | awk '{print $1}'"
-        )
-
-        hash_value = (
-            subprocess.check_output(["bash", "-c", cmd], text=True)
-            .strip()
-            .split()[-1]
-        )
-        print(hash_value)
-        return mode, hash_value
-
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        # Fallback to pure Python hashlib implementation
-        mode = "python-hashlib"
-        hasher = hashlib.sha256()
-
-        # for file in sorted(directory.rglob("*")):
-        for path, _, files in os.walk(directory):
-            for fname in sorted(files):
-                if fname in excludes:
-                    continue
-                full = Path(path) / fname
-                rel = full.relative_to(directory)
-                hasher.update(str(rel).encode())
-                with open(full, "rb") as fp:
-                    while chunk := fp.read(8192):
-                        hasher.update(chunk)
-
-        return mode, hasher.hexdigest()
+    check = _vendor_check()
+    return check.TREE_MODE, check.tree_hash(Path(directory))
 
 
 def verify_commit(directory: Path, expected_commit: str) -> Tuple[bool, str]:
@@ -166,7 +135,10 @@ def verify_vendor_lock(lock_path: Path) -> Tuple[bool, Dict[str, Any]]:
 
     expected_hash = lock_data.get("tree_hash")
     actual_mode, actual_hash = compute_tree_hash(repo_dir)
-    ok_hash = expected_hash == actual_hash
+    # A lock written by an older algorithm cannot match: say so, so the fix
+    # (`vendor_repo.sh --target-dir DIR --update-hash`) is obvious.
+    mode_ok = lock_data.get("tree_mode") == actual_mode
+    ok_hash = mode_ok and expected_hash == actual_hash
 
     return (
         ok_hash,
@@ -178,6 +150,8 @@ def verify_vendor_lock(lock_path: Path) -> Tuple[bool, Dict[str, Any]]:
             # "expected_commit": expected_commit,
             # "actual_commit": actual_commit,
             "hash_ok": ok_hash,
+            "expected_mode": lock_data.get("tree_mode"),
+            "actual_mode": actual_mode,
             "expected_hash": expected_hash,
             "actual_hash": actual_hash,
         },

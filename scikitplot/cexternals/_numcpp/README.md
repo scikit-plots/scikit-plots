@@ -6,9 +6,9 @@ Vendored repository information
 | Repository (Remote Git repo URL)         : | https://github.com/dpilger26/NumCpp.git ||
 | Version (Ref Branch, Tag, or Commit SHA) : | Version_2.18.0 ||
 | Commit                                   : | ffbb16380efe7e268039061c1de9e4ce7c9018cc ||
-| Tree Mode                                : | bash-sha256sum ||
-| Tree Hash                                : | 3a6ef0b2c9241b883db73107dd496c916890ca85ae4469be32c0e3d5d7e76b98 ||
-| Retrieved                                : | 2026-12-04T20:52:27Z ||
+| Tree Mode                                : | sha256-tree-v1 ||
+| Tree Hash                                : | 40623941822cb8aa356e505189f52aca90912d11ffa659f7217f3184cce9a72d ||
+| Retrieved                                : | 2026-12-04T21:21:06Z ||
 
 To update (git clone), run:
 
