@@ -19,7 +19,7 @@ import json
 import logging
 
 # from collections import defaultdict
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING
 
 from .. import _api
 
@@ -28,6 +28,7 @@ if TYPE_CHECKING:
         Any,
         Callable,
         Optional,
+        Self,  # Python 3.11+; annotations only
         Union,
     )
 

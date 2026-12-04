@@ -76,6 +76,7 @@ CATEGORIES: Dict[str, Tuple[Any, Tuple[str, ...], str]] = {
     "floor-isinstance-union": ((3, 10), (), "isinstance/issubclass with an X | Y type (3.10)"),
     "floor-zip-strict": ((3, 10), (), "zip(..., strict=...) (3.10)"),
     "floor-str-removeprefix": ((3, 9), (), "str.removeprefix/removesuffix (3.9)"),
+    "floor-stdlib-name": (None, (), "an import-time import of a standard-library module or name newer than the floor (typing.Self 3.11, tomllib 3.11, ...; table STDLIB_SINCE, extend with --stdlib-since)"),
     "open-without-encoding": (None, ("PLW1514",), "open() in text mode without encoding= (the locale's encoding; cp1252 on Windows)"),
     "path-text-without-encoding": (None, ("PLW1514",), "Path.read_text/write_text without encoding="),
     "pickle-load": (None, ("S301",), "pickle/cloudpickle/dill load: runs code from the file"),
@@ -99,6 +100,80 @@ CATEGORIES: Dict[str, Tuple[Any, Tuple[str, ...], str]] = {
     "mutable-default": (None, ("B006",), "a list/dict/set default argument (shared between calls)"),
     "regex-unbounded-scan": (None, (), "a regex whose scan from an unclosed opener runs to the end (<[^>]*>, (.*?)</): quadratic on text full of openers"),
 }
+
+#: Standard-library module -> name -> the Python that added it; the name
+#: ``""`` is the module itself. Imported at import time on an older Python,
+#: each raises ImportError. Extend or override with ``--stdlib-since FILE``
+#: (the same JSON shape, versions as ``"3.11"``).
+STDLIB_SINCE: Dict[str, Dict[str, Tuple[int, int]]] = {
+    "typing": {
+        "Annotated": (3, 9),
+        "TypeAlias": (3, 10), "ParamSpec": (3, 10), "ParamSpecArgs": (3, 10), "ParamSpecKwargs": (3, 10),
+        "Concatenate": (3, 10), "TypeGuard": (3, 10), "is_typeddict": (3, 10),
+        "Self": (3, 11), "Never": (3, 11), "LiteralString": (3, 11), "Required": (3, 11),
+        "NotRequired": (3, 11), "Unpack": (3, 11), "TypeVarTuple": (3, 11), "assert_never": (3, 11),
+        "assert_type": (3, 11), "reveal_type": (3, 11), "dataclass_transform": (3, 11),
+        "get_overloads": (3, 11), "clear_overloads": (3, 11),
+        "override": (3, 12), "TypeAliasType": (3, 12),
+        "ReadOnly": (3, 13), "TypeIs": (3, 13), "NoDefault": (3, 13),
+        "get_protocol_members": (3, 13), "is_protocol": (3, 13),
+    },
+    "zoneinfo": {"": (3, 9)},
+    "graphlib": {"": (3, 9)},
+    "tomllib": {"": (3, 11)},
+    "functools": {"cache": (3, 9)},
+    "math": {"lcm": (3, 9), "nextafter": (3, 9), "ulp": (3, 9), "cbrt": (3, 11), "exp2": (3, 11), "sumprod": (3, 12), "fma": (3, 13)},
+    "itertools": {"pairwise": (3, 10), "batched": (3, 12)},
+    "enum": {"StrEnum": (3, 11), "ReprEnum": (3, 11), "verify": (3, 11), "EnumCheck": (3, 11), "global_enum": (3, 11)},
+    "datetime": {"UTC": (3, 11)},
+    "contextlib": {"aclosing": (3, 10), "chdir": (3, 11)},
+    "dataclasses": {"KW_ONLY": (3, 10)},
+    "inspect": {"get_annotations": (3, 10), "markcoroutinefunction": (3, 12)},
+    "types": {"NoneType": (3, 10), "EllipsisType": (3, 10), "NotImplementedType": (3, 10), "UnionType": (3, 10), "get_original_bases": (3, 12)},
+    "asyncio": {"TaskGroup": (3, 11), "timeout": (3, 11), "Runner": (3, 11), "to_thread": (3, 9)},
+    "importlib.resources": {"files": (3, 9), "as_file": (3, 9)},
+    "importlib.metadata": {"packages_distributions": (3, 10)},
+    "collections.abc": {"Buffer": (3, 12)},
+    "operator": {"call": (3, 11)},
+    "statistics": {"correlation": (3, 10), "covariance": (3, 10), "linear_regression": (3, 10), "kde": (3, 13)},
+}
+
+
+def _version(text: str) -> Tuple[int, int]:
+    major, minor = text.split(".")
+    return int(major), int(minor)
+
+
+def load_stdlib_since(path: Path) -> Dict[str, Dict[str, Tuple[int, int]]]:
+    """
+    :data:`STDLIB_SINCE` merged with a JSON file of the same shape.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        ``{"module": {"name": "3.11", "": "3.11"}}``; a module or name in the
+        file adds to the table or replaces its version.
+
+    Returns
+    -------
+    dict
+        A new table; :data:`STDLIB_SINCE` is not changed.
+
+    Raises
+    ------
+    ValueError
+        If the file is not that shape.
+    """
+    try:
+        extra = json.loads(path.read_text(encoding="utf-8"))
+        merged = {module: dict(names) for module, names in STDLIB_SINCE.items()}
+        for module, names in extra.items():
+            for name, since in names.items():
+                merged.setdefault(module, {})[name] = _version(since)
+    except (OSError, ValueError, AttributeError, TypeError) as exc:
+        raise ValueError(f"--stdlib-since {path}: expected {{module: {{name: 'X.Y'}}}} ({exc})") from None
+    return merged
+
 
 _NOQA = re.compile(r"#\s*noqa(?::\s*(?P<codes>[A-Za-z0-9, ]+))?", re.IGNORECASE)
 _HTTP = ("get", "post", "put", "delete", "head", "patch", "request")
@@ -275,12 +350,87 @@ class _Checker(ast.NodeVisitor):
         future_annotations: bool,
         xml_aliases: frozenset,
         constants: Dict[str, str] | None = None,
+        stdlib_since: Dict[str, Dict[str, Tuple[int, int]]] | None = None,
     ) -> None:
         self.emit = emit
         self.future = future_annotations
         self.xml_aliases = xml_aliases  # names bound to xml.etree / xml.dom.minidom
         self.constants = constants or {}  # module-level NAME = "pattern"
         self.depth = 0  # function nesting
+        self.stdlib_since = stdlib_since if stdlib_since is not None else STDLIB_SINCE
+        self.shielded = 0  # inside `if TYPE_CHECKING:` or `try: ... except ImportError`
+        self.gate: Tuple[int, int] = (0, 0)  # inside `if sys.version_info >= gate:`
+
+    def _new_stdlib(self, node: Any, module: str, names: Sequence[str]) -> None:
+        if self.depth or self.shielded:
+            return  # runs only when called, or never, or has a fallback
+        table = self.stdlib_since.get(module)
+        if not table:
+            return
+        if "" in table:
+            if table[""] > self.gate:
+                self.emit("floor-stdlib-name", node, module, table[""])
+            return
+        for name in names:
+            if name in table and table[name] > self.gate:
+                self.emit("floor-stdlib-name", node, f"{module}.{name}", table[name])
+
+    def visit_Import(self, node: ast.Import) -> None:
+        for alias in node.names:
+            self._new_stdlib(node, alias.name, [])
+        self.generic_visit(node)
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
+        if node.level == 0 and node.module:
+            self._new_stdlib(node, node.module, [a.name for a in node.names])
+        self.generic_visit(node)
+
+    def _visit_gated(self, nodes: Sequence[Any], gate: Tuple[int, int]) -> None:
+        outer, self.gate = self.gate, max(self.gate, gate)
+        for child in nodes:
+            self.visit(child)
+        self.gate = outer
+
+    def visit_If(self, node: ast.If) -> None:
+        test = node.test
+        checking = (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
+            isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
+        )
+        gate = _version_gate(test)
+        if gate is not None:
+            # `if sys.version_info >= V:` runs its body on V+ only; `< V` its else.
+            self.visit(test)
+            newer, bound = gate
+            self._visit_gated(node.body, bound if newer else self.gate)
+            self._visit_gated(node.orelse, self.gate if newer else bound)
+            return
+        if not checking:
+            self.generic_visit(node)
+            return
+        self.visit(test)
+        self.shielded += 1
+        for child in node.body:
+            self.visit(child)
+        self.shielded -= 1
+        for child in node.orelse:
+            self.visit(child)
+
+    def visit_Try(self, node: Any) -> None:
+        caught = set()
+        for handler in node.handlers:
+            kinds = handler.type.elts if isinstance(handler.type, ast.Tuple) else [handler.type]
+            caught.update(_dotted(k) for k in kinds if k is not None)
+            if handler.type is None:
+                caught.add("BaseException")
+        guarded = bool(caught & {"ImportError", "ModuleNotFoundError", "Exception", "BaseException"})
+        self.shielded += guarded
+        for child in node.body:
+            self.visit(child)
+        self.shielded -= guarded
+        for child in node.handlers + node.orelse + node.finalbody:
+            self.visit(child)
+
+    visit_TryStar = visit_Try
 
     def visit_Call(self, node: ast.Call) -> None:  # noqa: C901, PLR0912
         name = _dotted(node.func)
@@ -390,6 +540,35 @@ class _Checker(ast.NodeVisitor):
     visit_AsyncFunctionDef = _function
 
 
+def _version_gate(test: Any):
+    """
+    Read ``sys.version_info >= (X, Y)`` (or ``>``, ``<``, ``<=``) in an ``if``.
+
+    Returns
+    -------
+    tuple or None
+        ``(True, (X, Y))`` when the body runs only on X.Y and newer,
+        ``(False, (X, Y))`` when the ``else`` does, ``None`` otherwise.
+    """
+    if not (isinstance(test, ast.Compare) and len(test.ops) == 1 and _dotted(test.left) == "sys.version_info"):
+        return None
+    right = test.comparators[0]
+    if not (isinstance(right, ast.Tuple) and len(right.elts) >= 2
+            and all(isinstance(e, ast.Constant) and isinstance(e.value, int) for e in right.elts[:2])):
+        return None
+    bound = (right.elts[0].value, right.elts[1].value)
+    op = test.ops[0]
+    if isinstance(op, ast.GtE):
+        return True, bound
+    if isinstance(op, ast.Gt):
+        return True, (bound[0], bound[1] + 1)
+    if isinstance(op, ast.Lt):
+        return False, bound
+    if isinstance(op, ast.LtE):
+        return False, (bound[0], bound[1] + 1)
+    return None
+
+
 def _xml_aliases(tree: ast.AST) -> frozenset:
     """Return the names a module binds to ``xml.etree.*`` or ``xml.dom.minidom``."""
     names = set()
@@ -423,7 +602,13 @@ def _acknowledged(line: str, category: str) -> bool:
     return bool(given & set(CATEGORIES[category][1]))
 
 
-def sweep(root: Path, *, floor: Tuple[int, int] = (3, 8), exclude: Sequence[str] = ()) -> List[Dict[str, Any]]:
+def sweep(
+    root: Path,
+    *,
+    floor: Tuple[int, int] = (3, 8),
+    exclude: Sequence[str] = (),
+    stdlib_since: Dict[str, Dict[str, Tuple[int, int]]] | None = None,
+) -> List[Dict[str, Any]]:
     """
     Return every finding under ``root/scikitplot``, sorted by file and line.
 
@@ -436,6 +621,9 @@ def sweep(root: Path, *, floor: Tuple[int, int] = (3, 8), exclude: Sequence[str]
         that need a newer one. Default: ``(3, 8)``.
     exclude : sequence of str, optional
         ``fnmatch`` patterns of repository-relative paths to leave out.
+    stdlib_since : dict, optional
+        The table for ``floor-stdlib-name``; default :data:`STDLIB_SINCE`
+        (see :func:`load_stdlib_since`).
 
     Returns
     -------
@@ -506,7 +694,7 @@ def sweep(root: Path, *, floor: Tuple[int, int] = (3, 8), exclude: Sequence[str]
             isinstance(n, ast.ImportFrom) and n.module == "__future__" and any(a.name == "annotations" for a in n.names)
             for n in tree.body
         )
-        _Checker(emit, future, _xml_aliases(tree), _string_constants(tree)).visit(tree)
+        _Checker(emit, future, _xml_aliases(tree), _string_constants(tree), stdlib_since).visit(tree)
     findings.sort(key=lambda f: (f["file"], f["line"], f["category"]))
     return findings
 
@@ -557,13 +745,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--list", choices=sorted(CATEGORIES), default=None, metavar="CATEGORY")
     parser.add_argument("--fail-on", action="append", default=[], choices=sorted(CATEGORIES), metavar="CATEGORY")
     parser.add_argument("--categories", action="store_true", help="describe every category and exit")
+    parser.add_argument("--stdlib-since", type=Path, default=None, metavar="FILE.json",
+                        help="extend or override the floor-stdlib-name table")
     args = parser.parse_args(argv)
     if args.categories:
         for name in sorted(CATEGORIES):
             print(f"{name:32} {CATEGORIES[name][2]}")  # noqa: T201
         return 0
     try:
-        findings = sweep(args.root, floor=args.floor, exclude=args.exclude)
+        table = load_stdlib_since(args.stdlib_since) if args.stdlib_since else None
+        findings = sweep(args.root, floor=args.floor, exclude=args.exclude, stdlib_since=table)
     except ValueError as exc:
         parser.error(str(exc))
     if args.list:

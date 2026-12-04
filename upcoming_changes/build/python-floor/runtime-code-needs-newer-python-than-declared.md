@@ -56,6 +56,29 @@ A user on 3.8 or 3.9 can install the package and fail at import or first call wi
 - ... and 16 more (`sweep_static.py --list floor-annotation`).
 - `--floor 3.9`: 16 findings remain (all `X | Y` unions, which need 3.10).
 
+- PR 1090 (main df9c4dd): a fifth construct the four categories did not
+  see, newer standard-library names imported at import time, is now
+  `sweep_static.py` category `floor-stdlib-name` (table `STDLIB_SINCE`,
+  `--stdlib-since FILE` to extend). It found 12 places at floor 3.8; seven
+  are fixed (`typing.Self` in `_globals`, `_docstrings`, `utils/_time`,
+  `mlflow/_env`; `tomllib` in `mlflow/_project` with the declared `tomli`;
+  `packages_distributions` in `_utils/introspection`), and CI holds the
+  category at zero for `--floor 3.10`. Measured by import on stand-ins: on
+  main these modules failed on 3.8, 3.9 and 3.10; now they import on all
+  three, and `scikitplot.mlflow`'s suite passes there (656 passed, as on
+  3.11 and 3.13). Five remain below 3.10, each with other 3.10 constructs:
+  `TypeAlias` with runtime `X | Y` values in `_lib/_util.py`,
+  `annoy/_mixins/_ndarray.py`, `annoy/_mixins/_pickle.py`,
+  `cython/_builder.py`; `Annotated` in `mcp/_server.py` (the MCP SDK needs
+  3.10).
+- Also seen on 3.9 by the same lanes: `scikitplot/_utils/plugins.py` calls
+  `importlib.metadata.entry_points().select(...)` / `.get(...)`, the 3.10
+  API (on 3.9 it returns a dict); `_utils/decorators.py:658` used
+  `since=list[str]` as a default value (fixed in PR 1090: `since: list[str]`).
+- Below 3.10, `scikitplot.utils._array_api` (and so `scikitplot.utils`,
+  `preprocessing`) cannot import because the vendored array-api-compat
+  (1.12 and later) and array-api-extra need Python 3.10 at run time.
+
 ## Root cause / current understanding
 
 Code is tested on 3.10+ only; nothing runs the package on its declared floor.

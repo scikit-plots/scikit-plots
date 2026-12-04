@@ -274,6 +274,83 @@ class SweepTests(unittest.TestCase):
         self.assertEqual(one, sorted(one, key=lambda f: (f["file"], f["line"], f["category"])))
 
 
+NEW_NAMES = """\
+from __future__ import annotations
+import sys
+import tomllib
+from typing import Any, Self, TypeAlias
+from typing import TYPE_CHECKING
+from functools import cache
+if TYPE_CHECKING:
+    from typing import Never
+try:
+    from typing import override
+except ImportError:
+    override = None
+if sys.version_info >= (3, 11):
+    from enum import StrEnum
+else:
+    from itertools import pairwise
+if sys.version_info < (3, 12):
+    from math import lcm
+else:
+    from itertools import batched
+class C:
+    from typing import LiteralString
+def later():
+    from typing import ReadOnly
+"""
+
+
+class StdlibNameTests(unittest.TestCase):
+    """floor-stdlib-name: newer standard-library names imported at import time."""
+
+    def setUp(self) -> None:
+        self.repo = _Repo({"scikitplot/__init__.py": "", "scikitplot/alpha/new.py": NEW_NAMES})
+
+    def tearDown(self) -> None:
+        self.repo.close()
+
+    def details(self, **kwargs) -> list:
+        return [
+            (f["line"], f["detail"])
+            for f in MODULE.sweep(self.repo.root, **kwargs)
+            if f["category"] == "floor-stdlib-name"
+        ]
+
+    def test_shields_gates_and_functions(self) -> None:
+        # TYPE_CHECKING, try/except ImportError and function bodies never
+        # run at import; a version gate covers names up to its bound (the
+        # else of `>= 3.11` runs on 3.10 and older, so pairwise is a finding
+        # on 3.8; the body of `< 3.12` runs on 3.11 and older).
+        self.assertEqual(
+            self.details(floor=(3, 8)),
+            [(3, "tomllib"), (4, "typing.Self"), (4, "typing.TypeAlias"),
+             (6, "functools.cache"), (16, "itertools.pairwise"), (18, "math.lcm"),
+             (22, "typing.LiteralString")],
+        )
+
+    def test_the_floor_decides(self) -> None:
+        self.assertEqual(
+            self.details(floor=(3, 10)),
+            [(3, "tomllib"), (4, "typing.Self"), (22, "typing.LiteralString")],
+        )
+        self.assertEqual(self.details(floor=(3, 11)), [])
+
+    def test_a_table_file_extends_and_overrides(self) -> None:
+        table = self.repo.root / "since.json"
+        table.write_text(json.dumps({"typing": {"Any": "3.14", "Self": "3.8"}, "sys": {"": "3.99"}}), encoding="utf-8")
+        merged = MODULE.load_stdlib_since(table)
+        self.assertEqual(MODULE.STDLIB_SINCE["typing"]["Self"], (3, 11))  # not changed
+        found = self.details(floor=(3, 10), stdlib_since=merged)
+        self.assertIn((2, "sys"), found)
+        self.assertIn((4, "typing.Any"), found)
+        self.assertNotIn((4, "typing.Self"), found)
+        table.write_text("[1]", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            MODULE.load_stdlib_since(table)
+
+
 class CommandLineTests(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = _Repo({"scikitplot/__init__.py": "", "scikitplot/alpha/mod.py": RISKY})

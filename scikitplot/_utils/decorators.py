@@ -8,8 +8,14 @@
 
 # This module was copied from the astropy project.
 # https://github.com/astropy/astropy/blob/main/astropy/utils/
+# Changes from the source, so it imports on Python 3.8: annotations are
+# postponed (PEP 563), and future_keyword_only's ``since=list[str]`` (a
+# default value, evaluated at definition) is the annotation it was meant
+# to be, ``since: list[str]`` (a required keyword).
 
 """Sundry function and class decorators."""
+
+from __future__ import annotations
 
 import functools
 import inspect
@@ -655,7 +661,7 @@ def deprecated_renamed_argument(
     return decorator
 
 
-def future_keyword_only(names: list[str], *, since=list[str]) -> FunctionType:
+def future_keyword_only(names: list[str], *, since: list[str]) -> FunctionType:
     """Decorator to mark one or more function parameter(s) as future keyword-only.
 
     Parameters

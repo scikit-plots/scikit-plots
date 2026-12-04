@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Self
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:  # typing.Self is Python 3.11+; annotations only
+    from typing import Self
 
 logger = logging.getLogger(__name__)
 

@@ -11,7 +11,10 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from typing import Mapping, Self
+from typing import TYPE_CHECKING, Mapping
+
+if TYPE_CHECKING:  # typing.Self is Python 3.11+; annotations only
+    from typing import Self
 
 __all__ = [
     "EnvSnapshot",

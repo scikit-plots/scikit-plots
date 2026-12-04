@@ -231,8 +231,11 @@ class TestFitUnknownCategories(unittest.TestCase):
     def test_repeated_nan_listed_once(self):
         X = np.array([[1.0], [np.nan], [np.nan]])
         msg = self._fit_error(X, [[1.0]])
+        # The list prints its NumPy scalar as NumPy does: np.float64(nan) on
+        # NumPy 2, nan on NumPy 1.x.
         self.assertEqual(
-            msg, "Found unknown categories [np.float64(nan)] in column 0 during fit"
+            msg,
+            f"Found unknown categories {[np.float64('nan')]} in column 0 during fit",
         )
 
     def test_none_and_nan_listed_last(self):
