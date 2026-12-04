@@ -4,20 +4,20 @@ Vendored repository information
 |     |     |     |
 | --: | :-- | --- |
 | Repository (Remote Git repo URL)         : | https://github.com/data-apis/array-api-extra.git ||
-| Version (Ref Branch, Tag, or Commit SHA) : | v0.7.1 ||
-| Commit                                   : | 0d26a7462a3fbf5ed9e42e261bdb3b39f25e2faf ||
+| Version (Ref Branch, Tag, or Commit SHA) : | v0.11.5 ||
+| Commit                                   : | d4473a7dec2b197ea9973ac547cbc0ae996ebcfd ||
 | Tree Mode                                : | bash-sha256sum ||
-| Tree Hash                                : | c8027648b3ce217213a79553f52f768d07c34c0af741f7aea2106713d476321c ||
-| Retrieved                                : | 2026-01-22T13:00:56Z ||
+| Tree Hash                                : | fde1c0f96b380ea9e9424ba6d7512f2d0564593cea14a542a5ea14055ad9dc43 ||
+| Retrieved                                : | 2026-12-04T20:35:29Z ||
 
 To update (git clone), run:
 
 ~~~bash
 bash ./tools/maint_tools/vendor_repo.sh \
   --repo-url https://github.com/data-apis/array-api-extra.git \
-  --repo-ref v0.7.1 \
-  --target-dir /work/third_party/array_api_extra \
-  --move-to /work/scikitplot/externals/array_api_extra \
+  --repo-ref v0.11.5 \
+  --target-dir ./third_party/array_api_extra \
+  --move-to ./scikitplot/externals/array_api_extra \
   --nested-folder src/array_api_extra \
   --src-subdirs src/array_api_extra \
   --readme-name README.md
@@ -27,17 +27,26 @@ To update only the tree hash (no git clone):
 
 ~~~bash
 bash ./tools/maint_tools/vendor_repo.sh \
-  --target-dir /work/scikitplot/externals/array_api_extra \
+  --target-dir ./scikitplot/externals/array_api_extra \
   --update-hash
+~~~
+
+To add missing __init__.py files and/or future-annotations imports without re-cloning:
+
+~~~bash
+bash ./tools/maint_tools/vendor_repo.sh \
+  --target-dir ./scikitplot/externals/array_api_extra \
+  --ensure-init-py \
+  --future-annotations
 ~~~
 
 To verify in CI:
 
 ~~~bash
-bash ./tools/maint_tools/vendor_repo.sh --target-dir /work/scikitplot/externals/array_api_extra --check
+bash ./tools/maint_tools/vendor_repo.sh --target-dir ./scikitplot/externals/array_api_extra --check
 ~~~
 
 ~~~bash
 # python ./tools/maint_tools/verify_vendor.py ./scikitplot/
-python ./tools/maint_tools/verify_vendor.py "/work/scikitplot/externals/array_api_extra"  # --json --pretty
+python ./tools/maint_tools/verify_vendor.py "./scikitplot/externals/array_api_extra"  # --json --pretty
 ~~~

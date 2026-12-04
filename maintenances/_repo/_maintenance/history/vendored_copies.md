@@ -41,3 +41,26 @@
   `_array_api` returns the vendored one (since PR 1084).
 - Next targets: `aae` v0.11.5 (measured with compat 1.16: suites unchanged,
   one more test runs), `numcpp` Version_2.18.0, `ast` v8.0.3, `sns` main.
+
+## Task: array-api-extra 0.11.5 (2026-12-04, PR 1088)
+
+### Done
+- `make aae` at v0.11.5 (upstream moved its private modules: `_delegation.py`,
+  `_lib/_utils/`, `testing.py` became `_agnostic/`, `_lib/_compat.py`,
+  `testing/`; the `_array_api_compat_vendor` hook is kept), whitespace hooks,
+  `--update-hash`: the lock verifies; `LICENSE` unchanged upstream.
+- Of the `xpx.<name>` calls in scikitplot, 13 named functions absent from
+  0.7.1 (`nan_to_num`, `nanmax`, `nanmean`, `nanmin`, `nansum`, `angle`,
+  `one_hot`, `diag_indices`, `searchsorted`, `tril_indices`, `triu_indices`,
+  `unravel_index`, `testing`); none is absent from 0.11.5.
+
+### Results Review
+- Stand-ins built by `submodule_check.py standin --with-auto` on main 9573f3f
+  vs branch, `utils` and `preprocessing`: identical on scikit-learn 1.6.1,
+  1.9.1, 1.10.0rc1, 1.8.0 (3.13t) and with `SCIPY_ARRAY_API=1` and
+  array-api-strict (utils 1553 passed). `mutations/utils_encode.json`: 9/9
+  killed.
+- Complete build (CPython 3.13, scikit-learn 1.9.1) with compat 1.16 and extra
+  0.11.5 on main a812e89: `_lib`, `cexperimental`, `utils`, `preprocessing`,
+  `externals` 1393 passed (1842 strict), as before; `tests/test_public_api.py`
+  same two failures before and after (optional dependency `httpx` missing).

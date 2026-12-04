@@ -49,7 +49,7 @@ aac:
 aae:
 	@bash ./maint_tools/vendor_repo.sh \
 		--repo-url "https://github.com/data-apis/array-api-extra.git" \
-		--repo-ref "v0.7.1" \
+		--repo-ref "v0.11.5" \
 		--target-dir "../third_party/array_api_extra" \
     	--move-to "../scikitplot/externals/array_api_extra" \
 		--nested-folder "src/array_api_extra" \

@@ -1,0 +1,4 @@
+- The array-api-extra copy vendored in ``scikitplot.externals`` is updated
+  from 0.7.1 to 0.11.5, the latest release, so the ``xpx`` functions the array
+  API helpers call (``nan_to_num``, ``nanmax``, ``searchsorted``,
+  ``unravel_index`` and others missing from 0.7.1) are present.
