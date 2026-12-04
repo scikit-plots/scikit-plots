@@ -1121,6 +1121,13 @@ class TestBuildParser(unittest.TestCase):
     def _parse(self, args):
         return self.parser.parse_args(args)
 
+    def test_help_renders(self):
+        # argparse %-formats each help text: a bare % broke --help on every
+        # Python, and building the parser on Python 3.14.
+        text = self.parser.format_help()
+        self.assertIn("0.1 for 10%.", text)
+        self.assertIn("10 for 10%.", text)
+
     def test_missing_input_exits(self):
         with self.assertRaises(SystemExit):
             self._parse(["--output-dir", "out"])

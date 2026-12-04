@@ -98,6 +98,7 @@ CATEGORIES: Dict[str, Tuple[Any, Tuple[str, ...], str]] = {
     "silent-broad-except": (None, ("S110", "BLE001", "SIM105"), "except Exception/bare except whose body is only pass/continue"),
     "bare-except": (None, ("E722",), "except: with no type (also catches KeyboardInterrupt)"),
     "print-in-library": (None, ("T201",), "print() inside a function: bypasses logging"),
+    "argparse-help-percent": (None, (), "an argparse help= (or usage=) text with a % that is not %% or %(name)s: --help crashes or garbles it, and Python 3.14 refuses the parser"),
     "assert-in-library": (None, ("S101",), "assert outside tests: removed by python -O"),
     "mutable-default": (None, ("B006",), "a list/dict/set default argument (shared between calls)"),
     "regex-unbounded-scan": (None, (), "a regex whose scan from an unclosed opener runs to the end (<[^>]*>, (.*?)</): quadratic on text full of openers"),
@@ -354,6 +355,26 @@ def _annotation_needs(annotation: ast.AST) -> Tuple[int, int] | None:
 
 #: ``re`` functions that search every position of the text.
 _RE_SEARCHING = frozenset({"compile", "sub", "subn", "findall", "finditer", "search", "split"})
+
+#: argparse ``%``-formats ``help`` (and ``usage``) with a dict of the action's
+#: fields, so the only safe ``%`` is ``%%`` or ``%(name)`` + a conversion
+#: (searched after removing every ``%%``).
+_ARGPARSE_PERCENT = re.compile(r"%(?!\([A-Za-z_]\w*\)[#0 +-]*\d*(?:\.\d+)?[diouxXeEfFgGcrsa])")
+#: Calls whose ``help``/``usage`` argparse formats that way.
+_ARGPARSE_FORMATTED = frozenset({"add_argument", "add_parser", "ArgumentParser"})
+
+
+def _argparse_bad_percent(node: ast.Call) -> bool:
+    """Whether an argparse call's literal ``help``/``usage`` has an unsafe ``%``."""
+    for keyword in node.keywords:
+        if keyword.arg not in ("help", "usage"):
+            continue
+        value = keyword.value
+        parts = value.values if isinstance(value, ast.JoinedStr) else [value]
+        for part in parts:  # f-string: only its literal pieces are known
+            if isinstance(part, ast.Constant) and isinstance(part.value, str) and _ARGPARSE_PERCENT.search(part.value.replace("%%", "")):
+                return True
+    return False
 #: An opener, then a repeated class that excludes its closer but not the
 #: opener itself: a scan from each unclosed opener runs to the text's end.
 _UNBOUNDED_SCAN = re.compile(r"(<|\\{)[^\[]{0,40}?\[\^(?P<cls>[^\]]*)\][*+]")
@@ -657,6 +678,8 @@ class _Checker(ast.NodeVisitor):
                 self.emit("regex-unbounded-scan", node)
         if name == "print" and self.depth:
             self.emit("print-in-library", node)
+        if last in _ARGPARSE_FORMATTED and _argparse_bad_percent(node):
+            self.emit("argparse-help-percent", node)
         if last in ("removeprefix", "removesuffix") and isinstance(node.func, ast.Attribute):
             self.emit("floor-str-removeprefix", node)
         if name == "zip" and _keyword(node, "strict") is not None:

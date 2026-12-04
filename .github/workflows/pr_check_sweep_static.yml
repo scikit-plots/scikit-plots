@@ -21,6 +21,7 @@
 #                                      Python-floor decision, upcoming_changes/build/python-floor/)
 #   numpy-floor-name           PR 1095 a NumPy name newer than 1.20 outside a guard (Rule 174)
 #   numpy-removed-name         PR 1095 a NumPy name NumPy 2 removed, outside a guard
+#   argparse-help-percent      PR 1097 a bare % in argparse help: --help breaks, 3.14 refuses
 ---
 name: "PRs 🧹 Static sweep (fixed risk patterns)"
 
@@ -78,6 +79,9 @@ jobs:
           --numpy-floor 1.20
           --fail-on numpy-floor-name
           --fail-on numpy-removed-name
+
+      - name: "🧹 argparse help texts render on every Python (3.14 checks them)"
+        run: python -B tools/maint_tools/sweep_static.py --fail-on argparse-help-percent
 
       - name: "🧪 Tool tests"
         run: python -m unittest tools/maint_tools/tests/test_sweep_static.py -v

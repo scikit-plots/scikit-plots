@@ -1,0 +1,4 @@
+- The ``scikitplot.datasets`` export command line builds and shows ``--help``
+  on Python 3.14. Two option help texts had a bare ``%``, which argparse
+  formats: ``--help`` failed on every Python, and Python 3.14 refuses to build
+  the parser at all.

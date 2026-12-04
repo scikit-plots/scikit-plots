@@ -58,6 +58,7 @@ RISKY = textwrap.dedent(
         re.compile(r"(?P<name>[^/]+)/")
         re.search(rb"<[^<>]+>", s)
         re.compile(TAG_OK)
+        parser.add_argument("--p", help="e.g. 10 for 10%.")
         try:
             pass
         except Exception:
@@ -128,7 +129,7 @@ class SweepTests(unittest.TestCase):
             "print-in-library", "assert-in-library", "floor-str-removeprefix",
             "floor-zip-strict", "floor-isinstance-union", "silent-broad-except",
             "bare-except", "mutable-default", "floor-annotation",
-            "regex-unbounded-scan",
+            "regex-unbounded-scan", "argparse-help-percent",
         }
         self.assertEqual(set(found), expected)
         mod = [f for c in found.values() for f in c if f["file"] == "scikitplot/alpha/mod.py"]
@@ -431,6 +432,54 @@ class NumpyNameTests(unittest.TestCase):
         table.write_text("[1]", encoding="utf-8")
         with self.assertRaises(ValueError):
             MODULE.load_numpy_names(table)
+
+
+class ArgparsePercentTests(unittest.TestCase):
+    """argparse-help-percent: only %% and %(name)s are safe in help."""
+
+    def found(self, source: str) -> list:
+        repo = _Repo({"scikitplot/__init__.py": "", "scikitplot/alpha/cli.py": source})
+        try:
+            return [f["line"] for f in MODULE.sweep(repo.root) if f["category"] == "argparse-help-percent"]
+        finally:
+            repo.close()
+
+    def test_safe_and_unsafe_forms(self) -> None:
+        source = "\n".join([
+            "import argparse",
+            "p = argparse.ArgumentParser(usage='%(prog)s [opts]')",
+            "p.add_argument('--a', help='10%% of rows; default %(default)s; %(default)5.2f')",
+            "p.add_argument('--b', help='e.g. 10 for 10%.')",
+            "p.add_argument('--c', help='rate in %')",
+            "p.add_argument('--d', help='%s rows')",
+            "p.add_argument('--e', help=f'{n} items, 5%')",
+            "p.add_argument('--f', help=f'{n}%% items')",
+            "sub = p.add_subparsers()",
+            "sub.add_parser('x', help='50% faster')",
+            "argparse.ArgumentParser(description='100% safe: description is not formatted')",
+            "p.add_argument('--g', help=TEXT)",
+        ])
+        self.assertEqual(self.found(source), [4, 5, 6, 7, 10])
+
+    def test_each_finding_breaks_or_garbles_help(self) -> None:
+        import argparse  # noqa: PLC0415 - the behaviour the rule predicts
+
+        def rendered(text):
+            parser = argparse.ArgumentParser(prog="x")
+            parser.add_argument("--a", help=text)
+            return parser.format_help()
+
+        for text in ("e.g. 10 for 10%.", "rate in %", "%s rows", "50% faster"):
+            try:
+                shown = rendered(text)
+            except (ValueError, TypeError, KeyError):
+                continue  # refused (3.14 at add_argument) or --help crashes
+            # Rendered, but not as written ("%s" shows the action's dict).
+            self.assertNotEqual(shown, rendered(text.replace("%", "%%")))
+        for text in ("10%% of rows", "default %(default)s"):
+            parser = argparse.ArgumentParser(prog="x")
+            parser.add_argument("--a", help=text, default=1)
+            parser.format_help()
 
 
 class CommandLineTests(unittest.TestCase):
