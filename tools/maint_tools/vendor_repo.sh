@@ -89,17 +89,17 @@ Usage:
     vendor_repo.sh --repo-url URL --repo-ref REF --target-dir PATH
                    [--src-subdir "SUBDIR ..."] [--src-subdirs SUBDIR [SUBDIR ...]]
                    [--move-to PATH] [--nested-folder NAME] [--readme-name NAME]
-                   [--ensure-init-py|-i] [--future-annotations|-A]
+                   [--ensure-init-py|-i] [--future-annotations|-A] [--lf-line-endings|-L]
                    [--scope-src-subdirs|-S] [--dry-run|-n]
 
   Verify only (read-only, exits 2 on drift):
     vendor_repo.sh --target-dir PATH --check
 
   Refresh only the tree hash (no re-clone):
-    vendor_repo.sh --target-dir PATH --update-hash [--ensure-init-py|-i] [--future-annotations|-A]
+    vendor_repo.sh --target-dir PATH --update-hash [--ensure-init-py|-i] [--future-annotations|-A] [--lf-line-endings|-L]
 
   Maintenance only on an already-vendored tree (no re-clone):
-    vendor_repo.sh --target-dir PATH [--ensure-init-py|-i] [--future-annotations|-A] [--dry-run|-n]
+    vendor_repo.sh --target-dir PATH [--ensure-init-py|-i] [--future-annotations|-A] [--lf-line-endings|-L] [--dry-run|-n]
 
 Maintenance flags (usable in the full flow, --update-hash, or standalone):
   -i, --ensure-init-py       Create a missing __init__.py (empty) in every nested
@@ -113,7 +113,13 @@ Maintenance flags (usable in the full flow, --update-hash, or standalone):
                               import statement, files that already have it, and
                               files that don't parse as valid Python. Ignored
                               (with a warning) under --check.
-  -S, --scope-src-subdirs    Narrow -i/-A to only the paths named in
+  -L, --lf-line-endings      Convert CRLF (and lone CR) line endings to LF in
+                              every text file under --target-dir (a file with a
+                              NUL byte is binary and left alone). Git stores LF
+                              (.gitattributes), so without it a tree hash taken
+                              over CRLF files never matches a checkout. Ignored
+                              (with a warning) under --check.
+  -S, --scope-src-subdirs    Narrow -i/-A/-L to only the paths named in
                               --src-subdirs (resolved to their actual on-disk
                               location, even after --nested-folder/--move-to),
                               instead of walking the whole --target-dir.
@@ -138,6 +144,7 @@ MOVE_TO=""                        # optional move, default: do not move
 NESTED_FOLDER=""                          # optional nested folder to move
 ENSURE_INIT_PY="${ENSURE_INIT_PY:-false}"         # --ensure-init-py / -i
 FUTURE_ANNOTATIONS="${FUTURE_ANNOTATIONS:-false}" # --future-annotations / -A
+LF_LINE_ENDINGS="${LF_LINE_ENDINGS:-false}"       # --lf-line-endings / -L
 SCOPE_SRC_SUBDIRS="${SCOPE_SRC_SUBDIRS:-false}"    # --scope-src-subdirs / -S (default: whole target)
 DRY_RUN="${DRY_RUN:-false}"                       # --dry-run / -n
 
@@ -174,6 +181,7 @@ while [[ $# -gt 0 ]]; do
         --update-hash) MODE="update_hash"; shift ;;
         --ensure-init-py|-i) ENSURE_INIT_PY="true"; shift ;;
         --future-annotations|-A) FUTURE_ANNOTATIONS="true"; shift ;;
+        --lf-line-endings|-L) LF_LINE_ENDINGS="true"; shift ;;
         --scope-src-subdirs|-S) SCOPE_SRC_SUBDIRS="true"; shift ;;
         --dry-run|-n) DRY_RUN="true"; shift ;;
         --help|-h) usage; exit 0 ;;
@@ -352,6 +360,38 @@ ensure_init_py() {
 # Accepts one or more root paths (see compute_scope_roots above for how
 # those are chosen when --scope-src-subdirs narrows the walk).
 # ---------------------------------------------------------------------
+normalize_line_endings() {
+    log "INFO" "↩️   Converting CRLF line endings to LF under: $*"
+    python - "$DRY_RUN" "$@" <<'PYEOF'
+import os
+import sys
+
+DRY_RUN, ROOTS = sys.argv[1] == "true", sys.argv[2:]
+SKIP_DIRS = {".git", ".tmp", "__pycache__", ".hg", ".svn"}
+changed = 0
+for root in ROOTS:
+    paths = []
+    if os.path.isfile(root):
+        paths.append(root)
+    for top, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)  # prune in place
+        paths.extend(os.path.join(top, f) for f in files)
+    for path in sorted(paths):
+        with open(path, "rb") as fh:
+            data = fh.read()
+        if b"\0" in data or b"\r" not in data:
+            continue  # binary, or already LF
+        fixed = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        changed += 1
+        if DRY_RUN:
+            print(f"   ~ [dry-run] Would convert: {path}")
+        else:
+            with open(path, "wb") as fh:
+                fh.write(fixed)
+print(f"[INFO] ✅  Line endings: {changed} file(s) {'to convert' if DRY_RUN else 'converted'} to LF.")
+PYEOF
+}
+
 ensure_future_annotations() {
     log "INFO" "🧬  Ensuring 'from __future__ import annotations' under: $*"
     python - "$DRY_RUN" "$@" <<'PYEOF'
@@ -483,8 +523,8 @@ PYEOF
 # Integrity check mode
 #######################################
 if [[ "$MODE" == "check" ]]; then
-    if [[ "$ENSURE_INIT_PY" == "true" || "$FUTURE_ANNOTATIONS" == "true" ]]; then
-        echo "⚠️  --ensure-init-py/--future-annotations are ignored under --check (check stays read-only)." >&2
+    if [[ "$ENSURE_INIT_PY" == "true" || "$FUTURE_ANNOTATIONS" == "true" || "$LF_LINE_ENDINGS" == "true" ]]; then
+        echo "⚠️  --ensure-init-py/--future-annotations/--lf-line-endings are ignored under --check (check stays read-only)." >&2
     fi
     echo "🔍  Running integrity check on $TARGET_DIR..."
     if [[ ! -f "$LOCK_FILE" ]]; then
@@ -593,10 +633,11 @@ if [ "$MODE" = "update_hash" ]; then
         exit 1
     fi
 
-    if [[ "$ENSURE_INIT_PY" == "true" || "$FUTURE_ANNOTATIONS" == "true" ]]; then
+    if [[ "$ENSURE_INIT_PY" == "true" || "$FUTURE_ANNOTATIONS" == "true" || "$LF_LINE_ENDINGS" == "true" ]]; then
         mapfile -d '' -t scope_roots < <(compute_scope_roots "$TARGET_DIR")
         [[ "$ENSURE_INIT_PY" == "true" ]] && ensure_init_py "${scope_roots[@]}"
         [[ "$FUTURE_ANNOTATIONS" == "true" ]] && ensure_future_annotations "${scope_roots[@]}"
+        [[ "$LF_LINE_ENDINGS" == "true" ]] && normalize_line_endings "${scope_roots[@]}"
     fi
 
     read -r NEW_MODE NEW_HASH <<<"$(compute_tree_hash "$TARGET_DIR")"
@@ -613,12 +654,13 @@ fi
 # to an already-vendored tree, then refresh the lock file + README if present.
 #######################################
 if [[ "$MODE" == "update" && -z "$REPO_URL" && -z "$REPO_REF" \
-      && ( "$ENSURE_INIT_PY" == "true" || "$FUTURE_ANNOTATIONS" == "true" ) ]]; then
+      && ( "$ENSURE_INIT_PY" == "true" || "$FUTURE_ANNOTATIONS" == "true" || "$LF_LINE_ENDINGS" == "true" ) ]]; then
     echo "🛠️   Maintenance mode (no clone) on $TARGET_DIR..."
 
     mapfile -d '' -t scope_roots < <(compute_scope_roots "$TARGET_DIR")
     [[ "$ENSURE_INIT_PY" == "true" ]] && ensure_init_py "${scope_roots[@]}"
     [[ "$FUTURE_ANNOTATIONS" == "true" ]] && ensure_future_annotations "${scope_roots[@]}"
+    [[ "$LF_LINE_ENDINGS" == "true" ]] && normalize_line_endings "${scope_roots[@]}"
 
     if [[ "$DRY_RUN" == "true" ]]; then
         echo "ℹ️   Dry run: no files were written; lock file/README left untouched."
@@ -796,10 +838,11 @@ if [[ -n "${MOVE_TO:-}" ]]; then
 fi
 
 # --- Step 3c: Maintenance passes on the final vendored tree (optional) ---
-if [[ "$ENSURE_INIT_PY" == "true" || "$FUTURE_ANNOTATIONS" == "true" ]]; then
+if [[ "$ENSURE_INIT_PY" == "true" || "$FUTURE_ANNOTATIONS" == "true" || "$LF_LINE_ENDINGS" == "true" ]]; then
     mapfile -d '' -t scope_roots < <(compute_scope_roots "$FINAL_TARGET")
     [[ "$ENSURE_INIT_PY" == "true" ]] && ensure_init_py "${scope_roots[@]}"
     [[ "$FUTURE_ANNOTATIONS" == "true" ]] && ensure_future_annotations "${scope_roots[@]}"
+    [[ "$LF_LINE_ENDINGS" == "true" ]] && normalize_line_endings "${scope_roots[@]}"
 fi
 
 # --- Step 4: Compute SHA256 fingerprint-hash of the vendored tree ---
@@ -833,6 +876,7 @@ code_block_p() {
 EXTRA_FLAGS=""
 [[ "$ENSURE_INIT_PY" == "true" ]] && EXTRA_FLAGS+=" --ensure-init-py"
 [[ "$FUTURE_ANNOTATIONS" == "true" ]] && EXTRA_FLAGS+=" --future-annotations"
+[[ "$LF_LINE_ENDINGS" == "true" ]] && EXTRA_FLAGS+=" --lf-line-endings"
 [[ "$SCOPE_SRC_SUBDIRS" == "true" ]] && EXTRA_FLAGS+=" --scope-src-subdirs"
 
 REPRO_CMD="bash ./tools/maint_tools/vendor_repo.sh \\

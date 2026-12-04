@@ -56,16 +56,27 @@ aae:
 		--src-subdir "src/array_api_extra" \
 		--readme-name "README.md"
 
-# 3bbce08329cda35655e154f3724c585d65c3c436
+# Version_2.18.0 ffbb16380efe7e268039061c1de9e4ce7c9018cc
 numcpp:
 	@bash ./maint_tools/vendor_repo.sh \
 		--repo-url "https://github.com/dpilger26/NumCpp.git" \
-		--repo-ref "3bbce08329cda35655e154f3724c585d65c3c436" \
+		--repo-ref "Version_2.18.0" \
 		--target-dir "../third_party/NumCpp" \
     	--move-to "../scikitplot/cexternals/_numcpp" \
 		--nested-folder "" \
-		--src-subdirs include develop/NdArray develop/main.cpp \
-		--readme-name "README.md"
+		--src-subdirs include \
+		--readme-name "README.md" \
+		--lf-line-endings
+
+	@# scikitplot installs _numcpp as a package: keep its empty __init__.py.
+	@# tidy: the repository's text hooks forbid U+FFFD (two NumCpp comments)
+	@# and want one final newline. Then hash again, so the lock covers the
+	@# committed tree (git stores LF, hence -L above).
+	@python -c "import pathlib; pathlib.Path('../scikitplot/cexternals/_numcpp/__init__.py').touch()"
+	@python ./maint_tools/vendor_check.py tidy ../scikitplot/cexternals/_numcpp
+	@bash ./maint_tools/vendor_repo.sh \
+		--target-dir "../scikitplot/cexternals/_numcpp" \
+		--update-hash
 
 	@# overwrite NumCpp modified files
 	@# python ../scikitplot/_build_utils/copyfiles.py './submodules/vendored_numcpp/' '../scikitplot/cexternals/_numcpp' -r --progress

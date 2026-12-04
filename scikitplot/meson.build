@@ -105,7 +105,6 @@ _root_cython_tree = [
 # Check/Install Headers (Optional but Recommended for Python Integration)
 # Resolve absolute include path robustly
 _here = meson.current_source_dir()
-_numcpp_develop_path = _here / 'cexternals/_numcpp/develop/NdArray'
 _numcpp_include_path = _here / 'cexternals/_numcpp/include'
 # Safety check — prevent accidental directory traversal
 if not fs.exists(_numcpp_include_path)
@@ -124,11 +123,6 @@ endif
 ######################################################################
 
 # include_directories for Specific Subfolders (header-only)
-# develop nc_develop::NdArray
-_numcpp_develop_inc_dir = [
-  # 'develop/NdArray',
-  'cexternals/_numcpp/develop/NdArray',
-]
 # stable nc::NdArray
 _numcpp_inc_dir = [
   # 'include',
@@ -142,8 +136,6 @@ _numcpp_inc_dir = [
 # Use the include directory in your build setup
 # Specify Include directories where your headers are located
 # include_directories(header) -> static_library(mix), library(mix), declare_dependency(mix)
-# ⚠️ Make sure your develop headers take priority can may conflict:
-inc_dir_numcpp_develop = include_directories(_numcpp_develop_inc_dir)
 inc_dir_numcpp = include_directories(_numcpp_inc_dir)
 
 ######################################################################

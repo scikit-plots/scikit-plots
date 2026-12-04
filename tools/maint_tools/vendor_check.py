@@ -24,6 +24,7 @@ Usage
     python -B tools/maint_tools/vendor_check.py repro TARGET [--make-dir tools] [--keep DIR] [--json]
     python -B tools/maint_tools/vendor_check.py floor DIR [--feature 3.8]
         [--python PY --path P --import MODULE ...] [--json]
+    python -B tools/maint_tools/vendor_check.py tidy DIR [--dry-run] [--json]
 
 ``upstream`` reads every ``vendor.lock.json`` under ``--root`` (default
 ``scikitplot``) and asks the repository (``git ls-remote``) for its newest
@@ -36,7 +37,12 @@ deletions and additions. Exit 1 when a content change, deletion or
 addition remains. ``floor`` parses every ``.py`` file under ``DIR`` with
 ``ast.parse(..., feature_version=X.Y)`` and, for each ``--import``, imports
 the module in ``--python`` with ``--path`` first on ``sys.path``. Exit 1 on
-any failure.
+any failure. ``tidy`` applies, in place, the two text rules this
+repository's pre-commit hooks enforce and an upstream may break: a Unicode
+replacement character (U+FFFD, what is left of bytes that were not UTF-8)
+becomes a space, and a non-empty text file ends with exactly one newline.
+A Makefile target runs it before ``vendor_repo.sh --update-hash``, so the
+lock is taken over the tree that will be committed.
 
 Notes
 -----
@@ -270,6 +276,55 @@ def import_floor(python: str, path: str, modules) -> dict:
     return out
 
 
+def tidy_bytes(data: bytes):
+    """
+    Apply :func:`tidy`'s rules to one file's bytes.
+
+    Returns
+    -------
+    bytes or None
+        The tidied bytes, or ``None`` when the file is binary (a NUL byte)
+        or not UTF-8 (left for a person to look at).
+    """
+    if b"\0" in data:
+        return None
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    text = text.replace("\ufffd", " ")
+    if text.strip("\r\n"):
+        newline = "\r\n" if text.rstrip("\r\n") != text and text.endswith("\r\n") else "\n"
+        text = text.rstrip("\r\n") + newline
+    return text.encode("utf-8")
+
+
+def tidy(directory: Path, dry_run=False) -> dict:
+    """
+    Make every text file under ``directory`` pass the repository's text hooks.
+
+    Returns
+    -------
+    dict
+        ``changed`` (sorted relative paths) and ``skipped`` (binary or not
+        UTF-8, sorted).
+    """
+    out = {"changed": [], "skipped": []}
+    for path in sorted(p for p in directory.rglob("*") if p.is_file()):
+        rel = path.relative_to(directory).as_posix()
+        if ".git" in path.relative_to(directory).parts:
+            continue
+        data = path.read_bytes()
+        fixed = tidy_bytes(data)
+        if fixed is None:
+            out["skipped"].append(rel)
+        elif fixed != data:
+            out["changed"].append(rel)
+            if not dry_run:
+                path.write_bytes(fixed)
+    return out
+
+
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0].strip())
     sub = parser.add_subparsers(dest="command", required=True)
@@ -288,6 +343,10 @@ def _parser():
     fl.add_argument("--path", default=None, help="prepended to sys.path for --import")
     fl.add_argument("--import", dest="imports", action="append", default=[], metavar="MODULE")
     fl.add_argument("--json", action="store_true")
+    td = sub.add_parser("tidy", help="apply the repository's text rules to a vendored tree")
+    td.add_argument("directory", type=Path)
+    td.add_argument("--dry-run", action="store_true")
+    td.add_argument("--json", action="store_true")
     return parser
 
 
@@ -321,6 +380,16 @@ def main(argv=None) -> int:
             print(f"noise: {len(result['noise'])} files")
         lost = result["modified"] or result["deleted"] or result["added"]
         return 1 if result["exit"] or lost else 0
+    if args.command == "tidy":
+        result = tidy(args.directory, dry_run=args.dry_run)
+        if args.json:
+            print(json.dumps(result, indent=1, sort_keys=True))
+        else:
+            verb = "would change" if args.dry_run else "changed"
+            print(f"tidy: {len(result['changed'])} file(s) {verb}, {len(result['skipped'])} skipped")
+            for rel in result["changed"]:
+                print(f"  {rel}")
+        return 0
     feature = tuple(int(n) for n in args.feature.split("."))
     result = {"parse_failures": parse_floor(args.directory, feature), "imports": {}}
     if args.imports:
