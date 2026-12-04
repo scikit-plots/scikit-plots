@@ -7,7 +7,10 @@ Why this exists
 ``scikitplot`` has compiled extensions, so an interpreter without them built
 (an old CPython, a fresh image, a chat workspace) cannot import the whole
 library. Most submodules import nothing else from it, so their test suite
-runs under an empty ``scikitplot/__init__.py``: a *stand-in parent*. On top
+runs under an empty ``scikitplot/__init__.py``: a *stand-in parent* (it
+holds only the attributes the copied code imports from ``scikitplot``
+itself, such as ``__version__``, each bound as the real ``__init__.py``
+binds it: a literal, or a re-export of a copied member). On top
 of that, a mutation check proves a pull request's tests guard what it claims:
 each listed edit to the source must make the suite fail.
 
@@ -23,7 +26,7 @@ Usage
         [--python PYTHON] [--workdir DIR] [--memory-mib N] [--json]
 
 ``standin`` rebuilds ``DEST`` with ``scikitplot/PKG`` (and every ``--with``
-package or module) under an empty parent. What the package imports from the
+package or module) under a stand-in parent. What the package imports from the
 rest of ``scikitplot`` when it is imported is read from its source
 (:func:`needed_with`); a name not given is refused with the ``--with`` to add,
 or added by ``--with-auto``. with ``--run`` it runs
@@ -162,6 +165,64 @@ def _import_time_nodes(tree):
         stack.extend(ast.iter_child_nodes(node))
 
 
+def _is_member(root: Path, name: str) -> bool:
+    """Whether ``scikitplot/<name>`` is a package or ``scikitplot/<name>.py`` a module."""
+    base = root / "scikitplot" / name
+    return (base / "__init__.py").is_file() or base.with_suffix(".py").is_file()
+
+
+def _parent_refs(root: Path, name: str):
+    """
+    What ``name`` takes from the rest of ``scikitplot`` when it is imported.
+
+    Returns
+    -------
+    tuple of (set of str, set of str)
+        The members (packages or modules under ``scikitplot/``) and the
+        attributes of ``scikitplot`` itself (``__version__``, say) that a
+        file of ``name``, its tests included, imports at import time.
+
+    Notes
+    -----
+    **Developer.** ``from <parent> import x`` (relative, reaching
+    ``scikitplot``, or ``from scikitplot import x``) names a member when
+    ``scikitplot/x`` is a package or a module, and otherwise an attribute set
+    by ``scikitplot/__init__.py``. Every other form names a member, existing
+    or not: :func:`needed_with` refuses one that does not exist.
+    """
+    base = root / "scikitplot" / name
+    files = sorted(base.rglob("*.py")) if base.is_dir() else [base.with_suffix(".py")]
+    members, attributes = set(), set()
+    for path in files:
+        depth = len(path.relative_to(root / "scikitplot").parts) - 1
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in _import_time_nodes(tree):
+            names_from_parent = []
+            if isinstance(node, ast.ImportFrom) and node.level > depth:
+                if node.level != depth + 1:
+                    continue  # above scikitplot itself: not this checkout's code
+                if node.module:
+                    members.add(node.module.split(".")[0])
+                else:
+                    names_from_parent = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                module = node.module or ""
+                if module.startswith("scikitplot."):
+                    members.add(module.split(".")[1])
+                elif module == "scikitplot":
+                    names_from_parent = [alias.name for alias in node.names]
+            elif isinstance(node, ast.Import):
+                members.update(
+                    alias.name.split(".")[1]
+                    for alias in node.names
+                    if alias.name.startswith("scikitplot.")
+                )
+            for item in names_from_parent:
+                (members if _is_member(root, item) else attributes).add(item)
+    members.discard(name)
+    return members, attributes
+
+
 def parent_imports(root: Path, name: str) -> set:
     """
     Names under ``scikitplot/`` that ``name`` imports when it is imported.
@@ -179,6 +240,8 @@ def parent_imports(root: Path, name: str) -> set:
         Each ``scikitplot.<x>`` (``x`` not ``name`` itself) that a file of
         ``name``, its tests included, imports at import time: relative
         imports reaching above ``name``, and absolute ``scikitplot.<x>``.
+        Attributes of ``scikitplot`` itself are not listed
+        (:func:`root_attributes`).
 
     Notes
     -----
@@ -188,31 +251,68 @@ def parent_imports(root: Path, name: str) -> set:
     imported, so a stand-in does not need it. Class bodies and top-level
     ``try``/``if`` blocks do run, so their imports count.
     """
-    base = root / "scikitplot" / name
-    files = sorted(base.rglob("*.py")) if base.is_dir() else [base.with_suffix(".py")]
-    found = set()
-    for path in files:
-        depth = len(path.relative_to(root / "scikitplot").parts) - 1
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        for node in _import_time_nodes(tree):
-            if isinstance(node, ast.ImportFrom) and node.level > depth:
-                if node.level != depth + 1:
-                    continue  # above scikitplot itself: not this checkout's code
-                targets = [node.module.split(".")[0]] if node.module else [
-                    alias.name for alias in node.names
-                ]
-            elif isinstance(node, ast.ImportFrom) and node.level == 0:
-                module = node.module or ""
-                targets = [module.split(".")[1]] if module.startswith("scikitplot.") else []
-            elif isinstance(node, ast.Import):
-                targets = [
-                    alias.name.split(".")[1]
-                    for alias in node.names
-                    if alias.name.startswith("scikitplot.")
-                ]
-            else:
-                continue
-            found.update(t for t in targets if t != name)
+    return _parent_refs(root, name)[0]
+
+
+def root_attributes(root: Path, name: str) -> set:
+    """
+    Attributes of ``scikitplot`` itself that ``name`` imports when imported.
+
+    Returns
+    -------
+    set of str
+        Names in ``from .. import x`` or ``from scikitplot import x`` that
+        are not a package or a module under ``scikitplot/`` (``__version__``,
+        say): the stand-in parent must define them (:func:`build`,
+        :func:`root_definitions`).
+    """
+    return _parent_refs(root, name)[1]
+
+
+def root_definitions(root: Path) -> dict:
+    """
+    What ``scikitplot/__init__.py`` binds at its top level, statement by statement.
+
+    Returns
+    -------
+    dict
+        ``name -> (line, member)``: ``line`` is a Python statement that binds
+        ``name`` in a stand-in parent, and ``member`` the package or module
+        under ``scikitplot/`` it imports (``None`` for a literal). Two forms
+        count: ``name = <literal>`` (``line`` repeats the value) and
+        ``from .x import y [as name]`` or ``from . import x [as name]``
+        (``line`` repeats the import). A later binding wins, as at run time;
+        a later binding of any other form removes the name.
+
+    Notes
+    -----
+    **Developer.** Only unconditional top-level statements are read: one
+    under ``try``/``if`` may not run, so it is not copied. Nothing is
+    imported or evaluated beyond :func:`ast.literal_eval`.
+    """
+    path = root / "scikitplot" / "__init__.py"
+    if not path.is_file():
+        return {}
+    found = {}
+    for node in ast.parse(path.read_text(encoding="utf-8"), filename=str(path)).body:
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    found.pop(target.id, None)
+            if len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                try:
+                    value = ast.literal_eval(node.value)
+                except ValueError:
+                    continue  # not a literal: the name stays unbound here
+                found[node.targets[0].id] = (f"{node.targets[0].id} = {value!r}", None)
+        elif isinstance(node, ast.ImportFrom) and node.level == 1:
+            for alias in node.names:
+                if alias.name == "*":
+                    continue
+                bound = alias.asname or alias.name
+                member = node.module.split(".")[0] if node.module else alias.name
+                suffix = f" as {alias.asname}" if alias.asname else ""
+                found[bound] = (f"from .{node.module or ''} import {alias.name}{suffix}", member)
     return found
 
 
@@ -228,9 +328,16 @@ def needed_with(root: Path, package: str, extra=()) -> list:
     """
     given = {package, *extra}
     pending, needed = sorted(given), set()
+    definitions = root_definitions(root)
     while pending:
         current = pending.pop()
-        for name in sorted(parent_imports(root, current)):
+        members, attributes = _parent_refs(root, current)
+        members |= {
+            definitions[a][1]
+            for a in attributes
+            if a in definitions and definitions[a][1] is not None
+        }
+        for name in sorted(members):
             if name not in given and name not in needed:
                 _require_package(root, name, module_ok=True)
                 needed.add(name)
@@ -274,8 +381,10 @@ def build(
     Raises
     ------
     ValueError
-        If a name is not a package, or ``dest`` holds files this tool did
-        not create.
+        If a name is not a package, ``dest`` holds files this tool did not
+        create, or the copied code imports an attribute of ``scikitplot``
+        that ``scikitplot/__init__.py`` does not bind to a literal or a
+        re-export (:func:`root_attributes`, :func:`root_definitions`).
     """
     sources = [_require_package(root, package)]
     sources += [_require_package(root, name, module_ok=True) for name in extra]
@@ -287,6 +396,17 @@ def build(
             f"when it is imported; add {flags} (or --with-auto)"
         )
     sources += [_require_package(root, name, module_ok=True) for name in missing]
+    attributes = sorted(
+        set().union(*(root_attributes(root, name) for name in [package, *extra, *missing]))
+    )
+    definitions = root_definitions(root)
+    unmet = [name for name in attributes if name not in definitions]
+    if unmet:
+        raise ValueError(
+            f"scikitplot/{package} imports {', '.join('scikitplot.' + n for n in unmet)} "
+            "at import time, which scikitplot/__init__.py does not bind to a literal "
+            "or a re-export: a stand-in parent cannot provide it"
+        )
     dest = Path(dest)
     if dest.exists():
         if not dest.is_dir():
@@ -300,7 +420,9 @@ def build(
     parent = dest / "scikitplot"
     parent.mkdir(parents=True)
     (dest / MARKER).write_text("stand-in parent; safe to delete\n", encoding="utf-8")
-    (parent / "__init__.py").write_text("", encoding="utf-8")
+    (parent / "__init__.py").write_text(
+        "".join(f"{definitions[name][0]}\n" for name in attributes), encoding="utf-8"
+    )
     if warnings_as_errors:
         (dest / "pytest.ini").write_text(PYTEST_INI_ERRORS, encoding="utf-8")
     for source in sources:

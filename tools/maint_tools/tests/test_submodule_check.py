@@ -158,6 +158,73 @@ class ImportScanTests(unittest.TestCase):
         MODULE.build(dest, "fakepkg", root=self.root, auto_with=True)
         self.assertTrue((dest / "scikitplot" / "_core.py").is_file())
 
+    def test_a_root_attribute_is_not_a_member(self) -> None:
+        # from .. import __version__ names an attribute of scikitplot, not a
+        # package; from .. import helper names the helper package.
+        self._write("uses.py", "from .. import __version__, helper\n")
+        self.assertEqual(MODULE.parent_imports(self.root, "fakepkg"), {"helper"})
+        self.assertEqual(MODULE.root_attributes(self.root, "fakepkg"), {"__version__"})
+        self.assertEqual(MODULE.needed_with(self.root, "fakepkg"), ["helper"])
+        # The absolute form names the same things.
+        self._write("uses.py", "from scikitplot import __version__, helper\n")
+        self.assertEqual(MODULE.parent_imports(self.root, "fakepkg"), {"helper"})
+        self.assertEqual(MODULE.root_attributes(self.root, "fakepkg"), {"__version__"})
+
+    def test_the_stand_in_parent_defines_the_literal_root_attributes(self) -> None:
+        (self.root / "scikitplot" / "__init__.py").write_text(
+            "__version__ = '0.1.dev0'\n__version__ = '0.2.dev0'\n"
+            "raise ImportError('full build')\n"
+        )
+        self._write("uses.py", "from .. import __version__\n")
+        dest = MODULE.build(Path(self._tmp.name) / "out", "fakepkg", root=self.root)
+        self.assertEqual(
+            (dest / "scikitplot" / "__init__.py").read_text(), "__version__ = '0.2.dev0'\n"
+        )
+
+    def test_a_re_exported_root_attribute_brings_its_member(self) -> None:
+        (self.root / "scikitplot" / "__init__.py").write_text(
+            "try:\n    from .helper import maybe\nexcept ImportError:\n    pass\n"
+            "from . import helper as alias\n"
+            "raise ImportError('full build')\n"
+        )
+        self._write("uses.py", "from .. import alias\n")
+        self.assertEqual(MODULE.needed_with(self.root, "fakepkg"), ["helper"])
+        dest = MODULE.build(
+            Path(self._tmp.name) / "out", "fakepkg", root=self.root, auto_with=True
+        )
+        self.assertEqual(
+            (dest / "scikitplot" / "__init__.py").read_text(),
+            "from . import helper as alias\n",
+        )
+        self.assertTrue((dest / "scikitplot" / "helper" / "__init__.py").is_file())
+
+    def test_a_root_attribute_without_a_copyable_binding_is_refused(self) -> None:
+        # A computed value, or a binding under try/if, cannot be copied.
+        (self.root / "scikitplot" / "__init__.py").write_text(
+            "VALUE = len('abc')\ntry:\n    from .helper import OTHER\nexcept ImportError:\n    pass\n"
+        )
+        for name in ("VALUE", "OTHER"):
+            with self.subTest(name=name):
+                self._write("uses.py", f"from .. import {name}\n")
+                with self.assertRaises(ValueError) as raised:
+                    MODULE.build(Path(self._tmp.name) / "out", "fakepkg", root=self.root)
+                self.assertIn(f"scikitplot.{name}", str(raised.exception))
+
+    def test_the_real_preprocessing_stand_in_builds(self) -> None:
+        # preprocessing reaches scikitplot._utils (misc.py: from .. import
+        # __version__) and scikitplot.experimental (from ... import logger,
+        # a re-export of scikitplot.logging): the parent binds both.
+        repo = SCRIPT.parents[2]
+        if not (repo / "scikitplot" / "preprocessing").is_dir():
+            self.skipTest("no preprocessing in this checkout")
+        self.assertNotIn("__version__", MODULE.needed_with(repo, "preprocessing"))
+        dest = MODULE.build(
+            Path(self._tmp.name) / "pre", "preprocessing", root=repo, auto_with=True
+        )
+        init = (dest / "scikitplot" / "__init__.py").read_text(encoding="utf-8")
+        self.assertIn("__version__ = ", init)
+        self.assertIn("from . import logging as logger\n", init)
+
     def test_a_need_that_does_not_exist_is_refused(self) -> None:
         self._write("uses.py", "from ..absent import x\n")
         with self.assertRaises(ValueError):
