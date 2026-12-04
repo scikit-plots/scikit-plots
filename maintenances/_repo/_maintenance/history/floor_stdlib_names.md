@@ -51,3 +51,26 @@
   support, those three imports were reported.
 - Tests: `NumpyNameTests` (names, aliases, submodules, guards, gates, floor,
   table file) on 3.8 and 3.13; 10/10 mutations of the new logic killed.
+
+## Task: argparse help texts render on every Python (2026-12-05, PR 1097)
+
+### Context
+- The NumPy-floor stand-in lanes ran `scikitplot.datasets` on Python 3.14:
+  8 tests failed with "badly formed help string". argparse `%`-formats each
+  help text with the action's fields; Python 3.14 checks this when the
+  argument is added, older Pythons fail (or print the action's dict) only
+  when `--help` is shown.
+
+### Done
+- `_data_export.py`: the two bare `%` in help texts are `%%`;
+  `TestBuildParser.test_help_renders`.
+- `sweep_static.py`: category `argparse-help-percent` (literal `help=` or
+  `usage=` of `add_argument`, `add_parser`, `ArgumentParser`, f-string
+  pieces included; safe forms are `%%` and `%(name)s`-style). CI holds it at
+  zero.
+
+### Results Review
+- Before: 2 findings (the two help texts); after: 0. `datasets` stand-in
+  suite: 275 passed on 3.10, 3.13 and 3.14 (3.14 had 8 failures on main).
+- `ArgparsePercentTests` on 3.8, 3.13, 3.14, including that every form the
+  rule reports breaks or garbles argparse's help; 6/6 mutations killed.

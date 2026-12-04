@@ -1487,14 +1487,14 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="*",
         type=float,
         default=None,
-        help="Fractions in [0,1], e.g. 0.1 for 10%.",
+        help="Fractions in [0,1], e.g. 0.1 for 10%%.",
     )
     p.add_argument(
         "--percentages",
         nargs="*",
         type=float,
         default=None,
-        help="Percentages in [0,100], e.g. 10 for 10%.",
+        help="Percentages in [0,100], e.g. 10 for 10%%.",
     )
     p.add_argument(
         "--rounding",
