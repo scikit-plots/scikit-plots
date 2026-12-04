@@ -118,22 +118,24 @@ class TestInternalGetEntryPoints(unittest.TestCase):
 
     def test_empty_group_returns_empty_list(self):
         """A group with no registered plugins must return an empty list."""
-        with mock.patch(
-            "scikitplot._utils.plugins.entry_points",
-            return_value=[],
-        ):
-            result = _get_entry_points("nonexistent.group")
-        self.assertEqual(result, [])
+        with mock.patch("sys.version_info", new=(3, 10, 0)):
+            with mock.patch(
+                "scikitplot._utils.plugins.entry_points",
+                return_value=[],
+            ):
+                result = _get_entry_points("nonexistent.group")
+            self.assertEqual(result, [])
 
     def test_non_string_group_passes_through(self):
         """_get_entry_points must pass the group argument to entry_points unchanged."""
-        with mock.patch(
-            "scikitplot._utils.plugins.entry_points",
-            return_value=[],
-        ) as mock_ep:
-            _get_entry_points("some.group")
-        call_kwargs = mock_ep.call_args
-        self.assertIsNotNone(call_kwargs)
+        with mock.patch("sys.version_info", new=(3, 10, 0)):
+            with mock.patch(
+                "scikitplot._utils.plugins.entry_points",
+                return_value=[],
+            ) as mock_ep:
+                _get_entry_points("some.group")
+            call_kwargs = mock_ep.call_args
+            self.assertIsNotNone(call_kwargs)
 
     # -- multiple entry points --
 
@@ -214,6 +216,33 @@ class TestGetEntryPoints(unittest.TestCase):
         """console_scripts group must return a list (possibly empty)."""
         result = get_entry_points("console_scripts")
         self.assertIsInstance(result, list)
+
+
+class TestEntryPointShapes(unittest.TestCase):
+    """Every shape importlib.metadata returns becomes a new list."""
+
+    def _call(self, version, returned):
+        with mock.patch("sys.version_info", new=version):
+            with mock.patch("scikitplot._utils.plugins.entry_points", return_value=returned):
+                return _get_entry_points("myapp.plugins")
+
+    def test_tuple_from_python_312(self):
+        ep = _make_entry_point("plugin_t", "myapp.plugins")
+        result = self._call((3, 12, 0), (ep,))
+        self.assertIs(type(result), list)
+        self.assertEqual(result, [ep])
+
+    def test_dict_of_tuples_on_python_39(self):
+        ep = _make_entry_point("plugin_d", "myapp.plugins")
+        result = self._call((3, 9, 0), {"myapp.plugins": (ep,)})
+        self.assertIs(type(result), list)
+        self.assertEqual(result, [ep])
+        self.assertEqual(self._call((3, 9, 0), {}), [])
+
+    def test_the_result_is_a_new_list(self):
+        shared = [_make_entry_point("plugin_n", "myapp.plugins")]
+        result = self._call((3, 10, 0), shared)
+        self.assertIsNot(result, shared)
 
 
 if __name__ == "__main__":

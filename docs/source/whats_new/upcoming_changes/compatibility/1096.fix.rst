@@ -1,0 +1,4 @@
+- ``scikitplot._utils.plugins.get_entry_points`` returns a new ``list`` on
+  every supported Python, as documented. It returned a tuple from Python 3.12
+  and the raw tuple of a group on 3.8 and 3.9, and the module did not import on
+  Python 3.8 because of its ``list[...]`` annotations.
