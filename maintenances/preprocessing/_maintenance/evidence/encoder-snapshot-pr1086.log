@@ -1,0 +1,13 @@
+# encoder_snapshot.py: main a812e89 (before) vs PR 1086 (after)
+# stand-in parent, CPython 3.13.18, scikit-learn 1.9.1, NumPy 2.4.6, --seeds 0,1,2,3, 24 cases
+# unstable on main: cats_unknown_2, cats_unknown_3; unstable after: none
+changed: cats_unknown_3
+changed: float_nan_cats_unknown
+unstable: cats_unknown_2
+unstable: cats_unknown_3
+-- cats_unknown_3
+   before: {"outcome": {"message": "Found unknown categories ['y', 'x', 'z'] in column 0 during fit", "result": "raise", "type": "ValueError"}, "warnings": []}
+   after:  {"outcome": {"message": "Found unknown categories ['x', 'y', 'z'] in column 0 during fit", "result": "raise", "type": "ValueError"}, "warnings": []}
+-- float_nan_cats_unknown
+   before: {"outcome": {"message": "Found unknown categories [np.float64(nan), np.float64(nan)] in column 0 during fit", "result": "raise", "type": "ValueError"}, "warnings": []}
+   after:  {"outcome": {"message": "Found unknown categories [np.float64(nan)] in column 0 during fit", "result": "raise", "type": "ValueError"}, "warnings": []}

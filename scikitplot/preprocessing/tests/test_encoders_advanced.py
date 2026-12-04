@@ -28,6 +28,9 @@ DummyCodeEncoder
   - ``handle_unknown='warn'`` issues warning, still encodes       → TestDCEWarnUnknown
   - ``drop='first'`` + ``sparse_output=True`` combined           → TestDCEDropSparse
   - ``inverse_transform`` on drop-reduced output                  → TestDCEInverseWithDrop
+
+_BaseEncoder (no public class uses its _fit/_transform; a minimal subclass does)
+  - unknown categories at fit and transform, mask and encoding  → TestBaseEncoderUnknown
   - ``fit_transform`` == ``fit`` + ``transform``                  → TestDCEFitTransformConsistency
   - ``set_output(transform='pandas')`` dense mode                 → TestDCESetOutput
   - ``feature_names_in_`` set after fit on named DataFrame        → TestDCEFeatureNamesIn
@@ -88,7 +91,7 @@ import scipy.sparse as sp
 from sklearn.base import clone  # noqa: E402
 from sklearn.pipeline import Pipeline  # noqa: E402
 
-from .._encoders import DummyCodeEncoder, GetDummies  # noqa: E402
+from .._encoders import DummyCodeEncoder, GetDummies, _BaseEncoder  # noqa: E402
 
 
 # ===========================================================================
@@ -728,6 +731,62 @@ class TestCrossEncoderConsistency(unittest.TestCase):
         dce_sums = dce_result.sum(axis=1)
 
         np.testing.assert_array_equal(gd_sums, dce_sums)
+
+
+# ===========================================================================
+# TestBaseEncoderUnknown: _BaseEncoder._fit / _transform through a subclass
+# ===========================================================================
+
+
+class _MinimalEncoder(_BaseEncoder):
+    """The smallest _BaseEncoder: categories only, no infrequent grouping."""
+
+    def __init__(self, categories="auto"):
+        self.categories = categories
+
+    def fit(self, X, handle_unknown="error"):
+        self._fit(X, handle_unknown=handle_unknown, ensure_all_finite="allow-nan")
+        return self
+
+
+class TestBaseEncoderUnknown(unittest.TestCase):
+    """Unknown values found by _encode: encoded -1, masked, or reported."""
+
+    X = np.array([["b", 2.0], ["a", 1.0], [None, np.nan]], dtype=object)
+
+    def test_known_values_encode_in_category_order(self):
+        enc = _MinimalEncoder().fit(self.X)
+        X_int, X_mask = enc._transform(self.X, ensure_all_finite="allow-nan")
+        np.testing.assert_array_equal(X_int, [[1, 1], [0, 0], [2, 2]])
+        self.assertTrue(X_mask.all())
+
+    def test_unknown_values_are_masked_when_not_an_error(self):
+        enc = _MinimalEncoder().fit(self.X)
+        X_new = np.array([["c", 2.0], ["a", 7.0]], dtype=object)
+        X_int, X_mask = enc._transform(
+            X_new, handle_unknown="ignore", ensure_all_finite="allow-nan"
+        )
+        np.testing.assert_array_equal(X_mask, [[False, True], [True, False]])
+        np.testing.assert_array_equal(X_int[X_mask], [1, 0])
+
+    def test_unknown_values_are_reported_at_transform(self):
+        enc = _MinimalEncoder().fit(self.X)
+        # "a" is known: only the unknown values are reported.
+        X_new = np.array([["d", 1.0], ["a", 1.0], ["c", 1.0], ["d", 1.0]], dtype=object)
+        with self.assertRaisesRegex(
+            ValueError, re.escape("Found unknown categories ['c' 'd'] in column 0")
+        ):
+            enc._transform(X_new, ensure_all_finite="allow-nan")
+
+    def test_unknown_values_are_reported_at_fit(self):
+        enc = _MinimalEncoder(categories=[["a", "b"]])
+        with self.assertRaisesRegex(
+            ValueError, re.escape("Found unknown categories ['c'] in column 0 during fit")
+        ):
+            enc.fit(np.array([["a"], ["c"]], dtype=object))
+        _MinimalEncoder(categories=[["a", "b"]]).fit(
+            np.array([["a"], ["c"]], dtype=object), handle_unknown="ignore"
+        )
 
 
 if __name__ == "__main__":

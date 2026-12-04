@@ -207,6 +207,57 @@ class TestFit(unittest.TestCase):
             enc.fit(np.array(["a,b", "b,c"]))
 
 
+class TestFitUnknownCategories(unittest.TestCase):
+    """fit() with given categories and handle_unknown='error'."""
+
+    def _fit_error(self, X, categories):
+        enc = DummyCodeEncoder(categories=categories)
+        with self.assertRaises(ValueError) as ctx:
+            enc.fit(X)
+        return str(ctx.exception)
+
+    def test_one_unknown_named(self):
+        msg = self._fit_error([["a|b"], ["b"], ["c|a"]], [["a", "b"]])
+        self.assertEqual(msg, "Found unknown categories ['c'] in column 0 during fit")
+
+    def test_several_unknowns_sorted(self):
+        # Sorted, so the message is the same in every process (the set the
+        # old helper returned was ordered by the string hash seed).
+        msg = self._fit_error([["z|y"], ["x"], ["a"]], [["a"]])
+        self.assertEqual(
+            msg, "Found unknown categories ['x', 'y', 'z'] in column 0 during fit"
+        )
+
+    def test_repeated_nan_listed_once(self):
+        X = np.array([[1.0], [np.nan], [np.nan]])
+        msg = self._fit_error(X, [[1.0]])
+        self.assertEqual(
+            msg, "Found unknown categories [np.float64(nan)] in column 0 during fit"
+        )
+
+    def test_none_and_nan_listed_last(self):
+        X = np.array([["a"], [None], [np.nan]], dtype=object)
+        msg = self._fit_error(X, [["a"]])
+        self.assertEqual(
+            msg, "Found unknown categories [None, nan] in column 0 during fit"
+        )
+
+    def test_mixed_types_still_name_the_unknown(self):
+        # Only the unknown values are sorted: a column mixing str and int
+        # reports its unknown category, not a type error.
+        X = np.array([["a"], [1]], dtype=object)
+        msg = self._fit_error(X, [["a"]])
+        self.assertEqual(msg, "Found unknown categories [1] in column 0 during fit")
+
+    def test_known_categories_and_ignore_fit(self):
+        X = [["a|b"], ["b"], ["c|a"]]
+        enc = DummyCodeEncoder(categories=[["a", "b", "c"]], sparse_output=False)
+        np.testing.assert_array_equal(
+            enc.fit_transform(X), [[1, 1, 0], [0, 1, 0], [1, 0, 1]]
+        )
+        DummyCodeEncoder(categories=[["a", "b"]], handle_unknown="ignore").fit(X)
+
+
 # ===========================================================================
 # TestFitInfrequent — min_frequency and max_categories
 # ===========================================================================

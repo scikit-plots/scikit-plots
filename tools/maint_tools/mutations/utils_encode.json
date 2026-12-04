@@ -1,0 +1,81 @@
+{
+  "package": "utils",
+  "with": [
+    "_api",
+    "_compat",
+    "_docstrings",
+    "_globals",
+    "_testing",
+    "_utils",
+    "annoy",
+    "cexternals",
+    "environment_variables",
+    "exceptions",
+    "experimental",
+    "externals",
+    "impute",
+    "logging"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:cacheprovider"
+  ],
+  "mutations": [
+    {
+      "label": "_nandict: unknown key raises instead of -1",
+      "file": "_encode.py",
+      "old": "            return self.nan_value\n        return -1\n",
+      "new": "            return self.nan_value\n        raise KeyError(key)\n"
+    },
+    {
+      "label": "_nandict: nan in uniques not matched",
+      "file": "_encode.py",
+      "old": "        if self.has_nan and is_scalar_nan(key):",
+      "new": "        if False and is_scalar_nan(key):"
+    },
+    {
+      "label": "_encode: numeric unknowns not marked -1",
+      "file": "_encode.py",
+      "old": "        encoded[~matches] = -1\n",
+      "new": "        pass\n"
+    },
+    {
+      "label": "_encode: known nan not matched",
+      "file": "_encode.py",
+      "old": "                matches |= xp.isnan(values)\n",
+      "new": "                pass\n"
+    },
+    {
+      "label": "_encode: large unknown not clipped before lookup",
+      "file": "_encode.py",
+      "old": "encoded_safe = xp.minimum(encoded, max_idx)",
+      "new": "encoded_safe = encoded"
+    },
+    {
+      "label": "_encode: diff from all values, not only unknowns",
+      "file": "_encode.py",
+      "old": "diff = _unique(values[encoded == -1])",
+      "new": "diff = _unique(values)"
+    },
+    {
+      "label": "_encode_labels: unknown labels not raised",
+      "file": "_encode.py",
+      "old": "    if size(diff):\n        raise ValueError",
+      "new": "    if False:\n        raise ValueError"
+    },
+    {
+      "label": "_get_counts: nan instances not summed",
+      "file": "_encode.py",
+      "old": "            output[-1] = sum(counter[nan] for nan in nan_values)\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "_extract_missing: all_nans not recorded",
+      "file": "_encode.py",
+      "old": "    all_nans = missing_values_set - {None}\n",
+      "new": "    all_nans = (np.nan,)\n"
+    }
+  ]
+}

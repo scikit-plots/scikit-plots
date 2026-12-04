@@ -63,7 +63,7 @@ from .._array_api import (
     yield_namespace_device_dtype_combinations,
 )
 from .._array_api import (
-    device as array_api_device,
+    array_device as array_api_device,
 )
 from .._testing import (
     SkipTest,

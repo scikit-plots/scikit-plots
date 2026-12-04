@@ -1,0 +1,64 @@
+{
+  "package": "preprocessing",
+  "with": [
+    "_api",
+    "_compat",
+    "_docstrings",
+    "_globals",
+    "_testing",
+    "_utils",
+    "annoy",
+    "cexternals",
+    "environment_variables",
+    "exceptions",
+    "experimental",
+    "externals",
+    "impute",
+    "logging",
+    "utils"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:cacheprovider"
+  ],
+  "mutations": [
+    {
+      "label": "DummyCodeEncoder fit: diff printed as an array",
+      "file": "_encoders.py",
+      "old": "\" during fit\".format(list(diff), i)",
+      "new": "\" during fit\".format(diff, i)"
+    },
+    {
+      "label": "DummyCodeEncoder fit: _unique(Xi) sorts every value",
+      "file": "_encoders.py",
+      "old": "_, diff = _encode(Xi, uniques=cats, return_diff=True)",
+      "new": "_, diff = _encode(_unique(Xi), uniques=cats, return_diff=True)"
+    },
+    {
+      "label": "DummyCodeEncoder fit: unknown categories not raised",
+      "file": "_encoders.py",
+      "old": "_, diff = _encode(Xi, uniques=cats, return_diff=True)\n                    if diff.size:",
+      "new": "_, diff = _encode(Xi, uniques=cats, return_diff=True)\n                    if False:"
+    },
+    {
+      "label": "_BaseEncoder fit: unknown categories not raised",
+      "file": "_encoders.py",
+      "old": "_, diff = _encode(_unique(Xi), uniques=cats, return_diff=True)\n                    if diff.size:",
+      "new": "_, diff = _encode(_unique(Xi), uniques=cats, return_diff=True)\n                    if False:"
+    },
+    {
+      "label": "_BaseEncoder transform: unknowns not masked",
+      "file": "_encoders.py",
+      "old": "            X_mask[:, i] = X_int[:, i] != -1\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "_BaseEncoder transform: diff from all values",
+      "file": "_encoders.py",
+      "old": "diff = _unique(Xi[~X_mask[:, i]])",
+      "new": "diff = _unique(Xi)"
+    }
+  ]
+}

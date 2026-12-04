@@ -227,7 +227,7 @@ def _single_array_device(array):
         return array.device
 
 
-def device(*array_list, remove_none=True, remove_types=REMOVE_TYPES_DEFAULT):
+def array_device(*array_list, remove_none=True, remove_types=REMOVE_TYPES_DEFAULT):
     """Hardware device where the array data resides on.
 
     If the hardware device is not the same for all arrays, an error is raised.
@@ -537,7 +537,7 @@ def get_namespace_and_device(
         remove_none=remove_none,
         remove_types=remove_types,
     )
-    arrays_device = device(*array_list, **skip_remove_kwargs)
+    arrays_device = array_device(*array_list, **skip_remove_kwargs)
 
     if xp is None:
         xp, is_array_api = get_namespace(*array_list, **skip_remove_kwargs)
@@ -692,7 +692,7 @@ def _validate_diagonal_args(array, value, xp):
             f"`array` should be 2D. Got array with shape {tuple(array.shape)}"
         )
 
-    value = xp.asarray(value, dtype=array.dtype, device=device(array))
+    value = xp.asarray(value, dtype=array.dtype, device=array_device(array))
     if value.ndim not in [0, 1]:
         raise ValueError(
             "`value` needs to be a scalar or a 1D array, "
@@ -1256,11 +1256,11 @@ def _in1d(ar1, ar2, xp, assume_unique=False, invert=False):
     # This code is run to make the code significantly faster
     if ar2.shape[0] < 10 * ar1.shape[0] ** 0.145:
         if invert:
-            mask = xp.ones(ar1.shape[0], dtype=xp.bool, device=device(ar1))
+            mask = xp.ones(ar1.shape[0], dtype=xp.bool, device=array_device(ar1))
             for a in ar2:
                 mask &= ar1 != a
         else:
-            mask = xp.zeros(ar1.shape[0], dtype=xp.bool, device=device(ar1))
+            mask = xp.zeros(ar1.shape[0], dtype=xp.bool, device=array_device(ar1))
             for a in ar2:
                 mask |= ar1 == a
         return mask
@@ -1270,7 +1270,7 @@ def _in1d(ar1, ar2, xp, assume_unique=False, invert=False):
         ar2 = xp.unique_values(ar2)
 
     ar = xp.concat((ar1, ar2))
-    device_ = device(ar)
+    device_ = array_device(ar)
     # We need this to be a stable sort.
     order = xp.argsort(ar, stable=True)
     reverse_order = xp.argsort(order, stable=True)
@@ -1334,7 +1334,7 @@ def _bincount(array, weights=None, minlength=0, xp=None):
     else:
         weights_np = None
     bin_out = numpy.bincount(array_np, weights=weights_np, minlength=minlength)
-    return xp.asarray(bin_out, device=device(array))
+    return xp.asarray(bin_out, device=array_device(array))
 
 
 def _logsumexp(array, axis=None, xp=None):
