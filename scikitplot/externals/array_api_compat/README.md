@@ -6,9 +6,9 @@ Vendored repository information
 | Repository (Remote Git repo URL)         : | https://github.com/data-apis/array-api-compat.git ||
 | Version (Ref Branch, Tag, or Commit SHA) : | 1.16 ||
 | Commit                                   : | f95b0f8b79427649e442875e9566a1a53a4a9ce1 ||
-| Tree Mode                                : | bash-sha256sum ||
-| Tree Hash                                : | 8b919fe5c957f0f8ddaeacf343005261dc4f927abb681585f3e47c8d7a4f0e41 ||
-| Retrieved                                : | 2026-12-04T20:25:23Z ||
+| Tree Mode                                : | sha256-tree-v1 ||
+| Tree Hash                                : | e0700aecaa30aa83b770c5a4a8090ccf36a4963dec23eb854388d5b0a73b4a13 ||
+| Retrieved                                : | 2026-12-04T21:21:06Z ||
 
 To update (git clone), run:
 

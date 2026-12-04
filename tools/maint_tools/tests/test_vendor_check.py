@@ -93,6 +93,55 @@ class TidyTests(unittest.TestCase):
             self.assertEqual(MODULE.tidy(root)["changed"], [])
 
 
+class TreeHashTests(unittest.TestCase):
+    """The lock hash depends on the tree only (mode sha256-tree-v1)."""
+
+    def _tree(self, root: Path, crlf=False) -> Path:
+        nl = b"\r\n" if crlf else b"\n"
+        (root / "pkg" / "sub").mkdir(parents=True)
+        (root / "pkg" / "a.py").write_bytes(b"x = 1" + nl + b"y = 2" + nl)
+        (root / "pkg" / "sub" / "b.h").write_bytes(b"int b;" + nl)
+        (root / "pkg" / "blob.bin").write_bytes(b"\0\r\n")
+        return root / "pkg"
+
+    def test_same_tree_same_hash_anywhere_and_through_crlf(self) -> None:
+        with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two:
+            first = MODULE.tree_hash(self._tree(Path(one)))
+            second_dir = self._tree(Path(two) / "deeper", crlf=True)
+            self.assertEqual(MODULE.tree_hash(second_dir), first)
+            # generated files never count
+            (second_dir / "vendor.lock.json").write_text("{}")
+            (second_dir / "README.md").write_text("generated")
+            (second_dir / ".gitignore").write_text("*")
+            (second_dir / "__pycache__").mkdir()
+            (second_dir / "__pycache__" / "a.cpython-313.pyc").write_bytes(b"\0")
+            (second_dir / "sub" / "b.cpython-38.pyc").write_bytes(b"\0")
+            self.assertEqual(MODULE.tree_hash(second_dir), first)
+            self.assertEqual(MODULE.TREE_MODE, "sha256-tree-v1")
+
+    def test_content_names_and_binary_bytes_count(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._tree(Path(tmp))
+            base = MODULE.tree_hash(tree)
+            (tree / "a.py").write_bytes(b"x = 1\ny = 3\n")
+            changed = MODULE.tree_hash(tree)
+            self.assertNotEqual(changed, base)
+            (tree / "a.py").rename(tree / "c.py")
+            self.assertNotEqual(MODULE.tree_hash(tree), changed)
+            (tree / "blob.bin").write_bytes(b"\0\n")  # binary: CR is content
+            renamed = MODULE.tree_hash(tree)
+            (tree / "blob.bin").write_bytes(b"\0\r\n")
+            self.assertNotEqual(MODULE.tree_hash(tree), renamed)
+
+    def test_main_hash_prints_mode_and_digest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._tree(Path(tmp))
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(MODULE.main(["hash", str(tree)]), 0)
+            self.assertEqual(out.getvalue().split(), ["sha256-tree-v1", MODULE.tree_hash(tree)])
+
+
 class FloorTests(unittest.TestCase):
     def test_parse_floor_names_the_file_and_line(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

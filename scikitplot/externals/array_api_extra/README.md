@@ -6,9 +6,9 @@ Vendored repository information
 | Repository (Remote Git repo URL)         : | https://github.com/data-apis/array-api-extra.git ||
 | Version (Ref Branch, Tag, or Commit SHA) : | v0.11.5 ||
 | Commit                                   : | d4473a7dec2b197ea9973ac547cbc0ae996ebcfd ||
-| Tree Mode                                : | bash-sha256sum ||
-| Tree Hash                                : | fde1c0f96b380ea9e9424ba6d7512f2d0564593cea14a542a5ea14055ad9dc43 ||
-| Retrieved                                : | 2026-12-04T20:35:29Z ||
+| Tree Mode                                : | sha256-tree-v1 ||
+| Tree Hash                                : | 7c1607a33036939853ae70dc460a3be73ed571a410f21d24f028d523cdceb545 ||
+| Retrieved                                : | 2026-12-04T21:21:06Z ||
 
 To update (git clone), run:
 

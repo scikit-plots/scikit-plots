@@ -8,8 +8,11 @@
   head where no newer release exists) is done one target per pull request.
 
 ### Findings on main a812e89
-- Every lock fails `verify_vendor.py`: the committed trees were changed after
-  locking (whitespace hooks, line endings, hand edits).
+- Every lock fails `verify_vendor.py`. Corrected in PR 1092: two causes,
+  not one. The hash embedded the absolute folder the lock was made in (and
+  the locale's sort order), so `array_api_extra` and `_seaborn` matched only
+  when hashed as `/work/...`; `array_api_compat`, `_numcpp` and `_astropy`
+  had also changed after locking (whitespace hooks, line endings, edits).
 - `vendor_check.py repro`: `aac` and `aae` give back the tree but for noise;
   `numcpp` drops an added `__init__.py` and two comments whose non-UTF-8 bytes
   were blanked; `ast` drops a hand-edited docstring in `stats/funcs.py` and
@@ -64,3 +67,34 @@
   0.11.5 on main a812e89: `_lib`, `cexperimental`, `utils`, `preprocessing`,
   `externals` 1393 passed (1842 strict), as before; `tests/test_public_api.py`
   same two failures before and after (optional dependency `httpx` missing).
+
+## Task: one portable tree hash for every lock (2026-12-05, PR 1092)
+
+### Context
+- `vendor_repo.sh` hashed `find <dir> ... | sort | sha256sum`: the output
+  holds each file's path as given (absolute after `--move-to`) and `sort`
+  follows the locale, so a lock verified only in the folder and locale it
+  was made in. Proved on main a812e89: with `/work` linked to the checkout,
+  the `array_api_extra` and `_seaborn` locks match; under the real path none
+  does. The locks of PRs 1087 to 1089 verified only under the sandbox path.
+
+### Done
+- `vendor_check.tree_hash` (mode `sha256-tree-v1`): POSIX relative paths in
+  byte order, each file's SHA-256 with text content as git stores it (CRLF
+  and lone CR as LF), `vendor.lock.json`, the README, `.gitignore`,
+  `__pycache__` and `*.pyc` left out. `vendor_repo.sh` (every mode) and
+  `verify_vendor.py` both use it; `verify_vendor.py` reports a lock in an
+  older mode as such. `vendor_check.py hash DIR` prints it.
+- Re-hashed the locks whose trees are proved to be what was locked:
+  `array_api_compat`, `array_api_extra`, `_numcpp` (target output, PRs 1087
+  to 1089) and `_seaborn` (matched its lock under `/work`). `_astropy` and
+  `sphinx_llm` match neither way: they keep their old lock until their
+  upgrades.
+
+### Results Review
+- `verify_vendor.py scikitplot`: 4 of 6 pass (the two above fail, as old
+  mode). A copy of a tree in another folder hashes the same; `vendor_repo.sh
+  --check` agrees; `vendor_check.py repro numcpp` still gives noise only.
+- Tests: `TreeHashTests` and `LockHashTests` (folder, CRLF checkout,
+  `__pycache__`, generated files, content, names, binary CR bytes; an old
+  mode lock refused, then accepted after `--update-hash`), 3.8 and 3.13.

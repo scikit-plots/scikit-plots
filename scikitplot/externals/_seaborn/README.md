@@ -6,9 +6,9 @@ Vendored repository information
 | Repository (Remote Git repo URL)         : | https://github.com/mwaskom/seaborn.git ||
 | Version (Ref Branch, Tag, or Commit SHA) : | 03d80c1dc2d3551f99ae7d595b07aeb1c42c7576 ||
 | Commit                                   : | 03d80c1dc2d3551f99ae7d595b07aeb1c42c7576 ||
-| Tree Mode                                : | bash-sha256sum ||
-| Tree Hash                                : | 6702da46e65db5ee685868602fda6fef79a064552aebbc1a5447c0e8dfcda5e5 ||
-| Retrieved                                : | 2026-08-22T05:11:44Z ||
+| Tree Mode                                : | sha256-tree-v1 ||
+| Tree Hash                                : | 16ebd26527e4c461ba89d9019a2c54c58e17ceb065b8753de59159b9169147da ||
+| Retrieved                                : | 2026-12-04T21:21:06Z ||
 
 To update (git clone), run:
 
