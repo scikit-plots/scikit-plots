@@ -351,6 +351,88 @@ class StdlibNameTests(unittest.TestCase):
             MODULE.load_stdlib_since(table)
 
 
+NUMPY_USES = """\
+import numpy as np
+import numpy
+from numpy import trapezoid, linalg as la
+from numpy.exceptions import AxisError, ComplexWarning
+from packaging.version import parse as parse_version
+np_version = parse_version(np.__version__)
+a = np.isdtype
+b = np.linalg.vector_norm
+c = la.matrix_norm
+d = numpy.float_
+e = np.mean
+try:
+    f = np.unique_values
+except AttributeError:
+    f = np.unique
+if hasattr(np, "astype"):
+    g = np.astype
+if np.lib.NumpyVersion(np.__version__) >= "2.0.0":
+    h = np.concat
+else:
+    h = np.product
+if np_version < parse_version("2.0"):
+    i = np.NaN
+if np_version >= (1, 25):
+    from numpy.exceptions import DTypePromotionError
+def later():
+    return np.cumulative_sum
+"""
+
+
+class NumpyNameTests(unittest.TestCase):
+    """numpy-floor-name and numpy-removed-name (Rule 174)."""
+
+    def setUp(self) -> None:
+        self.repo = _Repo({"scikitplot/__init__.py": "", "scikitplot/alpha/np_uses.py": NUMPY_USES})
+
+    def tearDown(self) -> None:
+        self.repo.close()
+
+    def found(self, **kwargs) -> list:
+        return [
+            (f["category"], f["line"], f["detail"])
+            for f in MODULE.sweep(self.repo.root, **kwargs)
+            if f["category"].startswith("numpy-")
+        ]
+
+    def test_names_guards_and_gates(self) -> None:
+        self.assertEqual(
+            self.found(),
+            [
+                ("numpy-floor-name", 3, "numpy.trapezoid"),
+                ("numpy-floor-name", 4, "numpy.exceptions"),
+                ("numpy-floor-name", 7, "numpy.isdtype"),
+                ("numpy-floor-name", 8, "numpy.linalg.vector_norm"),
+                ("numpy-floor-name", 9, "numpy.linalg.matrix_norm"),
+                ("numpy-removed-name", 10, "numpy.float_"),
+                ("numpy-floor-name", 27, "numpy.cumulative_sum"),
+            ],
+        )
+
+    def test_the_numpy_floor_decides(self) -> None:
+        at_2_0 = self.found(numpy_floor=(2, 0))
+        self.assertEqual(
+            [(c, line) for c, line, _ in at_2_0],
+            [("numpy-removed-name", 10), ("numpy-floor-name", 27)],
+        )
+
+    def test_a_table_file_extends_and_overrides(self) -> None:
+        table = self.repo.root / "np.json"
+        table.write_text(json.dumps({"since": {"mean": "2.9", "isdtype": "1.0"}, "removed": {"float_": "3.0"}}), encoding="utf-8")
+        since, removed = MODULE.load_numpy_names(table)
+        self.assertEqual(MODULE.NUMPY_SINCE["isdtype"], (2, 0))  # not changed
+        found = self.found(numpy_names=(since, removed))
+        self.assertIn(("numpy-floor-name", 11, "numpy.mean"), found)
+        self.assertNotIn(("numpy-floor-name", 7, "numpy.isdtype"), found)
+        self.assertIn(("numpy-removed-name", 10, "numpy.float_"), found)
+        table.write_text("[1]", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            MODULE.load_numpy_names(table)
+
+
 class CommandLineTests(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = _Repo({"scikitplot/__init__.py": "", "scikitplot/alpha/mod.py": RISKY})

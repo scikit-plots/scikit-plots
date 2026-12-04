@@ -76,6 +76,8 @@ CATEGORIES: Dict[str, Tuple[Any, Tuple[str, ...], str]] = {
     "floor-isinstance-union": ((3, 10), (), "isinstance/issubclass with an X | Y type (3.10)"),
     "floor-zip-strict": ((3, 10), (), "zip(..., strict=...) (3.10)"),
     "floor-str-removeprefix": ((3, 9), (), "str.removeprefix/removesuffix (3.9)"),
+    "numpy-floor-name": (None, (), "a NumPy name newer than --numpy-floor (default 1.20: np.isdtype 2.0, np.exceptions 1.25, ...) outside a hasattr/try guard (table NUMPY_SINCE, extend with --numpy-names)"),
+    "numpy-removed-name": (None, (), "a NumPy name that NumPy 2 removed (np.float_, np.NaN, np.product, ...) outside a hasattr/try guard (table NUMPY_REMOVED)"),
     "floor-stdlib-name": (None, (), "an import-time import of a standard-library module or name newer than the floor (typing.Self 3.11, tomllib 3.11, ...; table STDLIB_SINCE, extend with --stdlib-since)"),
     "open-without-encoding": (None, ("PLW1514",), "open() in text mode without encoding= (the locale's encoding; cp1252 on Windows)"),
     "path-text-without-encoding": (None, ("PLW1514",), "Path.read_text/write_text without encoding="),
@@ -137,6 +139,92 @@ STDLIB_SINCE: Dict[str, Dict[str, Tuple[int, int]]] = {
     "operator": {"call": (3, 11)},
     "statistics": {"correlation": (3, 10), "covariance": (3, 10), "linear_regression": (3, 10), "kde": (3, 13)},
 }
+
+
+#: NumPy name (``linalg.vector_norm`` for a submodule's) -> the NumPy that
+#: added it. Names newer than ``--numpy-floor`` break the oldest NumPy each
+#: supported Python can install (Rule 174). Extend with ``--numpy-names``.
+NUMPY_SINCE: Dict[str, Tuple[int, int]] = {
+    "exceptions": (1, 25), "dtypes": (1, 25),
+    "isdtype": (2, 0), "unique_values": (2, 0), "unique_counts": (2, 0), "unique_inverse": (2, 0),
+    "unique_all": (2, 0), "trapezoid": (2, 0), "concat": (2, 0), "permute_dims": (2, 0),
+    "matrix_transpose": (2, 0), "vecdot": (2, 0), "bitwise_count": (2, 0), "pow": (2, 0),
+    "acos": (2, 0), "asin": (2, 0), "atan": (2, 0), "acosh": (2, 0), "asinh": (2, 0),
+    "atanh": (2, 0), "atan2": (2, 0), "bitwise_left_shift": (2, 0), "bitwise_right_shift": (2, 0),
+    "bitwise_invert": (2, 0), "long": (2, 0), "ulong": (2, 0), "strings": (2, 0),
+    "astype": (2, 1), "cumulative_sum": (2, 1), "cumulative_prod": (2, 1), "unstack": (2, 1),
+    "matvec": (2, 2), "vecmat": (2, 2),
+    "linalg.vector_norm": (2, 0), "linalg.matrix_norm": (2, 0), "linalg.vecdot": (2, 0),
+    "linalg.svdvals": (2, 0), "linalg.cross": (2, 0), "linalg.diagonal": (2, 0),
+    "linalg.trace": (2, 0), "linalg.outer": (2, 0), "linalg.matrix_transpose": (2, 0),
+    "linalg.tensordot": (2, 0), "lib.array_utils": (2, 0), "lib.introspect": (2, 0),
+}
+
+#: NumPy name -> the NumPy that removed it (NEP 52 and later): such a name
+#: breaks the newest NumPy. Extend with ``--numpy-names``.
+NUMPY_REMOVED: Dict[str, Tuple[int, int]] = {
+    name: (2, 0)
+    for name in (
+        "float_", "complex_", "string_", "unicode_", "longfloat", "singlecomplex", "cfloat",
+        "longcomplex", "clongfloat", "Inf", "Infinity", "infty", "NaN", "NINF", "PINF", "NZERO",
+        "PZERO", "product", "cumproduct", "alltrue", "sometrue", "round_", "asfarray",
+        "find_common_type", "cast", "source", "lookfor", "who", "msort", "issubclass_",
+        "deprecate", "deprecate_with_doc", "safe_eval", "set_string_function", "mat",
+        "recfromcsv", "recfromtxt", "disp", "byte_bounds", "compare_chararrays", "format_parser",
+        "add_newdoc_ufunc", "int0", "uint0", "bool8", "object0", "str0", "bytes0", "void0",
+        "compat", "trapz", "in1d", "row_stack",
+    )
+}
+
+
+def load_numpy_names(path: Path) -> Tuple[Dict[str, Tuple[int, int]], Dict[str, Tuple[int, int]]]:
+    """
+    :data:`NUMPY_SINCE` and :data:`NUMPY_REMOVED` merged with a JSON file.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        ``{"since": {"name": "X.Y"}, "removed": {"name": "X.Y"}}``; either
+        key may be left out.
+
+    Returns
+    -------
+    tuple of dict
+        New ``(since, removed)`` tables; the module's are not changed.
+
+    Raises
+    ------
+    ValueError
+        If the file is not that shape.
+    """
+    try:
+        extra = json.loads(path.read_text(encoding="utf-8"))
+        since, removed = dict(NUMPY_SINCE), dict(NUMPY_REMOVED)
+        for name, version in extra.get("since", {}).items():
+            since[name] = _version(version)
+        for name, version in extra.get("removed", {}).items():
+            removed[name] = _version(version)
+    except (OSError, ValueError, AttributeError, TypeError) as exc:
+        raise ValueError(f"--numpy-names {path}: expected {{'since': {{name: 'X.Y'}}, 'removed': {{...}}}} ({exc})") from None
+    return since, removed
+
+
+def _numpy_aliases(tree: ast.AST) -> Dict[str, str]:
+    """Names a module binds to ``numpy`` or one of its submodules: name -> dotted module."""
+    aliases: Dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "numpy" or alias.name.startswith("numpy."):
+                    if alias.asname:
+                        aliases[alias.asname] = alias.name
+                    elif alias.name == "numpy":
+                        aliases["numpy"] = "numpy"
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module == "numpy":
+            for alias in node.names:
+                if alias.name in ("linalg", "lib", "random", "fft", "ma", "testing", "polynomial"):
+                    aliases[alias.asname or alias.name] = f"numpy.{alias.name}"
+    return aliases
 
 
 def _version(text: str) -> Tuple[int, int]:
@@ -351,6 +439,7 @@ class _Checker(ast.NodeVisitor):
         xml_aliases: frozenset,
         constants: Dict[str, str] | None = None,
         stdlib_since: Dict[str, Dict[str, Tuple[int, int]]] | None = None,
+        numpy: Dict[str, Any] | None = None,
     ) -> None:
         self.emit = emit
         self.future = future_annotations
@@ -360,6 +449,10 @@ class _Checker(ast.NodeVisitor):
         self.stdlib_since = stdlib_since if stdlib_since is not None else STDLIB_SINCE
         self.shielded = 0  # inside `if TYPE_CHECKING:` or `try: ... except ImportError`
         self.gate: Tuple[int, int] = (0, 0)  # inside `if sys.version_info >= gate:`
+        self.numpy = numpy or {}  # {"aliases", "since", "removed", "floor"}
+        self.attr_shielded = 0  # inside `try: ... except AttributeError` or `if hasattr(...)`
+        self.numpy_at_least: Tuple[int, int] = (0, 0)  # inside `if <numpy version> >= X:`
+        self.numpy_below: Tuple[int, int] = (99, 0)  # inside `if <numpy version> < X:`
 
     def _new_stdlib(self, node: Any, module: str, names: Sequence[str]) -> None:
         if self.depth or self.shielded:
@@ -375,6 +468,33 @@ class _Checker(ast.NodeVisitor):
             if name in table and table[name] > self.gate:
                 self.emit("floor-stdlib-name", node, f"{module}.{name}", table[name])
 
+    def _numpy_name(self, node: Any, dotted: str) -> None:
+        """Emit for ``dotted`` (``numpy.linalg.vector_norm``) if newer or removed."""
+        if not self.numpy or self.shielded or self.attr_shielded:
+            return
+        parts = dotted.split(".")[1:]  # without "numpy"
+        for key in (".".join(parts[:2]), parts[0] if parts else ""):
+            if key in self.numpy["since"]:
+                since = self.numpy["since"][key]
+                if since > self.numpy["floor"] and since > self.numpy_at_least:
+                    self.emit("numpy-floor-name", node, f"numpy.{key}", (99, 0))
+                return
+            if key in self.numpy["removed"]:
+                if self.numpy_below > self.numpy["removed"][key]:  # `< X` with X <= removal is safe
+                    self.emit("numpy-removed-name", node, f"numpy.{key}", (99, 0))
+                return
+
+    def visit_Attribute(self, node: ast.Attribute) -> None:
+        chain, base = [], node
+        while isinstance(base, ast.Attribute):
+            chain.append(base.attr)
+            base = base.value
+        aliases = self.numpy.get("aliases", {}) if self.numpy else {}
+        if isinstance(base, ast.Name) and base.id in aliases:
+            self._numpy_name(node, ".".join([aliases[base.id], *reversed(chain)]))
+            return  # the inner attributes are part of this name
+        self.generic_visit(node)
+
     def visit_Import(self, node: ast.Import) -> None:
         for alias in node.names:
             self._new_stdlib(node, alias.name, [])
@@ -383,6 +503,15 @@ class _Checker(ast.NodeVisitor):
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
         if node.level == 0 and node.module:
             self._new_stdlib(node, node.module, [a.name for a in node.names])
+            if node.module == "numpy":
+                for alias in node.names:
+                    self._numpy_name(node, f"numpy.{alias.name}")
+            elif node.module.startswith("numpy."):
+                self._numpy_name(node, node.module)  # the submodule itself, once
+                for alias in node.names:
+                    key = f"{node.module}.{alias.name}"
+                    if ".".join(key.split(".")[1:3]) in self.numpy.get("since", {}):
+                        self._numpy_name(node, key)
         self.generic_visit(node)
 
     def _visit_gated(self, nodes: Sequence[Any], gate: Tuple[int, int]) -> None:
@@ -396,6 +525,36 @@ class _Checker(ast.NodeVisitor):
         checking = (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
             isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
         )
+        if _is_hasattr(test):
+            # `if hasattr(np, "x"):` runs its body only where the name exists.
+            self.visit(test)
+            self.attr_shielded += 1
+            for child in node.body:
+                self.visit(child)
+            self.attr_shielded -= 1
+            for child in node.orelse:
+                self.visit(child)
+            return
+        npgate = _numpy_gate(test)
+        if npgate is not None:
+            self.visit(test)
+            newer, bound = npgate
+            saved = (self.numpy_at_least, self.numpy_below)
+            if newer:
+                self.numpy_at_least = max(self.numpy_at_least, bound)
+            else:
+                self.numpy_below = min(self.numpy_below, bound)
+            for child in node.body:
+                self.visit(child)
+            self.numpy_at_least, self.numpy_below = saved
+            if newer:
+                self.numpy_below = min(self.numpy_below, bound)
+            else:
+                self.numpy_at_least = max(self.numpy_at_least, bound)
+            for child in node.orelse:
+                self.visit(child)
+            self.numpy_at_least, self.numpy_below = saved
+            return
         gate = _version_gate(test)
         if gate is not None:
             # `if sys.version_info >= V:` runs its body on V+ only; `< V` its else.
@@ -423,10 +582,13 @@ class _Checker(ast.NodeVisitor):
             if handler.type is None:
                 caught.add("BaseException")
         guarded = bool(caught & {"ImportError", "ModuleNotFoundError", "Exception", "BaseException"})
+        attr_guarded = bool(caught & {"AttributeError", "Exception", "BaseException"})
         self.shielded += guarded
+        self.attr_shielded += attr_guarded
         for child in node.body:
             self.visit(child)
         self.shielded -= guarded
+        self.attr_shielded -= attr_guarded
         for child in node.handlers + node.orelse + node.finalbody:
             self.visit(child)
 
@@ -540,6 +702,73 @@ class _Checker(ast.NodeVisitor):
     visit_AsyncFunctionDef = _function
 
 
+def _identifiers(node: Any) -> List[str]:
+    """Every name and attribute in an expression, in order."""
+    found = []
+    for sub in ast.walk(node):
+        if isinstance(sub, ast.Name):
+            found.append(sub.id)
+        elif isinstance(sub, ast.Attribute):
+            found.append(sub.attr)
+    return found
+
+
+def _numpy_gate(test: Any):
+    """
+    Read a NumPy version test in an ``if``.
+
+    Recognised: a comparison whose left side names NumPy (``np``, ``numpy``,
+    ``np_*``, ``numpy_*``, ``NumpyVersion``) and a version (an identifier
+    with ``version`` in it), against ``"X.Y[.Z]"``, a call on one
+    (``parse_version("2.0")``) or a tuple ``(X, Y)``. ``np_version >=
+    parse_version("1.25.0")`` and ``np.lib.NumpyVersion(np.__version__) >=
+    "1.25.0"`` are two such tests.
+
+    Returns
+    -------
+    tuple or None
+        ``(True, (X, Y))`` when the body runs on NumPy X.Y and newer,
+        ``(False, (X, Y))`` when it runs below X.Y, ``None`` otherwise.
+    """
+    if not (isinstance(test, ast.Compare) and len(test.ops) == 1):
+        return None
+    names = [n.lower() for n in _identifiers(test.left)]
+    if not (any(n in ("np", "numpy", "numpyversion") or n.startswith(("np_", "numpy_")) for n in names)
+            and any("version" in n for n in names)):
+        return None
+    right = test.comparators[0]
+    if isinstance(right, ast.Call) and right.args:
+        right = right.args[0]
+    if isinstance(right, ast.Constant) and isinstance(right.value, str):
+        match = re.match(r"(\d+)\.(\d+)", right.value)
+        if not match:
+            return None
+        bound = (int(match.group(1)), int(match.group(2)))
+    elif isinstance(right, ast.Tuple) and len(right.elts) >= 2 and all(
+        isinstance(e, ast.Constant) and isinstance(e.value, int) for e in right.elts[:2]
+    ):
+        bound = (right.elts[0].value, right.elts[1].value)
+    else:
+        return None
+    op = test.ops[0]
+    if isinstance(op, ast.GtE):
+        return True, bound
+    if isinstance(op, ast.Gt):
+        return True, (bound[0], bound[1] + 1)
+    if isinstance(op, ast.Lt):
+        return False, bound
+    if isinstance(op, ast.LtE):
+        return False, (bound[0], bound[1] + 1)
+    return None
+
+
+def _is_hasattr(test: Any) -> bool:
+    """Whether an ``if`` test is ``hasattr(...)`` (alone, or the first of an ``and``)."""
+    if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And) and test.values:
+        test = test.values[0]
+    return isinstance(test, ast.Call) and _dotted(test.func) == "hasattr"
+
+
 def _version_gate(test: Any):
     """
     Read ``sys.version_info >= (X, Y)`` (or ``>``, ``<``, ``<=``) in an ``if``.
@@ -608,6 +837,8 @@ def sweep(
     floor: Tuple[int, int] = (3, 8),
     exclude: Sequence[str] = (),
     stdlib_since: Dict[str, Dict[str, Tuple[int, int]]] | None = None,
+    numpy_floor: Tuple[int, int] = (1, 20),
+    numpy_names: Tuple[Dict[str, Tuple[int, int]], Dict[str, Tuple[int, int]]] | None = None,
 ) -> List[Dict[str, Any]]:
     """
     Return every finding under ``root/scikitplot``, sorted by file and line.
@@ -624,6 +855,12 @@ def sweep(
     stdlib_since : dict, optional
         The table for ``floor-stdlib-name``; default :data:`STDLIB_SINCE`
         (see :func:`load_stdlib_since`).
+    numpy_floor : tuple of (int, int), optional
+        Oldest NumPy the code must run on (Rule 174); default ``(1, 20)``.
+    numpy_names : tuple of dict, optional
+        ``(since, removed)`` tables for the NumPy categories; default
+        :data:`NUMPY_SINCE` and :data:`NUMPY_REMOVED` (see
+        :func:`load_numpy_names`).
 
     Returns
     -------
@@ -694,7 +931,9 @@ def sweep(
             isinstance(n, ast.ImportFrom) and n.module == "__future__" and any(a.name == "annotations" for a in n.names)
             for n in tree.body
         )
-        _Checker(emit, future, _xml_aliases(tree), _string_constants(tree), stdlib_since).visit(tree)
+        since, removed = numpy_names or (NUMPY_SINCE, NUMPY_REMOVED)
+        numpy = {"aliases": _numpy_aliases(tree), "since": since, "removed": removed, "floor": tuple(numpy_floor)}
+        _Checker(emit, future, _xml_aliases(tree), _string_constants(tree), stdlib_since, numpy).visit(tree)
     findings.sort(key=lambda f: (f["file"], f["line"], f["category"]))
     return findings
 
@@ -728,6 +967,13 @@ def summary(findings: Sequence[Dict[str, Any]]) -> List[str]:
     return lines
 
 
+def _numpy_floor(text: str) -> Tuple[int, int]:
+    match = re.fullmatch(r"(\d+)\.(\d+)", text)
+    if not match:
+        raise argparse.ArgumentTypeError(f"NumPy floor must look like 1.20; got {text!r}")
+    return int(match.group(1)), int(match.group(2))
+
+
 def _floor(text: str) -> Tuple[int, int]:
     match = re.fullmatch(r"3\.(\d+)", text)
     if not match:
@@ -747,6 +993,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--categories", action="store_true", help="describe every category and exit")
     parser.add_argument("--stdlib-since", type=Path, default=None, metavar="FILE.json",
                         help="extend or override the floor-stdlib-name table")
+    parser.add_argument("--numpy-floor", type=_numpy_floor, default=(1, 20), metavar="X.Y",
+                        help="oldest NumPy the code must run on (default 1.20, Rule 174)")
+    parser.add_argument("--numpy-names", type=Path, default=None, metavar="FILE.json",
+                        help="extend or override the numpy-floor-name / numpy-removed-name tables")
     args = parser.parse_args(argv)
     if args.categories:
         for name in sorted(CATEGORIES):
@@ -754,7 +1004,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     try:
         table = load_stdlib_since(args.stdlib_since) if args.stdlib_since else None
-        findings = sweep(args.root, floor=args.floor, exclude=args.exclude, stdlib_since=table)
+        names = load_numpy_names(args.numpy_names) if args.numpy_names else None
+        findings = sweep(
+            args.root, floor=args.floor, exclude=args.exclude, stdlib_since=table,
+            numpy_floor=args.numpy_floor, numpy_names=names,
+        )
     except ValueError as exc:
         parser.error(str(exc))
     if args.list:
