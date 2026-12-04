@@ -1,0 +1,6 @@
+- ``scikitplot.utils._array_api`` uses the array-api-compat and array-api-extra
+  copies vendored in ``scikitplot.externals`` instead of scikit-learn's
+  bundled ones, which exist only from scikit-learn 1.7. With it,
+  ``scikitplot.utils._encode`` keeps scikit-learn's array API logic and imports
+  with every supported scikit-learn; its results equal scikit-learn's own
+  helpers, checked by a test where scikit-learn still has them.

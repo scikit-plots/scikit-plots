@@ -140,3 +140,11 @@ def test_assign_where(X1_type):
     if X1_type == "dataframe":
         X1 = X1.to_numpy()
     assert_allclose(X1[mask], X2[mask])
+
+
+def test_mode_is_scikitplots_own_not_sklearns_private_one():
+    # sklearn.utils.fixes._mode is private and gone in scikit-learn 1.10.
+    from scikitplot.impute import _base  # noqa: PLC0415
+    from scikitplot.utils import _fixes  # noqa: PLC0415
+
+    assert _base._mode is _fixes._mode

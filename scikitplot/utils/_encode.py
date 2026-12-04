@@ -11,6 +11,15 @@
 # This module was copied from the scikit-learn project.
 # https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/utils/_encode.py
 #
+# Same logic as scikit-learn, array API dispatch included. ``get_namespace``,
+# ``device``, ``_isin`` and ``xpx`` come from scikitplot's own ``_array_api``,
+# which uses the array-api-compat / array-api-extra copies vendored in
+# ``scikitplot.externals`` (scikit-learn bundles the same two packages only
+# from 1.7). So these helpers do not depend on scikit-learn's private modules,
+# which changed across the supported range (``_check_unknown`` is gone from
+# ``sklearn.utils._encode`` in 1.10). The API is the one ``_encoders.py`` was
+# written against (``_check_unknown``, ``_encode(check_unknown=...)``).
+#
 # Authors: The scikit-learn developers
 # SPDX-License-Identifier: BSD-3-Clause
 

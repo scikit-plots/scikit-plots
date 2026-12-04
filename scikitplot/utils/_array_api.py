@@ -34,16 +34,28 @@ import scipy.sparse as sp
 import scipy.special as special
 
 from sklearn._config import get_config
-from sklearn.externals import array_api_compat
-from sklearn.externals import array_api_extra as xpx
-from sklearn.externals.array_api_compat import numpy as np_compat
+
+# The vendored copies, not ``sklearn.externals``: scikit-learn bundles
+# array-api-compat and array-api-extra only from 1.7, and this module must
+# import with every supported scikit-learn. The pair is self-contained:
+# ``array_api_extra`` finds this compat copy through
+# ``scikitplot.externals._array_api_compat_vendor``, as in scikit-learn.
+from ..externals import array_api_compat
+from ..externals import array_api_extra as xpx
+from ..externals.array_api_compat import numpy as np_compat
 from ._dataframe import is_df_or_series
 from ._fixes import parse_version
 
 # TODO: complete __all__
 __all__ = ["xpx"]  # we import xpx here just to re-export it, need this to appease ruff
 
-_NUMPY_NAMESPACE_NAMES = {"numpy", "sklearn.externals.array_api_compat.numpy"}
+# Namespaces that are NumPy: the vendored compat copy used here, and
+# scikit-learn's bundled one (arrays and namespaces can come from either).
+_NUMPY_NAMESPACE_NAMES = {
+    "numpy",
+    "scikitplot.externals.array_api_compat.numpy",
+    "sklearn.externals.array_api_compat.numpy",
+}
 REMOVE_TYPES_DEFAULT = (
     str,
     list,
@@ -753,6 +765,7 @@ def _is_xp_namespace(xp, name):
     return xp.__name__ in (
         name,
         f"array_api_compat.{name}",
+        f"scikitplot.externals.array_api_compat.{name}",
         f"sklearn.externals.array_api_compat.{name}",
     )
 
