@@ -69,6 +69,30 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(result["added"], ["pkg/new.py"])
 
 
+class TidyTests(unittest.TestCase):
+    def test_bytes_rules(self) -> None:
+        self.assertEqual(MODULE.tidy_bytes(b"a \xef\xbf\xbd b\n"), b"a   b\n")
+        self.assertEqual(MODULE.tidy_bytes(b"no newline"), b"no newline\n")
+        self.assertEqual(MODULE.tidy_bytes(b"many\n\n\n"), b"many\n")
+        self.assertEqual(MODULE.tidy_bytes(b"crlf\r\n\r\n"), b"crlf\r\n")
+        self.assertEqual(MODULE.tidy_bytes(b""), b"")
+        self.assertEqual(MODULE.tidy_bytes(b"\n\n"), b"\n\n")  # only blank: left as is
+        self.assertIsNone(MODULE.tidy_bytes(b"bin\0ary"))
+        self.assertIsNone(MODULE.tidy_bytes(b"latin \x96 dash"))
+
+    def test_tidy_is_idempotent_and_dry_run_writes_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "h.hpp").write_bytes(b"Gauss\xef\xbf\xbdNewton")
+            (root / "ok.h").write_bytes(b"fine\n")
+            (root / "b.bin").write_bytes(b"\0")
+            self.assertEqual(MODULE.tidy(root, dry_run=True), {"changed": ["h.hpp"], "skipped": ["b.bin"]})
+            self.assertEqual((root / "h.hpp").read_bytes(), b"Gauss\xef\xbf\xbdNewton")
+            MODULE.tidy(root)
+            self.assertEqual((root / "h.hpp").read_bytes(), b"Gauss Newton\n")
+            self.assertEqual(MODULE.tidy(root)["changed"], [])
+
+
 class FloorTests(unittest.TestCase):
     def test_parse_floor_names_the_file_and_line(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

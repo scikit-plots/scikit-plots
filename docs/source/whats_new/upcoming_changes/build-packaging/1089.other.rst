@@ -1,0 +1,4 @@
+- The NumCpp headers vendored in ``scikitplot.cexternals._numcpp`` (built into
+  ``scikitplot.nc``) are updated from 2.16.0 to 2.18.0, the latest release.
+  Upstream's experimental ``develop`` headers, which no scikit-plots extension
+  used, are gone with it.

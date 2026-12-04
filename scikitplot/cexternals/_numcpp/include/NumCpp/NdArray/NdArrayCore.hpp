@@ -31,7 +31,6 @@
 #include <cmath>
 #include <deque>
 #include <filesystem>
-#include <forward_list>
 #include <fstream>
 #include <initializer_list>
 #include <iostream>
@@ -39,14 +38,12 @@
 #include <list>
 #include <memory>
 #include <numeric>
-#include <set>
 #include <string>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
 #include "NumCpp/Core/Constants.hpp"
-#include "NumCpp/Core/DtypeInfo.hpp"
 #include "NumCpp/Core/Enums.hpp"
 #include "NumCpp/Core/Internal/Endian.hpp"
 #include "NumCpp/Core/Internal/Error.hpp"
@@ -62,7 +59,6 @@
 #include "NumCpp/Utils/essentiallyEqualComplex.hpp"
 #include "NumCpp/Utils/num2str.hpp"
 #include "NumCpp/Utils/power.hpp"
-#include "NumCpp/Utils/sqr.hpp"
 #include "NumCpp/Utils/value2str.hpp"
 
 namespace nc
@@ -2798,10 +2794,12 @@ namespace nc
 
             if (shape_ == inOtherArray.shape_ && (shape_.rows == 1 || shape_.cols == 1))
             {
-                dtype     dotProduct  = std::inner_product(cbegin(), cend(), inOtherArray.cbegin(), dtype{ 0 });
+                dtype dotProduct =
+                    stl_algorithms::transform_reduce(cbegin(), cend(), inOtherArray.cbegin(), dtype{ 0 });
                 self_type returnArray = { dotProduct };
                 return returnArray;
             }
+
             if (shape_.cols == inOtherArray.shape_.rows)
             {
                 // 2D array, use matrix multiplication
@@ -2812,8 +2810,10 @@ namespace nc
                 {
                     for (uint32 j = 0; j < otherArrayT.shape_.rows; ++j)
                     {
-                        returnArray(i, j) =
-                            std::inner_product(otherArrayT.cbegin(j), otherArrayT.cend(j), cbegin(i), dtype{ 0 });
+                        returnArray(i, j) = stl_algorithms::transform_reduce(otherArrayT.cbegin(j),
+                                                                             otherArrayT.cend(j),
+                                                                             cbegin(i),
+                                                                             dtype{ 0 });
                     }
                 }
 
