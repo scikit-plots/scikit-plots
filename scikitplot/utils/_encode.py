@@ -11,14 +11,14 @@
 # This module was copied from the scikit-learn project.
 # https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/utils/_encode.py
 #
-# NumPy only: scikit-learn's array API dispatch (``get_namespace``, ``xpx``,
-# ``_isin``, ``device``) is replaced by the NumPy functions it dispatches to
-# for NumPy input, the only input of its callers (``scikitplot.preprocessing``
-# converts with ``check_array``). The logic is unchanged: scikit-learn 1.4.2
-# (NumPy only) and 1.9.1 differ only in that dispatch. This keeps the helpers
-# independent of scikit-learn's private modules, which changed across the
-# supported range: ``sklearn.externals.array_api_extra`` appeared in 1.7 and
-# ``sklearn.utils._encode._check_unknown`` is gone in 1.10.
+# Same logic as scikit-learn, array API dispatch included. ``get_namespace``,
+# ``device``, ``_isin`` and ``xpx`` come from scikitplot's own ``_array_api``,
+# which uses the array-api-compat / array-api-extra copies vendored in
+# ``scikitplot.externals`` (scikit-learn bundles the same two packages only
+# from 1.7). So these helpers do not depend on scikit-learn's private modules,
+# which changed across the supported range (``_check_unknown`` is gone from
+# ``sklearn.utils._encode`` in 1.10). The API is the one ``_encoders.py`` was
+# written against (``_check_unknown``, ``_encode(check_unknown=...)``).
 #
 # Authors: The scikit-learn developers
 # SPDX-License-Identifier: BSD-3-Clause
@@ -29,6 +29,7 @@ from typing import NamedTuple
 
 import numpy as np
 
+from ._array_api import _isin, device, get_namespace, xpx
 from ._missing import is_scalar_nan
 
 
@@ -76,35 +77,29 @@ def _unique(values, *, return_inverse=False, return_counts=False):
 def _unique_np(values, return_inverse=False, return_counts=False):
     """Helper function to find unique values for numpy arrays that correctly
     accounts for nans. See `_unique` documentation for details."""
+    xp, _ = get_namespace(values)
+
     inverse, counts = None, None
 
-    # np.unique, not np.unique_values / unique_inverse / unique_counts /
-    # unique_all: since NumPy 2.3 those return the values unsorted (the array
-    # API leaves the order open), and callers rely on sorted uniques
-    # (np.searchsorted in _encode). scikit-learn reaches np.unique through
-    # array_api_compat.
-    result = np.unique(values, return_inverse=return_inverse, return_counts=return_counts)
     if return_inverse and return_counts:
-        uniques, inverse, counts = result
-        inverse = inverse.reshape(-1)
+        uniques, _, inverse, counts = xp.unique_all(values)
     elif return_inverse:
-        uniques, inverse = result
-        inverse = inverse.reshape(-1)
+        uniques, inverse = xp.unique_inverse(values)
     elif return_counts:
-        uniques, counts = result
+        uniques, counts = xp.unique_counts(values)
     else:
-        uniques = result
+        uniques = xp.unique_values(values)
 
     # np.unique will have duplicate missing values at the end of `uniques`
     # here we clip the nans and remove it from uniques
     if uniques.size and is_scalar_nan(uniques[-1]):
-        nan_idx = np.searchsorted(uniques, np.nan)
+        nan_idx = xp.searchsorted(uniques, xp.nan)
         uniques = uniques[: nan_idx + 1]
         if return_inverse:
             inverse[inverse > nan_idx] = nan_idx
 
         if return_counts:
-            counts[nan_idx] = np.sum(counts[nan_idx:])
+            counts[nan_idx] = xp.sum(counts[nan_idx:])
             counts = counts[: nan_idx + 1]
 
     ret = (uniques,)
@@ -190,8 +185,9 @@ class _nandict(dict):
 
 def _map_to_integer(values, uniques):
     """Map values based on its position in uniques."""
+    xp, _ = get_namespace(values, uniques)
     table = _nandict({val: i for i, val in enumerate(uniques)})
-    return np.asarray([table[v] for v in values])
+    return xp.asarray([table[v] for v in values], device=device(values))
 
 
 def _unique_python(values, *, return_inverse, return_counts):
@@ -249,7 +245,8 @@ def _encode(values, *, uniques, check_unknown=True):
     encoded : ndarray
         Encoded values
     """
-    if not np.isdtype(values.dtype, "numeric"):
+    xp, _ = get_namespace(values, uniques)
+    if not xp.isdtype(values.dtype, "numeric"):
         try:
             return _map_to_integer(values, uniques)
         except KeyError as e:
@@ -259,7 +256,7 @@ def _encode(values, *, uniques, check_unknown=True):
             diff = _check_unknown(values, uniques)
             if diff:
                 raise ValueError(f"y contains previously unseen labels: {diff}")
-        return np.searchsorted(uniques, values)
+        return xp.searchsorted(uniques, values)
 
 
 def _check_unknown(values, known_values, return_mask=False):
@@ -287,9 +284,10 @@ def _check_unknown(values, known_values, return_mask=False):
         Additionally returned if ``return_mask=True``.
 
     """
+    xp, _ = get_namespace(values, known_values)
     valid_mask = None
 
-    if not np.isdtype(values.dtype, "numeric"):
+    if not xp.isdtype(values.dtype, "numeric"):
         values_set = set(values)
         values_set, missing_in_values = _extract_missing(values_set)
 
@@ -309,9 +307,9 @@ def _check_unknown(values, known_values, return_mask=False):
 
         if return_mask:
             if diff or nan_in_diff or none_in_diff:
-                valid_mask = np.array([is_valid(value) for value in values])
+                valid_mask = xp.array([is_valid(value) for value in values])
             else:
-                valid_mask = np.ones(len(values), dtype=bool)
+                valid_mask = xp.ones(len(values), dtype=xp.bool)
 
         diff = list(diff)
         if none_in_diff:
@@ -319,21 +317,21 @@ def _check_unknown(values, known_values, return_mask=False):
         if nan_in_diff:
             diff.append(np.nan)
     else:
-        unique_values = np.unique(values)  # sorted (see _unique_np)
-        diff = np.setdiff1d(unique_values, known_values, assume_unique=True)
+        unique_values = xp.unique_values(values)
+        diff = xpx.setdiff1d(unique_values, known_values, assume_unique=True, xp=xp)
         if return_mask:
             if diff.size:
-                valid_mask = np.isin(values, known_values)
+                valid_mask = _isin(values, known_values, xp)
             else:
-                valid_mask = np.ones(len(values), dtype=bool)
+                valid_mask = xp.ones(len(values), dtype=xp.bool)
 
         # check for nans in the known_values
-        if np.any(np.isnan(known_values)):
-            diff_is_nan = np.isnan(diff)
-            if np.any(diff_is_nan):
+        if xp.any(xp.isnan(known_values)):
+            diff_is_nan = xp.isnan(diff)
+            if xp.any(diff_is_nan):
                 # removes nan from valid_mask
                 if diff.size and return_mask:
-                    is_nan = np.isnan(values)
+                    is_nan = xp.isnan(values)
                     valid_mask[is_nan] = 1
 
                 # remove nan from diff

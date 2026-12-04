@@ -60,7 +60,7 @@ from scikitplot import __version__
 from scikitplot.externals._packaging.version import parse as parse_version
 
 # Not sklearn.utils._encode: private, and _check_unknown is gone in
-# scikit-learn 1.10. scikitplot's NumPy-only copy keeps its behaviour fixed.
+# scikit-learn 1.10. scikitplot's copy keeps scikit-learn's logic, array API included.
 from ..utils._encode import _check_unknown, _encode, _get_counts, _unique
 
 # Not sklearn.utils._missing: private, and absent in scikit-learn 1.4.

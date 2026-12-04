@@ -378,13 +378,25 @@ def test_check_unknown_get_counts_and_encode_match_sklearn(values, known):
 
 
 def test_no_private_sklearn_module_is_imported():
-    # The helpers must not depend on scikit-learn's private modules, which
-    # change between releases (CI broke on scikit-learn 1.10.0rc1).
-    import importlib  # noqa: PLC0415
+    # The helpers keep scikit-learn's array API logic, but through
+    # scikitplot's own _array_api and the vendored array-api-compat /
+    # array-api-extra, never scikit-learn's private modules, which change
+    # between releases (CI broke on scikit-learn 1.10.0rc1; sklearn.externals
+    # has the array API packages only from 1.7).
+    import ast  # noqa: PLC0415
     import pathlib  # noqa: PLC0415
 
-    from .. import _encode as module  # noqa: PLC0415
+    from .. import _array_api, _encode  # noqa: PLC0415
 
-    text = pathlib.Path(module.__file__).read_text(encoding="utf-8")
-    assert "sklearn" not in "".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
-    importlib.reload(module)
+    def imported(module):
+        tree = ast.parse(pathlib.Path(module.__file__).read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.level == 0:
+                yield node.module or ""
+            elif isinstance(node, ast.Import):
+                yield from (a.name for a in node.names)
+
+    assert not [m for m in imported(_encode) if m.startswith("sklearn")]
+    assert not [m for m in imported(_array_api) if m.startswith("sklearn.externals")]
+    assert _array_api.array_api_compat.__name__ == "scikitplot.externals.array_api_compat"
+    assert _array_api.xpx.__name__ == "scikitplot.externals.array_api_extra"

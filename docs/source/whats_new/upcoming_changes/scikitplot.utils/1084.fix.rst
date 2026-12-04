@@ -1,5 +1,6 @@
-- ``scikitplot.utils._encode`` (unique values, unknown-category checks,
-  counts and encoding with ``None`` and NaN support) depends on NumPy only. It
-  imported scikit-learn's private array API modules, so it failed to import
-  with scikit-learn older than 1.7. Its results equal scikit-learn's own
+- ``scikitplot.utils._array_api`` uses the array-api-compat and array-api-extra
+  copies vendored in ``scikitplot.externals`` instead of scikit-learn's
+  bundled ones, which exist only from scikit-learn 1.7. With it,
+  ``scikitplot.utils._encode`` keeps scikit-learn's array API logic and imports
+  with every supported scikit-learn; its results equal scikit-learn's own
   helpers, checked by a test where scikit-learn still has them.

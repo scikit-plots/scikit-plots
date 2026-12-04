@@ -40,8 +40,8 @@ compatibility that does not exist.
   `sklearn.utils.validation`, public since scikit-learn 1.6: with 1.4.2 it
   fails to import (PR 1084, measured with NumPy 2.5.5).
 - PR 1084, measured: `scikitplot.preprocessing`, `scikitplot.impute` and
-  `scikitplot.utils._encode` import and pass their tests with scikit-learn
-  1.6.1 (and NumPy 2.0.2), 1.9.1 and 1.10.0rc1.
+  `scikitplot.utils._encode` / `_array_api` import and pass their tests with
+  scikit-learn 1.6.1, 1.9.1 and 1.10.0rc1.
 
 ## Root cause / current understanding
 
