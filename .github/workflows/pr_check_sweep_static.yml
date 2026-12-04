@@ -19,6 +19,8 @@
 #   floor-stdlib-name          PR 1090 typing.Self, tomllib, ... at import time; held at
 #                                      --floor 3.10 (five findings below 3.10 wait for the
 #                                      Python-floor decision, upcoming_changes/build/python-floor/)
+#   numpy-floor-name           PR 1095 a NumPy name newer than 1.20 outside a guard (Rule 174)
+#   numpy-removed-name         PR 1095 a NumPy name NumPy 2 removed, outside a guard
 ---
 name: "PRs 🧹 Static sweep (fixed risk patterns)"
 
@@ -69,6 +71,13 @@ jobs:
           python -B tools/maint_tools/sweep_static.py
           --floor 3.10
           --fail-on floor-stdlib-name
+
+      - name: "🧹 NumPy names work from NumPy 1.20 to the newest (Rule 174)"
+        run: >-
+          python -B tools/maint_tools/sweep_static.py
+          --numpy-floor 1.20
+          --fail-on numpy-floor-name
+          --fail-on numpy-removed-name
 
       - name: "🧪 Tool tests"
         run: python -m unittest tools/maint_tools/tests/test_sweep_static.py -v

@@ -25,3 +25,29 @@
   pre-existing). `_utils` suite +1 test; `preprocessing` 190 passed on NumPy
   1.23.5, 1.26.4, 2.4.6 and 2.5.5.
 - Remaining below 3.10: see the ledger note `build/python-floor/...`.
+
+## Task: NumPy names from NumPy 1.20 to the newest, statically (2026-12-05, PR 1095)
+
+### Context
+- Rule 174 (PR 1093): code runs on the oldest NumPy each Python can install
+  and on the newest. Its behaviour half is the stand-in lanes; this is the
+  name half, so a new unguarded name cannot come back.
+
+### Done
+- `sweep_static.py`: categories `numpy-floor-name` (table `NUMPY_SINCE`,
+  `--numpy-floor X.Y`, default 1.20) and `numpy-removed-name` (table
+  `NUMPY_REMOVED`, NEP 52 and later); `--numpy-names FILE.json` extends or
+  overrides both. A name counts wherever it runs (function bodies too),
+  through any alias of numpy or its submodules, and `from numpy[.sub] import`.
+  Guards: `hasattr(...)`, `try` catching `AttributeError`, and NumPy version
+  tests (`np_version >= parse_version("1.25.0")`,
+  `np.lib.NumpyVersion(np.__version__) >= "1.25.0"`, a tuple bound): a `>= X`
+  body may use names added by X, a `< X` body names removed in X.
+- CI holds both at zero (`pr_check_sweep_static.yml`); Rule 174 names the gate.
+
+### Results Review
+- main eff121a: 0 findings in both categories (the three `numpy.exceptions`
+  imports and the `np.long` uses are gated or guarded); before the gate
+  support, those three imports were reported.
+- Tests: `NumpyNameTests` (names, aliases, submodules, guards, gates, floor,
+  table file) on 3.8 and 3.13; 10/10 mutations of the new logic killed.
