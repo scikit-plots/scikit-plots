@@ -1,0 +1,6 @@
+- ``scikitplot.preprocessing`` (``GetDummies``, ``DummyCodeEncoder``) imports
+  with scikit-learn 1.10: it used ``sklearn.utils._encode._check_unknown``,
+  a private helper scikit-learn 1.10 removes, and ``is_scalar_nan`` from
+  ``sklearn.utils._missing``, absent before 1.5. Both now come from
+  scikitplot's own copies, so the encoders behave the same from scikit-learn
+  1.6 to 1.10.

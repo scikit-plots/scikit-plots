@@ -288,3 +288,103 @@ def test_check_unknown_with_both_missing_values():
 def test_get_counts(values, uniques, expected_counts):
     counts = _get_counts(values, uniques)
     assert_array_equal(counts, expected_counts)
+
+
+# ---------------------------------------------------------------------------
+# Same results as scikit-learn's own helpers, where it still has them
+# ---------------------------------------------------------------------------
+
+_INPUTS = [
+    # (values, known): known values are unique and sorted where numeric
+    (np.array([3, 1, 2, 3, 1]), np.array([1, 2, 3])),
+    (np.array([3, 1, 4, 5]), np.array([1, 2, 3])),
+    (np.array([0.5, np.nan, 1.5, np.nan, 0.5]), np.array([0.5, 1.5, np.nan])),
+    (np.array([0.5, np.nan, 2.5]), np.array([0.5, 1.5])),
+    (np.array([True, False, True]), np.array([False, True])),
+    (np.array(["b", "a", "c", "a"]), np.array(["a", "b", "c"])),
+    (np.array(["b", "z", "a"]), np.array(["a", "b"])),
+    (np.array(["b", None, "a", None], dtype=object), np.array(["a", "b", None], dtype=object)),
+    (np.array(["b", np.nan, "a", None], dtype=object), np.array(["a", "b"], dtype=object)),
+    (np.array(["b", np.nan, "a"], dtype=object), np.array(["a", "b", np.nan], dtype=object)),
+    (np.array([], dtype=float), np.array([1.0])),
+]
+
+
+def _sklearn_helpers():
+    try:
+        from sklearn.utils._encode import (  # noqa: PLC0415
+            _check_unknown as sk_check_unknown,
+            _encode as sk_encode,
+            _get_counts as sk_get_counts,
+            _unique as sk_unique,
+        )
+    except ImportError:
+        pytest.skip("this scikit-learn has no _check_unknown (removed in 1.10)")
+    return sk_unique, sk_check_unknown, sk_get_counts, sk_encode
+
+
+def _same(a, b):
+    if isinstance(a, tuple):
+        assert isinstance(b, tuple) and len(a) == len(b)
+        for x, y in zip(a, b):
+            _same(x, y)
+        return
+    a_arr, b_arr = np.asarray(a, dtype=object), np.asarray(b, dtype=object)
+    assert a_arr.shape == b_arr.shape
+    for x, y in zip(a_arr.ravel().tolist(), b_arr.ravel().tolist()):
+        both_nan = isinstance(x, float) and isinstance(y, float) and x != x and y != y
+        assert both_nan or (x is None and y is None) or x == y, (a, b)
+
+
+@pytest.mark.parametrize(("values", "known"), _INPUTS)
+@pytest.mark.parametrize(("inverse", "counts"), [(False, False), (True, False), (False, True), (True, True)])
+def test_unique_matches_sklearn(values, known, inverse, counts):
+    sk_unique, _, _, _ = _sklearn_helpers()
+    _same(
+        _unique(values, return_inverse=inverse, return_counts=counts),
+        sk_unique(values, return_inverse=inverse, return_counts=counts),
+    )
+
+
+def _outcome(call):
+    """The result of *call*, or the type of the exception it raises."""
+    try:
+        return ("value", call())
+    except Exception as exc:  # noqa: BLE001 - compared, not handled
+        return ("raises", type(exc))
+
+
+def _same_outcome(ours, theirs):
+    assert ours[0] == theirs[0], (ours, theirs)
+    if ours[0] == "raises":
+        assert ours[1] is theirs[1]
+    else:
+        _same(ours[1], theirs[1])
+
+
+@pytest.mark.parametrize(("values", "known"), _INPUTS)
+def test_check_unknown_get_counts_and_encode_match_sklearn(values, known):
+    # Outcomes, errors included: scikit-learn's own _get_counts raises
+    # IndexError on an empty array, and so must the copy.
+    _, sk_check_unknown, sk_get_counts, sk_encode = _sklearn_helpers()
+    diff, mask = _check_unknown(values, known, return_mask=True)
+    sk_diff, sk_mask = sk_check_unknown(values, known, return_mask=True)
+    _same(sorted(map(repr, diff)), sorted(map(repr, sk_diff)))
+    _same(mask, sk_mask)
+    _same_outcome(_outcome(lambda: _get_counts(values, known)), _outcome(lambda: sk_get_counts(values, known)))
+    _same_outcome(
+        _outcome(lambda: _encode(values, uniques=known)), _outcome(lambda: sk_encode(values, uniques=known))
+    )
+
+
+def test_no_private_sklearn_module_is_imported():
+    # The helpers must not depend on scikit-learn's private modules, which
+    # change between releases (CI broke on scikit-learn 1.10.0rc1).
+    import importlib  # noqa: PLC0415
+    import pathlib  # noqa: PLC0415
+
+    from .. import _encode as module  # noqa: PLC0415
+
+    text = pathlib.Path(module.__file__).read_text(encoding="utf-8")
+    assert "sklearn" not in "".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
+    importlib.reload(module)

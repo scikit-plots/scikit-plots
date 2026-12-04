@@ -70,7 +70,9 @@ except ImportError:
 # ``SCIPY_VERSION_BELOW_1_12`` was added to ``sklearn.utils.fixes`` in
 # sklearn dev (post-1.8).  Compute it locally for compatibility with any
 # released sklearn, mirroring the upstream definition exactly.
-from sklearn.utils.fixes import _mode  # noqa: E402
+# Not sklearn.utils.fixes._mode: private, and gone in scikit-learn 1.10;
+# scikitplot's copy is the same function.
+from ..utils._fixes import _mode  # noqa: E402
 try:
     from sklearn.utils.fixes import SCIPY_VERSION_BELOW_1_12  # sklearn dev
 except ImportError:
