@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/data-apis/array-api-extra.git",
-  "version": "v0.7.1",
-  "commit_hash": "0d26a7462a3fbf5ed9e42e261bdb3b39f25e2faf",
+  "version": "v0.11.5",
+  "commit_hash": "d4473a7dec2b197ea9973ac547cbc0ae996ebcfd",
   "tree_mode": "bash-sha256sum",
-  "tree_hash": "c8027648b3ce217213a79553f52f768d07c34c0af741f7aea2106713d476321c",
-  "generated_utc": "2026-01-22T13:00:56Z"
+  "tree_hash": "fde1c0f96b380ea9e9424ba6d7512f2d0564593cea14a542a5ea14055ad9dc43",
+  "generated_utc": "2026-12-04T20:35:29Z"
 }
