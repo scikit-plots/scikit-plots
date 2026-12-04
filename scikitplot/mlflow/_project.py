@@ -56,12 +56,16 @@ import inspect
 import json
 import os
 import re
+import sys
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import tomllib
+if sys.version_info >= (3, 11):
+    import tomllib
+else:  # the declared backport (pyproject: tomli; python_version < "3.11")
+    import tomli as tomllib
 
 from ._config import ServerConfig, SessionConfig
 
@@ -788,7 +792,8 @@ def load_project_config_toml(
 
     Notes
     -----
-    TOML reading uses stdlib ``tomllib`` (Python 3.11+).
+    TOML reading uses stdlib ``tomllib`` (Python 3.11+), or its backport
+    ``tomli`` on older Pythons.
     """
     if not path.exists():
         raise FileNotFoundError(str(path))

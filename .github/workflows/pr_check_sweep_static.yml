@@ -16,6 +16,9 @@
 #   stdlib-xml-parse                   xml.etree parsing of untrusted input
 #   urlopen-without-timeout    PR 974  a download that can wait forever
 #   requests-without-timeout   PR 974  the same through requests
+#   floor-stdlib-name          PR 1090 typing.Self, tomllib, ... at import time; held at
+#                                      --floor 3.10 (five findings below 3.10 wait for the
+#                                      Python-floor decision, upcoming_changes/build/python-floor/)
 ---
 name: "PRs 🧹 Static sweep (fixed risk patterns)"
 
@@ -60,6 +63,12 @@ jobs:
           --fail-on urlopen-without-timeout
           --fail-on requests-without-timeout
           --fail-on regex-unbounded-scan
+
+      - name: "🧹 No newer standard-library name at import time (Python 3.10 floor)"
+        run: >-
+          python -B tools/maint_tools/sweep_static.py
+          --floor 3.10
+          --fail-on floor-stdlib-name
 
       - name: "🧪 Tool tests"
         run: python -m unittest tools/maint_tools/tests/test_sweep_static.py -v

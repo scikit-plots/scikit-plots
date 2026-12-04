@@ -325,6 +325,11 @@ class TestFutureKeywordOnly(unittest.TestCase):
             fn(1, 2)  # b passed positionally
         self.assertGreater(len(w), 0)
 
+    def test_since_is_required(self):
+        """since names a version per parameter; leaving it out is an error."""
+        with self.assertRaisesRegex(TypeError, "since"):
+            future_keyword_only(["b"])
+
     def test_result_correct_on_positional_call(self):
         """Even with a warning, the function result must be correct."""
         @future_keyword_only(["b"], since=["1.0"])
