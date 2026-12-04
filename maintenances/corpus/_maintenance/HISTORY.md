@@ -1029,6 +1029,22 @@ non-deterministic result.
 - Evidence: `evidence/round-2026-11-10-normalizer-chain.log`,
   `evidence/probe_normalizer_chain.py`.
 
+## 2026-12-05 — CI flake, PR 1091
+
+- **CX-10 follow-up: the race test's barrier also timed the start-up.** CI
+  run 47429989209 (main 0fa73b6, 39 min, 29434 passed) failed
+  `TestConcurrentPublication`: every publisher raised `BrokenBarrierError`
+  before writing. `barrier.wait(timeout=60)` starts each publisher's clock on
+  arrival, so early ones waited out the slowest one's forkserver start (it
+  imports the module and scikitplot) on a loaded runner. Reproduced with a
+  0.3 s window (2 of 3 runs). Now two phases: each publisher signals ready
+  after import, the parent waits for all (600 s, failing fast and naming a
+  publisher that dies) and releases them with one event; a publisher's own
+  wait is only a safety net longer than that. The writes still overlap: a
+  non-atomic writer is caught in 10 of 10 runs. 20 passed on 3.9, 3.10,
+  3.13 and 3.13t (`evidence/atomic-two-phase-pr1091.log`). Tests only: no
+  release note.
+
 ## 2026-11-09 — research self-test round, PR 925
 
 - **CX-10: the atomic-publication race test forked a threaded process,

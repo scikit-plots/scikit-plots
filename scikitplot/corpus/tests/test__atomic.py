@@ -42,12 +42,33 @@ logger = _atomic.logger  # logging.getLogger(_atomic.__name__)
 #: and how many races one test runs (a torn write shows in most races, not
 #: all).
 _PUBLISHERS, _PAYLOAD_BYTES, _RACES = 8, 65536, 4
+#: Seconds the parent waits for every publisher to start (a forkserver or
+#: spawn child imports this module and scikitplot first: slow on a loaded
+#: CI runner). The parent releases every publisher once all have started,
+#: or when it gives up, so a publisher's own wait is only a safety net
+#: longer than that: no timing in the test depends on start-up speed.
+_READY_TIMEOUT = 600.0
+_RELEASE_SAFETY = _READY_TIMEOUT + 60.0
 
 
 # Top-level so multiprocessing can pickle it under spawn or forkserver.
-def _publish_together(barrier, target, payload) -> None:
-    barrier.wait(timeout=60)
+def _publish_together(ready, go, target, payload) -> None:
+    ready.release()  # imported and in position
+    if not go.wait(timeout=_RELEASE_SAFETY):
+        raise TimeoutError("publisher was never released")
     atomic_write_bytes(target, payload)
+
+
+def _wait_until_ready(ready, procs, timeout: float) -> None:
+    """Wait until every publisher has started; fail fast if one dies first."""
+    deadline = time.monotonic() + timeout
+    for count in range(len(procs)):
+        while not ready.acquire(timeout=0.5):
+            dead = [p.exitcode for p in procs if p.exitcode not in (None, 0)]
+            if dead:
+                raise AssertionError(f"a publisher died before starting: exit codes {dead}")
+            if time.monotonic() > deadline:
+                raise AssertionError(f"{count} of {len(procs)} publishers started within {timeout} s")
 
 
 class TestAtomicWriteBytes:
@@ -193,22 +214,29 @@ class TestConcurrentPublication:
         # threads running, CPython 3.12+ warns on such a fork (an error under
         # this suite's filters, seen on 3.15) and the child can deadlock.
         # forkserver forks from a clean server process; spawn starts afresh.
-        # A barrier releases every publisher at once, so their writes overlap:
-        # with a pool they started one by one and a torn write was never seen
-        # (finding CX-10).
+        # Every publisher is released at once, so their writes overlap: with
+        # a pool they started one by one and a torn write was never seen
+        # (finding CX-10). Two phases, not one barrier: a barrier's timeout
+        # also covered the slowest publisher's start-up, and broke on a
+        # loaded runner before any write (CI run 47429989209).
         methods = mp.get_all_start_methods()
         ctx = mp.get_context("forkserver" if "forkserver" in methods else "spawn")
         for race in range(_RACES):
-            barrier = ctx.Barrier(_PUBLISHERS)
+            ready, go = ctx.Semaphore(0), ctx.Event()
             procs = [
-                ctx.Process(target=_publish_together, args=(barrier, str(target), p))
+                ctx.Process(target=_publish_together, args=(ready, go, str(target), p))
                 for p in payloads
             ]
             for proc in procs:
                 proc.start()
+            try:
+                _wait_until_ready(ready, procs, _READY_TIMEOUT)
+            finally:
+                go.set()  # also lets every started publisher end if one failed
             for proc in procs:
-                proc.join(timeout=120)
-            assert [proc.exitcode for proc in procs] == [0] * _PUBLISHERS, race
+                proc.join(timeout=_RELEASE_SAFETY)
+            codes = [proc.exitcode for proc in procs]
+            assert codes == [0] * _PUBLISHERS, (race, codes)
             # Exactly one publisher's full payload: never a mix or a partial write.
             assert target.read_bytes() in payloads, race
         # No orphan temporary files, only the published target remains.
