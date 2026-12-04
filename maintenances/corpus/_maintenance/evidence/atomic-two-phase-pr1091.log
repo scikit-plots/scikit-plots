@@ -1,0 +1,18 @@
+# PR 1091: test__atomic.py::TestConcurrentPublication, two-phase release
+# CI run 47429989209 (main 0fa73b6): BrokenBarrierError in every publisher,
+#   barrier.wait(timeout=60) broken before any write (one slow start-up).
+# Reproduced on main with the barrier window at 0.3 s: 2 of 3 runs broken.
+# Fix: publishers signal ready after import; the parent releases all at once
+#   (Event) once every one has started, failing fast on a dead publisher.
+stand-in corpus, test__atomic.py (20 tests):
+  CPython 3.9 / NumPy 1.26.4   20 passed
+  CPython 3.10 / NumPy 1.23.5  20 passed
+  CPython 3.13 / NumPy 2.4.6   20 passed (3 of 3 runs)
+  CPython 3.13t (GIL off)      20 passed
+  CPython 3.8                  not importable, on main too (corpus/_types.py:118)
+one publisher starting 3 s late (ready window 5 s): passed; old design with a
+  2 s barrier: BrokenBarrierError.
+one publisher dying at start: new names it in 2 s ("exit codes [3]"); old
+  waits out its barrier and reports all exit codes 1.
+CX-10 guard, a non-atomic chunked writer in place of atomic_write_bytes:
+  caught in 10 of 10 runs.
