@@ -93,6 +93,8 @@
 
 # git artifact
 *.patch
+# scikit-plots' patches to vendored copies, applied by tools/Makefile
+!tools/submodules/patches/**/*.patch
 
 # git_clone[s], if needed
 .git_clone*/*

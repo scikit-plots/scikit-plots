@@ -86,6 +86,20 @@ def asarray(
     """
     _helpers._check_device(np, device)
 
+    # scikit-plots patch (tools/submodules/patches/array_api_compat): NumPy
+    # 1.20 and 1.21 have no _CopyMode. np.asarray copies only if needed on
+    # every NumPy; "never copy" is checked by hand, raising as NumPy 2 does
+    # when a copy cannot be avoided.
+    if copy is not True and not hasattr(np, "_CopyMode"):
+        out = np.asarray(obj, dtype=dtype, **kwargs)
+        if copy is False and not (
+            isinstance(obj, np.ndarray) and np.may_share_memory(out, obj)
+        ):
+            raise ValueError(
+                "Unable to avoid copy while creating an array as requested."
+            )
+        return out
+
     # None is unsupported in NumPy 1.0, but we can use an internal enum
     # False in NumPy 1.0 means None in NumPy 2.0 and in the Array API
     if copy is None:
