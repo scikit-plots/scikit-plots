@@ -42,6 +42,17 @@ compatibility that does not exist.
 - PR 1084, measured: `scikitplot.preprocessing`, `scikitplot.impute` and
   `scikitplot.utils._encode` / `_array_api` import and pass their tests with
   scikit-learn 1.6.1, 1.9.1 and 1.10.0rc1.
+- The NumPy-floor lanes (PR 1100) resolve, with each Python's oldest NumPy,
+  scikit-learn 1.3.2 on 3.8, 1.6.1 on 3.9 and 3.10, 1.7.2 on 3.11 and 1.9.1
+  on 3.12 to 3.14. Tests that expect newer scikit-learn behaviour are
+  deselected per lane in `tools/maint_tools/numpy_floor_lanes.json`, naming
+  this note: `utils/tests/test__validation.py::test_check_array_allow_nd_errors`
+  (the 1.8+ message) on 3.10,
+  `utils/tests/test__tags.py::test_tags_no_sklearn_tags_concrete_implementation`
+  (1.8+ tag checks) on 3.10 and 3.11, and
+  `feature_selection/tests/test_fs_lineage.py::test_target_encoder_multiclass_blocks`
+  (multiclass `TargetEncoder`, 1.4) on 3.8. Choosing a floor decides
+  whether these tests get a version skip or the floor moves above them.
 
 ## Root cause / current understanding
 
