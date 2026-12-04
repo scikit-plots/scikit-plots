@@ -92,7 +92,9 @@ __all__ = [
 # ---------------------------------------------------------------------------
 
 #: A callable that accepts a list of strings and returns a 2-D float32 array.
-EmbedFn = Callable[[List[str]], npt.NDArray[np.float32]]
+#: The return type is a string (a forward reference): ``numpy.typing.NDArray``
+#: exists from NumPy 1.21, and this alias is built when the module is imported.
+EmbedFn = Callable[[List[str]], "npt.NDArray[np.float32]"]
 
 # Default model — multilingual, good baseline for mixed-language corpora
 DEFAULT_MODEL: str = "paraphrase-multilingual-mpnet-base-v2"

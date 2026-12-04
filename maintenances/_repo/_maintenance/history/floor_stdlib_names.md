@@ -74,3 +74,25 @@
   suite: 275 passed on 3.10, 3.13 and 3.14 (3.14 had 8 failures on main).
 - `ArgparsePercentTests` on 3.8, 3.13, 3.14, including that every form the
   rule reports breaks or garbles argparse's help; 6/6 mutations killed.
+
+## Task: numpy.typing.NDArray, and annotations that never run (2026-12-05, PR 1098)
+
+### Context
+- The NumPy-floor stand-in lanes failed `corpus` and `mcp` on Python 3.9
+  with NumPy 1.20: `corpus/_embeddings/_embedding.py` built
+  `Callable[..., npt.NDArray[np.float32]]` at import; `NDArray` is NumPy 1.21.
+  `numpy-floor-name` (PR 1095) did not know the name.
+
+### Done
+- `_embedding.py`: the alias's return type is a string (forward reference).
+- `sweep_static.py`: `typing.NDArray` (1.21) in `NUMPY_SINCE`. NumPy names in
+  annotations count only where Python evaluates them: argument and return
+  annotations not under `from __future__ import annotations`, module- and
+  class-level variable annotations likewise; a local variable annotation
+  never. Values of annotated assignments always count.
+
+### Results Review
+- Sweep: the one new finding is that alias; every other finding identical
+  to main (544 of them). After the fix: 0 at the 1.20 floor.
+- `corpus` 2350 passed and `mcp` 306 passed on 3.9 (NumPy 1.20.0) and 3.13.
+- `NumpyAnnotationTests` on 3.8, 3.13, 3.14; 7/7 mutations killed.

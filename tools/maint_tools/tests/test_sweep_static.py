@@ -482,6 +482,46 @@ class ArgparsePercentTests(unittest.TestCase):
             parser.format_help()
 
 
+class NumpyAnnotationTests(unittest.TestCase):
+    """A NumPy name in an annotation counts only where it is evaluated."""
+
+    def found(self, source: str) -> list:
+        repo = _Repo({"scikitplot/__init__.py": "", "scikitplot/alpha/ann.py": source})
+        try:
+            return [f["line"] for f in MODULE.sweep(repo.root) if f["category"] == "numpy-floor-name"]
+        finally:
+            repo.close()
+
+    BODY = [
+        "import numpy as np",
+        "import numpy.typing as npt",
+        "from typing import Callable, List",
+        "def f(x: npt.NDArray) -> npt.NDArray:",
+        "    local: npt.NDArray = x",
+        "    return local",
+        "module_level: npt.NDArray = None",
+        'Alias = Callable[[List[str]], "npt.NDArray[np.float32]"]',
+        "Built = Callable[[List[str]], npt.NDArray[np.float32]]",
+        "value: object = np.isdtype",
+    ]
+
+    def test_strings_under_the_future_import(self) -> None:
+        source = "\n".join(["from __future__ import annotations", *self.BODY])
+        self.assertEqual(self.found(source), [10, 11])  # the alias and a value run
+
+    def test_evaluated_without_the_future_import(self) -> None:
+        # Signature and module-level annotations run; a local one never does.
+        self.assertEqual(self.found("\n".join(self.BODY)), [4, 4, 7, 9, 10])
+
+    def test_the_floor_decides(self) -> None:
+        repo = _Repo({"scikitplot/__init__.py": "", "scikitplot/alpha/ann.py": "\n".join(self.BODY)})
+        try:
+            at_1_21 = [f["detail"] for f in MODULE.sweep(repo.root, numpy_floor=(1, 21)) if f["category"] == "numpy-floor-name"]
+        finally:
+            repo.close()
+        self.assertEqual(at_1_21, ["numpy.isdtype"])
+
+
 class CommandLineTests(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = _Repo({"scikitplot/__init__.py": "", "scikitplot/alpha/mod.py": RISKY})

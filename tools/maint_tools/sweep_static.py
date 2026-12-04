@@ -146,7 +146,7 @@ STDLIB_SINCE: Dict[str, Dict[str, Tuple[int, int]]] = {
 #: added it. Names newer than ``--numpy-floor`` break the oldest NumPy each
 #: supported Python can install (Rule 174). Extend with ``--numpy-names``.
 NUMPY_SINCE: Dict[str, Tuple[int, int]] = {
-    "exceptions": (1, 25), "dtypes": (1, 25),
+    "typing.NDArray": (1, 21), "exceptions": (1, 25), "dtypes": (1, 25),
     "isdtype": (2, 0), "unique_values": (2, 0), "unique_counts": (2, 0), "unique_inverse": (2, 0),
     "unique_all": (2, 0), "trapezoid": (2, 0), "concat": (2, 0), "permute_dims": (2, 0),
     "matrix_transpose": (2, 0), "vecdot": (2, 0), "bitwise_count": (2, 0), "pow": (2, 0),
@@ -718,11 +718,29 @@ class _Checker(ast.NodeVisitor):
             if needs:
                 self.emit("floor-annotation", node, node.name, max(needs))
         self.depth += 1
-        self.generic_visit(node)
+        for field, value in ast.iter_fields(node):
+            if field == "returns" and self.future:
+                continue  # a string, never evaluated
+            for child in value if isinstance(value, list) else [value]:
+                if isinstance(child, ast.AST):
+                    self.visit(child)
         self.depth -= 1
 
     visit_FunctionDef = _function
     visit_AsyncFunctionDef = _function
+
+    def visit_arg(self, node: ast.arg) -> None:
+        if not self.future:  # with it, the annotation is a string, never evaluated
+            self.generic_visit(node)
+
+    def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
+        # A local variable's annotation is never evaluated; a module or class
+        # one is, unless annotations are strings.
+        if not (self.future or self.depth):
+            self.visit(node.annotation)
+        self.visit(node.target)
+        if node.value is not None:
+            self.visit(node.value)
 
 
 def _identifiers(node: Any) -> List[str]:
