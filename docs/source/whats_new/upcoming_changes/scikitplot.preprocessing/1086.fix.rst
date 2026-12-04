@@ -1,0 +1,6 @@
+- :class:`~scikitplot.preprocessing.DummyCodeEncoder` with given
+  ``categories`` and ``handle_unknown='error'`` now lists the unknown
+  categories found during ``fit`` sorted, so the error message is the same in
+  every Python process (it followed the string hash seed), and names a
+  missing value such as NaN once instead of once per row. Encoded output is
+  unchanged.
