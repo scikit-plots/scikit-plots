@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+"""
+Check vendored copies before and after an upgrade: upstream, reproducibility, Python floor.
+
+Why this exists
+---------------
+``tools/Makefile`` vendors external projects (array-api-compat, array-api-extra,
+NumCpp, seaborn, astropy) with ``maint_tools/vendor_repo.sh``, and
+``verify_vendor.py`` checks a ``vendor.lock.json`` against its tree. Three
+questions come before every upgrade and neither answers them:
+
+1. What has upstream released since the pinned commit? (``upstream``)
+2. Does the Makefile target, run at the pinned ref, give back exactly the
+   tree in ``HEAD``? Every other difference is a hand edit that the upgrade
+   would silently drop. (``repro``)
+3. Does the copy still parse, and import, on the Python versions scikit-plots
+   declares, when upstream raised its own floor? (``floor``)
+
+Usage
+-----
+::
+
+    python -B tools/maint_tools/vendor_check.py upstream [--root DIR] [--json]
+    python -B tools/maint_tools/vendor_check.py repro TARGET [--make-dir tools] [--keep DIR] [--json]
+    python -B tools/maint_tools/vendor_check.py floor DIR [--feature 3.8]
+        [--python PY --path P --import MODULE ...] [--json]
+
+``upstream`` reads every ``vendor.lock.json`` under ``--root`` (default
+``scikitplot``) and asks the repository (``git ls-remote``) for its newest
+stable tag (no ``rc``, ``dev``, ``a``/``b`` or ``alpha``/``beta``) and its
+default branch head. ``repro`` checks out ``HEAD`` into a temporary git
+worktree, runs ``make TARGET`` in its ``--make-dir``, and lists what
+changed: noise (line endings, trailing whitespace, a final newline, file
+modes, ``vendor.lock.json`` and ``README.md``) apart from content changes,
+deletions and additions. Exit 1 when a content change, deletion or
+addition remains. ``floor`` parses every ``.py`` file under ``DIR`` with
+``ast.parse(..., feature_version=X.Y)`` and, for each ``--import``, imports
+the module in ``--python`` with ``--path`` first on ``sys.path``. Exit 1 on
+any failure.
+
+Notes
+-----
+**User notes.** ``repro`` runs the Makefile, which downloads from the
+network and writes into the temporary worktree only; ``--keep DIR`` moves
+the worktree there for inspection instead of removing it. Run it on the
+target as it stands *before* changing its ref: what it reports is what the
+upgrade would lose (an ``__init__.py`` the project added, a fixed
+docstring).
+
+``--feature`` can only lower the grammar of the interpreter running the
+check (``ast.parse`` ignores a newer one): run it on the newest Python.
+
+**Developer notes.** Standard library only; no import of ``scikitplot``
+(lesson CI-12). Python 3.8 and newer. The pure parts (:func:`stable_tags`,
+:func:`classify`, :func:`parse_floor`) are tested without network or build
+in ``tests/test_vendor_check.py``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+#: Files a vendoring run always rewrites: never reported as a hand edit.
+GENERATED = ("vendor.lock.json", "README.md")
+_UNSTABLE = re.compile(r"(rc|dev|alpha|beta|a\d|b\d|pre)", re.IGNORECASE)
+
+
+def repo_root(start=None) -> Path:
+    """The checkout root: the nearest parent holding ``scikitplot/`` and ``tools/``."""
+    here = Path(start or __file__).resolve()
+    for candidate in (here, *here.parents):
+        if (candidate / "scikitplot").is_dir() and (candidate / "tools").is_dir():
+            return candidate
+    raise SystemExit("vendor_check: no checkout root above " + str(here))
+
+
+def _version_key(tag: str):
+    """Sort key for a release tag: its numbers in order (``v0.11.5`` -> (0, 11, 5))."""
+    return tuple(int(n) for n in re.findall(r"\d+", tag))
+
+
+def stable_tags(tags) -> list:
+    """
+    Release tags without pre-release markers, oldest first.
+
+    Parameters
+    ----------
+    tags : iterable of str
+        Tag names (``refs/tags/`` already removed; peeled ``^{}`` entries
+        are dropped).
+
+    Returns
+    -------
+    list of str
+        Tags that contain a digit and no pre-release marker, sorted by
+        their numbers.
+    """
+    keep = {
+        t for t in tags
+        if not t.endswith("^{}") and re.search(r"\d", t) and not _UNSTABLE.search(t)
+        and not t.startswith(("debian/", "sprint"))
+    }
+    return sorted(keep, key=lambda t: (_version_key(t), t))
+
+
+def _ls_remote(url: str):
+    done = subprocess.run(
+        ["git", "ls-remote", "--tags", "--refs", url],
+        capture_output=True, text=True, timeout=300, check=False,
+    )
+    head = subprocess.run(
+        ["git", "ls-remote", url, "HEAD"], capture_output=True, text=True, timeout=300, check=False
+    )
+    if done.returncode or head.returncode:
+        raise RuntimeError((done.stderr or head.stderr).strip() or f"git ls-remote {url} failed")
+    tags = [line.split("refs/tags/", 1)[1] for line in done.stdout.splitlines() if "refs/tags/" in line]
+    return tags, (head.stdout.split() or [""])[0]
+
+
+def upstream(root: Path, ls_remote=_ls_remote) -> list:
+    """
+    Pinned and upstream state of every vendored copy under ``root``.
+
+    Returns
+    -------
+    list of dict
+        One per ``vendor.lock.json``, sorted by path: ``path``, ``repository``,
+        ``pinned`` (the lock's ``version``), ``commit``, ``latest_release``,
+        ``default_head``, ``pinned_is_latest_release`` and ``error``.
+    """
+    rows = []
+    for lock in sorted(root.rglob("vendor.lock.json")):
+        data = json.loads(lock.read_text(encoding="utf-8"))
+        row = {
+            "path": lock.parent.as_posix(),
+            "repository": data.get("repository"),
+            "pinned": data.get("version"),
+            "commit": data.get("commit_hash"),
+            "latest_release": None,
+            "default_head": None,
+            "pinned_is_latest_release": None,
+            "error": None,
+        }
+        try:
+            tags, head = ls_remote(data["repository"])
+            stable = stable_tags(tags)
+            row["latest_release"] = stable[-1] if stable else None
+            row["default_head"] = head
+            row["pinned_is_latest_release"] = row["latest_release"] == row["pinned"]
+        except (RuntimeError, KeyError, subprocess.TimeoutExpired) as exc:
+            row["error"] = str(exc)
+        rows.append(row)
+    return rows
+
+
+def _normalise(data: bytes) -> bytes:
+    """Content with line endings, trailing whitespace and final newlines removed."""
+    lines = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n").split(b"\n")
+    return b"\n".join(line.rstrip() for line in lines).rstrip(b"\n")
+
+
+def classify(changes) -> dict:
+    """
+    Split a vendoring run's changes into noise and hand edits.
+
+    Parameters
+    ----------
+    changes : iterable of (str, str, bytes or None, bytes or None)
+        ``(status, path, before, after)``: ``status`` is ``"M"``, ``"D"`` or
+        ``"A"``; ``before`` / ``after`` the file's bytes (``None`` when absent).
+
+    Returns
+    -------
+    dict
+        ``noise``, ``modified``, ``deleted`` and ``added``: sorted paths.
+        A modification is noise when the path is a :data:`GENERATED` file or
+        both sides are equal after :func:`_normalise`.
+    """
+    out = {"noise": [], "modified": [], "deleted": [], "added": []}
+    for status, path, before, after in changes:
+        if Path(path).name in GENERATED:
+            out["noise"].append(path)
+        elif status == "D":
+            out["deleted"].append(path)
+        elif status == "A":
+            out["added"].append(path)
+        elif before is not None and after is not None and _normalise(before) == _normalise(after):
+            out["noise"].append(path)
+        else:
+            out["modified"].append(path)
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def _git(cwd: Path, *args, check=True):
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, check=check)
+
+
+def repro(root: Path, target: str, make_dir="tools", keep=None, timeout=3600) -> dict:
+    """
+    Run ``make TARGET`` on a clean worktree of ``HEAD`` and classify what changed.
+
+    Returns
+    -------
+    dict
+        ``target``, ``exit`` (make's status), ``log_tail`` and the lists of
+        :func:`classify`.
+    """
+    tmp = Path(tempfile.mkdtemp(prefix="vendor-repro-"))
+    work = tmp / "tree"
+    _git(root, "worktree", "add", "--detach", str(work), "HEAD")
+    try:
+        done = subprocess.run(
+            ["make", target], cwd=work / make_dir, capture_output=True, text=True,
+            timeout=timeout, check=False,
+        )
+        status = _git(work, "status", "--porcelain", "--untracked-files=all", "-z").stdout
+        changes = []
+        for entry in filter(None, status.split(b"\0")):
+            code, path = entry[:2].decode().strip(), entry[3:].decode()
+            kind = "D" if "D" in code else "A" if code == "??" else "M"
+            before = None if kind == "A" else _git(work, "show", f"HEAD:{path}").stdout
+            after = None if kind == "D" else (work / path).read_bytes()
+            changes.append((kind, path, before, after))
+        result = {"target": target, "exit": done.returncode,
+                  "log_tail": (done.stdout + done.stderr)[-3000:], **classify(changes)}
+    finally:
+        if keep:
+            shutil.copytree(work, keep, ignore=shutil.ignore_patterns(".git"))
+        _git(root, "worktree", "remove", "--force", str(work), check=False)
+        shutil.rmtree(tmp, ignore_errors=True)
+    return result
+
+
+def parse_floor(directory: Path, feature=(3, 8)) -> list:
+    """
+    Files under ``directory`` that do not parse at a Python feature version.
+
+    Returns
+    -------
+    list of str
+        ``"relative/path.py:LINE message"``, sorted; empty when all parse.
+    """
+    bad = []
+    for path in sorted(directory.rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        try:
+            ast.parse(path.read_bytes(), filename=str(path), feature_version=feature)
+        except SyntaxError as exc:
+            bad.append(f"{path.relative_to(directory).as_posix()}:{exc.lineno} {exc.msg}")
+    return bad
+
+
+def import_floor(python: str, path: str, modules) -> dict:
+    """Import each module in ``python`` with ``path`` first on ``sys.path``: ``module -> error or None``."""
+    out = {}
+    for module in modules:
+        code = f"import sys; sys.path.insert(0, {path!r}); import {module}"
+        done = subprocess.run([python, "-I", "-c", code], capture_output=True, text=True, check=False)
+        tail = done.stderr.strip().splitlines()
+        out[module] = None if done.returncode == 0 else (tail[-1] if tail else f"exit {done.returncode}")
+    return out
+
+
+def _parser():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0].strip())
+    sub = parser.add_subparsers(dest="command", required=True)
+    up = sub.add_parser("upstream", help="pinned vs upstream for every vendor.lock.json")
+    up.add_argument("--root", type=Path, default=None)
+    up.add_argument("--json", action="store_true")
+    rp = sub.add_parser("repro", help="does `make TARGET` give back HEAD's tree?")
+    rp.add_argument("target")
+    rp.add_argument("--make-dir", default="tools")
+    rp.add_argument("--keep", type=Path, default=None)
+    rp.add_argument("--json", action="store_true")
+    fl = sub.add_parser("floor", help="parse (and import) a vendored copy on a Python floor")
+    fl.add_argument("directory", type=Path)
+    fl.add_argument("--feature", default="3.8", metavar="X.Y")
+    fl.add_argument("--python", default=None)
+    fl.add_argument("--path", default=None, help="prepended to sys.path for --import")
+    fl.add_argument("--import", dest="imports", action="append", default=[], metavar="MODULE")
+    fl.add_argument("--json", action="store_true")
+    return parser
+
+
+def main(argv=None) -> int:
+    """Command line; see the module docstring. Returns the exit status."""
+    args = _parser().parse_args(argv)
+    if args.command == "upstream":
+        root = repo_root()
+        rows = upstream(args.root or root / "scikitplot")
+        if args.json:
+            print(json.dumps(rows, indent=1, sort_keys=True))
+        else:
+            for r in rows:
+                state = r["error"] or (
+                    "latest release" if r["pinned_is_latest_release"]
+                    else f"latest release {r['latest_release']}, default head {(r['default_head'] or '')[:12]}"
+                )
+                path = Path(r["path"])
+                shown = path.relative_to(root).as_posix() if root in path.parents else r["path"]
+                print(f"{shown}: pinned {r['pinned']} -> {state}")
+        return 1 if any(r["error"] for r in rows) else 0
+    if args.command == "repro":
+        result = repro(repo_root(), args.target, args.make_dir, args.keep)
+        if args.json:
+            print(json.dumps(result, indent=1, sort_keys=True))
+        else:
+            print(f"make {result['target']}: exit {result['exit']}")
+            for key in ("modified", "deleted", "added"):
+                for path in result[key]:
+                    print(f"{key}: {path}")
+            print(f"noise: {len(result['noise'])} files")
+        lost = result["modified"] or result["deleted"] or result["added"]
+        return 1 if result["exit"] or lost else 0
+    feature = tuple(int(n) for n in args.feature.split("."))
+    result = {"parse_failures": parse_floor(args.directory, feature), "imports": {}}
+    if args.imports:
+        if not args.python:
+            raise SystemExit("vendor_check floor: --import needs --python")
+        result["imports"] = import_floor(args.python, str(args.path or "."), args.imports)
+    if args.json:
+        print(json.dumps(result, indent=1, sort_keys=True))
+    else:
+        print(f"parse {args.feature}: {len(result['parse_failures'])} failures")
+        for line in result["parse_failures"]:
+            print("  " + line)
+        for module, error in sorted(result["imports"].items()):
+            print(f"import {module}: {'ok' if error is None else error}")
+    return 1 if result["parse_failures"] or any(result["imports"].values()) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

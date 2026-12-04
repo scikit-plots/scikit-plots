@@ -1,0 +1,3 @@
+- The array-api-compat copy vendored in ``scikitplot.externals`` (used by the
+  array API helpers of ``scikitplot.utils`` and ``scikitplot._lib``) is
+  updated from 1.12 to 1.16, the latest release.

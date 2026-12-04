@@ -483,6 +483,29 @@ earlier runs. `--timeout SECONDS` ends the whole process group (status 124,
 as `timeout(1)`). The exit status is the first failing run's. Windows
 reports no peak (`null`). Tests: `tests/test_run_measured.py`.
 
+## Vendored copies before an upgrade (`vendor_check.py`)
+
+`tools/Makefile` vendors external projects with `vendor_repo.sh`, and
+`verify_vendor.py` checks a lock against its tree. Before changing a
+target's ref, three questions need an answer with evidence:
+
+```bash
+# What has upstream released since each pin? (newest stable tag, default head)
+python -B tools/maint_tools/vendor_check.py upstream
+# Does `make TARGET` at the current ref give back HEAD's tree? Anything left
+# after line endings, whitespace, lock and README is a hand edit the
+# upgrade would drop (exit 1).
+python -B tools/maint_tools/vendor_check.py repro numcpp
+# Does the copy parse on the declared floor, and import on a given Python?
+python -B tools/maint_tools/vendor_check.py floor scikitplot/externals/array_api_extra \
+  --feature 3.8 --python /path/to/python3.10 --path /tmp/standin --import scikitplot.externals.array_api_extra
+```
+
+After `make TARGET`, run the whitespace hooks on the new files and
+`vendor_repo.sh --target-dir DIR --update-hash`, so the lock matches the
+committed tree and `verify_vendor.py` passes. Tests (no network, no build):
+`python -m pytest -q -c /dev/null tools/maint_tools/tests/test_vendor_check.py`.
+
 ## One submodule without the full build (`submodule_check.py`)
 
 `scikitplot` has compiled extensions, so an interpreter without them built

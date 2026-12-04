@@ -38,11 +38,11 @@ mail:
 aac:
 	@bash ./maint_tools/vendor_repo.sh \
 		--repo-url "https://github.com/data-apis/array-api-compat.git" \
-		--repo-ref "1.12" \
+		--repo-ref "1.16" \
 		--target-dir "../third_party/array_api_compat" \
     	--move-to "../scikitplot/externals/array_api_compat" \
-		--nested-folder "array_api_compat" \
-		--src-subdir "array_api_compat" \
+		--nested-folder "src/array_api_compat" \
+		--src-subdir "src/array_api_compat" \
 		--readme-name "README.md"
 
 # array-api-extra as xpx

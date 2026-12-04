@@ -29,6 +29,7 @@ repository-wide procedure (read order, planes, evidence) is
 | 8, annoy wheels: the test step cannot find skinny | [`r08_annoy_wheels.md`](_maintenance/history/r08_annoy_wheels.md) |
 | 31, PR and issue labeling | [`r31_labeling.md`](_maintenance/history/r31_labeling.md) |
 | 32, CI red on PR 864 | [`r32_ci_pr864.md`](_maintenance/history/r32_ci_pr864.md) |
+| Vendored copies: upgrade evidence, array-api-compat 1.16 | [`vendored_copies.md`](_maintenance/history/vendored_copies.md) |
 
 `partial_distributions_removed_files.txt` is the deletion list that shipped
 with the partial-distributions drop-in (formerly `tasks/removed-files.txt`).
