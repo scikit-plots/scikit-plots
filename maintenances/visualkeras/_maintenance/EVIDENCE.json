@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.visualkeras",
-  "updated_at": "2026-12-05",
-  "runtime_fingerprint": "5295fd27a3e48059b4eb78755fda852f62a9812228344341a9b3bb656a6badb7",
+  "updated_at": "2026-12-06",
+  "runtime_fingerprint": "1561ec28e29f23358227728e847d2f5f28e55754a1399f136c8f92ce8c689e1e",
   "gates": {
     "snapshot": {
       "status": "GREEN",
@@ -57,19 +57,19 @@
     "contract_review": {
       "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/contract-review.json",
-      "sha256": "1d221c1556880f333d7d2866922ddc3f1b19b7e2d944ba2a3afc92f650de4bd7",
-      "note": "Facade, vendor lock, patches and test-matrix rules pass after PR 1116."
+      "note": "check_contract.py: maintenance PASS, runtime PASS after the lossless re-vendor (fingerprint covers facade, vendored copy and patches).",
+      "sha256": "d30871e9507cc601299c565e664456d9a153ed88a7ef22d72e7343164b345c84"
     },
     "subsystem_review": {
       "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/review-subsystem.json",
-      "sha256": "761ef8568b27186fccb0ee8711e56d5c95f64eee1fbf19691533c47d14f7eb1c",
-      "note": "Reviewer reports maintenance PASS and runtime PASS after PR 1116."
+      "note": "review_subsystem.py: maintenance PASS, runtime PASS; integration UNAVAILABLE, release BLOCKED as before.",
+      "sha256": "8218216773c987dd5b117379803b770903be99531f26b3c90103ccd3eabb4474"
     },
     "maintenance_tests": {
       "status": "RED",
       "log": "maintenances/visualkeras/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "eb6cd73c19bd2c83992a8b96e5fb40c38a8a0fc471848d3e4eef852e3b82eebd",
+      "sha256": "aea5fa3401176adb87be325ee8f2ecc02211f73776243487cce1d63f14bd95cc",
       "note": "24/24 mutation/regression tests pass, including a synthetically repaired runtime shape."
     },
     "model_matrix_keras": {
@@ -87,8 +87,8 @@
     "vendor_refresh": {
       "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/vendor-refresh.log",
-      "sha256": "479052b01dcbd6aac66ee2c0b16f635fb411dd06664805431b51dfaea40f0f4e",
-      "detail": "make visualkeras from scratch reproduces every source file byte for byte (4 patches applied, lock verified)."
+      "sha256": "8343c5214a82ff36caa2c6f30cc8921cf16dde5695e40cf2697d2c11e9548cb8",
+      "detail": "make visualkeras with the lossless import rewriter: 4 patches applied, lock verified, second run byte-identical; __init__.py regains upstream import layout."
     },
     "python_floor": {
       "status": "GREEN",
