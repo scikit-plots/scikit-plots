@@ -96,3 +96,23 @@
 - `--doctest-modules` over the 25 files, main vs branch: 62 passed, 39 failed
   on both, the same tests (the 39 fail on main and are not collected by the
   suite).
+
+## Task: area records after the ratchet batches (2026-12-05, PR 1107)
+
+### Context
+- Each batch changes its areas' runtime, so their recorded fingerprints went
+  stale: cleanprompt (PR 1104), corpus (PR 1101, PR 1106) and mcp (PR 1101)
+  failed their maintenance contract tests on main.
+
+### Done
+- Re-verified the gates the change could touch (the stand-in suites, on the
+  NumPy-floor lanes) and refreshed: cleanprompt with its own
+  `check_contract.py --update` (its lane layout is not one
+  `area_evidence.py` handles); corpus and mcp with `area_evidence.py refresh`.
+  Gates needing a built package, live servers or extras keep their runs.
+- Procedure from here: a ratchet batch refreshes the records of the areas it
+  touches in the same pull request (stand-in lanes log as the gate).
+
+### Results Review
+- Contract tests: cleanprompt 105, corpus 95, mcp 22 passed (were 2, 3, 3
+  failures).

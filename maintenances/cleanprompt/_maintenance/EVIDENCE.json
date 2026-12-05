@@ -6,9 +6,9 @@
       "status": "PASS"
     },
     {
-      "artifact": "evidence/round-2026-11-29.log",
+      "artifact": "evidence/round-2026-12-05-rule175.log",
       "id": "focused_runtime_tests_native",
-      "result": "3227 passed, 138 skipped with every installed tier (CPython 3.12.3); 3129 passed, 236 skipped with no optional tier on a stand-in parent (CPython 3.8); after #911, #935 and #984",
+      "result": "3138-3143 passed, 222-227 skipped, 0 failed with no optional tier on a stand-in parent: CPython 3.8 and 3.9 (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2); after #1104 (Rule 175: typing-only imports under TYPE_CHECKING). Earlier, with every installed tier: evidence/round-2026-11-29.log",
       "status": "PASS"
     },
     {
@@ -360,7 +360,7 @@
       "status": "PASS"
     }
   ],
-  "runtime_tree_fingerprint": "88ea7064a0d3f7b076ab0ed38561dc0554932b5e31de6a49ded9e51d5e1a1895",
+  "runtime_tree_fingerprint": "b7d0637b9ebd0b56c5e995f2dfcd00cf3989caabf0b52899f107e125ce22b7b8",
   "schema_version": 3,
   "subsystem": "scikitplot.cleanprompt",
   "updated_at": "2026-11-29"

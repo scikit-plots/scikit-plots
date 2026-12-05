@@ -1,19 +1,19 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.mcp",
-  "runtime_fingerprint": "3207f1c9264823a2b8e632beabaf8e053c05b0edf362ff3ac1633489340e037e",
+  "runtime_fingerprint": "ae3a671bb4ff28c96aa91e09a9c86e4db55a9684c2338c44f6b27ae69b8bac1b",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "6ee773c9d7c87e8b8701794dbe5fd93f0d3b61ee40ddf11a81ee6acd47e0f21e",
+      "sha256": "03238904ed0d718a0859b8fe3d72dd036f8c50e36e3142c738eaaa72507996f1",
       "note": "Contract regression suite (16 tests), live-probe tool tests (6) and structural checker pass."
     },
     "tier_l_tests": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/tier-l-tests.log",
-      "sha256": "1c8850424be1f9249fa389cfdb907ada19706d6c0253a2f071410f71c32f855b",
-      "note": "Without pydantic or the MCP SDK (CPython 3.13t, GIL disabled): 310 passed, 11 skipped, each skip naming the missing package."
+      "sha256": "7c99aa4fb0f267b641978c2f9e587a249a793af9df22069da24484b24353f9f1",
+      "note": "After Rule 175 batch 1 (PR 1101) and corpus batch 3 (PR 1106; typing-only imports, no runtime change): scikitplot.mcp suite without pydantic or the MCP SDK, on a stand-in parent with corpus: 306 passed, 15 skipped, 0 failed on CPython 3.9 (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2)"
     },
     "server_model_tests": {
       "status": "GREEN",
