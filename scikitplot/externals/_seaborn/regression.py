@@ -1,4 +1,6 @@
 """Plotting functions for linear models (broadly construed)."""
+from __future__ import annotations
+
 import copy
 from textwrap import dedent
 import warnings

@@ -45,7 +45,7 @@ maintenances/seaborn/_maintenance/tests/test_probe_plots.py::test_main_compare_e
 INFO     probe_plots:probe_plots.py:210 changed: x
 PASSED                                                                   [100%]
 
-============================== 35 passed in 4.36s ==============================
+============================== 35 passed in 4.76s ==============================
 
 $ python maintenances/seaborn/_maintenance/check_trackers.py
 maintenance: PASS

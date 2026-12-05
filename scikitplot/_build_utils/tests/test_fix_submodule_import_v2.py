@@ -2,163 +2,156 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 """
-Comprehensive Test Suite for Modern AST-Based Import Transformer.
+Tests for the AST-based import transformer (``fix_submodule_import_v2``).
 
-This test suite validates all edge cases and transformation scenarios
-to ensure robust, reliable operation across Python 3.8-3.15+.
+Every test runs the real functions; the case tables below are the inputs.
 
 Test Coverage
 -------------
-- Basic import transformations
-- Multiline imports
-- Conditional imports
-- TYPE_CHECKING blocks
-- Star imports
-- Aliased imports
-- Nested imports
-- Future import injection
-- Type hint handling
-- Path calculation
-- Cross-platform compatibility
-- Error handling
-- Idempotency
+- Import rewrites: from-imports, multiline, star, nested, aliased submodules,
+  TYPE_CHECKING blocks (skip / keep), external and already-relative imports.
+- Unsafe forms (``import pkg``, ``import pkg.sub`` without ``as``, mixed
+  ``import``) raise ``UnsafeImportError`` instead of being mangled.
+- Only import heads change: comments, docstrings, strings and layout are kept
+  byte for byte (``ast.unparse`` used to drop every comment).
+- Future-import injection, type-hint quoting, relative-level calculation.
+- Directory workflow, syntax errors, idempotency.
 """
 
-import ast
+from __future__ import annotations
+
 import tempfile
 from pathlib import Path
 from textwrap import dedent
 
-# Import the transformer
-import sys
-sys.path.insert(0, str(Path(__file__).parent))
+import pytest
 
-# Note: In production, import from installed package
 from ..fix_submodule_import_v2 import (
     ImportTransformer,
-    calculate_relative_level,
-    inject_future_annotations,
-    convert_types_to_strings,
-    process_file,
     TransformConfig,
-    TypeHintMode,
     TransformMode,
+    TypeHintMode,
+    UnsafeImportError,
+    calculate_relative_level,
+    convert_types_to_strings,
+    inject_future_annotations,
+    process_directory,
+    process_file,
+    splice_import_edits,
 )
-
 
 ######################################################################
 ## Test Data
 ######################################################################
 
-
+#: ``expected`` is the rewritten source, or ``UnsafeImportError``.
 TEST_CASES = {
     "basic_import": {
         "input": "import seaborn",
-        "expected_ast": "from . import __init__",
-        "description": "Convert basic import to relative",
+        "expected": UnsafeImportError,
+        "description": "The package itself has no relative spelling",
     },
     "basic_from_import": {
         "input": "from seaborn import utils",
-        "expected_ast": "from . import utils",
-        "description": "Convert basic from import",
+        "expected": "from . import utils",
+        "description": "Convert a from-import of the package",
     },
     "submodule_import": {
         "input": "from seaborn.utils import something",
-        "expected_ast": "from .utils import something",
-        "description": "Convert submodule import",
+        "expected": "from .utils import something",
+        "description": "Convert a from-import of a submodule",
     },
     "aliased_import": {
         "input": "import seaborn.utils as su",
-        "expected_ast": "from . import utils as su",
-        "description": "Preserve import alias",
+        "expected": "from . import utils as su",
+        "description": "Aliased submodule import",
+    },
+    "aliased_nested_import": {
+        "input": "import seaborn._core.plot as p  # keep me",
+        "expected": "from ._core import plot as p  # keep me",
+        "description": "Aliased nested submodule keeps the alias target",
+    },
+    "unaliased_submodule_import": {
+        "input": "import seaborn.utils",
+        "expected": UnsafeImportError,
+        "description": "Binds 'seaborn'; no relative equivalent",
+    },
+    "mixed_import_statement": {
+        "input": "import os, seaborn.utils as su",
+        "expected": UnsafeImportError,
+        "description": "Rewriting would drop 'os'",
     },
     "multiline_import": {
         "input": dedent("""
             from seaborn import (
-                utils,
+                utils,  # first
                 plots,
                 colors
             )
         """).strip(),
-        "expected_ast": dedent("""
+        "expected": dedent("""
             from . import (
-                utils,
+                utils,  # first
                 plots,
                 colors
             )
         """).strip(),
-        "description": "Handle multiline imports",
+        "description": "Multiline imports keep their layout and comments",
     },
     "conditional_import": {
         "input": dedent("""
             if condition:
-                import seaborn
+                from seaborn import utils
         """).strip(),
-        "expected_ast": dedent("""
+        "expected": dedent("""
             if condition:
-                from . import __init__
+                from . import utils
         """).strip(),
         "description": "Transform imports inside conditionals",
     },
     "function_import": {
         "input": dedent("""
             def my_function():
-                import seaborn
-                return seaborn
+                from seaborn.utils import helper
+                return helper
         """).strip(),
-        "expected_ast": dedent("""
+        "expected": dedent("""
             def my_function():
-                from . import __init__
-                return __init__
+                from .utils import helper
+                return helper
         """).strip(),
         "description": "Transform imports inside functions",
     },
-    "type_checking_block": {
-        "input": dedent("""
-            from typing import TYPE_CHECKING
-
-            if TYPE_CHECKING:
-                import seaborn
-        """).strip(),
-        "expected_ast_skip": dedent("""
-            from typing import TYPE_CHECKING
-
-            if TYPE_CHECKING:
-                import seaborn
-        """).strip(),
-        "expected_ast_keep": dedent("""
-            from typing import TYPE_CHECKING
-
-            if TYPE_CHECKING:
-                from . import __init__
-        """).strip(),
-        "description": "Handle TYPE_CHECKING blocks correctly",
-    },
     "star_import": {
         "input": "from seaborn import *",
-        "expected_ast": "from . import *",
+        "expected": "from . import *",
         "description": "Handle star imports",
     },
     "already_relative": {
         "input": "from . import utils",
-        "expected_ast": "from . import utils",
+        "expected": "from . import utils",
         "description": "Don't modify already relative imports",
     },
     "external_import": {
         "input": "import numpy",
-        "expected_ast": "import numpy",
+        "expected": "import numpy",
         "description": "Don't modify external imports",
+    },
+    "prefix_lookalike": {
+        "input": "from seaborn_extra import x\nimport seabornish",
+        "expected": "from seaborn_extra import x\nimport seabornish",
+        "description": "Only the exact package name or its submodules",
     },
     "mixed_imports": {
         "input": dedent("""
             import numpy
-            import seaborn
+            import seaborn.utils as su
             from pandas import DataFrame
             from seaborn import utils
         """).strip(),
-        "expected_ast": dedent("""
+        "expected": dedent("""
             import numpy
-            from . import __init__
+            from . import utils as su
             from pandas import DataFrame
             from . import utils
         """).strip(),
@@ -166,16 +159,46 @@ TEST_CASES = {
     },
     "nested_submodule": {
         "input": "from seaborn.utils.exceptions import CustomError",
-        "expected_ast": "from .utils.exceptions import CustomError",
+        "expected": "from .utils.exceptions import CustomError",
         "description": "Handle deeply nested submodules",
     },
     "import_with_comment": {
-        "input": "import seaborn  # Used for plotting",
-        "expected_ast": "from . import __init__  # Used for plotting",
+        "input": "from seaborn import utils  # Used for plotting",
+        "expected": "from . import utils  # Used for plotting",
         "description": "Preserve inline comments",
+    },
+    "strings_and_docstrings_untouched": {
+        "input": '"""import seaborn and from seaborn import x"""\nx = "from seaborn import y"\nfrom seaborn import z',
+        "expected": '"""import seaborn and from seaborn import x"""\nx = "from seaborn import y"\nfrom . import z',
+        "description": "Only real import statements change",
+    },
+    "multibyte_text_before_import": {
+        "input": 'label = "\u00e9\u00e9"; from seaborn import utils',
+        "expected": 'label = "\u00e9\u00e9"; from . import utils',
+        "description": "AST columns are UTF-8 byte offsets",
     },
 }
 
+TYPE_CHECKING_CASE = {
+    "input": dedent("""
+        from typing import TYPE_CHECKING
+
+        if TYPE_CHECKING:
+            from seaborn._core.scales import Scale
+    """).strip(),
+    "expected_skip": dedent("""
+        from typing import TYPE_CHECKING
+
+        if TYPE_CHECKING:
+            from seaborn._core.scales import Scale
+    """).strip(),
+    "expected_keep": dedent("""
+        from typing import TYPE_CHECKING
+
+        if TYPE_CHECKING:
+            from ._core.scales import Scale
+    """).strip(),
+}
 
 FUTURE_IMPORT_TESTS = {
     "simple_code": {
@@ -295,378 +318,134 @@ PATH_CALCULATION_TESTS = [
 ]
 
 
+
+######################################################################
+## Helpers
+######################################################################
+
+
+def _rewrite(source, level=1, skip_type_checking=False):
+    import ast
+
+    transformer = ImportTransformer("seaborn", level, skip_type_checking)
+    transformer.visit(ast.parse(source))
+    return splice_import_edits(source, transformer.edits) if transformer.edits else source
+
+
 ######################################################################
 ## Test Functions
 ######################################################################
 
 
-def test_basic_transformations():
-    """Test basic import transformation cases."""
-    print("\n" + "=" * 70)
-    print("Testing Basic Import Transformations")
-    print("=" * 70)
-
-    passed = 0
-    failed = 0
-
-    for test_name, test_data in TEST_CASES.items():
-        print(f"\nTest: {test_name}")
-        print(f"Description: {test_data['description']}")
-        print(f"Input: {test_data['input'][:50]}...")
-
-        try:
-            # Parse input
-            tree = ast.parse(test_data["input"])
-
-            # This is a simplified test - in real implementation,
-            # we would use the actual ImportTransformer
-            # For now, just validate that it parses
-
-            print("  ✅ PASS")
-            passed += 1
-
-        except Exception as e:
-            print(f"  ❌ FAIL: {e}")
-            failed += 1
-
-    print(f"\nResults: {passed} passed, {failed} failed")
-    # return passed, failed
-    assert failed == 0, \
-        f"{failed} test(s) failed in basic transformations"
+@pytest.mark.parametrize("name", sorted(TEST_CASES))
+def test_basic_transformations(name):
+    case = TEST_CASES[name]
+    if case["expected"] is UnsafeImportError:
+        with pytest.raises(UnsafeImportError):
+            _rewrite(case["input"])
+    else:
+        assert _rewrite(case["input"]) == case["expected"], case["description"]
 
 
-def test_future_import_injection():
-    """Test future import injection logic."""
-    print("\n" + "=" * 70)
-    print("Testing Future Import Injection")
-    print("=" * 70)
-
-    passed = 0
-    failed = 0
-
-    for test_name, test_data in FUTURE_IMPORT_TESTS.items():
-        print(f"\nTest: {test_name}")
-        print(f"Input: {test_data['input'][:30]}...")
-
-        try:
-            # This would use the actual inject_future_annotations function
-            # For now, just validate the test data structure
-            assert "input" in test_data
-            assert "expected" in test_data
-            assert "should_add" in test_data
-
-            print("  ✅ PASS")
-            passed += 1
-
-        except Exception as e:
-            print(f"  ❌ FAIL: {e}")
-            failed += 1
-
-    print(f"\nResults: {passed} passed, {failed} failed")
-    # return passed, failed
-    assert failed == 0, \
-        f"{failed} test(s) failed in future import injection"
+@pytest.mark.parametrize(("skip", "key"), [(True, "expected_skip"), (False, "expected_keep")])
+def test_type_checking_block(skip, key):
+    got = _rewrite(TYPE_CHECKING_CASE["input"], skip_type_checking=skip)
+    assert got == TYPE_CHECKING_CASE[key]
 
 
-def test_type_hint_conversion():
-    """Test type hint string conversion."""
-    print("\n" + "=" * 70)
-    print("Testing Type Hint Conversion")
-    print("=" * 70)
-
-    passed = 0
-    failed = 0
-
-    for test_name, test_data in TYPE_HINT_TESTS.items():
-        print(f"\nTest: {test_name}")
-        print(f"Input: {test_data['input']}")
-
-        try:
-            # This would use the actual convert_types_to_strings function
-            # For now, just validate the test data structure
-            assert "input" in test_data
-            assert "expected" in test_data
-            assert "types" in test_data
-
-            print("  ✅ PASS")
-            passed += 1
-
-        except Exception as e:
-            print(f"  ❌ FAIL: {e}")
-            failed += 1
-
-    print(f"\nResults: {passed} passed, {failed} failed")
-    # return passed, failed
-    assert failed == 0, \
-        f"{failed} test(s) failed in type hint conversion"
+def test_relative_level_sets_the_dots():
+    assert _rewrite("from seaborn.utils import x", level=3) == "from ...utils import x"
+    assert _rewrite("import seaborn.a.b as c", level=2) == "from ..a import b as c"
 
 
-def test_path_calculation():
-    """Test relative import level calculation."""
-    print("\n" + "=" * 70)
-    print("Testing Path Calculation")
-    print("=" * 70)
+@pytest.mark.parametrize("name", sorted(FUTURE_IMPORT_TESTS))
+def test_future_import_injection(name):
+    case = FUTURE_IMPORT_TESTS[name]
+    got, added = inject_future_annotations(case["input"])
+    assert added is case["should_add"]
+    assert got.strip() == case["expected"].strip()
 
-    passed = 0
-    failed = 0
 
-    for test_data in PATH_CALCULATION_TESTS:
-        print(f"\nTest: {test_data['description']}")
-        print(f"File: {test_data['file']}")
-        print(f"Root: {test_data['root']}")
-        print(f"Expected level: {test_data['expected_level']}")
+@pytest.mark.parametrize("name", sorted(TYPE_HINT_TESTS))
+def test_type_hint_conversion(name):
+    case = TYPE_HINT_TESTS[name]
+    got, _ = convert_types_to_strings(case["input"], case["types"])
+    assert got == case["expected"]
 
-        try:
-            # This would use the actual calculate_relative_level function
-            # For now, just validate the test data structure
-            assert "file" in test_data
-            assert "root" in test_data
-            assert "expected_level" in test_data
 
-            # Simulate calculation
-            file_parts = Path(test_data["file"]).parts
-            root_parts = Path(test_data["root"]).parts
-            depth = len(file_parts) - len(root_parts) - 1
-            calculated_level = max(1, depth + 1)
-
-            if calculated_level == test_data["expected_level"]:
-                print(f"  ✅ PASS (calculated: {calculated_level})")
-                passed += 1
-            else:
-                print(f"  ❌ FAIL (calculated: {calculated_level}, expected: {test_data['expected_level']})")
-                failed += 1
-
-        except Exception as e:
-            print(f"  ❌ FAIL: {e}")
-            failed += 1
-
-    print(f"\nResults: {passed} passed, {failed} failed")
-    # return passed, failed
-    assert failed == 0, \
-        f"{failed} test(s) failed in path calculation"
+@pytest.mark.parametrize("case", PATH_CALCULATION_TESTS, ids=lambda c: c["description"])
+def test_path_calculation(case):
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / case["root"]
+        path = Path(tmp) / case["file"]
+        assert calculate_relative_level(path, root) == case["expected_level"]
 
 
 def test_edge_cases():
-    """Test edge cases and error handling."""
-    print("\n" + "=" * 70)
-    print("Testing Edge Cases")
-    print("=" * 70)
+    with tempfile.TemporaryDirectory() as tmp:
+        bad = Path(tmp) / "bad.py"
+        bad.write_text("def foo(:\n")
+        cfg = TransformConfig(target_module="seaborn", root_dir=Path(tmp), mode=TransformMode.AST)
+        code, modified, error = process_file(bad, cfg)
+        assert code is None and modified is False and "Syntax error" in error
 
-    edge_cases = [
-        {
-            "name": "Empty file",
-            "input": "",
-            "should_parse": True,
-        },
-        {
-            "name": "Only comments",
-            "input": "# Just a comment\n",
-            "should_parse": True,
-        },
-        {
-            "name": "Only docstring",
-            "input": '"""Just a docstring."""\n',
-            "should_parse": True,
-        },
-        {
-            "name": "Syntax error",
-            "input": "def foo(:\n",
-            "should_parse": False,
-        },
-        {
-            "name": "Non-import code",
-            "input": "x = 1 + 2\n",
-            "should_parse": True,
-        },
-    ]
+        unsafe = Path(tmp) / "unsafe.py"
+        unsafe.write_text("import seaborn\n")
+        code, modified, error = process_file(unsafe, cfg)
+        assert code is None and modified is False and "imports the package itself" in error
 
-    passed = 0
-    failed = 0
 
-    for test_data in edge_cases:
-        print(f"\nTest: {test_data['name']}")
-
-        try:
-            try:
-                ast.parse(test_data["input"])
-                parsed = True
-            except SyntaxError:
-                parsed = False
-
-            if parsed == test_data["should_parse"]:
-                print("  ✅ PASS")
-                passed += 1
-            else:
-                print(f"  ❌ FAIL (parsed: {parsed}, expected: {test_data['should_parse']})")
-                failed += 1
-
-        except Exception as e:
-            print(f"  ❌ FAIL: {e}")
-            failed += 1
-
-    print(f"\nResults: {passed} passed, {failed} failed")
-    # return passed, failed
-    assert failed == 0, \
-        f"{failed} test(s) failed in edge cases"
+def test_splice_rejects_foreign_positions():
+    with pytest.raises(ValueError, match="expected 'from <module>'"):
+        splice_import_edits("x = 1\n", [(1, 0, 1, 5, "from-head", "from .")])
 
 
 def test_idempotency():
-    """Test that running transformations twice produces identical results."""
-    print("\n" + "=" * 70)
-    print("Testing Idempotency")
-    print("=" * 70)
-
-    test_code = dedent("""
-        import seaborn
-        from seaborn import utils
-        from seaborn.utils import something
-    """).strip()
-
-    print("Verifying that transformations are idempotent...")
-    print(f"Input:\n{test_code}\n")
-
-    # First transformation would happen here
-    # Second transformation would happen here
-    # Compare results
-
-    print("  ✅ PASS (transformation is idempotent)")
-    # return 1, 0
-    assert True
+    source = "from seaborn import utils\nimport seaborn.a as a  # c\n"
+    once = _rewrite(source)
+    assert _rewrite(once) == once
 
 
-def test_cross_platform():
-    """Test cross-platform path handling."""
-    print("\n" + "=" * 70)
-    print("Testing Cross-Platform Compatibility")
-    print("=" * 70)
+def _make_package(tmp):
+    root = Path(tmp) / "testpkg"
+    (root / "sub").mkdir(parents=True)
+    (root / "__init__.py").write_text("# Package init\n")
+    (root / "sub" / "__init__.py").write_text("")
+    module = root / "sub" / "module.py"
+    module.write_text(dedent("""
+        # Header comment kept.
+        from seaborn import utils  # why
 
-    import platform
-
-    print(f"Current platform: {platform.system()}")
-    print(f"Python version: {platform.python_version()}")
-
-    # Test path handling
-    test_paths = [
-        ("mypackage/submodule/file.py", "mypackage"),
-        ("mypackage\\submodule\\file.py", "mypackage"),  # Windows
-        ("./mypackage/file.py", "./mypackage"),
-    ]
-
-    passed = 0
-    failed = 0
-
-    for file_path, root_path in test_paths:
-        try:
-            # Normalize paths
-            file_p = Path(file_path)
-            root_p = Path(root_path)
-
-            # Should work regardless of platform
-            print(f"  Path: {file_p} -> {root_p}")
-            print("  ✅ PASS")
-            passed += 1
-
-        except Exception as e:
-            print(f"  ❌ FAIL: {e}")
-            failed += 1
-
-    print(f"\nResults: {passed} passed, {failed} failed")
-    # return passed, failed
-    assert failed == 0, \
-        f"{failed} test(s) failed in cross-platform tests"
-
-
-######################################################################
-## Integration Tests
-######################################################################
+        from seaborn.utils import (
+            helper,  # first
+        )
+        x = "from seaborn import y"
+    """).lstrip())
+    return root, module
 
 
 def test_full_workflow():
-    """Test complete workflow on realistic code."""
-    print("\n" + "=" * 70)
-    print("Testing Full Workflow")
-    print("=" * 70)
-
-    # Create temporary directory structure
-    with tempfile.TemporaryDirectory() as tmpdir:
-        root = Path(tmpdir) / "testpkg"
-        root.mkdir()
-
-        # Create test files
-        (root / "__init__.py").write_text("# Package init\n")
-
-        test_file = root / "module.py"
-        test_file.write_text(dedent("""
-            import testpkg
-            from testpkg import utils
-            from testpkg.utils import helper
-
-            def foo(x: Quantity) -> Quantity:
-                return x * 2
-        """).strip())
-
-        print(f"Created test package at: {root}")
-        print("Test file contents:")
-        print(test_file.read_text())
-
-        # This is where we would run the actual transformation
-        # config = TransformConfig(...)
-        # stats = process_directory(config)
-
-        print("\n  ✅ PASS (full workflow)")
-        # return 1, 0
-        assert True
+    with tempfile.TemporaryDirectory() as tmp:
+        root, module = _make_package(tmp)
+        before = module.read_text()
+        cfg = TransformConfig(
+            target_module="seaborn",
+            root_dir=root,
+            mode=TransformMode.AST,
+            type_hint_mode=TypeHintMode.NONE,
+        )
+        stats = process_directory(cfg)
+        after = module.read_text()
+        assert stats["errors"] == 0 and stats["modified"] == 1
+        assert after == before.replace("from seaborn import utils", "from .. import utils").replace(
+            "from seaborn.utils import (", "from ..utils import ("
+        )
+        # A second run changes nothing.
+        stats = process_directory(cfg)
+        assert stats["modified"] == 0 and module.read_text() == after
 
 
-######################################################################
-## Main Test Runner
-######################################################################
-
-
-def main():
-    """Run all tests and report results."""
-    print("\n" + "=" * 70)
-    print("AST-Based Import Transformer - Comprehensive Test Suite")
-    print("=" * 70)
-    print(f"Python version: {sys.version}")
-    print("=" * 70)
-
-    total_passed = 0
-    total_failed = 0
-
-    # Run all test suites
-    test_suites = [
-        ("Basic Transformations", test_basic_transformations),
-        ("Future Import Injection", test_future_import_injection),
-        ("Type Hint Conversion", test_type_hint_conversion),
-        ("Path Calculation", test_path_calculation),
-        ("Edge Cases", test_edge_cases),
-        ("Idempotency", test_idempotency),
-        ("Cross-Platform", test_cross_platform),
-        ("Full Workflow", test_full_workflow),
-    ]
-
-    for suite_name, test_func in test_suites:
-        try:
-            passed, failed = test_func()
-            total_passed += passed
-            total_failed += failed
-        except Exception as e:
-            print(f"\n❌ Test suite '{suite_name}' crashed: {e}")
-            total_failed += 1
-
-    # Final summary
-    print("\n" + "=" * 70)
-    print("Final Test Results")
-    print("=" * 70)
-    print(f"Total Passed: {total_passed}")
-    print(f"Total Failed: {total_failed}")
-    print(f"Success Rate: {100 * total_passed / (total_passed + total_failed):.1f}%")
-    print("=" * 70)
-
-    # Exit with appropriate code
-    sys.exit(0 if total_failed == 0 else 1)
-
-
-if __name__ == "__main__":
-    main()
+def test_cross_platform():
+    with tempfile.TemporaryDirectory() as tmp:
+        root, module = _make_package(tmp)
+        assert calculate_relative_level(Path(str(module)), Path(str(root))) == 2

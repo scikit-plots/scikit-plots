@@ -85,6 +85,13 @@
       "status": "open",
       "summary": "scikitplot.__all__ (82 names) is built from globals() plus a hand list, so the static coverage check cannot read it. It lists 20 private names (_api, _build_utils, _testing, _BUILT_WITH_MESON, ...) and the __future__ name 'annotations'; because every name resolves lazily, `from scikitplot import *` imports about 70 submodules (mcp, corpus, mlflow, build tools). Changing it alters the root public API and the root usage skill, so it is deferred by the maintainer to a separate PR (decided in PR 937).",
       "resolution": ""
+    },
+    {
+      "id": "BLD-IMPORT-001",
+      "severity": "high",
+      "status": "resolved",
+      "summary": "fix_submodule_import_v2.py rebuilt every file it rewrote with ast.unparse, dropping all comments and reformatting the module (a vendored seaborn lost all 161 comment lines of categorical.py). 'import pkg' became 'from . import __init__' (a second copy of the package), an 'import' listing several modules kept only the first, 'import pkg.a.b as x' bound the wrong module, and 'import pkg.sub' without 'as' changed the bound name. Its test module only asserted True.",
+      "resolution": "Fixed 2026-12-06: the transformer records edits at original source positions and splice_import_edits replaces only the import head (UTF-8 byte offsets); unsafe forms raise UnsafeImportError and the run exits 1; tests rewritten to run the real functions (44 cases: rewrites, unsafe forms, comment/layout/string preservation, multibyte text, TYPE_CHECKING, future injection, type quoting, levels, directory workflow, idempotency)."
     }
   ]
 }

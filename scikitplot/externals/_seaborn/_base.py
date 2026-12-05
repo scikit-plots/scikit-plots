@@ -11,12 +11,12 @@ import numpy as np
 import pandas as pd
 import matplotlib as mpl
 
-from seaborn._core.data import PlotData
-from seaborn.palettes import (
+from ._core.data import PlotData
+from .palettes import (
     QUAL_PALETTES,
     color_palette,
 )
-from seaborn.utils import (
+from .utils import (
     _check_argument,
     _version_predates,
     desaturate,

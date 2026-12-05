@@ -111,25 +111,27 @@ seaborn:
 		--repo-url "https://github.com/mwaskom/seaborn.git" \
 		--repo-ref "03d80c1dc2d3551f99ae7d595b07aeb1c42c7576" \
 		--target-dir "../third_party/seaborn" \
-    	--move-to "../scikitplot/externals/_seaborn" \
+		--move-to "../scikitplot/externals/_seaborn" \
 		--nested-folder "seaborn" \
 		--src-subdir "seaborn" \
 		--readme-name "README.md"
-
-	@# python ../scikitplot/_build_utils/copyfiles.py '../third_party/seaborn/seaborn/' '../scikitplot/externals/_seaborn' -r --progress --clean
-	@# overwrite seaborn modified files
-	@# python ../scikitplot/_build_utils/copyfiles.py './submodules/vendored_seaborn/' '../scikitplot/externals/_seaborn'  -r --progress
-
-sns: seaborn
-	@python ../scikitplot/_build_utils/fix_submodule_import.py \
+	@# AST-based (v2): every "seaborn" import, TYPE_CHECKING ones included,
+	@# becomes package-relative, so the copy works without seaborn installed;
+	@# only the import heads change (comments, docstrings and layout are kept).
+	@# Then scikit-plots' patches (tools/submodules/patches/seaborn, one per file).
+	@python ../scikitplot/_build_utils/fix_submodule_import_v2.py \
 		-m 'seaborn' \
-		-r '../scikitplot/externals/_seaborn'
-
+		-r '../scikitplot/externals/_seaborn' \
+		--mode ast --type-mode future --keep-type-checking
+	@python ./maint_tools/vendor_check.py patch ../scikitplot/externals/_seaborn ./submodules/patches/seaborn
+	@python ./maint_tools/vendor_check.py tidy ../scikitplot/externals/_seaborn
 	@bash ./maint_tools/vendor_repo.sh \
 		--target-dir "../scikitplot/externals/_seaborn" \
 		--update-hash
-
 	@python ./maint_tools/verify_vendor.py "../scikitplot/externals/_seaborn"
+
+# Former two-step spelling (fetch, then the regex rewriter): kept as an alias.
+sns: seaborn
 
 # visualkeras 0.3.0 (51c1564803a50999e6721f0a8bd1d26ef2db47f3, MIT).
 # Fetched unchanged, then: package-relative imports (AST-based), scikit-plots' patches

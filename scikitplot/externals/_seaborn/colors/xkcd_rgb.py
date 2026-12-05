@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 xkcd_rgb = {'acid green': '#8ffe09',
             'adobe': '#bd6c48',
             'algae': '#54ac68',

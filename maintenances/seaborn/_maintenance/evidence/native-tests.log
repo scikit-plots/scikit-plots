@@ -1,7 +1,7 @@
-# scikitplot/seaborn/tests on stand-ins (submodule_check.py standin seaborn DEST --with-auto); seaborn 0.13.2 added via PYTHONPATH (pure Python, --no-deps)
-Python 3.10.20, numpy 1.21.2, scikit-learn 1.6.1, pandas 2.0.3, matplotlib 3.8.4, seaborn 0.13.2: 182 passed, 13 subtests passed
-Python 3.11.15, numpy 1.23.2, scikit-learn 1.7.2, pandas 2.3.3, matplotlib 3.10.9, seaborn 0.13.2: 182 passed, 13 subtests passed
-Python 3.12.13, numpy 1.26.0, scikit-learn 1.9.1, pandas 3.0.6, matplotlib 3.11.2, seaborn 0.13.2: 182 passed, 13 subtests passed
-Python 3.13.14, numpy 2.1.0, scikit-learn 1.9.1, pandas 3.1.2, matplotlib 3.11.2, seaborn 0.13.2: 182 passed, 13 subtests passed
-Python 3.14.6, numpy 2.3.2, scikit-learn 1.9.1, pandas 2.3.3, matplotlib 3.11.2, seaborn 0.13.2: 182 passed, 13 subtests passed
-Python 3.15.0b4, numpy 2.5.2, scikit-learn 1.9.1, pandas 3.1.2, matplotlib 3.11.2, seaborn 0.13.2: 182 passed, 13 subtests passed
+# scikitplot/seaborn/tests on stand-ins; seaborn 0.13.2 added via PYTHONPATH (pure Python, --no-deps)
+Python 3.10.20, numpy 1.21.2, scikit-learn 1.6.1, pandas 2.0.3, matplotlib 3.8.4, seaborn 0.13.2: 185 passed, 13 subtests passed
+Python 3.11.15, numpy 1.23.2, scikit-learn 1.7.2, pandas 2.3.3, matplotlib 3.10.9, seaborn 0.13.2: 185 passed, 13 subtests passed
+Python 3.12.13, numpy 1.26.0, scikit-learn 1.9.1, pandas 3.0.6, matplotlib 3.11.2, seaborn 0.13.2: 185 passed, 13 subtests passed
+Python 3.13.14, numpy 2.1.0, scikit-learn 1.9.1, pandas 3.1.2, matplotlib 3.11.2, seaborn 0.13.2: 185 passed, 13 subtests passed
+Python 3.14.6, numpy 2.3.2, scikit-learn 1.9.1, pandas 2.3.3, matplotlib 3.11.2, seaborn 0.13.2: 185 passed, 13 subtests passed
+Python 3.15.0b4, numpy 2.5.2, scikit-learn 1.9.1, pandas 3.1.2, matplotlib 3.11.2, seaborn 0.13.2: 185 passed, 13 subtests passed

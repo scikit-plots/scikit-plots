@@ -1,21 +1,20 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.seaborn",
-  "updated_at": "2026-12-05",
+  "updated_at": "2026-12-06",
   "maintenance_status": "PASS",
   "runtime_status": "PASS",
   "native_harness_status": "PASS",
   "compatibility_harness_status": "PASS",
   "integration_status": "UNAVAILABLE",
   "release_status": "BLOCKED",
-  "open_findings": [
-    "SBN-VENDOR-001"
-  ],
-  "runtime_fingerprint": "8ee7fd4a7500bb905ab76bd0a0d72bf571f582faeb55729abbf60a6e29f9a36a",
+  "open_findings": [],
+  "runtime_fingerprint": "bb5962c44c771019cb88eee9c20329b4b6c3419ea4a63c8aba471dd27a5837c3",
   "notes": [
-    "2026-12-05: review findings resolved; see HISTORY.md. SBN-VENDOR-001 (vendored fallback) is owned by the vendoring area and stays open.",
+    "2026-12-05/06: all review findings resolved, including SBN-VENDOR-001 (the vendored fallback works without seaborn); see HISTORY.md.",
     "182 focused tests pass on six stand-in lanes (Python 3.10-3.15, matplotlib 3.8.4-3.11.2, scikit-learn 1.6.1-1.9.1, pandas 2.0.3-3.1.2, NumPy 1.21.2-2.5.2, seaborn 0.13.2).",
-    "probe_plots.py on real data: main -> branch changes only the four intended probes; mutation config 13/13 killed."
+    "probe_plots.py on real data: main -> branch changes only the four intended probes; mutation config 13/13 killed.",
+    "Fallback lane (no seaborn installed): 184 passed, 1 skipped (the comparison with installed seaborn) on Python 3.10, 3.13 and 3.15."
   ],
   "resolved_findings": [
     "SBN-COMPAT-001",
@@ -24,6 +23,7 @@
     "SBN-DEC-002",
     "SBN-DEC-003",
     "SBN-HYG-001",
-    "SBN-SNAPSHOT-001"
+    "SBN-SNAPSHOT-001",
+    "SBN-VENDOR-001"
   ]
 }

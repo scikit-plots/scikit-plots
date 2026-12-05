@@ -39,7 +39,8 @@
       "scikitplot/seaborn/tests/test__decile.py",
       "scikitplot/seaborn/tests/test__model.py",
       "scikitplot/seaborn/_utils.py",
-      "scikitplot/seaborn/tests/test__utils.py"
+      "scikitplot/seaborn/tests/test__utils.py",
+      "scikitplot/seaborn/tests/test__vendored_fallback.py"
     ],
     "required_symbols": {
       "scikitplot/seaborn/_auc.py": [
@@ -70,7 +71,8 @@
       "scikitplot/seaborn/tests/test__confusion_matrix.py",
       "scikitplot/seaborn/tests/test__decile.py",
       "scikitplot/seaborn/tests/test__model.py",
-      "scikitplot/seaborn/tests/test__utils.py"
+      "scikitplot/seaborn/tests/test__utils.py",
+      "scikitplot/seaborn/tests/test__vendored_fallback.py"
     ]
   },
   "boundary_contract": {

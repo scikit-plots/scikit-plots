@@ -83,7 +83,7 @@ Keep these levels distinct:
 6. complete-project vendored-fallback lane;
 7. supported dependency-version/platform matrix and docs/examples.
 
-Release remains blocked while **SBN-VENDOR-001** is open (the vendored fallback still imports the real `seaborn` in 92 places and cannot work alone) or while complete-project evidence is unavailable.
+Release remains blocked while complete-project evidence is unavailable. The vendored fallback works on its own since 2026-12-06 (**SBN-VENDOR-001**): re-vendor only with `make seaborn`, keep changes as patches in `tools/submodules/patches/seaborn/`, and run the no-seaborn lane.
 
 ## Runtime edits require focused regressions
 

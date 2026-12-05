@@ -224,6 +224,7 @@ class PatchTests(unittest.TestCase):
         targets = {
             "array_api_compat": repo / "scikitplot" / "externals" / "array_api_compat",
             "visualkeras": repo / "scikitplot" / "externals" / "_visualkeras",
+            "seaborn": repo / "scikitplot" / "externals" / "_seaborn",
         }
         for folder in sorted(p for p in root.iterdir() if p.is_dir()):
             self.assertIn(folder.name, targets, f"no vendored folder known for {folder.name}")

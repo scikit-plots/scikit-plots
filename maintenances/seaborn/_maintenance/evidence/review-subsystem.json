@@ -16,13 +16,14 @@
     "contract_review": "GREEN",
     "subsystem_review": "GREEN",
     "maintenance_tests": "GREEN",
-    "mutation_testing": "GREEN"
+    "mutation_testing": "GREEN",
+    "fallback_tests": "GREEN"
   },
   "inventory": {
-    "tracked_files": 12,
+    "tracked_files": 13,
     "production_python_files": 6,
-    "test_python_files": 5,
+    "test_python_files": 6,
     "test_support_python_files": 1
   },
-  "runtime_fingerprint": "8ee7fd4a7500bb905ab76bd0a0d72bf571f582faeb55729abbf60a6e29f9a36a"
+  "runtime_fingerprint": "bb5962c44c771019cb88eee9c20329b4b6c3419ea4a63c8aba471dd27a5837c3"
 }

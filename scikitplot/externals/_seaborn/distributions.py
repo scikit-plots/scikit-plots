@@ -1,4 +1,6 @@
 """Plotting functions for visualizing distributions."""
+from __future__ import annotations
+
 from numbers import Number
 from functools import partial
 import math

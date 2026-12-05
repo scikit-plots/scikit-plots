@@ -50,6 +50,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 """
 
+from __future__ import annotations
+
 # -------------------------------------------------------------------------------
 #
 #  Define classes for (uni/multi)-variate kernel density estimation.

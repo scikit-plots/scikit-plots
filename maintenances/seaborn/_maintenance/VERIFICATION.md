@@ -6,7 +6,7 @@ Run the maintenance checker/reviewer and mutation tests. The static gate owns in
 
 ## Runtime lanes
 
-Use a stand-in: `python tools/maint_tools/submodule_check.py standin seaborn DEST --with-auto`. seaborn must be installed (see SBN-VENDOR-001); for lanes without pip, install it once with `pip install --no-deps --target DIR seaborn==0.13.2` and add `DIR` to `PYTHONPATH`.
+Use a stand-in: `python tools/maint_tools/submodule_check.py standin seaborn DEST --with-auto`. Run two lanes: with seaborn installed (for lanes without pip: `pip install --no-deps --target DIR seaborn==0.13.2`, then `PYTHONPATH=DIR`) and without it, which uses the vendored copy (`evidence/fallback-tests.log`). `tests/test__vendored_fallback.py` also forces the fallback in a child process.
 
 2026-12-05: 182 tests pass on Python 3.10-3.15 (matplotlib 3.8.4-3.11.2, scikit-learn 1.6.1-1.9.1, pandas 2.0.3-3.1.2, NumPy 1.21.2-2.5.2): `evidence/native-tests.log`. The wrapped-`Axes.plot` case that failed 48 tests in the review is a test (`tests/test__utils.py`).
 
@@ -20,4 +20,4 @@ Use a stand-in: `python tools/maint_tools/submodule_check.py standin seaborn DES
 
 ## Release lane
 
-Release stays blocked on SBN-VENDOR-001 (vendored fallback) and on complete-package and platform evidence.
+Release stays blocked only on complete-package and platform evidence.

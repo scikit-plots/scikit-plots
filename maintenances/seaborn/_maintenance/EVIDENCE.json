@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.seaborn",
-  "updated_at": "2026-12-05",
-  "runtime_fingerprint": "8ee7fd4a7500bb905ab76bd0a0d72bf571f582faeb55729abbf60a6e29f9a36a",
+  "updated_at": "2026-12-06",
+  "runtime_fingerprint": "bb5962c44c771019cb88eee9c20329b4b6c3419ea4a63c8aba471dd27a5837c3",
   "gates": {
     "snapshot": {
       "status": "GREEN",
@@ -13,8 +13,8 @@
     "native_tests": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/native-tests.log",
-      "sha256": "682aed0730b2d1b930bb1543ec04aeea11b7c48ca4904a43478515a4335fc1bc",
-      "note": "182 tests pass on six stand-in lanes: Python 3.10-3.15, matplotlib 3.8.4-3.11.2, scikit-learn 1.6.1-1.9.1, pandas 2.0.3-3.1.2, NumPy 1.21.2-2.5.2, seaborn 0.13.2 (the review's 48 failures came from a wrapped Axes.plot, now a test)."
+      "sha256": "7a1008fc3b3eb26d2f7f336ef5fe03ebd17a35cf8f9ec12f40965d81a5c59a49",
+      "note": "185 tests pass with seaborn 0.13.2 installed on six stand-in lanes (Python 3.10-3.15, matplotlib 3.8.4-3.11.2, scikit-learn 1.6.1-1.9.1, pandas 2.0.3-3.1.2, NumPy 1.21.2-2.5.2)."
     },
     "compatibility_harness": {
       "status": "GREEN",
@@ -31,8 +31,8 @@
     "runtime_integrity": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/runtime-integrity.log",
-      "sha256": "c64a578f62c18d89b6ee4c0781817f3f8eb894c90fe412bda8441ba51410c5b7",
-      "note": "Per-file SHA-256 of the manifest's files against main: four plotter modules and two test modules changed, _utils.py and test__utils.py added, __init__ files unchanged."
+      "sha256": "43c63b1e42cc1bf14aed6fc574ec2019bb7ac13bdf3a4bf6abcb954c87456cff",
+      "note": "Per-file SHA-256 against main: test__vendored_fallback.py added; runtime modules unchanged in this change."
     },
     "complete_package": {
       "status": "UNAVAILABLE",
@@ -45,19 +45,19 @@
     "contract_review": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/contract-review.json",
-      "note": "check_contract.py: maintenance PASS, runtime PASS; AST behaviour rules for colors, modelplot, weights/decile assignment and hue forwarding; manifest-driven inventory; relative imports.",
-      "sha256": "5f2206a118683327aa8c63352184cca64020a29df9bae387d29e697da14b2204"
+      "note": "check_contract.py: maintenance PASS, runtime PASS; AST behaviour rules, manifest-driven inventory (14 files), relative imports.",
+      "sha256": "a5ee249aeae3e6ac34d25a6e5f9a58d97024a7ad762396879ac40b8b4ca0f051"
     },
     "subsystem_review": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/review-subsystem.json",
-      "note": "review_subsystem.py: maintenance PASS, runtime PASS; integration UNAVAILABLE and release BLOCKED (SBN-VENDOR-001, complete-package evidence).",
-      "sha256": "54fe288a2b2c12f8d18e9105bb0976394fad91b61a622b6a93e653a925a6cdfa"
+      "note": "review_subsystem.py: maintenance PASS, runtime PASS; release BLOCKED on complete-package evidence only.",
+      "sha256": "c98b7020db78401dc0a6791304729c911e801302bc7da8a8468192d04e52e3c3"
     },
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "7c66514144b1ae87702963ced503a9fe22d0789c04d48f88c301d45a0b24b2a2",
+      "sha256": "24c10d5af8cd61e77fd093e67dc8bcae21b5ba3d0a18f6813ecfde34d34add17",
       "note": "22/22 maintenance mutation/regression tests pass, including a synthetically repaired runtime shape."
     },
     "mutation_testing": {
@@ -65,6 +65,12 @@
       "log": "maintenances/seaborn/_maintenance/evidence/mutations.log",
       "sha256": "3a0f6a5f31ea044481edc442a068a205b6af05e936e64627747bb93ee4866930",
       "detail": "tools/maint_tools/mutations/seaborn.json: 13/13 killed (resolver, modelplot order/spread/validation/names, decile weights/assignment/mean, hue forwarding)."
+    },
+    "fallback_tests": {
+      "status": "GREEN",
+      "log": "maintenances/seaborn/_maintenance/evidence/fallback-tests.log",
+      "sha256": "c1373080ff04678ce651dbba24fff2b2dcf38b9fbc8abe330fb4147f05c12abe",
+      "detail": "Without seaborn installed (vendored copy): 184 passed, 1 skipped (comparison with installed seaborn) on the same six lanes (SBN-VENDOR-001)."
     }
   }
 }

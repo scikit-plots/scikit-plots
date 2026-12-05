@@ -7,10 +7,11 @@ These plots build on seaborn's plotting machinery, including some private
 parts of it. Pin and test the plotting stack you deploy, and do not treat
 gallery rendering as release proof for every kind/data combination.
 
-seaborn is required
-   ``scikitplot.seaborn`` needs ``seaborn`` installed (``pip install
-   seaborn``, or the ``core`` extra). The bundled seaborn copy does not yet
-   work on its own.
+Installed or bundled seaborn
+   ``scikitplot.seaborn`` uses the installed ``seaborn`` when there is one,
+   and otherwise the copy bundled with scikit-plots (seaborn 0.13.x, upstream
+   commit 03d80c1). Install seaborn (``pip install seaborn``, or the ``core``
+   extra) to choose the version yourself.
 
 Default colors
    Colors come from the Axes' property cycle through scikit-plots' own

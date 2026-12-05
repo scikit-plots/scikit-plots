@@ -120,6 +120,65 @@ class TransformConfig:
 ######################################################################
 
 
+class UnsafeImportError(ValueError):
+    """An import statement has no package-relative equivalent."""
+
+
+_FROM_HEAD = re.compile(r"from\s+[A-Za-z_][\w.]*")
+
+
+def splice_import_edits(source_code: str, edits) -> str:
+    """
+    Apply :attr:`ImportTransformer.edits` to the original source text.
+
+    Parameters
+    ----------
+    source_code : str
+        The source the edits were computed from.
+    edits : iterable of tuple
+        ``(lineno, col_offset, end_lineno, end_col_offset, kind, text)``.
+
+    Returns
+    -------
+    str
+        The source with only the edited statements changed; comments,
+        blank lines, quoting and layout are kept byte for byte.
+
+    Raises
+    ------
+    ValueError
+        If a ``from-head`` edit does not start with ``from <module>`` (the
+        positions do not belong to this source).
+
+    Notes
+    -----
+    AST columns are UTF-8 byte offsets, so positions are resolved on the
+    encoded lines. Edits are applied last-first so earlier positions stay
+    valid.
+    """
+    lines = source_code.splitlines(keepends=True)
+    encoded = [line.encode("utf-8") for line in lines]
+    starts = [0]
+    for line in encoded:
+        starts.append(starts[-1] + len(line))
+    data = b"".join(encoded)
+    for lineno, col, end_lineno, end_col, kind, text in sorted(edits, reverse=True):
+        a = starts[lineno - 1] + col
+        b = starts[end_lineno - 1] + end_col
+        old = data[a:b].decode("utf-8")
+        if kind == "from-head":
+            m = _FROM_HEAD.match(old)
+            if m is None:
+                raise ValueError(
+                    f"line {lineno}: expected 'from <module>', found {old[:40]!r}"
+                )
+            new = text + old[m.end() :]
+        else:
+            new = text
+        data = data[:a] + new.encode("utf-8") + data[b:]
+    return data.decode("utf-8")
+
+
 class ImportTransformer(ast.NodeTransformer):
     """
     AST NodeTransformer to convert absolute imports to relative imports.
@@ -143,6 +202,24 @@ class ImportTransformer(ast.NodeTransformer):
         True if any modifications were made
     in_type_checking : bool
         Track if currently inside a TYPE_CHECKING block
+    edits : list of tuple
+        One ``(lineno, col_offset, end_lineno, end_col_offset, kind, text)``
+        per rewritten statement, in source positions of the *original* code.
+        ``kind`` is ``"from-head"`` (replace only the ``from <module>`` head)
+        or ``"statement"`` (replace the whole statement). Applied by
+        :func:`splice_import_edits`, which leaves every other byte unchanged.
+
+    Notes
+    -----
+    Developer note: the tree is only used to *locate* imports. Rebuilding the
+    file with ``ast.unparse`` drops every comment and reformats the module
+    (a vendored seaborn lost all 161 comment lines of ``categorical.py``), so
+    callers splice :attr:`edits` into the original text instead.
+
+    Statements without a safe relative equivalent raise
+    :class:`UnsafeImportError`: ``import pkg`` (the package itself),
+    ``import pkg.sub`` without ``as`` (it binds ``pkg``), and an ``import``
+    that mixes the target with other modules.
 
     Examples
     --------
@@ -164,6 +241,7 @@ class ImportTransformer(ast.NodeTransformer):
         self.skip_type_checking = skip_type_checking
         self.modified = False
         self.in_type_checking = False
+        self.edits = []
 
     def visit_If(self, node: ast.If) -> ast.If:
         """
@@ -219,66 +297,85 @@ class ImportTransformer(ast.NodeTransformer):
 
         return False
 
-    def visit_Import(self, node: ast.Import) -> Union[ast.Import, ast.ImportFrom]:
+    def visit_Import(self, node: ast.Import) -> ast.Import:
         """
-        Transform `import module` to `from . import module`.
+        Record a relative rewrite for ``import pkg.sub as name``.
 
         Parameters
         ----------
         node : ast.Import
-            The Import node to transform
+            The Import node to inspect.
 
         Returns
         -------
-        ast.Import or ast.ImportFrom
-            The transformed node or original if no match
+        ast.Import
+            The node, unchanged (rewrites are recorded in :attr:`edits`).
+
+        Raises
+        ------
+        UnsafeImportError
+            For ``import pkg``, ``import pkg.sub`` without ``as``, or an
+            ``import`` mixing the target with other modules: none has a
+            relative equivalent that binds the same names.
 
         Examples
         --------
         Transform:
-            import seaborn
-        To:
-            from . import __init__
-
-        Transform:
             import seaborn.utils as su
         To:
             from . import utils as su
+
+        Transform:
+            import seaborn._core.plot as p
+        To:
+            from ._core import plot as p
         """
         if self.in_type_checking and self.skip_type_checking:
             return node
-
-        new_names = []
-        for alias in node.names:
-            if alias.name == self.target_module:
-                # import seaborn -> from . import __init__
-                new_node = ast.ImportFrom(
-                    module="__init__",
-                    names=[ast.alias(name="__init__", asname=alias.asname)],
-                    level=self.relative_level,
-                )
-                self.modified = True
-                return ast.copy_location(new_node, node)
-
-            elif alias.name.startswith(self.target_module + "."):
-                # import seaborn.utils -> from . import utils
-                submodule = alias.name[len(self.target_module) + 1 :]
-                new_node = ast.ImportFrom(
-                    module=submodule.split(".")[0],
-                    names=[
-                        ast.alias(name=submodule.split(".")[0], asname=alias.asname)
-                    ],
-                    level=self.relative_level,
-                )
-                self.modified = True
-                return ast.copy_location(new_node, node)
-            else:
-                new_names.append(alias)
-
-        if new_names:
-            node.names = new_names
-
+        ours = [
+            a
+            for a in node.names
+            if a.name == self.target_module
+            or a.name.startswith(self.target_module + ".")
+        ]
+        if not ours:
+            return node
+        where = f"line {node.lineno}"
+        if len(node.names) > 1:
+            raise UnsafeImportError(
+                f"{where}: 'import' mixes {self.target_module!r} with other modules; "
+                "split the statement (or patch it) before rewriting."
+            )
+        alias = ours[0]
+        if alias.name == self.target_module:
+            raise UnsafeImportError(
+                f"{where}: 'import {alias.name}' imports the package itself; "
+                "there is no package-relative equivalent. Patch the vendored file."
+            )
+        if alias.asname is None:
+            raise UnsafeImportError(
+                f"{where}: 'import {alias.name}' binds {self.target_module!r}; "
+                "a relative import cannot bind that name. Patch the vendored file."
+            )
+        parts = alias.name[len(self.target_module) + 1 :].split(".")
+        dots = "." * self.relative_level
+        text = f"from {dots}{'.'.join(parts[:-1])} import {parts[-1]} as {alias.asname}"
+        self._record(node, "statement", text)
         return node
+
+    def _record(self, node, kind, text):
+        """Append one edit at ``node``'s original source position."""
+        self.edits.append(
+            (
+                node.lineno,
+                node.col_offset,
+                node.end_lineno,
+                node.end_col_offset,
+                kind,
+                text,
+            )
+        )
+        self.modified = True
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> ast.ImportFrom:
         """
@@ -313,18 +410,14 @@ class ImportTransformer(ast.NodeTransformer):
         if node.level > 0:
             return node
 
+        dots = "." * self.relative_level
         if node.module == self.target_module:
             # from seaborn import utils -> from . import utils
-            node.module = None
-            node.level = self.relative_level
-            self.modified = True
-
+            self._record(node, "from-head", f"from {dots}")
         elif node.module and node.module.startswith(self.target_module + "."):
             # from seaborn.utils import something -> from .utils import something
             submodule = node.module[len(self.target_module) + 1 :]
-            node.module = submodule
-            node.level = self.relative_level
-            self.modified = True
+            self._record(node, "from-head", f"from {dots}{submodule}")
 
         return node
 
@@ -768,11 +861,12 @@ def process_file(
                     relative_level,
                     config.skip_type_checking,
                 )
-                new_tree = transformer.visit(tree)
+                transformer.visit(tree)
 
                 if transformer.modified:
-                    # Convert back to source code
-                    source_code = ast.unparse(new_tree)
+                    # Splice the recorded edits into the original text; never
+                    # ast.unparse (it drops comments and reformats the file).
+                    source_code = splice_import_edits(source_code, transformer.edits)
                     modified = True
 
             except SyntaxError as e:
