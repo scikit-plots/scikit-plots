@@ -1,4 +1,4 @@
-## Task: Rule 175, typing-only imports under TYPE_CHECKING, held by a ruff ratchet (2026-12-05, PR 1100)
+## Task: Rule 175, typing-only imports under TYPE_CHECKING, held by a ruff ratchet (2026-12-05, PR 1099)
 
 ### Context
 - Maintainer: when a name is not needed at run time, import it under
