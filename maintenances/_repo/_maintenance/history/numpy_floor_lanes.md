@@ -35,3 +35,31 @@
   on 3.8, 3.13 and 3.14 (no build); 19/19 mutations of the new code killed
   (two survived at first: `with` not passed, `--plan` ignoring gaps; tests
   added).
+
+## Task: lane runners, and a 3.15 lane (2026-12-05, PR 1102)
+
+### Context
+- After PR 1100 merged, the 3.8 and 3.9 lanes failed in CI before any test:
+  "The version '3.8' with architecture 'x64' was not found for Ubuntu
+  26.04" (`ubuntu-latest` moved to 26.04; the package's other "Verify" jobs
+  already run 3.8/3.9 on `ubuntu-24.04`).
+- Maintainer: add a 3.15 lane.
+
+### Done
+- Lane file: optional per-lane `runner` (default `ubuntu-latest`, needs a
+  `why`); 3.8 and 3.9 run on `ubuntu-24.04`; `--matrix` emits `runner`; the
+  workflow uses `runs-on: ${{ matrix.runner }}` and `allow-prereleases: true`.
+- Lane 3.15: NumPy 2.5.2, the oldest release with a cp315 wheel (PyPI; scipy
+  1.18.1, scikit-learn 1.9.1, pandas 3.0.6+, matplotlib 3.11.2 have cp315
+  wheels). `hypothesis<6.170.14`: from 6.170.14 hypothesis names its native
+  module `_native.abi3t-x86_64-linux-gnu.so`, which CPython 3.15.0b4 does not
+  load (6.170.13 ships `_native.abi3t.so`, which it does); the bound goes
+  when the lane's CPython loads the newer name.
+- Rule 174 lists 3.15: 2.5.2.
+
+### Results Review
+- Lane 3.15 (CPython 3.15.0b4, NumPy 2.5.2, hypothesis 6.170.13): 20 suites,
+  0 failed. Before the hypothesis bound, every suite's tests passed and
+  pytest then failed loading the hypothesis plugin; the lane reported 20
+  failures rather than passing.
+- Lane tests on 3.8 and 3.13 (40 passed), with the runner cases added.

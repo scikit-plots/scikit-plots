@@ -373,7 +373,7 @@ def _lanes(**changes) -> dict:
     data = {
         "format": 1,
         "requires": ["pytest"],
-        "lanes": {"3.10": {"numpy": "1.21.2"}, "3.9": {"numpy": "1.20.0", "requires": ["pillow!=10.4.0"], "why": "w"}},
+        "lanes": {"3.10": {"numpy": "1.21.2"}, "3.9": {"numpy": "1.20.0", "requires": ["pillow!=10.4.0"], "runner": "ubuntu-24.04", "why": "w"}},
         "packages": {
             "fakepkg": {"deselect": {"3.10": ["scikitplot/fakepkg/tests/test_core.py::test_double"]}, "why": "w"},
             "helper": {"python": "3.10", "with": ["fakepkg"], "why": "w"},
@@ -424,6 +424,8 @@ class LaneFileTests(unittest.TestCase):
             (_lanes(lanes={"3.10": {"numpy": "1.21"}}), "release X.Y.Z"),
             (_lanes(lanes={"3.10": {**lane, "pins": []}}), "keys must be among"),
             (_lanes(lanes={"3.10": {**lane, "requires": ["x"]}}), "needs a 'why'"),
+            (_lanes(lanes={"3.10": {**lane, "runner": "ubuntu-24.04"}}), "needs a 'why'"),
+            (_lanes(lanes={"3.10": {**lane, "runner": "", "why": "w"}}), "'runner' must be"),
             (_lanes(lanes={"3.10": {**lane, "requires": ["numpy==2"], "why": "w"}}), "pinned by each lane"),
             (_lanes(packages={}), "'packages' must be"),
             (_lanes(packages={"a-b": {}}), "not an identifier"),
@@ -457,7 +459,12 @@ class LanePlanTests(unittest.TestCase):
         lanes = _lanes()
         self.assertEqual(
             MODULE.lane_matrix(lanes),
-            {"include": [{"python": "3.9", "numpy": "1.20.0"}, {"python": "3.10", "numpy": "1.21.2"}]},
+            {
+                "include": [
+                    {"python": "3.9", "numpy": "1.20.0", "runner": "ubuntu-24.04"},
+                    {"python": "3.10", "numpy": "1.21.2", "runner": MODULE.DEFAULT_RUNNER},
+                ]
+            },
         )
         self.assertEqual(MODULE.lane_requirements(lanes, "3.9"), ["numpy==1.20.0", "pytest", "pillow!=10.4.0"])
         self.assertEqual(MODULE.lane_requirements(lanes, "3.10"), ["numpy==1.21.2", "pytest"])
@@ -569,7 +576,8 @@ class LaneCommandLineTests(unittest.TestCase):
         code, out, _ = self.main("--matrix")
         self.assertEqual(code, 0)
         matrix = json.loads(out)
-        self.assertEqual(matrix["include"][0], {"python": "3.8", "numpy": "1.20.0"})
+        self.assertEqual(matrix["include"][0], {"python": "3.8", "numpy": "1.20.0", "runner": "ubuntu-24.04"})
+        self.assertEqual(matrix["include"][-1]["python"], "3.15")
         code, out, _ = self.main("--requirements", "--lane", "3.10")
         self.assertEqual((code, out.splitlines()[0]), (0, "numpy==1.21.2"))
         code, out, _ = self.main("--plan", "--json")

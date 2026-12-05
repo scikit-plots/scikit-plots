@@ -16,10 +16,13 @@
       "requires": [
         "pillow!=10.4.0"
       ],
-      "why": "Pillow 10.4.0, the newest on Python 3.8, reads numpy.typing.NDArray (NumPy 1.21) behind `except ImportError`, so `import matplotlib` fails on NumPy 1.20; upcoming_changes/build/dependencies/pillow-10-4-needs-numpy-1-21.md"
+      "runner": "ubuntu-24.04",
+      "why": "runner: setup-python has no 3.8 for Ubuntu 26.04 (ubuntu-latest). pillow: Pillow 10.4.0, the newest on Python 3.8, reads numpy.typing.NDArray (NumPy 1.21) behind `except ImportError`, so `import matplotlib` fails on NumPy 1.20; upcoming_changes/build/dependencies/pillow-10-4-needs-numpy-1-21.md"
     },
     "3.9": {
-      "numpy": "1.20.0"
+      "numpy": "1.20.0",
+      "runner": "ubuntu-24.04",
+      "why": "setup-python has no 3.9 for Ubuntu 26.04 (ubuntu-latest)"
     },
     "3.10": {
       "numpy": "1.21.2"
@@ -35,6 +38,13 @@
     },
     "3.14": {
       "numpy": "2.3.2"
+    },
+    "3.15": {
+      "numpy": "2.5.2",
+      "requires": [
+        "hypothesis<6.170.14"
+      ],
+      "why": "hypothesis 6.170.14 and later name their native module _native.abi3t-x86_64-linux-gnu.so, which CPython 3.15.0b4 does not load (it loads _native.abi3t.so, as 6.170.13 ships), so `import hypothesis` fails; drop the bound when the 3.15 lane's CPython loads it (check: python -c 'import hypothesis' with the newest hypothesis)"
     }
   },
   "packages": {
