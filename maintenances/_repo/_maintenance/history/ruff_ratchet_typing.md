@@ -52,3 +52,21 @@
   3.14: 2.3.2) for every touched package plus corpus, _utils and
   preprocessing (which import them): 0 failed on each lane.
 - Ruff 0 errors; `ruff_ratchet.py check` 0; every touched file parses at 3.8.
+
+## Task: Rule 175 ratchet, batch 2: cleanprompt (2026-12-05, PR 1104)
+
+### Done
+- The 25 listed cleanprompt files: 41 fixes (TC001-TC003, I002); the block
+  shrinks 133 -> 108.
+- Found by the lanes: the doctest of `_render.restoration_note` used
+  `RestorationResult` from the module's globals; moved under
+  `TYPE_CHECKING`, it raised `NameError`. Ruff does not read doctests. The
+  example now imports it; `_app.SessionStore`'s example had the same reliance
+  on `Vault` (its doctests are not collected by the suite) and imports it too.
+- Rule 175: a docstring example imports every name it uses.
+
+### Results Review
+- Lanes 3.8, 3.9 (NumPy 1.20.0), 3.13, 3.15 (2.5.2): cleanprompt, mcp, agent
+  0 failed (cleanprompt 3143 passed on 3.13).
+- `--doctest-modules` over the 25 files: 51 passed; the 2 failures
+  (`_cli.main`, `_ner.spacy_detector`) fail the same on main.

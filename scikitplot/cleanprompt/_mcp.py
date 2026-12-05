@@ -75,14 +75,16 @@ scikitplot.cleanprompt._guard.Guard : The gate every tool goes through.
 from __future__ import annotations
 
 import json
-import os
-from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, TYPE_CHECKING, Any
 
 from ._exceptions import CleanPromptError, LeakError
 from ._guard import Guard, refuse_reported
 from ._logging import audit
+
+if TYPE_CHECKING:
+    import os
+    from collections.abc import Callable, Iterable, Mapping
 
 __all__ = [
     "PROTOCOL_VERSIONS",

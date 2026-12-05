@@ -60,14 +60,16 @@ scikitplot.cleanprompt._runtime.Cleaner : The cleaner these functions use.
 from __future__ import annotations
 
 import json
-import os
-from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .._distributions import install_hint
 from ._exceptions import CapabilityError, CleanPromptError
 from ._office import OFFICE_EXTENSIONS, extract_office_text
+
+if TYPE_CHECKING:
+    import os
+    from collections.abc import Iterable
 
 __all__ = [
     "DERIVED_FIELDS",

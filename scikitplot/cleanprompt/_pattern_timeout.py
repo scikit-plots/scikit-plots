@@ -47,13 +47,15 @@ import math
 import os
 import re
 import time
-from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from ._capabilities import require
 from ._exceptions import PatternError, PatternTimeoutError
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 __all__ = [
     "PATTERN_TIMEOUT_ENV",

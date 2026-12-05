@@ -42,7 +42,7 @@ scikitplot.cleanprompt._capabilities : The tier probe used here.
 
 from __future__ import annotations
 
-from typing import Any, Iterable, Iterator
+from typing import TYPE_CHECKING, Any, Iterable, Iterator
 
 from ._capabilities import require
 from ._detectors import Detector
@@ -50,8 +50,10 @@ from ._engines import DEFAULT_ENTITY_LABELS as _CANONICAL_DEFAULT
 from ._engines import ENGINES, canonical_label, trim_entity_span
 from ._exceptions import CapabilityError, DetectorError
 from ._languages import resolve_model
-from ._policy import RedactionPolicy
 from ._types import Span
+
+if TYPE_CHECKING:
+    from ._policy import RedactionPolicy
 
 __all__ = [
     "DEFAULT_ENTITY_LABELS",

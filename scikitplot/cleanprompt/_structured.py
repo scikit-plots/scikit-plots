@@ -49,13 +49,16 @@ import ast
 import json
 import re
 from bisect import bisect_right
-from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from ._canonical import DetectionView, structure_view
 from ._exceptions import CleanPromptError
 from ._packs import FieldSpec, normalise_field
 from ._types import Span
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Mapping
 
 __all__ = [
     "SPLITTERS",

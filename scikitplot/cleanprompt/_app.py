@@ -55,14 +55,16 @@ import os
 import secrets
 import threading
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ._capabilities import require
 from ._engine import Redactor, restore
 from ._exceptions import CleanPromptError, PolicyError
 from ._policy import DEFAULT_POLICY, RedactionPolicy
-from ._types import RedactionResult
-from ._vault import Vault
+
+if TYPE_CHECKING:
+    from ._types import RedactionResult
+    from ._vault import Vault
 
 __all__ = [
     "SessionStore",
@@ -112,6 +114,7 @@ class SessionStore:
     Examples
     --------
     >>> store = SessionStore(ttl_seconds=60, max_sessions=4)
+    >>> from scikitplot.cleanprompt._vault import Vault
     >>> token = store.put(Vault({"[EMAIL-1]": "a@b.co"}))
     >>> store.get(token)["[EMAIL-1]"]
     'a@b.co'

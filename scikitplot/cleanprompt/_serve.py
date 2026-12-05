@@ -34,12 +34,14 @@ replicated container silently invalidates its own sessions.
 
 from __future__ import annotations
 
-import argparse
 import os
-from typing import IO
+from typing import IO, TYPE_CHECKING
 
 from ._capabilities import require
 from ._exceptions import CleanPromptError
+
+if TYPE_CHECKING:
+    import argparse
 
 __all__ = [
     "container_files",

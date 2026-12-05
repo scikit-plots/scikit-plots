@@ -62,10 +62,13 @@ import contextlib
 import os
 import secrets
 import time
-from collections.abc import Callable, Iterator
+from typing import TYPE_CHECKING
 
 from ._exceptions import CleanPromptError
 from ._logging import get_logger
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
 
 logger = get_logger(__name__)
 

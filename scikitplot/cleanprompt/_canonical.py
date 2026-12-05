@@ -31,11 +31,14 @@ from __future__ import annotations
 import re
 import unicodedata
 from bisect import bisect_right
-from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import TYPE_CHECKING
 
 from ._confusables import CONFUSABLES
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 __all__ = [
     "DetectionView",

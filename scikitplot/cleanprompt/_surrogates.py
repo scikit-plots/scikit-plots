@@ -70,10 +70,12 @@ scikitplot.cleanprompt._engine : Where both styles are applied and reversed.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ._surrogate_sets import detected_by, entry_problem
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 __all__ = [
     "DEFAULT_STYLE",

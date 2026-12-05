@@ -57,15 +57,17 @@ scikitplot.cleanprompt._engines : The canonical vocabulary both map onto.
 
 from __future__ import annotations
 
-from typing import Any, Iterable, Iterator
+from typing import TYPE_CHECKING, Any, Iterable, Iterator
 
 from ._capabilities import require
 from ._detectors import Detector
 from ._engines import DEFAULT_ENTITY_LABELS, ENGINES, canonical_label, trim_entity_span
 from ._exceptions import CapabilityError, DetectorError
 from ._logging import get_logger
-from ._policy import RedactionPolicy
 from ._types import Span
+
+if TYPE_CHECKING:
+    from ._policy import RedactionPolicy
 
 __all__ = [
     "REQUIRED_CORPORA",

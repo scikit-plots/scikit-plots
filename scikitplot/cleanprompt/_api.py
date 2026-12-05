@@ -65,10 +65,8 @@ scikitplot.cleanprompt._vault : Where the removed values live.
 from __future__ import annotations
 
 import functools
-import sys
 import threading
 import time
-import types
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Callable, Iterable, Mapping
 
@@ -77,6 +75,11 @@ if TYPE_CHECKING:
     # ``Self`` is needed only by a type checker. Importing it at runtime made
     # the base tier depend on typing_extensions, which Python 3.11+ does not
     # ship and nothing here declares (CP-054).if TYPE_CHECKING:
+    import sys
+    import types
+
+    from ._types import Entry, RedactionResult
+
     if sys.version_info >= (3, 11):
         from typing import Self
     else:
@@ -93,7 +96,6 @@ from ._exceptions import CleanPromptError, PolicyError
 from ._logging import VaultScrubber, get_logger
 from ._policy import DEFAULT_POLICY, RedactionPolicy
 from ._policy import profile as _profile
-from ._types import Entry, RedactionResult
 from ._vault import Vault
 
 __all__ = [

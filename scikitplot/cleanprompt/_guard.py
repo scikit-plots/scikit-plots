@@ -83,7 +83,6 @@ from __future__ import annotations
 
 import inspect
 import json
-import sys
 from collections.abc import (
     AsyncIterable,
     AsyncIterator,
@@ -101,6 +100,8 @@ if TYPE_CHECKING:
     # ``Self`` is needed only by a type checker. Importing it at runtime made
     # the base tier depend on typing_extensions, which Python 3.11+ does not
     # ship and nothing here declares (CP-054).
+    import sys
+
     if sys.version_info >= (3, 11):
         from typing import Self
     else:
