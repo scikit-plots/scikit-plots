@@ -55,14 +55,14 @@ def test_zip_regression_detected(tmp_path):
     r=clone(tmp_path); _plant(r,_LOADER,'return get_file_from_zip(path)  # the first member, as a stream','get_file_from_zip(path)'); assert any('DSET-ZIP-001' in x for x in runtime_errs(r))
 
 def test_upload_default_query_regression_detected(tmp_path):
-    r=clone(tmp_path); _plant(r,_LOADER,'result = load_data(tmp_path, query=query)','result = load_data(tmp_path, query=clean_sql(query))'); assert any('DSET-UPL-001' in x for x in runtime_errs(r))
+    r=clone(tmp_path); _plant(r,_LOADER,'result = load_data(tmp_path, query=query, remove_comment=remove_comment)','result = load_data(tmp_path, query=clean_sql(query))'); assert any('DSET-UPL-001' in x for x in runtime_errs(r))
 
 def test_upload_cleanup_regression_detected(tmp_path):
     r=clone(tmp_path); _plant(r,_LOADER,'if clean_tmp and not return_file and tmp_path and os.path.exists(tmp_path):','if clean_tmp and "tmp_path" in locals() and os.path.exists(tmp_path):')
     assert any('DSET-UPL-002' in x for x in runtime_errs(r))
 
 def test_database_default_regression_detected(tmp_path):
-    r=clone(tmp_path); _plant(r,_LOADER,'query=cleaned or DEFAULT_QUERY,','query=clean_sql(query) or "SELECT 1;",'); assert any('DSET-DB-001' in x for x in runtime_errs(r))
+    r=clone(tmp_path); _plant(r,_LOADER,'            query=sql,\n            remove_comment=remove_comment,','            query=clean_sql(query) or "SELECT 1;",'); assert any('DSET-DB-001' in x for x in runtime_errs(r))
 
 def test_cli_doc_regression_detected(tmp_path):
     r=clone(tmp_path); make_runtime_clean(r); p=r/'scikitplot/datasets/_autoscout24_tasks.py'; p.write_text(p.read_text().replace('scikitplot.datasets._data_export \\', 'scikitplot.datasets._data_export.py \\',1)); assert any('DSET-CLI-001' in x for x in runtime_errs(r))

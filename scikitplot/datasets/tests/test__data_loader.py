@@ -74,7 +74,8 @@ def test_clean_tmp_removes_the_file_after_a_load(monkeypatch):
         return "loaded"
 
     assert dl.upload_handler(_Upload(b"x", "data.bin"), return_file=False, clean_tmp=True, loader_func=loader) == "loaded"
-    assert len(seen) == 1 and not os.path.exists(seen[0])
+    assert len(seen) == 1
+    assert not os.path.exists(seen[0])
 
 
 def test_a_failed_upload_is_logged_and_returns_none(caplog):
@@ -116,7 +117,8 @@ def test_db_type_without_a_query_passes_the_default(monkeypatch):
     calls = []
     monkeypatch.setattr(dl, "load_sqlalchemy", lambda path, **kw: calls.append(kw) or pd.DataFrame())
     meta = dl.load_data_meta("postgresql://example", db_type="postgresql")
-    assert calls[0]["query"] == dl.DEFAULT_QUERY and meta["query"] == dl.DEFAULT_QUERY
+    assert calls[0]["query"] == dl.DEFAULT_QUERY
+    assert meta["query"] == dl.DEFAULT_QUERY
 
 
 def test_a_non_database_file_reports_no_query(tmp_path):
@@ -128,3 +130,74 @@ def test_a_non_database_file_reports_no_query(tmp_path):
 def test_clean_sql_still_refuses_a_non_string():
     with pytest.raises(TypeError):
         dl.clean_sql(None)
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("SELECT 1 -- note", "SELECT 1"),
+        ("-- header\nSELECT 1\n\n", "SELECT 1"),
+        ("SELECT '--keep' AS a -- note", "SELECT '--keep' AS a"),
+        ("SELECT '/*keep*/' AS a /* drop */", "SELECT '/*keep*/' AS a"),
+        ("SELECT 'it''s -- kept' AS a", "SELECT 'it''s -- kept' AS a"),
+        ('SELECT 1 AS "--col"', 'SELECT 1 AS "--col"'),
+        ("SELECT/*c*/1", "SELECT 1"),
+        ("SELECT 1-/**/-1", "SELECT 1- -1"),
+        ("/* multi\nline */\nSELECT 1", "SELECT 1"),
+    ],
+)
+def test_clean_sql_removes_comments_outside_quoted_text(query, expected):
+    # A comment marker inside quotes is text; the old line splitter cut it.
+    assert dl.clean_sql(query) == expected
+    assert dl.clean_sql(expected) == expected  # idempotent
+
+
+def test_clean_sql_can_keep_comments():
+    query = "  /*+ hint */ SELECT 1 -- note\n"
+    assert dl.clean_sql(query, remove_comment=False) == "/*+ hint */ SELECT 1 -- note"
+
+
+@pytest.mark.parametrize("query", ["", "   ", "-- only a comment", "/* only */"])
+def test_clean_sql_refuses_an_empty_query(query):
+    with pytest.raises(ValueError, match="empty"):
+        dl.clean_sql(query)
+
+
+def test_clean_sql_refuses_an_unterminated_block_comment():
+    with pytest.raises(ValueError, match="Unterminated"):
+        dl.clean_sql("SELECT 1 /* open")
+
+
+def test_a_comment_marker_inside_a_value_survives_a_database_load(sqlite_db):
+    meta = dl.load_data_meta(sqlite_db, query="SELECT '--x' AS v -- note")
+    assert meta["data"]["v"].tolist() == ["--x"]
+    assert meta["query"] == "SELECT '--x' AS v"
+
+
+def test_remove_comment_false_runs_the_query_as_given(sqlite_db):
+    query = "SELECT a FROM t ORDER BY a -- in order"
+    meta = dl.load_data_meta(sqlite_db, query=query, remove_comment=False)
+    assert meta["data"]["a"].tolist() == [1, 2]
+    assert meta["query"] == query
+
+
+def test_db_type_forwards_remove_comment(monkeypatch):
+    calls = []
+    monkeypatch.setattr(dl, "load_sqlalchemy", lambda path, **kw: calls.append(kw) or pd.DataFrame())
+    dl.load_data_meta("postgresql://example", db_type="postgresql", query="SELECT 1 -- x", remove_comment=False)
+    assert calls[0]["query"] == "SELECT 1 -- x"
+    assert calls[0]["remove_comment"] is False
+
+
+def test_upload_handler_forwards_remove_comment(monkeypatch):
+    calls = []
+    monkeypatch.setattr(dl, "load_data", lambda path, **kw: calls.append(kw) or "loaded")
+    upload = _Upload(b"x", "data.db")
+    assert dl.upload_handler(upload, return_file=False, clean_tmp=True, query="SELECT 1", remove_comment=False) == "loaded"
+    assert calls == [{"query": "SELECT 1", "remove_comment": False}]
+
+
+def test_a_sqlite3_file_records_its_query(tmp_path, sqlite_db):
+    path = tmp_path / "data.sqlite3"
+    path.write_bytes(sqlite_db.read_bytes())
+    assert dl.load_data_meta(path)["query"] == dl.DEFAULT_QUERY

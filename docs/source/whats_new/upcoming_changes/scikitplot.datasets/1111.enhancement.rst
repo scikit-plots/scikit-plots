@@ -1,0 +1,5 @@
+- The SQL loaders (``load_data``, ``load_data_meta``, ``upload_handler``,
+  ``load_sqlite``, ``load_duckdb``, ``load_sqlalchemy`` and
+  ``async_load_sqlalchemy``) accept ``remove_comment``. It defaults to True,
+  which removes comments as before; set it to False to run the query with
+  its comments, such as an optimizer hint.

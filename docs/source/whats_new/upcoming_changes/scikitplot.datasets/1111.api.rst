@@ -1,0 +1,4 @@
+- ``clean_sql`` takes ``remove_comment`` instead of
+  ``remove_inline_comments``; ``remove_comment=False`` keeps every comment.
+  It raises ``ValueError`` for a query with nothing left to run or a ``/*``
+  comment that is never closed.

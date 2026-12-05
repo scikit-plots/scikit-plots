@@ -7,10 +7,10 @@
   "integration_status": "UNAVAILABLE",
   "release_status": "BLOCKED",
   "test_evidence": {
-    "package_root_harness": "287 passed (3.9, NumPy 1.20.0); 288 passed (3.13, 2.1.0; 3.15.0b4, 2.5.2); 0 failed",
+    "package_root_harness": "307 passed (3.9, NumPy 1.20.0); 308 passed (3.13, 2.1.0; 3.15.0b4, 2.5.2); 0 failed",
     "parquet": "UNAVAILABLE (pyarrow/fastparquet absent)",
     "data_export_cli": "PASS (CSV hash export + profile + manifest)",
-    "data_loader_negative_probes": "PASS (13 passed on 3.9, 3.13, 3.15)",
+    "data_loader_negative_probes": "PASS (33 passed on 3.9, 3.13, 3.15)",
     "maintenance_contract": "27 passed"
   },
   "next_actions": [

@@ -2,4 +2,6 @@
   reopening the archive, and refuse an empty archive. ``upload_handler`` keeps
   the temporary file when ``return_file=True``, logs why a load failed, and a
   database file loaded without a query runs ``"SELECT 1;"`` instead of failing.
-  The ``python -m`` examples in ``_autoscout24_tasks`` name modules, not files.
+  ``clean_sql`` no longer removes ``--`` or ``/* */`` inside quoted strings,
+  and a removed ``/* */`` comment leaves a space, so ``SELECT/*c*/1`` stays
+  valid. The ``python -m`` examples in ``_autoscout24_tasks`` name modules.

@@ -1,19 +1,19 @@
-# 2026-12-05, PR 1111 (DSET-ZIP-001, DSET-UPL-001/002, DSET-DB-001, DSET-CLI-001, DSET-TEST-001 fixed). Stand-in parent (submodule_check.py); tree: main 6d953ef + this change.
+# 2026-12-05, PR 1111 (DSET-ZIP-001, DSET-UPL-001/002, DSET-DB-001, DSET-CLI-001, DSET-TEST-001 fixed; clean_sql remove_comment). Stand-in parent (submodule_check.py); tree: main 6d953ef + this change.
 
 ## lane 3.9 (CPython 3.9.25 NumPy 1.20.0)
 $ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.9 --lane 3.9 --only datasets
-PASS datasets: 287 passed, 39 skipped, 10 warnings
+PASS datasets: 307 passed, 39 skipped, 10 warnings
 lane 3.9 (numpy 1.20.0): 0 failed
 EXIT=0
 
 ## lane 3.13 (CPython 3.13.14 NumPy 2.1.0)
 $ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.13 --lane 3.13 --only datasets
-PASS datasets: 288 passed, 38 skipped, 19 subtests passed
+PASS datasets: 308 passed, 38 skipped, 19 subtests passed
 lane 3.13 (numpy 2.1.0): 0 failed
 EXIT=0
 
 ## lane 3.15 (CPython 3.15.0b4 NumPy 2.5.2)
 $ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.15 --lane 3.15 --only datasets
-PASS datasets: 288 passed, 38 skipped, 19 subtests passed
+PASS datasets: 308 passed, 38 skipped, 19 subtests passed
 lane 3.15 (numpy 2.5.2): 0 failed
 EXIT=0
