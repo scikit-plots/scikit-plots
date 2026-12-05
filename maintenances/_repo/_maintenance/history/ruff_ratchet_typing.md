@@ -116,3 +116,26 @@
 ### Results Review
 - Contract tests: cleanprompt 105, corpus 95, mcp 22 passed (were 2, 3, 3
   failures).
+
+## Task: correction to PR 1107, logs hashed before pre-commit trimmed them (2026-12-05, PR 1110)
+
+### Context
+- PR 1107 recorded `corpus` `stand_in_lanes` and `mcp` `tier_l_tests` with logs
+  that ended in a blank line; pre-commit's `end-of-file-fixer` then trimmed
+  them, so both areas failed again on main ("log hash mismatch").
+- Cause: `area_evidence.py normalize_log` applied the `trailing-whitespace`
+  edit before hashing but not the `end-of-file-fixer` one.
+
+### Done
+- `normalize_log` makes both hook edits (one final newline, trailing blank
+  lines dropped, an all-blank file emptied); the captured maintenance log is
+  normalized too. Tests: `NormalizeLogTests`, and a refresh whose logs end in
+  blank lines; 3/3 mutations killed.
+- `corpus` and `mcp` re-recorded with the same gates and details;
+  `impute` refreshed (its own record in its HISTORY).
+
+### Results Review
+- After pre-commit: impute, corpus, mcp, cleanprompt, _brand maintenance PASS;
+  contract tests impute 18, corpus 95, mcp 22 passed.
+- Check order from now on: run the area checks after pre-commit, not before.
+

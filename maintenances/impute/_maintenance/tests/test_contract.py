@@ -19,8 +19,15 @@ def make_repo(tmp_path:Path, clean_findings=False):
 
 def errs(root): return contract.run_checks(root)[3:]
 
-def test_current_tree_maintenance_pass_runtime_fails_for_known_local_findings():
-    _,_,_,m,r=contract.run_checks(REPO); assert m==[]; assert any('catches Exception' in x for x in r); assert any('imports pandas' in x for x in r)
+def test_current_tree_maintenance_and_runtime_pass():
+    # IMP-ANN-001 and IMP-OPT-001 were fixed in PR 1063; the tests below plant each one in a copy.
+    _,_,_,m,r=contract.run_checks(REPO); assert m==[]; assert r==[]
+
+def _plant(root, old, new):
+    p=root/'scikitplot/impute/_ann.py'; s=p.read_text(); assert old in s, old; p.write_text(s.replace(old,new,1))
+
+_IN_TREE_ANNOY="except ImportError as e:\n    AnnoyIndex = None\n"
+_BROAD_ANNOY="except Exception as e:  # pragma: no cover - fallback to external annoy  # noqa: BLE001\n    AnnoyIndex = None\n"
 
 def test_clean_synthetic_runtime_contract_passes(tmp_path):
     root=make_repo(tmp_path,clean_findings=True); m,r=errs(root); assert m==[]; assert r==[]
@@ -32,7 +39,7 @@ def test_annoy_owner_drift_detected(tmp_path):
     root=make_repo(tmp_path,True); p=root/'scikitplot/impute/_ann.py'; p.write_text(p.read_text().replace('from ..annoy._annoy import Index as AnnoyIndex','from ..cexternals._annoy import AnnoyIndex')); _,r=errs(root); assert any('backend no longer points' in x for x in r)
 
 def test_broad_annoy_fallback_detected(tmp_path):
-    root=make_repo(tmp_path,True); p=root/'scikitplot/impute/_ann.py'; p.write_text(p.read_text().replace('except ImportError:  # pragma: no cover - fallback only when in-tree backend is unavailable','except Exception:  # pragma: no cover - fallback to external annoy  # noqa: BLE001')); _,r=errs(root); assert any('catches Exception' in x for x in r)
+    root=make_repo(tmp_path,True); _plant(root,_IN_TREE_ANNOY,_BROAD_ANNOY); _,r=errs(root); assert any('catches Exception' in x for x in r)
 
 def test_unused_module_scope_pandas_detected(tmp_path):
     root=make_repo(tmp_path,True); p=root/'scikitplot/impute/_ann.py'; p.write_text(p.read_text().replace('import numpy as np\n','import numpy as np\nimport pandas as pd\n')); _,r=errs(root); assert any('imports pandas' in x for x in r)
@@ -67,8 +74,17 @@ def test_known_findings_cannot_disappear_from_review_metadata(tmp_path):
 def test_evidence_fingerprint_drift_rejected(tmp_path):
     root=make_repo(tmp_path,True); p=root/'maintenances/impute/_maintenance/EVIDENCE.json'; d=json.loads(p.read_text()); d['runtime_fingerprint']='0'*64; p.write_text(json.dumps(d)); m,_=errs(root); assert any('fingerprint drift' in x for x in m)
 
-def test_update_refuses_to_bless_current_failing_runtime():
-    cp=subprocess.run([sys.executable,'-B',str(REPO/'maintenances/impute/_maintenance/check_trackers.py'),'--update'],cwd='/tmp',text=True,capture_output=True); assert cp.returncode!=0; assert 'refuses to bless' in cp.stdout+cp.stderr
+def test_update_refuses_to_bless_a_failing_runtime(tmp_path):
+    # On a copy with a planted finding: --update writes EVIDENCE.json, so it never runs on the checkout.
+    root=make_repo(tmp_path,True); _plant(root,'import numpy as np\n','import numpy as np\nimport pandas as pd\n')
+    before=(root/'maintenances/impute/_maintenance/EVIDENCE.json').read_text()
+    cp=subprocess.run([sys.executable,'-B',str(root/'maintenances/impute/_maintenance/check_trackers.py'),'--update'],cwd=str(tmp_path),text=True,capture_output=True)
+    assert cp.returncode!=0; assert 'refuses to bless' in cp.stdout+cp.stderr
+    assert (root/'maintenances/impute/_maintenance/EVIDENCE.json').read_text()==before
 
-def test_wrapper_discovers_repo_from_foreign_cwd():
-    cp=subprocess.run([sys.executable,'-B',str(REPO/'maintenances/impute/_maintenance/check_trackers.py'),'--json'],cwd='/tmp',text=True,capture_output=True); assert cp.returncode==1; d=json.loads(cp.stdout); assert d['maintenance_status']=='PASS'; assert d['runtime_status']=='FAIL'; assert d['subsystem']=='scikitplot.impute'
+def test_wrapper_discovers_repo_from_foreign_cwd(tmp_path):
+    root=make_repo(tmp_path,True); _plant(root,_IN_TREE_ANNOY,_BROAD_ANNOY)
+    elsewhere=tmp_path/'elsewhere'; elsewhere.mkdir()
+    cp=subprocess.run([sys.executable,'-B',str(root/'maintenances/impute/_maintenance/check_trackers.py'),'--json'],cwd=str(elsewhere),text=True,capture_output=True)
+    assert cp.returncode==1; d=json.loads(cp.stdout); assert d['runtime_status']=='FAIL'; assert d['subsystem']=='scikitplot.impute'
+    assert any('catches Exception' in x for x in d['runtime_errors'])  # the copy's tree, not the checkout's

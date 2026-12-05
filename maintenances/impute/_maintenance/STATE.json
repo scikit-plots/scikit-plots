@@ -1,13 +1,11 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.impute",
-  "reviewed_on": "2026-09-12",
+  "reviewed_on": "2026-12-05",
   "maintenance_status": "PASS",
-  "runtime_status": "FAIL",
+  "runtime_status": "PASS",
   "release_status": "BLOCKED",
   "runtime_findings": [
-    "IMP-ANN-001 broad Exception fallback from in-tree Annoy to external annoy",
-    "IMP-OPT-001 unused module-scope pandas import hardens an otherwise optional dependency",
     "IMP-BASE-001 local sklearn-derived _base.py is not exercised by its nominal tests/public path"
   ],
   "snapshot_blockers": [

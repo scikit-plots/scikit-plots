@@ -1,0 +1,5 @@
+# 2026-12-05: the runtime half of the impute contract (structural checks of scikitplot/impute), main d93bb4d.
+$ python -B maintenances/impute/_maintenance/tools/check_contract.py --json   # runtime_status, runtime_errors
+runtime_status: PASS
+runtime_errors: []
+inventory: {"tracked_files": 10, "production_python_files": 4, "test_python_files": 6}
