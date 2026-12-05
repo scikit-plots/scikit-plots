@@ -18,26 +18,30 @@
     {
       "id": "BRD-EXP-001",
       "severity": "high",
-      "status": "open",
-      "summary": "_brand star-imports _logo without _logo.__all__, leaking implementation/dependency names; package __all__ simultaneously omits the logo API."
+      "status": "fixed",
+      "summary": "_brand star-imports _logo without _logo.__all__, leaking implementation/dependency names; package __all__ simultaneously omits the logo API.",
+      "resolution": "The package imports neither _banner nor _logo (PR 1108); _logo has an explicit __all__."
     },
     {
       "id": "BRD-CLI-001",
       "severity": "high",
-      "status": "open",
-      "summary": "Logo CLI docs/prog advertise python -m scikitplot.logo, but no scikitplot.logo module exists."
+      "status": "fixed",
+      "summary": "Logo CLI docs/prog advertise python -m scikitplot.logo, but no scikitplot.logo module exists.",
+      "resolution": "The logo CLI prog and examples say python -m scikitplot._brand._logo, as the user guide does (PR 1108)."
     },
     {
       "id": "BRD-RUN-001",
       "severity": "medium",
-      "status": "open",
-      "summary": "Eager package imports preload executable _banner/_logo modules, producing runpy already-in-sys.modules warnings on direct module execution."
+      "status": "fixed",
+      "summary": "Eager package imports preload executable _banner/_logo modules, producing runpy already-in-sys.modules warnings on direct module execution.",
+      "resolution": "scikitplot._brand imports no runnable module, so python -m runs each once; tested with -W error::RuntimeWarning (PR 1108)."
     },
     {
       "id": "BRD-BAN-001",
       "severity": "high",
-      "status": "open",
-      "summary": "Banner batch generation can skip every generation failure and return an empty mapping; main still returns success for that zero-output batch."
+      "status": "fixed",
+      "summary": "Banner batch generation can skip every generation failure and return an empty mapping; main still returns success for that zero-output batch.",
+      "resolution": "main returns 1 when generate_all returns no banner (PR 1108); test__banner.py."
     },
     {
       "id": "BRD-EUK-001",
@@ -50,13 +54,20 @@
       "severity": "high",
       "status": "open",
       "summary": "scikitplot/_brand/_banner.py line 574 evaluates collections.abc.Callable[[str], str] at import time; on Python 3.8 this raises TypeError, so scikitplot._brand (logo, banner, kit and Eukrina) cannot be imported on the oldest supported Python. Found during PR 949; not changed there."
+    },
+    {
+      "id": "BRD-BAN-003",
+      "severity": "high",
+      "status": "fixed",
+      "summary": "figlet subprocess calls used timeout=0.1 (the contract records timeout=10): a cold or slow start failed a correct render, and TimeoutExpired escaped as a raw exception.",
+      "resolution": "timeout=10 for both calls; TimeoutExpired becomes BannerGenerationError (PR 1108); test__banner.py."
     }
   ],
   "integration_status": "UNAVAILABLE",
   "maintenance_status": "PASS",
   "release_status": "BLOCKED",
-  "reviewed_at": "2026-11-17",
-  "runtime_status": "FAIL",
+  "reviewed_at": "2026-12-05",
+  "runtime_status": "PASS",
   "schema_version": 2,
   "subsystem": "scikitplot._brand"
 }

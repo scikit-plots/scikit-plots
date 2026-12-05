@@ -188,7 +188,7 @@ def _figlet_font_dir() -> pathlib.Path:
             capture_output=True,
             text=True,
             check=True,
-            timeout=0.1,
+            timeout=10,  # a cold start can take far longer than 0.1 s
         )
         return pathlib.Path(result.stdout.strip())
     except Exception:  # noqa: BLE001
@@ -258,7 +258,8 @@ def figlet(text: str, font: str, kerning: bool = False) -> str:
     FigletNotFoundError
         If the ``figlet`` executable is not available on ``PATH``.
     BannerGenerationError
-        If ``figlet`` exits with a non-zero status or produces empty output.
+        If ``figlet`` exits with a non-zero status, produces empty output, or
+        does not finish within 10 seconds.
 
     See Also
     --------
@@ -314,12 +315,16 @@ def figlet(text: str, font: str, kerning: bool = False) -> str:
             capture_output=True,
             text=True,
             check=True,
-            timeout=0.1,
+            timeout=10,  # a bound, not a budget: rendering is fast once started
         )
     except subprocess.CalledProcessError as exc:
         stderr = (exc.stderr or "").strip()
         raise BannerGenerationError(
             f"figlet failed for font={font!r} (exit code {exc.returncode}): {stderr}"
+        ) from exc
+    except subprocess.TimeoutExpired as exc:
+        raise BannerGenerationError(
+            f"figlet did not finish within {exc.timeout} s for font={font!r}"
         ) from exc
 
     rendered = result.stdout.rstrip("\n")
@@ -904,7 +909,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     Returns
     -------
     int
-        Process exit code: ``0`` on success, ``1`` on failure.
+        Process exit code: ``0`` when at least one banner was generated,
+        ``1`` otherwise (every banner failing included).
 
     Notes
     -----
@@ -934,6 +940,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     except (BannerGenerationError, ValueError, OSError) as exc:
         logger.error("Banner generation failed: %s", exc)
+        return 1
+
+    if (
+        not results
+    ):  # generate_all skips a banner that fails; all of them failing is a failure
+        logger.error("No banner was generated; see the warnings above for each one")
         return 1
 
     if args.dry_run:

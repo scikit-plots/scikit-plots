@@ -16,8 +16,14 @@ def repair(r):
     p=r/"scikitplot/_brand/_logo.py"; p.write_text(p.read_text(encoding="utf-8").replace("python -m scikitplot.logo","python -m scikitplot._brand._logo"),encoding="utf-8")
     p=r/"scikitplot/_brand/_banner.py"; s=p.read_text(encoding="utf-8"); s=s.replace("    if args.dry_run:\n","    if not results:\n        logger.error('No banners were generated')\n        return 1\n\n    if args.dry_run:\n",1); p.write_text(s,encoding="utf-8")
 
-def test_current_maintenance_pass_runtime_fail():
-    o=C.check(REPO); assert o["maintenance_status"]=="PASS"; assert o["runtime_status"]=="FAIL"
+def test_current_maintenance_and_runtime_pass():
+    o=C.check(REPO); assert o["maintenance_status"]=="PASS"; assert o["runtime_status"]=="PASS",o["runtime_errors"]
+
+def _set(r,rel,old,new):
+    p=r/rel; s=p.read_text(encoding="utf-8"); assert old in s,(rel,old); p.write_text(s.replace(old,new,1),encoding="utf-8")
+
+def _leaky_package(r):
+    (r/"scikitplot/_brand/__init__.py").write_text("from . import _banner, _logo\nfrom ._banner import *\nfrom ._logo import *\n__all__ = []\n__all__ += _banner.__all__\n",encoding="utf-8")
 def test_repaired_shape_can_pass(tmp_path):
     r=mini(tmp_path); repair(r); o=C.check(r); assert o["maintenance_status"]=="PASS"; assert o["runtime_status"]=="PASS",o["runtime_errors"]
 def test_missing_runtime_file(tmp_path):
@@ -27,15 +33,29 @@ def test_extra_runtime_file_inventory(tmp_path):
 def test_missing_required_symbol(tmp_path):
     r=mini(tmp_path); p=r/"scikitplot/_brand/_logo.py"; p.write_text(p.read_text().replace("def draw(","def draw_removed(",1)); assert any("missing required top-level symbol draw" in x for x in C.check(r)["runtime_errors"])
 def test_star_import_leak_detected(tmp_path):
-    assert any("star-imports _logo" in x for x in C.check(mini(tmp_path))["runtime_errors"])
+    r=mini(tmp_path); _leaky_package(r); _set(r,"scikitplot/_brand/_logo.py","__all__ = [","_public = [")
+    assert any("star-imports _logo" in x for x in C.check(r)["runtime_errors"])
 def test_package_all_mismatch_detected(tmp_path):
-    assert any("package __all__" in x for x in C.check(mini(tmp_path))["runtime_errors"])
+    r=mini(tmp_path); _leaky_package(r)
+    assert any("package __all__" in x for x in C.check(r)["runtime_errors"])
 def test_nonexistent_cli_alias_detected(tmp_path):
-    assert any("scikitplot.logo" in x for x in C.check(mini(tmp_path))["runtime_errors"])
+    r=mini(tmp_path); _set(r,"scikitplot/_brand/_logo.py","python -m scikitplot._brand._logo","python -m scikitplot.logo")
+    assert any("scikitplot.logo" in x for x in C.check(r)["runtime_errors"])
 def test_eager_banner_detected(tmp_path):
-    assert any("eagerly imports executable _banner" in x for x in C.check(mini(tmp_path))["runtime_errors"])
+    for line in ("from . import _banner\n","from ._banner import figlet\n","import scikitplot._brand._banner\n"):
+        r=mini(tmp_path/str(abs(hash(line)))); p=r/"scikitplot/_brand/__init__.py"; p.write_text(p.read_text(encoding="utf-8")+line,encoding="utf-8")
+        assert any("eagerly imports executable _banner" in x for x in C.check(r)["runtime_errors"]),line
+
+def test_naming_a_module_is_not_importing_it(tmp_path):
+    r=mini(tmp_path)  # the package docstring names _banner and _logo; neither is imported
+    assert not any("eagerly imports" in x for x in C.check(r)["runtime_errors"])
+
+def test_timeout_guard_detected(tmp_path):
+    r=mini(tmp_path); p=r/"scikitplot/_brand/_banner.py"; p.write_text(p.read_text(encoding="utf-8").replace("timeout=10","timeout=0.1"),encoding="utf-8")
+    assert any("timeout guard is missing" in x for x in C.check(r)["runtime_errors"])
 def test_zero_result_guard_detected(tmp_path):
-    assert any("zero-result failure guard" in x for x in C.check(mini(tmp_path))["runtime_errors"])
+    r=mini(tmp_path); _set(r,"scikitplot/_brand/_banner.py","    if not results:","    if False:")
+    assert any("zero-result failure guard" in x for x in C.check(r)["runtime_errors"])
 def test_global_rng_mutation_detected(tmp_path):
     r=mini(tmp_path); p=r/"scikitplot/_brand/_logo.py"; p.write_text(p.read_text()+"\nnp.random.seed(1)\n"); assert any("global RNG" in x for x in C.check(r)["runtime_errors"])
 def test_shell_true_detected(tmp_path):

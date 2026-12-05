@@ -34,9 +34,15 @@
       "id": "eukrina_kit_tests",
       "result": "215 passed",
       "status": "PASS"
+    },
+    {
+      "artifact": "evidence/round-2026-12-05-banner.log",
+      "id": "banner_boundary_tests",
+      "result": "whole _brand suite 494 passed on CPython 3.9 (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2); test__banner.py 8 passed (figlet mocked)",
+      "status": "PASS"
     }
   ],
   "schema_version": 2,
   "subsystem": "scikitplot._brand",
-  "updated_at": "2026-11-17"
+  "updated_at": "2026-12-05"
 }

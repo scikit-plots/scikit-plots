@@ -114,14 +114,28 @@ def cli_surface(root,m):
     src=p.read_text(encoding="utf-8")
     return ["logo CLI advertises python -m scikitplot.logo but scikitplot/logo.py does not exist"] if "python -m scikitplot.logo" in src and not (root/"scikitplot/logo.py").is_file() else []
 
+def eager_submodules(init):
+    """Submodules of the package that its __init__ imports at top level (parsed, not text)."""
+    names=set()
+    for n in parse(init).body:
+        if isinstance(n,ast.ImportFrom):
+            mod=n.module or ""
+            if n.level>=1 and mod: names.add(mod.split(".")[0])
+            elif n.level>=1: names.update(a.name for a in n.names)
+            elif mod.startswith("scikitplot._brand."): names.add(mod.split(".")[2])
+        elif isinstance(n,ast.Import):
+            names.update(a.name.split(".")[2] for a in n.names if a.name.startswith("scikitplot._brand."))
+    return names
+
 def module_execution(root,m):
     init=root/m["runtime_root"] / "__init__.py"; e=[]
     if not init.is_file(): return e
-    src=init.read_text(encoding="utf-8")
+    try: eager=eager_submodules(init)
+    except ContractError as x: return [str(x)]
     bp=root/m["runtime_root"] / "_banner.py"; lp=root/m["runtime_root"] / "_logo.py"
     b=bp.read_text(encoding="utf-8") if bp.is_file() else ""; l=lp.read_text(encoding="utf-8") if lp.is_file() else ""
-    if "_banner" in src and "python3 -m scikitplot._brand._banner" in b: e.append("_brand eagerly imports executable _banner; python -m scikitplot._brand._banner is preloaded before runpy execution")
-    if "_logo" in src and 'if __name__ == "__main__"' in l: e.append("_brand eagerly imports executable _logo; direct python -m execution is preloaded before runpy execution")
+    if "_banner" in eager and 'if __name__ == "__main__"' in b: e.append("_brand eagerly imports executable _banner; python -m scikitplot._brand._banner is preloaded before runpy execution")
+    if "_logo" in eager and 'if __name__ == "__main__"' in l: e.append("_brand eagerly imports executable _logo; direct python -m execution is preloaded before runpy execution")
     return e
 
 def banner_failure_semantics(root,m):
