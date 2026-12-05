@@ -6,13 +6,13 @@
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "03238904ed0d718a0859b8fe3d72dd036f8c50e36e3142c738eaaa72507996f1",
+      "sha256": "46f427efed73c15b0de5dab349034dab7cf18e4527f4addc5f6b929753d28322",
       "note": "Contract regression suite (16 tests), live-probe tool tests (6) and structural checker pass."
     },
     "tier_l_tests": {
       "status": "GREEN",
       "log": "maintenances/mcp/_maintenance/evidence/tier-l-tests.log",
-      "sha256": "7c99aa4fb0f267b641978c2f9e587a249a793af9df22069da24484b24353f9f1",
+      "sha256": "4a84b6c5c9d0b5feb63aa1f5b2481096ed33bfcbd26a50e3ceb2aa50c0b4787b",
       "note": "After Rule 175 batch 1 (PR 1101) and corpus batch 3 (PR 1106; typing-only imports, no runtime change): scikitplot.mcp suite without pydantic or the MCP SDK, on a stand-in parent with corpus: 306 passed, 15 skipped, 0 failed on CPython 3.9 (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2)"
     },
     "server_model_tests": {

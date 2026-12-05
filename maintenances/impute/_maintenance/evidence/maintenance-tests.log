@@ -1,4 +1,28 @@
-..................                                                       [100%]
-18 passed in 1.88s
+$ python -B -m pytest -q -pno:cacheprovider maintenances/impute/_maintenance/tests
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/claude/scikit-plots
+configfile: pytest.ini (WARNING: ignoring pytest config in pyproject.toml, setup.cfg!)
+plugins: anyio-4.15.1, platformdirs-4.13.5
+collected 18 items
 
-exit_code=0
+maintenances/impute/_maintenance/tests/test_contract.py::test_current_tree_maintenance_and_runtime_pass PASSED [  5%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_clean_synthetic_runtime_contract_passes PASSED [ 11%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_missing_runtime_file_detected PASSED [ 16%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_annoy_owner_drift_detected PASSED [ 22%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_broad_annoy_fallback_detected PASSED [ 27%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_unused_module_scope_pandas_detected PASSED [ 33%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_voyager_optional_contract_detected PASSED [ 38%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_experimental_gate_drift_detected PASSED [ 44%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_privacy_boundary_marker_detected PASSED [ 50%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_runtime_to_maintenance_plane_rejected PASSED [ 55%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_maintenance_to_runtime_plane_rejected PASSED [ 61%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_skill_must_be_substantive PASSED [ 66%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_executable_metadata_rejected PASSED [ 72%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_unknown_review_check_rejected PASSED [ 77%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_known_findings_cannot_disappear_from_review_metadata PASSED [ 83%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_evidence_fingerprint_drift_rejected PASSED [ 88%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_update_refuses_to_bless_a_failing_runtime PASSED [ 94%]
+maintenances/impute/_maintenance/tests/test_contract.py::test_wrapper_discovers_repo_from_foreign_cwd PASSED [100%]
+
+============================== 18 passed in 1.09s ==============================

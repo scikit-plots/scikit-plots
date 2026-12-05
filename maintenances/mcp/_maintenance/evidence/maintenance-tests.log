@@ -1,14 +1,14 @@
 $ python -B maintenances/mcp/_maintenance/tests/test_contract.py
 ................
 ----------------------------------------------------------------------
-Ran 16 tests in 1.802s
+Ran 16 tests in 1.761s
 
 OK
 
 $ python -B maintenances/mcp/_maintenance/tests/test_live_probe.py
 ......
 ----------------------------------------------------------------------
-Ran 6 tests in 0.107s
+Ran 6 tests in 0.116s
 
 OK
 

@@ -38,17 +38,22 @@
     {
       "id": "IMP-ANN-001",
       "severity": "high",
-      "summary": "In-tree Annoy import catches Exception and silently falls back to external annoy, which can mask defects in the owned backend boundary."
+      "summary": "In-tree Annoy import catches Exception and silently falls back to external annoy, which can mask defects in the owned backend boundary.",
+      "status": "fixed",
+      "resolution": "PR 1063: the in-tree Annoy import catches ImportError only; a missing extension is reported when the Annoy backend is used."
     },
     {
       "id": "IMP-OPT-001",
       "severity": "medium",
-      "summary": "_ann.py imports pandas at module scope but has no runtime pd usage; the tests themselves treat pandas as optional."
+      "summary": "_ann.py imports pandas at module scope but has no runtime pd usage; the tests themselves treat pandas as optional.",
+      "status": "fixed",
+      "resolution": "PR 1063: the module-scope pandas import was removed."
     },
     {
       "id": "IMP-BASE-001",
       "severity": "medium",
-      "summary": "_base.py is a large sklearn-derived mirror, but __init__.py/_ann.py use sklearn directly and test__base/test_common exercise sklearn rather than this local mirror. Its active role is ambiguous and drift is not detected by the runtime suite."
+      "summary": "_base.py is a large sklearn-derived mirror, but __init__.py/_ann.py use sklearn directly and test__base/test_common exercise sklearn rather than this local mirror. Its active role is ambiguous and drift is not detected by the runtime suite.",
+      "status": "open"
     }
   ]
 }

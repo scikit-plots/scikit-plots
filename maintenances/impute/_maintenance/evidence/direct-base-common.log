@@ -1,4 +1,16 @@
-..............................................                           [100%]
-46 passed in 1.08s
+# 2026-12-05: after PR 1084 (impute/_base.py uses scikitplot.utils._fixes._mode). Stand-in parent (submodule_check.py standin impute --with-auto); main d93bb4d.
 
+## CPython 3.10.20 NumPy 1.21.2 scikit-learn 1.6.1
+$ python -m pytest -q -p no:cacheprovider scikitplot/impute/tests/test__base.py scikitplot/impute/tests/test_common.py
+47 passed
+exit_code=0
+
+## CPython 3.13.14 NumPy 2.1.0 scikit-learn 1.9.1
+$ python -m pytest -q -p no:cacheprovider scikitplot/impute/tests/test__base.py scikitplot/impute/tests/test_common.py
+47 passed
+exit_code=0
+
+## CPython 3.15.0b4 NumPy 2.5.2 scikit-learn 1.9.1
+$ python -m pytest -q -p no:cacheprovider scikitplot/impute/tests/test__base.py scikitplot/impute/tests/test_common.py
+47 passed
 exit_code=0

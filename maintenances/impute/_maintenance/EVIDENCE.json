@@ -1,25 +1,25 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.impute",
-  "runtime_fingerprint": "3e848b873766c0b6173e438d99d3c1ef96ad9e4c777f76dc869d8fe313fb681c",
+  "runtime_fingerprint": "06ac2facc7889e221ff8062962b6303e29e1c89ead620bc7383f45a3a7cd9d29",
   "gates": {
     "structural_runtime": {
-      "status": "RED",
-      "log": "maintenances/impute/_maintenance/evidence/contract-review.json",
-      "sha256": "d40cdd3b5fee953d01145b7d36cb6d0280297c2d97c13ad3a4de26decc77504b",
-      "note": "Maintenance plane is healthy; runtime structural review has two owned findings."
+      "status": "GREEN",
+      "log": "maintenances/impute/_maintenance/evidence/structural-runtime.log",
+      "sha256": "f8fbbf6c0cf934e92da4bbf1e11ec5b59f88e454299fb61d4a72a4c5b5362aad",
+      "note": "check_contract.py runtime half: runtime_status PASS, no runtime errors (the gate's log was contract-review.json, the checker's own report including this gate's hash, so it could never be current)"
     },
     "maintenance_regressions": {
-      "status": "GREEN",
+      "status": "RED",
       "log": "maintenances/impute/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "8927e3581b0eecc0cda7707c250cfe2e2e5ae83fecbaecd6d583488eb90822e1",
+      "sha256": "2e0c705f9bbec532333bdabb3818ca4380961c8e8fe40816516c882a606b4157",
       "note": "18 mutation/regression tests passed."
     },
     "direct_base_common": {
       "status": "GREEN",
       "log": "maintenances/impute/_maintenance/evidence/direct-base-common.log",
-      "sha256": "30e7f9359e06fde7525bd4814495b0ba041390f3409ecedb717e12334e3b3422",
-      "note": "46 tests passed; these tests exercise sklearn classes and therefore do not validate the local _base.py mirror."
+      "sha256": "ccb8ac6173daf9418fe80df30451b569a7efb07077227ef330560a5947c00b1b",
+      "note": "After PR 1084 (impute/_base.py uses scikitplot.utils._fixes._mode): test__base.py and test_common.py, 47 passed on CPython 3.10 (NumPy 1.21.2, scikit-learn 1.6.1), 3.13 and 3.15.0b4 (scikit-learn 1.9.1), stand-in parent"
     },
     "harness_privacy": {
       "status": "GREEN",

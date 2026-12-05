@@ -122,6 +122,33 @@ class Checkout:
         self._tmp.cleanup()
 
 
+class NormalizeLogTests(unittest.TestCase):
+    """normalize_log leaves a log as the trailing-whitespace and end-of-file-fixer hooks would."""
+
+    def check(self, before: bytes, after: bytes) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "x.log"
+            path.write_bytes(before)
+            self.assertEqual(MODULE.normalize_log(path), before != after)
+            self.assertEqual(path.read_bytes(), after)
+            self.assertFalse(MODULE.normalize_log(path))  # idempotent
+
+    def test_each_hook_edit(self) -> None:
+        cases = [
+            (b"a  \nb\t\n", b"a\nb\n"),  # trailing-whitespace
+            (b"a\nEXIT=0\n\n", b"a\nEXIT=0\n"),  # end-of-file-fixer: one final newline
+            (b"a\n\n\n\n", b"a\n"),
+            (b"a", b"a\n"),  # a missing final newline is added
+            (b"a\n  \n\t\n", b"a\n"),  # blank-looking lines at the end go too
+            (b"\n\n", b""),  # only blank lines: left empty
+            (b"", b""),
+            (b"a\n\nb\n", b"a\n\nb\n"),  # blank lines inside are kept
+        ]
+        for before, after in cases:
+            with self.subTest(before=before):
+                self.check(before, after)
+
+
 class RefreshTests(unittest.TestCase):
     def setUp(self) -> None:
         self.co = Checkout()
@@ -152,6 +179,20 @@ class RefreshTests(unittest.TestCase):
         self.assertEqual(self.module_log.read_text(), "170 passed\nnext\n")
         ev = self.co.read_evidence()
         self.assertEqual(ev["gates"]["module_tests"]["sha256"], _sha(self.module_log))
+
+    def test_logs_end_as_the_end_of_file_hook_leaves_them(self) -> None:
+        # A log that ends in a blank line, hashed as written, no longer
+        # matched once pre-commit's end-of-file-fixer trimmed it.
+        self.module_log.write_text("170 passed\nEXIT=0\n\n")
+        (self.co.area / "tests" / "test_contract.py").write_text('print("contract OK")\nprint()\nprint()\n')
+        gate = ("module_tests", "GREEN", f"{MAINT}/evidence/module-tests.log", "170 passed")
+        self._refresh(gates=[gate])
+        self.assertEqual(self.module_log.read_text(), "170 passed\nEXIT=0\n")
+        captured = self.co.area / "evidence" / "maintenance-tests.log"
+        self.assertEqual(captured.read_text(), f"$ python -B {MAINT}/tests/test_contract.py\ncontract OK\n")
+        ev = self.co.read_evidence()
+        self.assertEqual(ev["gates"]["module_tests"]["sha256"], _sha(self.module_log))
+        self.assertEqual(ev["gates"]["maintenance_tests"]["sha256"], _sha(captured))
 
     def test_maintenance_log_is_captured_from_a_consistent_state(self) -> None:
         self._refresh()

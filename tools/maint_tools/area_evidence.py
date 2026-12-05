@@ -130,16 +130,23 @@ def _area_dir(root: Path, area: str) -> Path:
 
 def normalize_log(path: Path) -> bool:
     """
-    Strip trailing spaces and tabs from each line of ``path``; return whether it changed.
+    Put ``path`` in the form the pre-commit hooks leave it; return whether it changed.
 
-    The repository's pre-commit hooks make the same edit. Done before the
-    hash is taken, a log the hook would touch is hashed in its final form, so
-    the commit does not leave a hash mismatch behind.
+    Two hooks edit a committed log: ``trailing-whitespace`` strips trailing
+    spaces and tabs from each line, and ``end-of-file-fixer`` ends a
+    non-empty file with exactly one newline (trailing blank lines dropped, a
+    missing newline added; an empty file stays empty). Done before the hash
+    is taken, a log the hooks would touch is hashed in its final form, so the
+    commit does not leave a hash mismatch behind.
     """
     data = path.read_bytes()
     text = data.decode("utf-8", errors="surrogateescape")
     lines = text.split("\n")
     fixed = "\n".join(line.rstrip(" \t") for line in lines)
+    if fixed.strip("\n"):
+        fixed = fixed.rstrip("\n") + "\n"
+    else:
+        fixed = ""  # nothing but blank lines: the hook leaves an empty file
     if fixed == text:
         return False
     path.write_bytes(fixed.encode("utf-8", errors="surrogateescape"))
@@ -419,6 +426,7 @@ def refresh(
         with os.fdopen(fd, "wb") as handle:
             handle.write(text.encode("utf-8"))
         os.replace(tmp, str(log_path))
+        normalize_log(log_path)
         recorded[maintenance]["sha256"] = _sha256(log_path)
         if failed:
             # The log records a failure, so it cannot back a GREEN gate.
