@@ -26,7 +26,8 @@
       "scikitplot/preprocessing/tests/_helpers.py",
       "scikitplot/preprocessing/tests/test_get_dummies.py",
       "scikitplot/preprocessing/tests/test_dummy_code_encoder.py",
-      "scikitplot/preprocessing/tests/test_encoders_advanced.py"
+      "scikitplot/preprocessing/tests/test_encoders_advanced.py",
+      "scikitplot/preprocessing/tests/test_encoders_contract.py"
     ],
     "required_symbols": {
       "scikitplot/preprocessing/_encoders.py": [
@@ -37,7 +38,8 @@
     "test_files": [
       "scikitplot/preprocessing/tests/test_get_dummies.py",
       "scikitplot/preprocessing/tests/test_dummy_code_encoder.py",
-      "scikitplot/preprocessing/tests/test_encoders_advanced.py"
+      "scikitplot/preprocessing/tests/test_encoders_advanced.py",
+      "scikitplot/preprocessing/tests/test_encoders_contract.py"
     ]
   },
   "boundary_contract": {

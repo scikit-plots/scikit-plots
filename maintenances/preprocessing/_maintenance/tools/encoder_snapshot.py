@@ -62,7 +62,9 @@ NONE, NAN = "<None>", "<nan>"
 
 #: Each case: ``X`` (rows), optional ``X2`` (a second input to transform),
 #: ``dtype`` (``"object"``, ``"float"``, ``"int"`` or ``None`` for a plain
-#: list), and ``kwargs`` for ``DummyCodeEncoder``.
+#: list), ``kwargs`` for ``DummyCodeEncoder``, and optional ``inverse``
+#: (``True`` also records ``inverse_transform`` of the first output as
+#: ``inv``; opt-in so older cases keep their record shape).
 CASES = [
     {"name": "auto_basic", "X": [["a|b"], ["b"], ["c|a"]]},
     {"name": "auto_unknown_error", "X": [["a|b"], ["b"], ["c|a"]], "X2": [["d"]]},
@@ -94,6 +96,29 @@ CASES = [
     {"name": "int_col_cats_unknown", "X": [[1], [2], [3]], "dtype": "int", "kwargs": {"categories": [[1, 2]]}},
     {"name": "float_nan_cats_unknown", "X": [[1.0], [NAN], [NAN]], "dtype": "float",
      "kwargs": {"categories": [[1.0]]}},
+    # Output-layout contract (PRE-DCE-001..004): width == names, inverse agrees.
+    {"name": "layout_shared_label_two_cols", "X": [["x", "x"], ["y", "z"]], "dtype": "object",
+     "inverse": True},
+    {"name": "layout_min_freq_inverse", "X": [["a"], ["a"], ["b"], ["c|a"]],
+     "kwargs": {"min_frequency": 2}, "inverse": True},
+    {"name": "layout_max_cats_inverse", "X": [["a"], ["a"], ["b"], ["c|a"]],
+     "kwargs": {"max_categories": 2}, "inverse": True},
+    {"name": "layout_drop_first_inverse", "X": [["a|b"], ["b"], ["c|a"]],
+     "kwargs": {"drop": "first"}, "inverse": True},
+    {"name": "layout_drop_frequent_with_group", "X": [["x"], ["x"], ["w"], ["w"], ["y"], ["z"]],
+     "kwargs": {"drop": ["w"], "min_frequency": 2}, "inverse": True},
+    {"name": "layout_drop_infrequent_rejected", "X": [["x"], ["x"], ["y"], ["z"]],
+     "kwargs": {"drop": ["y"], "min_frequency": 2}},
+    {"name": "layout_all_infrequent_drop_first", "X": [["a"], ["b|c"]],
+     "kwargs": {"min_frequency": 5, "drop": "first"}, "inverse": True},
+    {"name": "layout_unknown_to_infrequent", "X": [["a"], ["a"], ["b"]], "X2": [["q"], ["a|q"]],
+     "kwargs": {"min_frequency": 2, "handle_unknown": "infrequent_if_exist"}},
+    {"name": "layout_unknown_warn_two_cols", "X": [["a", "x"]], "X2": [["a", "q"]],
+     "dtype": "object", "kwargs": {"handle_unknown": "warn"}},
+    {"name": "layout_unknown_error_two_cols", "X": [["a", "x"]], "X2": [["a", "q"]],
+     "dtype": "object"},
+    {"name": "layout_missing_default_error", "X": [["a|b"], [NONE], [NAN]], "dtype": "object",
+     "inverse": True},
 ]
 
 
@@ -150,6 +175,8 @@ def run_case(case, factory, make_array):
                 "T": _reprs(enc.transform(X)),
                 "names": [str(n) for n in enc.get_feature_names_out()],
             }
+            if case.get("inverse"):
+                outcome["inv"] = _reprs(enc.inverse_transform(enc.transform(X)))
             if "X2" in case:
                 X2 = make_array(_unmark(case["X2"]), case.get("dtype"))
                 outcome["T2"] = _reprs(enc.transform(X2))

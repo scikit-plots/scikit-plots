@@ -1,0 +1,18 @@
+$ python tools/maint_tools/submodule_check.py mutate tools/maint_tools/mutations/preprocessing_encoders.json
+KILLED   DummyCodeEncoder fit: diff printed as an array
+KILLED   DummyCodeEncoder fit: _unique(Xi) sorts every value
+KILLED   DummyCodeEncoder fit: unknown categories not raised
+KILLED   _BaseEncoder fit: unknown categories not raised
+KILLED   _BaseEncoder transform: unknowns not masked
+KILLED   _BaseEncoder transform: diff from all values
+KILLED   DummyCodeEncoder layout: per-feature offset dropped (columns collide across features)
+KILLED   DummyCodeEncoder layout: infrequent grouping ignored
+KILLED   DummyCodeEncoder layout: columns after the dropped one not shifted
+KILLED   DummyCodeEncoder transform: unknown not routed to the infrequent column
+KILLED   DummyCodeEncoder transform: missing cell treated as unknown
+KILLED   DummyCodeEncoder transform: dropped label reported as unknown
+KILLED   DummyCodeEncoder inverse: decodes with raw categories
+KILLED   GetDummies fit: drop not applied to fitted labels
+KILLED   GetDummies transform: dropped label checked against kept columns
+KILLED   GetDummies fit: parameters not validated
+16 killed, 0 survived

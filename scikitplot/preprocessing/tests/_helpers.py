@@ -6,82 +6,23 @@
 """
 Shared test helpers for the ``preprocessing`` submodule test suite.
 
-These helpers satisfy two requirements:
-
-1. **Isolated execution** — the ``preprocessing`` submodule depends on
-   ``scikitplot`` only for version-URL construction.  This module installs a
-   minimal in-process stub so tests can run without a full ``scikitplot``
-   installation (CI, Docker, bare-repo notebooks).
-
-2. **Fixture factory** — reusable ``pandas.DataFrame`` builders that cover
-   common edge cases (NaN, whitespace, mixed-sep, numeric columns, sparse).
+Reusable ``pandas.DataFrame`` builders covering common edge cases (NaN,
+whitespace, mixed separators, numeric columns, sparse output).
 
 Notes
 -----
 Developer note
-    Import ``install_scikitplot_stub()`` **before** importing any module from
-    ``preprocessing``.  The stub must be in ``sys.modules`` at import time
-    because ``_encoders.py`` executes ``from scikitplot import __version__``
-    at module level.
-
-    The helpers are intentionally framework-agnostic: they work with both
-    ``unittest`` and ``pytest``.
+    The tests import the real package through relative imports, so they run
+    under pytest or as ``python -m scikitplot.preprocessing.tests.<module>``
+    from a built or installed checkout. No ``scikitplot`` stub is used: a
+    stub would test a fake package, not the shipped one. The helpers work
+    with both ``unittest`` and ``pytest``.
 """
 
 from __future__ import annotations
 
-import sys
-import types
-
 import numpy as np
 import pandas as pd
-
-
-# ---------------------------------------------------------------------------
-# scikitplot stub
-# ---------------------------------------------------------------------------
-
-def install_scikitplot_stub(version: str = "0.5.0.dev0") -> None:
-    """
-    Install a minimal ``scikitplot`` stub into ``sys.modules``.
-
-    Only the attributes consumed by ``preprocessing._encoders`` at import time
-    are provided: ``scikitplot.__version__`` and
-    ``scikitplot.externals._packaging.version.parse``.
-
-    This function is idempotent — calling it multiple times is safe.
-
-    Parameters
-    ----------
-    version : str, default ``"0.5.0.dev0"``
-        Version string forwarded to the stub's ``__version__`` attribute.
-    """
-    if "scikitplot" in sys.modules:
-        return  # already installed
-
-    class _FakeVersion:
-        """Minimal version object returned by the stub ``parse()``."""
-
-        def __init__(self, s: str) -> None:
-            base = s.split(".dev")[0]
-            parts = base.split(".")
-            self.major = int(parts[0]) if len(parts) > 0 else 0
-            self.minor = int(parts[1]) if len(parts) > 1 else 0
-            self.dev = "dev" if ".dev" in s else None
-
-    # Build module hierarchy
-    _sk = types.ModuleType("scikitplot")
-    _sk.__version__ = version
-
-    _ext = types.ModuleType("scikitplot.externals")
-    _pkg = types.ModuleType("scikitplot.externals._packaging")
-    _pv = types.ModuleType("scikitplot.externals._packaging.version")
-    _pv.parse = lambda s: _FakeVersion(s)
-
-    sys.modules["scikitplot"] = _sk
-    sys.modules["scikitplot.externals"] = _ext
-    sys.modules["scikitplot.externals._packaging"] = _pkg
-    sys.modules["scikitplot.externals._packaging.version"] = _pv
 
 
 # ---------------------------------------------------------------------------

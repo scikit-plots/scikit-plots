@@ -1,9 +1,9 @@
-runtime_bytes_unchanged=True
-expected_files=7 current_files=7
-UNCHANGED scikitplot/preprocessing/__init__.py
-UNCHANGED scikitplot/preprocessing/_encoders.py
-UNCHANGED scikitplot/preprocessing/tests/__init__.py
-UNCHANGED scikitplot/preprocessing/tests/_helpers.py
-UNCHANGED scikitplot/preprocessing/tests/test_dummy_code_encoder.py
-UNCHANGED scikitplot/preprocessing/tests/test_encoders_advanced.py
-UNCHANGED scikitplot/preprocessing/tests/test_get_dummies.py
+# scikitplot/preprocessing runtime/test files on this branch vs main (2026-12-05); manifest lists 8
+UNCHANGED scikitplot/preprocessing/__init__.py sha256=d2943b03e70270527d5c2d214cddc5d9497616d92725491359b987bdc949a6c8
+CHANGED   scikitplot/preprocessing/_encoders.py sha256=55e682573ed47a51d643ad0e4a83d789eafd401bfb5b6093f5d2ae2ff0ce01b7
+UNCHANGED scikitplot/preprocessing/tests/__init__.py sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+CHANGED   scikitplot/preprocessing/tests/_helpers.py sha256=775b7b1c0fe7704a5dd63b6a66c113968e13d045d3210c93d209981fde9d92bc
+CHANGED   scikitplot/preprocessing/tests/test_dummy_code_encoder.py sha256=0f020d068baca2e404780833be462395366386af3df6f1b55c425c47e7d049d0
+CHANGED   scikitplot/preprocessing/tests/test_encoders_advanced.py sha256=d9f157f5abb5c3f2f041e18493c339be9a28509d5a6c67bfab3523f954178669
+ADDED     scikitplot/preprocessing/tests/test_encoders_contract.py sha256=5d06c15ca7358961b9b5c8ff7babc7401bc6e98ac8cdf8c6cf25b7b96dfe6355
+CHANGED   scikitplot/preprocessing/tests/test_get_dummies.py sha256=e507e76f8fb5f1d7b873a67a2064b3f60d3dd2f6ce88e912ba085a8dbd60b5b6

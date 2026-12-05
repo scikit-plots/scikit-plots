@@ -20,7 +20,6 @@ Multi-column multi-label string column one-hot encoder [1]_.
 
 from __future__ import annotations
 
-import array
 import itertools
 import numbers
 import re
@@ -73,6 +72,28 @@ if scikitplot_version.dev is None:
 else:
     version_url = "dev"
 
+#: Key shared by every scalar NaN, so NaN categories match regardless of the
+#: float object that carries them (``nan != nan`` defeats dict lookup).
+_NAN_KEY = ("__scikitplot_nan__",)
+
+
+def _category_key(value):
+    """
+    Return a hashable dictionary key for one category value.
+
+    Parameters
+    ----------
+    value : object
+        A category label (str, number, ``None`` or NaN).
+
+    Returns
+    -------
+    object
+        ``_NAN_KEY`` for any scalar NaN, otherwise ``value`` itself.
+    """
+    return _NAN_KEY if is_scalar_nan(value) else value
+
+
 __all__ = [
     # "OneHotEncoder",
     # "OrdinalEncoder",
@@ -98,17 +119,21 @@ class GetDummies(TransformerMixin, BaseEstimator):
     columns : str, list of str or None, default=None
         Column(s) to encode. If str, single column. If list, multiple columns.
         If None, automatically detect object (string) columns containing `sep`.
-    sep : str, default "|"
+    sep : str, default=","
         String to split on (e.g., "a,b,c").
     col_name_sep : str, default="_"
         Separator for new dummy column names, e.g., "tags_a".
     sparse_output : bool, default=False
         If True, return a SciPy sparse CSR matrix.
         If False, return pandas DataFrame (or numpy array if set_output="default").
-    handle_unknown : {"ignore", "error"}, default="ignore"
-        Strategy for unknown categories at transform time.
-    drop : {"first", True, None}, default=None
-        Drop the first dummy in each feature (sorted order) to avoid collinearity.
+    handle_unknown : {"error", "ignore"}, default="error"
+        Strategy for labels not seen during fit: ``"error"`` raises in
+        :meth:`transform`; ``"ignore"`` leaves them out. Any other value is
+        rejected by :meth:`fit`.
+    drop : {"first", True, False, None}, default=None
+        Drop the first fitted label (sorted order) of each column to avoid
+        collinearity. The dropped label is still known: it encodes as zeros
+        in :meth:`transform` and is not reported as unknown.
     dtype : number type, default=np.float64
         Data type for the output values. (sklearn default is float)
 
@@ -350,9 +375,9 @@ class GetDummies(TransformerMixin, BaseEstimator):
         # ── Step 6: prefix column names to avoid cross-column collisions ──
         dummies = dummies.add_prefix(self.dummy_prefix_[colname] + self.col_name_sep)
 
-        # ── Step 7: optionally drop first dummy (collinearity reduction) ──
-        if self.drop in ["first", True] and len(dummies.columns) > 1:
-            dummies = dummies.iloc[:, 1:]
+        # ``drop`` is applied against the *fitted* labels in fit()/transform(),
+        # never here: dropping the first label of whatever batch is passed in
+        # would drop a different label when the batch lacks the fitted first.
 
         # ── Step 8: cast to requested output dtype ────────────────────────
         if self.dtype is not None:
@@ -363,6 +388,17 @@ class GetDummies(TransformerMixin, BaseEstimator):
     # -----------------------
     # Core API
     # -----------------------
+    _parameter_constraints: dict = {  # noqa: RUF012
+        "columns": "no_validation",  # str, list of str or None
+        "sep": [str],
+        "col_name_sep": [str],
+        "drop": [StrOptions({"first"}), "boolean", None],
+        "sparse_output": ["boolean"],
+        "dtype": "no_validation",  # validation delegated to pandas/numpy
+        "handle_unknown": [StrOptions({"error", "ignore"})],
+    }
+
+    @_fit_context(prefer_skip_nested_validation=True)
     def fit(self, X, y=None):
         """
         Learn dummy categories from training data.
@@ -423,9 +459,14 @@ class GetDummies(TransformerMixin, BaseEstimator):
 
         # Learn/Store categories seen during fit for each dummy column
         self.categories_ = {}
+        self._all_categories = {}
+        drop_first = self.drop in ("first", True)
         for col in self.dummy_cols_:
-            dummies = self._make_dummies(X[col], col)
-            self.categories_[col] = sorted(dummies.columns.tolist())
+            labels = sorted(self._make_dummies(X[col], col).columns.tolist())
+            self._all_categories[col] = labels
+            self.categories_[col] = (
+                labels[1:] if drop_first and len(labels) > 1 else labels
+            )
 
         # Final build global column order: (non-dummy + all dummy) columns
         self.columns_ = X.drop(columns=self.dummy_cols_).columns.tolist() + [
@@ -455,18 +496,19 @@ class GetDummies(TransformerMixin, BaseEstimator):
             # Create dummy columns for this feature
             dummies = self._make_dummies(X[col], col)
 
-            # Detect/Handle unseen categories
-            unseen = set(dummies.columns) - set(self.categories_[col])
-            if unseen:
-                if self.handle_unknown == "error":
-                    raise ValueError(
-                        f"Found unknown categories {unseen} in column '{col}' not seen during fit."
-                    )
-                # Drop unseen if ignoring
-                dummies = dummies.drop(columns=list(unseen), errors="ignore")
+            # Unknown = not among the labels seen during fit (a dropped label
+            # is known; it simply has no output column).
+            unseen = sorted(set(dummies.columns) - set(self._all_categories[col]))
+            if unseen and self.handle_unknown == "error":
+                raise ValueError(
+                    f"Found unknown categories {unseen} in column '{col}' not seen during fit."
+                )
 
-            # Align with fitted columns: ensure same order and missing columns filled with 0
+            # Align with the fitted columns: unknown and dropped labels fall
+            # away, absent labels become zero columns, dtype stays uniform.
             dummies = dummies.reindex(columns=self.categories_[col], fill_value=0)
+            if self.dtype is not None:
+                dummies = dummies.astype(self.dtype)
             dummies_list.append(dummies)
 
         # Combine non-dummy + all dummy columns
@@ -1292,9 +1334,11 @@ class DummyCodeEncoder(_BaseEncoder):
         # Raise error when explicitly dropping a category that is infrequent
         infrequent_indices = self._infrequent_indices[feature_idx]
         if infrequent_indices is not None and drop_idx in infrequent_indices:
-            categories = self.categories_[feature_idx]
+            label = self.categories_[feature_idx][drop_idx]
+            # object-dtype elements are plain Python values without .item()
+            label = label.item() if isinstance(label, np.generic) else label
             raise ValueError(
-                f"Unable to drop category {categories[drop_idx].item()!r} from"
+                f"Unable to drop category {label!r} from"
                 f" feature {feature_idx} because it is infrequent"
             )
         return default_to_infrequent[drop_idx]
@@ -1582,6 +1626,7 @@ class DummyCodeEncoder(_BaseEncoder):
         self.n_features_in_ = n_features
 
         self._cached_dict = None
+        self._known_keys = None
         # input_features = _check_feature_names_in(self)
         input_features = range(n_features)
         self.categories_ = dict.fromkeys(input_features)
@@ -1720,14 +1765,73 @@ class DummyCodeEncoder(_BaseEncoder):
         return self
 
     def _build_cache(self):
+        """
+        Return the fitted per-feature ``category -> output column`` layout.
+
+        Returns
+        -------
+        list of dict
+            Element ``i`` maps a normalised category key of input feature
+            ``i`` (see :func:`_category_key`) to its global output column.
+            Categories whose column was removed by ``drop`` are absent; all
+            infrequent categories of a feature share one column.
+
+        Notes
+        -----
+        User note: the column order is exactly the order of
+        :meth:`get_feature_names_out`, so the encoded width always equals
+        ``sum(_n_features_outs)``.
+
+        Developer note: the map is keyed per feature, so equal labels in
+        different columns keep separate output columns (PRE-DCE-001), and it
+        is derived from ``_default_to_infrequent_mappings`` and
+        ``_drop_idx_after_grouping``, so grouping and dropping are applied
+        once, here, rather than re-derived in ``transform`` (PRE-DCE-002).
+        The cache is reset by ``_fit``.
+        """
         if self._cached_dict is None:
-            categories_flat_ = [
-                item for arr in self.categories_.values() for item in arr
-            ]
-            self._cached_dict = dict(
-                zip(categories_flat_, range(len(categories_flat_)))
-            )
+            layout = []
+            offset = 0
+            for i, cats in enumerate(self.categories_.values()):
+                grouping = self._default_to_infrequent_mappings[i]
+                drop_idx = (
+                    None
+                    if self._drop_idx_after_grouping is None
+                    else self._drop_idx_after_grouping[i]
+                )
+                mapping = {}
+                for k, cat in enumerate(cats):
+                    grouped = int(grouping[k]) if grouping is not None else k
+                    if drop_idx is not None:
+                        if grouped == int(drop_idx):
+                            continue
+                        if grouped > int(drop_idx):
+                            grouped -= 1
+                    mapping[_category_key(cat)] = offset + grouped
+                layout.append(mapping)
+                offset += self._n_features_outs[i]
+            self._cached_dict = layout
         return self._cached_dict
+
+    def _infrequent_output_column(self, i):
+        """
+        Return the output column of feature ``i``'s infrequent group.
+
+        Parameters
+        ----------
+        i : int
+            Input feature index.
+
+        Returns
+        -------
+        int or None
+            Global column index, or ``None`` when the feature has no
+            infrequent group or that group was dropped.
+        """
+        if not self._infrequent_enabled or self._infrequent_indices[i] is None:
+            return None
+        cat = self.categories_[i][self._infrequent_indices[i][0]]
+        return self._build_cache()[i].get(_category_key(cat))
 
     def _transform(
         self,
@@ -1735,113 +1839,123 @@ class DummyCodeEncoder(_BaseEncoder):
         handle_unknown="error",
         ensure_all_finite=True,
         warn_on_unknown=False,
-        ignore_category_indices=None,
-        class_to_index=None,
     ):
+        """
+        Encode ``X`` into a CSR indicator matrix with the fitted layout.
+
+        Parameters
+        ----------
+        X : array-like of shape (n_samples, n_features)
+            Data to encode; each cell may hold several labels joined by
+            ``sep``.
+        handle_unknown : {"error", "ignore", "infrequent_if_exist"}
+            How to treat a label not seen for that feature during fit. A
+            missing cell (``None`` or NaN) is never unknown: with
+            ``dummy_na=False`` it encodes as zeros, as it was skipped in fit.
+            ``"infrequent_if_exist"`` sends it to the feature's infrequent
+            column when one exists and otherwise encodes it as zeros.
+        ensure_all_finite : bool or "allow-nan", default=True
+            Passed to the input check.
+        warn_on_unknown : bool, default=False
+            Emit one :class:`UserWarning` listing unknown labels per column.
+
+        Returns
+        -------
+        scipy.sparse.csr_matrix of shape (n_samples, sum(_n_features_outs))
+            Indicator matrix with sorted column indices in each row.
+
+        Raises
+        ------
+        ValueError
+            If ``handle_unknown="error"`` and a label is unknown; the message
+            names the labels and the column.
+        """
         X_list, n_samples, n_features = self._check_X(
             X, ensure_all_finite=ensure_all_finite
         )
         validate_data(self, X=X, reset=False, skip_check_array=True)
+        layout = self._build_cache()
+        n_out = int(np.sum(self._n_features_outs))
 
-        class_mapping = (
-            class_to_index if class_to_index is not None else self._build_cache()
-        )
-        X_int = np.zeros((n_samples, len(class_mapping)), dtype=int)
-        X_mask = np.ones((n_samples, len(class_mapping)), dtype=bool)
-
-        # FIX: convert col-based X_list (list-cols) to row-based (list-rows)
-        # X_list = list(zip(*X_list))   # row-major view like X_list.T
-        # Instead of building each row via zip(*X_list),
-        # process column-by-column and push values into row sets.
-        per_row_buckets = [set() for _ in range(n_samples)]
-
-        # Build CSR matrix
-        indices = array.array("i")
-        indptr = array.array("i", [0])
-        columns_with_unknown = set()
+        rows = [set() for _ in range(n_samples)]
+        unknown = {}  # feature index -> {key: label}
+        skip_missing = not self.dummy_na
         for i in range(n_features):
-            # index = set()
-            X_col = X_list[i]  # length = n_samples
-            # vals = self._expand_by_separators([X_col])
-            # diff, valid_mask = _check_unknown(vals, self.categories_[i], return_mask=True)
-            # if not np.all(valid_mask):
-            #     if handle_unknown == "error":
-            #         msg = (
-            #             "Found unknown categories {0} in column {1}"
-            #             " during transform".format(diff, i)
-            #         )
-            #         raise ValueError(msg)
-            #     else:
-            #         if warn_on_unknown:
-            #             columns_with_unknown.add(i)
-            #         # Set the problematic rows to an acceptable value and
-            #         # continue `The rows are marked `X_mask` and will be
-            #         # removed later.
-            #         X_mask[:, i] = valid_mask
-            #         # cast X_col into the largest string type necessary
-            #         # to handle different lengths of numpy strings
-            #         if (
-            #             self.categories_[i].dtype.kind in ("U", "S")
-            #             and self.categories_[i].itemsize > X_col.itemsize
-            #         ):
-            #             X_col = X_col.astype(self.categories_[i].dtype)
-            #         elif self.categories_[i].dtype.kind == "O" and X_col.dtype.kind == "U":
-            #             # categories are objects and X_col are numpy strings.
-            #             # Cast X_col to an object dtype to prevent truncation
-            #             # when setting invalid values.
-            #             X_col = X_col.astype("O")
-            #         else:
-            #             X_col = X_col.copy()
-            #         X_col[~valid_mask] = self.categories_[i][0]
-            # X_int[:, i] = _encode(X_col, uniques=self.categories_[i], check_unknown=False)
+            mapping = layout[i]
+            fallback = (
+                self._infrequent_output_column(i)
+                if handle_unknown == "infrequent_if_exist"
+                else None
+            )
+            X_col = X_list[i]
             for j in range(n_samples):
-                vals = self._expand_by_separators([X_col[j]])
-                for d in vals:
-                    try:
-                        # index.add(class_mapping[d])
-                        per_row_buckets[j].add(class_mapping[d])
-                    except KeyError:
-                        columns_with_unknown.add(d)
+                for label in self._expand_by_separators([X_col[j]]):
+                    # Fast path: every non-NaN key is the label itself.
+                    col = mapping.get(label)
+                    if col is not None:
+                        rows[j].add(col)
+                        continue
+                    missing = label is None or is_scalar_nan(label)
+                    if missing and skip_missing:
+                        # Same rule as fit: with dummy_na=False a missing cell
+                        # has no labels, so it encodes as zeros, not unknown.
+                        continue
+                    key = _category_key(label)
+                    col = mapping.get(key) if missing else None
+                    if col is not None:
+                        rows[j].add(col)
+                        continue
+                    if self._is_known_category(i, key):
+                        continue  # a dropped category encodes as zeros
+                    unknown.setdefault(i, {})[key] = label
+                    if fallback is not None:
+                        rows[j].add(fallback)
 
-        if columns_with_unknown:
-            sorted_unknown = sorted(columns_with_unknown, key=str)
+        if unknown:
+            per_column = {
+                i: sorted(labels.values(), key=str) for i, labels in unknown.items()
+            }
             if handle_unknown == "error":
-                # Raise immediately — do not silently encode unknowns as zeros.
-                # This enforces the contract documented in the class docstring.
+                details = "; ".join(
+                    f"{labels} in column {i}"
+                    for i, labels in sorted(per_column.items())
+                )
                 raise ValueError(
-                    f"Found unknown categories {sorted_unknown} in data during "
-                    "transform. Set handle_unknown='ignore' or handle_unknown='warn' "
-                    "to silently encode unknowns as all zeros."
+                    f"Found unknown categories {details} during transform. Set "
+                    "handle_unknown='ignore', 'infrequent_if_exist' or 'warn' "
+                    "to encode them instead."
                 )
-            # Only warn when explicitly requested.
-            # handle_unknown='ignore'  → warn_on_unknown=False → silent (no warning)
-            # handle_unknown='warn'    → warn_on_unknown=True  → issue UserWarning
-            # NaN/None rows are treated as unknowns and silently zeroed under 'ignore'.
             if warn_on_unknown:
+                details = "; ".join(
+                    f"{labels} in column {i}"
+                    for i, labels in sorted(per_column.items())
+                )
                 warnings.warn(
-                    (
-                        "Found unknown categories in columns "
-                        f"{sorted_unknown} during transform. These "
-                        "unknown categories will be encoded as all zeros"
-                    ),
+                    f"Found unknown categories {details} during transform. They "
+                    "are encoded as the infrequent category where one exists "
+                    "and otherwise as all zeros.",
                     UserWarning,
+                    stacklevel=3,
                 )
 
-        # Convert row buckets → CSR lists
-        for index in per_row_buckets:
-            indices.extend(index)
-            indptr.append(len(indices))
-        data = np.ones(len(indices), dtype=int)
+        indptr = np.zeros(n_samples + 1, dtype=np.int64)
+        indices = []
+        for j, cols in enumerate(rows):
+            indices.extend(sorted(cols))
+            indptr[j + 1] = len(indices)
+        indices = np.asarray(indices, dtype=np.int64)
+        data = np.ones(indices.size, dtype=self.dtype)
+        return sp.csr_matrix((data, indices, indptr), shape=(n_samples, n_out))
 
-        # self._map_infrequent_categories(X_int, X_mask, ignore_category_indices)
-        return (
-            sp.csr_matrix(
-                (data, indices, indptr),
-                shape=(len(indptr) - 1, len(class_mapping)),
-                dtype=self.dtype,
-            ),
-            X_mask,
-        )
+    def _is_known_category(self, i, key):
+        """Return whether ``key`` is a fitted category of feature ``i``."""
+        known = getattr(self, "_known_keys", None)
+        if known is None:
+            known = [
+                {_category_key(c) for c in cats} for cats in self.categories_.values()
+            ]
+            self._known_keys = known
+        return key in known[i]
 
     def transform(self, X):
         """
@@ -1887,34 +2001,14 @@ class DummyCodeEncoder(_BaseEncoder):
             }
             handle_unknown = self.handle_unknown
 
-        # NOTE: _transform() returns (csr_matrix, X_mask).  X_mask is a boolean
-        # array marking valid (known) entries; it is produced by the parent-class
-        # _transform() but DummyCodeEncoder overrides _transform() with its own CSR
-        # builder that already encodes unknowns as all-zeros.  The mask is therefore
-        # not needed here and is intentionally discarded (_mask_unused).
-        X_int, _mask_unused = self._transform(
+        # _transform() builds the final layout: infrequent grouping and
+        # ``drop`` are already applied by the per-feature column map.
+        X_int = self._transform(
             X,
             handle_unknown=handle_unknown,
             ensure_all_finite="allow-nan",
             warn_on_unknown=warn_on_unknown,
         )
-
-        # Apply drop filtering: remove globally-indexed columns that correspond to
-        # the `drop` parameter (e.g. drop='first' removes index 0 within each feature).
-        # The CSR was built from all categories; the drop bookkeeping (_set_drop_idx)
-        # computed which local-within-feature indices to remove — translate those to
-        # global column indices and slice them out now.
-        if self._drop_idx_after_grouping is not None:
-            # Compute per-feature start offsets in the flat column space
-            offsets = np.cumsum([0] + [len(v) for v in self.categories_.values()])
-            cols_to_drop = []
-            for feat_i, drop_idx in enumerate(self._drop_idx_after_grouping):
-                if drop_idx is not None:
-                    cols_to_drop.append(int(offsets[feat_i]) + int(drop_idx))
-            if cols_to_drop:
-                all_cols = list(range(X_int.shape[1]))
-                keep_cols = [c for c in all_cols if c not in cols_to_drop]
-                X_int = X_int[:, keep_cols]
 
         if not self.sparse_output:
             return X_int.toarray()
@@ -1964,96 +2058,62 @@ class DummyCodeEncoder(_BaseEncoder):
 
     #     return yt
 
-    def _decode_rows_from_csr(self, X, categories=None, sep=","):
-        categories = categories or self.categories_
-        # ---------- Build column offsets ----------
-        lens = [len(v) for v in categories.values()]
-        offsets = np.cumsum([0] + lens)
+    def _decode_rows(self, X):
+        """
+        Decode a CSR indicator matrix with the fitted output layout.
 
-        def decode_group(indices):
-            groups = [[] for _ in range(len(categories))]
+        Parameters
+        ----------
+        X : scipy.sparse.csr_matrix of shape (n_samples, sum(_n_features_outs))
+            Indicator matrix holding only 0 and 1.
 
-            # fill groups
-            for idx in indices:
-                col = np.searchsorted(offsets, idx, side="right") - 1
-                local = idx - offsets[col]
-                groups[col].append(categories[col][local])
+        Returns
+        -------
+        list of tuple
+            One tuple per row with one entry per input feature: ``None`` when
+            no column of that feature is set, the label when one is set, and
+            the labels joined by ``sep`` (``","`` when ``sep`` is a callable
+            or a regular expression) when several are set. The infrequent
+            group decodes to ``"infrequent_sklearn"``.
 
-            # -------- formatting section --------
-            result = []
-            for g in groups:
-                if len(g) == 0:
-                    result.append(None)
-                elif len(g) == 1:
-                    result.append(g[0])
-                else:
-                    # join multi-values into a comma-separated string
-                    result.append(sep.join(map(str, g)))
-            return tuple(result)
-
-        # build all rows
-        return [
-            decode_group(X.indices[start:end])
-            for start, end in zip(X.indptr[:-1], X.indptr[1:])
+        Notes
+        -----
+        Developer note: labels come from :meth:`_compute_transformed_categories`,
+        the same source as :meth:`get_feature_names_out`, so decoding can never
+        disagree with the column names. An all-zero group decodes to ``None``
+        even when ``drop`` is set, because with several labels per cell an
+        all-zero group cannot tell "only the dropped label" from "no label".
+        """
+        labels = [
+            self._compute_transformed_categories(i)
+            for i in range(len(self.categories_))
         ]
-
-    def _decode_rows_from_dense(self, X, categories=None, sep=","):
-        """
-        Decode a dense label-indicator array (2D) into original categorical values.
-        Works for NumPy arrays or pandas DataFrames.
-        """
-        categories = categories or self.categories_
-        X = np.asarray(X)  # convert DataFrame or array to np.array
-
-        n_samples, n_classes = X.shape
-
-        # Build reverse mapping from class index → (col, value)
-        offsets = np.cumsum([0] + [len(v) for v in categories.values()])
-        n_cols = len(categories)
-
-        # create a flat list of tuples: (column_index, value)
-        flat_classes = []
-        for col, vals in categories.items():
-            for v in vals:
-                flat_classes.append((col, v))
-        flat_classes = np.array(flat_classes, dtype=object)
-
+        offsets = np.cumsum([0] + [len(c) for c in labels])
+        joiner = self.sep if isinstance(self.sep, str) and not self.regex else ","
         rows = []
-        for i in range(n_samples):
-            # indices of active classes
-            active_idx = np.where(X[i] != 0)[0]
-
-            # build per-column groups
-            groups = [[] for _ in range(n_cols)]
-            for idx in active_idx:
-                col = np.searchsorted(offsets, idx, side="right") - 1
-                local_idx = idx - offsets[col]
-                groups[col].append(categories[col][local_idx])
-
-            # format: multi → comma string, single → scalar, 0 → None
-            decoded_row = []
-            for g in groups:
-                if len(g) == 0:
-                    decoded_row.append(None)
-                elif len(g) == 1:
-                    decoded_row.append(g[0])
-                else:
-                    decoded_row.append(sep.join(map(str, g)))
-            rows.append(tuple(decoded_row))
-
+        for start, end in zip(X.indptr[:-1], X.indptr[1:]):
+            groups = [[] for _ in labels]
+            for col in sorted(X.indices[start:end][X.data[start:end] != 0]):
+                feat = int(np.searchsorted(offsets, col, side="right") - 1)
+                groups[feat].append(labels[feat][col - offsets[feat]])
+            rows.append(
+                tuple(
+                    None if not g else g[0] if len(g) == 1 else joiner.join(map(str, g))
+                    for g in groups
+                )
+            )
         return rows
 
     def inverse_transform(self, X):
         """
         Convert the data back to the original representation.
 
-        When unknown categories are encountered (all zeros in the
-        one-hot encoding), ``None`` is used to represent this category. If the
-        feature with the unknown category has a dropped category, the dropped
-        category will be its inverse.
-
-        For a given input feature, if there is an infrequent category,
-        'infrequent_sklearn' will be used to represent the infrequent category.
+        For each input feature, a row with no active column decodes to
+        ``None`` (also when ``drop`` is set: with several labels per cell an
+        all-zero group cannot tell "only the dropped label" from "no label").
+        One active column decodes to its label; several decode to the labels
+        joined by ``sep``. The infrequent group decodes to
+        ``'infrequent_sklearn'``.
 
         Parameters
         ----------
@@ -2063,14 +2123,20 @@ class DummyCodeEncoder(_BaseEncoder):
 
         Returns
         -------
-        X_original : ndarray of shape (n_samples, n_features)
-            Inverse transformed array.
+        X_original : list of tuple
+            One tuple per row with one entry per input feature.
+
+        Raises
+        ------
+        ValueError
+            If ``X`` has the wrong number of columns or holds values other
+            than 0 and 1.
         """
         check_is_fitted(self)
-        X = check_array(X, accept_sparse="csr")
-
-        n_samples, _ = X.shape
-        n_features = len(self.categories_)
+        # ensure_min_features=0: when ``drop`` removes every output column
+        # (e.g. all labels infrequent and drop="first"), transform returns a
+        # zero-width matrix that must still decode.
+        X = check_array(X, accept_sparse="csr", ensure_min_features=0)
 
         n_features_out = np.sum(self._n_features_outs)
 
@@ -2081,25 +2147,15 @@ class DummyCodeEncoder(_BaseEncoder):
         if X.shape[1] != n_features_out:
             raise ValueError(msg.format(n_features_out, X.shape[1]))
 
-        # Decode sparse or dense label-indicator matrix back to original categories.
-        # NOTE: The commented-out sklearn-style X_tr reconstruction block was removed —
-        # it was unreachable dead code that followed two explicit `return` statements.
-        # The decode helpers below are the only active paths.
-        if sp.issparse(X):
-            X = X.tocsr()
-            if len(X.data) != 0 and len(np.setdiff1d(X.data, [0, 1])) > 0:
-                raise ValueError("Expected only 0s and 1s in label indicator.")
-            return self._decode_rows_from_csr(X)
-        # dense array / DataFrame
-        X_arr = np.asarray(X)
-        unexpected = np.setdiff1d(X_arr, [0, 1])
-        if len(unexpected) > 0:
+        values = X.data if sp.issparse(X) else np.asarray(X).ravel()
+        unexpected = np.setdiff1d(values, [0, 1])
+        if unexpected.size:
             raise ValueError(
                 "Expected only 0s and 1s in label indicator. Also got {0}".format(
                     unexpected
                 )
             )
-        return self._decode_rows_from_dense(X_arr)
+        return self._decode_rows(sp.csr_matrix(X))
 
     def get_feature_names_out(self, input_features=None):
         """Get output feature names for transformation.

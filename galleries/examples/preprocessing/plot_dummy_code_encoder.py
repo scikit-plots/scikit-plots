@@ -101,11 +101,15 @@ categorical_preprocessors = [
     ),
     (
         "target",
-        TargetEncoder(target_type="continuous"),
+        TargetEncoder(target_type="continuous", random_state=0),
     ),
     (
         "dummy_code",
-        DummyCodeEncoder(sep=lambda s: re.split(r'\s*[,;|/]\s*', s.lower()), sparse_output=False),
+        DummyCodeEncoder(
+            sep=lambda s: re.split(r'\s*[,;|/]\s*', s.lower()),
+            handle_unknown="ignore",  # CV folds hold labels unseen in training
+            sparse_output=False,
+        ),
     ),
 ]
 
@@ -179,7 +183,7 @@ mixed_encoded_preprocessor = ColumnTransformer(
         ("numerical", "passthrough", numerical_features),
         (
             "high_cardinality",
-            TargetEncoder(target_type="continuous"),
+            TargetEncoder(target_type="continuous", random_state=0),
             high_cardinality_features,
         ),
         (
@@ -213,8 +217,8 @@ mixed_encoded_preprocessor = ColumnTransformer(
         ("numerical", "passthrough", numerical_features),
         (
             "high_cardinality",
-            TargetEncoder(target_type="continuous"),
-            list(set(high_cardinality_features) - set(equipment_features)),
+            TargetEncoder(target_type="continuous", random_state=0),
+            sorted(set(high_cardinality_features) - set(equipment_features)),
         ),
         (
             "low_cardinality",
@@ -223,7 +227,11 @@ mixed_encoded_preprocessor = ColumnTransformer(
         ),
         (
             "equipment",
-            DummyCodeEncoder(sep=lambda s: re.split(r'\s*[,;|/]\s*', s.lower()), sparse_output=False),
+            DummyCodeEncoder(
+            sep=lambda s: re.split(r'\s*[,;|/]\s*', s.lower()),
+            handle_unknown="ignore",  # CV folds hold labels unseen in training
+            sparse_output=False,
+        ),
             equipment_features,
         ),
     ],

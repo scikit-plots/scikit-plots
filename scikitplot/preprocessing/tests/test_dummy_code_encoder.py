@@ -25,9 +25,9 @@ Coverage map
 Notes
 -----
 Developer note
-    Run standalone::
+    Run one module without pytest (from a built or installed checkout)::
 
-        python test_dummy_code_encoder.py
+        python -m scikitplot.preprocessing.tests.test_dummy_code_encoder
 
     Run under pytest (recommended)::
 
@@ -36,32 +36,6 @@ Developer note
 
 from __future__ import annotations
 
-# Bootstrap: install scikitplot stub before ANY preprocessing import.
-# Uses only stdlib (sys, types) — no package imports — so it is safe to run
-# before the preprocessing package itself is on sys.modules.
-import sys
-import types
-
-# def _install_stub(version="0.5.0.dev0"):
-#     if "scikitplot" in sys.modules:
-#         return
-#     class _FV:
-#         def __init__(self, s):
-#             base = s.split(".dev")[0]; p = base.split(".")
-#             self.major = int(p[0]); self.minor = int(p[1]) if len(p) > 1 else 0
-#             self.dev = "dev" if ".dev" in s else None
-#     _sk = types.ModuleType("scikitplot"); _sk.__version__ = version
-#     _pv = types.ModuleType("scikitplot.externals._packaging.version")
-#     _pv.parse = lambda s: _FV(s)
-#     sys.modules.update({
-#         "scikitplot": _sk,
-#         "scikitplot.externals": types.ModuleType("scikitplot.externals"),
-#         "scikitplot.externals._packaging": types.ModuleType("scikitplot.externals._packaging"),
-#         "scikitplot.externals._packaging.version": _pv,
-#     })
-# _install_stub()
-
-import pathlib
 import re
 import unittest
 import warnings
@@ -73,23 +47,16 @@ import scipy.sparse as sp
 # ---------------------------------------------------------------------------
 # Bootstrap path for standalone execution
 # ---------------------------------------------------------------------------
-# _HERE = pathlib.Path(__file__).resolve().parent
-# _PKG_ROOT = _HERE.parent.parent
-# if str(_PKG_ROOT) not in sys.path:
-#     sys.path.insert(0, str(_PKG_ROOT))
-
 from sklearn.base import clone  # noqa: E402
 from sklearn.pipeline import Pipeline  # noqa: E402
 
 from ._helpers import (
-    install_scikitplot_stub,
     make_infrequent_df,
     make_multi_col_df,
     make_nan_df,
     make_simple_df,
     make_tags_df,
 )
-# install_scikitplot_stub()
 from .._encoders import DummyCodeEncoder  # noqa: E402
 
 
@@ -786,5 +753,4 @@ class TestSortHelper(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    # install_scikitplot_stub()
     unittest.main(verbosity=2)

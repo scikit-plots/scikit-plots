@@ -38,6 +38,9 @@ class FakeEncoder:
     def get_feature_names_out(self):
         return [f"x0_{v}" for v in self.categories_[0]]
 
+    def inverse_transform(self, T):
+        return [tuple(v for v, bit in zip(self.categories_[0], row) if bit) for row in T]
+
 
 def rows(values, dtype):
     return values
@@ -56,6 +59,12 @@ class RunTests(unittest.TestCase):
         self.assertEqual(record["outcome"]["T"], [["0", "1"], ["1", "0"]])
         self.assertEqual(record["outcome"]["T2"], [["1", "0"]])
         self.assertEqual(record["outcome"]["names"], ["x0_a", "x0_b"])
+
+    def test_inverse_is_recorded_only_when_requested(self) -> None:
+        plain = MODULE.run_case({"name": "p", "X": [["b"], ["a"]]}, FakeEncoder, rows)
+        self.assertNotIn("inv", plain["outcome"])
+        record = MODULE.run_case({"name": "i", "X": [["b"], ["a"]], "inverse": True}, FakeEncoder, rows)
+        self.assertEqual(record["outcome"]["inv"], [["'b'"], ["'a'"]])
 
     def test_an_error_records_type_and_message(self) -> None:
         case = {"name": "e", "X": [["z"]], "kwargs": {"fail_on": "z"}}

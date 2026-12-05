@@ -1,0 +1,11 @@
+# galleries/examples/preprocessing/plot_dummy_code_encoder.py on the public autoscout24 dataset (5-fold CV); stand-ins with datasets; TargetEncoder seeded in both runs for comparability
+## previous main (DummyCodeEncoder with default handle_unknown='error')
+one_hot      rmse_test_mean=36816.6
+dummy_code   rmse_test_mean=nan
+mixed_dummy  rmse_test_mean=nan
+warnings about unknown labels or failed fits/scoring: {'UserWarning': 8}
+## this branch (handle_unknown='ignore', as for OneHotEncoder); identical under PYTHONHASHSEED 0 and 1
+one_hot      rmse_test_mean=36816.6
+dummy_code   rmse_test_mean=36262.3
+mixed_dummy  rmse_test_mean=36178.1
+warnings about unknown labels or failed fits/scoring: 0
