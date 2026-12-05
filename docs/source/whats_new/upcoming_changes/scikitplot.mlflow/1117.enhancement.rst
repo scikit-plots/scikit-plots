@@ -1,0 +1,2 @@
+- YAML loading and dumping report a broken PyYAML installation with its real
+  error instead of "requires PyYAML".
