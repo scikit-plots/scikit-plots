@@ -1,13 +1,26 @@
-# 2026-12-05, PR 1115: the visualkeras runtime and tests were changed on purpose; inventory reviewed.
-$ git ls-files scikitplot/visualkeras
+# 2026-12-05, PR 1116: the fork (_graph, _layer_utils, _layered, _utils) was removed; the facade re-exports the vendored copy.
+$ git ls-files scikitplot/visualkeras scikitplot/externals/_visualkeras tools/submodules/patches/visualkeras  (with this change staged)
+scikitplot/externals/_visualkeras/LICENSE
+scikitplot/externals/_visualkeras/README.md
+scikitplot/externals/_visualkeras/__init__.py
+scikitplot/externals/_visualkeras/_version.py
+scikitplot/externals/_visualkeras/functional.py
+scikitplot/externals/_visualkeras/graph.py
+scikitplot/externals/_visualkeras/layer_utils.py
+scikitplot/externals/_visualkeras/layered.py
+scikitplot/externals/_visualkeras/lenet.py
+scikitplot/externals/_visualkeras/options.py
+scikitplot/externals/_visualkeras/show.py
+scikitplot/externals/_visualkeras/utils.py
+scikitplot/externals/_visualkeras/vendor.lock.json
 scikitplot/visualkeras/__init__.py
-scikitplot/visualkeras/_graph.py
-scikitplot/visualkeras/_layer_utils.py
-scikitplot/visualkeras/_layered.py
-scikitplot/visualkeras/_utils.py
 scikitplot/visualkeras/tests/__init__.py
 scikitplot/visualkeras/tests/conftest.py
 scikitplot/visualkeras/tests/test_graph.py
 scikitplot/visualkeras/tests/test_layer_utils.py
 scikitplot/visualkeras/tests/test_layered.py
 scikitplot/visualkeras/tests/test_utils.py
+tools/submodules/patches/visualkeras/graph.patch
+tools/submodules/patches/visualkeras/layer_utils.patch
+tools/submodules/patches/visualkeras/layered/01-legend-offset-warning.patch
+tools/submodules/patches/visualkeras/layered/02-nothing-to-draw.patch

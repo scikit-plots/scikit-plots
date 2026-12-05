@@ -2,12 +2,10 @@
 
 Evidence ladder:
 
-1. Static contract + mutation suite.
-2. Pure utility tests with real Pillow.
-3. Keras-only package-root harness with an explicitly fake aggdraw adapter to exercise model traversal/rendering logic.
-4. Negative probes for single-output flattening, ellipsis threshold, missing backend error semantics, and default warnings.
-5. Complete-project run with real root helpers and real aggdraw.
-6. TensorFlow lane and standalone Keras lane across supported versions/backends.
-7. Platform/rendering matrix plus save/display behavior from the real root decorator.
-
-Never promote level 3 into level 5: fake aggdraw proves VisualKeras control flow, not real aggdraw integration.
+1. Static contract + mutation suite (facade, vendor lock, patches, test matrix).
+2. Re-vendor from scratch (`make visualkeras`): the tree must be reproduced byte for byte.
+3. Focused tests with real aggdraw on Keras (for example `KERAS_BACKEND=jax`) and on TensorFlow, plus the same tests on unpatched upstream: each patch must have a test that fails without it.
+4. Model matrix (`tools/probe_models.py`) on both backends: every case renders or is refused as `EXPECTED_ERRORS` says.
+5. Python floor: the copy parses and imports on the oldest supported Python.
+6. Gallery examples run.
+7. Complete installed package and platform matrix (not yet run).

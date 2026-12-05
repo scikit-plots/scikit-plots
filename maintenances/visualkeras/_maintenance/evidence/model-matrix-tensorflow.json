@@ -2,6 +2,7 @@
   "environment": {
     "python": "3.13.18",
     "keras": "3.16.0",
+    "package": "scikitplot.visualkeras",
     "backend": "tensorflow"
   },
   "results": [
@@ -13,15 +14,15 @@
         670,
         190
       ],
-      "seconds": 0.004
+      "seconds": 0.003
     },
     {
       "case": "tiny",
       "view": "graph_flat",
       "ok": true,
       "size": [
-        670,
-        190
+        370,
+        250
       ],
       "seconds": 0.002
     },
@@ -43,17 +44,17 @@
         77,
         27
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "tiny",
       "view": "layered_legend_dims",
       "ok": true,
       "size": [
-        159,
-        79
+        133,
+        93
       ],
-      "seconds": 0.018
+      "seconds": 0.002
     },
     {
       "case": "tiny",
@@ -70,24 +71,34 @@
       "view": "layered_text",
       "ok": true,
       "size": [
-        77,
-        221
+        114,
+        53
       ],
-      "seconds": 0.003
+      "seconds": 0.002
+    },
+    {
+      "case": "tiny",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        160,
+        60
+      ],
+      "seconds": 0.0
+    },
+    {
+      "case": "tiny",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        131,
+        82
+      ],
+      "seconds": 0.002
     },
     {
       "case": "cnn2d",
       "view": "graph",
-      "ok": true,
-      "size": [
-        1570,
-        610
-      ],
-      "seconds": 0.012
-    },
-    {
-      "case": "cnn2d",
-      "view": "graph_flat",
       "ok": true,
       "size": [
         1570,
@@ -97,20 +108,30 @@
     },
     {
       "case": "cnn2d",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        1270,
+        610
+      ],
+      "seconds": 0.011
+    },
+    {
+      "case": "cnn2d",
       "view": "graph_boxes",
       "ok": true,
       "size": [
         1570,
         170
       ],
-      "seconds": 0.002
+      "seconds": 0.003
     },
     {
       "case": "cnn2d",
       "view": "layered",
       "ok": true,
       "size": [
-        162,
+        523,
         75
       ],
       "seconds": 0.001
@@ -120,10 +141,10 @@
       "view": "layered_legend_dims",
       "ok": true,
       "size": [
-        231,
-        179
+        523,
+        141
       ],
-      "seconds": 0.002
+      "seconds": 0.004
     },
     {
       "case": "cnn2d",
@@ -133,17 +154,37 @@
         130,
         56
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "cnn2d",
       "view": "layered_text",
       "ok": true,
       "size": [
-        162,
-        235
+        549,
+        99
       ],
       "seconds": 0.004
+    },
+    {
+      "case": "cnn2d",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        792,
+        104
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "cnn2d",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        512,
+        133
+      ],
+      "seconds": 0.005
     },
     {
       "case": "rnn_unknown_time",
@@ -153,17 +194,15 @@
         1270,
         370
       ],
-      "seconds": 0.004
+      "seconds": 0.006
     },
     {
       "case": "rnn_unknown_time",
       "view": "graph_flat",
       "ok": true,
-      "size": [
-        1270,
-        370
-      ],
-      "seconds": 0.004
+      "refused": "RuntimeError",
+      "message": "not supported input shape (None, None, 8): neuron rendering requires known positive non-batch dimensions. Use inout_as_tensor=True for symbolic shapes.",
+      "seconds": 0.0
     },
     {
       "case": "rnn_unknown_time",
@@ -173,7 +212,7 @@
         1270,
         170
       ],
-      "seconds": 0.001
+      "seconds": 0.002
     },
     {
       "case": "rnn_unknown_time",
@@ -183,17 +222,17 @@
         137,
         39
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "rnn_unknown_time",
       "view": "layered_legend_dims",
       "ok": true,
       "size": [
-        159,
-        143
+        137,
+        161
       ],
-      "seconds": 0.002
+      "seconds": 0.003
     },
     {
       "case": "rnn_unknown_time",
@@ -203,15 +242,35 @@
         130,
         32
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "rnn_unknown_time",
       "view": "layered_text",
       "ok": true,
       "size": [
-        137,
-        233
+        190,
+        65
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "rnn_unknown_time",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        360,
+        72
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "rnn_unknown_time",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        289,
+        98
       ],
       "seconds": 0.003
     },
@@ -220,10 +279,10 @@
       "view": "graph",
       "ok": true,
       "size": [
-        1270,
-        430
+        1570,
+        250
       ],
-      "seconds": 0.004
+      "seconds": 0.005
     },
     {
       "case": "lstm_states",
@@ -231,26 +290,26 @@
       "ok": true,
       "size": [
         1270,
-        430
+        610
       ],
-      "seconds": 0.003
+      "seconds": 0.008
     },
     {
       "case": "lstm_states",
       "view": "graph_boxes",
       "ok": true,
       "size": [
-        1270,
-        430
+        1570,
+        170
       ],
-      "seconds": 0.003
+      "seconds": 0.002
     },
     {
       "case": "lstm_states",
       "view": "layered",
       "ok": true,
       "size": [
-        167,
+        199,
         27
       ],
       "seconds": 0.001
@@ -260,8 +319,8 @@
       "view": "layered_legend_dims",
       "ok": true,
       "size": [
-        189,
-        157
+        199,
+        177
       ],
       "seconds": 0.003
     },
@@ -280,10 +339,30 @@
       "view": "layered_text",
       "ok": true,
       "size": [
-        167,
-        247
+        245,
+        53
       ],
       "seconds": 0.003
+    },
+    {
+      "case": "lstm_states",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        492,
+        112
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "lstm_states",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        463,
+        114
+      ],
+      "seconds": 0.004
     },
     {
       "case": "conv3d",
@@ -293,17 +372,17 @@
         1270,
         250
       ],
-      "seconds": 0.002
+      "seconds": 0.004
     },
     {
       "case": "conv3d",
       "view": "graph_flat",
       "ok": true,
       "size": [
-        1270,
-        250
+        970,
+        610
       ],
-      "seconds": 0.002
+      "seconds": 0.006
     },
     {
       "case": "conv3d",
@@ -320,7 +399,7 @@
       "view": "layered",
       "ok": true,
       "size": [
-        139,
+        155,
         43
       ],
       "seconds": 0.001
@@ -330,17 +409,17 @@
       "view": "layered_legend_dims",
       "ok": true,
       "size": [
-        249,
-        147
+        196,
+        165
       ],
-      "seconds": 0.002
+      "seconds": 0.004
     },
     {
       "case": "conv3d",
       "view": "layered_flat_x",
       "ok": true,
       "size": [
-        130,
+        146,
         32
       ],
       "seconds": 0.0
@@ -350,10 +429,30 @@
       "view": "layered_text",
       "ok": true,
       "size": [
-        139,
-        263
+        213,
+        69
       ],
-      "seconds": 0.005
+      "seconds": 0.004
+    },
+    {
+      "case": "conv3d",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        376,
+        72
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "conv3d",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        327,
+        114
+      ],
+      "seconds": 0.003
     },
     {
       "case": "embedding",
@@ -363,17 +462,15 @@
         1270,
         170
       ],
-      "seconds": 0.002
+      "seconds": 0.003
     },
     {
       "case": "embedding",
       "view": "graph_flat",
       "ok": true,
-      "size": [
-        1270,
-        170
-      ],
-      "seconds": 0.002
+      "refused": "RuntimeError",
+      "message": "not supported input shape (None, None): neuron rendering requires known positive non-batch dimensions. Use inout_as_tensor=True for symbolic shapes.",
+      "seconds": 0.0
     },
     {
       "case": "embedding",
@@ -383,7 +480,7 @@
         1270,
         170
       ],
-      "seconds": 0.001
+      "seconds": 0.002
     },
     {
       "case": "embedding",
@@ -400,8 +497,8 @@
       "view": "layered_legend_dims",
       "ok": true,
       "size": [
-        231,
-        153
+        196,
+        161
       ],
       "seconds": 0.003
     },
@@ -413,17 +510,37 @@
         130,
         32
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "embedding",
       "view": "layered_text",
       "ok": true,
       "size": [
-        137,
-        239
+        183,
+        63
       ],
-      "seconds": 0.005
+      "seconds": 0.003
+    },
+    {
+      "case": "embedding",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        360,
+        72
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "embedding",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        297,
+        98
+      ],
+      "seconds": 0.003
     },
     {
       "case": "unknown_spatial",
@@ -433,17 +550,15 @@
         1270,
         250
       ],
-      "seconds": 0.002
+      "seconds": 0.004
     },
     {
       "case": "unknown_spatial",
       "view": "graph_flat",
       "ok": true,
-      "size": [
-        1270,
-        250
-      ],
-      "seconds": 0.002
+      "refused": "RuntimeError",
+      "message": "not supported input shape (None, None, None, 3): neuron rendering requires known positive non-batch dimensions. Use inout_as_tensor=True for symbolic shapes.",
+      "seconds": 0.0
     },
     {
       "case": "unknown_spatial",
@@ -453,7 +568,7 @@
         1270,
         170
       ],
-      "seconds": 0.001
+      "seconds": 0.007
     },
     {
       "case": "unknown_spatial",
@@ -470,8 +585,8 @@
       "view": "layered_legend_dims",
       "ok": true,
       "size": [
-        207,
-        131
+        177,
+        149
       ],
       "seconds": 0.003
     },
@@ -483,17 +598,37 @@
         130,
         20
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "unknown_spatial",
       "view": "layered_text",
       "ok": true,
       "size": [
-        137,
-        221
+        189,
+        53
       ],
-      "seconds": 0.004
+      "seconds": 0.003
+    },
+    {
+      "case": "unknown_spatial",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        360,
+        60
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "unknown_spatial",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        271,
+        83
+      ],
+      "seconds": 0.003
     },
     {
       "case": "multi_io",
@@ -503,17 +638,17 @@
         1270,
         490
       ],
-      "seconds": 0.007
+      "seconds": 0.008
     },
     {
       "case": "multi_io",
       "view": "graph_flat",
       "ok": true,
       "size": [
-        1270,
-        490
+        970,
+        710
       ],
-      "seconds": 0.006
+      "seconds": 0.008
     },
     {
       "case": "multi_io",
@@ -523,7 +658,7 @@
         1270,
         430
       ],
-      "seconds": 0.003
+      "seconds": 0.005
     },
     {
       "case": "multi_io",
@@ -541,7 +676,7 @@
       "ok": true,
       "size": [
         197,
-        193
+        205
       ],
       "seconds": 0.004
     },
@@ -553,7 +688,7 @@
         190,
         20
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "multi_io",
@@ -561,9 +696,29 @@
       "ok": true,
       "size": [
         197,
-        191
+        53
       ],
-      "seconds": 0.006
+      "seconds": 0.002
+    },
+    {
+      "case": "multi_io",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        360,
+        120
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "multi_io",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        455,
+        104
+      ],
+      "seconds": 0.004
     },
     {
       "case": "dict_outputs",
@@ -573,17 +728,17 @@
         970,
         490
       ],
-      "seconds": 0.005
+      "seconds": 0.007
     },
     {
       "case": "dict_outputs",
       "view": "graph_flat",
       "ok": true,
       "size": [
-        970,
+        670,
         490
       ],
-      "seconds": 0.005
+      "seconds": 0.007
     },
     {
       "case": "dict_outputs",
@@ -593,7 +748,7 @@
         970,
         430
       ],
-      "seconds": 0.002
+      "seconds": 0.004
     },
     {
       "case": "dict_outputs",
@@ -610,10 +765,10 @@
       "view": "layered_legend_dims",
       "ok": true,
       "size": [
-        159,
-        131
+        137,
+        149
       ],
-      "seconds": 0.002
+      "seconds": 0.003
     },
     {
       "case": "dict_outputs",
@@ -623,17 +778,37 @@
         130,
         20
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "dict_outputs",
       "view": "layered_text",
       "ok": true,
       "size": [
-        137,
-        221
+        190,
+        53
       ],
-      "seconds": 0.004
+      "seconds": 0.003
+    },
+    {
+      "case": "dict_outputs",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        260,
+        120
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "dict_outputs",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        283,
+        96
+      ],
+      "seconds": 0.003
     },
     {
       "case": "shared_layer",
@@ -643,17 +818,17 @@
         1270,
         430
       ],
-      "seconds": 0.004
+      "seconds": 0.006
     },
     {
       "case": "shared_layer",
       "view": "graph_flat",
       "ok": true,
       "size": [
-        1270,
-        430
+        970,
+        590
       ],
-      "seconds": 0.003
+      "seconds": 0.007
     },
     {
       "case": "shared_layer",
@@ -663,7 +838,7 @@
         1270,
         430
       ],
-      "seconds": 0.002
+      "seconds": 0.004
     },
     {
       "case": "shared_layer",
@@ -673,7 +848,7 @@
         167,
         27
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "shared_layer",
@@ -681,7 +856,7 @@
       "ok": true,
       "size": [
         167,
-        167
+        177
       ],
       "seconds": 0.003
     },
@@ -693,7 +868,7 @@
         160,
         20
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "shared_layer",
@@ -701,9 +876,29 @@
       "ok": true,
       "size": [
         167,
-        161
+        51
       ],
-      "seconds": 0.004
+      "seconds": 0.003
+    },
+    {
+      "case": "shared_layer",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        360,
+        120
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "shared_layer",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        351,
+        84
+      ],
+      "seconds": 0.003
     },
     {
       "case": "nested",
@@ -713,17 +908,17 @@
         970,
         170
       ],
-      "seconds": 0.002
+      "seconds": 0.003
     },
     {
       "case": "nested",
       "view": "graph_flat",
       "ok": true,
       "size": [
-        970,
-        170
+        670,
+        490
       ],
-      "seconds": 0.002
+      "seconds": 0.004
     },
     {
       "case": "nested",
@@ -733,7 +928,7 @@
         970,
         170
       ],
-      "seconds": 0.001
+      "seconds": 0.002
     },
     {
       "case": "nested",
@@ -743,17 +938,17 @@
         107,
         27
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "nested",
       "view": "layered_legend_dims",
       "ok": true,
       "size": [
-        159,
-        105
+        133,
+        121
       ],
-      "seconds": 0.003
+      "seconds": 0.002
     },
     {
       "case": "nested",
@@ -763,17 +958,37 @@
         100,
         20
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "nested",
       "view": "layered_text",
       "ok": true,
       "size": [
-        107,
-        221
+        156,
+        53
       ],
-      "seconds": 0.004
+      "seconds": 0.002
+    },
+    {
+      "case": "nested",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        260,
+        60
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "nested",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        209,
+        98
+      ],
+      "seconds": 0.002
     },
     {
       "case": "shared_terminal",
@@ -783,7 +998,7 @@
         670,
         430
       ],
-      "seconds": 0.003
+      "seconds": 0.004
     },
     {
       "case": "shared_terminal",
@@ -793,7 +1008,7 @@
         670,
         470
       ],
-      "seconds": 0.003
+      "seconds": 0.004
     },
     {
       "case": "shared_terminal",
@@ -803,7 +1018,7 @@
         670,
         430
       ],
-      "seconds": 0.002
+      "seconds": 0.003
     },
     {
       "case": "shared_terminal",
@@ -813,15 +1028,15 @@
         77,
         27
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "shared_terminal",
       "view": "layered_legend_dims",
       "ok": true,
       "size": [
-        159,
-        79
+        133,
+        93
       ],
       "seconds": 0.002
     },
@@ -840,10 +1055,30 @@
       "view": "layered_text",
       "ok": true,
       "size": [
-        77,
-        221
+        125,
+        53
       ],
-      "seconds": 0.003
+      "seconds": 0.002
+    },
+    {
+      "case": "shared_terminal",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        160,
+        60
+      ],
+      "seconds": 0.0
+    },
+    {
+      "case": "shared_terminal",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        131,
+        82
+      ],
+      "seconds": 0.002
     },
     {
       "case": "deep_200",
@@ -853,17 +1088,17 @@
         60370,
         610
       ],
-      "seconds": 1.314
+      "seconds": 1.523
     },
     {
       "case": "deep_200",
       "view": "graph_flat",
       "ok": true,
       "size": [
-        60370,
+        60070,
         610
       ],
-      "seconds": 1.405
+      "seconds": 1.392
     },
     {
       "case": "deep_200",
@@ -873,27 +1108,27 @@
         60370,
         170
       ],
-      "seconds": 0.08
+      "seconds": 0.125
     },
     {
       "case": "deep_200",
       "view": "layered",
       "ok": true,
       "size": [
-        6017,
+        6817,
         27
       ],
-      "seconds": 0.012
+      "seconds": 0.01
     },
     {
       "case": "deep_200",
       "view": "layered_legend_dims",
       "ok": true,
       "size": [
-        6017,
-        167
+        6817,
+        149
       ],
-      "seconds": 0.087
+      "seconds": 0.131
     },
     {
       "case": "deep_200",
@@ -903,17 +1138,37 @@
         6010,
         20
       ],
-      "seconds": 0.005
+      "seconds": 0.317
     },
     {
       "case": "deep_200",
       "view": "layered_text",
       "ok": true,
       "size": [
-        6017,
-        187
+        6817,
+        51
       ],
-      "seconds": 0.133
+      "seconds": 0.077
+    },
+    {
+      "case": "deep_200",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        20864,
+        60
+      ],
+      "seconds": 0.075
+    },
+    {
+      "case": "deep_200",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        20884,
+        114
+      ],
+      "seconds": 0.147
     },
     {
       "case": "wide_5000",
@@ -930,10 +1185,10 @@
       "view": "graph_flat",
       "ok": true,
       "size": [
-        970,
+        670,
         610
       ],
-      "seconds": 0.016
+      "seconds": 0.012
     },
     {
       "case": "wide_5000",
@@ -950,20 +1205,20 @@
       "view": "layered",
       "ok": true,
       "size": [
-        487,
+        515,
         27
       ],
-      "seconds": 0.001
+      "seconds": 0.0
     },
     {
       "case": "wide_5000",
       "view": "layered_legend_dims",
       "ok": true,
       "size": [
-        487,
-        63
+        515,
+        65
       ],
-      "seconds": 0.002
+      "seconds": 0.003
     },
     {
       "case": "wide_5000",
@@ -980,10 +1235,30 @@
       "view": "layered_text",
       "ok": true,
       "size": [
-        487,
-        221
+        530,
+        53
       ],
       "seconds": 0.003
+    },
+    {
+      "case": "wide_5000",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        351,
+        60
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "wide_5000",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        284,
+        114
+      ],
+      "seconds": 0.004
     },
     {
       "case": "spacing",
@@ -993,17 +1268,17 @@
         1270,
         490
       ],
-      "seconds": 0.005
+      "seconds": 0.007
     },
     {
       "case": "spacing",
       "view": "graph_flat",
       "ok": true,
       "size": [
-        1270,
+        970,
         490
       ],
-      "seconds": 0.005
+      "seconds": 0.01
     },
     {
       "case": "spacing",
@@ -1013,7 +1288,7 @@
         1270,
         170
       ],
-      "seconds": 0.001
+      "seconds": 0.003
     },
     {
       "case": "spacing",
@@ -1023,17 +1298,17 @@
         127,
         27
       ],
-      "seconds": 0.0
+      "seconds": 0.001
     },
     {
       "case": "spacing",
       "view": "layered_legend_dims",
       "ok": true,
       "size": [
-        129,
-        89
+        127,
+        93
       ],
-      "seconds": 0.001
+      "seconds": 0.002
     },
     {
       "case": "spacing",
@@ -1051,9 +1326,29 @@
       "ok": true,
       "size": [
         127,
-        161
+        51
       ],
-      "seconds": 0.002
+      "seconds": 0.001
+    },
+    {
+      "case": "spacing",
+      "view": "functional",
+      "ok": true,
+      "size": [
+        360,
+        60
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "spacing",
+      "view": "lenet",
+      "ok": true,
+      "size": [
+        318,
+        98
+      ],
+      "seconds": 0.003
     }
   ]
 }

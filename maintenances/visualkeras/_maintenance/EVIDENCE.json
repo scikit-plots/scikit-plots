@@ -2,7 +2,7 @@
   "schema_version": 2,
   "subsystem": "scikitplot.visualkeras",
   "updated_at": "2026-12-05",
-  "runtime_fingerprint": "18411da0894eed336eaa1a5fc3564c17b0109804ce7e8a01e79048b437c29735",
+  "runtime_fingerprint": "5295fd27a3e48059b4eb78755fda852f62a9812228344341a9b3bb656a6badb7",
   "gates": {
     "snapshot": {
       "status": "GREEN",
@@ -13,8 +13,8 @@
     "keras_native_matrix": {
       "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/native-kernel-matrix.log",
-      "sha256": "8c5b5f2f0e6d58d8feed701e98d24bbc2976da8618223e251708d69803f1fde3",
-      "note": "Keras 3.16 (JAX backend), real aggdraw 1.5.0, no TensorFlow: 60 passed, 26 skipped (TensorFlow variants)."
+      "sha256": "770dfbe6430425904a7bb8321f7e6d72389b92121a7aed89a7a249b1397c5d9b",
+      "note": "Vendored upstream through the facade, Keras 3.16 (JAX), real aggdraw 1.5.0: 66 passed, 30 skipped (TensorFlow variants)."
     },
     "keras_isolation_harness": {
       "status": "GREEN",
@@ -25,26 +25,26 @@
     "negative_probes": {
       "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/negative-probes.log",
-      "sha256": "1f16a021b08be835743e12213a4909ff9d3803917dd6365d4fc9214fc08a959f",
-      "note": "Regression tests of PR 1115: 20 fail on main's runtime, all pass after it."
+      "sha256": "bf5ef875aa1b01d4027c3c9a52297aa1f9814dbfcf161a5ab760f21dc03be114",
+      "note": "Unpatched upstream: 5 focused tests fail (one or more per patch); patched: all pass."
     },
     "runtime_integrity": {
       "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/runtime-integrity.log",
-      "sha256": "3cb0917487d1afdf87f304c0088fc9e053b54beeb7a9d6457cf7d3f281a52f23",
-      "note": "Runtime and tests changed on purpose by PR 1115; inventory reviewed."
+      "sha256": "19e139f2930a19f692bf581e96adbf27f0fbaf9c564e6f5e6fb8780788f4ebec",
+      "note": "Fork removed; facade, vendored copy and patches listed."
     },
     "real_aggdraw": {
       "status": "GREEN",
       "note": "Both matrices draw with the real aggdraw 1.5.0.",
       "log": "maintenances/visualkeras/_maintenance/evidence/native-kernel-matrix.log",
-      "sha256": "8c5b5f2f0e6d58d8feed701e98d24bbc2976da8618223e251708d69803f1fde3"
+      "sha256": "770dfbe6430425904a7bb8321f7e6d72389b92121a7aed89a7a249b1397c5d9b"
     },
     "tensorflow": {
       "status": "GREEN",
-      "note": "TensorFlow 2.22 with Keras 3.16 and real aggdraw: 86 passed.",
+      "note": "Vendored upstream through the facade, TensorFlow 2.22: 96 passed.",
       "log": "maintenances/visualkeras/_maintenance/evidence/tensorflow-matrix.log",
-      "sha256": "dcdb6b6dd8cd3192519ddabd918ac844a6a800001ace5a06b744f1abd741b1fe"
+      "sha256": "0c022a5c1b69f529e4b241aacf0c3a082af9a4a074b2db90b81520b326eddbc9"
     },
     "complete_package": {
       "status": "UNAVAILABLE",
@@ -57,32 +57,50 @@
     "contract_review": {
       "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/contract-review.json",
-      "sha256": "19a9a7040b2435c31c90959c5b235613ef095db493bbb74ce2742db42e1958d7",
-      "note": "Static maintenance contract and runtime checks pass after PR 1115."
+      "sha256": "1d221c1556880f333d7d2866922ddc3f1b19b7e2d944ba2a3afc92f650de4bd7",
+      "note": "Facade, vendor lock, patches and test-matrix rules pass after PR 1116."
     },
     "subsystem_review": {
       "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/review-subsystem.json",
-      "sha256": "7cd4d14856355636c1fbfe1bbb4818cd1791938058cb8f4ab7848a0f5524eb81",
-      "note": "Reviewer reports maintenance PASS and runtime PASS after PR 1115."
+      "sha256": "761ef8568b27186fccb0ee8711e56d5c95f64eee1fbf19691533c47d14f7eb1c",
+      "note": "Reviewer reports maintenance PASS and runtime PASS after PR 1116."
     },
     "maintenance_tests": {
       "status": "RED",
       "log": "maintenances/visualkeras/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "8751afa6c4d3d901773a9d70a1cac0122a2f753cf5a21e03346ab2b3f3d9bfbc",
+      "sha256": "eb6cd73c19bd2c83992a8b96e5fb40c38a8a0fc471848d3e4eef852e3b82eebd",
       "note": "24/24 mutation/regression tests pass, including a synthetically repaired runtime shape."
     },
     "model_matrix_keras": {
       "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/model-matrix-keras-jax.json",
-      "sha256": "45cb26eb45afa400f3cc44764436cd213c388b0a1894bb993d79a0f4647f1179",
-      "detail": "probe_models.py: 15 models x 7 view settings, 105 of 105 render on Keras 3.16 (JAX)."
+      "sha256": "e29b6ecd64c624dc4d5085e0d701e3219ccf17f86bb3e14aacddccf4b36de154",
+      "detail": "probe_models.py: 15 models x 9 view settings, 135 of 135 render or are refused as expected (Keras 3.16, JAX)."
     },
     "model_matrix_tensorflow": {
       "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/model-matrix-tensorflow.json",
-      "sha256": "890330dcadd8babec9e2733d2b27e416edf8de8f18df0681042bc20681f3937a",
-      "detail": "probe_models.py: 105 of 105 render on TensorFlow 2.22."
+      "sha256": "d3af1517cd01a284030099e4cf1120084ef5ce91e603808d6487cf13a3fae8cc",
+      "detail": "probe_models.py: 135 of 135 on TensorFlow 2.22."
+    },
+    "vendor_refresh": {
+      "status": "GREEN",
+      "log": "maintenances/visualkeras/_maintenance/evidence/vendor-refresh.log",
+      "sha256": "479052b01dcbd6aac66ee2c0b16f635fb411dd06664805431b51dfaea40f0f4e",
+      "detail": "make visualkeras from scratch reproduces every source file byte for byte (4 patches applied, lock verified)."
+    },
+    "python_floor": {
+      "status": "GREEN",
+      "log": "maintenances/visualkeras/_maintenance/evidence/python-floor.log",
+      "sha256": "ae183e95aa7f3a8d2aa7e721c22fc3b89c3194a903cb2d86f81c11c62e2a20c8",
+      "detail": "The vendored copy parses on 3.8 and imports on CPython 3.8 (no Keras: placeholder Layer)."
+    },
+    "gallery_examples": {
+      "status": "GREEN",
+      "log": "maintenances/visualkeras/_maintenance/evidence/gallery-examples.log",
+      "sha256": "ebd30a3a8eb10f677e862d475ecba1126b63194294dfd47ae70cb5678b12a822",
+      "detail": "All 8 gallery examples that draw a model run (TensorFlow 2.22, Agg)."
     }
   }
 }

@@ -1,0 +1,6 @@
+# 2026-12-05, PR 1116: scikitplot.visualkeras is a facade over upstream visualkeras 0.3.0 (51c1564), vendored by 'make visualkeras' with 4 patches. Stand-in parent (submodule_check.py standin visualkeras --with-auto); tree: main 2d29bfa + this change.
+# Python floor: every vendored file parses on 3.8, and the copy imports on CPython 3.8 (NumPy, Pillow, aggdraw; no Keras: SpacingDummyLayer uses upstream's placeholder base). Keras 3 needs 3.9+, so rendering is checked on 3.13 above.
+$ python -B tools/maint_tools/vendor_check.py floor scikitplot/externals/_visualkeras --feature 3.8 --python PY38 --path STANDIN --import scikitplot.externals._visualkeras --import scikitplot.visualkeras
+parse 3.8: 0 failures
+import scikitplot.externals._visualkeras: ok
+import scikitplot.visualkeras: ok

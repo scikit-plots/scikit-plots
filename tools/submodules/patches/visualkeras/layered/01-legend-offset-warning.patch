@@ -1,0 +1,15 @@
+diff --git a/layered.py b/layered.py
+index 036bce5..dee4b5f 100644
+--- a/layered.py
++++ b/layered.py
+@@ -852,7 +852,9 @@ def layered_view(model,
+         )
+ 
+     # Deprecation warning for legend_text_spacing_offset
+-    if legend_text_spacing_offset != 0:
++    # scikit-plots patch: only when the caller passes it; its default (15) is
++    # non-zero, so every call warned.
++    if _is_explicit("legend_text_spacing_offset") and legend_text_spacing_offset != 0:
+         warnings.warn("The legend_text_spacing_offset parameter is deprecated and will be removed in a future release.")
+ 
+     boxes = list()

@@ -5,72 +5,91 @@
   "maintenance_root": "maintenances/visualkeras",
   "skill": "plugins/scikitplot-dev/skills/scikitplot-visualkeras-dev/SKILL.md",
   "ownership": {
-    "owns": "The scikitplot.visualkeras model-architecture visualization API: graph_view, layered_view, layer graph discovery helpers, SpacingDummyLayer, drawing/color utilities, Keras/TensorFlow compatibility behavior, focused tests, and optional rendering-dependency behavior.",
-    "does_not_own": "TensorFlow/Keras internals, Pillow, aggdraw, matplotlib display behavior, root scikitplot image-saving infrastructure, external visualkeras upstream, or backend/framework packaging outside this submodule."
+    "owns": "The scikitplot.visualkeras facade (public names re-exported from the vendored upstream visualkeras), the vendoring recipe (tools/Makefile target 'visualkeras'), scikit-plots' patches to the vendored copy (tools/submodules/patches/visualkeras/), focused tests, and the model-matrix probe.",
+    "does_not_own": "Upstream visualkeras design and its unpatched code (follow upstream; change it only by a patch), TensorFlow/Keras internals, Pillow, aggdraw, matplotlib display behavior, or backend/framework packaging."
   },
   "surfaces": {
-    "graph": {
-      "symbol": "graph_view",
-      "description": "Graph/DAG architecture rendering and neuron/node truncation."
-    },
     "layered": {
       "symbol": "layered_view",
-      "description": "Layered/volumetric architecture rendering, labels, legends, and spacing."
+      "description": "Layered/volumetric diagrams: sizing modes, styles, captions, legends, spacing."
     },
-    "layer_graph": {
-      "symbol": "model_to_adj_matrix",
-      "description": "Keras/TensorFlow layer connectivity normalization and hierarchy discovery."
+    "graph": {
+      "symbol": "graph_view",
+      "description": "Neuron/connection diagrams and truncation (ellipsize_after)."
+    },
+    "functional": {
+      "symbol": "functional_view",
+      "description": "Graph-aware layered diagrams for branching models."
+    },
+    "lenet": {
+      "symbol": "lenet_view",
+      "description": "Feature-map stacks in the style of classic CNN figures."
+    },
+    "dispatch": {
+      "symbol": "show",
+      "description": "One entry point for every view by mode, with options and presets."
     },
     "spacing": {
       "symbol": "SpacingDummyLayer",
-      "description": "Public lazy-backend spacing layer factory."
-    },
-    "drawing": {
-      "symbol": "get_rgba_tuple",
-      "description": "Pillow/aggdraw-oriented shape, color, and image composition helpers."
+      "description": "Serializable identity layer for visual gaps."
     }
   },
   "runtime_contract": {
+    "facade": "scikitplot/visualkeras/__init__.py",
+    "vendored_root": "scikitplot/externals/_visualkeras",
+    "patch_root": "tools/submodules/patches/visualkeras",
+    "makefile": "tools/Makefile",
+    "makefile_target": "visualkeras",
+    "public_names": [
+      "FUNCTIONAL_PRESETS",
+      "GRAPH_PRESETS",
+      "LAYERED_PRESETS",
+      "LAYERED_TEXT_CALLABLES",
+      "LENET_PRESETS",
+      "FunctionalOptions",
+      "GraphOptions",
+      "LayeredOptions",
+      "LenetOptions",
+      "SpacingDummyLayer",
+      "functional_view",
+      "graph_view",
+      "layered_view",
+      "lenet_view",
+      "show"
+    ],
     "required_files": [
       "scikitplot/visualkeras/__init__.py",
-      "scikitplot/visualkeras/_graph.py",
-      "scikitplot/visualkeras/_layer_utils.py",
-      "scikitplot/visualkeras/_layered.py",
-      "scikitplot/visualkeras/_utils.py",
       "scikitplot/visualkeras/tests/__init__.py",
       "scikitplot/visualkeras/tests/conftest.py",
       "scikitplot/visualkeras/tests/test_graph.py",
       "scikitplot/visualkeras/tests/test_layer_utils.py",
       "scikitplot/visualkeras/tests/test_layered.py",
-      "scikitplot/visualkeras/tests/test_utils.py"
+      "scikitplot/visualkeras/tests/test_utils.py",
+      "scikitplot/externals/_visualkeras/__init__.py",
+      "scikitplot/externals/_visualkeras/_version.py",
+      "scikitplot/externals/_visualkeras/functional.py",
+      "scikitplot/externals/_visualkeras/graph.py",
+      "scikitplot/externals/_visualkeras/layer_utils.py",
+      "scikitplot/externals/_visualkeras/layered.py",
+      "scikitplot/externals/_visualkeras/lenet.py",
+      "scikitplot/externals/_visualkeras/options.py",
+      "scikitplot/externals/_visualkeras/show.py",
+      "scikitplot/externals/_visualkeras/utils.py",
+      "scikitplot/externals/_visualkeras/LICENSE",
+      "scikitplot/externals/_visualkeras/README.md",
+      "scikitplot/externals/_visualkeras/vendor.lock.json"
     ],
-    "required_symbols": {
-      "scikitplot/visualkeras/_graph.py": [
-        "graph_view",
-        "_draw_connector"
-      ],
-      "scikitplot/visualkeras/_layered.py": [
-        "layered_view"
-      ],
-      "scikitplot/visualkeras/_layer_utils.py": [
-        "SpacingDummyLayer",
-        "model_to_adj_matrix",
-        "model_to_hierarchy_lists",
-        "get_incoming_layers",
-        "get_outgoing_layers",
-        "find_input_layers",
-        "find_output_layers",
-        "default_text_callable"
-      ],
-      "scikitplot/visualkeras/_utils.py": [
-        "Box",
-        "Circle",
-        "Ellipses",
-        "ColorWheel",
-        "get_rgba_tuple",
-        "linear_layout",
-        "vertical_image_concat"
-      ]
+    "required_patches": [
+      "graph.patch",
+      "layer_utils.patch",
+      "layered/01-legend-offset-warning.patch",
+      "layered/02-nothing-to-draw.patch"
+    ],
+    "inventory": {
+      "tracked_files": 7,
+      "production_python_files": 1,
+      "test_python_files": 4,
+      "test_support_python_files": 2
     },
     "test_files": [
       "scikitplot/visualkeras/tests/test_graph.py",
@@ -80,10 +99,9 @@
     ]
   },
   "boundary_contract": {
-    "single_output_rule": "graph_view(inout_as_tensor=False) must normalize single-output and multi-output model.output_shape consistently before multiplying dimensions.",
-    "ellipsize_rule": "Ellipsis nodes may appear only when the represented layer actually exceeds ellipsize_after; exact/below-threshold layers must render their true units.",
-    "optional_backend_rule": "SpacingDummyLayer must fail with an explicit dependency error when no supported Keras/TensorFlow Layer class is importable; warning-then-TypeError is not acceptable.",
-    "deprecation_rule": "Default layered_view invocation must not emit a deprecation warning for legend_text_spacing_offset merely because the default value is nonzero.",
+    "facade_rule": "scikitplot/visualkeras/__init__.py only re-exports names from ..externals._visualkeras; it defines no function or class, and its __all__ equals runtime_contract.public_names.",
+    "vendor_rule": "scikitplot/externals/_visualkeras is produced by 'make visualkeras' in tools/: the lock's commit equals the Makefile's --repo-ref and the tree hash equals the lock; every other change is a patch.",
+    "patch_rule": "Each patch under tools/submodules/patches/visualkeras/ (one per upstream file, or a folder of numbered single-purpose parts) is in the vendored tree; they reverse cleanly last first.",
     "test_matrix_rule": "Focused tests that claim TensorFlow-or-Keras support must schedule only frameworks that are actually importable; a Keras-only environment cannot unconditionally schedule TensorFlow fixtures.",
     "forbid_runtime_roots": [
       "maintenances",

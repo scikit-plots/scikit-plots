@@ -1,6 +1,12 @@
 import unittest
 
-from .._utils import fade_color, get_keys_by_value, get_rgba_tuple, self_multiply, style_for
+from ...externals._visualkeras.utils import (
+    fade_color,
+    get_keys_by_value,
+    get_rgba_tuple,
+    resolve_style,
+    self_multiply,
+)
 
 
 class UtilMethods(unittest.TestCase):
@@ -89,13 +95,16 @@ def test_fade_color_stays_in_range():
     assert fade_color((5, 10, 128, 200), 40) == (0, 0, 88, 200)
 
 
-def test_style_for_follows_the_class_hierarchy():
+def test_resolve_style_follows_the_class_hierarchy():
+    # The ``styles`` option resolves base-class rules first, then subclass
+    # rules, so a subclass entry wins and a base entry still applies.
     class Base:
-        pass
+        name = "layer"
 
     class Child(Base):
         pass
 
-    assert style_for({Base: {"fill": "red"}}, Child) == {"fill": "red"}
-    assert style_for({Base: {"fill": "red"}, Child: {"fill": "blue"}}, Child) == {"fill": "blue"}
-    assert style_for({}, Child) == {}
+    assert resolve_style(Child(), "layer", {Base: {"fill": "red"}}, {"fill": "grey"})["fill"] == "red"
+    both = {Base: {"fill": "red"}, Child: {"fill": "blue"}}
+    assert resolve_style(Child(), "layer", both, {"fill": "grey"})["fill"] == "blue"
+    assert resolve_style(Child(), "layer", {}, {"fill": "grey"})["fill"] == "grey"

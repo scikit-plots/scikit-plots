@@ -19,13 +19,16 @@
     "subsystem_review": "GREEN",
     "maintenance_tests": "RED",
     "model_matrix_keras": "GREEN",
-    "model_matrix_tensorflow": "GREEN"
+    "model_matrix_tensorflow": "GREEN",
+    "vendor_refresh": "GREEN",
+    "python_floor": "GREEN",
+    "gallery_examples": "GREEN"
   },
   "inventory": {
-    "tracked_files": 11,
-    "production_python_files": 5,
+    "tracked_files": 7,
+    "production_python_files": 1,
     "test_python_files": 4,
     "test_support_python_files": 2
   },
-  "runtime_fingerprint": "18411da0894eed336eaa1a5fc3564c17b0109804ce7e8a01e79048b437c29735"
+  "runtime_fingerprint": "5295fd27a3e48059b4eb78755fda852f62a9812228344341a9b3bb656a6badb7"
 }

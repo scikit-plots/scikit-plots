@@ -29,7 +29,27 @@ import tensorflow as tf
 # Clear any session to reset the state of TensorFlow/Keras
 tf.keras.backend.clear_session()
 
+import matplotlib.pyplot as plt
 from scikitplot import visualkeras
+
+# %%
+# Every view returns a ``PIL.Image.Image``; ``_show`` draws it with Matplotlib
+# so the gallery captures it. ``_font`` is a TrueType font of a given size
+# (Matplotlib's DejaVu Sans), for captions and legends.
+from matplotlib import font_manager
+from PIL import ImageFont
+
+
+def _font(size):
+    return ImageFont.truetype(font_manager.findfont("DejaVu Sans"), size)
+
+
+def _show(image):
+    plt.figure(figsize=(10, 10 * image.height / max(image.width, 1)))
+    plt.imshow(image)
+    plt.axis("off")
+    plt.show()
+
 
 # %%
 model = tf.keras.applications.EfficientNetV2B0(
@@ -54,12 +74,10 @@ img_efficientnetv2 = visualkeras.layered_view(
     max_xy=4096,
     scale_z=0.01,
     scale_xy=10,
-    font={"font_size": 99},
+    font=_font(99),
     # to_file="result_images/efficientnetv2-b0.png",
-    save_fig=True,
-    save_fig_filename="efficientnetv2-b0.png",
 )
-img_efficientnetv2
+_show(img_efficientnetv2)
 
 # %%
 #

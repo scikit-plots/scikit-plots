@@ -24,8 +24,8 @@ standin visualkeras DEST --with-auto``, or a checkout whose package imports.
 
 Notes
 -----
-**User notes.** Exit status 0 when every combination renders, 1 when any
-fails, 2 for a usage error or when neither Keras nor TensorFlow imports. The
+**User notes.** Exit status 0 when every combination renders or is refused
+as :data:`EXPECTED_ERRORS` says it must be, 1 when any other fails, 2 for a usage error or when neither Keras nor TensorFlow imports. The
 JSON report lists each ``case``/``view`` with ``ok``, the image size, the
 render time in seconds, and for a failure the exception type and message.
 
@@ -181,8 +181,16 @@ VIEWS = {
     "layered": ("layered_view", {}),
     "layered_legend_dims": ("layered_view", {"legend": True, "show_dimension": True}),
     "layered_flat_x": ("layered_view", {"draw_volume": False, "one_dim_orientation": "x"}),
-    "layered_text": ("layered_view", {"text_callable": "default"}),
+    "layered_text": ("layered_view", {"text_callable": "name_shape"}),
+    "functional": ("functional_view", {}),
+    "lenet": ("lenet_view", {}),
 }
+
+
+# Refusals that are the documented contract, not failures: drawing one node
+# per neuron needs every non-batch dimension known.
+_UNKNOWN_DIMENSION_CASES = ("rnn_unknown_time", "embedding", "unknown_spatial")
+EXPECTED_ERRORS = {(case, "graph_flat"): "RuntimeError" for case in _UNKNOWN_DIMENSION_CASES}
 
 
 def _keras():
@@ -197,7 +205,7 @@ def _keras():
         return tf.keras
 
 
-def probe(root: Path, cases=None) -> dict:
+def probe(root: Path, cases=None, package: str = "scikitplot.visualkeras") -> dict:
     """
     Render each case with each view and return the report.
 
@@ -207,6 +215,9 @@ def probe(root: Path, cases=None) -> dict:
         Directory whose ``scikitplot`` package holds ``visualkeras``.
     cases : iterable of str, optional
         Case names to run; all of :data:`CASES` when None.
+    package : str, optional
+        The module that provides the views (``scikitplot.visualkeras``, or
+        ``visualkeras`` for an upstream checkout on ``root``).
 
     Returns
     -------
@@ -215,9 +226,11 @@ def probe(root: Path, cases=None) -> dict:
     """
     sys.path.insert(0, str(root))
     k = _keras()
-    from scikitplot import visualkeras as vk  # noqa: PLC0415
+    import importlib  # noqa: PLC0415
 
-    env = {"python": sys.version.split()[0], "keras": getattr(k, "__version__", "?")}
+    vk = importlib.import_module(package)
+
+    env = {"python": sys.version.split()[0], "keras": getattr(k, "__version__", "?"), "package": package}
     try:
         env["backend"] = k.backend.backend()
     except Exception:  # noqa: BLE001 - informational only
@@ -227,6 +240,8 @@ def probe(root: Path, cases=None) -> dict:
         build = CASES[name]
         for view_name, (view, kwargs) in VIEWS.items():
             row = {"case": name, "view": view_name}
+            if not hasattr(vk, view):
+                continue  # a view this package does not have
             try:
                 model = build(k, vk.SpacingDummyLayer) if name == "spacing" else build(k)
             except Exception as exc:  # noqa: BLE001 - the report records it
@@ -235,11 +250,16 @@ def probe(root: Path, cases=None) -> dict:
                 continue
             start = time.perf_counter()
             try:
-                img = getattr(vk, view)(model, show_fig=False, **kwargs)
+                img = getattr(vk, view)(model, **kwargs)
                 row.update(ok=True, size=list(getattr(img, "size", ()) or ()))
             except Exception as exc:  # noqa: BLE001 - the report records it
+                if EXPECTED_ERRORS.get((name, view_name)) == type(exc).__name__:
+                    row.update(ok=True, refused=type(exc).__name__, message=str(exc)[:300])
+                    row["seconds"] = round(time.perf_counter() - start, 3)
+                    results.append(row)
+                    continue
                 tb = traceback.extract_tb(exc.__traceback__)
-                where = next((f"{Path(f.filename).name}:{f.lineno}" for f in reversed(tb) if "visualkeras" in f.filename), "")
+                where = next((f"{Path(f.filename).name}:{f.lineno}" for f in reversed(tb) if "visualkeras" in f.filename and "probe_models" not in f.filename), "")
                 row.update(ok=False, stage="render", error=type(exc).__name__, message=str(exc)[:300], where=where)
             row["seconds"] = round(time.perf_counter() - start, 3)
             results.append(row)
@@ -248,7 +268,8 @@ def probe(root: Path, cases=None) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--root", type=Path, help="directory holding scikitplot/visualkeras")
+    ap.add_argument("--root", type=Path, help="directory holding the package (scikitplot/visualkeras, or visualkeras)")
+    ap.add_argument("--package", default="scikitplot.visualkeras", help="module providing the views (default: %(default)s)")
     ap.add_argument("--case", action="append", choices=sorted(CASES), help="run only this case (repeatable)")
     ap.add_argument("--json", type=Path, help="write the report here")
     ap.add_argument("--list", action="store_true", help="list cases and views, then exit")
@@ -258,17 +279,17 @@ def main(argv=None) -> int:
         logger.info("cases: %s", ", ".join(CASES))
         logger.info("views: %s", ", ".join(VIEWS))
         return 0
-    if a.root is None or not (a.root / "scikitplot" / "visualkeras").is_dir():
-        ap.error("--root must hold scikitplot/visualkeras")
+    if a.root is None or not (a.root / Path(*a.package.split("."))).is_dir():
+        ap.error(f"--root must hold the {a.package} package")
     try:
-        report = probe(a.root.resolve(), a.case)
+        report = probe(a.root.resolve(), a.case, a.package)
     except ImportError as exc:
         logger.error("neither Keras nor TensorFlow imports: %s", exc)
         return 2
     failed = [r for r in report["results"] if not r["ok"]]
     for r in report["results"]:
         status = "ok  " if r["ok"] else "FAIL"
-        extra = f" {r.get('size')}" if r["ok"] else f" {r['error']} at {r.get('where', r.get('stage'))}: {r['message'][:120]}"
+        extra = (f" refused as expected ({r['refused']})" if r.get("refused") else f" {r.get('size')}") if r["ok"] else f" {r['error']} at {r.get('where', r.get('stage'))}: {r['message'][:120]}"
         logger.info("%s %-18s %-20s %6.2fs%s", status, r["case"], r["view"], r.get("seconds", 0.0), extra)
     logger.info("%s: %d of %d failed", report["environment"], len(failed), len(report["results"]))
     if a.json:

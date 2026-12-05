@@ -28,7 +28,27 @@ import tensorflow as tf
 # Clear any session to reset the state of TensorFlow/Keras
 tf.keras.backend.clear_session()
 
+import matplotlib.pyplot as plt
 from scikitplot import visualkeras
+
+# %%
+# Every view returns a ``PIL.Image.Image``; ``_show`` draws it with Matplotlib
+# so the gallery captures it. ``_font`` is a TrueType font of a given size
+# (Matplotlib's DejaVu Sans), for captions and legends.
+from matplotlib import font_manager
+from PIL import ImageFont
+
+
+def _font(size):
+    return ImageFont.truetype(font_manager.findfont("DejaVu Sans"), size)
+
+
+def _show(image):
+    plt.figure(figsize=(10, 10 * image.height / max(image.width, 1)))
+    plt.imshow(image)
+    plt.axis("off")
+    plt.show()
+
 
 # %%
 # create VGG16
@@ -111,16 +131,10 @@ img_vgg16_show_dimension = visualkeras.layered_view(
     legend=True,
     show_dimension=True,
     type_ignore=[visualkeras.SpacingDummyLayer],
-    font={
-        "font_size": 61,
-        # 'use_default_font': False,
-        # 'font_path': '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-    },
+    font=_font(61),
     # to_file="result_images/vgg16_show_dimension.png",
-    save_fig=True,
-    save_fig_filename="vgg16_show_dimension.png",
 )
-img_vgg16_show_dimension
+_show(img_vgg16_show_dimension)
 
 # %%
 img_vgg16_legend_show_dimension = visualkeras.layered_view(
@@ -128,16 +142,10 @@ img_vgg16_legend_show_dimension = visualkeras.layered_view(
     legend=True,
     show_dimension=True,
     type_ignore=[visualkeras.SpacingDummyLayer],
-    font={
-        "font_size": 61,
-        # 'use_default_font': False,
-        # 'font_path': '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-    },
+    font=_font(61),
     # to_file="result_images/vgg16_legend_show_dimension.png",
-    save_fig=True,
-    save_fig_filename="vgg16_legend_show_dimension.png",
 )
-img_vgg16_legend_show_dimension
+_show(img_vgg16_legend_show_dimension)
 
 # %%
 img_vgg16_spacing_layers_show_dimension = visualkeras.layered_view(
@@ -146,16 +154,10 @@ img_vgg16_spacing_layers_show_dimension = visualkeras.layered_view(
     show_dimension=True,
     type_ignore=[],
     spacing=0,
-    font={
-        "font_size": 61,
-        # 'use_default_font': False,
-        # 'font_path': '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-    },
+    font=_font(61),
     # to_file="result_images/vgg16_spacing_layers_show_dimension.png",
-    save_fig=True,
-    save_fig_filename="vgg16_spacing_layers_show_dimension.png",
 )
-img_vgg16_spacing_layers_show_dimension
+_show(img_vgg16_spacing_layers_show_dimension)
 
 # %%
 img_vgg16_type_ignore_show_dimension = visualkeras.layered_view(
@@ -168,16 +170,10 @@ img_vgg16_type_ignore_show_dimension = visualkeras.layered_view(
         tf.keras.layers.Flatten,
         visualkeras.SpacingDummyLayer,
     ],
-    font={
-        "font_size": 61,
-        # 'use_default_font': False,
-        # 'font_path': '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-    },
+    font=_font(61),
     # to_file="result_images/vgg16_type_ignore_show_dimension.png",
-    save_fig=True,
-    save_fig_filename="vgg16_type_ignore_show_dimension.png",
 )
-img_vgg16_type_ignore_show_dimension
+_show(img_vgg16_type_ignore_show_dimension)
 
 # %%
 img_vgg16_color_map_show_dimension = visualkeras.layered_view(
@@ -186,16 +182,10 @@ img_vgg16_color_map_show_dimension = visualkeras.layered_view(
     show_dimension=True,
     type_ignore=[visualkeras.SpacingDummyLayer],
     color_map=color_map,
-    font={
-        "font_size": 61,
-        # 'use_default_font': False,
-        # 'font_path': '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-    },
+    font=_font(61),
     # to_file="result_images/vgg16_color_map_show_dimension.png",
-    save_fig=True,
-    save_fig_filename="vgg16_color_map_show_dimension.png",
 )
-img_vgg16_color_map_show_dimension
+_show(img_vgg16_color_map_show_dimension)
 
 # %%
 img_vgg16_flat_show_dimension = visualkeras.layered_view(
@@ -204,16 +194,10 @@ img_vgg16_flat_show_dimension = visualkeras.layered_view(
     show_dimension=True,
     type_ignore=[visualkeras.SpacingDummyLayer],
     draw_volume=False,
-    font={
-        "font_size": 61,
-        # 'use_default_font': False,
-        # 'font_path': '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-    },
+    font=_font(61),
     # to_file="result_images/vgg16_flat_show_dimension.png",
-    save_fig=True,
-    save_fig_filename="vgg16_flat_show_dimension.png",
 )
-img_vgg16_flat_show_dimension
+_show(img_vgg16_flat_show_dimension)
 
 # %%
 img_vgg16_scaling_show_dimension = visualkeras.layered_view(
@@ -227,12 +211,10 @@ img_vgg16_scaling_show_dimension = visualkeras.layered_view(
     # max_xy = 4096,
     # scale_z = 0.25,
     # scale_xy = 5,
-    font={"font_size": 61},
+    font=_font(61),
     # to_file="result_images/vgg16_scaling_show_dimension.png",
-    save_fig=True,
-    save_fig_filename="vgg16_scaling_show_dimension.png",
 )
-img_vgg16_scaling_show_dimension
+_show(img_vgg16_scaling_show_dimension)
 
 # %%
 #

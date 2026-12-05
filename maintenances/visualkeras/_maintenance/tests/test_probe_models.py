@@ -40,9 +40,9 @@ def test_list_names_every_case_and_view():
 def test_a_root_without_visualkeras_is_a_usage_error(tmp_path):
     done = subprocess.run([sys.executable, "-B", str(TOOL), "--root", str(tmp_path)], capture_output=True, text=True, check=False)
     assert done.returncode == 2
-    assert "--root must hold scikitplot/visualkeras" in done.stderr
+    assert "--root must hold the scikitplot.visualkeras package" in done.stderr
 
 
 def test_every_view_setting_names_a_public_view():
     module = _load()
-    assert {view for view, _ in module.VIEWS.values()} <= {"graph_view", "layered_view"}
+    assert {view for view, _ in module.VIEWS.values()} <= {"graph_view", "layered_view", "functional_view", "lenet_view"}

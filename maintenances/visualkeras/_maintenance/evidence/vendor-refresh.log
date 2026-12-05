@@ -1,0 +1,16 @@
+# 2026-12-05, PR 1116: scikitplot.visualkeras is a facade over upstream visualkeras 0.3.0 (51c1564), vendored by 'make visualkeras' with 4 patches. Stand-in parent (submodule_check.py standin visualkeras --with-auto); tree: main 2d29bfa + this change.
+# Re-run of the recipe from scratch: the result must equal the committed tree (git diff empty) and verify against its lock.
+$ rm -rf scikitplot/externals/_visualkeras && make -C tools visualkeras
+Files processed: 10
+Files modified: 6
+Files with errors: 0
+patch: 4 applied: graph.patch, layer_utils.patch, layered/01-legend-offset-warning.patch, layered/02-nothing-to-draw.patch
+tidy: 8 file(s) changed, 0 skipped
+🔐  New Tree Hash: 64f3024a5d1a3f83371ae6aa0c1388de398cf7be6cee2cc6c560a50fab094963 (sha256-tree-v1)
+OK    <repo>/scikitplot/externals/_visualkeras
+✔ Passed: 1 / ✘ Failed: 0 / Total: 1
+$ git diff --stat -- scikitplot/externals/_visualkeras
+   scikitplot/externals/_visualkeras/README.md        | 2 +-
+   scikitplot/externals/_visualkeras/vendor.lock.json | 2 +-
+   2 files changed, 2 insertions(+), 2 deletions(-)
+(only the retrieval timestamps in README.md and vendor.lock.json differ: every source file is reproduced byte for byte)

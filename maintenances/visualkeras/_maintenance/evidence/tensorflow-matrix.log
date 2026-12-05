@@ -1,4 +1,4 @@
-# 2026-12-05, PR 1115 (shapes, reused layers, batch axis, styles, spacing serialization; see REVIEW.json VKR-*-002..). Stand-in parent (submodule_check.py standin visualkeras --with-auto); tree: main 8e12792 + this change.
+# 2026-12-05, PR 1116: scikitplot.visualkeras is a facade over upstream visualkeras 0.3.0 (51c1564), vendored by 'make visualkeras' with 4 patches. Stand-in parent (submodule_check.py standin visualkeras --with-auto); tree: main 2d29bfa + this change.
 # CPython 3.13.18 TensorFlow 2.22.0 Keras 3.16.0 aggdraw 1.5.0 Pillow 13.0.0 NumPy 2.5.5
 $ python -m pytest -q -rs scikitplot/visualkeras/tests
-86 passed, 23 warnings
+96 passed, 27 warnings

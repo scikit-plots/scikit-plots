@@ -1,0 +1,15 @@
+- ``scikitplot.visualkeras`` follows upstream visualkeras 0.3.0:
+
+  - The views return a ``PIL.Image.Image`` and save with ``to_file``; the
+    arguments ``show_fig``, ``save_fig``, ``save_fig_filename``,
+    ``overwrite``, ``add_timestamp``, ``verbose``, ``show_os_viewer`` and
+    ``backend`` are removed. Display an image with ``image.show()`` or
+    ``plt.imshow(image)``.
+  - ``text_callable`` takes a preset (``name``, ``name_shape``, ``shape``,
+    ``type``) or a callable; ``"default"`` is now ``"name_shape"``.
+  - ``font`` takes a ``PIL.ImageFont.ImageFont``; the dict form is removed.
+  - ``graph_view(..., inout_as_tensor=False)`` refuses a model with an
+    unknown dimension and suggests ``inout_as_tensor=True``.
+  - ``ellipsize_after=None`` or ``0`` draws every unit.
+  - ``color_map`` matches the exact layer class; use ``styles`` for rules that
+    also apply to subclasses.

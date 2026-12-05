@@ -131,6 +131,33 @@ sns: seaborn
 
 	@python ./maint_tools/verify_vendor.py "../scikitplot/externals/_seaborn"
 
+# visualkeras 0.3.0 (51c1564803a50999e6721f0a8bd1d26ef2db47f3, MIT).
+# Fetched unchanged, then: package-relative imports (AST-based), scikit-plots' patches
+# (one per upstream file, or a folder of numbered parts for a large one;
+# applied in path order), the repository's text rules, and the lock.
+# scikitplot/visualkeras is the public facade over this copy.
+visualkeras:
+	@bash ./maint_tools/vendor_repo.sh \
+		--repo-url "https://github.com/paulgavrikov/visualkeras.git" \
+		--repo-ref "51c1564803a50999e6721f0a8bd1d26ef2db47f3" \
+		--target-dir "../third_party/visualkeras" \
+		--move-to "../scikitplot/externals/_visualkeras" \
+		--nested-folder "visualkeras" \
+		--src-subdir "visualkeras" \
+		--readme-name "README.md"
+	@# AST-based (v2): docstring text such as "import visualkeras" stays as is;
+	@# "from __future__ import annotations" keeps annotations lazy on 3.8.
+	@python ../scikitplot/_build_utils/fix_submodule_import_v2.py \
+		-m 'visualkeras' \
+		-r '../scikitplot/externals/_visualkeras' \
+		--mode ast --type-mode future
+	@python ./maint_tools/vendor_check.py patch ../scikitplot/externals/_visualkeras ./submodules/patches/visualkeras
+	@python ./maint_tools/vendor_check.py tidy ../scikitplot/externals/_visualkeras
+	@bash ./maint_tools/vendor_repo.sh \
+		--target-dir "../scikitplot/externals/_visualkeras" \
+		--update-hash
+	@python ./maint_tools/verify_vendor.py "../scikitplot/externals/_visualkeras"
+
 ######################################################################
 ## complex submodule: (c)externals
 ######################################################################

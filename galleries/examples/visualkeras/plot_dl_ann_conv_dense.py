@@ -73,23 +73,23 @@ import matplotlib.pyplot as plt
 from scikitplot import visualkeras
 
 # %%
-img_spam = visualkeras.layered_view(
-    model,
-    min_z=1,
-    min_xy=1,
-    max_z=4096,
-    max_xy=4096,
-    scale_z=6,
-    scale_xy=0.2,
-    font={"font_size": 14},
-    text_callable="default",
-    one_dim_orientation="x",
-    # to_file="./spam_conv_x.png",
-    save_fig=True,
-    save_fig_filename="spam_conv_x.png",
-    show_fig=True,
-)
-img_spam
+# Every view returns a ``PIL.Image.Image``; ``_show`` draws it with Matplotlib
+# so the gallery captures it. ``_font`` is a TrueType font of a given size
+# (Matplotlib's DejaVu Sans), for captions and legends.
+from matplotlib import font_manager
+from PIL import ImageFont
+
+
+def _font(size):
+    return ImageFont.truetype(font_manager.findfont("DejaVu Sans"), size)
+
+
+def _show(image):
+    plt.figure(figsize=(10, 10 * image.height / max(image.width, 1)))
+    plt.imshow(image)
+    plt.axis("off")
+    plt.show()
+
 
 # %%
 img_spam = visualkeras.layered_view(
@@ -100,14 +100,28 @@ img_spam = visualkeras.layered_view(
     max_xy=4096,
     scale_z=6,
     scale_xy=0.2,
-    font={"font_size": 14},
-    text_callable="default",
+    font=_font(14),
+    text_callable="name_shape",
+    one_dim_orientation="x",
+    # to_file="./spam_conv_x.png",
+)
+_show(img_spam)
+
+# %%
+img_spam = visualkeras.layered_view(
+    model,
+    min_z=1,
+    min_xy=1,
+    max_z=4096,
+    max_xy=4096,
+    scale_z=6,
+    scale_xy=0.2,
+    font=_font(14),
+    text_callable="name_shape",
     one_dim_orientation="y",
     # to_file="./spam_conv_y.png",
-    save_fig=True,
-    save_fig_filename="spam_conv_y.png",
 )
-img_spam
+_show(img_spam)
 
 # %%
 img_spam = visualkeras.layered_view(
@@ -118,17 +132,12 @@ img_spam = visualkeras.layered_view(
     max_xy=4096,
     scale_z=0.2,
     scale_xy=1,
-    font={"font_size": 9},
-    text_callable="default",
+    font=_font(9),
+    text_callable="name_shape",
     one_dim_orientation="z",
     # to_file="./spam_conv_z.png",
-    save_fig=True,
-    save_fig_filename="spam_conv_z.png",
-    overwrite=False,
-    add_timestamp=True,
-    verbose=True,
 )
-img_spam
+_show(img_spam)
 
 # %%
 #

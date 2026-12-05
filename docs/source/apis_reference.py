@@ -4126,23 +4126,41 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
     # },
     "scikitplot.visualkeras": {
         "short_summary": (
-            "Visualization of Neural Network Architectures Keras "
-            "(either standalone or included in tensorflow)."
+            "Architecture diagrams of Keras models "
+            "(standalone Keras or the one in TensorFlow)."
         ),
         "description": _get_guide("visualkeras-index"),
         "sections": [
             {
-                "title": "Graphical Visualization",
-                "description": _get_submodule("scikitplot.visualkeras", "_graph"),
+                "title": "Views",
+                "description": None,
                 "autosummary": [
+                    "layered_view",
                     "graph_view",
+                    "functional_view",
+                    "lenet_view",
+                    "show",
                 ],
             },
             {
-                "title": "Layered Visualization",
-                "description": _get_submodule("scikitplot.visualkeras", "_layered"),
+                "title": "Options",
+                "description": None,
                 "autosummary": [
-                    "layered_view",
+                    "LayeredOptions",
+                    "GraphOptions",
+                    "FunctionalOptions",
+                    "LenetOptions",
+                ],
+            },
+            {
+                "title": "Presets",
+                "description": None,
+                "autosummary": [
+                    "LAYERED_PRESETS",
+                    "GRAPH_PRESETS",
+                    "FUNCTIONAL_PRESETS",
+                    "LENET_PRESETS",
+                    "LAYERED_TEXT_CALLABLES",
                 ],
             },
             {

@@ -1,13 +1,21 @@
 ---
 name: scikitplot-visualkeras-dev
-description: Maintain scikitplot.visualkeras architecture visualization; protect Keras/TensorFlow graph traversal, graph/layered rendering semantics, optional drawing dependencies, truncation/output-shape correctness, tests, and release evidence.
+description: Maintain scikitplot.visualkeras, the facade over vendored upstream visualkeras; refresh the vendored copy with make visualkeras, keep scikit-plots' changes as per-file patches, and protect rendering semantics, tests and release evidence.
 metadata:
   scikitplot-mirror: "visualkeras"
 ---
 
 # `scikitplot.visualkeras` maintainer
 
-Work from the wide checkout containing `scikitplot/`, `maintenances/`, and `plugins/scikitplot-dev/skills/`. This skill owns `scikitplot.visualkeras`, not TensorFlow, Keras, Pillow, aggdraw, matplotlib, root PIL/save infrastructure, or upstream `visualkeras`.
+Work from the wide checkout containing `scikitplot/`, `maintenances/`, and `plugins/scikitplot-dev/skills/`. This skill owns the `scikitplot.visualkeras` facade, the vendoring recipe and scikit-plots' patches to the vendored copy; not TensorFlow, Keras, Pillow, aggdraw, matplotlib, or upstream `visualkeras`'s design.
+
+## Vendored upstream, per-file patches
+
+The drawing code is upstream visualkeras, vendored in `scikitplot/externals/_visualkeras/` by `make visualkeras` in `tools/`: fetch at the pinned commit (`--repo-ref`), rewrite imports with the AST-based `fix_submodule_import_v2.py` (it leaves docstrings alone and adds `from __future__ import annotations` for 3.8), apply `tools/submodules/patches/visualkeras/`, tidy, lock, verify. `scikitplot/visualkeras/__init__.py` only re-exports it; the checker refuses a function or class there.
+
+Every scikit-plots change to upstream code is a patch: one file per upstream module (`graph.patch`), or a folder of numbered single-purpose parts for a module with several (`layered/01-legend-offset-warning.patch`, `layered/02-nothing-to-draw.patch`). `vendor_check.py patch` applies them in relative-path order; the checker reverses them last first on a copy to prove they are in the tree. Make a patch against the tree after the import rewrite and before `tidy` (a copy of the pinned upstream with `fix_submodule_import_v2.py` run on it), with `git diff --relative`, and add a test that fails without it. Each patch starts its change with a `scikit-plots patch:` comment saying what was wrong. Prefer upstream's own mechanisms (`_is_explicit`, `styles`) and report the defect upstream; drop the patch when an upstream release fixes it.
+
+To move to a new upstream commit: change `--repo-ref`, run `make visualkeras`, fix or drop each patch that no longer applies, run the focused tests on Keras and TensorFlow and the model matrix (`probe_models.py`), and compare with the previous run.
 
 ## Read and run first
 
@@ -27,7 +35,7 @@ Never render an ellipsis just because a loop index happens to equal `ellipsize_a
 
 ## Optional framework failure must be explicit
 
-Importing `scikitplot.visualkeras` should remain lightweight; TensorFlow/Keras should be required only for model/layer operations that need them. But public `SpacingDummyLayer` must not warn and then crash with an unrelated `TypeError`. If no supported `Layer` can be imported, raise a clear `ImportError` or project dependency exception before dynamic subclass creation; `VKR-OPT-001` (fixed in PR 1114) was that `TypeError`. Keep standalone Keras and TensorFlow lanes separate because their internal node/module layouts differ across versions.
+Importing `scikitplot.visualkeras` imports Keras or TensorFlow when installed (upstream subclasses `Layer` at import; about the cost of importing Keras itself) and works without either: `SpacingDummyLayer` then has upstream's placeholder base. The package root still loads `visualkeras` lazily. Keep standalone Keras and TensorFlow lanes separate because their internal node/module layouts differ across versions.
 
 ## Do not trust framework internals blindly
 
@@ -35,11 +43,11 @@ Importing `scikitplot.visualkeras` should remain lightweight; TensorFlow/Keras s
 
 ## Deprecations must identify caller action
 
-A deprecated parameter should not warn on every default call merely because its historical default is nonzero. `VKR-LAY-001` (fixed in PR 1114) did exactly that for `legend_text_spacing_offset`; its default is now `None` and only an explicit value warns. Test logging/warnings for both omission and explicit use.
+A deprecated parameter should not warn on every default call merely because its historical default is nonzero. Upstream does exactly that for `legend_text_spacing_offset`; patch `layered/01` makes only an explicit value warn, through upstream's `_is_explicit`. Test warnings for both omission and explicit use.
 
 ## Keep rendering dependency evidence honest
 
-Pillow, aggdraw, matplotlib display behavior, and the root `save_image_pil_decorator` are separate integration owners. A fake aggdraw adapter is useful to exercise VisualKeras layout/control flow in a partial checkout, but it is never release evidence for real aggdraw. Test real `aggdraw.Draw`, pens/brushes, image modes, file saving, overwrite/timestamp behavior, matplotlib conversion, and OS-viewer flags in a complete package.
+Pillow and aggdraw are required; the views return a PIL image and save with `to_file` (upstream's behavior; the old save/show decorator is gone). Test with real aggdraw, never a fake adapter, and keep the gallery examples running (they show each image with Matplotlib).
 
 ## Framework test matrices must honor availability
 
@@ -51,11 +59,11 @@ For graph rendering, assert hierarchy, output dummy-node connections, true unit/
 
 ## Public API and copied-upstream provenance
 
-The package exports `graph_view`, `layered_view`, and `SpacingDummyLayer` and records upstream visualkeras provenance/version/hash. Do not let copied-upstream history become an excuse to preserve local integration bugs. Local wrappers, lazy imports, decorators, and compatibility changes are project-owned once shipped here. If upstream code is refreshed, review all local deltas explicitly.
+The facade exports the views (`layered_view`, `graph_view`, `functional_view`, `lenet_view`, `show`), the options classes, the preset tables and `SpacingDummyLayer`; `MAINTENANCE.json` `public_names` records them and the checker compares `__all__` with it. `vendor.lock.json` records the commit and tree hash; a hand edit of the vendored copy fails the checker. Every API reference entry is in `docs/source/apis_reference.py` (Rule 172).
 
 ## Evidence ladder
 
-Keep these levels distinct: static/mutation contract; pure utilities; Keras-only isolation harness; negative semantic probes; complete-project real-aggdraw lane; TensorFlow lane; standalone-Keras/version/backend matrix; platform/save-display matrix. `VKR-GRAPH-001`, `VKR-GRAPH-002`, `VKR-OPT-001`, `VKR-LAY-001` and `VKR-TEST-001` are fixed (PR 1114). Release stays blocked while complete-package rendering and platform evidence are unavailable.
+Keep these levels distinct: static/mutation contract; pure utilities; Keras-only isolation harness; negative semantic probes; complete-project real-aggdraw lane; TensorFlow lane; standalone-Keras/version/backend matrix; platform/save-display matrix. The fork-era findings are fixed (PRs 1114, 1115) and the fork replaced by the vendored copy (PR 1116); four upstream defects are patched (`VKR-PATCH-001`..`004`). Release stays blocked while complete-package and platform evidence are unavailable.
 
 ## Plane separation
 

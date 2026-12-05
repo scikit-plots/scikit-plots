@@ -1,28 +1,13 @@
-# 2026-12-05, PR 1115 (shapes, reused layers, batch axis, styles, spacing serialization; see REVIEW.json VKR-*-002..). Stand-in parent (submodule_check.py standin visualkeras --with-auto); tree: main 8e12792 + this change.
-# The regression tests of this change on main's runtime (names main lacks looked up with getattr) and after it. CPython 3.13.18 Keras 3.16.0 (JAX 0.12.1) aggdraw 1.5.0 Pillow 13.0.0 NumPy 2.5.5.
+# 2026-12-05, PR 1116: scikitplot.visualkeras is a facade over upstream visualkeras 0.3.0 (51c1564), vendored by 'make visualkeras' with 4 patches. Stand-in parent (submodule_check.py standin visualkeras --with-auto); tree: main 2d29bfa + this change.
+# The focused tests on upstream without scikit-plots' patches (the three patched files as fetched, imports made relative) and with them. CPython 3.13.18 Keras 3.16.0 (JAX 0.12.1) aggdraw 1.5.0 Pillow 13.0.0 NumPy 2.5.5.
 
-## main runtime
-FAILED scikitplot/visualkeras/tests/test_graph.py::test_flattened_outputs_do_not_count_the_batch_axis
-FAILED scikitplot/visualkeras/tests/test_graph.py::test_a_layer_reused_by_another_model_renders
-FAILED scikitplot/visualkeras/tests/test_layer_utils.py::test_primary_output_shape_forms[output_shape0-expected0]
-FAILED scikitplot/visualkeras/tests/test_layer_utils.py::test_primary_output_shape_forms[output_shape1-expected1]
-FAILED scikitplot/visualkeras/tests/test_layer_utils.py::test_primary_output_shape_forms[output_shape2-expected2]
-FAILED scikitplot/visualkeras/tests/test_layer_utils.py::test_primary_output_shape_forms[output_shape3-expected3]
-FAILED scikitplot/visualkeras/tests/test_layer_utils.py::test_primary_output_shape_forms[output_shape4-expected4]
-FAILED scikitplot/visualkeras/tests/test_layer_utils.py::test_primary_output_shape_forms[output_shape5-None]
-FAILED scikitplot/visualkeras/tests/test_layer_utils.py::test_primary_output_shape_forms[output_shape6-expected6]
-FAILED scikitplot/visualkeras/tests/test_layer_utils.py::test_primary_output_shape_from_output_tensor_and_numpy_ints
-FAILED scikitplot/visualkeras/tests/test_layer_utils.py::test_spacing_layer_saves_and_loads
-FAILED scikitplot/visualkeras/tests/test_layer_utils.py::test_a_layer_reused_by_another_model_is_scoped_to_this_model
-FAILED scikitplot/visualkeras/tests/test_layered.py::test_unknown_dimensions_draw_at_the_minimum_size[shape0]
-FAILED scikitplot/visualkeras/tests/test_layered.py::test_unknown_dimensions_draw_at_the_minimum_size[shape1]
-FAILED scikitplot/visualkeras/tests/test_layered.py::test_a_layer_with_several_outputs_is_drawn_by_its_first
+## upstream, unpatched
+FAILED scikitplot/visualkeras/tests/test_graph.py::test_only_truncated_layers_get_an_ellipsis
+FAILED scikitplot/visualkeras/tests/test_layered.py::test_default_call_does_not_warn_about_the_deprecated_offset[sequential_model_keras]
 FAILED scikitplot/visualkeras/tests/test_layered.py::test_orientation_is_validated[sequential_model_keras]
+FAILED scikitplot/visualkeras/tests/test_layered.py::test_each_orientation_draws_one_dimensional_layers_differently
 FAILED scikitplot/visualkeras/tests/test_layered.py::test_nothing_left_to_draw_is_an_error
-FAILED scikitplot/visualkeras/tests/test_layered.py::test_color_map_styles_subclasses_and_is_not_modified
-FAILED scikitplot/visualkeras/tests/test_utils.py::test_fade_color_stays_in_range
-FAILED scikitplot/visualkeras/tests/test_utils.py::test_style_for_follows_the_class_hierarchy
-20 failed, 40 passed, 26 skipped, 12 warnings
+5 failed, 61 passed, 30 skipped, 24 warnings
 
-## this change
-60 passed, 26 skipped, 12 warnings
+## patched (this change)
+66 passed, 30 skipped, 14 warnings
