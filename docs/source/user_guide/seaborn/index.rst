@@ -59,7 +59,7 @@ Seaborn-style model plots
       :link: seaborn-known-limits-and-troubleshooting
       :link-type: ref
 
-      Experimental status, upstream-private compatibility, and current open maintenance findings.
+      Experimental status, upstream-private compatibility, dependencies and interpretation limits.
 
 Which page should I use?
 ------------------------

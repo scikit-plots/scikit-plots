@@ -58,15 +58,19 @@ Declared in `scikitplot.seaborn.__all__`, in that order.
 | `aucplot` | function | Plot PR or ROC curves with a seaborn-like API. |
 | `decileplot` | function | Given binary labels y_true (0/1) and probabilities y_score 1d array, compute/plot a decile table. |
 | `evalplot` | function | Visualization of the Confusion Matrix alongside a text report showing key classification metrics. |
-| `modelplot` | function | Model Instance and/or Attributes Visualization. |
+| `modelplot` | function | Plot a fitted model's attributes. |
 | `print_labels` | function | Pretty-print the legend of decile table column names. |
 
 All names with their signatures, from the installed version: `python -m scikitplot api scikitplot.seaborn`
 (or `print(m.__all__)` and `help()`, above).
 
-## Example (from the docstring of `scikitplot.seaborn.print_labels`)
+## Example (from the docstring of `scikitplot.seaborn.modelplot`)
 
 ```python
+from sklearn.datasets import load_iris
+from sklearn.ensemble import RandomForestClassifier
 import scikitplot.seaborn as sp
-sp.print_labels()
+X, y = load_iris(return_X_y=True, as_frame=True)
+model = RandomForestClassifier(random_state=0).fit(X, y)
+sp.modelplot(x_estimator=model, top_n=3)
 ```

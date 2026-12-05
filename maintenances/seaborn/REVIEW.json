@@ -42,27 +42,59 @@
     {
       "id": "SBN-COMPAT-001",
       "severity": "high",
-      "summary": "The submodule calls seaborn.utils._default_color directly. With seaborn 0.13.2 + Matplotlib 3.10.8, Axes.plot.__name__ is wrapper, _default_color returns None, and high-level plotting fails at to_rgba(None). Native package-root harness: 102 passed / 48 failed; a harness-only compatibility resolver restores 150/150."
+      "summary": "The submodule calls seaborn.utils._default_color directly. With seaborn 0.13.2 + Matplotlib 3.10.8, Axes.plot.__name__ is wrapper, _default_color returns None, and high-level plotting fails at to_rgba(None). Native package-root harness: 102 passed / 48 failed; a harness-only compatibility resolver restores 150/150.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: new private module _utils with _resolve_color(ax, kind, hue, color, kws), which takes the artist kind explicitly and never reads __name__; all five call sites use it and no module imports seaborn's _default_color. Matches seaborn's colors on plain Axes (tested); under an Axes.plot wrapped without functools.wraps every plotter now draws (main: all three fail with Invalid RGBA argument: None). Checker forbids _default_color and __name__ in the resolver (AST)."
     },
     {
       "id": "SBN-MODEL-001",
       "severity": "critical",
-      "summary": "modelplot advertises feature_importances and x_estimator but never consumes x_estimator. Estimator-only calls render nothing; with x/y supplied, different estimator feature_importances produce the same confusion-matrix image."
+      "summary": "modelplot advertises feature_importances and x_estimator but never consumes x_estimator. Estimator-only calls render nothing; with x/y supplied, different estimator feature_importances produce the same confusion-matrix image.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05 (maintainer chose the recommended design): modelplot plots x_estimator.feature_importances_ as sorted bars labelled with feature_names_in_ (x0.. otherwise), with the spread across ensemble members as error bars, top_n and Axes.barh keywords; data/x/y/hue now raise ValueError pointing to evalplot; NotFittedError/TypeError for unfitted or attribute-less models. Checker requires the attribute read in _ModelPlotter.__init__ and _ModelPlotter(x_estimator) in modelplot (AST, docstrings ignored)."
     },
     {
       "id": "SBN-DEC-001",
       "severity": "high",
-      "summary": "decileplot accepts and validates weights, but plot_decileplot discards the extracted _sw and calls compute_decile_table without weights. Weighted and unweighted decile tables are identical."
+      "summary": "decileplot accepts and validates weights, but plot_decileplot discards the extracted _sw and calls compute_decile_table without weights. Weighted and unweighted decile tables are identical.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: compute_decile_table(sample_weight=...) assigns deciles by cumulative weight share and computes weighted counts and a weighted mean score; plot_decileplot forwards the extracted weights. Unit weights give the unweighted table."
     },
     {
       "id": "SBN-DEC-002",
       "severity": "medium",
-      "summary": "decileplot exposes hue_order, hue_norm, and palette but calls p.map_hue() without forwarding any of them, so caller semantic mapping configuration is silently ignored."
+      "summary": "decileplot exposes hue_order, hue_norm, and palette but calls p.map_hue() without forwarding any of them, so caller semantic mapping configuration is silently ignored.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: decileplot calls p.map_hue(palette=palette, order=hue_order, norm=hue_norm). Tested by line colors and group order."
     },
     {
       "id": "SBN-SNAPSHOT-001",
       "severity": "informational",
-      "summary": "The supplied accumulated archive lacks scikitplot/__init__.py and scikitplot.externals._seaborn. Direct pytest therefore imports this submodule as top-level seaborn and shadows the installed dependency; package-root harness evidence is required for this snapshot."
+      "summary": "The supplied accumulated archive lacks scikitplot/__init__.py and scikitplot.externals._seaborn. Direct pytest therefore imports this submodule as top-level seaborn and shadows the installed dependency; package-root harness evidence is required for this snapshot.",
+      "status": "resolved",
+      "resolution": "Resolved 2026-12-05: evidence now comes from stand-ins (tools/maint_tools/submodule_check.py standin seaborn DEST --with-auto), which contain the real root package, so no shadowing."
+    },
+    {
+      "id": "SBN-DEC-003",
+      "severity": "medium",
+      "summary": "Decile assignment used np.linspace(1, n_deciles + 1, n, False, dtype=int), which truncates values such as 6.999999999999999 at exact boundaries: with 10 deciles, 100 of the sizes 1..5000 put a row in the wrong decile (first: 154 rows).",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: _assign_deciles uses exact integer arithmetic for no or whole-number weights and the same formula in floating point for fractional weights."
+    },
+    {
+      "id": "SBN-HYG-001",
+      "severity": "low",
+      "summary": "print_labels caught every exception and printed a non-ASCII message; decileplot(kind='report') swallowed any exception from IPython's display and fell back to print.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: print_labels catches only (TypeError, ValueError) from json.dumps with an ASCII message; the report path catches only ImportError for IPython."
+    },
+    {
+      "id": "SBN-VENDOR-001",
+      "severity": "high",
+      "owner": "scikitplot.externals._seaborn (vendoring)",
+      "summary": "The vendored fallback scikitplot.externals._seaborn still contains 92 absolute 'seaborn' imports (the seaborn Makefile target uses the v1 import rewriter), so without seaborn installed the fallback fails with ModuleNotFoundError; seaborn is only an optional extra.",
+      "status": "open",
+      "resolution": "Not fixed here (different owner, large blast radius). Follow-up: re-vendor seaborn with fix_submodule_import_v2.py (AST) and per-file patches, as done for visualkeras in #1116. Documented in the user guide (seaborn is required)."
     }
   ]
 }

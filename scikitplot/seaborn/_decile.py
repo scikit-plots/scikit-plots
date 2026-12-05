@@ -83,7 +83,7 @@ try:
     from seaborn._stats.counting import Hist  # noqa: F401
     from seaborn.axisgrid import _facet_docs
     from seaborn.external import husl
-    from seaborn.utils import _check_argument, _default_color
+    from seaborn.utils import _check_argument
 except ImportError:
     from ..externals._seaborn._base import VectorPlotter
     from ..externals._seaborn._compat import groupby_apply_include_groups  # noqa: F401
@@ -95,11 +95,10 @@ except ImportError:
     from ..externals._seaborn._stats.counting import Hist  # noqa: F401
     from ..externals._seaborn.axisgrid import _facet_docs
     from ..externals._seaborn.external import husl
-    from ..externals._seaborn.utils import (
-        _check_argument,
-        _default_color,
-    )
+    from ..externals._seaborn.utils import _check_argument
 
+
+from ._utils import _resolve_color
 
 # Define __all__ to specify the public interface of the module,
 # not required all module instances (default)
@@ -370,14 +369,70 @@ def print_labels(
             print(json.dumps(labels, indent=indent, ensure_ascii=False))  # noqa: T201
         else:
             pprint(labels, sort_dicts=False, width=100)  # noqa: T203
-    except Exception as e:  # noqa: BLE001
-        print("⚠️ Failed to print labels:", e)  # noqa: T201
+    except (TypeError, ValueError) as e:
+        # json.dumps rejects values it cannot serialise; pprint never does.
+        print(f"Cannot print labels as JSON ({e}); using pprint.")  # noqa: T201
         pprint(labels, sort_dicts=False, width=100)  # noqa: T203
 
 
 # --------------------------------------------------------------------
 # Core Plotter Class
 # --------------------------------------------------------------------
+
+
+def _assign_deciles(n_deciles, n_rows, weights=None):
+    """
+    Assign 1-based decile indices to rows already sorted by priority.
+
+    Parameters
+    ----------
+    n_deciles : int
+        Number of partitions (>= 1).
+    n_rows : int
+        Number of rows (>= 1).
+    weights : array-like of shape (n_rows,) or None, default=None
+        Non-negative observation weights in row order. ``None`` gives every
+        row weight 1.
+
+    Returns
+    -------
+    ndarray of int64, shape (n_rows,)
+        Row ``i`` goes to ``1 + floor(n_deciles * W_before(i) / W_total)``,
+        clipped to ``[1, n_deciles]``, where ``W_before(i)`` is the weight of
+        the rows before it. Each decile therefore holds about
+        ``1 / n_deciles`` of the total weight.
+
+    Raises
+    ------
+    ValueError
+        If the weights do not sum to a positive value.
+
+    Notes
+    -----
+    Developer note: whole-number weights (and no weights) use exact integer
+    arithmetic. The former ``np.linspace(1, n_deciles + 1, n, False,
+    dtype=int)`` truncated values such as ``6.999999999999999`` at exact
+    boundaries and put a row in the wrong decile for about 2% of sizes (for
+    example 154 rows, 10 deciles). Fractional weights use the same formula in
+    floating point.
+    """
+    if weights is None:
+        before = np.arange(n_rows, dtype=np.int64)
+        return 1 + (n_deciles * before) // n_rows
+    w = np.asarray(weights, dtype=float)
+    total = w.sum()
+    if not total > 0:
+        raise ValueError("weights must sum to a positive value.")
+    if np.all(w == np.floor(w)) and total < 2**53:
+        wi = w.astype(np.int64)
+        before = np.cumsum(wi) - wi
+        deciles = 1 + (n_deciles * before) // int(wi.sum())
+    else:
+        before = np.cumsum(w) - w
+        deciles = np.floor(1 + n_deciles * before / total).astype(np.int64)
+    return np.clip(deciles, 1, n_deciles)
+
+
 class _DecilePlotter(VectorPlotter):
     """
     Internal seaborn-style plotter for decile-based metrics.
@@ -621,71 +676,75 @@ class _DecilePlotter(VectorPlotter):
         y_true,
         y_score,
         n_deciles,
+        sample_weight=None,
         **kws,
     ) -> pd.DataFrame | None:
-        # binary case (most common)
-        # Defensive copy via DataFrame to use pandas utilities
-        dt = pd.DataFrame(
-            {"y_true": y_true, "y_score": y_score},
-        )  # .dropna()
+        # Weighted when sample_weight is given: deciles hold equal shares of
+        # the total weight and every count is a weighted sum. Without weights
+        # the table keeps integer counts.
+        weighted = sample_weight is not None
+        data = {"y_true": y_true, "y_score": y_score}
+        if weighted:
+            data["w"] = np.asarray(sample_weight, dtype=float)
+        dt = pd.DataFrame(data)
         # Ranked group (1=highest probability)
         # Ensure sorted descending by model score. Fatal if not.
         # Sort probabilities by descending score so highest scores are in decile 1
         dt = dt.sort_values(by="y_score", ascending=False).reset_index(drop=True)
         # Assign deciles (pop_pct) by index using qcut behavior. Use ranks (index) to avoid duplicate-edge errors.
         # qcut on the index will create near-equal sized bins; duplicates="drop" avoids failures with many ties.
-        try:
-            # dt["decile"] = pd.qcut(dt.index, q=n_deciles, labels=False, duplicates="drop") + 1
-            # dt['decile'] = pd.qcut(dt['y_score'], n_deciles, labels=list(np.arange(n_deciles, 0, -1)))  # ValueError: Bin edges must be unique
-            dt["decile"] = np.linspace(1, n_deciles + 1, len(dt), False, dtype=int)
-        except ValueError:
-            # Fallback: if qcut fails (e.g., too few unique values), use linspace index-based bins
-            n = len(dt)
-            bins = np.linspace(0, n, n_deciles + 1)
-            dt["decile"] = (
-                pd.cut(dt.index, bins=bins, labels=False, include_lowest=True) + 1
-            )
-        # Calculate additional columns rndm scaler constant
-        # total_positives / n_deciles
-        rndm = dt["y_true"].sum() / n_deciles  # sorted y_score, scaler constant
-        # Calculate additional columns Wizard by "y_true"
-        # tmp['y_true'] = np.sort(dt['y_true'])[::-1]  # all positives first
-        tmp = dt[["y_true"]].sort_values("y_true", ascending=False)
-        tmp["decile"] = np.linspace(1, n_deciles + 1, len(tmp), False, dtype=int)
-        tmp = tmp.groupby(
-            "decile",
-            group_keys=False,  # Changed in version 2.0.0: group_keys now defaults to True.
-            as_index=True,  # for as df
+        dt["decile"] = _assign_deciles(
+            n_deciles, len(dt), dt["w"].to_numpy() if weighted else None
         )
-        wiz = (
-            tmp["y_true"].sum().reset_index(drop=True)
-        )  # sorted y_true, total positives
+        if weighted:
+            dt["resp_w"] = dt["w"] * dt["y_true"]
+        resp = "resp_w" if weighted else "y_true"
+        # Random baseline: positives (weighted) spread evenly over the deciles
+        rndm = dt[resp].sum() / n_deciles
+        # Wizard (perfect model): all positives first, same decile rule
+        cols = ["y_true", "w", "resp_w"] if weighted else ["y_true"]
+        tmp = dt[cols].sort_values("y_true", ascending=False)
+        tmp["decile"] = _assign_deciles(
+            n_deciles, len(tmp), tmp["w"].to_numpy() if weighted else None
+        )
+        wiz = tmp.groupby("decile", group_keys=False, as_index=True)[resp].sum()
+        wiz = wiz.reset_index(drop=True)
+
+        def _decile_row(x):
+            # One table row per decile: score range, mean score and the
+            # response counts (weighted sums when weights are given).
+            if weighted:
+                w = x["w"]
+                if w.sum() > 0:
+                    avg = np.average(x["y_score"], weights=w)
+                else:
+                    avg = np.mean(x["y_score"])
+                resp = np.sum(x["resp_w"])
+                nonresp = np.sum(w * (1 - x["y_true"]))
+                total = np.sum(w)
+            else:
+                avg = np.mean(x["y_score"])
+                resp = np.sum(x["y_true"])
+                nonresp = np.size(x["y_true"][x["y_true"] == 0])
+                total = np.size(x["y_score"])
+            return pd.Series(
+                [np.min(x["y_score"]), np.max(x["y_score"]), avg, resp, nonresp, total],
+                index=[
+                    "prob_min",
+                    "prob_max",
+                    "prob_avg",
+                    "cnt_resp_true",
+                    "cnt_resp_false",
+                    "cnt_resp_total",
+                ],
+            )
 
         # Aggregate per decile as decile table
         agg = (
             # Changed in version 2.0.0: group_keys now defaults to True.
             dt.groupby("decile", group_keys=False)
             .apply(
-                lambda x: pd.Series(
-                    [
-                        np.min(x["y_score"]),
-                        np.max(x["y_score"]),
-                        np.mean(x["y_score"]),
-                        np.sum(x["y_true"]),
-                        np.size(x["y_true"][x["y_true"] == 0]),
-                        np.size(x["y_score"]),
-                    ],
-                    index=(
-                        [
-                            "prob_min",
-                            "prob_max",
-                            "prob_avg",
-                            "cnt_resp_true",
-                            "cnt_resp_false",
-                            "cnt_resp_total",
-                        ]
-                    ),
-                ),
+                _decile_row,
                 **groupby_apply_include_groups(
                     False
                 ),  # Deprecated since version 2.2.0: Setting include_groups to True is deprecated.
@@ -1634,7 +1693,7 @@ class _DecilePlotter(VectorPlotter):
             else:
                 # # Default color
                 # sub_color = color or self._hue_map(sub_vars["hue"], "color")
-                sub_color = color or _default_color(ax.plot, None, None, {})
+                sub_color = color or _resolve_color(ax)
                 label_base = ""
 
             annot_kws.setdefault(
@@ -1660,7 +1719,7 @@ class _DecilePlotter(VectorPlotter):
             # prepare arrays
             try:
                 # y_true, y_score, sample_weight
-                y_true, y_score, _sw = self._prepare_subset(sub_data)  # noqa: RUF059
+                y_true, y_score, sample_weight = self._prepare_subset(sub_data)
             except ValueError as e:
                 warnings.warn(
                     f"Skipping subset {sub_vars} due to data error: {e}",
@@ -1691,7 +1750,9 @@ class _DecilePlotter(VectorPlotter):
                     stacklevel=2,
                 )
             else:
-                agg = self.compute_decile_table(y_true, y_score, n_deciles)
+                agg = self.compute_decile_table(
+                    y_true, y_score, n_deciles, sample_weight=sample_weight
+                )
                 if "hue" in self.variables:
                     level = sub_vars["hue"]
                     agg = agg.assign(hue=level)
@@ -1790,7 +1851,7 @@ def decileplot(  # noqa: D417
         variables={"x": x, "y": y, "hue": hue, "weights": weights},
     )
     # map hue palette/order if needed - we only need internal mapping for iter_data to work
-    p.map_hue()  # default mapping; callers can later set palette via more advanced API if needed
+    p.map_hue(palette=palette, order=hue_order, norm=hue_norm)
 
     # ax = plt.gca() if ax is None else ax
     if ax is None:
@@ -1799,8 +1860,9 @@ def decileplot(  # noqa: D417
     # Now attach the axes object to the plotter object
     p._attach(ax)
 
-    method = ax.fill_between if fill else ax.plot
-    color = _default_color(method, hue, color, kwargs)
+    color = _resolve_color(
+        ax, kind="fill" if fill else "line", hue=hue, color=color, kws=kwargs
+    )
     # color = kwargs.pop("color", kwargs.pop("c", None))
     # if color is None and hue is None:
     #     color = "C0"
@@ -1843,10 +1905,10 @@ def decileplot(  # noqa: D417
     if kind == "report":
         try:
             from IPython.display import display  # noqa: PLC0415
-
+        except ImportError:
+            print(dt)  # noqa: T201  # report output requested by kind="report"
+        else:
             display(dt)
-        except Exception:  # noqa: BLE001
-            print(dt)  # noqa: T201
     return ax
 
 
@@ -1893,10 +1955,15 @@ Parameters
 kind : {{'df', 'cumulative_lift', 'decile_wise_lift', 'cumulative_gain', 'decile_wise_gain', 'cumulative_response', 'ks_statistic', 'report'}} or None, default=None
     Kind of plot to make.
 
-    - if `'df'`, not plot return as pandas.DataFrame;
-    - if ``None``, the plot is roc curve.
+    - if ``'df'``, return the decile table as a :class:`pandas.DataFrame`
+      without plotting;
+    - if ``'report'`` or ``None`` (default), plot every panel and display the
+      table.
 weights : vector or key in ``data``
-    If provided, observation weights used for computing the distribution function.
+    Non-negative observation weights. Each decile then holds about
+    ``1 / n_deciles`` of the total weight (rows sorted by descending score),
+    and every count in the table is a weighted sum; ``prob_avg`` is the
+    weighted mean score. Without weights, counts are integers.
 n_deciles : int, optional, default=10
     The number of partitions for creating the table. Defaults to 10 for deciles.
 {params.core.hue_order}

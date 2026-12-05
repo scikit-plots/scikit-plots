@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.seaborn",
-  "updated_at": "2026-09-12",
-  "runtime_fingerprint": "462d1aeed322afdb951027cfb2ef3b91861c5c286c13c3502a1dd1bdb99f3772",
+  "updated_at": "2026-12-05",
+  "runtime_fingerprint": "8ee7fd4a7500bb905ab76bd0a0d72bf571f582faeb55729abbf60a6e29f9a36a",
   "gates": {
     "snapshot": {
       "status": "GREEN",
@@ -11,10 +11,10 @@
       "note": "Archive/runtime inventory recorded; missing root package and vendored seaborn are snapshot limitations."
     },
     "native_tests": {
-      "status": "RED",
+      "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/native-tests.log",
-      "sha256": "c98011b6deab6559bea866c425c8bfd5c6ac33bd756fd6c81a444fbe684a24ac",
-      "note": "Minimal package-root harness against installed seaborn 0.13.2 / Matplotlib 3.10.8: 102 passed, 48 failed due default-color compatibility path."
+      "sha256": "682aed0730b2d1b930bb1543ec04aeea11b7c48ca4904a43478515a4335fc1bc",
+      "note": "182 tests pass on six stand-in lanes: Python 3.10-3.15, matplotlib 3.8.4-3.11.2, scikit-learn 1.6.1-1.9.1, pandas 2.0.3-3.1.2, NumPy 1.21.2-2.5.2, seaborn 0.13.2 (the review's 48 failures came from a wrapped Axes.plot, now a test)."
     },
     "compatibility_harness": {
       "status": "GREEN",
@@ -23,16 +23,16 @@
       "note": "Harness-only resolver isolates the color seam; all 150 focused tests pass. This is diagnostic, not a source fix."
     },
     "negative_probes": {
-      "status": "RED",
-      "log": "maintenances/seaborn/_maintenance/evidence/negative-probes.log",
-      "sha256": "843932b16b4dafa25073f28a7c6b2e2fe3751265e1b577a76c80fd240cc6874c",
-      "note": "Confirms private-color failure, ignored decile weights/palette, and ignored model estimator semantics."
+      "status": "GREEN",
+      "log": "maintenances/seaborn/_maintenance/evidence/probe-plots.log",
+      "sha256": "f14339656cb686aa786eff72c8d0e72331fac21e3400173566fc7fc1ad341296",
+      "note": "probe_plots.py on the breast cancer dataset, main vs branch: wrapped Axes.plot (3 failures -> 3 drawn), weighted table (identical to unweighted -> weighted), palette/hue_order (ignored -> applied), modelplot (nothing -> 5 importance bars); unweighted table unchanged."
     },
     "runtime_integrity": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/runtime-integrity.log",
-      "sha256": "9030df1bdbfbf71b679cbbbc4c2cd733e522b03ae1d6342775251e27e542a079",
-      "note": "The 10 original scikitplot/seaborn files are byte-for-byte unchanged."
+      "sha256": "c64a578f62c18d89b6ee4c0781817f3f8eb894c90fe412bda8441ba51410c5b7",
+      "note": "Per-file SHA-256 of the manifest's files against main: four plotter modules and two test modules changed, _utils.py and test__utils.py added, __init__ files unchanged."
     },
     "complete_package": {
       "status": "UNAVAILABLE",
@@ -45,20 +45,26 @@
     "contract_review": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/contract-review.json",
-      "sha256": "bd1bfe6a9076380e386ef4396c4911eb0e703fcf599eb7c3622de28a2e5fcf21",
-      "note": "Static maintenance contract passes; runtime findings remain explicit."
+      "note": "check_contract.py: maintenance PASS, runtime PASS; AST behaviour rules for colors, modelplot, weights/decile assignment and hue forwarding; manifest-driven inventory; relative imports.",
+      "sha256": "5f2206a118683327aa8c63352184cca64020a29df9bae387d29e697da14b2204"
     },
     "subsystem_review": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/review-subsystem.json",
-      "sha256": "627520c4ae19b784a58d6bc4ea5244965cc1e6957272bd37946d2b453420fa5f",
-      "note": "Reviewer reports maintenance PASS, runtime FAIL, integration UNAVAILABLE, release BLOCKED."
+      "note": "review_subsystem.py: maintenance PASS, runtime PASS; integration UNAVAILABLE and release BLOCKED (SBN-VENDOR-001, complete-package evidence).",
+      "sha256": "54fe288a2b2c12f8d18e9105bb0976394fad91b61a622b6a93e653a925a6cdfa"
     },
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/seaborn/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "1e16e57f7a94b92424fa685028b3d1f774784ad9138ecb7dff14d3f45fd8aa90",
+      "sha256": "7c66514144b1ae87702963ced503a9fe22d0789c04d48f88c301d45a0b24b2a2",
       "note": "22/22 maintenance mutation/regression tests pass, including a synthetically repaired runtime shape."
+    },
+    "mutation_testing": {
+      "status": "GREEN",
+      "log": "maintenances/seaborn/_maintenance/evidence/mutations.log",
+      "sha256": "3a0f6a5f31ea044481edc442a068a205b6af05e936e64627747bb93ee4866930",
+      "detail": "tools/maint_tools/mutations/seaborn.json: 13/13 killed (resolver, modelplot order/spread/validation/names, decile weights/assignment/mean, hue forwarding)."
     }
   }
 }

@@ -1,0 +1,15 @@
+$ python tools/maint_tools/submodule_check.py mutate tools/maint_tools/mutations/seaborn.json
+KILLED   _resolve_color: None for a wrapped Axes.plot (the reported defect)
+KILLED   _resolve_color: hue ignored
+KILLED   _resolve_color: fill uses the line cycle
+KILLED   modelplot: smallest importance first
+KILLED   modelplot: one-member ensembles get a spread
+KILLED   modelplot: data variables silently accepted
+KILLED   modelplot: top_n=0 accepted
+KILLED   modelplot: feature_names_in_ ignored
+KILLED   decileplot: weights dropped before the table
+KILLED   decileplot: linspace decile assignment
+KILLED   decileplot: unweighted mean score with weights
+KILLED   decileplot: hue_order and hue_norm not forwarded
+KILLED   decileplot: palette not forwarded
+13 killed, 0 survived

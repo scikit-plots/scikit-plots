@@ -55,7 +55,7 @@ try:
     from seaborn._stats.counting import Hist  # noqa: F401
     from seaborn.axisgrid import _facet_docs
     from seaborn.external import husl
-    from seaborn.utils import _check_argument, _default_color
+    from seaborn.utils import _check_argument
 except (ImportError, ModuleNotFoundError):
     from ..externals._seaborn._base import VectorPlotter
     from ..externals._seaborn._compat import groupby_apply_include_groups  # noqa: F401
@@ -67,11 +67,10 @@ except (ImportError, ModuleNotFoundError):
     from ..externals._seaborn._stats.counting import Hist  # noqa: F401
     from ..externals._seaborn.axisgrid import _facet_docs
     from ..externals._seaborn.external import husl
-    from ..externals._seaborn.utils import (
-        _check_argument,
-        _default_color,
-    )
+    from ..externals._seaborn.utils import _check_argument
 
+
+from ._utils import _resolve_color
 
 # Define __all__ to specify the public interface of the module,
 # not required all module instances (default)
@@ -1021,7 +1020,7 @@ class _ConfusionMatrixPlotter(VectorPlotter):
             else:
                 # # Default color
                 # sub_color = color or self._hue_map(sub_vars["hue"], "color")
-                sub_color = color or _default_color(ax.plot, None, None, {})
+                sub_color = color or _resolve_color(ax)
                 label_base = "Eval Report"
 
             annot_kws.setdefault(

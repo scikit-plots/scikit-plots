@@ -1,0 +1,153 @@
+{
+  "decile_hue": {
+    "ok": true,
+    "value": {
+      "group_order": [
+        "small",
+        "large"
+      ],
+      "palette_colors": [
+        "#0000ff",
+        "#ff0000"
+      ]
+    }
+  },
+  "decile_table": {
+    "ok": true,
+    "value": {
+      "KS": [
+        16.82243,
+        32.71028,
+        48.598131,
+        64.485981,
+        80.373832,
+        91.267523,
+        79.6875,
+        53.125,
+        26.5625,
+        0.0
+      ],
+      "cnt_resp_total": [
+        18.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0
+      ],
+      "cnt_resp_true": [
+        18.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        15.0,
+        6.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cumulative_lift": [
+        1.598131,
+        1.598131,
+        1.598131,
+        1.598131,
+        1.598131,
+        1.567099,
+        1.425,
+        1.248175,
+        1.11039,
+        1.0
+      ]
+    }
+  },
+  "decile_table_weighted": {
+    "ok": true,
+    "value": {
+      "KS": [
+        16.906475,
+        32.374101,
+        48.561151,
+        65.107914,
+        80.935252,
+        90.65179,
+        78.443114,
+        52.095808,
+        25.748503,
+        0.0
+      ],
+      "cnt_resp_total": [
+        47.0,
+        43.0,
+        45.0,
+        46.0,
+        44.0,
+        43.0,
+        46.0,
+        44.0,
+        44.0,
+        43.0
+      ],
+      "cnt_resp_true": [
+        47.0,
+        43.0,
+        45.0,
+        46.0,
+        44.0,
+        37.0,
+        16.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cumulative_lift": [
+        1.600719,
+        1.600719,
+        1.600719,
+        1.600719,
+        1.600719,
+        1.564882,
+        1.417197,
+        1.243017,
+        1.106965,
+        1.0
+      ]
+    }
+  },
+  "modelplot": {
+    "ok": true,
+    "value": {
+      "labels": [
+        "worst concave points",
+        "worst perimeter",
+        "worst radius",
+        "mean concave points",
+        "worst area"
+      ],
+      "n_bars": 5,
+      "title": "Feature importances"
+    }
+  },
+  "n_rows": 171,
+  "wrapped_plot": {
+    "ok": true,
+    "value": {
+      "aucplot": {
+        "ok": true,
+        "value": "drawn"
+      },
+      "decileplot": {
+        "ok": true,
+        "value": "drawn"
+      },
+      "evalplot": {
+        "ok": true,
+        "value": "drawn"
+      }
+    }
+  }
+}

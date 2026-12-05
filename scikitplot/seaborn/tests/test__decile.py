@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 
 from .._decile import (
+    _assign_deciles,
     _DecilePlotter,
     decileplot,
     get_feature_infos,
@@ -376,6 +377,104 @@ class TestDecileplot(_Base):
     def test_kind_none_defaults_to_report(self):
         ax = decileplot(_make_df(), x="x", y="y")
         self.assertIsInstance(ax, plt.Axes)
+
+
+# ===========================================================================
+# Decile assignment, weights and hue options (SBN-DEC-001/002/003)
+# ===========================================================================
+
+
+class TestAssignDeciles(_Base):
+    def test_exact_boundaries(self):
+        # SBN-DEC-003: linspace truncated 6.999... at exact boundaries.
+        for n_rows, n_deciles in ((154, 10), (94, 12), (245, 10), (1, 10), (7, 3)):
+            with self.subTest(n_rows=n_rows, n_deciles=n_deciles):
+                got = _assign_deciles(n_deciles, n_rows)
+                expected = 1 + (n_deciles * np.arange(n_rows)) // n_rows
+                np.testing.assert_array_equal(got, expected)
+
+    def test_154_rows_give_equal_sizes(self):
+        sizes = np.bincount(_assign_deciles(10, 154))[1:]
+        self.assertEqual(sizes.tolist(), [16, 15, 16, 15, 15, 16, 15, 16, 15, 15])
+
+    def test_unit_weights_equal_unweighted(self):
+        for n_rows in (5, 154, 999):
+            np.testing.assert_array_equal(
+                _assign_deciles(10, n_rows, np.ones(n_rows)), _assign_deciles(10, n_rows)
+            )
+
+    def test_integer_weights_equal_repeated_rows_boundaries(self):
+        # weight 2 on every row == each decile holds a tenth of the weight
+        dec = _assign_deciles(5, 10, np.full(10, 2.0))
+        np.testing.assert_array_equal(dec, _assign_deciles(5, 10))
+
+    def test_fractional_weights(self):
+        self.assertEqual(_assign_deciles(4, 5, [0.5, 0.5, 1.0, 1.0, 1.0]).tolist(), [1, 1, 2, 3, 4])
+
+    def test_zero_total_raises(self):
+        with self.assertRaisesRegex(ValueError, "sum to a positive"):
+            _assign_deciles(10, 3, [0.0, 0.0, 0.0])
+
+    def test_range_is_clipped(self):
+        dec = _assign_deciles(3, 4, [1.0, 0.0, 0.0, 0.0])
+        self.assertTrue(((dec >= 1) & (dec <= 3)).all())
+
+
+class TestWeightedDecileTable(_Base):
+    def _df(self):
+        y_true, y_score = _make_data(n=154, seed=3)
+        w = np.random.default_rng(3).integers(1, 5, y_true.size).astype(float)
+        return pd.DataFrame({"x": y_true, "y": y_score, "w": w, "one": np.ones(y_true.size)})
+
+    def test_unit_weights_match_unweighted(self):
+        df = self._df()
+        a = decileplot(df, x="x", y="y", kind="df")
+        b = decileplot(df, x="x", y="y", weights="one", kind="df")
+        num = a.select_dtypes("number").columns
+        np.testing.assert_allclose(a[num].to_numpy(float), b[num].to_numpy(float), equal_nan=True)
+
+    def test_weights_change_the_table(self):
+        # SBN-DEC-001: weights used to be validated and then dropped.
+        df = self._df()
+        a = decileplot(df, x="x", y="y", kind="df")
+        c = decileplot(df, x="x", y="y", weights="w", kind="df")
+        self.assertFalse(np.allclose(a["cnt_resp_true"], c["cnt_resp_true"]))
+
+    def test_weighted_totals(self):
+        df = self._df()
+        c = decileplot(df, x="x", y="y", weights="w", kind="df")
+        self.assertAlmostEqual(c["cnt_resp_total"].sum(), df["w"].sum())
+        self.assertAlmostEqual(c["cnt_resp_true"].sum(), (df["w"] * df["x"]).sum())
+        self.assertAlmostEqual(c["cnt_resp_false"].sum(), (df["w"] * (1 - df["x"])).sum())
+        self.assertAlmostEqual(c["cum_resp_true_pct"].iloc[-1], 100.0)
+
+    def test_weighted_prob_avg(self):
+        p = _DecilePlotter()
+        y_true = np.array([1, 0, 1, 0])
+        y_score = np.array([0.9, 0.8, 0.2, 0.1])
+        agg = p.compute_decile_table(y_true, y_score, 1, sample_weight=np.array([3.0, 1.0, 0.0, 0.0]))
+        self.assertAlmostEqual(agg["prob_avg"].iloc[0], (0.9 * 3 + 0.8) / 4)
+
+
+class TestHueOptionsForwarded(_Base):
+    def _df(self):
+        y_true, y_score = _make_data(n=200, seed=5)
+        return pd.DataFrame({"x": y_true, "y": y_score, "g": np.where(np.arange(200) % 2, "a", "b")})
+
+    def test_palette_dict_used(self):
+        # SBN-DEC-002: palette/hue_order/hue_norm were not passed to map_hue.
+        fig, ax = plt.subplots()
+        decileplot(self._df(), x="x", y="y", hue="g", kind="cumulative_lift",
+                   palette={"a": "red", "b": "blue"}, ax=ax)
+        colors = {matplotlib.colors.to_hex(l.get_color()) for l in ax.lines}
+        self.assertTrue({"#ff0000", "#0000ff"} <= colors, colors)
+
+    def test_hue_order_used(self):
+        df = self._df()  # first-seen order is ["b", "a"]
+        default = decileplot(df, x="x", y="y", hue="g", kind="df")
+        self.assertEqual(list(dict.fromkeys(default["hue"])), ["b", "a"])
+        out = decileplot(df, x="x", y="y", hue="g", hue_order=["a", "b"], kind="df")
+        self.assertEqual(list(dict.fromkeys(out["hue"])), ["a", "b"])
 
 
 if __name__ == "__main__":

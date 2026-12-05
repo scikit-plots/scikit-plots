@@ -105,5 +105,4 @@ extend = "pyproject.toml"
 "scikitplot/nc/_version/__init__.py" = ["I002"]
 "scikitplot/seaborn/_auc.py" = ["TC002"]
 "scikitplot/seaborn/_confusion_matrix.py" = ["TC002"]
-"scikitplot/seaborn/_model.py" = ["TC002"]
 # END ruff ratchet

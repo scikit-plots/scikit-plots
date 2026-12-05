@@ -37,7 +37,9 @@
       "scikitplot/seaborn/tests/test__auc.py",
       "scikitplot/seaborn/tests/test__confusion_matrix.py",
       "scikitplot/seaborn/tests/test__decile.py",
-      "scikitplot/seaborn/tests/test__model.py"
+      "scikitplot/seaborn/tests/test__model.py",
+      "scikitplot/seaborn/_utils.py",
+      "scikitplot/seaborn/tests/test__utils.py"
     ],
     "required_symbols": {
       "scikitplot/seaborn/_auc.py": [
@@ -52,18 +54,23 @@
         "decileplot",
         "print_labels",
         "get_feature_infos",
-        "_DecilePlotter"
+        "_DecilePlotter",
+        "_assign_deciles"
       ],
       "scikitplot/seaborn/_model.py": [
         "modelplot",
         "_ModelPlotter"
+      ],
+      "scikitplot/seaborn/_utils.py": [
+        "_resolve_color"
       ]
     },
     "test_files": [
       "scikitplot/seaborn/tests/test__auc.py",
       "scikitplot/seaborn/tests/test__confusion_matrix.py",
       "scikitplot/seaborn/tests/test__decile.py",
-      "scikitplot/seaborn/tests/test__model.py"
+      "scikitplot/seaborn/tests/test__model.py",
+      "scikitplot/seaborn/tests/test__utils.py"
     ]
   },
   "boundary_contract": {

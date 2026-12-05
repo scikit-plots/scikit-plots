@@ -31,25 +31,25 @@ python -B -m pytest maintenances/seaborn/_maintenance/tests -q -p no:cacheprovid
 
 ## Treat seaborn private APIs as volatile
 
-The runtime imports `VectorPlotter`, `_docstrings`, `_statistics`, `_compat`, and `_default_color` from private seaborn namespaces. Private helpers are compatibility risks, not stable contracts. In particular, never call `_default_color` directly and assume its method-name introspection will survive Matplotlib decorators. Current finding **SBN-COMPAT-001** reproduces on seaborn 0.13.2 + Matplotlib 3.10.8 because `Axes.plot.__name__ == "wrapper"`, so `_default_color` returns `None` and plotting reaches `to_rgba(None)`.
+The runtime imports `VectorPlotter`, `_docstrings`, `_statistics` and `_compat` from private seaborn namespaces. Private helpers are compatibility risks, not stable contracts. In particular, never call `_default_color` directly and assume its method-name introspection will survive Matplotlib decorators. **SBN-COMPAT-001** (resolved 2026-12-05) reproduced whenever `Axes.plot` was wrapped without `functools.wraps` (`__name__ == "wrapper"`): `_default_color` returned `None` and plotting reached `to_rgba(None)`. Default colors now come only from `_utils._resolve_color`, which takes the artist kind explicitly.
 
 Prefer a project-owned compatibility resolver with focused tests over scattered direct private-helper calls. Test installed-seaborn and vendored-fallback lanes separately; one must not silently bless the other.
 
 ## `modelplot` must be about the estimator
 
-`modelplot(kind="feature_importances")` advertises model-instance attribute visualization. `x_estimator` must therefore be operationally consumed and feature names/importances must drive the artists. Current **SBN-MODEL-001** is critical: the parameter is unused and the implementation delegates to a confusion-matrix renderer over `x/y` labels.
+`modelplot(kind="feature_importances")` advertises model-instance attribute visualization. `x_estimator` must therefore be operationally consumed and feature names/importances must drive the artists. **SBN-MODEL-001** (resolved 2026-12-05): `modelplot` now plots `x_estimator.feature_importances_` and rejects `data`/`x`/`y`/`hue` with a pointer to `evalplot`.
 
 A valid repair needs adversarial tests: estimator-only invocation, reordered feature importances, feature-name alignment, negative/zero importances if supported, estimators lacking the requested attribute, and stable axes labeling. Merely referencing `x_estimator` to satisfy a static checker is not a repair.
 
 ## Weighted decile semantics must be real
 
-`decileplot(weights=...)` documents observation weights. Validating the vector and then discarding it is a contract violation. Current **SBN-DEC-001** shows weighted and unweighted tables are identical because `_sw` is not forwarded to `compute_decile_table`.
+`decileplot(weights=...)` documents observation weights. Validating the vector and then discarding it is a contract violation. **SBN-DEC-001** (resolved 2026-12-05): weights are forwarded; each decile holds about `1 / n_deciles` of the total weight and counts are weighted sums. Deciles are assigned only through `_assign_deciles` (exact integer arithmetic; the former `linspace` misplaced rows at exact boundaries, SBN-DEC-003).
 
 Before choosing a repair, define weighted semantics explicitly: weighted responders/nonresponders, population totals, random/wizard baselines, cumulative percentages, lift, and KS. Then test integer weights against row replication where mathematically equivalent. If weights are not supported, remove/reject the public parameter rather than silently ignoring it.
 
 ## Forward semantic mapping inputs
 
-Seaborn-style APIs must honor `palette`, `hue_order`, and `hue_norm`. `aucplot`, `evalplot`, and `modelplot` already pass them to `map_hue`; `decileplot` currently calls bare `map_hue()` and ignores its public arguments (**SBN-DEC-002**). Test actual artist colors/order, not only number of lines.
+Seaborn-style APIs must honor `palette`, `hue_order`, and `hue_norm`. `aucplot`, `evalplot`, and `modelplot` already pass them to `map_hue`; `decileplot` forwards all three as well (**SBN-DEC-002**, resolved). Test actual artist colors/order, not only number of lines.
 
 ## Test values as well as artists
 
@@ -83,7 +83,7 @@ Keep these levels distinct:
 6. complete-project vendored-fallback lane;
 7. supported dependency-version/platform matrix and docs/examples.
 
-Release remains blocked while **SBN-COMPAT-001**, **SBN-MODEL-001**, **SBN-DEC-001**, or **SBN-DEC-002** is open, or while complete-project/fallback evidence is unavailable.
+Release remains blocked while **SBN-VENDOR-001** is open (the vendored fallback still imports the real `seaborn` in 92 places and cannot work alone) or while complete-project evidence is unavailable.
 
 ## Runtime edits require focused regressions
 
