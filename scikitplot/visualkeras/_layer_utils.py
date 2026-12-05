@@ -131,6 +131,7 @@ __all__ = [
     "model_to_adj_matrix",
     "model_to_hierarchy_lists",
     "default_text_callable",
+    "primary_output_shape",
 ]
 
 
@@ -225,109 +226,77 @@ class SpacingDummyLayer:
                 "subclass); install one, for example `pip install keras`."
             )
 
-        # Dynamically define a subclass inheriting from TensorFlow's Layer
-        class DynamicSpacingDummyLayer(Layer):
-            """
-            A runtime-generated dummy layer class used for visual spacing in model diagrams.
+        return _spacing_layer_class(Layer)(spacing=spacing, **kwargs)
 
-            Attributes
-            ----------
-            spacing : int
-                Visual spacing value for layout tools (does not affect computation).
-            """
 
-            def __init__(self, spacing: int = 50, **kwargs):
-                """
-                Initialize the dynamically created spacing layer.
+# One spacing-layer class per backend Layer base, built on first use.
+_SPACING_CLASSES: dict = {}
 
-                Parameters
-                ----------
-                spacing : int, optional
-                    The spacing value used in visual representation.
-                    Default is 50.
-                **kwargs : dict
-                    Arguments passed to the base Layer class.
-                """
-                # super() without arguments will automatically use
-                # the current class and instance in Python 3.x.
-                # In Python 2.x (or if you need to write code
-                # that is compatible with both Python 2.x and 3.x),
-                # super(SpacingDummyLayer, self).__init__() is required
-                # because Python 2.x doesn’t support the simpler super() syntax.
-                super().__init__(**kwargs)
-                self.spacing = spacing
 
-            # Need to: AttributeError: The layer ... has never been called and
-            # thus has no defined output.
-            def call(self, inputs):
-                """
-                Identity pass-through.
+def _register_serializable(cls):
+    """Register ``cls`` with the Keras that defines its base, when it can."""
+    module = cls.__mro__[1].__module__
+    candidates = (
+        ("tensorflow.keras.utils", "register_keras_serializable")
+        if module.startswith("tensorflow")
+        else ("keras.saving", "register_keras_serializable")
+    )
+    try:
+        register = getattr(importlib.import_module(candidates[0]), candidates[1])
+    except (ImportError, AttributeError):
+        return cls  # this Keras cannot register; saving needs custom_objects
+    return register(package="scikitplot")(cls)
 
-                Parameters
-                ----------
-                inputs : Any
-                    Input tensor or data.
 
-                Returns
-                -------
-                Any
-                    Same as input, unchanged.
-                """
-                return inputs
+def _spacing_layer_class(base):
+    """
+    Return the spacing layer class for the backend ``Layer`` class ``base``.
 
-            # def build(self, input_shape):
-            #     """
-            #     Builds the layer based on the input shape.
+    Notes
+    -----
+    **Developer notes.** The class is built once per base and registered for
+    Keras serialization under ``scikitplot>DynamicSpacingDummyLayer``, so a
+    model holding one can be saved and loaded in the same process (in a new
+    process, create one ``SpacingDummyLayer`` first, or pass
+    ``custom_objects``). Building a new class per call, as before, made two
+    spacing layers of one model instances of different classes, and no
+    configuration carried ``spacing``.
+    """
+    cls = _SPACING_CLASSES.get(base)
+    if cls is not None:
+        return cls
 
-            #     Parameters
-            #     ----------
-            #     input_shape : tuple
-            #         Shape of the input tensor.
+    class DynamicSpacingDummyLayer(base):
+        """
+        A dummy layer used for visual spacing in model diagrams.
 
-            #     Notes
-            #     -----
-            #     This layer does not have any weights to initialize.
-            #     """
-            #     pass
+        Attributes
+        ----------
+        spacing : int
+            Visual spacing value for layout tools (does not affect computation).
+        """
 
-            # def get_config(self):
-            #     """
-            #     Returns the configuration of the layer for serialization.
+        def __init__(self, spacing: int = 50, **kwargs):
+            super().__init__(**kwargs)
+            self.spacing = spacing
 
-            #     Returns
-            #     -------
-            #     dict
-            #         Configuration dictionary.
-            #     """
-            #     # Ensure the custom arguments (e.g. spacing) are included in the config for serialization
-            #     config = super().get_config()
-            #     config.update({"spacing": self.spacing})
-            #     return config
+        def call(self, inputs):
+            """Identity pass-through."""
+            return inputs
 
-            # def __repr__(self):
-            #     """
-            #     Returns a detailed, unambiguous string representation of the object.
+        def compute_output_shape(self, input_shape):
+            """Return the input shape: the output has the input's shape."""
+            return input_shape
 
-            #     Returns
-            #     -------
-            #     str
-            #         Detailed string representation of the layer.
-            #     """
-            #     return f"<{self.__class__.__name__} name={self.name}, spacing={self.spacing}, built={self.built}>"
+        def get_config(self):
+            """Return the configuration for serialization, ``spacing`` included."""
+            config = super().get_config()
+            config["spacing"] = self.spacing
+            return config
 
-            # def __str__(self):
-            #     """
-            #     Returns a human-readable string representation of the object.
-
-            #     Returns
-            #     -------
-            #     str
-            #         Readable string representation of the layer.
-            #     """
-            #     return f"{self.__class__.__name__}(name={self.name}, spacing={self.spacing})"
-
-        # Return an instance of the dynamically created class
-        return DynamicSpacingDummyLayer(spacing=spacing, **kwargs)
+    cls = _register_serializable(DynamicSpacingDummyLayer)
+    _SPACING_CLASSES[base] = cls
+    return cls
 
 
 def is_spacing_dummy_layer(layer: object) -> bool:
@@ -458,9 +427,23 @@ def get_outgoing_layers(layer):
             else:
                 yield outbound_layers
         else:
-            # Log or raise an error for unexpected cases
-            print(f"Unexpected node structure: {dir(node)}")
             raise AttributeError(f"Unexpected node structure: {node}")
+
+
+def _model_layers(model) -> list:
+    """
+    Return the layers of ``model``, its input layers included.
+
+    The private containers (``_layers``, ``_self_tracked_trackables``) list
+    the input layers too; the public ``model.layers`` is the fallback for a
+    Keras that has neither.
+    """
+    return list(
+        getattr(model, "_layers", None)
+        or getattr(model, "_self_tracked_trackables", None)
+        or getattr(model, "layers", None)
+        or []
+    )
 
 
 def model_to_adj_matrix(model):
@@ -488,11 +471,9 @@ def model_to_adj_matrix(model):
     if hasattr(model, "built") and not model.built:
         model.build()
 
-    # if hasattr(model, "_layers"): elif hasattr(model, "_self_tracked_trackables"):
-    layers = getattr(model, "_layers", []) or getattr(
-        model, "_self_tracked_trackables", []
-    )
+    layers = _model_layers(model)
 
+    members = {id(layer) for layer in layers}
     adj_matrix = np.zeros((len(layers), len(layers)))
     id_to_num_mapping = {}
 
@@ -503,6 +484,10 @@ def model_to_adj_matrix(model):
 
         for inbound_layer in get_incoming_layers(layer):
             inbound_layer_id = id(inbound_layer)
+            # A layer reused by another model also has that model's inbound
+            # nodes; only connections inside this model count.
+            if inbound_layer_id not in members:
+                continue
 
             if inbound_layer_id not in id_to_num_mapping:
                 id_to_num_mapping[inbound_layer_id] = len(id_to_num_mapping)
@@ -534,10 +519,7 @@ def find_layer_by_id(model, _id):
     keras.layers.Layer or None
         The layer corresponding to the provided ID, or None if no such layer is found.
     """
-    # if hasattr(model, "_layers"): elif hasattr(model, "_self_tracked_trackables"):
-    layers = getattr(model, "_layers", []) or getattr(
-        model, "_self_tracked_trackables", []
-    )
+    layers = _model_layers(model)
 
     for layer in layers:
         if id(layer) == _id:
@@ -565,10 +547,7 @@ def find_layer_by_name(model, name):
     keras.layers.Layer or None
         The layer corresponding to the provided name, or None if no such layer is found.
     """
-    # if hasattr(model, "_layers"): elif hasattr(model, "_self_tracked_trackables"):
-    layers = getattr(model, "_layers", []) or getattr(
-        model, "_self_tracked_trackables", []
-    )
+    layers = _model_layers(model)
 
     for layer in layers:
         if layer.name == name:
@@ -681,35 +660,33 @@ def model_to_hierarchy_lists(model, id_to_num_mapping=None, adj_matrix=None):
     if adj_matrix is None:
         id_to_num_mapping, adj_matrix = model_to_adj_matrix(model)
 
-    hierarchy = [set(find_input_layers(model, id_to_num_mapping, adj_matrix))]
-    prev_layers = set(hierarchy[0])
-    finished = False
+    # Index -> layer, built once (each id maps to one index).
+    num_to_layer = {}
+    for layer in _model_layers(model):
+        idx = id_to_num_mapping.get(id(layer))
+        if idx is not None:
+            num_to_layer[idx] = layer
 
-    while not finished:
-        layer = []
-        finished = True
+    hierarchy = [list(find_input_layers(model, id_to_num_mapping, adj_matrix))]
+    placed = {id_to_num_mapping[id(layer)] for layer in hierarchy[0]}
+    while True:
+        level = []
         for start_layer in hierarchy[-1]:
-            start_layer_idx = id_to_num_mapping[id(start_layer)]
-
-            # Find all layers that are connected to the current start_layer
-            for end_layer_idx in np.where(adj_matrix[start_layer_idx] > 0)[0]:
-                finished = False
-                # Check which layers correspond to the end layer index
-                for end_layer_id in get_keys_by_value(id_to_num_mapping, end_layer_idx):
-                    end_layer = find_layer_by_id(model, end_layer_id)
-                    incoming_to_end_layer = set(get_incoming_layers(end_layer))
-                    intersection = incoming_to_end_layer.intersection(prev_layers)
-
-                    # If all incoming layers are accounted for, add to the current layer
-                    if len(intersection) == len(incoming_to_end_layer):
-                        if end_layer not in layer:
-                            layer.append(end_layer)
-                            prev_layers.add(end_layer)
-
-        # If new layers were added, append to hierarchy
-        if not finished:
-            hierarchy.append(layer)
-
+            start_idx = id_to_num_mapping[id(start_layer)]
+            for end_idx in np.flatnonzero(adj_matrix[start_idx] > 0):
+                if end_idx in placed or end_idx not in num_to_layer:
+                    continue
+                # A layer is placed once every layer feeding it in this model
+                # is placed. The adjacency matrix holds only this model's
+                # connections; a layer reused by another model has inbound
+                # nodes there too, which get_incoming_layers would return.
+                feeding = np.flatnonzero(adj_matrix[:, end_idx] > 0)
+                if all(i in placed for i in feeding):
+                    level.append(num_to_layer[end_idx])
+                    placed.add(end_idx)
+        if not level:
+            break
+        hierarchy.append(level)
     return hierarchy
 
 
@@ -818,6 +795,85 @@ def is_internal_input(layer) -> bool:
         return False
 
 
+def _is_shape(value) -> bool:
+    """Whether ``value`` is one shape (a sequence of dimensions), not a container of shapes."""
+    if hasattr(value, "as_list"):  # TensorFlow TensorShape
+        return True
+    if not isinstance(value, (list, tuple)):
+        return False
+    # A shape holds dimensions (int-like or None); a container holds shapes.
+    return not any(isinstance(d, (list, tuple, dict)) or hasattr(d, "as_list") for d in value)
+
+
+def _dimension(value) -> int | None:
+    """Return a dimension as a Python int, or None when it is unknown."""
+    if value is None:
+        return None
+    try:
+        return int(value)  # NumPy integers, TensorFlow Dimension
+    except (TypeError, ValueError):
+        return None  # a symbolic dimension is unknown here
+
+
+def primary_output_shape(layer) -> tuple | None:
+    """
+    Return the shape of a layer's first output, normalized.
+
+    Parameters
+    ----------
+    layer : Keras layer
+        A built layer, with ``output_shape`` (Keras 2) or ``output.shape``.
+
+    Returns
+    -------
+    tuple or None
+        The dimensions of the layer's first output, each an ``int`` or
+        ``None`` when unknown (the batch axis, a variable length), or
+        ``None`` when the layer reports no shape or a shape of unknown rank.
+
+    Notes
+    -----
+    **User notes.** A layer with several outputs (``LSTM(...,
+    return_state=True)``, a dict of outputs) is drawn by its first one.
+
+    **Developer notes.** Keras reports one shape as a tuple, several as a
+    list (or dict) of tuples, and TensorFlow as a ``TensorShape``; a flat
+    list of dimensions is one shape. Dimensions become Python ints, so a
+    NumPy integer or a TensorFlow ``Dimension`` behaves like any other.
+
+    Examples
+    --------
+    >>> from types import SimpleNamespace
+    >>> primary_output_shape(SimpleNamespace(output_shape=[(None, 3), (None, 4)]))
+    (None, 3)
+    >>> primary_output_shape(SimpleNamespace(output_shape=[None, 8]))
+    (None, 8)
+    """
+    try:
+        shape = layer.output_shape
+    except (AttributeError, RuntimeError, ValueError):
+        shape = None
+    if shape is None:
+        output = getattr(layer, "output", None)
+        if isinstance(output, dict):
+            output = next(iter(output.values()), None)
+        elif isinstance(output, (list, tuple)):
+            output = output[0] if output else None
+        shape = getattr(output, "shape", None)
+    while isinstance(shape, dict) or (shape is not None and not _is_shape(shape)):
+        if isinstance(shape, dict):
+            shape = next(iter(shape.values()), None)
+        else:
+            shape = shape[0] if len(shape) else None
+    if shape is None:
+        return None
+    if hasattr(shape, "as_list"):
+        if getattr(shape, "rank", None) is None:
+            return None  # unknown rank
+        shape = shape.as_list()
+    return tuple(_dimension(d) for d in shape)
+
+
 def _get_layer_shape(layer) -> "Tuple[bool, list]":
     """
     Attempts to extract the output shape from a Keras layer.
@@ -835,24 +891,9 @@ def _get_layer_shape(layer) -> "Tuple[bool, list]":
     shape : list
         List of shape dimensions (excluding None), or empty list.
     """
-    try:
-        shape = getattr(layer, "output_shape", None)
-        if shape is None and hasattr(layer, "output"):
-            shape = getattr(layer.output, "shape", None)
-
-        if shape is None:
-            return False, []
-
-        if isinstance(shape, (list, tuple)):
-            if isinstance(shape[0], (list, tuple)):
-                shape = shape[0]
-            shape = list(shape)
-
-        shape = [dim for dim in shape if dim is not None]
-        return bool(shape), shape
-
-    except Exception:
-        return False, []
+    shape = primary_output_shape(layer)
+    known = [dim for dim in shape or () if dim is not None]
+    return bool(known), known
 
 
 def default_text_callable(layer_index: int, layer) -> "Tuple[str, bool]":

@@ -1,4 +1,4 @@
-# 2026-12-05, PR 1114: the visualkeras runtime and tests were changed on purpose (the VKR fixes); inventory reviewed.
+# 2026-12-05, PR 1115: the visualkeras runtime and tests were changed on purpose; inventory reviewed.
 $ git ls-files scikitplot/visualkeras
 scikitplot/visualkeras/__init__.py
 scikitplot/visualkeras/_graph.py

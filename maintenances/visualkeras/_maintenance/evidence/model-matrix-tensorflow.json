@@ -1,0 +1,1059 @@
+{
+  "environment": {
+    "python": "3.13.18",
+    "keras": "3.16.0",
+    "backend": "tensorflow"
+  },
+  "results": [
+    {
+      "case": "tiny",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        670,
+        190
+      ],
+      "seconds": 0.004
+    },
+    {
+      "case": "tiny",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        670,
+        190
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "tiny",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        670,
+        170
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "tiny",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        77,
+        27
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "tiny",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        159,
+        79
+      ],
+      "seconds": 0.018
+    },
+    {
+      "case": "tiny",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        70,
+        20
+      ],
+      "seconds": 0.0
+    },
+    {
+      "case": "tiny",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        77,
+        221
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "cnn2d",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        1570,
+        610
+      ],
+      "seconds": 0.012
+    },
+    {
+      "case": "cnn2d",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        1570,
+        610
+      ],
+      "seconds": 0.015
+    },
+    {
+      "case": "cnn2d",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        1570,
+        170
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "cnn2d",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        162,
+        75
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "cnn2d",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        231,
+        179
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "cnn2d",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        130,
+        56
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "cnn2d",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        162,
+        235
+      ],
+      "seconds": 0.004
+    },
+    {
+      "case": "rnn_unknown_time",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        1270,
+        370
+      ],
+      "seconds": 0.004
+    },
+    {
+      "case": "rnn_unknown_time",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        1270,
+        370
+      ],
+      "seconds": 0.004
+    },
+    {
+      "case": "rnn_unknown_time",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        1270,
+        170
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "rnn_unknown_time",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        137,
+        39
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "rnn_unknown_time",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        159,
+        143
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "rnn_unknown_time",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        130,
+        32
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "rnn_unknown_time",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        137,
+        233
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "lstm_states",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        1270,
+        430
+      ],
+      "seconds": 0.004
+    },
+    {
+      "case": "lstm_states",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        1270,
+        430
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "lstm_states",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        1270,
+        430
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "lstm_states",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        167,
+        27
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "lstm_states",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        189,
+        157
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "lstm_states",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        160,
+        20
+      ],
+      "seconds": 0.0
+    },
+    {
+      "case": "lstm_states",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        167,
+        247
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "conv3d",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        1270,
+        250
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "conv3d",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        1270,
+        250
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "conv3d",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        1270,
+        170
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "conv3d",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        139,
+        43
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "conv3d",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        249,
+        147
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "conv3d",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        130,
+        32
+      ],
+      "seconds": 0.0
+    },
+    {
+      "case": "conv3d",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        139,
+        263
+      ],
+      "seconds": 0.005
+    },
+    {
+      "case": "embedding",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        1270,
+        170
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "embedding",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        1270,
+        170
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "embedding",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        1270,
+        170
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "embedding",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        137,
+        39
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "embedding",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        231,
+        153
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "embedding",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        130,
+        32
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "embedding",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        137,
+        239
+      ],
+      "seconds": 0.005
+    },
+    {
+      "case": "unknown_spatial",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        1270,
+        250
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "unknown_spatial",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        1270,
+        250
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "unknown_spatial",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        1270,
+        170
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "unknown_spatial",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        137,
+        27
+      ],
+      "seconds": 0.0
+    },
+    {
+      "case": "unknown_spatial",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        207,
+        131
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "unknown_spatial",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        130,
+        20
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "unknown_spatial",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        137,
+        221
+      ],
+      "seconds": 0.004
+    },
+    {
+      "case": "multi_io",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        1270,
+        490
+      ],
+      "seconds": 0.007
+    },
+    {
+      "case": "multi_io",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        1270,
+        490
+      ],
+      "seconds": 0.006
+    },
+    {
+      "case": "multi_io",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        1270,
+        430
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "multi_io",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        197,
+        27
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "multi_io",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        197,
+        193
+      ],
+      "seconds": 0.004
+    },
+    {
+      "case": "multi_io",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        190,
+        20
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "multi_io",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        197,
+        191
+      ],
+      "seconds": 0.006
+    },
+    {
+      "case": "dict_outputs",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        970,
+        490
+      ],
+      "seconds": 0.005
+    },
+    {
+      "case": "dict_outputs",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        970,
+        490
+      ],
+      "seconds": 0.005
+    },
+    {
+      "case": "dict_outputs",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        970,
+        430
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "dict_outputs",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        137,
+        27
+      ],
+      "seconds": 0.0
+    },
+    {
+      "case": "dict_outputs",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        159,
+        131
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "dict_outputs",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        130,
+        20
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "dict_outputs",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        137,
+        221
+      ],
+      "seconds": 0.004
+    },
+    {
+      "case": "shared_layer",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        1270,
+        430
+      ],
+      "seconds": 0.004
+    },
+    {
+      "case": "shared_layer",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        1270,
+        430
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "shared_layer",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        1270,
+        430
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "shared_layer",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        167,
+        27
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "shared_layer",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        167,
+        167
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "shared_layer",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        160,
+        20
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "shared_layer",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        167,
+        161
+      ],
+      "seconds": 0.004
+    },
+    {
+      "case": "nested",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        970,
+        170
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "nested",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        970,
+        170
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "nested",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        970,
+        170
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "nested",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        107,
+        27
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "nested",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        159,
+        105
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "nested",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        100,
+        20
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "nested",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        107,
+        221
+      ],
+      "seconds": 0.004
+    },
+    {
+      "case": "shared_terminal",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        670,
+        430
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "shared_terminal",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        670,
+        470
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "shared_terminal",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        670,
+        430
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "shared_terminal",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        77,
+        27
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "shared_terminal",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        159,
+        79
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "shared_terminal",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        70,
+        20
+      ],
+      "seconds": 0.0
+    },
+    {
+      "case": "shared_terminal",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        77,
+        221
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "deep_200",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        60370,
+        610
+      ],
+      "seconds": 1.314
+    },
+    {
+      "case": "deep_200",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        60370,
+        610
+      ],
+      "seconds": 1.405
+    },
+    {
+      "case": "deep_200",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        60370,
+        170
+      ],
+      "seconds": 0.08
+    },
+    {
+      "case": "deep_200",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        6017,
+        27
+      ],
+      "seconds": 0.012
+    },
+    {
+      "case": "deep_200",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        6017,
+        167
+      ],
+      "seconds": 0.087
+    },
+    {
+      "case": "deep_200",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        6010,
+        20
+      ],
+      "seconds": 0.005
+    },
+    {
+      "case": "deep_200",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        6017,
+        187
+      ],
+      "seconds": 0.133
+    },
+    {
+      "case": "wide_5000",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        970,
+        610
+      ],
+      "seconds": 0.01
+    },
+    {
+      "case": "wide_5000",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        970,
+        610
+      ],
+      "seconds": 0.016
+    },
+    {
+      "case": "wide_5000",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        970,
+        170
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "wide_5000",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        487,
+        27
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "wide_5000",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        487,
+        63
+      ],
+      "seconds": 0.002
+    },
+    {
+      "case": "wide_5000",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        100,
+        20
+      ],
+      "seconds": 0.0
+    },
+    {
+      "case": "wide_5000",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        487,
+        221
+      ],
+      "seconds": 0.003
+    },
+    {
+      "case": "spacing",
+      "view": "graph",
+      "ok": true,
+      "size": [
+        1270,
+        490
+      ],
+      "seconds": 0.005
+    },
+    {
+      "case": "spacing",
+      "view": "graph_flat",
+      "ok": true,
+      "size": [
+        1270,
+        490
+      ],
+      "seconds": 0.005
+    },
+    {
+      "case": "spacing",
+      "view": "graph_boxes",
+      "ok": true,
+      "size": [
+        1270,
+        170
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "spacing",
+      "view": "layered",
+      "ok": true,
+      "size": [
+        127,
+        27
+      ],
+      "seconds": 0.0
+    },
+    {
+      "case": "spacing",
+      "view": "layered_legend_dims",
+      "ok": true,
+      "size": [
+        129,
+        89
+      ],
+      "seconds": 0.001
+    },
+    {
+      "case": "spacing",
+      "view": "layered_flat_x",
+      "ok": true,
+      "size": [
+        120,
+        20
+      ],
+      "seconds": 0.0
+    },
+    {
+      "case": "spacing",
+      "view": "layered_text",
+      "ok": true,
+      "size": [
+        127,
+        161
+      ],
+      "seconds": 0.002
+    }
+  ]
+}

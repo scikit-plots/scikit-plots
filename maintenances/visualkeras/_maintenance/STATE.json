@@ -11,12 +11,13 @@
   "integration_status": "UNAVAILABLE",
   "release_status": "BLOCKED",
   "open_findings": [],
-  "runtime_fingerprint": "e8ca5bfbba650303a19bcec6c6607116993d0a6cbd4f66680719b5ee52ca7197",
+  "runtime_fingerprint": "18411da0894eed336eaa1a5fc3564c17b0109804ce7e8a01e79048b437c29735",
   "notes": [
-    "PR 1114 fixed VKR-GRAPH-001, VKR-GRAPH-002, VKR-OPT-001, VKR-LAY-001 and VKR-TEST-001.",
-    "Keras 3.16 on the JAX backend with real aggdraw 1.5.0: 39 passed, 25 skipped (TensorFlow variants).",
-    "TensorFlow 2.22 with Keras 3.16 and real aggdraw: 64 passed.",
-    "Regression tests: 10 fail on main, all pass after PR 1114.",
-    "Still unavailable: complete installed package (root image-save/display integration) and the platform matrix."
+    "PR 1114 fixed VKR-GRAPH-001/002, VKR-OPT-001, VKR-LAY-001, VKR-TEST-001; PR 1115 fixed VKR-SHAPE-002, VKR-GRAPH-003/004, VKR-STYLE-001, VKR-COLOR-001, VKR-SPACING-002, VKR-EMPTY-001.",
+    "Keras 3.16 on the JAX backend with real aggdraw 1.5.0: 60 passed, 26 skipped (TensorFlow variants).",
+    "TensorFlow 2.22 with Keras 3.16 and real aggdraw: 86 passed.",
+    "Model matrix (tools/probe_models.py, 15 models x 7 view settings): 105 of 105 render on both backends.",
+    "Still unavailable: complete installed package (root image-save/display integration) and the platform matrix.",
+    "Planned: re-vendor upstream (now 0.3.0) through tools/Makefile with one patch per upstream file; this matrix and the regression tests are its acceptance checks."
   ]
 }

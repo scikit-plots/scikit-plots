@@ -60,3 +60,7 @@ Keep these levels distinct: static/mutation contract; pure utilities; Keras-only
 ## Plane separation
 
 Runtime files under `scikitplot/visualkeras` must never import `maintenances` or `skills`. Maintenance tools inspect syntax/text and metadata rather than importing VisualKeras, so the maintenance layer remains usable when Keras, TensorFlow, Pillow, aggdraw, or root package helpers are broken or unavailable.
+
+## Model matrix before and after every change
+
+`maintenances/visualkeras/_maintenance/tools/probe_models.py --root STANDIN` renders 15 models (one Dense layer to 200 layers and a 5000-unit layer; unknown dimensions; several, dict and shared-terminal outputs; shared, nested and cross-model reused layers; spacing layers; a layer with several outputs) with 7 view settings, on whichever Keras is installed. Run it on Keras (for example `KERAS_BACKEND=jax`) and on TensorFlow, before and after a change; a new failure blocks the change. Shapes are read through `primary_output_shape(layer)` only; graph connectivity comes from `model_to_adj_matrix`, which keeps a reused layer's other models out; styles go through `style_for`, which follows the class hierarchy and never writes to the caller's `color_map`.

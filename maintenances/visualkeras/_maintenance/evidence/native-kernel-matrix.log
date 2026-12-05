@@ -1,4 +1,4 @@
-# 2026-12-05, PR 1114 (VKR-GRAPH-001, VKR-GRAPH-002, VKR-OPT-001, VKR-LAY-001, VKR-TEST-001 fixed). Stand-in parent (submodule_check.py standin visualkeras --with-auto); tree: main c9b83fb + this change.
+# 2026-12-05, PR 1115 (shapes, reused layers, batch axis, styles, spacing serialization; see REVIEW.json VKR-*-002..). Stand-in parent (submodule_check.py standin visualkeras --with-auto); tree: main 8e12792 + this change.
 # CPython 3.13.18 Keras 3.16.0 (JAX 0.12.1) aggdraw 1.5.0 Pillow 13.0.0 NumPy 2.5.5; TensorFlow not installed, so its fixture variants skip
 $ KERAS_BACKEND=jax python -m pytest -q -rs scikitplot/visualkeras/tests
 SKIPPED [4] scikitplot/visualkeras/tests/test_graph.py:9: tensorflow is not installed
@@ -16,4 +16,5 @@ SKIPPED [1] scikitplot/visualkeras/tests/test_layer_utils.py:107: tensorflow is 
 SKIPPED [4] scikitplot/visualkeras/tests/test_layered.py:8: tensorflow is not installed
 SKIPPED [1] scikitplot/visualkeras/tests/test_layered.py:12: tensorflow is not installed
 SKIPPED [1] scikitplot/visualkeras/tests/test_layered.py:19: tensorflow is not installed
-39 passed, 25 skipped, 10 warnings
+SKIPPED [1] scikitplot/visualkeras/tests/test_layered.py:48: tensorflow is not installed
+60 passed, 26 skipped, 12 warnings

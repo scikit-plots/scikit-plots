@@ -1,0 +1,13 @@
+- More ``scikitplot.visualkeras`` fixes:
+
+  - ``layered_view`` draws models with an unknown dimension (a variable-length
+    sequence, an embedding, an image of any size), layers with several
+    outputs, and TensorFlow shapes; an unknown dimension is drawn at the
+    minimum size. Before, these raised ``TypeError`` or ``RuntimeError``.
+  - ``graph_view`` draws a model whose layer is also used by another model,
+    and with a fixed batch size it no longer counts the batch as neurons.
+  - ``color_map`` is no longer modified, and an entry for a layer class also
+    styles its subclasses.
+  - A model holding ``SpacingDummyLayer`` can be saved and loaded.
+  - ``layered_view`` raises ``ValueError`` when every layer is ignored,
+    instead of returning an empty image, and checks ``one_dim_orientation``.

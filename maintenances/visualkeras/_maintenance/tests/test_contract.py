@@ -36,7 +36,7 @@ def test_public_symbol_drift_detected(tmp_path):
 def test_top_level_api_drift_detected(tmp_path):
     r=clone(tmp_path); p=r/'scikitplot/visualkeras/__init__.py'; p.write_text(p.read_text().replace('"graph_view",','')); assert any('visualkeras.__all__ lost' in x for x in runtime_errs(r))
 def test_single_output_regression_detected(tmp_path):
-    r=clone(tmp_path); _plant(r,'_graph.py',('self_multiply(shapes[i])','self_multiply(model.output_shape[i])')); assert any('single-output' in x for x in runtime_errs(r))
+    r=clone(tmp_path); _plant(r,'_graph.py',('self_multiply(shapes[i][1:])','self_multiply(model.output_shape[i])')); assert any('single-output' in x for x in runtime_errs(r))
 def test_ellipsize_regression_detected(tmp_path):
     r=clone(tmp_path); _plant(r,'_graph.py',('ellipsis_at = n - 2 if units > ellipsize_after else None','ellipsis_at = None'),('c = Ellipses() if i == ellipsis_at else Circle()','c = Circle() if i != ellipsize_after - 2 else Ellipses()')); assert any('ellipsis placement' in x for x in runtime_errs(r))
 def test_optional_backend_regression_detected(tmp_path):
@@ -64,7 +64,7 @@ def test_evidence_fingerprint_drift_detected(tmp_path):
 def test_foreign_cwd_discovery(monkeypatch,tmp_path):
     monkeypatch.chdir(tmp_path); assert c.discover_repo(TOOL) == REPO
 def test_update_refuses_failing_runtime(tmp_path):
-    r=clone(tmp_path); _plant(r,'_graph.py',('self_multiply(shapes[i])','self_multiply(model.output_shape[i])')); assert runtime_errs(r)
+    r=clone(tmp_path); _plant(r,'_graph.py',('self_multiply(shapes[i][1:])','self_multiply(model.output_shape[i])')); assert runtime_errs(r)
 
 def _update(r):
     import subprocess, sys
@@ -77,6 +77,6 @@ def test_update_records_drift_but_keeps_a_stale_log_an_error(tmp_path):
     assert not any('fingerprint drift' in x for x in out['maintenance_errors'])
     assert any(f'log hash mismatch for {gate}' in x for x in out['maintenance_errors'])
 def test_update_refuses_a_failing_runtime_without_writing(tmp_path):
-    r=clone(tmp_path); _plant(r,'_graph.py',('self_multiply(shapes[i])','self_multiply(model.output_shape[i])'))
+    r=clone(tmp_path); _plant(r,'_graph.py',('self_multiply(shapes[i][1:])','self_multiply(model.output_shape[i])'))
     ev=r/'maintenances/visualkeras/_maintenance/EVIDENCE.json'; before=ev.read_bytes()
     assert 'refuses' in _update(r).stdout; assert ev.read_bytes()==before
