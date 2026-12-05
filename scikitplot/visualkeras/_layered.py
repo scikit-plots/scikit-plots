@@ -25,6 +25,8 @@ from .._docstrings import _docstring
 from ..utils._pil import get_font, save_image_pil_decorator
 from ._layer_utils import *
 from ._utils import *
+from ._layer_utils import primary_output_shape
+from ._utils import style_for
 
 logger = logging.getLogger(__name__)
 
@@ -206,9 +208,20 @@ def layered_view(
     PIL.Image.Image or matplotlib.image.AxesImage
         The generated architecture visualization image.
 
+    Raises
+    ------
+    ValueError
+        If ``one_dim_orientation`` is not 'x', 'y' or 'z', or if no layer is
+        left to draw (every layer ignored or a spacing layer).
+
     Notes
     -----
     This function calls `get_font(font)` internally to normalize the input.
+
+    A dimension Keras reports as unknown (``None``: a variable length, an
+    unsized image) is drawn at the minimum size. A layer with several outputs
+    is drawn by its first one. ``color_map`` is not modified; an entry for a
+    layer class also styles its subclasses.
     """
     font = get_font(font)
 
@@ -234,14 +247,20 @@ def layered_view(
     img_height = 0
     max_right = 0
 
+    if one_dim_orientation not in ("x", "y", "z"):
+        raise ValueError(
+            f"one_dim_orientation must be 'x', 'y' or 'z', got {one_dim_orientation!r}"
+        )
+
     if type_ignore is None:
         type_ignore = list()
 
     if index_ignore is None:
         index_ignore = list()
 
-    if color_map is None:
-        color_map = dict()
+    # A copy: the styles resolved while drawing are cached here, and the
+    # caller's mapping must not change.
+    color_map = dict(color_map or {})
 
     for index, layer in enumerate(model.layers):
         # Ignore layers that the use has opted out to
@@ -267,53 +286,33 @@ def layered_view(
         y = min_xy
         z = min_z
 
-        if hasattr(layer, "output_shape"):
-            output_shape = layer.output_shape
-        else:
-            output_shape = layer.output.shape
+        # The first output's shape; an unknown rank draws the smallest box.
+        shape = primary_output_shape(layer) or ()
 
-        if isinstance(output_shape, tuple):
-            shape = output_shape
-        elif (
-            isinstance(output_shape, list) and len(output_shape) == 1
-        ):  # drop dimension for non seq. models
-            shape = output_shape[0]
-        else:
-            raise RuntimeError(f"not supported tensor shape {output_shape}")
+        def extent(dim, scale, low, high):
+            # An unknown dimension (None) draws at the minimum size.
+            return low if dim is None else min(max(dim * scale, low), high)
 
         if len(shape) >= 4:
-            x = min(max(shape[1] * scale_xy, x), max_xy)
-            y = min(max(shape[2] * scale_xy, y), max_xy)
-            z = min(max(self_multiply(shape[3:]) * scale_z, z), max_z)
+            x = extent(shape[1], scale_xy, x, max_xy)
+            y = extent(shape[2], scale_xy, y, max_xy)
+            z = extent(self_multiply(shape[3:]), scale_z, z, max_z)
         elif len(shape) == 3:
-            x = min(max(shape[1] * scale_xy, x), max_xy)
-            y = min(max(shape[2] * scale_xy, y), max_xy)
-            z = min(max(self_multiply(shape[2:]) * scale_z, z), max_z)
+            x = extent(shape[1], scale_xy, x, max_xy)
+            y = extent(shape[2], scale_xy, y, max_xy)
+            z = extent(self_multiply(shape[2:]), scale_z, z, max_z)
         elif len(shape) == 2:
             if one_dim_orientation == "x":
-                x = min(max(shape[1] * scale_xy, x), max_xy)
+                x = extent(shape[1], scale_xy, x, max_xy)
             elif one_dim_orientation == "y":
-                y = min(max(shape[1] * scale_xy, y), max_xy)
-            elif one_dim_orientation == "z":
-                z = min(max(shape[1] * scale_z, z), max_z)
-            else:
-                raise ValueError(f"unsupported orientation {one_dim_orientation}")
-        else:
-            raise RuntimeError(f"not supported tensor shape {layer.output_shape}")
+                y = extent(shape[1], scale_xy, y, max_xy)
+            else:  # "z", validated above
+                z = extent(shape[1], scale_z, z, max_z)
+        # A shape of rank 0 or 1 (no per-sample axes) keeps the minimum box.
 
         if legend and show_dimension:
-            dimension_string = str(shape)
-            dimension_string = dimension_string[1 : len(dimension_string) - 1].split(
-                ", "
-            )
-            dimension = []
-            # for i in range(len(dimension_string)):
-            #     if dimension_string[i].isnumeric():
-            #         dimension.append(dimension_string[i])
-            for _, char in enumerate(dimension_string):
-                if char.isnumeric():
-                    dimension.append(char)
-            dimension_list.append(dimension)
+            # The known dimensions, in order (an unknown one is left out).
+            dimension_list.append([str(d) for d in shape if d is not None])
 
         box = Box()
 
@@ -332,10 +331,9 @@ def layered_view(
         box.x2 = box.x1 + z
         box.y2 = box.y1 + y
 
-        box.fill = color_map.get(layer_type, {}).get(
-            "fill", color_wheel.get_color(layer_type)
-        )
-        box.outline = color_map.get(layer_type, {}).get("outline", "black")
+        style = style_for(color_map, layer_type)
+        box.fill = style.get("fill", color_wheel.get_color(layer_type))
+        box.outline = style.get("outline", "black")
         color_map[layer_type] = {"fill": box.fill, "outline": box.outline}
 
         box.shade = shade_step
@@ -349,6 +347,12 @@ def layered_view(
         max_right = max(max_right, box.x2 + box.de)
 
         current_z += z + spacing
+
+    if not boxes:
+        raise ValueError(
+            "layered_view has no layer to draw: every layer is ignored "
+            "(type_ignore, index_ignore) or is a SpacingDummyLayer"
+        )
 
     # Generate image
     img_width = max_right + x_off + padding

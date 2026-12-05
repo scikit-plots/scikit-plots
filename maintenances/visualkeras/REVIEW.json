@@ -81,6 +81,55 @@
       "summary": "The accumulated archive lacks root scikitplot package helpers required by visualkeras and aggdraw is not installed. Keras-only behavior was isolated in a throwaway package-root/drawing harness; real aggdraw and TensorFlow lanes remain unavailable.",
       "status": "fixed",
       "resolution": "PR 1114: real lanes run: Keras 3.16 (JAX) with real aggdraw 1.5.0, and TensorFlow 2.22 (64 passed). The complete installed package and platform matrix remain unavailable."
+    },
+    {
+      "id": "VKR-SHAPE-002",
+      "severity": "high",
+      "summary": "layered_view multiplied every dimension by a scale, so an unknown dimension (None: a variable-length sequence, an embedding input, an unsized image) raised TypeError; a layer with several outputs (LSTM return_state) raised RuntimeError; a TensorFlow TensorShape was rejected; and the rank-1 error path read layer.output_shape, which Keras 3 layers lack.",
+      "status": "fixed",
+      "resolution": "PR 1115: one helper, primary_output_shape, normalizes tuple, TensorShape (unknown rank included), list or dict of shapes, flat list and NumPy dimensions to the first output's tuple; an unknown dimension draws at the minimum size; rank 0-1 keeps the minimum box; one_dim_orientation is validated up front. The legend's dimension text no longer parses str(shape)."
+    },
+    {
+      "id": "VKR-GRAPH-003",
+      "severity": "high",
+      "summary": "graph_view crashed (IndexError, then KeyError) when a layer of the model is also used by another model: get_incoming_layers returns that model's inbound layers too, so the adjacency matrix overflowed and the hierarchy never placed the shared layer.",
+      "status": "fixed",
+      "resolution": "PR 1115: model_to_adj_matrix counts only connections between this model's layers, and model_to_hierarchy_lists reads a layer's inputs from that matrix. The hierarchy is built in index order (its first level was a set), and reverse lookups use a map built once."
+    },
+    {
+      "id": "VKR-GRAPH-004",
+      "severity": "medium",
+      "summary": "graph_view(inout_as_tensor=False) counted the batch axis as neurons when the batch size is fixed (an output of 2 units drew 8 at batch size 4).",
+      "status": "fixed",
+      "resolution": "PR 1115: output and internal-input neuron counts use the shape without the batch axis."
+    },
+    {
+      "id": "VKR-STYLE-001",
+      "severity": "medium",
+      "summary": "layered_view wrote the resolved style of each layer type into the caller's color_map, and both views looked styles up by exact class, so a Dense entry did not style a Dense subclass.",
+      "status": "fixed",
+      "resolution": "PR 1115: layered_view works on a copy; style_for follows the class hierarchy, the subclass's own entry winning."
+    },
+    {
+      "id": "VKR-COLOR-001",
+      "severity": "low",
+      "summary": "fade_color brightened channels past 255 (a negative fade gave 290).",
+      "status": "fixed",
+      "resolution": "PR 1115: channels are clamped to 0..255."
+    },
+    {
+      "id": "VKR-SPACING-002",
+      "severity": "medium",
+      "summary": "A model holding SpacingDummyLayer could not be saved and loaded: each call built a new class, none registered for serialization, and the config lacked spacing.",
+      "status": "fixed",
+      "resolution": "PR 1115: one class per backend Layer base, registered as scikitplot>DynamicSpacingDummyLayer, with get_config carrying spacing and compute_output_shape; save/load works in the same process (a new process needs one SpacingDummyLayer created first or custom_objects)."
+    },
+    {
+      "id": "VKR-EMPTY-001",
+      "severity": "low",
+      "summary": "layered_view with every layer ignored returned a zero-height image, which cannot be saved.",
+      "status": "fixed",
+      "resolution": "PR 1115: it raises ValueError naming why nothing is left to draw."
     }
   ]
 }

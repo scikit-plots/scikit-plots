@@ -1,6 +1,6 @@
 import unittest
 
-from .._utils import fade_color, get_keys_by_value, get_rgba_tuple, self_multiply
+from .._utils import fade_color, get_keys_by_value, get_rgba_tuple, self_multiply, style_for
 
 
 class UtilMethods(unittest.TestCase):
@@ -82,3 +82,20 @@ class UtilMethods(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_fade_color_stays_in_range():
+    assert fade_color((250, 10, 128, 200), -40) == (255, 50, 168, 200)
+    assert fade_color((5, 10, 128, 200), 40) == (0, 0, 88, 200)
+
+
+def test_style_for_follows_the_class_hierarchy():
+    class Base:
+        pass
+
+    class Child(Base):
+        pass
+
+    assert style_for({Base: {"fill": "red"}}, Child) == {"fill": "red"}
+    assert style_for({Base: {"fill": "red"}, Child: {"fill": "blue"}}, Child) == {"fill": "blue"}
+    assert style_for({}, Child) == {}

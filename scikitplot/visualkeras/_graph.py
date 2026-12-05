@@ -20,6 +20,7 @@ from .._docstrings import _docstring
 from ..utils._pil import get_font, save_image_pil_decorator
 from ._layer_utils import *
 from ._utils import *
+from ._utils import style_for
 
 logger = logging.getLogger(__name__)
 
@@ -288,7 +289,8 @@ def graph_view(
         [
             DummyLayer(
                 output_names[i],
-                None if inout_as_tensor else self_multiply(shapes[i]),
+                # Neurons per sample: the batch axis is not counted.
+                None if inout_as_tensor else self_multiply(shapes[i][1:]),
             )
             for i in range(len(model.outputs))
         ]
@@ -320,7 +322,7 @@ def graph_view(
                     units = layer.filters
                 elif is_internal_input(layer) and not inout_as_tensor:
                     is_box = False
-                    units = self_multiply(layer.input_shape)
+                    units = self_multiply(layer.input_shape[1:])
 
             n = min(units, ellipsize_after)
             # Only a layer with more units than shown is truncated; its
@@ -344,8 +346,9 @@ def graph_view(
 
                 current_y = c.y2 + node_spacing
 
-                c.fill = color_map.get(type(layer), {}).get("fill", "orange")
-                c.outline = color_map.get(type(layer), {}).get("outline", "black")
+                style = style_for(color_map, type(layer))
+                c.fill = style.get("fill", "orange")
+                c.outline = style.get("outline", "black")
 
                 layer_nodes.append(c)
 
@@ -377,9 +380,10 @@ def graph_view(
             node.y2 += y_off
 
     # Draw connectors between layers based on the adjacency matrix
+    num_to_id = {num: key for key, num in id_to_num_mapping.items()}
     for start_idx, end_idx in zip(*np.where(adj_matrix > 0)):
-        start_id = next(get_keys_by_value(id_to_num_mapping, start_idx))
-        end_id = next(get_keys_by_value(id_to_num_mapping, end_idx))
+        start_id = num_to_id[start_idx]
+        end_id = num_to_id[end_idx]
 
         start_layer_list = id_to_node_list_map[start_id]
         end_layer_list = id_to_node_list_map[end_id]

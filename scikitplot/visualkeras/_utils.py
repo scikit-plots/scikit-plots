@@ -55,6 +55,7 @@ __all__ = [
     "get_rgba_tuple",
     "linear_layout",
     "self_multiply",
+    "style_for",
     "vertical_image_concat",
 ]
 
@@ -298,10 +299,46 @@ class ColorWheel:
 
 
 def fade_color(color: tuple, fade_amount: int) -> tuple:
-    r = max(0, color[0] - fade_amount)
-    g = max(0, color[1] - fade_amount)
-    b = max(0, color[2] - fade_amount)
+    """
+    Darken (positive ``fade_amount``) or brighten (negative) an RGBA color.
+
+    Each RGB channel stays within 0..255; alpha is kept.
+
+    Examples
+    --------
+    >>> fade_color((250, 10, 128, 255), -40)
+    (255, 50, 168, 255)
+    """
+    r, g, b = (min(255, max(0, channel - fade_amount)) for channel in color[:3])
     return r, g, b, color[3]
+
+
+def style_for(color_map: dict, layer_type: type) -> dict:
+    """
+    Return the style ``color_map`` gives ``layer_type`` or its nearest base class.
+
+    Parameters
+    ----------
+    color_map : dict
+        Maps a layer class to a style dict (``fill``, ``outline``).
+    layer_type : type
+        The class of the layer being drawn.
+
+    Returns
+    -------
+    dict
+        The entry of the first class in ``layer_type``'s method resolution
+        order that ``color_map`` names, or an empty dict.
+
+    Notes
+    -----
+    An entry for ``keras.layers.Dense`` styles a subclass of ``Dense`` too;
+    an entry for the subclass itself wins over it.
+    """
+    for cls in getattr(layer_type, "__mro__", (layer_type,)):
+        if cls in color_map:
+            return color_map[cls]
+    return {}
 
 
 def get_rgba_tuple(color: "Any") -> tuple:

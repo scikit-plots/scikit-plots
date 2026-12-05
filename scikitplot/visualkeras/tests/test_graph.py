@@ -57,3 +57,37 @@ def test_only_truncated_layers_get_an_ellipsis(monkeypatch):
     assert drawn == []
     graph_view(_dense_chain(keras, [9, 12]), ellipsize_after=10, show_fig=False)
     assert len(drawn) == 1
+
+
+def test_flattened_outputs_do_not_count_the_batch_axis(monkeypatch):
+    keras = pytest.importorskip("keras")
+    units = []
+    real = _graph.DummyLayer
+
+    class Recording(real):
+        def __init__(self, name, units_=None, **kwargs):
+            units.append(units_)
+            super().__init__(name, units_, **kwargs)
+
+    monkeypatch.setattr(_graph, "DummyLayer", Recording)
+    i = keras.Input(shape=(3,), batch_size=4)
+    graph_view(keras.Model(i, keras.layers.Dense(2)(i)), inout_as_tensor=False, show_fig=False)
+    assert units == [2]
+
+
+def test_a_layer_reused_by_another_model_renders():
+    keras = pytest.importorskip("keras")
+    shared = keras.layers.Dense(3, name="shared")
+    a = keras.Input(shape=(4,))
+    keras.Model(a, keras.layers.Dense(1, name="h1")(shared(a)))
+    b = keras.Input(shape=(4,))
+    graph_view(keras.Model(b, keras.layers.Dense(2, name="h2")(shared(b))), show_fig=False)
+
+
+def test_the_same_model_renders_the_same_image():
+    keras = pytest.importorskip("keras")
+    a = keras.Input(shape=(4,), name="a")
+    b = keras.Input(shape=(4,), name="b")
+    x = keras.layers.Concatenate()([keras.layers.Dense(3)(a), keras.layers.Dense(3)(b)])
+    model = keras.Model([a, b], keras.layers.Dense(1)(x))
+    assert graph_view(model, show_fig=False).tobytes() == graph_view(model, show_fig=False).tobytes()
