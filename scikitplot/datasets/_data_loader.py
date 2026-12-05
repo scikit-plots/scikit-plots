@@ -25,7 +25,6 @@ import io
 import logging
 import mimetypes
 import os
-import re
 import tempfile
 import zipfile
 from pathlib import Path
@@ -153,7 +152,7 @@ def get_file_data(
     elif str(path).endswith(".bz2"):
         return safe_import("bz2").open(path, "rb")
     elif str(path).endswith(".zip"):
-        get_file_from_zip(path)
+        return get_file_from_zip(path)  # the first member, as a stream
     # Default binary open
     return open(path, "rb")  # noqa: PTH123
 
@@ -367,62 +366,166 @@ def load_numpy(path, **kwargs):
 # ---------------------- Database Loaders ----------------------
 
 
-def clean_sql(query: str, remove_inline_comments: bool = True) -> str:
+#: The query a database loader runs when none is given.
+DEFAULT_QUERY = "SELECT 1;"
+
+
+def _clean_query(query: str | None, remove_comment: bool = True) -> str:
+    """Return the SQL to run: :data:`DEFAULT_QUERY` for ``None``, else ``clean_sql(query)``."""
+    if query is None:
+        return DEFAULT_QUERY
+    return clean_sql(query, remove_comment=remove_comment)
+
+
+def _strip_sql_comments(query: str) -> str:
+    """Remove ``--`` and ``/* */`` comments outside quoted text (see :func:`clean_sql`)."""
+    out = []
+    i, n = 0, len(query)
+    while i < n:
+        ch = query[i]
+        if ch in "'\"":
+            # A quoted string or identifier; a doubled quote ('' or "") is an
+            # escaped quote, so the scan just continues to the next closing one.
+            end = query.find(ch, i + 1)
+            while end != -1 and query.startswith(ch, end + 1):
+                end = query.find(ch, end + 2)
+            if end == -1:
+                out.append(query[i:])  # unterminated: left for the database to report
+                break
+            out.append(query[i : end + 1])
+            i = end + 1
+        elif query.startswith("--", i):
+            end = query.find("\n", i)
+            i = n if end == -1 else end  # the newline itself is kept
+        elif query.startswith("/*", i):
+            end = query.find("*/", i + 2)
+            if end == -1:
+                raise ValueError(f"Unterminated /* comment at offset {i} in SQL query.")
+            out.append(" ")  # a comment separates tokens, as in SQL itself
+            i = end + 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def clean_sql(query: str, remove_comment: bool = True) -> str:
     """
-    Clean SQL query by removing comments: single-line, inline, and block.
+    Prepare a SQL query for execution, optionally removing its comments.
 
     Parameters
     ----------
     query : str
         Raw SQL query string.
-    remove_inline_comments : bool, optional
-        If True, removes inline `--` and block `/* */` comments. Default is True.
+    remove_comment : bool, default True
+        If True, remove ``--`` line comments and ``/* */`` block comments,
+        then drop blank lines and trailing spaces. If False, the query is
+        only stripped of surrounding whitespace and its comments are kept.
 
     Returns
     -------
     str
-        Cleaned SQL string, safe for execution.
+        The query to execute.
+
+    Raises
+    ------
+    TypeError
+        If ``query`` is not a string.
+    ValueError
+        If the query is empty (for example, comments only) or a ``/*``
+        comment is never closed.
+
+    Notes
+    -----
+    **User notes.** Text inside single quotes (strings) and double quotes
+    (identifiers) is never treated as a comment, so ``'--'`` and ``'/*'``
+    in a value are kept. A removed ``/* */`` comment becomes one space,
+    so ``SELECT/*c*/1`` runs as ``SELECT 1``. Pass ``remove_comment=False``
+    when the database needs a comment, such as an optimizer hint.
+
+    **Developer notes.** The scan is a single left-to-right pass with no
+    regular expression, so a comment marker inside quoted text cannot be
+    mistaken for a comment. Cleaning is idempotent: cleaning a cleaned
+    query returns it unchanged, so a loader may clean a query it was given
+    already cleaned. Dialect extensions (``#`` comments in MySQL,
+    dollar-quoted strings in PostgreSQL, nested block comments) are not
+    recognised; pass ``remove_comment=False`` for them.
+
+    Examples
+    --------
+    >>> from scikitplot.datasets._data_loader import clean_sql
+    >>> clean_sql("SELECT '--keep' AS a -- note")
+    "SELECT '--keep' AS a"
+    >>> clean_sql("/*+ hint */ SELECT 1", remove_comment=False)
+    '/*+ hint */ SELECT 1'
     """
     if not isinstance(query, str):
         raise TypeError("Query must be a string.")
-
-    # Remove block comments (/* ... */), including multiline
-    query = re.sub(r"/\*.*?\*/", "", query, flags=re.DOTALL)
-
-    cleaned_lines = []
-    for line in query.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("--"):
-            continue
-        if remove_inline_comments:
-            line = re.split(r"--", line, maxsplit=1)[0].rstrip()  # noqa: PLW2901
-        cleaned_lines.append(line)
-
-    return "\n".join(cleaned_lines).strip()
+    if remove_comment:
+        lines = (line.rstrip() for line in _strip_sql_comments(query).splitlines())
+        query = "\n".join(line for line in lines if line.strip())
+    query = query.strip()
+    if not query:
+        raise ValueError("SQL query is empty (nothing left to run).")
+    return query
 
 
-def load_duckdb(path: str | Path, query: str = "SELECT 1;", **kwargs):
+def load_duckdb(
+    path: str | Path,
+    query: str = DEFAULT_QUERY,
+    remove_comment: bool = True,
+    **kwargs,
+):
     """
     Load data from a DuckDB database file 'path/to/file.db'.
 
     DuckDB Alternative (no SQLAlchemy).
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        Path to the DuckDB file, opened read-only.
+    query : str, default DEFAULT_QUERY
+        SQL query to execute.
+    remove_comment : bool, default True
+        Remove SQL comments before running the query; see :func:`clean_sql`.
+    **kwargs : dict
+        Passed to ``pandas.read_sql_query``.
     """
     duckdb = safe_import("duckdb")
     pd = safe_import("pandas")
     db_path = Path(path).expanduser().resolve()
     conn = duckdb.connect(database=str(db_path), read_only=True)
     try:
-        return pd.read_sql_query(clean_sql(query), conn, **kwargs)
+        return pd.read_sql_query(
+            clean_sql(query, remove_comment=remove_comment), conn, **kwargs
+        )
     finally:
         conn.close()
 
 
-def load_sqlite(path: str | Path, query: str = "SELECT 1;", **kwargs):
+def load_sqlite(
+    path: str | Path,
+    query: str = DEFAULT_QUERY,
+    remove_comment: bool = True,
+    **kwargs,
+):
     """
     load_sqlite 'path/to/file.db'.
 
     SQLite Alternative (no SQLAlchemy Needs `sqlite:///`).
     sqlite3 does NOT support remote (hosted) databases — it's strictly local file-based.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        Path to the SQLite file.
+    query : str, default DEFAULT_QUERY
+        SQL query to execute.
+    remove_comment : bool, default True
+        Remove SQL comments before running the query; see :func:`clean_sql`.
+    **kwargs : dict
+        Accepted for a uniform loader signature; not used.
 
     +----------------------------+---------------------------------------------------------------+
     | Connection string          | Meaning                                                       |
@@ -444,7 +547,9 @@ def load_sqlite(path: str | Path, query: str = "SELECT 1;", **kwargs):
     """
     db_path = Path(path).expanduser().resolve()
     conn = safe_import("sqlite3").connect(db_path)
-    return safe_import("pandas").read_sql_query(clean_sql(query), conn)
+    return safe_import("pandas").read_sql_query(
+        clean_sql(query, remove_comment=remove_comment), conn
+    )
 
 
 def preview_sqlite_tables(path):
@@ -462,7 +567,11 @@ def preview_sqlite_tables(path):
 
 
 def load_sqlalchemy(
-    path: str, db_type: str = "postgresql", query: str = "SELECT 1;", **kwargs
+    path: str,
+    db_type: str = "postgresql",
+    query: str = DEFAULT_QUERY,
+    remove_comment: bool = True,
+    **kwargs,
 ) -> pandas.DataFrame:
     """
     Load data from a database using SQLAlchemy and return as a pandas DataFrame.
@@ -477,6 +586,8 @@ def load_sqlalchemy(
         One of: 'sqlite', 'postgresql', 'mysql', 'oracle', 'mssql', 'duckdb'.
     query : str
         SQL query to execute.
+    remove_comment : bool, default True
+        Remove SQL comments before running the query; see :func:`clean_sql`.
     **kwargs : dict
         Additional kwargs passed to pandas.read_sql().
 
@@ -574,7 +685,7 @@ def load_sqlalchemy(
     with engine.connect() as conn:
         # Read the SQL file or Query
         # Run and load into DataFrame a single SELECT statement.
-        return pd.read_sql_query(clean_sql(query), conn)
+        return pd.read_sql_query(clean_sql(query, remove_comment=remove_comment), conn)
         # conn.execute(sa.text(query))  # use `text()` to safely wrap SQL
         # conn.commit()
         # return None
@@ -583,7 +694,8 @@ def load_sqlalchemy(
 async def async_load_sqlalchemy(
     path: str,
     db_type: str = "postgresql",
-    query: str = "SELECT 1;",
+    query: str = DEFAULT_QUERY,
+    remove_comment: bool = True,
 ) -> pandas.DataFrame:
     """
     Async version of load_sqlalchemy using SQLAlchemy 2.0 async engine.
@@ -596,6 +708,8 @@ async def async_load_sqlalchemy(
         One of: 'sqlite', 'postgresql', 'mysql'.
     query : str
         SQL query to execute.
+    remove_comment : bool, default True
+        Remove SQL comments before running the query; see :func:`clean_sql`.
 
     Returns
     -------
@@ -617,7 +731,9 @@ async def async_load_sqlalchemy(
     engine = sa.ext.asyncio.create_async_engine(conn_str, future=True)
 
     async with engine.connect() as conn:
-        result = await conn.execute(sa.text(query))
+        result = await conn.execute(
+            sa.text(clean_sql(query, remove_comment=remove_comment))
+        )
         rows = result.fetchall()
         return pd.DataFrame(rows, columns=result.keys())
 
@@ -632,6 +748,7 @@ def upload_handler(  # ruff: ignore[too-many-positional-arguments]
     loader_func: Callable[[str, str | None], dict[str, any]] | None = None,
     query: str | None = None,
     db_type: str | None = None,
+    remove_comment: bool = True,
 ) -> dict[str, any] | str | None:
     """
     Handle an uploaded file object.
@@ -647,15 +764,20 @@ def upload_handler(  # ruff: ignore[too-many-positional-arguments]
     return_file : bool, default True
         If True, return path to the saved temp file immediately after writing.
     clean_tmp : bool, default False
-        If True, deletes the temp file after loading (or failed load).
+        If True, deletes the temp file after loading (or a failed load). It
+        has no effect when ``return_file=True``: the returned path must exist.
     loader_func : callable, optional
         Optional custom loader function.
         Fallbacks to `load_data()`.
     query : str, optional
-        Optional query string passed to the
-        default loader `load_data()` not passed to `loader_func()`.
+        Query passed to the default loader `load_data()` (not to
+        `loader_func()`); ``None`` lets a database loader run its default,
+        :data:`DEFAULT_QUERY`, and is ignored for other files.
     db_type : str, optional
         Optional ext "sqlite" or "duckdb" default depends on `file_obj` extension.
+    remove_comment : bool, default True
+        Remove SQL comments from ``query`` before it runs; passed to
+        :func:`load_data` (not to ``loader_func``). See :func:`clean_sql`.
 
     Returns
     -------
@@ -676,6 +798,7 @@ def upload_handler(  # ruff: ignore[too-many-positional-arguments]
     file_name = getattr(file_obj, "name", "uploaded_file")
     file_suffix = db_type or os.path.splitext(file_name)[-1] or ""  # noqa: PTH122
 
+    tmp_path = None
     try:
         with tempfile.NamedTemporaryFile(delete=False, suffix=file_suffix) as tmp:
             tmp.write(file_obj.read())
@@ -690,15 +813,15 @@ def upload_handler(  # ruff: ignore[too-many-positional-arguments]
         if loader_func:
             result = loader_func(tmp_path)
         else:
-            result = load_data(tmp_path, query=clean_sql(query))
+            result = load_data(tmp_path, query=query, remove_comment=remove_comment)
         return result
 
-    except Exception:  # noqa: BLE001
-        # Optionally log or raise depending on use case
-        # print(f"[upload_handler] Failed to process file: {e}")
+    except Exception as exc:  # noqa: BLE001 - documented: a failed load returns None
+        logger.warning("upload_handler: could not process %r: %s", file_name, exc)
         return tmp_path if return_file else None
     finally:
-        if clean_tmp and "tmp_path" in locals() and os.path.exists(tmp_path):
+        # A returned path must exist, so clean_tmp applies only after loading.
+        if clean_tmp and not return_file and tmp_path and os.path.exists(tmp_path):
             os.remove(tmp_path)
 
 
@@ -765,28 +888,66 @@ def get_loader_by_ext(ext: str) -> Callable:
 # ---------------------- load_data ----------------------
 
 
+_DATABASE_EXTENSIONS = (".db", ".sqlite", ".sqlite3", ".duckdb")
+
+
 def load_data_meta(
     path: str | Path,
     extension: str | None = None,
     upload_type: str | None = None,
     db_type: str | None = None,
     query: str | None = None,
+    *,
+    remove_comment: bool = True,
     **kwargs,
 ) -> dict:
-    """Unified high-level data loading with meta interface."""
-    # Generalized data loading interface with file type inference
+    """
+    Load data from a path, URL, upload or database, with a record of the load.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        File path, URL, upload, or connection path when ``db_type`` is set.
+    extension : str, optional
+        Extension that picks the loader; inferred from ``path`` when None.
+    upload_type : str, optional
+        If set, ``path`` is an uploaded file object saved through
+        :func:`upload_handler` first.
+    db_type : str, optional
+        Database type for :func:`load_sqlalchemy`; ``path`` is then a
+        connection path.
+    query : str, optional
+        SQL query for a database source. None runs :data:`DEFAULT_QUERY`.
+        Ignored for other files.
+    remove_comment : bool, default True
+        Remove SQL comments from ``query`` before it runs; see
+        :func:`clean_sql`. Ignored for other files.
+    **kwargs : dict
+        Passed to the loader.
+
+    Returns
+    -------
+    dict
+        ``data``, ``shape``, ``source``, ``is_url``, ``type``, and ``query``:
+        the SQL that ran for a database source, else False.
+
+    Notes
+    -----
+    **Developer notes.** The query is cleaned once here, so the record shows
+    the SQL that ran; the database loader receives it with the same
+    ``remove_comment``, and cleaning is idempotent. A loader registered for
+    a database extension must accept ``query`` and ``remove_comment``.
+    """
     logger.info(f"load_data: {type(path)}")
     logger.info(f"load_data: {path!r}")
-    _tuple = (
-        ".db",
-        ".sqlite",
-        ".duckdb",
-    )
+    sql = False  # recorded for non-database sources
     if db_type:
+        sql = _clean_query(query, remove_comment)
         data = load_sqlalchemy(
             str(path).strip(),
             db_type=db_type,
-            query=clean_sql(query) or "SELECT 1;",
+            query=sql,
+            remove_comment=remove_comment,
             **kwargs,
         )
     else:
@@ -796,19 +957,18 @@ def load_data_meta(
         # Normalize ext
         ext = "." + ext.lower().lstrip(".")
         loader = get_loader_by_ext(ext)
-        data = (
-            loader(path, **kwargs)  # if loadable data load
-            if ext not in _tuple  # If sqlite db get table
-            else loader(path, query=clean_sql(query), **kwargs)
-        )
-    # "meta": {"source": str(path), "rows": len(df), "columns": len(df.columns)},
+        if ext in _DATABASE_EXTENSIONS:
+            sql = _clean_query(query, remove_comment)
+            data = loader(path, query=sql, remove_comment=remove_comment, **kwargs)
+        else:
+            data = loader(path, **kwargs)
     return {
         "data": data,
         "shape": getattr(data, "shape", None),
         "source": str(path),
         "is_url": is_url(path),
         "type": db_type or ext,
-        "query": (db_type or ext in _tuple) and str(clean_sql(query)),
+        "query": sql,
     }
 
 
@@ -818,14 +978,26 @@ def load_data(
     upload_type: str | None = None,
     db_type: str | None = None,
     query: str | None = None,
+    *,
+    remove_comment: bool = True,
     **kwargs,
 ) -> pandas.DataFrame:
-    """Unified high-level data loading interface."""
+    """
+    Load data from a path, URL, upload or database.
+
+    Parameters are those of :func:`load_data_meta`, which this calls.
+
+    Returns
+    -------
+    pandas.DataFrame or object
+        The loaded data.
+    """
     return load_data_meta(
         path,
-        extension,
-        upload_type,
-        db_type,
-        query,
+        extension=extension,
+        upload_type=upload_type,
+        db_type=db_type,
+        query=query,
+        remove_comment=remove_comment,
         **kwargs,
     ).get("data", pd.DataFrame())

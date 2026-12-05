@@ -1,10 +1,13 @@
-DSET-TIPS-001
-value= nan categories= ['Their', 'Fri', 'Sat', 'Sun']
-DSET-UPL-001
-return_file_false= None
-DSET-UPL-002
-returned_path= /tmp/tmp44gxotew.csv exists= False
-DSET-DB-001
-TypeError Query must be a string.
-DSET-ZIP-001
-RuntimeError Failed to load file with extension .zip: expected str, bytes or os.PathLike object, not BufferedReader
+# 2026-12-05, PR 1111: each owned loader defect and the remove_comment contract, probed. 7 of the first 13 tests fail on main before this PR; 17 of all 33 fail on the commit before remove_comment (comments inside quoted text, the new parameter).
+
+## CPython 3.9.25
+$ python -m pytest -q scikitplot/datasets/tests/test__data_loader.py
+33 passed, 10 warnings
+
+## CPython 3.13.14
+$ python -m pytest -q scikitplot/datasets/tests/test__data_loader.py
+33 passed
+
+## CPython 3.15.0b4
+$ python -m pytest -q scikitplot/datasets/tests/test__data_loader.py
+33 passed

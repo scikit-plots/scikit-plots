@@ -1,23 +1,19 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.datasets",
-  "updated_at": "2026-09-12",
+  "updated_at": "2026-12-05",
   "maintenance_status": "PASS",
-  "runtime_status": "FAIL",
+  "runtime_status": "PASS",
   "integration_status": "UNAVAILABLE",
   "release_status": "BLOCKED",
   "test_evidence": {
-    "package_root_harness": "209 passed, 38 skipped, 19 subtests passed",
+    "package_root_harness": "307 passed (3.9, NumPy 1.20.0); 308 passed (3.13, 2.1.0; 3.15.0b4, 2.5.2); 0 failed",
     "parquet": "UNAVAILABLE (pyarrow/fastparquet absent)",
     "data_export_cli": "PASS (CSV hash export + profile + manifest)",
-    "data_loader_negative_probes": "FAIL (owned defects reproduced)",
-    "maintenance_contract": "24 passed"
+    "data_loader_negative_probes": "PASS (33 passed on 3.9, 3.13, 3.15)",
+    "maintenance_contract": "27 passed"
   },
   "next_actions": [
-    "Fix the tips Thur categorical level and add a value-preservation regression",
-    "Repair ZIP member loading and add focused _data_loader tests",
-    "Make upload/query defaults and cleanup lifecycle coherent",
-    "Correct -m examples that include .py",
     "Run Parquet, network/cache and real database-backend integration in a complete package checkout"
   ]
 }

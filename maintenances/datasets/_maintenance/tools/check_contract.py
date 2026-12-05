@@ -81,6 +81,8 @@ def tracked(root:Path,rr:str):
     base=root/rr
     return [p for p in sorted(base.rglob('*')) if p.is_file() and '__pycache__' not in p.parts and '.pytest_cache' not in p.parts and (p.suffix in TRACKED_SUFFIXES or p.name=='py.typed')]
 
+DRIFT='evidence runtime fingerprint drift'
+
 def fingerprint(root:Path,rr:str):
     base=root/rr; h=hashlib.sha256(); entries=[]
     for p in tracked(root,rr):
@@ -116,7 +118,10 @@ def runtime_presence(root,m,inv):
     e=[]
     for rel in m['runtime_contract']['required_files']:
         if not (root/safe_rel(rel)).is_file(): e.append(f'missing required runtime file {rel}')
-    expected={'tracked_files':10,'production_python_files':5,'stub_files':1,'documentation_files':1,'test_python_files':2,'test_support_python_files':1}
+    # Reviewed 2026-12-05 (PR 1111): datasets owns _fetch.py (bounded URL fetch for get_file_data) and _trust.py
+    # (trust check for pickle-type formats), and the tests test___init__.py, test__fetch.py, test__trust.py,
+    # test__data_loader_trust.py and test__data_loader.py, all under scikitplot/datasets.
+    expected={'tracked_files':17,'production_python_files':7,'stub_files':1,'documentation_files':1,'test_python_files':7,'test_support_python_files':1}
     for k,v in expected.items():
         if inv[k]!=v: e.append(f'datasets {k} changed: expected {v}, found {inv[k]}; review ownership before blessing inventory')
     return e
@@ -197,7 +202,8 @@ def loader_test_coverage(root,m):
         for n in ast.walk(tree):
             if isinstance(n,ast.ImportFrom):
                 mod=(('.'*n.level)+(n.module or ''))
-                if '_data_loader' in mod:
+                # `from .._data_loader import x` or `from .. import _data_loader`
+                if '_data_loader' in mod or any(a.name=='_data_loader' for a in n.names):
                     return []
             elif isinstance(n,ast.Import):
                 if any('_data_loader' in a.name for a in n.names):
@@ -256,7 +262,7 @@ def evidence(root,m,fp):
         ev=load_json(p); reject_command_surface(ev,'EVIDENCE.json')
     except ContractError as x: return [str(x)]
     if ev.get('runtime_fingerprint') not in (fp,'PENDING'):
-        e.append(f'evidence runtime fingerprint drift: recorded {ev.get("runtime_fingerprint")}, actual {fp}')
+        e.append(f'{DRIFT}: recorded {ev.get("runtime_fingerprint")}, actual {fp}')
     for lane in ev.get('lanes',[]):
         if lane.get('status') not in {'PASS','FAIL','UNAVAILABLE','BLOCKED'}:
             e.append(f'evidence lane {lane.get("id")!r} has invalid status')
@@ -302,9 +308,12 @@ def main(argv=None):
         root=a.repo.resolve() if a.repo else discover_repo(Path.cwd())
         out=payload(root)
         if a.update:
-            if out['maintenance_errors'] or out['runtime_findings']:
+            # Drift is what --update records; every other error still blocks it.
+            blocking=[x for x in out['maintenance_errors'] if not x.startswith(DRIFT)]
+            if blocking or out['runtime_findings']:
                 raise ContractError('--update refuses to bless a failing maintenance/runtime contract')
             p=root/'maintenances/datasets/_maintenance/EVIDENCE.json'; ev=load_json(p); ev['runtime_fingerprint']=out['runtime_fingerprint']; p.write_text(json.dumps(ev,indent=2)+'\n',encoding='utf-8')
+            out=payload(root)  # report the state just written, not the one before it
         print(json.dumps(out,indent=2) if a.json else '\n'.join([f"maintenance: {out['maintenance_status']}",f"runtime: {out['runtime_status']}",f"release: {out['release_status']}",*['- '+x for x in out['maintenance_errors']+out['runtime_findings']]]))
         return 0 if out['maintenance_status']=='PASS' else 2
     except ContractError as exc:
