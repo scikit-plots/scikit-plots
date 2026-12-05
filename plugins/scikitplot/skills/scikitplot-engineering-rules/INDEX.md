@@ -180,3 +180,4 @@ titles, then open the file that holds the rules you need.
 | 172 | Documentation | a public name added, renamed or removed is added, renamed or removed in the API reference template in the same change | [documentation.md](rules/documentation.md) |
 | 173 | Tooling | a helper written to analyse, measure or sample the repository is kept under `tools/` with tests, not left in a scratch folder | [tooling.md](rules/tooling.md) |
 | 174 | Portability | code runs on the oldest NumPy each supported Python can install, whatever the requirement declares | [portability.md](rules/portability.md) |
+| 175 | Typing | a name needed only by annotations is imported under `TYPE_CHECKING`, and annotations are never evaluated | [portability.md](rules/portability.md) |

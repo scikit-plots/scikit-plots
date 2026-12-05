@@ -1190,7 +1190,17 @@ extend-select = [
   # "SLOT",     # flake8-slots
   # "T10",      # flake8-debugger
   "T20",      # flake8-print
-  # "TC",       # flake8-type-checking
+  # flake8-type-checking (Rule 175): a name used only in annotations is
+  # imported under `if TYPE_CHECKING:`. Not TC006/TC007: their fixes quote
+  # types; with `from __future__ import annotations` nothing needs quotes.
+  "TC001",    # typing-only-first-party-import
+  "TC002",    # typing-only-third-party-import
+  "TC003",    # typing-only-standard-library-import
+  "TC004",    # runtime-import-in-type-checking-block (a NameError at run time)
+  "TC005",    # empty-type-checking-block
+  "TC008",    # quoted-type-alias
+  "TC010",    # runtime-string-union
+  "I002",     # missing-required-import: `from __future__ import annotations` (Rule 175)
   "TID251",   # banned-api
   # "TID252",   # relative-improt
   # "TRY",      # tryceratops
@@ -1247,6 +1257,16 @@ extend-ignore-names = [
 # It's fine not to put the import at the top of the file in the examples
 # folder.
 "!.github/**"=["CPY001"]
+# Rule 175 covers the library only: scripts, docs, galleries and tooling are
+# left as they are, and stubs need no future import (PYI044).
+"!scikitplot/**" = ["TC001", "TC002", "TC003", "TC004", "TC005", "TC008", "TC010", "I002"]
+"*.pyi" = ["I002"]
+# Rule 175 exceptions: annotations here are evaluated at run time (FastMCP
+# reads tool signatures with typing.get_type_hints; pydantic builds models
+# from annotations), so their types must be imported at run time.
+"scikitplot/mcp/_server.py" = ["TC001", "TC002", "TC003"]
+"scikitplot/corpus/_adapters.py" = ["TC001", "TC002", "TC003"]
+"scikitplot/experimental/_doremi/composer.py" = ["TC001", "TC002", "TC003"]
 "!.spin/**"=["CPY001"]
 "benchmarks/*yanked/**"=["CPY001"]
 "!docs/**"=["CPY001"]
@@ -1290,6 +1310,18 @@ notice-rgx = "\\#\\ Authors:\\ The\\ scikit\\-plots\\ developers\\\r?\\\n\\#\\ S
 [tool.ruff.lint.isort]
 known-first-party = ["scikitplot"]
 forced-separate = ["tests"]
+# Rule 175: annotations are strings, never evaluated, so `list[str]` and
+# `X | None` work on every supported Python and typing-only imports can live
+# under `if TYPE_CHECKING:` (I002, scikitplot/ only; see per-file ignores).
+required-imports = ["from __future__ import annotations"]
+
+[tool.ruff.lint.flake8-type-checking]
+# Rule 175. Never quote: annotations are strings already (future import).
+quote-annotations = false
+strict = false
+# Classes and decorators that read annotations at run time: their names must
+# stay importable at run time.
+runtime-evaluated-base-classes = ["pydantic.BaseModel"]
 
 [tool.ruff.lint.pydocstyle]
 # convention = "google"
