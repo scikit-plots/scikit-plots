@@ -276,3 +276,84 @@ class FloorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SelfImportTests(unittest.TestCase):
+    """``selfimports``: vendored copies must not import their upstream absolutely."""
+
+    def _tree(self, root: Path, rel: str, files: dict, lock: dict = None) -> Path:
+        tree = root / rel
+        tree.mkdir(parents=True)
+        (tree / "vendor.lock.json").write_text(json.dumps(lock or {}))
+        for name, text in files.items():
+            (tree / name).parent.mkdir(parents=True, exist_ok=True)
+            (tree / name).write_text(text)
+        return tree
+
+    def test_finds_every_kind_of_absolute_self_import(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "scikitplot"
+            self._tree(root, "externals/_pkg", {
+                "a.py": "from pkg.utils import x\nimport os\n",
+                "b.py": "def f():\n    import pkg.core as c\n",
+                "c.py": "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from pkg import t\n",
+                "ok.py": "from .utils import x\nimport pkgextra\nfrom pkg_other import y\n",
+            })
+            got = MODULE.self_imports(root, repo=Path(tmp))
+        self.assertEqual(got["trees"], {"scikitplot/externals/_pkg": "pkg"})
+        self.assertEqual(got["found"], [
+            "scikitplot/externals/_pkg/a.py:1 pkg.utils",
+            "scikitplot/externals/_pkg/b.py:2 pkg.core",
+            "scikitplot/externals/_pkg/c.py:3 pkg",
+        ])
+
+    def test_lock_import_name_overrides_folder_name(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "scikitplot"
+            self._tree(root, "x/_vendored", {"a.py": "import realname.sub as s\n"},
+                       lock={"import_name": "realname"})
+            got = MODULE.self_imports(root, repo=Path(tmp))
+        self.assertEqual(got["found"], ["scikitplot/x/_vendored/a.py:1 realname.sub"])
+
+    def test_unparsable_file_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "scikitplot"
+            self._tree(root, "_pkg", {"bad.py": "def f(:\n"})
+            got = MODULE.self_imports(root, repo=Path(tmp))
+        self.assertEqual(got["found"], ["scikitplot/_pkg/bad.py: unparsable"])
+
+    def test_acknowledged_and_stale_sites(self) -> None:
+        key = ("scikitplot/_pkg", "a.py", "pkg.config")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "scikitplot"
+            self._tree(root, "_pkg", {"a.py": "try:\n    import pkg.config\nexcept ImportError:\n    pass\n"})
+            old = dict(MODULE.ACKNOWLEDGED_SELF_IMPORTS)
+            try:
+                MODULE.ACKNOWLEDGED_SELF_IMPORTS.clear()
+                MODULE.ACKNOWLEDGED_SELF_IMPORTS[key] = "test"
+                got = MODULE.self_imports(root, repo=Path(tmp))
+                self.assertEqual((got["found"], got["acknowledged"], got["stale"]),
+                                 ([], ["scikitplot/_pkg/a.py pkg.config"], []))
+                (root / "_pkg" / "a.py").write_text("x = 1\n")
+                got = MODULE.self_imports(root, repo=Path(tmp))
+                self.assertEqual(got["stale"], ["scikitplot/_pkg/a.py pkg.config"])
+            finally:
+                MODULE.ACKNOWLEDGED_SELF_IMPORTS.clear()
+                MODULE.ACKNOWLEDGED_SELF_IMPORTS.update(old)
+
+    def test_repository_vendored_copies_are_self_contained(self) -> None:
+        repo = SCRIPT.parents[2]
+        got = MODULE.self_imports(repo / "scikitplot", repo=repo)
+        self.assertEqual(got["found"], [], "vendored copy imports its upstream absolutely")
+        self.assertEqual(got["stale"], [], "remove fixed sites from ACKNOWLEDGED_SELF_IMPORTS")
+        self.assertIn("scikitplot/externals/_seaborn", got["trees"])
+
+    def test_main_exit_status(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "scikitplot"
+            self._tree(root, "_pkg", {"a.py": "from pkg import x\n"})
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(MODULE.main(["selfimports", "--root", str(root)]), 1)
+            (root / "_pkg" / "a.py").write_text("from . import x\n")
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(MODULE.main(["selfimports", "--root", str(root)]), 0)

@@ -131,3 +131,5 @@
   1.20.0: still not importable (array-api-compat needs Python 3.10).
 - `test_vendored_numpy_asarray_copy_modes` runs the patched branch on any
   NumPy; a committed patch must reverse-apply to its tree (test).
+
+2026-12-06 (PR 1120): `vendor_check.py selfimports` finds absolute imports of a vendored copy's own upstream (lazy and TYPE_CHECKING included) in every tree with a `vendor.lock.json`. It caught all 92 in the vendored seaborn on the previous main; the one deliberate site (astropy `utils/data.py`, inside a guarded `try`) is listed in `ACKNOWLEDGED_SELF_IMPORTS` with its reason, and the list only shrinks. `tests/test_vendor_check.py` runs it on the repository, so CI fails on a new site. A tree whose import name differs from its folder sets `import_name` in its lock.

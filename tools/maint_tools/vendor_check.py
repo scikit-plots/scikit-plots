@@ -27,6 +27,7 @@ Usage
     python -B tools/maint_tools/vendor_check.py tidy DIR [--dry-run] [--json]
     python -B tools/maint_tools/vendor_check.py hash DIR [--readme NAME]
     python -B tools/maint_tools/vendor_check.py patch DIR PATCHDIR [--check]
+    python -B tools/maint_tools/vendor_check.py selfimports [--root DIR] [--json]
 
 ``upstream`` reads every ``vendor.lock.json`` under ``--root`` (default
 ``scikitplot``) and asks the repository (``git ls-remote``) for its newest
@@ -54,6 +55,16 @@ scikit-plots makes to a vendored copy are files a Makefile target applies
 after vendoring, never hand edits. A patch that no longer applies (the
 upstream code changed) stops the target and is named (exit 1); ``--check``
 only tests that every patch applies.
+``selfimports`` finds, in every vendored copy (a folder holding a
+``vendor.lock.json`` under ``--root``, default ``scikitplot``), imports that
+still name the upstream package absolutely (``import seaborn``,
+``from seaborn.utils import x``), lazy and ``TYPE_CHECKING`` ones included.
+Such an import uses the *installed* upstream, or fails without it, so the
+copy is not self-contained (the vendored seaborn had 92). The upstream name
+is the lock's ``import_name`` when set, else the folder name without leading
+underscores. Sites listed in :data:`ACKNOWLEDGED_SELF_IMPORTS` (with a
+reason) are allowed; exit 1 on any other site, or on an acknowledged site
+that no longer exists (the list only shrinks).
 
 Notes
 -----
@@ -96,6 +107,14 @@ TREE_MODE = "sha256-tree-v1"
 _HASH_SKIP_FILES = ("vendor.lock.json", ".gitignore")
 _HASH_SKIP_DIRS = ("__pycache__", ".git")
 _UNSTABLE = re.compile(r"(rc|dev|alpha|beta|a\d|b\d|pre)", re.IGNORECASE)
+#: Absolute self-imports a vendored copy keeps on purpose:
+#: ``(tree relative to the repository, file relative to the tree, module) -> reason``.
+ACKNOWLEDGED_SELF_IMPORTS = {
+    ("scikitplot/cexternals/_astropy", "utils/data.py", "astropy.config.paths"): (
+        "inside a try/except that falls back when astropy's config is not "
+        "available; the curated copy does not ship astropy.config"
+    ),
+}
 
 
 def repo_root(start=None) -> Path:
@@ -492,6 +511,83 @@ def tree_hash(directory: Path, readme: str = "README.md") -> str:
     return outer.hexdigest()
 
 
+def _import_name(tree: Path) -> str:
+    """Upstream import name of a vendored tree (lock ``import_name`` or folder)."""
+    try:
+        lock = json.loads((tree / "vendor.lock.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        lock = {}
+    return str(lock.get("import_name") or tree.name.lstrip("_"))
+
+
+def self_imports(root: Path, repo: Path | None = None) -> dict:
+    """
+    Find absolute imports of a vendored copy's own upstream package.
+
+    Parameters
+    ----------
+    root : Path
+        Folder searched for ``vendor.lock.json`` files.
+    repo : Path or None, default=None
+        Base for the reported tree paths and for
+        :data:`ACKNOWLEDGED_SELF_IMPORTS`; ``None`` uses ``root.parent``.
+
+    Returns
+    -------
+    dict
+        ``trees`` (tree -> import name), ``found`` (unacknowledged
+        ``tree/file:line module``), ``acknowledged`` (allowed sites seen) and
+        ``stale`` (acknowledged sites no longer present), each sorted.
+
+    Notes
+    -----
+    Every ``import``/``from`` node is visited (``ast.walk``), so imports in
+    functions, ``try`` blocks and ``if TYPE_CHECKING:`` are all reported. A
+    file that does not parse is reported as ``tree/file: unparsable``.
+    """
+    repo = repo or root.parent
+    trees, found, seen = {}, [], set()
+    for lock in sorted(root.rglob("vendor.lock.json")):
+        tree = lock.parent
+        rel_tree = tree.relative_to(repo).as_posix()
+        name = _import_name(tree)
+        trees[rel_tree] = name
+        for path in sorted(tree.rglob("*.py")):
+            if "__pycache__" in path.parts:
+                continue
+            rel = path.relative_to(tree).as_posix()
+            try:
+                nodes = ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+            except (SyntaxError, UnicodeDecodeError, ValueError):
+                found.append(f"{rel_tree}/{rel}: unparsable")
+                continue
+            for node in nodes:
+                if isinstance(node, ast.Import):
+                    modules = [a.name for a in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                    modules = [node.module or ""]
+                else:
+                    continue
+                for module in modules:
+                    if module != name and not module.startswith(name + "."):
+                        continue
+                    key = (rel_tree, rel, module)
+                    if key in ACKNOWLEDGED_SELF_IMPORTS:
+                        seen.add(key)
+                    else:
+                        found.append(f"{rel_tree}/{rel}:{node.lineno} {module}")
+    stale = sorted(
+        f"{t}/{f} {m}" for (t, f, m) in ACKNOWLEDGED_SELF_IMPORTS
+        if (t, f, m) not in seen and t in trees
+    )
+    return {
+        "trees": trees,
+        "found": sorted(found),
+        "acknowledged": sorted(f"{t}/{f} {m}" for (t, f, m) in seen),
+        "stale": stale,
+    }
+
+
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0].strip())
     sub = parser.add_subparsers(dest="command", required=True)
@@ -521,6 +617,9 @@ def _parser():
     pt.add_argument("directory", type=Path)
     pt.add_argument("patch_dir", type=Path)
     pt.add_argument("--check", action="store_true")
+    si = sub.add_parser("selfimports", help="absolute imports of a vendored copy's own upstream")
+    si.add_argument("--root", type=Path, default=None)
+    si.add_argument("--json", action="store_true")
     return parser
 
 
@@ -554,6 +653,23 @@ def main(argv=None) -> int:
             print(f"noise: {len(result['noise'])} files")
         lost = result["modified"] or result["deleted"] or result["added"]
         return 1 if result["exit"] or lost else 0
+    if args.command == "selfimports":
+        if args.root is None:
+            repo = repo_root()
+            result = self_imports(repo / "scikitplot", repo=repo)
+        else:
+            result = self_imports(args.root, repo=args.root.parent)
+        if args.json:
+            print(json.dumps(result, indent=1, sort_keys=True))
+        else:
+            print(f"selfimports: {len(result['trees'])} vendored trees, "
+                  f"{len(result['found'])} found, {len(result['acknowledged'])} acknowledged, "
+                  f"{len(result['stale'])} stale")
+            for line in result["found"]:
+                print(f"  found: {line}")
+            for line in result["stale"]:
+                print(f"  stale (remove from ACKNOWLEDGED_SELF_IMPORTS): {line}")
+        return 1 if result["found"] or result["stale"] else 0
     if args.command == "patch":
         try:
             names = apply_patches(args.directory, args.patch_dir, check=args.check)
