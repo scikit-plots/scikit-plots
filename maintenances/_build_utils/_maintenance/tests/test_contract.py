@@ -24,7 +24,7 @@ REGRESSIONS = [
     ('cython_generate.py', 'os.replace(tmp_name, str(output_path))', 'output_path.write_text(content)', 'cython_validation', 'atomic'),
     ('gitversion.py', '    except OSError as exc:\n        return (127, "", f"cannot run {command[0]!r}: {exc}")', '    except OSError as exc:\n        print(exc)\n        return (0, "", str(exc))', 'git_error_contract', 'UnboundLocalError'),
     ('gitversion.py', '    except OSError as exc:\n        return (127, "", f"cannot run {command[0]!r}: {exc}")', '    except OSError as exc:\n        pass\n    return (1, "", str(exc))', 'git_error_contract', 'UnboundLocalError'),
-    ('gitversion.py', '        trusted = _dubious_repository(stderr_str) if returncode == 128 else None', '        trusted = None\n        if returncode == 128:\n            add_safe_directory(repo_path=git_dir)', 'git_safe_directory', '--global'),
+    ('gitversion.py', '        toplevel = _dubious_repository(stderr_str) if returncode == 128 else None', '        toplevel = None\n        if returncode == 128:\n            add_safe_directory(repo_path=git_dir)', 'git_safe_directory', '--global'),
     ('install_meson_features.py', 'not filecmp.cmp(source[rel], installed[rel], shallow=False)', 'os.path.getmtime(source[rel]) > os.path.getmtime(installed[rel])', 'meson_freshness', 'mtimes'),
     ('copyfiles.py', '        parent = os.path.dirname(dest)\n        if parent:\n            os.makedirs(parent, exist_ok=True)', '        os.makedirs(os.path.dirname(dest), exist_ok=True)', 'copy_semantics', 'bare destination'),
 ]

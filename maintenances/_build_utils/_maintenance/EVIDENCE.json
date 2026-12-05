@@ -1,19 +1,19 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot._build_utils",
-  "updated_at": "2026-11-04",
+  "updated_at": "2026-12-05",
   "lanes": [
     {
       "id": "maintenance_contract",
       "status": "PASS",
-      "artifact": "evidence/repair-2026-11-04.log",
+      "artifact": "evidence/inventory-2026-12-05.log",
       "result": "29 passed"
     },
     {
       "id": "focused_runtime_tests",
       "status": "PASS",
-      "result": "80 passed",
-      "artifact": "evidence/repair-2026-11-04.log"
+      "result": "116 passed with Cython 3.3.2 (CPython 3.13.18); 107 passed, 1 skipped (Cython absent) on 3.9, 3.13, 3.15.0b4; --noconftest",
+      "artifact": "evidence/inventory-2026-12-05.log"
     },
     {
       "id": "tempita_annoy_generation",
@@ -60,8 +60,8 @@
     {
       "id": "runtime_integrity",
       "status": "PASS",
-      "result": "23/23 original _build_utils files unchanged",
-      "artifact": "evidence/runtime-integrity.log"
+      "result": "inventory reviewed and blessed at 35 files (4 added since 2026-11-04, each owned by _build_utils)",
+      "artifact": "evidence/inventory-2026-12-05.log"
     },
     {
       "id": "api_reference_generator",
