@@ -5,7 +5,7 @@
 Keras architecture visualization
 ================================
 
-``scikitplot.visualkeras`` renders Keras/TensorFlow model structure as either a layered architecture diagram or a graph/connectivity diagram. It includes the vendored visualkeras behavior behind the Scikit-Plots namespace.
+``scikitplot.visualkeras`` renders Keras/TensorFlow model structure as a layered architecture diagram, a graph/connectivity diagram, a graph-aware functional diagram or a LeNet-style feature-map diagram. It is the upstream visualkeras project, vendored behind the Scikit-Plots namespace.
 
 .. important::
 
@@ -18,6 +18,7 @@ Keras architecture visualization
    getting_started
    layered_view
    graph_view
+   functional_and_lenet
    styling_and_spacing
    python_api
    dependencies_and_limits
@@ -30,7 +31,7 @@ Keras architecture visualization
       :link: visualkeras-getting-started
       :link-type: ref
 
-      Render a Keras model with layered_view or graph_view.
+      Render a Keras model and choose among the views.
 
    .. grid-item-card:: Layered view
       :link: visualkeras-layered-view
@@ -44,6 +45,12 @@ Keras architecture visualization
 
       Connectivity-oriented visualization for functional/branched models.
 
+   .. grid-item-card:: Functional and LeNet views
+      :link: visualkeras-functional-and-lenet
+      :link-type: ref
+
+      Graph-aware layered diagrams, feature-map stacks, and the show() entry point.
+
    .. grid-item-card:: Styling and spacing
       :link: visualkeras-styling-and-spacing
       :link-type: ref
@@ -54,13 +61,13 @@ Keras architecture visualization
       :link: visualkeras-python-api
       :link-type: ref
 
-      The three stable top-level exports and dependency behavior.
+      The stable exports: views, options, presets and SpacingDummyLayer.
 
    .. grid-item-card:: Dependencies and limits
       :link: visualkeras-dependencies-and-limits
       :link-type: ref
 
-      TensorFlow/Keras/Pillow/aggdraw optionality, model-shape caveats, and current maintenance findings.
+      Required packages, import behavior, the vendored copy, and large-model limits.
 
    .. grid-item-card:: Troubleshooting
       :link: visualkeras-troubleshooting

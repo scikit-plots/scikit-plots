@@ -1,0 +1,21 @@
+diff --git a/graph.py b/graph.py
+index d973870..47556c8 100644
+--- a/graph.py
++++ b/graph.py
+@@ -514,7 +514,15 @@ def graph_view(model, to_file: str = None,
+             for i in range(n):
+                 scale = 1
+                 if not is_box:
+-                    if local_ellipsize_after and local_ellipsize_after > 1 and i == local_ellipsize_after - 2:
++                    # scikit-plots patch: only a truncated layer (more units than
++                    # are drawn) shows the ellipsis; a layer of ellipsize_after
++                    # units or fewer showed one at index ellipsize_after - 2.
++                    if (
++                        local_ellipsize_after
++                        and local_ellipsize_after > 1
++                        and units > local_ellipsize_after
++                        and i == local_ellipsize_after - 2
++                    ):
+                         c = Ellipses()
+                     else:
+                         c = Circle()

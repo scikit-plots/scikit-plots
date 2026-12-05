@@ -1,43 +1,74 @@
-# fmt: off
-# ruff: noqa
-# ruff: noqa: PGH004
-# flake8: noqa
-# pylint: skip-file
-# mypy: ignore-errors
-# type: ignore
+"""
+Architecture diagrams of Keras models.
 
-# This module was copied from the visualkeras project.
-# https://github.com/paulgavrikov/visualkeras
+:py:mod:`scikitplot.visualkeras` draws a Keras model as a diagram and returns
+it as a :class:`PIL.Image.Image`:
+
+* :func:`layered_view`: one box per layer, sized by its output shape;
+* :func:`graph_view`: neurons and connections, for small dense networks;
+* :func:`functional_view`: a graph-aware layered diagram for branching models;
+* :func:`lenet_view`: feature maps drawn as stacked planes;
+* :func:`show`: one entry point for every view, by ``mode``.
+
+Each view takes an options object (:class:`LayeredOptions`,
+:class:`GraphOptions`, :class:`FunctionalOptions`, :class:`LenetOptions`) or
+a named preset, and ``to_file`` saves the image. :class:`SpacingDummyLayer`
+adds a visual gap between layers.
+
+Notes
+-----
+**User notes.** Pillow, NumPy and aggdraw are required; a Keras model needs
+Keras or TensorFlow. Display the returned image with ``image.show()``, or in
+Matplotlib with ``plt.imshow(image)``.
+
+**Developer notes.** The drawing code is upstream visualkeras, vendored
+unchanged apart from package-relative imports, ``from __future__ import
+annotations``, the repository's text rules and the patches under
+``tools/submodules/patches/visualkeras/`` (one per upstream file, or a
+folder of numbered parts for a large one). Refresh it with ``make
+visualkeras`` in ``tools/``; ``scikitplot/externals/_visualkeras/
+vendor.lock.json`` records the commit. This module only re-exports it.
+"""
 
 from __future__ import annotations
 
-# Your package/module initialization code goes here
-# pip install tensorflow will also install the corresponding version of Keras
-# pip install tf-keras keras Use If not compatibility
-from .._testing._pytesttester import PytestTester  # Pytest testing
-from ._graph import *
-from ._layered import *
-from ._layer_utils import SpacingDummyLayer
+from .._testing._pytesttester import PytestTester
+from ..externals._visualkeras import (
+    FUNCTIONAL_PRESETS,
+    GRAPH_PRESETS,
+    LAYERED_PRESETS,
+    LAYERED_TEXT_CALLABLES,
+    LENET_PRESETS,
+    FunctionalOptions,
+    GraphOptions,
+    LayeredOptions,
+    LenetOptions,
+    SpacingDummyLayer,
+    __version__,
+    functional_view,
+    graph_view,
+    layered_view,
+    lenet_view,
+    show,
+)
 
 test = PytestTester(__name__)
 del PytestTester
 
-# Define the visualkeras version
-# https://github.com/paulgavrikov/visualkeras/blob/master/setup.py
-__version__ = "0.1.4"
-__author__ = "Paul Gavrikov"
-__author_email__ = "paul.gavrikov@hs-offenburg.de"
-
-# Define the visualkeras git hash
-# from .._build_utils.gitversion import git_remote_version
-
-# __git_hash__ = git_remote_version(url="https://github.com/scikit-plots/visualkeras")[0]
-__git_hash__ = "8d42f3a9128373eac7b4d38c23a17edc9357e3c9"
-# del git_remote_version
-
-# __all__ = [s for s in dir() if not s.startswith("_")]  # Remove dunders.
 __all__ = [
+    "FUNCTIONAL_PRESETS",
+    "GRAPH_PRESETS",
+    "LAYERED_PRESETS",
+    "LAYERED_TEXT_CALLABLES",
+    "LENET_PRESETS",
+    "FunctionalOptions",
+    "GraphOptions",
+    "LayeredOptions",
+    "LenetOptions",
     "SpacingDummyLayer",
+    "functional_view",
     "graph_view",
     "layered_view",
+    "lenet_view",
+    "show",
 ]

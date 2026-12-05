@@ -6,16 +6,14 @@
       "name": "static_contract",
       "checks": [
         "runtime_presence",
-        "api_surface",
-        "single_output_shapes",
-        "ellipsize_semantics",
-        "optional_backend",
-        "deprecation_semantics",
         "test_matrix",
         "planes",
         "handoff",
         "inventory",
-        "evidence"
+        "evidence",
+        "facade_surface",
+        "vendor_lock",
+        "patches"
       ]
     },
     {
@@ -130,6 +128,62 @@
       "summary": "layered_view with every layer ignored returned a zero-height image, which cannot be saved.",
       "status": "fixed",
       "resolution": "PR 1115: it raises ValueError naming why nothing is left to draw."
+    },
+    {
+      "id": "VKR-VENDOR-001",
+      "severity": "high",
+      "summary": "scikitplot.visualkeras was a hand-maintained fork of visualkeras 0.1.4-era code (about 2,400 lines) while upstream reached 0.3.0 (about 9,900 lines: functional and LeNet views, options and presets, styles, many traversal and shape fixes). Every upstream fix had to be rediscovered here (PRs 1114 and 1115 re-found several).",
+      "status": "fixed",
+      "resolution": "PR 1116: upstream 0.3.0 is vendored into scikitplot/externals/_visualkeras by 'make visualkeras' (pinned commit, AST import rewrite, patches, tidy, lock, verify); scikitplot.visualkeras is a facade that re-exports it. The fork and its save/show decorator are removed."
+    },
+    {
+      "id": "VKR-PATCH-001",
+      "severity": "medium",
+      "summary": "Upstream graph_view placed the ellipsis at index ellipsize_after - 2 without checking that the layer is truncated, so a layer of 9 or 10 units at ellipsize_after=10 showed one (the VKR-GRAPH-002 defect, also upstream).",
+      "status": "fixed",
+      "resolution": "PR 1116: tools/submodules/patches/visualkeras/graph.patch adds units > ellipsize_after."
+    },
+    {
+      "id": "VKR-PATCH-002",
+      "severity": "medium",
+      "summary": "Upstream calculate_layer_dimensions told apart only one_dim_orientation='y'; the documented 'x' and any typo drew as 'z'.",
+      "status": "fixed",
+      "resolution": "PR 1116: layer_utils.patch: 'x' is the 'y' box with width and height swapped (in the layered view, the depth); any other value raises ValueError."
+    },
+    {
+      "id": "VKR-PATCH-003",
+      "severity": "low",
+      "summary": "Upstream layered_view warned about the deprecated legend_text_spacing_offset on every call, because its default (15) is non-zero (the VKR-LAY-001 defect, also upstream).",
+      "status": "fixed",
+      "resolution": "PR 1116: layered/01-legend-offset-warning.patch warns only when the caller passes it (upstream's own _is_explicit)."
+    },
+    {
+      "id": "VKR-PATCH-004",
+      "severity": "low",
+      "summary": "Upstream layered_view with every layer ignored raised OverflowError (infinite scene bounds).",
+      "status": "fixed",
+      "resolution": "PR 1116: layered/02-nothing-to-draw.patch raises ValueError saying why nothing is left to draw."
+    },
+    {
+      "id": "VKR-TOOL-001",
+      "severity": "low",
+      "summary": "fix_submodule_import.py (regex) rewrote the line 'import visualkeras' inside a docstring to 'from . import __init__'.",
+      "status": "fixed",
+      "resolution": "PR 1116: the visualkeras target uses the AST-based fix_submodule_import_v2.py, which leaves docstrings alone and adds from __future__ import annotations (3.8). The seaborn target still uses v1."
+    },
+    {
+      "id": "VKR-TEST-002",
+      "severity": "medium",
+      "summary": "test_is_internal_input_True wrapped its assertions in a bare except: pass, so it could not fail.",
+      "status": "fixed",
+      "resolution": "PR 1116: rewritten without the except; it uses upstream get_layers, which reads every Keras layer container."
+    },
+    {
+      "id": "VKR-API-001",
+      "severity": "informational",
+      "summary": "Public API changes that follow upstream 0.3.0.",
+      "status": "recorded",
+      "resolution": "show_fig, save_fig, save_fig_filename, overwrite, add_timestamp, verbose, show_os_viewer and backend are gone: the views return a PIL image and save with to_file. text_callable takes the presets name, name_shape, shape, type (no 'default'). font takes a PIL ImageFont (no dict). graph_view(inout_as_tensor=False) refuses an unknown dimension with advice. ellipsize_after None or 0 draws every unit. color_map matches the exact class; styles follows the class hierarchy. New: functional_view, lenet_view, show, LayeredOptions, GraphOptions, FunctionalOptions, LenetOptions and the preset tables."
     }
   ]
 }

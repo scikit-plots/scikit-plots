@@ -1,0 +1,19 @@
+diff --git a/layered.py b/layered.py
+index dee4b5f..7ab2ee0 100644
+--- a/layered.py
++++ b/layered.py
+@@ -1253,6 +1253,14 @@ def layered_view(model,
+                 max_scene_x = max(max_scene_x, text_x2)
+                 max_bottom_extent = max(max_bottom_extent, text_bottom)
+ 
++    # scikit-plots patch: with every layer ignored (type_ignore, index_ignore)
++    # the scene bounds stay infinite and Image.new raised OverflowError.
++    if not boxes:
++        raise ValueError(
++            "layered_view has no layer to draw: every layer is ignored "
++            "(type_ignore, index_ignore) or is a SpacingDummyLayer"
++        )
++
+     total_content_height = max_top_extent + max_bottom_extent
+     img_height = total_content_height
+     center_y_pos = max_top_extent

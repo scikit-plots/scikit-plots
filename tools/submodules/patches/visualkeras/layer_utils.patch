@@ -1,0 +1,40 @@
+diff --git a/layer_utils.py b/layer_utils.py
+index 0365221..5686d67 100644
+--- a/layer_utils.py
++++ b/layer_utils.py
+@@ -551,7 +551,7 @@ def calculate_layer_dimensions(shape, scale_z, scale_xy, max_z, max_xy, min_z, m
+         Lower bound for the rendered depth dimension.
+     min_xy : int
+         Lower bound for rendered width and height.
+-    one_dim_orientation : {'y', 'z'}, default='y'
++    one_dim_orientation : {'x', 'y', 'z'}, default='y'
+         Axis used when rendering one-dimensional layers.
+     sizing_mode : {'accurate', 'capped', 'balanced', 'logarithmic', 'relative'}, default='accurate'
+         Strategy used to transform tensor dimensions into pixels.
+@@ -580,10 +580,26 @@ def calculate_layer_dimensions(shape, scale_z, scale_xy, max_z, max_xy, min_z, m
+     # Keep symbolic axes in place with one-unit placeholders (skip batch dim).
+     dims = [1 if d is None else int(d) for d in shape[1:] if d is None or isinstance(d, _Integral)]
+ 
++    # scikit-plots patch: the renderers document one_dim_orientation as
++    # {'x', 'y', 'z'}, but only 'y' was told apart and every other value,
++    # 'x' and typos included, drew as 'z'. 'x' is the 'y' box with width and
++    # height swapped; any other value is refused.
++    if one_dim_orientation not in ("x", "y", "z"):
++        raise ValueError(
++            "one_dim_orientation must be 'x', 'y' or 'z', got {!r}".format(one_dim_orientation)
++        )
++
+     # Default fallback
+     if not dims:
+         return (min_xy, min_xy, min_z)
+ 
++    if one_dim_orientation == "x" and len(dims) == 1:
++        y_box = calculate_layer_dimensions(
++            shape, scale_z, scale_xy, max_z, max_xy, min_z, min_xy,
++            "y", sizing_mode, dimension_caps, relative_base_size,
++        )
++        return (y_box[1], y_box[0], y_box[2])
++
+     # Setup caps
+     channel_cap = dimension_caps.get('channels', max_z) if dimension_caps else max_z
+     sequence_cap = dimension_caps.get('sequence', max_xy) if dimension_caps else max_xy

@@ -11,13 +11,13 @@
   "integration_status": "UNAVAILABLE",
   "release_status": "BLOCKED",
   "open_findings": [],
-  "runtime_fingerprint": "18411da0894eed336eaa1a5fc3564c17b0109804ce7e8a01e79048b437c29735",
+  "runtime_fingerprint": "5295fd27a3e48059b4eb78755fda852f62a9812228344341a9b3bb656a6badb7",
   "notes": [
-    "PR 1114 fixed VKR-GRAPH-001/002, VKR-OPT-001, VKR-LAY-001, VKR-TEST-001; PR 1115 fixed VKR-SHAPE-002, VKR-GRAPH-003/004, VKR-STYLE-001, VKR-COLOR-001, VKR-SPACING-002, VKR-EMPTY-001.",
-    "Keras 3.16 on the JAX backend with real aggdraw 1.5.0: 60 passed, 26 skipped (TensorFlow variants).",
-    "TensorFlow 2.22 with Keras 3.16 and real aggdraw: 86 passed.",
-    "Model matrix (tools/probe_models.py, 15 models x 7 view settings): 105 of 105 render on both backends.",
-    "Still unavailable: complete installed package (root image-save/display integration) and the platform matrix.",
-    "Planned: re-vendor upstream (now 0.3.0) through tools/Makefile with one patch per upstream file; this matrix and the regression tests are its acceptance checks."
+    "PR 1116: scikitplot.visualkeras is a facade over upstream visualkeras 0.3.0 (51c1564), vendored by 'make visualkeras' with 4 patches (VKR-PATCH-001..004); the fork is removed.",
+    "Keras 3.16 (JAX) with real aggdraw 1.5.0: 66 passed, 30 skipped (TensorFlow variants). TensorFlow 2.22: 96 passed.",
+    "Unpatched upstream fails 5 focused tests; patched passes all.",
+    "Model matrix (tools/probe_models.py, 15 models x 9 view settings incl. functional and lenet): 135 of 135 on both backends.",
+    "make visualkeras reproduces every source file byte for byte; the copy imports on CPython 3.8; the 8 gallery examples run.",
+    "Still unavailable: complete installed package and the platform matrix."
   ]
 }

@@ -70,25 +70,41 @@ for layer in encoder.layers:
         print(f"{layer.name} shape: {layer.output.shape}")
 
 # %%
+import matplotlib.pyplot as plt
 from scikitplot import visualkeras
+
+# %%
+# Every view returns a ``PIL.Image.Image``; ``_show`` draws it with Matplotlib
+# so the gallery captures it. ``_font`` is a TrueType font of a given size
+# (Matplotlib's DejaVu Sans), for captions and legends.
+from matplotlib import font_manager
+from PIL import ImageFont
+
+
+def _font(size):
+    return ImageFont.truetype(font_manager.findfont("DejaVu Sans"), size)
+
+
+def _show(image):
+    plt.figure(figsize=(10, 10 * image.height / max(image.width, 1)))
+    plt.imshow(image)
+    plt.axis("off")
+    plt.show()
+
 
 img_encoder = visualkeras.layered_view(
     encoder,
-    text_callable="default",
+    text_callable="name_shape",
     # to_file="result_images/encoder.png",
-    save_fig=True,
-    save_fig_filename="encoder.png",
 )
-img_encoder
+_show(img_encoder)
 
 # %%
 img_autoencoder = visualkeras.layered_view(
     autoencoder,
     # to_file="result_images/autoencoder.png",
-    save_fig=True,
-    save_fig_filename="autoencoder.png",
 )
-img_autoencoder
+_show(img_autoencoder)
 
 # %%
 img_autoencoder_text = visualkeras.layered_view(
@@ -100,15 +116,10 @@ img_autoencoder_text = visualkeras.layered_view(
     scale_z=1,
     scale_xy=1,
     # font={"font_size": 14},
-    text_callable="default",
+    text_callable="name_shape",
     # to_file="result_images/autoencoder_text.png",
-    save_fig=True,
-    save_fig_filename="autoencoder_text.png",
-    overwrite=False,
-    add_timestamp=True,
-    verbose=True,
 )
-img_autoencoder_text
+_show(img_autoencoder_text)
 
 # %%
 #

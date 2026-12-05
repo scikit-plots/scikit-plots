@@ -1,0 +1,8 @@
+- ``scikitplot.visualkeras`` now ships upstream visualkeras 0.3.0, vendored at
+  a pinned commit, with its new views and options: ``functional_view`` (a
+  graph-aware layered diagram for branching models), ``lenet_view``
+  (feature-map stacks), ``show`` (one entry point for every view),
+  ``LayeredOptions``, ``GraphOptions``, ``FunctionalOptions``, ``LenetOptions``
+  and the preset tables, ``sizing_mode``, and ``styles`` for per-class or
+  per-layer styling that follows the class hierarchy. Refresh the copy with
+  ``make visualkeras`` in ``tools/``.

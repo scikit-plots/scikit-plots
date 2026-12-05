@@ -1,6 +1,7 @@
+import numpy as np
 import pytest
 
-from .._layer_utils import (
+from ...externals._visualkeras.layer_utils import (
     find_input_layers,
     find_layer_by_id,
     find_layer_by_name,
@@ -70,38 +71,41 @@ def test_find_output_layers(functional_model):
     ]
 
 
+def _input_layers(model):
+    from ...externals._visualkeras.layer_utils import get_layers
+
+    # get_layers reads whichever layer container this Keras version has.
+    return [layer for layer in get_layers(model) if type(layer).__name__ == "InputLayer"]
+
+
 def test_is_internal_input_False(model):
-    # This method is designed to retrieve a layer by its name or index (if you omit the name).
+    # A computing layer is never an input node.
     assert is_internal_input(model.get_layer("dense_1")) is False
-    # This accesses the underlying list of layers in the model via the _layers attribute.
-    assert is_internal_input(model._layers[0]) is False
+
+
+def test_input_layers_are_internal_inputs(model):
+    # Upstream contract: every InputLayer (Keras 2, Keras 3, tf.keras) is an
+    # input node, so its neurons can be drawn with inout_as_tensor=False.
+    inputs = _input_layers(model)
+    assert inputs
+    assert all(is_internal_input(layer) for layer in inputs)
 
 
 def test_is_internal_input_True(internal_model):
-    try:
-        print(is_internal_input(internal_model.get_layer("input")))
-        # This method is designed to retrieve a layer by its name or index (if you omit the name).
-        assert is_internal_input(internal_model.get_layer("input")) is True
-    except:
-        pass
-    try:
-        print(is_internal_input(internal_model.get_layer("input_1")))
-        # This method is designed to retrieve a layer by its name or index (if you omit the name).
-        assert is_internal_input(internal_model.get_layer("input_1")) is True
-    except:
-        pass
-    print(is_internal_input(internal_model.layers[0]))
-    # This accesses the underlying list of layers in the model via the _layers attribute.
-    assert is_internal_input(internal_model.layers[0]) is True
+    # Rewritten: it used to wrap its assertions in a bare ``except: pass``.
+    inputs = _input_layers(internal_model)
+    assert inputs
+    assert all(is_internal_input(layer) is True for layer in inputs)
 
 
-def test_spacing_dummy_layer_without_a_backend_is_an_import_error(monkeypatch):
-    # VKR-OPT-001: a missing Layer class reached ``class X(None)`` (TypeError).
-    from .. import _layer_utils
+def test_spacing_dummy_layer_is_a_backend_layer():
+    # With Keras or TensorFlow installed the spacing layer is a real Layer
+    # (upstream falls back to a placeholder class only when neither is).
+    keras = pytest.importorskip("keras")
+    from .. import SpacingDummyLayer
 
-    monkeypatch.setattr(_layer_utils, "_lazy_import_tensorflow", lambda: None)
-    with pytest.raises(ImportError, match="Keras or TensorFlow"):
-        _layer_utils.SpacingDummyLayer()
+    assert isinstance(SpacingDummyLayer(spacing=7), keras.layers.Layer)
+    assert SpacingDummyLayer(spacing=7).spacing == 7
 
 
 def test_dummy_model(sequential_model):
@@ -110,15 +114,16 @@ def test_dummy_model(sequential_model):
     assert sequential_model.layers
 
 
-# primary_output_shape: every form a layer reports its output shape in.
+# extract_primary_shape: every form a layer reports its output shape in.
 class _TensorShapeLike:
-    """Duck type of a TensorFlow TensorShape."""
+    """Duck type of a TensorFlow TensorShape (``as_list`` fails for unknown rank)."""
 
     def __init__(self, dims):
-        self.rank = None if dims is None else len(dims)
         self._dims = dims
 
     def as_list(self):
+        if self._dims is None:
+            raise ValueError("unknown rank")
         return list(self._dims)
 
 
@@ -130,30 +135,21 @@ class _TensorShapeLike:
         ([None, 8], (None, 8)),  # a flat list is one shape
         ({"a": (None, 2), "b": (None, 5)}, (None, 2)),
         (_TensorShapeLike([None, 7]), (None, 7)),
-        (_TensorShapeLike(None), None),  # unknown rank
+        (_TensorShapeLike(None), (None, 1)),  # unknown rank: a placeholder
         ([_TensorShapeLike([None, 6])], (None, 6)),
+        (None, (None, 1)),
+        ([], (None, 1)),
+        ((None, np.int64(4)), (None, 4)),  # NumPy dimensions compare as ints
     ],
 )
-def test_primary_output_shape_forms(output_shape, expected):
-    from types import SimpleNamespace
+def test_extract_primary_shape_forms(output_shape, expected):
+    import warnings
 
-    from .._layer_utils import primary_output_shape
+    from ...externals._visualkeras.layer_utils import extract_primary_shape
 
-    assert primary_output_shape(SimpleNamespace(output_shape=output_shape)) == expected
-
-
-def test_primary_output_shape_from_output_tensor_and_numpy_ints():
-    from types import SimpleNamespace
-
-    import numpy as np
-
-    from .._layer_utils import primary_output_shape
-
-    layer = SimpleNamespace(output=[SimpleNamespace(shape=(None, np.int64(4)))])
-    shape = primary_output_shape(layer)
-    assert shape == (None, 4)
-    assert type(shape[1]) is int
-    assert primary_output_shape(SimpleNamespace()) is None
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # placeholders and dropped outputs warn
+        assert tuple(extract_primary_shape(output_shape)) == expected
 
 
 def test_spacing_layer_saves_and_loads(tmp_path):
@@ -172,7 +168,7 @@ def test_spacing_layer_saves_and_loads(tmp_path):
 def test_a_layer_reused_by_another_model_is_scoped_to_this_model():
     # Inbound nodes of the other model must not enter this model's graph.
     keras = pytest.importorskip("keras")
-    from .._layer_utils import model_to_adj_matrix, model_to_hierarchy_lists
+    from ...externals._visualkeras.layer_utils import model_to_adj_matrix, model_to_hierarchy_lists
 
     shared = keras.layers.Dense(3, name="shared")
     a = keras.Input(shape=(4,))

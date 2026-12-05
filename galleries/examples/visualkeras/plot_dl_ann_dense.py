@@ -47,16 +47,34 @@ model.compile(optimizer="rmsprop", loss="binary_crossentropy", metrics=["accurac
 model.summary()
 
 # %%
+import matplotlib.pyplot as plt
 from scikitplot import visualkeras
+
+# %%
+# Every view returns a ``PIL.Image.Image``; ``_show`` draws it with Matplotlib
+# so the gallery captures it. ``_font`` is a TrueType font of a given size
+# (Matplotlib's DejaVu Sans), for captions and legends.
+from matplotlib import font_manager
+from PIL import ImageFont
+
+
+def _font(size):
+    return ImageFont.truetype(font_manager.findfont("DejaVu Sans"), size)
+
+
+def _show(image):
+    plt.figure(figsize=(10, 10 * image.height / max(image.width, 1)))
+    plt.imshow(image)
+    plt.axis("off")
+    plt.show()
+
 
 # %%
 img_spam = visualkeras.graph_view(
     model,
     # to_file="result_images/spam_dense_x.png",
-    save_fig=True,
-    save_fig_filename="spam_dense_graph.png",
 )
-img_spam
+_show(img_spam)
 
 # %%
 img_spam = visualkeras.layered_view(
@@ -67,14 +85,12 @@ img_spam = visualkeras.layered_view(
     max_xy=4096,
     scale_z=1,
     scale_xy=1,
-    font={"font_size": 7},
-    text_callable="default",
+    font=_font(7),
+    text_callable="name_shape",
     one_dim_orientation="x",
     # to_file="result_images/spam_dense_x.png",
-    save_fig=True,
-    save_fig_filename="spam_dense_x.png",
 )
-img_spam
+_show(img_spam)
 
 # %%
 img_spam = visualkeras.layered_view(
@@ -85,14 +101,12 @@ img_spam = visualkeras.layered_view(
     max_xy=4096,
     scale_z=1,
     scale_xy=1,
-    font={"font_size": 7},
-    text_callable="default",
+    font=_font(7),
+    text_callable="name_shape",
     one_dim_orientation="y",
     # to_file="result_images/spam_dense_y.png",
-    save_fig=True,
-    save_fig_filename="spam_dense_y.png",
 )
-img_spam
+_show(img_spam)
 
 # %%
 img_spam = visualkeras.layered_view(
@@ -103,14 +117,12 @@ img_spam = visualkeras.layered_view(
     max_xy=4096,
     scale_z=1,
     scale_xy=1,
-    font={"font_size": 7},
-    text_callable="default",
+    font=_font(7),
+    text_callable="name_shape",
     one_dim_orientation="z",
     # to_file="result_images/spam_dense_z.png",
-    save_fig=True,
-    save_fig_filename="spam_dense_z.png",
 )
-img_spam
+_show(img_spam)
 
 # %%
 #

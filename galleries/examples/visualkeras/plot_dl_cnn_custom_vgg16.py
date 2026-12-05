@@ -28,7 +28,27 @@ import tensorflow as tf
 # Clear any session to reset the state of TensorFlow/Keras
 tf.keras.backend.clear_session()
 
+import matplotlib.pyplot as plt
 from scikitplot import visualkeras
+
+# %%
+# Every view returns a ``PIL.Image.Image``; ``_show`` draws it with Matplotlib
+# so the gallery captures it. ``_font`` is a TrueType font of a given size
+# (Matplotlib's DejaVu Sans), for captions and legends.
+from matplotlib import font_manager
+from PIL import ImageFont
+
+
+def _font(size):
+    return ImageFont.truetype(font_manager.findfont("DejaVu Sans"), size)
+
+
+def _show(image):
+    plt.figure(figsize=(10, 10 * image.height / max(image.width, 1)))
+    plt.imshow(image)
+    plt.axis("off")
+    plt.show()
+
 
 # %%
 # create VGG16
@@ -108,25 +128,18 @@ img_vgg16 = visualkeras.layered_view(
     model,
     type_ignore=[visualkeras.SpacingDummyLayer],
     # to_file="result_images/vgg16.png",
-    save_fig=True,
-    save_fig_filename="vgg16.png",
 )
+_show(img_vgg16)
 
 # %%
 img_vgg16_legend = visualkeras.layered_view(
     model,
     type_ignore=[visualkeras.SpacingDummyLayer],
     legend=True,
-    font={
-        "font_size": 61,
-        # 'use_default_font': False,
-        # 'font_path': '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
-    },
+    font=_font(61),
     # to_file="result_images/vgg16_legend.png",
-    save_fig=True,
-    save_fig_filename="vgg16_legend.png",
 )
-img_vgg16_legend
+_show(img_vgg16_legend)
 
 # %%
 img_vgg16_spacing_layers = visualkeras.layered_view(
@@ -134,10 +147,8 @@ img_vgg16_spacing_layers = visualkeras.layered_view(
     type_ignore=[],
     spacing=0,
     # to_file="result_images/vgg16_spacing_layers.png",
-    save_fig=True,
-    save_fig_filename="vgg16_spacing_layers.png",
 )
-img_vgg16_spacing_layers
+_show(img_vgg16_spacing_layers)
 
 # %%
 img_vgg16_type_ignore = visualkeras.layered_view(
@@ -149,10 +160,8 @@ img_vgg16_type_ignore = visualkeras.layered_view(
         visualkeras.SpacingDummyLayer,
     ],
     # to_file="result_images/vgg16_type_ignore.png",
-    save_fig=True,
-    save_fig_filename="vgg16_type_ignore.png",
 )
-img_vgg16_type_ignore
+_show(img_vgg16_type_ignore)
 
 # %%
 img_vgg16_color_map = visualkeras.layered_view(
@@ -160,10 +169,8 @@ img_vgg16_color_map = visualkeras.layered_view(
     type_ignore=[visualkeras.SpacingDummyLayer],
     color_map=color_map,
     # to_file="result_images/vgg16_color_map.png",
-    save_fig=True,
-    save_fig_filename="vgg16_color_map.png",
 )
-img_vgg16_color_map
+_show(img_vgg16_color_map)
 
 # %%
 img_vgg16_flat = visualkeras.layered_view(
@@ -171,10 +178,8 @@ img_vgg16_flat = visualkeras.layered_view(
     type_ignore=[visualkeras.SpacingDummyLayer],
     draw_volume=False,
     # to_file="result_images/vgg16_flat.png",
-    save_fig=True,
-    save_fig_filename="vgg16_flat.png",
 )
-img_vgg16_flat
+_show(img_vgg16_flat)
 
 # %%
 img_vgg16_scaling = visualkeras.layered_view(
@@ -189,10 +194,8 @@ img_vgg16_scaling = visualkeras.layered_view(
     scale_xy=11,
     # font={'font_size': 99},
     # to_file="result_images/vgg16_scaling.png",
-    save_fig=True,
-    save_fig_filename="vgg16_scaling.png",
 )
-img_vgg16_scaling
+_show(img_vgg16_scaling)
 
 # %%
 #

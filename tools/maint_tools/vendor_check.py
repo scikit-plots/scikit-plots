@@ -349,9 +349,22 @@ def tidy(directory: Path, dry_run=False) -> dict:
     return out
 
 
+def patch_files(patch_dir: Path) -> list:
+    """
+    Return the ``*.patch`` files under ``patch_dir``, subfolders included, in apply order.
+
+    The order is that of each file's path relative to ``patch_dir`` (POSIX
+    form, compared as text), so ``graph.patch`` and the numbered parts of a
+    large file in a folder (``layered/01-shapes.patch``,
+    ``layered/02-styles.patch``) apply in a fixed, readable sequence.
+    """
+    patch_dir = Path(patch_dir)
+    return sorted(patch_dir.rglob("*.patch"), key=lambda p: p.relative_to(patch_dir).as_posix())
+
+
 def apply_patches(directory: Path, patch_dir: Path, check: bool = False) -> list:
     """
-    Apply the ``*.patch`` files of ``patch_dir`` to ``directory``, in name order.
+    Apply the ``*.patch`` files under ``patch_dir`` to ``directory``, in path order.
 
     Parameters
     ----------
@@ -365,7 +378,8 @@ def apply_patches(directory: Path, patch_dir: Path, check: bool = False) -> list
     Returns
     -------
     list of str
-        The patch file names, in the order applied.
+        Each patch's path relative to ``patch_dir`` (POSIX form), in the
+        order applied (:func:`patch_files`).
 
     Raises
     ------
@@ -373,16 +387,45 @@ def apply_patches(directory: Path, patch_dir: Path, check: bool = False) -> list
         Naming the first patch that does not apply, with git's message.
     """
     applied = []
-    for patch in sorted(Path(patch_dir).glob("*.patch")):
+    for patch in patch_files(patch_dir):
+        name = patch.relative_to(patch_dir).as_posix()
         done = git_apply(directory, patch, "--check" if check else None)
         if done.returncode:
-            raise RuntimeError(f"{patch.name} does not apply to {directory}: {done.stderr.strip()}")
+            raise RuntimeError(f"{name} does not apply to {directory}: {done.stderr.strip()}")
         if not check and git_apply(directory, patch, "--reverse", "--check").returncode:
             # git exits 0 having changed nothing when a path is outside its
             # reach: the patch must now be in the tree, or it was not applied.
-            raise RuntimeError(f"{patch.name} reported applied but is not in {directory}")
-        applied.append(patch.name)
+            raise RuntimeError(f"{name} reported applied but is not in {directory}")
+        applied.append(name)
     return applied
+
+
+def reverse_patches(directory: Path, patch_dir: Path) -> list:
+    """
+    Take the patches under ``patch_dir`` back out of ``directory``, last first.
+
+    Used on a copy, it shows that a vendored tree carries its patches: parts
+    that change one file in sequence reverse only in reverse order.
+
+    Returns
+    -------
+    list of str
+        The patches reversed, in the order reversed.
+
+    Raises
+    ------
+    RuntimeError
+        Naming the first patch that does not reverse.
+    """
+    patch_dir = Path(patch_dir)
+    reversed_ = []
+    for patch in reversed(patch_files(patch_dir)):
+        name = patch.relative_to(patch_dir).as_posix()
+        done = git_apply(directory, patch, "--reverse")
+        if done.returncode:
+            raise RuntimeError(f"{name} does not reverse in {directory}: {done.stderr.strip()}")
+        reversed_.append(name)
+    return reversed_
 
 
 def git_apply(directory: Path, patch: Path, *flags):

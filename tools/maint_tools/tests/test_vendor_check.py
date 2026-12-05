@@ -153,7 +153,7 @@ class PatchTests(unittest.TestCase):
         return tree
 
     def _patch(self, folder: Path, name: str, old: str, new: str) -> None:
-        folder.mkdir(exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
         (folder / name).write_text(
             "--- a/m.py\n+++ b/m.py\n@@ -1,2 +1,2 @@\n"
             f"-{old}\n+{new}\n b = 2\n"
@@ -171,6 +171,23 @@ class PatchTests(unittest.TestCase):
                 MODULE.apply_patches(tree, patches), ["0001-first.patch", "0002-second.patch"]
             )
             self.assertEqual((tree / "m.py").read_text(), "a = 100\nb = 2\n")
+
+    def test_subfolders_apply_in_relative_path_order(self) -> None:
+        # One patch per upstream file, or a folder of numbered parts for a
+        # large one: "m/01" < "m/02" < "n.patch" as relative paths.
+        with tempfile.TemporaryDirectory() as tmp:
+            tree, patches = self._tree(Path(tmp)), Path(tmp) / "patches"
+            self._patch(patches / "m", "02-second.patch", "a = 10", "a = 100")
+            self._patch(patches / "m", "01-first.patch", "a = 1", "a = 10")
+            self.assertEqual(
+                MODULE.apply_patches(tree, patches), ["m/01-first.patch", "m/02-second.patch"]
+            )
+            self.assertEqual((tree / "m.py").read_text(), "a = 100\nb = 2\n")
+            # Reversed last first, the tree is the original again.
+            self.assertEqual(
+                MODULE.reverse_patches(tree, patches), ["m/02-second.patch", "m/01-first.patch"]
+            )
+            self.assertEqual((tree / "m.py").read_text(), "a = 1\nb = 2\n")
 
     def test_a_stale_patch_is_named_and_changes_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -202,12 +219,20 @@ class PatchTests(unittest.TestCase):
         root = repo / "tools" / "submodules" / "patches"
         if not root.is_dir():
             self.skipTest("no patches in this checkout")
-        targets = {"array_api_compat": repo / "scikitplot" / "externals" / "array_api_compat"}
+        import shutil
+
+        targets = {
+            "array_api_compat": repo / "scikitplot" / "externals" / "array_api_compat",
+            "visualkeras": repo / "scikitplot" / "externals" / "_visualkeras",
+        }
         for folder in sorted(p for p in root.iterdir() if p.is_dir()):
             self.assertIn(folder.name, targets, f"no vendored folder known for {folder.name}")
-            for patch in sorted(folder.glob("*.patch")):
-                done = MODULE.git_apply(targets[folder.name], patch, "--reverse", "--check")
-                self.assertEqual(done.returncode, 0, f"{patch.name}: {done.stderr}")
+            # Reverse every patch, last first, on a copy: parts that change
+            # one file in sequence reverse only in that order.
+            with tempfile.TemporaryDirectory() as tmp:
+                copy = Path(tmp) / folder.name
+                shutil.copytree(targets[folder.name], copy)
+                MODULE.reverse_patches(copy, folder)
 
 
 class FloorTests(unittest.TestCase):

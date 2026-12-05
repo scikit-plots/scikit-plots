@@ -1,0 +1,10 @@
+# 2026-12-05, PR 1116: scikitplot.visualkeras is a facade over upstream visualkeras 0.3.0 (51c1564), vendored by 'make visualkeras' with 4 patches. Stand-in parent (submodule_check.py standin visualkeras --with-auto); tree: main 2d29bfa + this change.
+# The gallery examples that draw a model, run with TensorFlow 2.22 and Matplotlib's Agg backend.
+plot_dl_ann_conv_dense.py: exit 0
+plot_dl_ann_dense.py: exit 0
+plot_dl_cnn_autoencoder.py: exit 0
+plot_dl_cnn_custom_vgg16.py: exit 0
+plot_dl_cnn_custom_vgg16_show_dimension.py: exit 0
+plot_dl_cnn_efficientnetv2.py: exit 0
+plot_dl_cnn_resnetv2.py: exit 0
+plot_dl_cnn_vgg.py: exit 0

@@ -3,15 +3,17 @@
 Dependencies and limits
 =======================
 
-Rendering can involve Keras/TensorFlow plus Pillow and optional drawing/font
-backends. Missing optional packages should be diagnosed at the operation that
-needs them rather than turning package import into an eager dependency check.
+Pillow, NumPy and aggdraw are required. Keras or TensorFlow is needed to build
+the model you draw; importing :mod:`scikitplot.visualkeras` loads it when it is
+installed (about the cost of importing Keras itself) and works without it.
 
-The maintenance snapshot currently records open findings around graph-shape
-handling, ellipsizing, optional backends, default/deprecation behavior and test
-matrix coverage. Treat representative gallery output as examples, not proof
-that every custom layer/framework version is supported.
+The drawing code is the upstream visualkeras project, vendored at a pinned
+commit with small, single-purpose patches (``tools/submodules/patches/
+visualkeras/``) for defects found here. Treat representative gallery output as
+examples, not proof that every custom layer/framework version is supported.
 
-Large models can create very large images or unreadable graphs. Use filtering,
-scaling and focused sub-model diagrams when a single “whole network” picture
-stops communicating useful structure.
+Large models can create very large images or unreadable graphs: a 200-layer
+dense network drawn with :func:`graph_view` is tens of thousands of pixels
+wide. Use filtering, scaling, ``ellipsize_after`` and focused sub-model
+diagrams when a single “whole network” picture stops communicating useful
+structure.

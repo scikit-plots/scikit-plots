@@ -12,7 +12,7 @@ ALLOWED_REVIEW_CHECKS = {
     'runtime_presence','api_surface','single_output_shapes','ellipsize_semantics',
     'optional_backend','deprecation_semantics','test_matrix','planes','handoff',
     'inventory','evidence','keras_harness','negative_probes','rendering_dependencies',
-    'integration','release'
+    'integration','release','facade_surface','vendor_lock','patches','model_matrix'
 }
 
 def load_json(path: Path):
@@ -84,14 +84,17 @@ def tracked(root: Path, rr: str):
     base = root / rr
     return [p for p in sorted(base.rglob('*')) if p.is_file() and '__pycache__' not in p.parts and '.pytest_cache' not in p.parts and (p.suffix in TRACKED_SUFFIXES or p.name == 'py.typed')]
 
-def fingerprint(root: Path, rr: str):
-    base = root / rr
+def fingerprint(root: Path, rr: str, extra=()):
+    """SHA-256 over the tracked files of ``rr`` and of each ``extra`` root (paths relative to the repository)."""
     h = hashlib.sha256(); entries = []
-    for p in tracked(root, rr):
-        rel = p.relative_to(base).as_posix()
-        d = hashlib.sha256(p.read_bytes()).hexdigest()
-        h.update(rel.encode() + b'\0' + d.encode() + b'\n')
-        entries.append(rel)
+    for base_rel in (rr, *extra):
+        base = root / base_rel
+        if not base.is_dir(): continue
+        for p in sorted(x for x in base.rglob('*') if x.is_file() and '__pycache__' not in x.parts and '.pytest_cache' not in x.parts):
+            rel = p.relative_to(root).as_posix()
+            if base_rel == rr and not (p.suffix in TRACKED_SUFFIXES or p.name == 'py.typed'): continue
+            h.update(rel.encode() + b'\0' + hashlib.sha256(p.read_bytes()).hexdigest().encode() + b'\n')
+            if base_rel == rr: entries.append(p.relative_to(base).as_posix())
     return h.hexdigest(), entries
 
 def inventory(entries):
@@ -120,63 +123,75 @@ def validate_manifest(root, m):
     return e
 
 def runtime_presence(root, m, inv):
-    e = []
-    for rel in m['runtime_contract']['required_files']:
+    e = []; rc = m['runtime_contract']
+    for rel in rc['required_files']:
         if not (root / safe_rel(rel)).is_file(): e.append(f'missing required runtime file {rel}')
-    if inv['tracked_files'] != 11: e.append('visualkeras tracked runtime/test surface changed; review ownership before blessing inventory')
-    if inv['production_python_files'] != 5: e.append('visualkeras production Python surface changed; expected __init__.py plus four implementation modules')
-    if inv['test_python_files'] != 4: e.append('visualkeras focused test surface changed; expected four test modules')
-    if inv['test_support_python_files'] != 2: e.append('visualkeras test support surface changed; expected tests/__init__.py plus conftest.py')
+    for k, want in rc['inventory'].items():
+        if inv.get(k) != want: e.append(f'visualkeras facade/test {k} changed: expected {want}, got {inv.get(k)}; review ownership before blessing')
     return e
 
-def api_surface(root, m):
-    e = []
-    for rel, syms in m['runtime_contract']['required_symbols'].items():
-        p = root / rel
-        if not p.is_file(): continue
-        have = top_symbols(p)
-        for s in syms:
-            if s not in have: e.append(f'{rel} is missing required top-level symbol {s}')
-    p = root / m['runtime_root'] / '__init__.py'
-    if p.is_file():
-        src = p.read_text(encoding='utf-8')
-        for n in ('"SpacingDummyLayer"','"graph_view"','"layered_view"'):
-            if n not in src: e.append(f'visualkeras.__all__ lost {n}')
+def facade_surface(root, m):
+    """The facade only re-exports the vendored copy; its __all__ is the recorded public surface."""
+    e = []; rc = m['runtime_contract']; p = root / safe_rel(rc['facade'])
+    if not p.is_file(): return e
+    tree = parse_python(p); want = list(rc['public_names'])
+    for n in tree.body:
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            e.append(f'facade defines {n.name}: drawing logic belongs to the vendored copy or a patch, not the facade')
+        elif isinstance(n, ast.ImportFrom):
+            mod = '.' * n.level + (n.module or '')
+            if mod not in ('..externals._visualkeras', '.._testing._pytesttester', '__future__'):
+                e.append(f'facade imports {mod}: it may import only ..externals._visualkeras')
+    exported = next((n.value for n in tree.body if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == '__all__' for t in n.targets)), None)
+    names = [x.value for x in getattr(exported, 'elts', []) if isinstance(x, ast.Constant)]
+    if sorted(names) != sorted(want):
+        e.append(f'facade __all__ drifted: missing {sorted(set(want) - set(names))}, extra {sorted(set(names) - set(want))}')
+    imported = {a.asname or a.name for n in tree.body if isinstance(n, ast.ImportFrom) and n.module == 'externals._visualkeras' for a in n.names}
+    for name in want:
+        if name not in imported: e.append(f'facade exports {name} without importing it from the vendored copy')
     return e
 
-def single_output_shapes(root, m):
-    p = root / m['runtime_root'] / '_graph.py'
-    if not p.is_file(): return []
-    src = p.read_text(encoding='utf-8')
-    return ['graph_view assumes model.output_shape is always a per-output sequence; single-output inout_as_tensor=False selects None instead of the output shape'] if 'self_multiply(model.output_shape[i])' in src else []
+def _vendor_check(root):
+    import importlib.util
+    path = root / 'tools/maint_tools/vendor_check.py'
+    spec = importlib.util.spec_from_file_location('_vk_vendor_check', path); mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod
 
-def ellipsize_semantics(root, m):
-    p = root / m['runtime_root'] / '_graph.py'
-    if not p.is_file(): return []
-    src = p.read_text(encoding='utf-8')
-    if 'Circle() if i != ellipsize_after - 2 else Ellipses()' in src and 'units > ellipsize_after' not in src:
-        return ['graph_view ellipsis placement is index-only; layers at or below ellipsize_after can be falsely rendered as truncated']
-    return []
+def vendor_lock(root, m):
+    """The lock names the Makefile's pinned commit, and the tree still has the locked hash."""
+    e = []; rc = m['runtime_contract']; vroot = root / safe_rel(rc['vendored_root'])
+    try:
+        lock = load_json(vroot / 'vendor.lock.json')
+    except ContractError as x:
+        return [str(x)]
+    make = (root / safe_rel(rc['makefile'])).read_text(encoding='utf-8')
+    target = re.search(r'^' + re.escape(rc['makefile_target']) + r':\n(.*?)(?:\n\S|\Z)', make, re.S | re.M)
+    ref = re.search(r'--repo-ref "([^"]+)"', target.group(1)) if target else None
+    if not ref: e.append(f"tools/Makefile has no '{rc['makefile_target']}' target with --repo-ref")
+    elif ref.group(1) != lock.get('commit_hash'):
+        e.append(f"vendored copy is commit {lock.get('commit_hash')}, but tools/Makefile pins {ref.group(1)}")
+    if lock.get('tree_mode') == 'sha256-tree-v1':
+        actual = _vendor_check(root).tree_hash(vroot)
+        if actual != lock.get('tree_hash'):
+            e.append('vendored tree hash differs from vendor.lock.json: an edit outside the patches (run make visualkeras, or add a patch)')
+    return e
 
-def optional_backend(root, m):
-    p = root / m['runtime_root'] / '_layer_utils.py'
-    if not p.is_file(): return []
-    src = p.read_text(encoding='utf-8')
-    anchor = 'Layer = _lazy_import_tensorflow()'
-    region = src[src.index('class SpacingDummyLayer'):] if 'class SpacingDummyLayer' in src else src
-    if anchor in region:
-        tail = region[region.index(anchor):region.index(anchor)+700]
-        if 'if Layer is None' not in tail and 'if not Layer' not in tail:
-            return ['SpacingDummyLayer does not guard a missing backend Layer before dynamic subclass construction; missing Keras/TensorFlow degrades to TypeError']
-    return []
-
-def deprecation_semantics(root, m):
-    p = root / m['runtime_root'] / '_layered.py'
-    if not p.is_file(): return []
-    src = p.read_text(encoding='utf-8')
-    if 'legend_text_spacing_offset=15' in src and 'if legend_text_spacing_offset != 0:' in src:
-        return ['layered_view emits the legend_text_spacing_offset deprecation warning on default invocation because the default is 15 and the warning condition is nonzero']
-    return []
+def patches(root, m):
+    """Every patch under the patch root is in the vendored tree (reversed last first, on a copy)."""
+    import shutil, tempfile
+    e = []; rc = m['runtime_contract']; proot = root / safe_rel(rc['patch_root'])
+    have = sorted(p.relative_to(proot).as_posix() for p in proot.rglob('*.patch')) if proot.is_dir() else []
+    for need in rc['required_patches']:
+        if need not in have: e.append(f'required patch missing: {need}')
+    if not have: return e
+    vc = _vendor_check(root)
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / 'tree'; shutil.copytree(root / safe_rel(rc['vendored_root']), copy, ignore=shutil.ignore_patterns('__pycache__'))
+        try:
+            vc.reverse_patches(copy, proot)
+        except RuntimeError as x:
+            e.append(f'a patch is not in the vendored tree: {x}'.splitlines()[0])
+    return e
 
 def test_matrix(root, m):
     p = root / m['runtime_root'] / 'tests/conftest.py'
@@ -257,11 +272,12 @@ def evidence(root, m, fp):
 
 def run_checks(root: Path):
     m = load_json(root/'maintenances/visualkeras/MAINTENANCE.json')
-    fp, entries = fingerprint(root, m['runtime_root']); inv = inventory(entries)
+    rc = m['runtime_contract']
+    fp, entries = fingerprint(root, m['runtime_root'], (rc['vendored_root'], rc['patch_root'])); inv = inventory(entries)
     maint = []; runtime = []
     maint += validate_manifest(root,m); maint += handoff(root,m); maint += review_metadata(root,m)
     mp, rp = plane_checks(root,m); maint += mp; runtime += rp
-    runtime += runtime_presence(root,m,inv); runtime += api_surface(root,m); runtime += single_output_shapes(root,m); runtime += ellipsize_semantics(root,m); runtime += optional_backend(root,m); runtime += deprecation_semantics(root,m); runtime += test_matrix(root,m)
+    runtime += runtime_presence(root,m,inv); runtime += facade_surface(root,m); runtime += vendor_lock(root,m); runtime += patches(root,m); runtime += test_matrix(root,m)
     maint += evidence(root,m,fp)
     return m, fp, inv, maint, runtime
 
