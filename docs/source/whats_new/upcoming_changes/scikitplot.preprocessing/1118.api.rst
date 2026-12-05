@@ -1,0 +1,6 @@
+- :class:`~scikitplot.preprocessing.GetDummies` validates its parameters in
+  ``fit``: an unsupported ``handle_unknown`` or ``drop`` value now raises
+  ``InvalidParameterError`` instead of being treated as ``"ignore"`` or "no
+  drop". ``drop="first"`` drops the first *fitted* label, so every transform
+  batch gets the same columns and the dropped label is not reported as
+  unknown.
