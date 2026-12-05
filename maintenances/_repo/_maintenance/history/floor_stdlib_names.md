@@ -122,3 +122,29 @@
 - main: 0. Batch 2's tree with its two example fixes reverted: exactly those
   two (`_app.py:117 Vault`, `_render.py:226 RestorationResult`).
 - `DoctestHiddenNameTests` on 3.8, 3.13, 3.15; 9/9 mutations killed.
+
+## Task: Rule 176, the simple package init by default (2026-12-05, PR 1109)
+
+### Context
+- PR 1108 review: the maintainer chose the simple form for
+  `scikitplot._brand` (`from . import _banner, _logo`, star imports,
+  `__all__ += ...`) over a lazy `__getattr__`, and asked that it be the rule
+  for every main submodule, lazy loading only where performance or memory
+  need it.
+
+### Done
+- Rule 176 (`module_submodule_actual_mock_patch.md`, category Imports).
+- `tools/maint_tools/lazy_package_inits.json`: the 11 package inits that
+  resolve names in a module `__getattr__`, each with its kind (`import-cost`,
+  `memory`, `optional-dependency`, `guard`, `delegation`) and why: the
+  top-level package, `_env`, `_ipymagic` (import cost); `cleanprompt`, `mcp`
+  and four `_externals/_sphinx_ext` packages (optional dependency: extras,
+  pydantic, Sphinx); `impute` (guard); `logging` (delegation to the standard
+  library).
+- `sweep_static.py` category `lazy-package-init` (`load_lazy_inits`,
+  `--lazy-inits`, default the checkout's policy file): a lazy package init
+  without an entry, and a stale entry. CI holds it at zero.
+
+### Results Review
+- main: 0 findings with the policy (11 without it).
+- `LazyPackageInitTests` on 3.8, 3.13, 3.15; 9/9 mutations killed.

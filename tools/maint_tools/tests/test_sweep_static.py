@@ -633,6 +633,71 @@ class DoctestHiddenNameTests(unittest.TestCase):
         self.assertEqual(self.found(source), [])
 
 
+class LazyPackageInitTests(unittest.TestCase):
+    """lazy-package-init: a module __getattr__ in a package __init__ needs a policy entry (Rule 176)."""
+
+    LAZY = "def __getattr__(name):\n    raise AttributeError(name)\n"
+    SIMPLE = "from . import _a\nfrom ._a import *\n__all__ = []\n__all__ += _a.__all__\n"
+
+    def found(self, files, policy=None, **kwargs):
+        repo = _Repo({"scikitplot/__init__.py": "", **files})
+        try:
+            return [(f["file"], f["line"]) for f in MODULE.sweep(repo.root, lazy_inits=policy, **kwargs) if f["category"] == "lazy-package-init"]
+        finally:
+            repo.close()
+
+    def entry(self, kind="import-cost"):
+        return {"kind": kind, "why": "measured"}
+
+    def test_lazy_needs_an_entry_simple_does_not(self):
+        files = {"scikitplot/simple/__init__.py": self.SIMPLE, "scikitplot/lazy/__init__.py": self.LAZY,
+                 "scikitplot/lazy/mod.py": self.LAZY}  # a module's __getattr__ is not a package init
+        self.assertEqual(self.found(files, {}), [("scikitplot/lazy/__init__.py", 1)])
+        self.assertEqual(self.found(files, {"scikitplot/lazy/__init__.py": self.entry()}), [])
+
+    def test_a_stale_entry_is_reported(self):
+        files = {"scikitplot/simple/__init__.py": self.SIMPLE}
+        policy = {"scikitplot/simple/__init__.py": self.entry(), "scikitplot/gone/__init__.py": self.entry()}
+        self.assertEqual(self.found(files, policy), [("scikitplot/gone/__init__.py", 0), ("scikitplot/simple/__init__.py", 0)])
+        self.assertEqual(self.found(files, policy, exclude=["scikitplot/gone/**"]), [("scikitplot/simple/__init__.py", 0)])
+
+    def test_the_checkout_policy_is_the_default(self):
+        policy_file = {"format": 1, "packages": {"scikitplot/lazy/__init__.py": self.entry("guard")}}
+        files = {"scikitplot/lazy/__init__.py": self.LAZY, MODULE.LAZY_INIT_POLICY: json.dumps(policy_file)}
+        self.assertEqual(self.found(files), [])
+        del files[MODULE.LAZY_INIT_POLICY]
+        self.assertEqual(self.found(files), [("scikitplot/lazy/__init__.py", 1)])
+
+    def test_the_policy_is_validated(self):
+        good = {"kind": "memory", "why": "w"}
+        cases = [
+            ("{", "lazy-init policy"),
+            (json.dumps([]), "expected"),
+            (json.dumps({"format": 2, "packages": {}}), "expected"),
+            (json.dumps({"format": 1, "extra": 1}), "expected"),
+            (json.dumps({"format": 1, "packages": []}), "must be an object"),
+            (json.dumps({"format": 1, "packages": {"scikitplot/x.py": good}}), "not a package __init__.py"),
+            (json.dumps({"format": 1, "packages": {"other/x/__init__.py": good}}), "not a package __init__.py"),
+            (json.dumps({"format": 1, "packages": {"scikitplot/x/__init__.py": {"kind": "memory"}}}), "exactly 'kind' and 'why'"),
+            (json.dumps({"format": 1, "packages": {"scikitplot/x/__init__.py": {"kind": "speed", "why": "w"}}}), "kind must be one of"),
+            (json.dumps({"format": 1, "packages": {"scikitplot/x/__init__.py": {"kind": "memory", "why": " "}}}), "must say why"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "p.json"
+            for text, message in cases:
+                with self.subTest(message=message):
+                    path.write_text(text, encoding="utf-8")
+                    with self.assertRaises(ValueError) as caught:
+                        MODULE.load_lazy_inits(path)
+                    self.assertIn(message, str(caught.exception))
+            path.write_text(json.dumps({"format": 1, "packages": {"scikitplot/x/__init__.py": good}}), encoding="utf-8")
+            self.assertEqual(MODULE.load_lazy_inits(path), {"scikitplot/x/__init__.py": good})
+
+    def test_the_committed_policy_loads(self):
+        policy = MODULE.load_lazy_inits(SCRIPT.parents[2] / MODULE.LAZY_INIT_POLICY)
+        self.assertIn("scikitplot/mcp/__init__.py", policy)
+
+
 class CommandLineTests(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = _Repo({"scikitplot/__init__.py": "", "scikitplot/alpha/mod.py": RISKY})

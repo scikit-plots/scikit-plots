@@ -98,6 +98,7 @@ CATEGORIES: Dict[str, Tuple[Any, Tuple[str, ...], str]] = {
     "silent-broad-except": (None, ("S110", "BLE001", "SIM105"), "except Exception/bare except whose body is only pass/continue"),
     "bare-except": (None, ("E722",), "except: with no type (also catches KeyboardInterrupt)"),
     "print-in-library": (None, ("T201",), "print() inside a function: bypasses logging"),
+    "lazy-package-init": (None, (), "a package __init__.py resolves names in a module __getattr__ without an entry in the lazy-init policy (Rule 176: the simple form is the default), or an entry whose package no longer does"),
     "doctest-type-checking-name": (None, (), "a docstring example uses a name the module imports only under `if TYPE_CHECKING:`: the doctest raises NameError (Rule 175; ruff does not read doctests)"),
     "argparse-help-percent": (None, (), "an argparse help= (or usage=) text with a % that is not %% or %(name)s: --help crashes or garbles it, and Python 3.14 refuses the parser"),
     "assert-in-library": (None, ("S101",), "assert outside tests: removed by python -O"),
@@ -177,6 +178,55 @@ NUMPY_REMOVED: Dict[str, Tuple[int, int]] = {
         "compat", "trapz", "in1d", "row_stack",
     )
 }
+
+
+#: Why a package ``__init__.py`` may resolve names lazily (Rule 176).
+LAZY_INIT_KINDS = frozenset({"import-cost", "memory", "optional-dependency", "guard", "delegation"})
+#: The reviewed policy, relative to the checkout root.
+LAZY_INIT_POLICY = "tools/maint_tools/lazy_package_inits.json"
+
+
+def load_lazy_inits(path: Path) -> Dict[str, Dict[str, str]]:
+    """
+    Read the lazy package-init policy (Rule 176).
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        ``{"format": 1, "packages": {"scikitplot/x/__init__.py": {"kind": KIND,
+        "why": "..."}}}``; ``KIND`` is one of :data:`LAZY_INIT_KINDS`.
+
+    Returns
+    -------
+    dict
+        ``{path: {"kind", "why"}}``.
+
+    Raises
+    ------
+    ValueError
+        If the file cannot be read or is not that shape: an unknown key or
+        kind, an empty ``why``, or a path that is not a package
+        ``__init__.py`` under ``scikitplot/``.
+    """
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"lazy-init policy {path}: {exc}") from None
+    if not isinstance(data, dict) or set(data) - {"format", "about", "packages"} or data.get("format") != 1:
+        raise ValueError(f"lazy-init policy {path}: expected {{'format': 1, 'packages': {{...}}}}")
+    packages = data.get("packages", {})
+    if not isinstance(packages, dict):
+        raise ValueError(f"lazy-init policy {path}: 'packages' must be an object")
+    for name, entry in packages.items():
+        if not (name.startswith("scikitplot/") and name.endswith("/__init__.py")):
+            raise ValueError(f"lazy-init policy {path}: {name!r} is not a package __init__.py under scikitplot/")
+        if not isinstance(entry, dict) or set(entry) != {"kind", "why"}:
+            raise ValueError(f"lazy-init policy {path}: {name}: needs exactly 'kind' and 'why'")
+        if entry["kind"] not in LAZY_INIT_KINDS:
+            raise ValueError(f"lazy-init policy {path}: {name}: kind must be one of {sorted(LAZY_INIT_KINDS)}")
+        if not isinstance(entry["why"], str) or not entry["why"].strip():
+            raise ValueError(f"lazy-init policy {path}: {name}: 'why' must say why")
+    return packages
 
 
 def load_numpy_names(path: Path) -> Tuple[Dict[str, Tuple[int, int]], Dict[str, Tuple[int, int]]]:
@@ -881,6 +931,7 @@ def sweep(
     stdlib_since: Dict[str, Dict[str, Tuple[int, int]]] | None = None,
     numpy_floor: Tuple[int, int] = (1, 20),
     numpy_names: Tuple[Dict[str, Tuple[int, int]], Dict[str, Tuple[int, int]]] | None = None,
+    lazy_inits: Dict[str, Dict[str, str]] | None = None,
 ) -> List[Dict[str, Any]]:
     """
     Return every finding under ``root/scikitplot``, sorted by file and line.
@@ -903,6 +954,9 @@ def sweep(
         ``(since, removed)`` tables for the NumPy categories; default
         :data:`NUMPY_SINCE` and :data:`NUMPY_REMOVED` (see
         :func:`load_numpy_names`).
+    lazy_inits : dict, optional
+        The lazy package-init policy (:func:`load_lazy_inits`); default: the
+        checkout's :data:`LAZY_INIT_POLICY`, or none when it has no such file.
 
     Returns
     -------
@@ -920,6 +974,10 @@ def sweep(
     if not package.is_dir():
         raise ValueError(f"sweep_static: {package} is not a folder.")
     findings: List[Dict[str, Any]] = []
+    if lazy_inits is None:
+        policy = root / LAZY_INIT_POLICY
+        lazy_inits = load_lazy_inits(policy) if policy.is_file() else {}
+    lazy_seen: set = set()
     for path in sorted(package.rglob("*.py"), key=lambda p: p.relative_to(root).as_posix()):
         rel = path.relative_to(root).as_posix()
         if _excluded(rel, exclude):
@@ -977,6 +1035,20 @@ def sweep(
         numpy = {"aliases": _numpy_aliases(tree), "since": since, "removed": removed, "floor": tuple(numpy_floor)}
         _Checker(emit, future, _xml_aliases(tree), _string_constants(tree), stdlib_since, numpy).visit(tree)
         _doctest_hidden_names(tree, emit)
+        if path.name == "__init__.py":
+            lazy = next((n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "__getattr__"), None)
+            if lazy is not None:
+                lazy_seen.add(rel)
+                if rel not in lazy_inits:
+                    emit("lazy-package-init", lazy, "not in the lazy-init policy; use the simple form, or record the kind and why")
+    for rel in sorted(set(lazy_inits) - lazy_seen):
+        if _excluded(rel, exclude):
+            continue
+        findings.append(
+            {"category": "lazy-package-init", "area": area_of(rel), "file": rel, "line": 0, "code": "",
+             "detail": "stale policy entry: this package __init__.py defines no __getattr__ (or is gone); remove it",
+             "acknowledged": False}
+        )
     findings.sort(key=lambda f: (f["file"], f["line"], f["category"]))
     return findings
 
@@ -1118,6 +1190,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="extend or override the floor-stdlib-name table")
     parser.add_argument("--numpy-floor", type=_numpy_floor, default=(1, 20), metavar="X.Y",
                         help="oldest NumPy the code must run on (default 1.20, Rule 174)")
+    parser.add_argument("--lazy-inits", type=Path, default=None, metavar="FILE.json",
+                        help=f"lazy package-init policy (Rule 176; default: {LAZY_INIT_POLICY})")
     parser.add_argument("--numpy-names", type=Path, default=None, metavar="FILE.json",
                         help="extend or override the numpy-floor-name / numpy-removed-name tables")
     args = parser.parse_args(argv)
@@ -1128,9 +1202,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         table = load_stdlib_since(args.stdlib_since) if args.stdlib_since else None
         names = load_numpy_names(args.numpy_names) if args.numpy_names else None
+        lazy_inits = load_lazy_inits(args.lazy_inits) if args.lazy_inits else None
         findings = sweep(
             args.root, floor=args.floor, exclude=args.exclude, stdlib_since=table,
-            numpy_floor=args.numpy_floor, numpy_names=names,
+            numpy_floor=args.numpy_floor, numpy_names=names, lazy_inits=lazy_inits,
         )
     except ValueError as exc:
         parser.error(str(exc))
