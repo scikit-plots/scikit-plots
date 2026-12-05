@@ -1,0 +1,13 @@
+- An active :class:`~scikitplot.mlflow.SecurityPolicy` is now enforced.
+  :func:`~scikitplot.mlflow.session` checks the session and server
+  configuration, ``allow_spawn_server`` and the URIs it resolves from the
+  environment before it changes anything, and
+  :func:`~scikitplot.mlflow.spawn_server` checks its configuration for direct
+  callers. Previously the policy was never consulted. Nothing changes when no
+  policy is set. A rejected value raises ``SecurityPolicyViolationError``.
+- YAML loading and dumping report a broken PyYAML installation with its real
+  error instead of "requires PyYAML".
+- The shipped type stubs now type :func:`~scikitplot.mlflow.session`,
+  ``session_from_file``, ``session_from_toml``, ``MlflowHandle.start_run`` and
+  ``project_markers`` as context managers, so ``with session() as h:``
+  type-checks and ``h`` is a ``MlflowHandle``.
