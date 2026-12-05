@@ -942,9 +942,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         logger.error("Banner generation failed: %s", exc)
         return 1
 
-    if (
-        not results
-    ):  # generate_all skips a banner that fails; all of them failing is a failure
+    # generate_all skips a banner that fails; all of them failing is a failure.
+    if not results:
         logger.error("No banner was generated; see the warnings above for each one")
         return 1
 

@@ -33,15 +33,16 @@
         "_kit/_text.py",
         "_logo.py",
         "tests/__init__.py",
+        "tests/test___init__.py",
         "tests/test__banner.py",
         "tests/test__eukrina.py",
         "tests/test__kit.py",
         "tests/test__logo.py"
       ],
       "production_python_files": 12,
-      "test_python_files": 4,
+      "test_python_files": 5,
       "test_support_python_files": 1,
-      "tracked_files": 17
+      "tracked_files": 18
     },
     "required_files": [
       "scikitplot/_brand/__init__.py",

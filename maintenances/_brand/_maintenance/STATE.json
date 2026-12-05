@@ -9,7 +9,7 @@
   "release_status": "BLOCKED",
   "runtime_integrity": {
     "baseline_sha256": "691761c9d290cc20d8c1701554db00d9443e83091a1be892d18e907577ddc598",
-    "expected_tracked_files": 17,
+    "expected_tracked_files": 18,
     "runtime_modified_by_campaign": true
   },
   "runtime_status": "PASS",
