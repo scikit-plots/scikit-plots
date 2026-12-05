@@ -1,12 +1,15 @@
 from __future__ import annotations
 
-from types import ModuleType
+from typing import TYPE_CHECKING
 
 import sklearn
 
 # The vendored ``packaging`` copy, not ``externals._seaborn``: the seaborn
 # copy imports the real seaborn, which a base install does not have.
 from ..externals._packaging.version import Version
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 
 def _version_predates(lib: ModuleType, version: str) -> bool:

@@ -58,13 +58,14 @@ from __future__ import annotations
 import contextlib
 import ipaddress
 import re
-from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from ._errors import SecurityPolicyViolationError
 
 if TYPE_CHECKING:  # pragma: no cover
+    from collections.abc import Iterator, Mapping
+
     from ._config import ServerConfig, SessionConfig  # noqa: F401
 
 __all__ = [

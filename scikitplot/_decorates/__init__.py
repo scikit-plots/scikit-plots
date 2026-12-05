@@ -5,6 +5,8 @@
 
 """decorates."""
 
+from __future__ import annotations
+
 from . import _decorate
 from ._decorate import *  # noqa: F403
 

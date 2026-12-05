@@ -35,3 +35,20 @@
   30, _cli 12, ...), running each area's tests after `ruff check --fix
   --unsafe-fixes`, since moving an import changes nothing only where no
   annotation is read at run time.
+
+## Task: Rule 175 ratchet, batch 1 (2026-12-05, PR 1101)
+
+### Done
+- `ruff check --fix --unsafe-fixes --select TC001,TC002,TC003,I002` on the
+  listed files of utils, agent, _compat, mlflow, feature_selection, mcp,
+  datasets, lean, _decorates (21 files): typing-only imports moved under
+  `if TYPE_CHECKING:`, the future import added; pre-commit sorted imports.
+  None of these modules reads annotations at run time (no
+  `get_type_hints`, pydantic, FastMCP tool or `singledispatch` in them).
+- The ratchet block: 154 -> 133 files.
+
+### Results Review
+- Stand-in suites on the lane NumPy (3.8: 1.20.0, 3.9: 1.20.0, 3.13: 2.1.0,
+  3.14: 2.3.2) for every touched package plus corpus, _utils and
+  preprocessing (which import them): 0 failed on each lane.
+- Ruff 0 errors; `ruff_ratchet.py check` 0; every touched file parses at 3.8.

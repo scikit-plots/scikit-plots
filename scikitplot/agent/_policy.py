@@ -33,13 +33,15 @@ from __future__ import annotations
 import dataclasses
 import math
 from enum import unique
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any, Iterable
 
 from ._canonical import plain
 from ._errors import AgentError, ErrorCode, _StrEnum
 from ._schema import validate
-from ._state import Action, Spent
 from ._tools import Tool, ToolEffect, Toolset
+
+if TYPE_CHECKING:
+    from ._state import Action, Spent
 
 __all__ = ["GateKind", "GateResult", "Limits", "Policy"]
 

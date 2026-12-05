@@ -14,9 +14,11 @@ import logging
 import time
 import urllib.error
 import urllib.request
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
-from ._server import SpawnedServer
+if TYPE_CHECKING:
+    from ._server import SpawnedServer
 
 __all__ = [
     "wait_tracking_ready",

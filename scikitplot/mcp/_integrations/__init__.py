@@ -15,4 +15,6 @@ Design rules:
   ``pydantic``, so it genuinely runs on the Legacy Retrieval tier.
 """  # ruff: ignore[missing-blank-line-after-summary]
 
+from __future__ import annotations
+
 __all__ = []
