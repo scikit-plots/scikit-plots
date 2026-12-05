@@ -268,3 +268,44 @@ class TestModuleStructure:
     def test_all_exports_present(self) -> None:
         import scikitplot.mlflow._compat as m
         assert set(m.__all__) == {"import_mlflow", "resolve_download_artifacts"}
+
+
+# ===========================================================================
+# _import_yaml: only a missing PyYAML is reported as missing
+# ===========================================================================
+
+
+class TestImportYaml:
+    """_import_yaml translates only a missing ``yaml`` package."""
+
+    def test_returns_module_when_installed(self) -> None:
+        from scikitplot.mlflow._compat import _import_yaml
+
+        fake = types.ModuleType("yaml")
+        with patch("importlib.import_module", return_value=fake):
+            assert _import_yaml() is fake
+
+    def test_missing_yaml_becomes_import_error_with_feature(self) -> None:
+        from scikitplot.mlflow._compat import _import_yaml
+
+        missing = ModuleNotFoundError("No module named 'yaml'", name="yaml")
+        with patch("importlib.import_module", side_effect=missing):
+            with pytest.raises(ImportError, match="YAML customization requires"):
+                _import_yaml("YAML customization")
+
+    def test_broken_dependency_of_yaml_propagates(self) -> None:
+        from scikitplot.mlflow._compat import _import_yaml
+
+        inner = ModuleNotFoundError("No module named '_yaml_dep'", name="_yaml_dep")
+        with patch("importlib.import_module", side_effect=inner):
+            with pytest.raises(ModuleNotFoundError) as info:
+                _import_yaml()
+        assert info.value is inner
+
+    def test_other_import_failure_propagates(self) -> None:
+        from scikitplot.mlflow._compat import _import_yaml
+
+        broken = RuntimeError("C extension failed to initialise")
+        with patch("importlib.import_module", side_effect=broken):
+            with pytest.raises(RuntimeError, match="C extension"):
+                _import_yaml()

@@ -13,3 +13,28 @@ MLF-TEST-001 LOW
 TestRunDemo says side effects are patched, but four tests invoke run_demo() with the 10-second default UI sleep. Functional behavior passes; unit-suite latency is accidental.
 
 Ownership boundaries otherwise look coherent: external mlflow is lazy, provider injection is explicit, subprocess construction is argv-based, readiness is bounded, and bundled TOML/YAML parse successfully.
+
+RESOLUTION — 2026-12-05
+
+MLF-SEC-001 RESOLVED
+session() and spawn_server() call _security._enforce_active_policy before any side effect. session() validates SessionConfig, the ServerConfig when start_server=True, allow_spawn_server, and the tracking/registry URIs after environment resolution. probe_security.py: 8/8 hostile cases rejected, 2/2 benign pass; the same probe on the previous main gave 8 RED.
+
+MLF-OPT-001 RESOLVED
+_compat._import_yaml translates only ModuleNotFoundError(name='yaml'); any other import failure of an installed PyYAML propagates unchanged. Used by _project.py (load and dump) and _workflow.py.
+
+MLF-TYP-001 RESOLVED
+_session.pyi imports ArtifactsFacade and ModelsFacade from ._facade.
+
+MLF-TEST-001 RESOLVED
+The shared TestRunDemo fixture replaces time.sleep; the full SDK-free suite runs in about 1 s.
+
+check_contract.py now requires an _enforce_active_policy call (AST) in both _session.py and _server.py; an unused import no longer satisfies the boundary.
+
+MLF-TYP-002 MEDIUM -> RESOLVED 2026-12-05
+Found when a type checker became available: session(), session_from_toml(), session_from_file() and project_markers() were typed as Iterator in the stubs although they are @contextmanager functions, so documented `with` usage failed type checking; session_from_* were declared in _project.pyi; no stub declared __all__; MlflowHandle was not a dataclass in the stub. Fixed; stubtest clean; check_contract.py now enforces __all__ parity, placement and context-manager return types.
+
+MLF-TYP-003 LOW -> RESOLVED 2026-12-05
+_compat relied on importlib.util being imported elsewhere; _server's Popen kwargs were untyped under a type: ignore. Fixed; mypy runtime package 0 errors (8 before).
+
+MLF-SEC-002 MEDIUM -> RESOLVED 2026-12-05
+Variables from SessionConfig.env_file skipped the extra_env checks, so an env file could set LD_PRELOAD under an active policy. _enforce_active_policy now validates the parsed file before session() changes the environment.

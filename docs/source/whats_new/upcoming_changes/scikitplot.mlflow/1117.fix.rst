@@ -1,0 +1,4 @@
+- The shipped type stubs now type :func:`~scikitplot.mlflow.session`,
+  ``session_from_file``, ``session_from_toml``, ``MlflowHandle.start_run`` and
+  ``project_markers`` as context managers, so ``with session() as h:``
+  type-checks and ``h`` is a ``MlflowHandle``.

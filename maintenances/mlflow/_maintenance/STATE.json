@@ -1,26 +1,34 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.mlflow",
-  "reviewed_on": "2026-09-12",
+  "reviewed_on": "2026-12-05",
   "maintenance_status": "PASS",
-  "runtime_status": "FAIL",
-  "integration_status": "UNAVAILABLE",
+  "runtime_status": "PASS",
+  "integration_status": "PASS",
   "release_status": "BLOCKED",
-  "runtime_findings": [
-    "MLF-SEC-001 active SecurityPolicy is not consulted by session/server runtime entrypoints",
-    "MLF-OPT-001 optional PyYAML imports catch Exception and can misdiagnose broken dependencies",
-    "MLF-TYP-001 _session.pyi uses an absolute _facade import despite py.typed shipping"
-  ],
-  "test_findings": [
-    "MLF-TEST-001 four TestRunDemo unit tests retain the real 10-second default sleep"
-  ],
+  "runtime_findings": [],
+  "test_findings": [],
   "evidence_summary": {
-    "maintenance_regressions": "19 passed",
-    "sdk_free_unit_batch": "657 passed, 6 deselected",
-    "run_demo_isolated": "6/6 passed separately",
+    "maintenance_regressions": "36 passed (Python 3.8 and 3.13)",
+    "sdk_free_unit_batch": "681 passed, none deselected",
+    "run_demo_isolated": "6/6 passed, no real sleep",
     "package_import_without_mlflow": "PASS",
     "bundled_config_parse": "PASS",
-    "security_negative_probe": "RED / policy not enforced",
-    "real_mlflow_integration": "UNAVAILABLE"
-  }
+    "security_negative_probe": "GREEN / 9 hostile rejected, 2 benign pass",
+    "real_mlflow_integration": "PASS on mlflow 3.18 / Python 3.13: managed server launch, run, param round-trip, teardown under DEFAULT_SECURITY_POLICY; 681 unit tests pass with mlflow installed",
+    "type_checker": "mypy 2.4.1: runtime package 0 errors, documented-usage fixture clean, stubtest clean; test files are not type-clean (112 errors, not gated)"
+  },
+  "resolved_findings": [
+    "MLF-SEC-001",
+    "MLF-OPT-001",
+    "MLF-TYP-001",
+    "MLF-TEST-001",
+    "MLF-TYP-002",
+    "MLF-TYP-003",
+    "MLF-SEC-002"
+  ],
+  "release_blockers": [
+    "multi-version MLflow matrix",
+    "Windows evidence"
+  ]
 }

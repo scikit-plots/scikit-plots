@@ -1,0 +1,21 @@
+"""
+Type-checking fixture: documented ``scikitplot.mlflow`` usage.
+
+Kept as ``.py.in`` because the maintenance plane must not import the
+runtime: copy it to a ``.py`` file next to an importable ``scikitplot`` and
+run ``mypy`` on the copy (see VERIFICATION.md). Not executed; every ``with`` below failed type checking before the
+2026-12-05 stub fixes, and ``reveal_type`` must show ``MlflowHandle``.
+"""
+
+from scikitplot.mlflow import project_markers, session, session_from_file
+
+with session() as h:
+    reveal_type(h)  # noqa: F821
+    with h.start_run():
+        pass
+
+with session_from_file("mlflow.toml", profile="local") as h2:
+    reveal_type(h2)  # noqa: F821
+
+with project_markers(["pyproject.toml"]):
+    pass

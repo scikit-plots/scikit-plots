@@ -1,0 +1,11 @@
+# mypy 2.4.1, Python 3.13.18, mlflow 3.18.0; run on a stand-in
+# previous main: 8 errors in the runtime package, 6 errors on typing_usage.py, stubtest could not build
+$ mypy --ignore-missing-imports --follow-imports=silent -p scikitplot.mlflow   # count of errors outside tests/
+runtime-file errors: 0
+$ cp maintenances/mlflow/_maintenance/tests/data/typing_usage.py.in STANDIN/typing_usage.py
+$ mypy --ignore-missing-imports --follow-imports=silent typing_usage.py
+typing_usage.py:13: note: Revealed type is "scikitplot.mlflow._session.MlflowHandle"
+typing_usage.py:18: note: Revealed type is "scikitplot.mlflow._session.MlflowHandle"
+Success: no issues found in 1 source file
+$ python -m mypy.stubtest --ignore-missing-stub scikitplot.mlflow._session scikitplot.mlflow._config scikitplot.mlflow._project
+Success: no issues found in 3 modules

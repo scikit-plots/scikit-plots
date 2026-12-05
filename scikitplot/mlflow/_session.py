@@ -34,6 +34,7 @@ from ._project import (  # noqa: F401
     load_project_config_toml,
 )
 from ._readiness import wait_tracking_ready
+from ._security import _enforce_active_policy
 from ._server import SpawnedServer, spawn_server
 from ._utils import mlflow_version
 
@@ -372,6 +373,13 @@ def session(  # noqa: PLR0912
     if start_server:
         srv.validate(for_managed_tracking=True)
 
+    # Enforce the active security policy before any side effect.
+    _enforce_active_policy(
+        session_config=cfg,
+        server_config=srv if start_server else None,
+        spawn=start_server,
+    )
+
     snapshot = EnvSnapshot.capture()
     spawned: SpawnedServer | None = None
 
@@ -416,6 +424,11 @@ def session(  # noqa: PLR0912
             raise RuntimeError(
                 "No tracking URI resolved. Provide SessionConfig.tracking_uri or set MLFLOW_TRACKING_URI."
             )
+
+        # URIs may come from the environment or the env file; check them too.
+        _enforce_active_policy(
+            resolved_uris={"tracking_uri": tracking_uri, "registry_uri": registry_uri}
+        )
 
         logger.debug(
             "Session starting: tracking_uri=%r registry_uri=%r",

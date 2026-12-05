@@ -6,6 +6,8 @@ These tests also cover deterministic project marker customization (env + context
 """
 
 from pathlib import Path
+import sys
+
 import pytest
 
 from scikitplot.mlflow._project import (
@@ -672,7 +674,7 @@ class TestEnsureLocalStoreLayoutLocalPath:
 
 # ===========================================================================
 # Gap-fill: load_project_config_yaml missing file (line 794) and yaml
-#           ImportError (lines 840-841)
+#           ImportError
 # ===========================================================================
 
 
@@ -689,28 +691,21 @@ class TestLoadProjectConfigYamlErrors:
     def test_missing_pyyaml_raises_import_error(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """If PyYAML is not importable, raise ImportError (lines 840-841)."""
-        import builtins
-
-        real_import = builtins.__import__
-
-        def _blocking_import(name: str, *args: object, **kwargs: object) -> object:
-            if name == "yaml":
-                raise ImportError("No module named 'yaml'")
-            return real_import(name, *args, **kwargs)
-
+        """If PyYAML is not importable, raise ImportError."""
         from scikitplot.mlflow._project import load_project_config_yaml
 
         f = tmp_path / "mlflow.yaml"
         f.write_text("profiles:\n  local:\n    session: {}\n", encoding="utf-8")
-        monkeypatch.setattr(builtins, "__import__", _blocking_import)
+        # None in sys.modules makes import raise ModuleNotFoundError(name="yaml"),
+        # exactly what a missing package raises.
+        monkeypatch.setitem(sys.modules, "yaml", None)
         with pytest.raises(ImportError, match="PyYAML"):
             load_project_config_yaml(f, profile="local")
 
 
 # ===========================================================================
 # Gap-fill: dump_project_config_yaml convenience FileNotFoundError (line 955)
-#           and yaml ImportError (lines 984-985)
+#           and yaml ImportError
 # ===========================================================================
 
 
@@ -737,8 +732,7 @@ class TestDumpProjectConfigYamlErrors:
     def test_explicit_mode_missing_pyyaml_raises_import_error(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """Explicit mode (cfg+path) without PyYAML raises ImportError (lines 984-985)."""
-        import builtins
+        """Explicit mode (cfg+path) without PyYAML raises ImportError."""
         from scikitplot.mlflow._project import (
             dump_project_config_yaml,
             load_project_config_toml,
@@ -756,14 +750,10 @@ class TestDumpProjectConfigYamlErrors:
         cfg = load_project_config_toml(toml_path, profile="local")
         yaml_out = tmp_path / "out.yaml"
 
-        real_import = builtins.__import__
 
-        def _blocking_import(name: str, *args: object, **kwargs: object) -> object:
-            if name == "yaml":
-                raise ImportError("No module named 'yaml'")
-            return real_import(name, *args, **kwargs)
-
-        monkeypatch.setattr(builtins, "__import__", _blocking_import)
+        # None in sys.modules makes import raise ModuleNotFoundError(name="yaml"),
+        # exactly what a missing package raises.
+        monkeypatch.setitem(sys.modules, "yaml", None)
         with pytest.raises(ImportError, match="PyYAML"):
             dump_project_config_yaml(cfg, path=yaml_out)
 

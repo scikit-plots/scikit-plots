@@ -10,6 +10,7 @@ _compat.
 from __future__ import annotations
 
 import importlib
+import importlib.util
 from typing import Any, Callable
 
 from ._custom import get_provider
@@ -47,6 +48,48 @@ def import_mlflow() -> Any:
             "  - pip install scikitplot[mlflow]  (if you define an extra)\n"
         )
     return importlib.import_module("mlflow")
+
+
+def _import_yaml(feature: str = "YAML support") -> Any:
+    """
+    Import PyYAML lazily, reporting only a truly missing package as missing.
+
+    Parameters
+    ----------
+    feature : str, default="YAML support"
+        Short label for the feature that needs PyYAML, used in the message.
+
+    Returns
+    -------
+    module
+        Imported ``yaml`` module.
+
+    Raises
+    ------
+    ImportError
+        If PyYAML is not installed.  The original
+        :class:`ModuleNotFoundError` is chained.
+    Exception
+        Any other error raised while importing an installed but broken
+        PyYAML propagates unchanged.
+
+    Notes
+    -----
+    User note: install the optional dependency with ``pip install pyyaml``.
+
+    Developer note: a bare ``except Exception`` would relabel a broken
+    install (for example a failing C extension) as "not installed" and hide
+    the real cause, so only a :class:`ModuleNotFoundError` whose ``name`` is
+    ``yaml`` is translated.
+    """
+    try:
+        return importlib.import_module("yaml")
+    except ModuleNotFoundError as e:
+        if e.name != "yaml":
+            raise
+        raise ImportError(
+            f"{feature} requires PyYAML. Install via: pip install pyyaml"
+        ) from e
 
 
 def resolve_download_artifacts(

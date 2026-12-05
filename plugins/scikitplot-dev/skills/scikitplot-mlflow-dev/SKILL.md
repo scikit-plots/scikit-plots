@@ -33,11 +33,11 @@ python -B -m pytest maintenances/mlflow/_maintenance/tests -q -p no:cacheprovide
 
 `SecurityPolicy`, `set_security_policy()` and `security_policy()` promise that active policies guard session/server operations. A policy object whose validation methods are only unit-tested in isolation is not enforcement. Any repair must route the relevant runtime entrypoints through the active policy before environment mutation, network access or process launch. Keep `SecurityPolicyViolationError` precise; do not silently downgrade it to a generic integration error.
 
-Current finding `MLF-SEC-001`: an active `DEFAULT_SECURITY_POLICY` does not stop `ServerConfig(disable_security_middleware=True)` from reaching `build_server_args()`. Do not mark the security lane green until negative end-to-end policy probes cover actual runtime entrypoints.
+`MLF-SEC-001` (resolved 2026-12-05): `session()` and `spawn_server()` call `_security._enforce_active_policy` before any side effect, and `session()` re-checks the URIs it resolves from the environment. The checker requires that call (AST) in both files; `tools/probe_security.py` is the end-to-end negative probe. Re-run it after touching either entrypoint or `SecurityPolicy`, and add a case for any new guarded field.
 
 ## Keep optional dependencies genuinely optional
 
-Importing `scikitplot.mlflow` must not require upstream MLflow or PyYAML. MLflow should remain lazy through `_compat.import_mlflow()` / provider injection. YAML support may import PyYAML at call time, but catch `ImportError`/`ModuleNotFoundError` for absence; do not catch arbitrary exceptions from a broken installed dependency and relabel them as "install PyYAML".
+Importing `scikitplot.mlflow` must not require upstream MLflow or PyYAML. MLflow should remain lazy through `_compat.import_mlflow()` / provider injection. YAML support imports PyYAML at call time through `_compat._import_yaml()`, which translates only `ModuleNotFoundError(name="yaml")` (`MLF-OPT-001`, resolved 2026-12-05); do not catch arbitrary exceptions from a broken installed dependency and relabel them as "install PyYAML".
 
 ## Preserve subprocess and readiness semantics
 
@@ -53,13 +53,13 @@ TOML/YAML profiles, project-root markers, relative store paths, server/session f
 
 ## Typing is a shipped contract
 
-`py.typed` is present, so `.pyi` mistakes are user-visible. Stub imports must be package-relative where required and stub/runtime APIs must not silently diverge. Current finding `MLF-TYP-001` tracks the absolute `_facade` import in `_session.pyi`. Use a real type checker in release evidence when available.
+`py.typed` is present, so `.pyi` mistakes are user-visible. Stub imports must be package-relative where required and stub/runtime APIs must not silently diverge. `MLF-TYP-001` (resolved 2026-12-05) was an absolute `_facade` import in `_session.pyi`. Use a real type checker in release evidence when available.
 
 ## Tests: distinguish logic from integration
 
 The suite is intentionally heavy on stubs/mocks. That is good for deterministic unit coverage, but it does not prove a real MLflow distribution, CLI flag set, server startup, HTTP readiness, artifact APIs, registry behavior, or platform teardown. Keep those as distinct lanes.
 
-Current finding `MLF-TEST-001`: several `TestRunDemo` cases leave the 10-second default sleep active even though the class claims all side effects are patched. Unit tests should replace sleep or pass `open_ui_seconds=0`; do not weaken the runtime workflow merely to speed tests.
+`MLF-TEST-001` (resolved 2026-12-05): the shared `TestRunDemo` fixture now replaces `time.sleep`, so the SDK-free suite runs in about 1 s. Unit tests should replace sleep or pass `open_ui_seconds=0`; do not weaken the runtime workflow merely to speed tests.
 
 ## Evidence ladder
 

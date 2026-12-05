@@ -1,5 +1,13 @@
 active_policy=DEFAULT_SECURITY_POLICY
-disable_security_middleware_config=True
-result_contains_forbidden_flag= True
-args= ['--host', '127.0.0.1', '--port', '5000', '--disable-security-middleware']
-verdict=RED: active policy was not enforced by server argument construction
+GREEN metadata-tracking-uri      expect=reject outcome=rejected env_unchanged=True | session config.tracking_uri: URI hostname '169.254.169.254' appears to be a cloud metadata endpoint. Rejected URI: 'http://169.254.169.254:5000'.
+GREEN traversal-env-file         expect=reject outcome=rejected env_unchanged=True | session config.env_file: path contains a traversal sequence ('..') which is not allowed by the active security policy. Rejected path: '../../etc/x.env'.
+GREEN ld-preload-extra-env       expect=reject outcome=rejected env_unchanged=True | session config.extra_env: environment key 'LD_PRELOAD' starts with blocked prefix 'LD_'. Keys matching this prefix can enable dynamic linker injection or simila
+GREEN ld-preload-in-env-file     expect=reject outcome=rejected env_unchanged=True | session config.env_file: environment key 'LD_PRELOAD' starts with blocked prefix 'LD_'. Keys matching this prefix can enable dynamic linker injection or similar
+GREEN env-resolved-metadata-uri  expect=reject outcome=rejected env_unchanged=True | resolved tracking_uri: URI hostname '169.254.169.254' appears to be a cloud metadata endpoint. Rejected URI: 'http://169.254.169.254:5000'.
+GREEN server-dev-mode            expect=reject outcome=rejected env_unchanged=True | server config: dev=True is not permitted by the active security policy (allow_dev_mode=False). Dev mode disables production hardening and must not be used in sh
+GREEN server-disable-middleware  expect=reject outcome=rejected env_unchanged=True | server config: disable_security_middleware=True is not permitted by the active security policy (allow_disable_security_middleware=False).
+GREEN server-cors-wildcard       expect=reject outcome=rejected env_unchanged=True | server config: cors_allowed_origins='*' (wildcard) is not permitted by the active security policy (allow_cors_wildcard=False).
+GREEN server-shell-meta-arg      expect=reject outcome=rejected env_unchanged=True | server config.extra_args[0]: value contains shell metacharacters which can enable command injection. Rejected value: '--x=1;rm -rf /'.
+GREEN benign-loopback-session    expect=pass   outcome=reached  env_unchanged=True | got past the policy
+GREEN benign-server              expect=pass   outcome=reached  env_unchanged=True | got past the policy
+verdict=GREEN
