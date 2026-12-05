@@ -54,6 +54,7 @@ import uuid
 from dataclasses import dataclass, field
 from timeit import default_timer as timer
 from typing import (  # noqa: F401
+    TYPE_CHECKING,
     Any,
     Callable,
     ClassVar,
@@ -65,7 +66,6 @@ from typing import (  # noqa: F401
 )
 
 import numpy as np
-import numpy.typing as npt
 
 from .._atomic import atomic_write_path
 from .._embedding_manifest import EmbeddingManifest
@@ -91,8 +91,14 @@ __all__ = [
 # Types
 # ---------------------------------------------------------------------------
 
-#: A callable that accepts a list of strings and returns a 2-D float32 array.
-EmbedFn = Callable[[List[str]], npt.NDArray[np.float32]]
+if TYPE_CHECKING:
+    # Annotations in this module are strings (``from __future__ import
+    # annotations``) and nothing evaluates them, so ``npt`` and ``EmbedFn``
+    # are for type checkers only: ``numpy.typing.NDArray`` is NumPy 1.21.
+    import numpy.typing as npt
+
+    #: A callable that accepts a list of strings and returns a 2-D float32 array.
+    EmbedFn = Callable[[list[str]], npt.NDArray[np.float32]]
 
 # Default model — multilingual, good baseline for mixed-language corpora
 DEFAULT_MODEL: str = "paraphrase-multilingual-mpnet-base-v2"
