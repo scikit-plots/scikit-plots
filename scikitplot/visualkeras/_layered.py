@@ -90,7 +90,7 @@ def layered_view(
     draw_funnel: bool = True,
     shade_step=10,
     legend: bool = False,
-    legend_text_spacing_offset=15,
+    legend_text_spacing_offset=None,
     font: """Optional[
         Union[ImageFont.ImageFont, dict[str, "any"]]
     ]""" = None,
@@ -172,9 +172,9 @@ def layered_view(
         (only applicable in 3D volumetric view).
     legend : bool
         Whether to include a legend of the layers in the image.
-    legend_text_spacing_offset : float
-        Offset for the space allocated to legend text.
-        Useful for preventing text cutoff in the legend.
+    legend_text_spacing_offset : float, optional
+        Deprecated and ignored: the legend sizes its text itself. Passing a
+        value logs a deprecation warning (default is None).
     font : Union[ImageFont.ImageFont, dict[str, any]], optional
         Font to be used for text rendering (e.g., legend or labels).
 
@@ -215,11 +215,11 @@ def layered_view(
     index_2d = index_2D = [] if index_2d is None else index_2d
     # Iterate over the model to compute bounds and generate boxes
 
-    # Deprecation warning for legend_text_spacing_offset
-    if legend_text_spacing_offset != 0:
+    # Deprecation warning for legend_text_spacing_offset, only when given
+    if legend_text_spacing_offset is not None:
         logger.warning(
-            "The legend_text_spacing_offset parameter is deprecated and"
-            "will be removed in a future release."
+            "The legend_text_spacing_offset parameter is deprecated, has no "
+            "effect, and will be removed in a future release."
         )
 
     boxes = list()

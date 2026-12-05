@@ -1,4 +1,13 @@
-Runtime integrity after maintenance onboarding:
-scikitplot/visualkeras tracked runtime/test files: 11/11 unchanged.
-Runtime fingerprint: 43f03fcdb6c34ac276464b83630245bd00a5cdd28d625194c1158b43c9cb980b
-No runtime or focused-test source edits were made.
+# 2026-12-05, PR 1114: the visualkeras runtime and tests were changed on purpose (the VKR fixes); inventory reviewed.
+$ git ls-files scikitplot/visualkeras
+scikitplot/visualkeras/__init__.py
+scikitplot/visualkeras/_graph.py
+scikitplot/visualkeras/_layer_utils.py
+scikitplot/visualkeras/_layered.py
+scikitplot/visualkeras/_utils.py
+scikitplot/visualkeras/tests/__init__.py
+scikitplot/visualkeras/tests/conftest.py
+scikitplot/visualkeras/tests/test_graph.py
+scikitplot/visualkeras/tests/test_layer_utils.py
+scikitplot/visualkeras/tests/test_layered.py
+scikitplot/visualkeras/tests/test_utils.py

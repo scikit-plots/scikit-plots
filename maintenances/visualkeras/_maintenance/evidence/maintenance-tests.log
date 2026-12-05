@@ -1,2 +1,32 @@
-........................                                                 [100%]
-24 passed in 3.63s
+$ python -B -m pytest -q -pno:cacheprovider maintenances/visualkeras/_maintenance/tests
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/claude/scikit-plots
+configfile: pytest.ini (WARNING: ignoring pytest config in pyproject.toml, setup.cfg!)
+plugins: anyio-4.15.1, platformdirs-4.13.5, hypothesis-6.170.28
+collected 22 items
+
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_baseline_maintenance_passes PASSED [  4%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_baseline_runtime_is_clean PASSED [  9%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_missing_required_file_detected PASSED [ 13%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_inventory_drift_detected PASSED [ 18%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_public_symbol_drift_detected PASSED [ 22%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_top_level_api_drift_detected PASSED [ 27%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_single_output_regression_detected PASSED [ 31%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_ellipsize_regression_detected PASSED [ 36%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_optional_backend_regression_detected PASSED [ 40%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_deprecation_regression_detected PASSED [ 45%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_test_matrix_regression_detected PASSED [ 50%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_unskipped_backend_variants_detected PASSED [ 54%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_runtime_plane_violation_detected PASSED [ 59%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_bad_review_check_detected PASSED [ 63%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_executable_metadata_rejected PASSED [ 68%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_missing_skill_detected PASSED [ 72%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_shallow_skill_detected PASSED [ 77%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_evidence_fingerprint_drift_detected PASSED [ 81%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_foreign_cwd_discovery PASSED [ 86%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_update_refuses_failing_runtime PASSED [ 90%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_update_records_drift_but_keeps_a_stale_log_an_error PASSED [ 95%]
+maintenances/visualkeras/_maintenance/tests/test_contract.py::test_update_refuses_a_failing_runtime_without_writing PASSED [100%]
+
+============================= 22 passed in 47.79s ==============================

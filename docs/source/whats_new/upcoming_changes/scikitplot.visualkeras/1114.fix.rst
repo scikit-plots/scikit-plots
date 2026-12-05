@@ -1,0 +1,11 @@
+- ``scikitplot.visualkeras`` fixes:
+
+  - ``graph_view(..., inout_as_tensor=False)`` works for a model with one
+    output; before, it failed with a ``TypeError``.
+  - ``graph_view`` draws an ellipsis only in a layer with more units than
+    ``ellipsize_after``; a layer at or below the limit showed one by mistake.
+    ``ellipsize_after`` must now be an integer of at least 1.
+  - ``SpacingDummyLayer`` raises ``ImportError`` naming Keras and TensorFlow
+    when neither is installed, instead of a ``TypeError``.
+  - ``layered_view`` no longer logs a deprecation warning on every call;
+    ``legend_text_spacing_offset`` warns only when you pass it.

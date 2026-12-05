@@ -30,6 +30,10 @@ class UtilMethods(unittest.TestCase):
         x = self_multiply((None, 0))
         self.assertEqual(x, 0)
 
+        # Every unknown dimension is left out, not only the first one.
+        x = self_multiply((None, None, 3))
+        self.assertEqual(x, 3)
+
     def test_get_rgba_tuples_by_name(self):
         x = get_rgba_tuple("red")
         y = (255, 0, 0, 255)

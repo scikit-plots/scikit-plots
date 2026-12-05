@@ -1,3 +1,5 @@
 # History
 
 2026-09-12: first dedicated VisualKeras maintenance/skill onboarding. Runtime and tests were reviewed without modification; five owned findings plus one partial-snapshot limitation were recorded.
+
+2026-12-05: PR 1114 fixed VKR-GRAPH-001 (per-output shapes from `model.outputs`; `self_multiply` drops every unknown dimension), VKR-GRAPH-002 (ellipsis only in a truncated layer; `ellipsize_after` validated), VKR-OPT-001 (ImportError without a backend), VKR-LAY-001 (deprecated offset warns only when given) and VKR-TEST-001 (backend ids skip when their library is missing; sequential ids build Sequential models, which no test drew before; `test_dummy_model` moved out of `conftest.py`). First real lanes: Keras 3.16 (JAX) with aggdraw 1.5.0, 39 passed and 25 skipped; TensorFlow 2.22, 64 passed. The checker's `test_matrix` rule checks the current conftest structure (the old rule keyed on a line that no longer existed), `--update` tolerates stale gate-log hashes (as `area_evidence.py refresh` needs; they stay errors) and reports the state after its write; the contract tests plant each finding into a copy of the live tree.

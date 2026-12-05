@@ -329,12 +329,29 @@ def get_keys_by_value(d, v):
 
 def self_multiply(tensor_tuple: tuple):
     """
-    :param tensor_tuple:
-    :return:
+    Return the product of the known dimensions of a shape.
+
+    Parameters
+    ----------
+    tensor_tuple : tuple
+        A shape such as ``(None, 4, 5)``; ``None`` marks an unknown
+        dimension (the batch, or a variable length).
+
+    Returns
+    -------
+    int
+        The product of the dimensions that are not ``None``, or 0 when
+        none is known.
+
+    Examples
+    --------
+    >>> self_multiply((None, 4, 5))
+    20
+    >>> self_multiply((None, None, 3))
+    3
     """
-    tensor_list = list(tensor_tuple)
-    if None in tensor_list:
-        tensor_list.remove(None)
+    # Every unknown dimension is left out, not only the first one.
+    tensor_list = [dim for dim in tensor_tuple if dim is not None]
     if len(tensor_list) == 0:
         return 0
     s = tensor_list[0]

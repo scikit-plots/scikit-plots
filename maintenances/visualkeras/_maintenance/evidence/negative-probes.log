@@ -1,5 +1,18 @@
-Negative probes, Keras 3.13.2 / Torch backend / fake aggdraw harness:
-1. single-output model output_shape=(None, 2), outputs=1: graph_view(default) PASS; graph_view(inout_as_tensor=False) -> TypeError: 'NoneType' object is not iterable.
-2. ellipsize_after=10: Dense(8) ellipses=0; Dense(9) ellipses=1; Dense(10) ellipses=1; Dense(11) ellipses=1. Ellipsis appears falsely for 9 and 10.
-3. forced backend import failure: SpacingDummyLayer() warns, then TypeError: NoneType takes no arguments.
-4. default layered_view(model) emits logger WARNING: The legend_text_spacing_offset parameter is deprecated... even though caller omitted it.
+# 2026-12-05, PR 1114 (VKR-GRAPH-001, VKR-GRAPH-002, VKR-OPT-001, VKR-LAY-001, VKR-TEST-001 fixed). Stand-in parent (submodule_check.py standin visualkeras --with-auto); tree: main c9b83fb + this change.
+# The regression test of each finding, on the runtime before this change (main) and after it. CPython 3.13.18 Keras 3.16.0 (JAX 0.12.1) aggdraw 1.5.0 Pillow 13.0.0 NumPy 2.5.5.
+
+## main runtime (tests of this change; _output_shapes looked up with getattr, as main has none)
+FAILED scikitplot/visualkeras/tests/test_graph.py::test_graph_view_flattened_single_output[sequential_model_keras]
+FAILED scikitplot/visualkeras/tests/test_graph.py::test_output_shapes_one_per_output
+FAILED scikitplot/visualkeras/tests/test_graph.py::test_ellipsize_after_is_validated[0-ValueError]
+FAILED scikitplot/visualkeras/tests/test_graph.py::test_ellipsize_after_is_validated[-1-ValueError]
+FAILED scikitplot/visualkeras/tests/test_graph.py::test_ellipsize_after_is_validated[True-TypeError]
+FAILED scikitplot/visualkeras/tests/test_graph.py::test_ellipsize_after_is_validated[2.5-TypeError]
+FAILED scikitplot/visualkeras/tests/test_graph.py::test_only_truncated_layers_get_an_ellipsis
+FAILED scikitplot/visualkeras/tests/test_layer_utils.py::test_spacing_dummy_layer_without_a_backend_is_an_import_error
+FAILED scikitplot/visualkeras/tests/test_layered.py::test_default_call_logs_no_deprecation[sequential_model_keras]
+FAILED scikitplot/visualkeras/tests/test_utils.py::UtilMethods::test_self_multiply
+10 failed, 29 passed, 25 skipped, 10 warnings
+
+## this change
+39 passed, 25 skipped, 10 warnings

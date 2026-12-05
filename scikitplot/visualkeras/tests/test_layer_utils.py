@@ -1,3 +1,5 @@
+import pytest
+
 from .._layer_utils import (
     find_input_layers,
     find_layer_by_id,
@@ -91,3 +93,18 @@ def test_is_internal_input_True(internal_model):
     print(is_internal_input(internal_model.layers[0]))
     # This accesses the underlying list of layers in the model via the _layers attribute.
     assert is_internal_input(internal_model.layers[0]) is True
+
+
+def test_spacing_dummy_layer_without_a_backend_is_an_import_error(monkeypatch):
+    # VKR-OPT-001: a missing Layer class reached ``class X(None)`` (TypeError).
+    from .. import _layer_utils
+
+    monkeypatch.setattr(_layer_utils, "_lazy_import_tensorflow", lambda: None)
+    with pytest.raises(ImportError, match="Keras or TensorFlow"):
+        _layer_utils.SpacingDummyLayer()
+
+
+def test_dummy_model(sequential_model):
+    # Moved from conftest.py, where pytest never collects a test, and where it
+    # used tf unconditionally; each available backend builds a model here.
+    assert sequential_model.layers
