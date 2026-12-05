@@ -1,3 +1,19 @@
-# Tier L: scikitplot.mcp suite without pydantic or the MCP SDK, on main e1f8cc1f
-$ python3.13t -X gil=0 -m pytest -q --pyargs scikitplot.mcp   # CPython 3.13.14 free-threaded; pydantic, mcp, starlette not installed
-310 passed, 11 skipped, 315 warnings in 30.26s
+# 2026-12-05, Rule 175 batches 1 and 3 (PR 1101, PR 1106): typing-only imports moved under TYPE_CHECKING, docstring examples import what they use; no runtime change intended. Tree: main dbc43c5. Stand-in parent (submodule_check.py), no optional extras.
+
+## lane 3.9 (CPython 3.9.25 NumPy 1.20.0)
+$ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.9 --lane 3.9 --only mcp
+PASS mcp: 306 passed, 15 skipped
+lane 3.9 (numpy 1.20.0): 0 failed
+EXIT=0
+
+## lane 3.13 (CPython 3.13.14 NumPy 2.1.0)
+$ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.13 --lane 3.13 --only mcp
+PASS mcp: 306 passed, 15 skipped
+lane 3.13 (numpy 2.1.0): 0 failed
+EXIT=0
+
+## lane 3.15 (CPython 3.15.0b4 NumPy 2.5.2)
+$ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.15 --lane 3.15 --only mcp
+PASS mcp: 306 passed, 15 skipped
+lane 3.15 (numpy 2.5.2): 0 failed
+EXIT=0

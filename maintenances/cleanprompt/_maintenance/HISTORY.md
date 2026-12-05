@@ -1,5 +1,18 @@
 # History
 
+## 2026-12-05 - records refreshed after Rule 175 batch 2
+
+- Runtime change (PR 1104): 25 modules import typing-only names under
+  `if TYPE_CHECKING:` and start with `from __future__ import annotations`;
+  `_render.restoration_note` and `_app.SessionStore` examples import the
+  names they use. No behaviour change intended.
+- Re-verified: `focused_runtime_tests_native` on a stand-in parent, no optional
+  tier: 3138-3143 passed, 0 failed on CPython 3.8 and 3.9 (NumPy 1.20.0),
+  3.13 (2.1.0), 3.15.0b4 (2.5.2): `evidence/round-2026-12-05-rule175.log`.
+  Other lanes keep their earlier artifacts.
+- `check_contract.py --update` took the new tree fingerprint;
+  `maintenance=PASS runtime=PASS`; contract tests 105 passed.
+
 ## 2026-11-04 — round twenty-eight: a time limit for custom patterns
 
 The maintainer works through the open ledger one note at a time; this round

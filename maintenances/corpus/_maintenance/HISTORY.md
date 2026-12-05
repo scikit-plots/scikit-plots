@@ -1,5 +1,20 @@
 # Corpus maintenance history
 
+## 2026-12-05 - records refreshed after Rule 175 batches 1 and 3
+
+- Runtime change (PR 1101, PR 1106): typing-only imports under
+  `if TYPE_CHECKING:`, the future import in every module, and seven
+  `_normalizer` examples import `CorpusDocument`. No behaviour change
+  intended; the run-time readers (`inspect.signature` without `eval_str`,
+  `dataclasses.fields` by name) do not read the moved names.
+- New gate `stand_in_lanes`: 2350 passed, 18 skipped, 0 failed on CPython 3.9
+  (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2)
+  (`evidence/stand-in-lanes.log`). `module_tests` (the built package,
+  compiled parts included) keeps its earlier run.
+- `area_evidence.py refresh corpus`: `maintenance=PASS release=PASS`;
+  contract tests 95 passed. `--doctest-modules` over the changed files: the
+  same 62 pass and 39 fail as before (the 39 are not collected by the suite).
+
 ## 2026-11-29 - records refreshed for the present runtime
 
 The records were written on 2026-09-13 for a snapshot whose

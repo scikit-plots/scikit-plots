@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "subsystem": "scikitplot.corpus",
-  "runtime_fingerprint": "63e2d5fb0344061360b48c1dfe8639a399ad2e42e547b4684cc5efb26e15add6",
+  "runtime_fingerprint": "1dfac3cd82cf8c1491b6f444dfbb0232d35bbb963245658340a2db3083dd5241",
   "gates": {
     "maintenance_contract": {
       "status": "GREEN",
       "detail": "Corpus maintenance regression suite (13 tests) and structural checker pass on the complete runtime.",
       "log": "maintenances/corpus/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "6ea9f95c21f98542192f3c291131034bfea4c5b20ae15f330844667bdc91fe5a"
+      "sha256": "4aa1275dd821b01ad2df3f9de5140a59947a44ec8cca70e7d2de5950da2d23be"
     },
     "runtime_source": {
       "status": "GREEN",
@@ -32,6 +32,12 @@
       "detail": "scikitplot.mcp suite passes (398) and the corpus Annoy backend runs in the corpus suite; the 9 _cli failures are its toml output format (fixed in #1051), not a corpus boundary.",
       "log": "maintenances/corpus/_maintenance/evidence/cross-module.log",
       "sha256": "a0216a594dffd845c52ce04587e6d86ff90058c2fb1b266d0edea983c41d5213"
+    },
+    "stand_in_lanes": {
+      "status": "GREEN",
+      "log": "maintenances/corpus/_maintenance/evidence/stand-in-lanes.log",
+      "sha256": "05744132b547126bc02452f780155a3806bc141f8f401bb979c0ec4cd452d6d9",
+      "detail": "After Rule 175 batches 1 and 3 (PR 1101, PR 1106; typing-only imports, no runtime change): stand-in suite 2350 passed, 18 skipped, 0 failed on CPython 3.9 (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2). module_tests (the built package, compiled parts included) is the earlier run, not repeated here"
     }
   }
 }

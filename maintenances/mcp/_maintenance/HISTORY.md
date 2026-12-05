@@ -1,5 +1,18 @@
 # History
 
+## 2026-12-05 - records refreshed after Rule 175 batch 1
+
+- Runtime change (PR 1101): typing-only imports under `if TYPE_CHECKING:`
+  and the future import; the `corpus` modules it imports changed the same way
+  (PR 1106). No behaviour change intended; `mcp/_server.py` stays exempt
+  (FastMCP reads its annotations at run time).
+- Re-verified `tier_l_tests` (no pydantic, no MCP SDK) on a stand-in parent
+  with corpus: 306 passed, 15 skipped, 0 failed on CPython 3.9 (NumPy
+  1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2). The live transports, SDK and
+  packaging gates keep their earlier runs.
+- `area_evidence.py refresh mcp`: `maintenance=PASS release=PASS`; contract
+  tests 22 passed.
+
 ## 2026-11-29 - every release lane green; live transports probed
 
 The records described the 2026-09-12 repository slice (no packaging metadata,
