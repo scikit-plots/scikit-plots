@@ -89,9 +89,12 @@ def runtime_presence(root,m,inv):
     e=[]
     for rel in m['runtime_contract']['required_files']:
         if not (root/safe_rel(rel)).is_file(): e.append(f'missing required runtime file {rel}')
-    if inv['tracked_files']!=7: e.append('preprocessing tracked runtime/test surface changed; review ownership before blessing inventory')
+    # Expected sizes come from the manifest, so a new module is a reviewed
+    # one-line MAINTENANCE.json change rather than an edit to this checker.
+    rc=m['runtime_contract']; n_req=len(rc['required_files']); n_test=len(rc['test_files'])
+    if inv['tracked_files']!=n_req: e.append(f'preprocessing tracked runtime/test surface changed ({inv["tracked_files"]} files, manifest lists {n_req}); review ownership before blessing inventory')
     if inv['production_python_files']!=2: e.append('preprocessing production Python surface changed; expected __init__.py + _encoders.py')
-    if inv['test_python_files']!=3: e.append('preprocessing focused test surface changed; expected three test modules')
+    if inv['test_python_files']!=n_test: e.append(f'preprocessing focused test surface changed ({inv["test_python_files"]} test modules, manifest lists {n_test})')
     if inv['test_support_python_files']!=2: e.append('preprocessing test support surface changed; expected tests/__init__.py + _helpers.py')
     return e
 
@@ -126,46 +129,72 @@ def _method(cls,name):
         if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==name: return n
     return None
 
+def _self_attrs(node):
+    return {n.attr for n in ast.walk(node) if isinstance(n,ast.Attribute) and isinstance(n.value,ast.Name) and n.value.id=='self'}
+
+def _self_calls(node):
+    return {n.func.attr for n in ast.walk(node) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and isinstance(n.func.value,ast.Name) and n.func.value.id=='self'}
+
 def feature_identity_contract(root,m):
+    """PRE-DCE-001: the output layout is keyed per input feature."""
     p=root/m['runtime_root']/'_encoders.py'; e=[]
     if not p.is_file(): return e
     tree=parse_python(p); cls=_class(tree,'DummyCodeEncoder'); fn=_method(cls,'_build_cache')
     if fn is None: return ['DummyCodeEncoder._build_cache is missing']
-    # Known-dangerous design: flatten categories and make a dictionary keyed only by raw category.
+    # Anti-pattern: one dict over a flattened category list loses feature identity.
+    flattened={t.id for n in ast.walk(fn) if isinstance(n,ast.Assign) and isinstance(n.value,ast.ListComp) and len(n.value.generators)>1 for t in n.targets if isinstance(t,ast.Name)}
     for n in ast.walk(fn):
-        if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='zip' and n.args:
-            a=n.args[0]
-            if isinstance(a,ast.Name) and a.id=='categories_flat_':
-                e.append('DummyCodeEncoder _build_cache keys the global encoding map by raw category only; feature-local identity can collapse across columns')
+        if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='zip' and n.args and isinstance(n.args[0],ast.Name) and (n.args[0].id in flattened or n.args[0].id=='categories_flat_'):
+            e.append('DummyCodeEncoder _build_cache keys the global encoding map by raw category only; feature-local identity can collapse across columns')
+    loops_per_feature=any(isinstance(n,ast.For) and isinstance(n.iter,ast.Call) and isinstance(n.iter.func,ast.Name) and n.iter.func.id=='enumerate' and 'categories_' in _self_attrs(n.iter) for n in ast.walk(fn))
+    if not loops_per_feature and not e:
+        e.append('DummyCodeEncoder _build_cache does not build one category map per input feature (enumerate(self.categories_...)); feature-local identity is not guaranteed')
     return e
 
 def infrequent_semantics(root,m):
+    """PRE-DCE-002: grouping and drop are applied once, by the layout owner."""
     p=root/m['runtime_root']/'_encoders.py'; e=[]
     if not p.is_file(): return e
-    tree=parse_python(p); cls=_class(tree,'DummyCodeEncoder'); fn=_method(cls,'_transform')
-    if fn is None: return ['DummyCodeEncoder._transform is missing']
-    live_calls=[]
-    for n in ast.walk(fn):
-        if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and 'infrequent' in n.func.attr:
-            live_calls.append(n.func.attr)
-    if not live_calls:
-        e.append('DummyCodeEncoder _transform has no live infrequent-category mapping/application call; fitted grouping metadata can diverge from the returned matrix')
+    tree=parse_python(p); cls=_class(tree,'DummyCodeEncoder')
+    cache=_method(cls,'_build_cache'); tr=_method(cls,'_transform'); pub=_method(cls,'transform'); dec=_method(cls,'_decode_rows')
+    if tr is None: return ['DummyCodeEncoder._transform is missing']
+    missing=[a for a in ('_default_to_infrequent_mappings','_drop_idx_after_grouping') if cache is None or a not in _self_attrs(cache)]
+    if missing or '_build_cache' not in _self_calls(tr):
+        e.append('DummyCodeEncoder _transform has no live infrequent-category mapping/application call; fitted grouping metadata can diverge from the returned matrix'+(f' (_build_cache ignores {", ".join(missing)})' if missing else ''))
+    if '_infrequent_output_column' not in _self_calls(tr):
+        e.append("DummyCodeEncoder _transform does not route unknown labels to the infrequent column; handle_unknown='infrequent_if_exist' would behave like 'ignore'")
+    if pub is not None and '_drop_idx_after_grouping' in _self_attrs(pub):
+        e.append('DummyCodeEncoder.transform re-applies drop after _transform; drop must have a single owner (the layout) or column offsets diverge under infrequent grouping')
+    if dec is None or '_compute_transformed_categories' not in _self_calls(dec):
+        e.append('DummyCodeEncoder inverse decoding does not use _compute_transformed_categories; decoded labels can disagree with get_feature_names_out under drop or grouping')
     return e
 
 def _references_self_attr(node,attr):
     return any(isinstance(n,ast.Attribute) and n.attr==attr and isinstance(n.value,ast.Name) and n.value.id=='self' for n in ast.walk(node))
 
+def _decorated_fit_context(fn):
+    for d in fn.decorator_list:
+        target=d.func if isinstance(d,ast.Call) else d
+        if (isinstance(target,ast.Name) and target.id=='_fit_context') or (isinstance(target,ast.Attribute) and target.attr=='_fit_context'): return True
+    return False
+
 def parameter_validation(root,m):
+    """PRE-GD-001: GetDummies parameters are validated when fit runs."""
     p=root/m['runtime_root']/'_encoders.py'; e=[]
     if not p.is_file(): return e
     tree=parse_python(p); cls=_class(tree,'GetDummies')
     if cls is None: return ['GetDummies class is missing']
-    has_constraints=any(isinstance(n,(ast.Assign,ast.AnnAssign)) and any(isinstance(t,ast.Name) and t.id=='_parameter_constraints' for t in (n.targets if isinstance(n,ast.Assign) else [n.target])) for n in cls.body)
+    constraints=None
+    for n in cls.body:
+        targets=n.targets if isinstance(n,ast.Assign) else [n.target] if isinstance(n,ast.AnnAssign) else []
+        if any(isinstance(t,ast.Name) and t.id=='_parameter_constraints' for t in targets) and isinstance(n.value,ast.Dict): constraints=n.value
+    keys={k.value for k in constraints.keys if isinstance(k,ast.Constant)} if constraints is not None else set()
     fit=_method(cls,'fit'); explicit=False
     if fit is not None and _references_self_attr(fit,'handle_unknown'):
         explicit=any(isinstance(n,ast.Raise) for n in ast.walk(fit))
-    if not has_constraints and not explicit:
-        e.append('GetDummies has no fit-time/sklearn-style validation for documented handle_unknown values; unsupported modes can silently behave like ignore')
+    wired='handle_unknown' in keys and fit is not None and _decorated_fit_context(fit)
+    if not wired and not explicit:
+        e.append('GetDummies has no fit-time/sklearn-style validation for documented handle_unknown values; unsupported modes can silently behave like ignore'+(' (_parameter_constraints exists but fit is not decorated with _fit_context, so it is never checked)' if 'handle_unknown' in keys else ''))
     return e
 
 def plane_checks(root,m):
@@ -176,6 +205,14 @@ def plane_checks(root,m):
             plain=name.lstrip('.')
             if plain=='maintenances' or plain.startswith('maintenances.') or plain=='skills' or plain.startswith('skills.'):
                 runtime.append(f'runtime plane violation {p.relative_to(rr)}:{line}: {name}')
+        # Project rule: inside the package, other scikitplot modules are
+        # imported relatively (also inside functions), so the package works
+        # under any import name and in stand-ins.
+        for n in ast.walk(parse_python(p)):
+            names=[a.name for a in n.names] if isinstance(n,ast.Import) else [n.module or ''] if isinstance(n,ast.ImportFrom) and n.level==0 else []
+            for name in names:
+                if name=='scikitplot' or name.startswith('scikitplot.'):
+                    runtime.append(f'absolute scikitplot import {p.relative_to(rr)}:{n.lineno}: {name} (use a relative import)')
     live=root/m['maintenance_root']/'_maintenance'
     for p in sorted(live.rglob('*.py')):
         for line,name in imports(p):

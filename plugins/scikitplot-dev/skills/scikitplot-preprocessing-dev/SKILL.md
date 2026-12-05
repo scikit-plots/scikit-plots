@@ -31,21 +31,21 @@ They intentionally differ. `GetDummies` is pandas-backed, can preserve non-encod
 
 ## Feature identity is `(feature, category)`
 
-This is the load-bearing `DummyCodeEncoder` invariant. Never key a global output mapping by raw category value alone. `"x"` in input column A and `"x"` in input column B are different encoded dimensions. For every fit/transform configuration, assert that transformed width, `get_feature_names_out()`, `_n_features_outs`, drop offsets, and inverse decoding agree. Current finding **PRE-DCE-001** is a critical violation of this rule.
+This is the load-bearing `DummyCodeEncoder` invariant. Never key a global output mapping by raw category value alone. `"x"` in input column A and `"x"` in input column B are different encoded dimensions. For every fit/transform configuration, assert that transformed width, `get_feature_names_out()`, `_n_features_outs`, drop offsets, and inverse decoding agree. `_build_cache()` is the single owner of this layout: one `category -> output column` map per input feature (PRE-DCE-001, resolved 2026-12-05). The randomized oracle in `tests/test_encoders_contract.py` checks every row against names derived from public attributes.
 
 ## Infrequent categories must affect the actual matrix
 
-`min_frequency` and `max_categories` are not metadata-only features. Once fitted, the same grouping must be reflected in the returned matrix, feature names, drop bookkeeping, `infrequent_categories_`, inverse transform, and unknown-category behavior. Current finding **PRE-DCE-002** tracks a runtime where bookkeeping says categories are grouped but transform still returns separate raw-category columns.
+`min_frequency` and `max_categories` are not metadata-only features. Once fitted, the same grouping must be reflected in the returned matrix, feature names, drop bookkeeping, `infrequent_categories_`, inverse transform, and unknown-category behavior. The layout is derived from `_default_to_infrequent_mappings` and `_drop_idx_after_grouping`, so grouping and `drop` are applied once; never re-apply `drop` in `transform()` (PRE-DCE-002, resolved 2026-12-05).
 
 Add tests that assert values as well as shapes. In particular, two infrequent raw labels must activate the same grouped output dimension, not merely reduce `_n_features_outs` on paper.
 
 ## Validate documented parameter domains
 
-Enum-like public parameters must reject unsupported values predictably. For `GetDummies`, `handle_unknown` currently documents only `"error"` and `"ignore"`; arbitrary strings/objects must not silently behave as ignore. Prefer sklearn-compatible parameter validation or an explicit fit-time check. Keep clone/get_params semantics intact by storing constructor arguments verbatim.
+Enum-like public parameters must reject unsupported values predictably. For `GetDummies`, `_parameter_constraints` plus `@_fit_context` on `fit` reject unsupported `handle_unknown`/`drop` values (PRE-GD-001, resolved); constraints without `_fit_context` are never checked. `drop` applies to the fitted labels, never to a transform batch (PRE-GD-002). Keep clone/get_params semantics intact by storing constructor arguments verbatim.
 
 ## Preserve unknown/drop/inverse consistency
 
-For each `handle_unknown` mode, test known + unknown tokens across multiple features. For every `drop` mode, test dense and CSR outputs, feature names, and inverse transform. Unknowns encoded as all-zero feature groups must decode according to the documented contract. A test that only checks “no exception” is not sufficient.
+For each `handle_unknown` mode, test known + unknown tokens across multiple features. For every `drop` mode, test dense and CSR outputs, feature names, and inverse transform. Unknowns encoded as all-zero feature groups decode to `None`, also with `drop` (multi-label cells make an all-zero group ambiguous). A missing cell is never unknown: zeros with `dummy_na=False` (PRE-DCE-004). A test that only checks “no exception” is not sufficient.
 
 ## Separator and token semantics are public behavior
 
@@ -61,7 +61,7 @@ Maintain `BaseEstimator` constructor discipline, `clone`, `get_params`, `feature
 
 ## Test isolation claims must be executable
 
-The focused tests contain `_helpers.install_scikitplot_stub`, but current bootstrap calls and path setup are commented while docstrings claim direct standalone execution. Either maintain a real standalone mode or document only package/module pytest execution. Never rely on commented bootstrap code as evidence. This is tracked as **PRE-TEST-001**.
+The tests run under pytest or as `python -m scikitplot.preprocessing.tests.<module>`; the fake-package stub was removed (PRE-TEST-001, resolved). Never rely on commented bootstrap code as evidence, and never test a stubbed package.
 
 ## Evidence ladder
 

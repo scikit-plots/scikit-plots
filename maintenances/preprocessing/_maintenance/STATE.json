@@ -1,22 +1,28 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.preprocessing",
-  "updated_at": "2026-09-12",
+  "updated_at": "2026-12-06",
   "maintenance_status": "PASS",
-  "runtime_status": "FAIL",
+  "runtime_status": "PASS",
   "isolated_runtime_status": "PASS",
   "integration_status": "UNAVAILABLE",
   "release_status": "BLOCKED",
-  "open_findings": [
+  "open_findings": [],
+  "runtime_fingerprint": "aea72c0fc953138991ab2754de5d272d70b26498e25e7cdcef0505a1a090be75",
+  "notes": [
+    "2026-12-05: all review findings resolved; see HISTORY.md.",
+    "210 focused tests and 280 seeded randomized subtests pass on scikit-learn 1.6.1-1.9.1, pandas 2.0-3.1, NumPy 1.21-2.5 (Python 3.10-3.15 stand-ins).",
+    "encoder_snapshot.py: 35 cases, 20 unchanged, 15 changed as intended, 0 unstable."
+  ],
+  "resolved_findings": [
     "PRE-DCE-001",
     "PRE-DCE-002",
     "PRE-GD-001",
-    "PRE-TEST-001"
-  ],
-  "runtime_fingerprint": "652b96efffa6424d454239552bbec7cfb99d8c9e3c3988d5c3187fdd97baaa36",
-  "notes": [
-    "Runtime/test source unchanged by maintenance onboarding.",
-    "180 focused tests pass in a minimal package-root harness.",
-    "Negative probes expose behavior not covered by that green suite."
+    "PRE-TEST-001",
+    "PRE-DCE-003",
+    "PRE-DCE-004",
+    "PRE-DCE-005",
+    "PRE-GD-002",
+    "PRE-DOC-001"
   ]
 }

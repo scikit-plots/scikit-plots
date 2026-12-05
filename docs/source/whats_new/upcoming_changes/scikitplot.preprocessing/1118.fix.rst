@@ -1,0 +1,8 @@
+- :class:`~scikitplot.preprocessing.DummyCodeEncoder` now returns exactly the
+  columns named by ``get_feature_names_out``: the same label in two input
+  columns gets two output columns, ``min_frequency`` and ``max_categories``
+  group infrequent labels into one column, ``handle_unknown`` set to
+  ``"infrequent_if_exist"`` or ``"warn"`` sends unknown labels to that
+  column, and ``inverse_transform`` decodes with the same layout after
+  ``drop`` or grouping. Missing cells are no longer treated as unknown, so
+  the default ``handle_unknown="error"`` accepts the training data.

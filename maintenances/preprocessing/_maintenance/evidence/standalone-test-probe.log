@@ -1,6 +1,5 @@
-Traceback (most recent call last):
-  File "/mnt/data/preprocessing_work/scikitplot/preprocessing/tests/test_get_dummies.py", line 80, in <module>
-    from ._helpers import (
-    ...<8 lines>...
-    )
-ImportError: attempted relative import with no known parent package
+# each module run as a module (PRE-TEST-001); Python 3.13.18
+python -m scikitplot.preprocessing.tests.test_get_dummies: Ran 55 tests OK
+python -m scikitplot.preprocessing.tests.test_dummy_code_encoder: Ran 74 tests OK
+python -m scikitplot.preprocessing.tests.test_encoders_advanced: Ran 61 tests OK
+python -m scikitplot.preprocessing.tests.test_encoders_contract: Ran 20 tests OK

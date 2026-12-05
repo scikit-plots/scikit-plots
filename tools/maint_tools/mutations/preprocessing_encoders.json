@@ -59,6 +59,66 @@
       "file": "_encoders.py",
       "old": "diff = _unique(Xi[~X_mask[:, i]])",
       "new": "diff = _unique(Xi)"
+    },
+    {
+      "label": "DummyCodeEncoder layout: per-feature offset dropped (columns collide across features)",
+      "file": "_encoders.py",
+      "old": "mapping[_category_key(cat)] = offset + grouped",
+      "new": "mapping[_category_key(cat)] = grouped"
+    },
+    {
+      "label": "DummyCodeEncoder layout: infrequent grouping ignored",
+      "file": "_encoders.py",
+      "old": "grouped = int(grouping[k]) if grouping is not None else k",
+      "new": "grouped = k"
+    },
+    {
+      "label": "DummyCodeEncoder layout: columns after the dropped one not shifted",
+      "file": "_encoders.py",
+      "old": "                        if grouped > int(drop_idx):\n                            grouped -= 1",
+      "new": "                        if False:\n                            grouped -= 1"
+    },
+    {
+      "label": "DummyCodeEncoder transform: unknown not routed to the infrequent column",
+      "file": "_encoders.py",
+      "old": "                self._infrequent_output_column(i)\n                if handle_unknown == \"infrequent_if_exist\"",
+      "new": "                None\n                if handle_unknown == \"infrequent_if_exist\""
+    },
+    {
+      "label": "DummyCodeEncoder transform: missing cell treated as unknown",
+      "file": "_encoders.py",
+      "old": "if missing and skip_missing:",
+      "new": "if False:"
+    },
+    {
+      "label": "DummyCodeEncoder transform: dropped label reported as unknown",
+      "file": "_encoders.py",
+      "old": "                    if self._is_known_category(i, key):\n                        continue",
+      "new": "                    if False:\n                        continue"
+    },
+    {
+      "label": "DummyCodeEncoder inverse: decodes with raw categories",
+      "file": "_encoders.py",
+      "old": "            self._compute_transformed_categories(i)\n            for i in range(len(self.categories_))",
+      "new": "            self.categories_[i]\n            for i in range(len(self.categories_))"
+    },
+    {
+      "label": "GetDummies fit: drop not applied to fitted labels",
+      "file": "_encoders.py",
+      "old": "labels[1:] if drop_first and len(labels) > 1 else labels",
+      "new": "labels"
+    },
+    {
+      "label": "GetDummies transform: dropped label checked against kept columns",
+      "file": "_encoders.py",
+      "old": "unseen = sorted(set(dummies.columns) - set(self._all_categories[col]))",
+      "new": "unseen = sorted(set(dummies.columns) - set(self.categories_[col]))"
+    },
+    {
+      "label": "GetDummies fit: parameters not validated",
+      "file": "_encoders.py",
+      "old": "    @_fit_context(prefer_skip_nested_validation=True)\n    def fit(self, X, y=None):\n        \"\"\"\n        Learn dummy categories",
+      "new": "    def fit(self, X, y=None):\n        \"\"\"\n        Learn dummy categories"
     }
   ]
 }

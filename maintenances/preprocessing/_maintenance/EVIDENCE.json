@@ -2,31 +2,31 @@
   "schema_version": 2,
   "subsystem": "scikitplot.preprocessing",
   "recorded_at": "2026-09-12",
-  "runtime_fingerprint": "652b96efffa6424d454239552bbec7cfb99d8c9e3c3988d5c3187fdd97baaa36",
+  "runtime_fingerprint": "aea72c0fc953138991ab2754de5d272d70b26498e25e7cdcef0505a1a090be75",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/preprocessing/_maintenance/evidence/maintenance-tests.log",
       "note": "Executable mutation/regression suite for maintainer contract.",
-      "sha256": "e8dde50bf4fddb855542f57e347187c01cea38ab09b2dd614a28c068b97ba19d"
+      "sha256": "04563a3ab68c51b4f3c3dd28145f7d18eea93e99ce43e8d48093c8513711f15f"
     },
     "isolated_runtime": {
       "status": "GREEN",
       "log": "maintenances/preprocessing/_maintenance/evidence/isolated-tests.log",
-      "note": "180 focused tests pass in package-root isolation harness.",
-      "sha256": "9574ab11623bacfd1ae5f3b4d4116fb28339fb7394d4bcb22d1451b5b6ad7968"
+      "note": "210 tests and 280 seeded randomized subtests pass on six stand-in lanes: Python 3.10-3.15, scikit-learn 1.6.1-1.9.1, pandas 2.0.3-3.1.2, NumPy 1.21.2-2.5.2.",
+      "sha256": "7b87daa6e674dece9105e58a983a787a3d1653a9ecdc70355aff2d86547100c6"
     },
     "negative_semantic_probes": {
-      "status": "RED",
-      "log": "maintenances/preprocessing/_maintenance/evidence/negative-probes.log",
-      "note": "Reproduces cross-feature category collapse, infrequent grouping/data-width divergence, and invalid GetDummies handle_unknown acceptance.",
-      "sha256": "a2b903395f472af5e3df4c798b00acc6504209eba5647d85b5ca99d80ac240e1"
+      "status": "GREEN",
+      "log": "maintenances/preprocessing/_maintenance/evidence/encoder-snapshot-layout.log",
+      "note": "encoder_snapshot.py main vs branch under PYTHONHASHSEED 0,1,2: 35 cases, 20 unchanged, 15 changed as intended (shared labels, infrequent grouping, drop, inverse, unknown routing, missing cells, messages), 0 unstable.",
+      "sha256": "c0d99cbf53e92d8f8311727ecfdb8bf9cc485b76307fddb869712d7b9db17f25"
     },
     "standalone_test_claim": {
-      "status": "RED",
+      "status": "GREEN",
       "log": "maintenances/preprocessing/_maintenance/evidence/standalone-test-probe.log",
-      "note": "Direct script execution claimed by test docstrings fails; bootstrap/path code is commented.",
-      "sha256": "e07bef916f2c0ac90e89edb31dcccfd29dc61051c4073621fc21bb9476247bad"
+      "note": "PRE-TEST-001 fixed: each of the four modules runs as python -m scikitplot.preprocessing.tests.<module> (55, 74, 61, 20 tests OK); the stub bootstrap is gone.",
+      "sha256": "0a48fcd583cefc56b5149f1c2220370e23338568f079000320142c0b9b05c8c0"
     },
     "direct_full_snapshot": {
       "status": "UNAVAILABLE",
@@ -43,22 +43,34 @@
       "note": "Blocked by PRE-DCE-001, PRE-DCE-002, PRE-GD-001 and missing complete-package/dependency/platform evidence."
     },
     "static_contract_review": {
-      "status": "RED",
+      "status": "GREEN",
       "log": "maintenances/preprocessing/_maintenance/evidence/contract-review.json",
-      "sha256": "56bb18b050ad63944dc6df5b2e94a796524c4b1cb140a56b2a9e6b4fb761754d",
-      "note": "Static checker: maintenance PASS, runtime FAIL on three owned findings."
+      "note": "check_contract.py: maintenance PASS, runtime PASS; positive layout rules, GetDummies constraints wired with _fit_context, relative scikitplot imports (lazy ones included); inventory from the manifest.",
+      "sha256": "1ab87a0d2fc1be4747175204c9338f270c26b3a04524693d0f0875f6df0d7663"
     },
     "subsystem_review": {
-      "status": "RED",
+      "status": "GREEN",
       "log": "maintenances/preprocessing/_maintenance/evidence/review-subsystem.json",
-      "sha256": "091ddd90de8c5badf9d8a2d61c6f9504e5047cc7a1852ec9fdbaf845a6a9a984",
-      "note": "Three-plane review: maintenance PASS, runtime FAIL, integration UNAVAILABLE, release BLOCKED."
+      "note": "review_subsystem.py: maintenance PASS, runtime PASS, no findings; integration UNAVAILABLE and release BLOCKED pending complete-package evidence.",
+      "sha256": "63d65e525ed8760d214ad59804a552b0fbabf60966ec9771aa04863f3dea097a"
     },
     "runtime_integrity": {
       "status": "GREEN",
       "log": "maintenances/preprocessing/_maintenance/evidence/runtime-integrity.log",
-      "sha256": "0d48506549102d6914d2facd4cff4db389da20fc218693304190b4e58b019259",
-      "note": "Byte comparison of scikitplot/preprocessing runtime/test files against the accumulated input archive."
+      "sha256": "b4aef0984d1431350c1b5c2b2c2b10b46f5fe8a374db382d90f853b254a28133",
+      "note": "Per-file SHA-256 of the manifest's runtime/test files against main: _encoders.py, the three original test modules and _helpers.py changed, test_encoders_contract.py added, __init__ files unchanged."
+    },
+    "mutation_testing": {
+      "status": "GREEN",
+      "log": "maintenances/preprocessing/_maintenance/evidence/mutations.log",
+      "sha256": "eb6ad53b142584b6a3104477c13665903444f754d2e70d55b4fac40085b5329b",
+      "detail": "tools/maint_tools/mutations/preprocessing_encoders.json: 16/16 killed, 10 of them new for the output layout, unknown routing, missing cells, inverse and GetDummies drop/validation."
+    },
+    "real_data_gallery": {
+      "status": "GREEN",
+      "log": "maintenances/preprocessing/_maintenance/evidence/gallery-real-data.log",
+      "sha256": "762f5c6cd1b5a6933eb034954fb49da3937d1c40de2383feaac35a0d9b1f047d",
+      "detail": "Gallery example on the public autoscout24 dataset: DummyCodeEncoder pipelines score finite RMSE (NaN on the previous main, 8 scoring-failure warnings); results identical under two hash seeds."
     }
   }
 }

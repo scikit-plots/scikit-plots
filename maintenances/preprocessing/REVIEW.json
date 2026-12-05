@@ -40,22 +40,65 @@
     {
       "id": "PRE-DCE-001",
       "severity": "critical",
-      "summary": "DummyCodeEncoder builds one global category->column dictionary keyed only by category value. Equal labels in different input features collapse into one output column, causing transform width/feature-name disagreement and inverse_transform failure."
+      "summary": "DummyCodeEncoder builds one global category->column dictionary keyed only by category value. Equal labels in different input features collapse into one output column, causing transform width/feature-name disagreement and inverse_transform failure.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: _build_cache returns one category->output-column map per input feature; equal labels in different columns keep separate columns. Checker requires the per-feature loop and forbids the flattened map (AST)."
     },
     {
       "id": "PRE-DCE-002",
       "severity": "high",
-      "summary": "DummyCodeEncoder computes infrequent-category mappings and reports grouped _n_features_outs/get_feature_names_out, but its custom _transform never applies the infrequent mapping. Returned matrices retain separate infrequent columns."
+      "summary": "DummyCodeEncoder computes infrequent-category mappings and reports grouped _n_features_outs/get_feature_names_out, but its custom _transform never applies the infrequent mapping. Returned matrices retain separate infrequent columns.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: the per-feature map is derived from _default_to_infrequent_mappings and _drop_idx_after_grouping, so grouping and drop are applied once, in the layout; transform() no longer re-applies drop; handle_unknown='infrequent_if_exist' (and 'warn') routes unknown labels to the infrequent column."
     },
     {
       "id": "PRE-GD-001",
       "severity": "medium",
-      "summary": "GetDummies documents handle_unknown as {error, ignore}, but fit performs no enum validation; arbitrary values are accepted and act like ignore when unseen categories occur."
+      "summary": "GetDummies documents handle_unknown as {error, ignore}, but fit performs no enum validation; arbitrary values are accepted and act like ignore when unseen categories occur.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: GetDummies declares _parameter_constraints and fit is decorated with _fit_context, so an unsupported handle_unknown or drop raises InvalidParameterError. Checker requires both (constraints alone are never checked)."
     },
     {
       "id": "PRE-TEST-001",
       "severity": "low",
-      "summary": "Focused test modules claim direct standalone execution/isolation, but the stub/bootstrap code is commented out and direct script execution fails on relative imports. The isolation helper exists but is not activated."
+      "summary": "Focused test modules claim direct standalone execution/isolation, but the stub/bootstrap code is commented out and direct script execution fails on relative imports. The isolation helper exists but is not activated.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: the commented stub bootstrap and the unused install_scikitplot_stub are removed; module docstrings document `python -m scikitplot.preprocessing.tests.<module>`, which runs (55 tests for test_get_dummies)."
+    },
+    {
+      "id": "PRE-DCE-003",
+      "severity": "high",
+      "summary": "DummyCodeEncoder.inverse_transform decoded with the raw categories_ offsets, so after drop or infrequent grouping it returned the wrong labels (drop='first': 'b' decoded as 'a').",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: one _decode_rows uses _compute_transformed_categories (the source of get_feature_names_out); grouped labels decode to 'infrequent_sklearn'; multi-label cells are joined with sep; zero-width output decodes."
+    },
+    {
+      "id": "PRE-DCE-004",
+      "severity": "high",
+      "summary": "With dummy_na=False fit skips missing cells, but transform reported them as unknown categories, so the default handle_unknown='error' rejected the training data (fit_transform raised on any None/NaN cell).",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: a missing cell is never unknown; with dummy_na=False it encodes as zeros, with dummy_na=True it is its own category (NaN matched by value, not object identity)."
+    },
+    {
+      "id": "PRE-DCE-005",
+      "severity": "low",
+      "summary": "Dropping an infrequent category crashed with AttributeError ('str' object has no attribute 'item') instead of the intended ValueError; unknown-label messages did not name the column.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: message formatting handles object-dtype labels; transform errors and warnings list unknown labels per column."
+    },
+    {
+      "id": "PRE-GD-002",
+      "severity": "high",
+      "summary": "GetDummies applied drop='first' to each transform batch rather than to the fitted labels: a batch without the fitted first label lost a different column, and the dropped label was reported as unknown. Its docstring also gave the wrong defaults for sep and handle_unknown.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: fit records the full sorted labels and removes the first; transform checks unknowns against the full set and aligns to the fitted columns with a uniform dtype. Docstring defaults corrected."
+    },
+    {
+      "id": "PRE-DOC-001",
+      "severity": "low",
+      "summary": "The DummyCodeEncoder gallery example scored NaN for both DummyCodeEncoder pipelines (default handle_unknown='error' meets unseen labels in CV folds) and was not reproducible (unseeded TargetEncoder, column order from a set).",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: handle_unknown='ignore' (as for OneHotEncoder in the same example), TargetEncoder(random_state=0), sorted column list; identical results under PYTHONHASHSEED 0 and 1."
     }
   ]
 }

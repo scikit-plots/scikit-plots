@@ -39,9 +39,9 @@ _BaseEncoder (no public class uses its _fit/_transform; a minimal subclass does)
 Notes
 -----
 Developer note
-    Run standalone::
+    Run one module without pytest (from a built or installed checkout)::
 
-        python test_encoders_advanced.py
+        python -m scikitplot.preprocessing.tests.test_encoders_advanced
 
     Run under pytest::
 
@@ -50,32 +50,6 @@ Developer note
 
 from __future__ import annotations
 
-# Bootstrap: install scikitplot stub before ANY preprocessing import.
-# Uses only stdlib (sys, types) — no package imports — so it is safe to run
-# before the preprocessing package itself is on sys.modules.
-import sys
-import types
-
-# def _install_stub(version="0.5.0.dev0"):
-#     if "scikitplot" in sys.modules:
-#         return
-#     class _FV:
-#         def __init__(self, s):
-#             base = s.split(".dev")[0]; p = base.split(".")
-#             self.major = int(p[0]); self.minor = int(p[1]) if len(p) > 1 else 0
-#             self.dev = "dev" if ".dev" in s else None
-#     _sk = types.ModuleType("scikitplot"); _sk.__version__ = version
-#     _pv = types.ModuleType("scikitplot.externals._packaging.version")
-#     _pv.parse = lambda s: _FV(s)
-#     sys.modules.update({
-#         "scikitplot": _sk,
-#         "scikitplot.externals": types.ModuleType("scikitplot.externals"),
-#         "scikitplot.externals._packaging": types.ModuleType("scikitplot.externals._packaging"),
-#         "scikitplot.externals._packaging.version": _pv,
-#     })
-# _install_stub()
-
-import pathlib
 import re
 import unittest
 import warnings
@@ -84,10 +58,6 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 
-# _HERE = pathlib.Path(__file__).resolve().parent
-# _PKG_ROOT = _HERE.parent.parent
-# if str(_PKG_ROOT) not in sys.path:
-#     sys.path.insert(0, str(_PKG_ROOT))
 from sklearn.base import clone  # noqa: E402
 from sklearn.pipeline import Pipeline  # noqa: E402
 
@@ -790,5 +760,4 @@ class TestBaseEncoderUnknown(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    # _install_stub()
     unittest.main(verbosity=2)

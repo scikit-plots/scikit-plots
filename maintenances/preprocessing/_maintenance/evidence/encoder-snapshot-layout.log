@@ -1,0 +1,62 @@
+# encoder_snapshot.py: previous main vs this branch, each under PYTHONHASHSEED 0,1,2 (stand-ins)
+# 35 cases: 20 unchanged, 15 changed (all intended; see HISTORY.md), 0 unstable
+changed: auto_none_nan
+changed: auto_unknown_error
+changed: layout_all_infrequent_drop_first
+changed: layout_drop_first_inverse
+changed: layout_drop_frequent_with_group
+changed: layout_drop_infrequent_rejected
+changed: layout_max_cats_inverse
+changed: layout_min_freq_inverse
+changed: layout_missing_default_error
+changed: layout_shared_label_two_cols
+changed: layout_unknown_error_two_cols
+changed: layout_unknown_to_infrequent
+changed: layout_unknown_warn_two_cols
+changed: max_cats
+changed: min_freq
+-- auto_none_nan
+   before: {"outcome": {"message": "Found unknown categories [None, nan] in data during transform. Set handle_unknown='ignore' or handle_unknown='warn' to silently encode unknowns as all zeros.", "result": "raise", "type": "ValueError"}, "warnings": []}
+   after:  {"outcome": {"T": [["1.0", "0.0"], ["0.0", "0.0"], ["0.0", "0.0"], ["1.0", "1.0"]], "categories": [["'a'", "'b'"]], "names": ["x0_a", "x0_b"], "result": "ok"}, "warnings": []}
+-- auto_unknown_error
+   before: {"outcome": {"message": "Found unknown categories ['d'] in data during transform. Set handle_unknown='ignore' or handle_unknown='warn' to silently encode unknowns as all zeros.", "result": "raise", "type": "ValueError"}, "warnings": []}
+   after:  {"outcome": {"message": "Found unknown categories ['d'] in column 0 during transform. Set handle_unknown='ignore', 'infrequent_if_exist' or 'warn' to encode them instead.", "result": "raise", "type": "ValueError"}, "warnings": []}
+-- layout_all_infrequent_drop_first
+   before: {"outcome": {"message": "Shape of the passed X data is not correct. Expected 0 columns, got 2.", "result": "raise", "type": "ValueError"}, "warnings": []}
+   after:  {"outcome": {"T": [[], []], "categories": [["'a'", "'b'", "'c'"]], "inv": [["None"], ["None"]], "names": [], "result": "ok"}, "warnings": []}
+-- layout_drop_first_inverse
+   before: {"outcome": {"T": [["1.0", "0.0"], ["1.0", "0.0"], ["0.0", "1.0"]], "categories": [["'a'", "'b'", "'c'"]], "inv": [["'a'"], ["'a'"], ["'b'"]], "names": ["x0_b", "x0_c"], "result": "ok"}, "warnings": []}
+   after:  {"outcome": {"T": [["1.0", "0.0"], ["1.0", "0.0"], ["0.0", "1.0"]], "categories": [["'a'", "'b'", "'c'"]], "inv": [["'b'"], ["'b'"], ["'c'"]], "names": ["x0_b", "x0_c"], "result": "ok"}, "warnings": []}
+-- layout_drop_frequent_with_group
+   before: {"outcome": {"message": "Shape of the passed X data is not correct. Expected 2 columns, got 3.", "result": "raise", "type": "ValueError"}, "warnings": []}
+   after:  {"outcome": {"T": [["1.0", "0.0"], ["1.0", "0.0"], ["0.0", "0.0"], ["0.0", "0.0"], ["0.0", "1.0"], ["0.0", "1.0"]], "categories": [["'w'", "'x'", "'y'", "'z'"]], "inv": [["'x'"], ["'x'"], ["None"], ["None"], ["'infrequent_sklearn'"], ["'infrequent_sklearn'"]], "names": ["x0_x", "x0_infrequent_sklearn"], "result": "ok"}, "warnings": []}
+-- layout_drop_infrequent_rejected
+   before: {"outcome": {"message": "'str' object has no attribute 'item'", "result": "raise", "type": "AttributeError"}, "warnings": []}
+   after:  {"outcome": {"message": "Unable to drop category 'y' from feature 0 because it is infrequent", "result": "raise", "type": "ValueError"}, "warnings": []}
+-- layout_max_cats_inverse
+   before: {"outcome": {"message": "Shape of the passed X data is not correct. Expected 2 columns, got 3.", "result": "raise", "type": "ValueError"}, "warnings": []}
+   after:  {"outcome": {"T": [["1.0", "0.0"], ["1.0", "0.0"], ["0.0", "1.0"], ["1.0", "1.0"]], "categories": [["'a'", "'b'", "'c'"]], "inv": [["'a'"], ["'a'"], ["'infrequent_sklearn'"], ["'a|infrequent_sklearn'"]], "names": ["x0_a", "x0_infrequent_sklearn"], "result": "ok"}, "warnings": []}
+-- layout_min_freq_inverse
+   before: {"outcome": {"message": "Shape of the passed X data is not correct. Expected 2 columns, got 3.", "result": "raise", "type": "ValueError"}, "warnings": []}
+   after:  {"outcome": {"T": [["1.0", "0.0"], ["1.0", "0.0"], ["0.0", "1.0"], ["1.0", "1.0"]], "categories": [["'a'", "'b'", "'c'"]], "inv": [["'a'"], ["'a'"], ["'infrequent_sklearn'"], ["'a|infrequent_sklearn'"]], "names": ["x0_a", "x0_infrequent_sklearn"], "result": "ok"}, "warnings": []}
+-- layout_missing_default_error
+   before: {"outcome": {"message": "Found unknown categories [None, nan] in data during transform. Set handle_unknown='ignore' or handle_unknown='warn' to silently encode unknowns as all zeros.", "result": "raise", "type": "ValueError"}, "warnings": []}
+   after:  {"outcome": {"T": [["1.0", "1.0"], ["0.0", "0.0"], ["0.0", "0.0"]], "categories": [["'a'", "'b'"]], "inv": [["'a|b'"], ["None"], ["None"]], "names": ["x0_a", "x0_b"], "result": "ok"}, "warnings": []}
+-- layout_shared_label_two_cols
+   before: {"outcome": {"message": "Shape of the passed X data is not correct. Expected 4 columns, got 3.", "result": "raise", "type": "ValueError"}, "warnings": []}
+   after:  {"outcome": {"T": [["1.0", "0.0", "1.0", "0.0"], ["0.0", "1.0", "0.0", "1.0"]], "categories": [["'x'", "'y'"], ["'x'", "'z'"]], "inv": [["'x'", "'x'"], ["'y'", "'z'"]], "names": ["x0_x", "x0_y", "x1_x", "x1_z"], "result": "ok"}, "warnings": []}
+-- layout_unknown_error_two_cols
+   before: {"outcome": {"message": "Found unknown categories ['q'] in data during transform. Set handle_unknown='ignore' or handle_unknown='warn' to silently encode unknowns as all zeros.", "result": "raise", "type": "ValueError"}, "warnings": []}
+   after:  {"outcome": {"message": "Found unknown categories ['q'] in column 1 during transform. Set handle_unknown='ignore', 'infrequent_if_exist' or 'warn' to encode them instead.", "result": "raise", "type": "ValueError"}, "warnings": []}
+-- layout_unknown_to_infrequent
+   before: {"outcome": {"T": [["1.0", "0.0"], ["1.0", "0.0"], ["0.0", "1.0"]], "T2": [["0.0", "0.0"], ["1.0", "0.0"]], "categories": [["'a'", "'b'"]], "names": ["x0_a", "x0_infrequent_sklearn"], "result": "ok"}, "warnings": []}
+   after:  {"outcome": {"T": [["1.0", "0.0"], ["1.0", "0.0"], ["0.0", "1.0"]], "T2": [["0.0", "1.0"], ["1.0", "1.0"]], "categories": [["'a'", "'b'"]], "names": ["x0_a", "x0_infrequent_sklearn"], "result": "ok"}, "warnings": []}
+-- layout_unknown_warn_two_cols
+   before: {"outcome": {"T": [["1.0", "1.0"]], "T2": [["1.0", "0.0"]], "categories": [["'a'"], ["'x'"]], "names": ["x0_a", "x1_x"], "result": "ok"}, "warnings": ["UserWarning: Found unknown categories in columns ['q'] during transform. These unknown categories will be encoded as all zeros"]}
+   after:  {"outcome": {"T": [["1.0", "1.0"]], "T2": [["1.0", "0.0"]], "categories": [["'a'"], ["'x'"]], "names": ["x0_a", "x1_x"], "result": "ok"}, "warnings": ["UserWarning: Found unknown categories ['q'] in column 1 during transform. They are encoded as the infrequent category where one exists and otherwise as all zeros."]}
+-- max_cats
+   before: {"outcome": {"T": [["1.0", "0.0", "0.0"], ["1.0", "0.0", "0.0"], ["0.0", "1.0", "0.0"], ["1.0", "0.0", "1.0"]], "categories": [["'a'", "'b'", "'c'"]], "names": ["x0_a", "x0_infrequent_sklearn"], "result": "ok"}, "warnings": []}
+   after:  {"outcome": {"T": [["1.0", "0.0"], ["1.0", "0.0"], ["0.0", "1.0"], ["1.0", "1.0"]], "categories": [["'a'", "'b'", "'c'"]], "names": ["x0_a", "x0_infrequent_sklearn"], "result": "ok"}, "warnings": []}
+-- min_freq
+   before: {"outcome": {"T": [["1.0", "0.0", "0.0"], ["1.0", "0.0", "0.0"], ["0.0", "1.0", "0.0"], ["1.0", "0.0", "1.0"]], "categories": [["'a'", "'b'", "'c'"]], "names": ["x0_a", "x0_infrequent_sklearn"], "result": "ok"}, "warnings": []}
+   after:  {"outcome": {"T": [["1.0", "0.0"], ["1.0", "0.0"], ["0.0", "1.0"], ["1.0", "1.0"]], "categories": [["'a'", "'b'", "'c'"]], "names": ["x0_a", "x0_infrequent_sklearn"], "result": "ok"}, "warnings": []}
