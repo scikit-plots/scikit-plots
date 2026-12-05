@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.preprocessing",
-  "updated_at": "2026-12-05",
+  "updated_at": "2026-12-06",
   "maintenance_status": "PASS",
   "runtime_status": "PASS",
   "isolated_runtime_status": "PASS",
   "integration_status": "UNAVAILABLE",
   "release_status": "BLOCKED",
   "open_findings": [],
-  "runtime_fingerprint": "efd8cc02ad7a47c417e564325aa186896530521176155111b126344ab9fcbf7f",
+  "runtime_fingerprint": "aea72c0fc953138991ab2754de5d272d70b26498e25e7cdcef0505a1a090be75",
   "notes": [
     "2026-12-05: all review findings resolved; see HISTORY.md.",
     "210 focused tests and 280 seeded randomized subtests pass on scikit-learn 1.6.1-1.9.1, pandas 2.0-3.1, NumPy 1.21-2.5 (Python 3.10-3.15 stand-ins).",

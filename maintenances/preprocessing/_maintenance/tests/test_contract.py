@@ -255,3 +255,15 @@ def test_update_refuses_failing_runtime(tmp_path):
     ev = json.loads((r / "maintenances/preprocessing/_maintenance/EVIDENCE.json").read_text())
     live = json.loads((REPO / "maintenances/preprocessing/_maintenance/EVIDENCE.json").read_text())
     assert ev["runtime_fingerprint"] == live["runtime_fingerprint"]
+
+
+def test_absolute_scikitplot_import_detected(tmp_path):
+    r = clone(tmp_path)
+    edit(r, ENC, "from .. import __version__\n", "from scikitplot import __version__\n")
+    assert any("absolute scikitplot import" in x and "_encoders.py" in x for x in runtime_errs(r))
+
+
+def test_lazy_absolute_scikitplot_import_detected(tmp_path):
+    r = clone(tmp_path)
+    edit(r, ENC, "    def _build_cache(self):\n", "    def _build_cache(self):\n        import scikitplot.utils  # noqa: F401\n")
+    assert any("absolute scikitplot import" in x and "scikitplot.utils" in x for x in runtime_errs(r))

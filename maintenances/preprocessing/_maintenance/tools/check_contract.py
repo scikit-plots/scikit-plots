@@ -205,6 +205,14 @@ def plane_checks(root,m):
             plain=name.lstrip('.')
             if plain=='maintenances' or plain.startswith('maintenances.') or plain=='skills' or plain.startswith('skills.'):
                 runtime.append(f'runtime plane violation {p.relative_to(rr)}:{line}: {name}')
+        # Project rule: inside the package, other scikitplot modules are
+        # imported relatively (also inside functions), so the package works
+        # under any import name and in stand-ins.
+        for n in ast.walk(parse_python(p)):
+            names=[a.name for a in n.names] if isinstance(n,ast.Import) else [n.module or ''] if isinstance(n,ast.ImportFrom) and n.level==0 else []
+            for name in names:
+                if name=='scikitplot' or name.startswith('scikitplot.'):
+                    runtime.append(f'absolute scikitplot import {p.relative_to(rr)}:{n.lineno}: {name} (use a relative import)')
     live=root/m['maintenance_root']/'_maintenance'
     for p in sorted(live.rglob('*.py')):
         for line,name in imports(p):

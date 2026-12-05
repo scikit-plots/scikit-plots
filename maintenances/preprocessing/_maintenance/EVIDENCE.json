@@ -2,13 +2,13 @@
   "schema_version": 2,
   "subsystem": "scikitplot.preprocessing",
   "recorded_at": "2026-09-12",
-  "runtime_fingerprint": "efd8cc02ad7a47c417e564325aa186896530521176155111b126344ab9fcbf7f",
+  "runtime_fingerprint": "aea72c0fc953138991ab2754de5d272d70b26498e25e7cdcef0505a1a090be75",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/preprocessing/_maintenance/evidence/maintenance-tests.log",
       "note": "Executable mutation/regression suite for maintainer contract.",
-      "sha256": "7e1686c2fdef87c2cf7d20ffad004c3c80c4d4327e6087bff62056251067048e"
+      "sha256": "04563a3ab68c51b4f3c3dd28145f7d18eea93e99ce43e8d48093c8513711f15f"
     },
     "isolated_runtime": {
       "status": "GREEN",
@@ -45,19 +45,19 @@
     "static_contract_review": {
       "status": "GREEN",
       "log": "maintenances/preprocessing/_maintenance/evidence/contract-review.json",
-      "note": "check_contract.py: maintenance PASS, runtime PASS; positive layout rules (per-feature map owner, single drop owner, inverse via transformed categories, GetDummies constraints wired with _fit_context); inventory from the manifest.",
-      "sha256": "955302eb21c713098911c2e3716c7e2bba38705b16ae4cca35626fa8c374f161"
+      "note": "check_contract.py: maintenance PASS, runtime PASS; positive layout rules, GetDummies constraints wired with _fit_context, relative scikitplot imports (lazy ones included); inventory from the manifest.",
+      "sha256": "1ab87a0d2fc1be4747175204c9338f270c26b3a04524693d0f0875f6df0d7663"
     },
     "subsystem_review": {
       "status": "GREEN",
       "log": "maintenances/preprocessing/_maintenance/evidence/review-subsystem.json",
       "note": "review_subsystem.py: maintenance PASS, runtime PASS, no findings; integration UNAVAILABLE and release BLOCKED pending complete-package evidence.",
-      "sha256": "713162feae0c53a0bdef9818c046e91f2bb29cdeb2e0aa231874cdce1954a52d"
+      "sha256": "63d65e525ed8760d214ad59804a552b0fbabf60966ec9771aa04863f3dea097a"
     },
     "runtime_integrity": {
       "status": "GREEN",
       "log": "maintenances/preprocessing/_maintenance/evidence/runtime-integrity.log",
-      "sha256": "0fdec1317841612ceed38de8d3f54bb3165200968328810cb78aa97e21343cc8",
+      "sha256": "b4aef0984d1431350c1b5c2b2c2b10b46f5fe8a374db382d90f853b254a28133",
       "note": "Per-file SHA-256 of the manifest's runtime/test files against main: _encoders.py, the three original test modules and _helpers.py changed, test_encoders_contract.py added, __init__ files unchanged."
     },
     "mutation_testing": {

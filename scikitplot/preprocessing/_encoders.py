@@ -20,6 +20,7 @@ Multi-column multi-label string column one-hot encoder [1]_.
 
 from __future__ import annotations
 
+# import array  # unused since the CSR builder moved to NumPy; kept for future use
 import itertools
 import numbers
 import re
@@ -55,8 +56,8 @@ from sklearn.utils.validation import (
     validate_data,
 )
 
-from scikitplot import __version__
-from scikitplot.externals._packaging.version import parse as parse_version
+from .. import __version__
+from ..externals._packaging.version import parse as parse_version
 
 # Not sklearn.utils._encode: private, and its API differs across the
 # supported scikit-learn range (_check_unknown is gone in 1.10). scikitplot's
