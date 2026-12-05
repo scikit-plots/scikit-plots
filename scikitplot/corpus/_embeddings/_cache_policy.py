@@ -42,11 +42,13 @@ import enum
 import hashlib
 import logging
 import os
-import pathlib
 import re
-from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
+
+if TYPE_CHECKING:
+    import pathlib
+    from collections.abc import Callable
 
 __all__ = [
     "CachePolicy",

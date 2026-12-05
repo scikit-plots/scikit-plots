@@ -67,15 +67,15 @@ All optional dependencies are imported lazily.
 from __future__ import annotations
 
 import logging
-import pathlib
 
 # Only imports when type checking
-import sys
 from dataclasses import dataclass, field  # noqa: F401
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    import pathlib
+    import sys
+    from pathlib import Path
     from typing import (  # noqa: F401
         Any,
         Callable,

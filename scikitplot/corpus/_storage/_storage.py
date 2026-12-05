@@ -43,7 +43,6 @@ import os
 import pathlib
 import re
 import sqlite3
-import sys
 import threading
 from dataclasses import dataclass, field  # noqa: F401
 from enum import unique
@@ -58,6 +57,8 @@ from typing import (  # noqa: F401
 )
 
 if TYPE_CHECKING:
+    import sys
+
     if sys.version_info >= (3, 11):
         from typing import Self
     else:

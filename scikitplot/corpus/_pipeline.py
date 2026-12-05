@@ -50,7 +50,16 @@ import pathlib
 import re  # MEDIUM-01b: stdlib, zero cost, no reason to defer
 from dataclasses import dataclass, field  # noqa: F401
 from timeit import default_timer as timer
-from typing import Any, Callable, Dict, Iterator, List, Optional, Union  # noqa: F401
+from typing import (  # noqa: F401
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Dict,
+    Iterator,
+    List,
+    Optional,
+    Union,
+)
 
 from . import (  # noqa: F401
     _readers,  # MEDIUM-01c: triggers reader-registry population at import time
@@ -66,11 +75,13 @@ from ._base import (
 from ._chunkers._chunker_bridge import (  # MEDIUM-01a: always needed; not optional
     bridge_chunker,
 )
-from ._embeddings._embedding import EmbeddingEngine
-from ._enrichers._nlp_enricher import NLPEnricher
 from ._identity import DocIdScheme, assign_doc_ids
-from ._normalizers._text_normalizer import TextNormalizer
 from ._schema import CorpusDocument, ExportFormat
+
+if TYPE_CHECKING:
+    from ._embeddings._embedding import EmbeddingEngine
+    from ._enrichers._nlp_enricher import NLPEnricher
+    from ._normalizers._text_normalizer import TextNormalizer
 
 logger = logging.getLogger(__name__)
 

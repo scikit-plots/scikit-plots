@@ -35,7 +35,6 @@ from __future__ import annotations
 import abc
 import logging
 import shutil
-import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -44,6 +43,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    import sys
     from typing import (  # noqa: F401
         Any,
         Callable,

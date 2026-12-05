@@ -20,8 +20,7 @@ import email
 import email.policy
 import logging
 from dataclasses import dataclass, field
-from email.message import Message
-from typing import Any, ClassVar, Generator, Optional  # noqa: F401
+from typing import TYPE_CHECKING, Any, ClassVar, Generator, Optional  # noqa: F401
 
 from .._base import (
     COVERAGE_WARN_SHARE,
@@ -32,6 +31,9 @@ from .._base import (
 from .._schema import SourceType
 from ._text import _bom_encoding, _decodes, _is_codec
 from ._web import _declared_html_codec, _html_chunks, _load_beautifulsoup
+
+if TYPE_CHECKING:
+    from email.message import Message
 
 logger = logging.getLogger(__name__)
 

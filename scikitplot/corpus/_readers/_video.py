@@ -65,8 +65,8 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import (  # noqa: F401
+    TYPE_CHECKING,
     Any,
     Callable,
     ClassVar,
@@ -78,14 +78,18 @@ from typing import (  # noqa: F401
     Tuple,
 )
 
-from .._backends import BackendPolicy
 from .._base import DocumentReader
-from .._capabilities import CapabilityRegistry
 from .._schema import SectionType, SourceType
 from . import _subtitle
 from ._whisper import WHISPER_MODELS, ASRBackend, asr_segment_metadata
 from ._whisper import plan_whisper_backends as _shared_plan_whisper_backends
 from ._whisper import transcribe_whisper as _shared_transcribe_whisper
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .._backends import BackendPolicy
+    from .._capabilities import CapabilityRegistry
 
 logger = logging.getLogger(__name__)
 

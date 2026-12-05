@@ -51,11 +51,13 @@ from __future__ import annotations
 
 import dataclasses
 from enum import unique
-from typing import Any, Iterator
+from typing import TYPE_CHECKING, Any, Iterator
 
-from ._diagnostics import ErrorRecord
 from ._filters import Filter, FilterCapability, filter_to_dict
 from ._schema import _StrEnumBase
+
+if TYPE_CHECKING:
+    from ._diagnostics import ErrorRecord
 
 __all__: list[str] = [
     "LegKind",

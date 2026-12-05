@@ -12,8 +12,7 @@ from __future__ import annotations
 import dataclasses
 import math
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .._backends import (
     BackendCandidate,
@@ -24,8 +23,12 @@ from .._backends import (
     plan_backend_chain,
     run_backend_chain,
 )
-from .._capabilities import CapabilityRegistry
 from .._schema import ErrorPolicy
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from .._capabilities import CapabilityRegistry
 
 __all__ = [
     "WHISPER_MODELS",

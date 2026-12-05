@@ -65,13 +65,19 @@ import logging
 import pathlib
 import threading
 from dataclasses import dataclass, field
-from typing import Any, Callable, ClassVar, Generator, Optional  # noqa: F401
+from typing import (  # noqa: F401
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    ClassVar,
+    Generator,
+    Optional,
+)
 
 import numpy as np
 import numpy.typing as npt
 
 from .._atomic import atomic_write_bytes, atomic_write_path
-from .._schema import CorpusDocument
 from ._cache_policy import (
     CachePolicy,
     CacheStatus,
@@ -87,6 +93,9 @@ from ._embedding import (
     _load_from_cache,
     _save_to_cache,
 )
+
+if TYPE_CHECKING:
+    from .._schema import CorpusDocument
 
 logger = logging.getLogger(__name__)
 

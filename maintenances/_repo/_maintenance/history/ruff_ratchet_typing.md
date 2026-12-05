@@ -70,3 +70,29 @@
   0 failed (cleanprompt 3143 passed on 3.13).
 - `--doctest-modules` over the 25 files: 51 passed; the 2 failures
   (`_cli.main`, `_ner.spacy_detector`) fail the same on main.
+
+## Task: Rule 175 ratchet, batch 3: corpus (2026-12-05, PR 1106)
+
+### Done
+- The 25 listed corpus files: 39 fixes (TC001-TC003, I002); the block
+  shrinks 108 -> 83.
+- Run-time reads checked by hand: `inspect.signature` (not evaluated without
+  `eval_str`) in `_chunker_bridge`, `_custom_tokenizer`, `_registry`;
+  `dataclasses.fields` read by name in `_corpus_builder`, `_registry`; no
+  `.annotation`, `get_type_hints` or `__annotations__` in corpus. The moved
+  names (`ChunkResult`, `SourceType`, `ModuleType`, `sys`, ...) are not read.
+- `doctest-type-checking-name` (PR 1105) found, before any test ran, the 7
+  `_normalizer` examples that used `CorpusDocument` from the module's globals;
+  each docstring imports it now. It also reported `_chunker_bridge`'s example,
+  which imports the name inside its own function: a false positive, fixed in
+  the check (names the example binds itself) with a test.
+- Two `from typing import ...  # noqa: F401` lines that the fix made too long
+  are parenthesized with the `noqa` on the first line, the form black keeps.
+- Rule 175 names the doctest gate under Verified by.
+
+### Results Review
+- Lanes 3.9 (NumPy 1.20.0), 3.13, 3.15 (2.5.2): corpus 2350 passed, mcp 306
+  passed, 0 failed.
+- `--doctest-modules` over the 25 files, main vs branch: 62 passed, 39 failed
+  on both, the same tests (the 39 fail on main and are not collected by the
+  suite).

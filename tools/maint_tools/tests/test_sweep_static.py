@@ -601,6 +601,22 @@ class DoctestHiddenNameTests(unittest.TestCase):
         source = DOCTEST_HIDDEN.replace("if TYPE_CHECKING:", "if False:").replace("if typing.TYPE_CHECKING:", "if False:")
         self.assertEqual(self.found(source), [])
 
+    def test_an_example_that_binds_the_name_itself(self) -> None:
+        source = "\n".join([
+            "from typing import TYPE_CHECKING",
+            "if TYPE_CHECKING:",
+            "    from .types import Result",
+            "def f():",
+            '    """F.',
+            "",
+            "    >>> class Mine:",
+            "    ...     def run(self):",
+            "    ...         from .types import Result",
+            "    ...         return Result()",
+            '    """',
+        ])
+        self.assertEqual(self.found(source), [])
+
     def test_a_runtime_import_in_else_shows_the_name(self) -> None:
         source = "\n".join([
             "from typing import TYPE_CHECKING",

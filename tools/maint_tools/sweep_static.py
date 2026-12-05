@@ -1020,7 +1020,8 @@ def _doctest_hidden_names(tree: ast.Module, emit: Any) -> None:
     A doctest runs with the module's globals; a name the module imports only
     under a top-level ``if TYPE_CHECKING:`` (Rule 175) is not there, so an
     example that uses it without importing it raises ``NameError``. An
-    example may bind the name itself first (import or assignment).
+    example may bind the name itself (an earlier example, or the example's
+    own code, such as an import inside a function it defines).
     """
     hidden = set()
     rest = []
@@ -1045,8 +1046,9 @@ def _doctest_hidden_names(tree: ast.Module, emit: Any) -> None:
                 example = ast.parse(source)
             except SyntaxError:
                 continue  # output-only or partial lines: nothing to check
+            local = _bound(example.body)  # bound by the example itself (an import in its own function, say)
             for sub in ast.walk(example):
-                if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Load) and sub.id in hidden and sub.id not in seen:
+                if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Load) and sub.id in hidden and sub.id not in seen | local:
                     emit("doctest-type-checking-name", _At(first.lineno + offset), sub.id)
                     seen.add(sub.id)  # once per docstring
             seen |= _bound(example.body) & hidden

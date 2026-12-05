@@ -59,9 +59,10 @@ import abc
 import logging
 import re
 import unicodedata
-from typing import Any, ClassVar, List, Optional, Sequence  # noqa: F401
+from typing import TYPE_CHECKING, Any, ClassVar, List, Optional, Sequence  # noqa: F401
 
-from .._schema import CorpusDocument
+if TYPE_CHECKING:
+    from .._schema import CorpusDocument
 
 logger = logging.getLogger(__name__)
 
@@ -270,6 +271,7 @@ class UnicodeNormalizer(_TextStep):
     --------
     >>> from scikitplot.corpus._normalizers import UnicodeNormalizer
     >>> norm = UnicodeNormalizer(form="NFKC")
+    >>> from scikitplot.corpus._schema import CorpusDocument
     >>> doc = CorpusDocument.create("f.txt", 0, "ﬁle")  # fi ligature
     >>> norm.normalize_doc(doc).normalized_text
     'file'
@@ -326,6 +328,7 @@ class WhitespaceNormalizer(_TextStep):
     Examples
     --------
     >>> norm = WhitespaceNormalizer()
+    >>> from scikitplot.corpus._schema import CorpusDocument
     >>> doc = CorpusDocument.create("f.txt", 0, "Hello   world.")
     >>> norm.normalize_doc(doc).normalized_text
     'Hello world.'
@@ -413,6 +416,7 @@ class HTMLStripNormalizer(_TextStep):
     Examples
     --------
     >>> norm = HTMLStripNormalizer()
+    >>> from scikitplot.corpus._schema import CorpusDocument
     >>> doc = CorpusDocument.create("f.txt", 0, "<p>Hello <b>world</b>.</p>")
     >>> norm.normalize_doc(doc).normalized_text
     'Hello world.'
@@ -501,6 +505,7 @@ class LowercaseNormalizer(_TextStep):
     Examples
     --------
     >>> norm = LowercaseNormalizer()
+    >>> from scikitplot.corpus._schema import CorpusDocument
     >>> doc = CorpusDocument.create("f.txt", 0, "Hello World.")
     >>> norm.normalize_doc(doc).normalized_text
     'hello world.'
@@ -553,6 +558,7 @@ class DedupLinesNormalizer(_TextStep):
     Examples
     --------
     >>> norm = DedupLinesNormalizer()
+    >>> from scikitplot.corpus._schema import CorpusDocument
     >>> doc = CorpusDocument.create("f.txt", 0, "Hello.\\nHello.\\nWorld.")
     >>> norm.normalize_doc(doc).normalized_text
     'Hello.\\nWorld.'
@@ -641,6 +647,7 @@ class LanguageDetectionNormalizer(NormalizerBase):
     Examples
     --------
     >>> norm = LanguageDetectionNormalizer(fallback_language="en")
+    >>> from scikitplot.corpus._schema import CorpusDocument
     >>> doc = CorpusDocument.create("f.txt", 0, "The quick brown fox.")
     >>> result = norm.normalize_doc(doc)
     >>> result.language
@@ -925,6 +932,7 @@ class GraphemeClusterNormalizer(NormalizerBase):
     Examples
     --------
     >>> norm = GraphemeClusterNormalizer()
+    >>> from scikitplot.corpus._schema import CorpusDocument
     >>> doc = CorpusDocument.create(
     ...     input_path="f.txt",
     ...     chunk_index=0,
