@@ -293,3 +293,5 @@ atlassian-ide-plugin.xml
 
 # .Rhistory is a file created by R
 **.Rhistory
+# tools/maint_tools/ruff_ratchet.py's temporary config (removed after each run)
+.ruff-ratchet-*.toml

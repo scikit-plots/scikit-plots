@@ -83,5 +83,15 @@ jobs:
       - name: "🧹 argparse help texts render on every Python (3.14 checks them)"
         run: python -B tools/maint_tools/sweep_static.py --fail-on argparse-help-percent
 
+      # Rule 175: ruff (pre-commit) holds every file to TC001-TC003 and I002
+      # except those listed in .ruff.toml's generated ratchet block; this
+      # fails when the block lists a file that is fixed (run `write`), so it
+      # only shrinks. Ruff 0.x minor releases change rule behaviour: the range
+      # follows .pre-commit-config.yaml's ruff rev, raise both together.
+      - name: "🧹 Ruff ratchet only shrinks (Rule 175)"
+        run: |
+          python -m pip install "ruff>=0.17.6,<0.18"
+          python -B tools/maint_tools/ruff_ratchet.py check
+
       - name: "🧪 Tool tests"
         run: python -m unittest tools/maint_tools/tests/test_sweep_static.py -v
