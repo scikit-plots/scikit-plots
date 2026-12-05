@@ -43,6 +43,17 @@ class RunOnceTests(unittest.TestCase):
         self.assertLess(small["peak_rss_mib"], big["peak_rss_mib"] - 40)
 
     @unittest.skipUnless(POSIX, "peak memory needs os.wait4")
+    def test_a_large_caller_does_not_raise_the_peak(self) -> None:
+        # A forked child's ru_maxrss starts at its parent's resident size;
+        # the launcher keeps the caller's size out of the command's peak.
+        small = MODULE.run_once([PY, "-c", "pass"])["peak_rss_mib"]
+        held = bytearray(200 * 1024 * 1024)
+        for i in range(0, len(held), 4096):  # make the pages resident
+            held[i] = 1
+        self.assertLess(MODULE.run_once([PY, "-c", "pass"])["peak_rss_mib"], small + 20)
+        del held
+
+    @unittest.skipUnless(POSIX, "peak memory needs os.wait4")
     def test_a_waited_for_descendant_counts(self) -> None:
         code = f"import subprocess, sys; subprocess.run([sys.executable, '-c', {BIG!r}])"
         self.assertGreater(MODULE.run_once([PY, "-c", code])["peak_rss_mib"], 75)

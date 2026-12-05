@@ -33,6 +33,16 @@ that runs workers in parallel can hold more in total. ``ru_maxrss`` is in
 kibibytes on Linux and in bytes on macOS; it is reported in mebibytes here.
 On a platform without ``os.wait4`` (Windows) the peak is ``null``.
 
+**Independent of the caller.** A child's ``ru_maxrss`` starts at the
+resident size of the process it was forked from, and survives ``exec``: a
+command started straight from a large process (a long pytest session, a
+notebook) would report at least that process's size (``python -c pass``
+measured 216 MiB from a caller holding 200 MiB, 16 MiB from a small one).
+So the command is started by a small launcher (``python -I -S``), forks
+from it and is reaped by it; the launcher reports the command's own usage
+through a pipe. The floor is a bare interpreter's size, whoever calls. A
+run that times out has no peak (``null``): the launcher is ended with it.
+
 **Timeout.** With ``--timeout`` the command runs in its own session and the
 whole process group is ended (``SIGKILL``) when the time passes, so a stuck
 helper process (an OCR engine, a compiler) does not outlive the run.
@@ -49,6 +59,7 @@ import os
 import platform
 import signal
 import statistics
+import shutil
 import subprocess
 import sys
 import time
@@ -63,6 +74,23 @@ TIMEOUT_STATUS = 124
 
 #: Seconds between checks of a running command when a timeout is set.
 _POLL = 0.02
+
+#: Run by ``python -I -S``: fork the command (argv[2:]), reap it, and write
+#: ``[wait status, ru_maxrss]`` to file descriptor argv[1].
+_LAUNCHER = (
+    "import json, os, sys\n"
+    "fd = int(sys.argv[1])\n"
+    "pid = os.fork()\n"
+    "if pid == 0:\n"
+    "    os.close(fd)\n"
+    "    try:\n"
+    "        os.execvp(sys.argv[2], sys.argv[2:])\n"
+    "    finally:\n"
+    "        os._exit(127)\n"
+    "_, status, usage = os.wait4(pid, 0)\n"
+    "os.write(fd, json.dumps([status, usage.ru_maxrss]).encode())\n"
+    "os._exit(0)\n"
+)
 
 
 def _exit_status(status: int) -> int:
@@ -94,7 +122,7 @@ def run_once(command: Sequence[str], *, timeout: float | None = None) -> dict[st
     dict
         ``status`` (``TIMEOUT_STATUS`` after a timeout, ``-N`` when ended by
         signal N), ``seconds`` and ``peak_rss_mib`` (``None`` where it
-        cannot be measured), ``timed_out``.
+        cannot be measured, and after a timeout), ``timed_out``.
 
     Raises
     ------
@@ -110,44 +138,77 @@ def run_once(command: Sequence[str], *, timeout: float | None = None) -> dict[st
         isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0
     ):
         raise ValueError(f"run_measured: timeout must be a number > 0; got {timeout!r}.")
-    posix = hasattr(os, "wait4")
+    program = command[0]
+    named_by_path = os.sep in program or bool(os.altsep and os.altsep in program)
+    if not (os.path.isfile(program) and os.access(program, os.X_OK) if named_by_path else shutil.which(program)):
+        raise FileNotFoundError(f"run_measured: no such program: {program!r}")
+    posix = hasattr(os, "wait4") and hasattr(os, "fork")
+    if posix:
+        return _run_launched(command, timeout=timeout)
+    # No os.wait4 (Windows): status and time only.
     start = time.perf_counter()
-    proc = subprocess.Popen(command, start_new_session=posix and timeout is not None)  # noqa: S603
+    proc = subprocess.Popen(command)  # noqa: S603
     timed_out = False
-    if not posix:
-        try:
-            status = proc.wait(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait()
-            status, timed_out = TIMEOUT_STATUS, True
-        return {
-            "status": status,
-            "seconds": round(time.perf_counter() - start, 3),
-            "peak_rss_mib": None,
-            "timed_out": timed_out,
-        }
-    deadline = None if timeout is None else start + timeout
-    while True:
-        pid, wait_status, usage = os.wait4(proc.pid, 0 if deadline is None else os.WNOHANG)
-        if pid:
-            break
-        if time.perf_counter() >= deadline:
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except OSError:
-                proc.kill()
-            pid, wait_status, usage = os.wait4(proc.pid, 0)
-            timed_out = True
-            break
-        time.sleep(_POLL)
-    seconds = time.perf_counter() - start
-    proc.returncode = _exit_status(wait_status)  # reaped here, not by Popen
+    try:
+        status = proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+        status, timed_out = TIMEOUT_STATUS, True
     return {
-        "status": TIMEOUT_STATUS if timed_out else proc.returncode,
-        "seconds": round(seconds, 3),
-        "peak_rss_mib": _mib(usage.ru_maxrss),
+        "status": status,
+        "seconds": round(time.perf_counter() - start, 3),
+        "peak_rss_mib": None,
         "timed_out": timed_out,
+    }
+
+
+def _run_launched(command: list[str], *, timeout: float | None) -> dict[str, Any]:
+    """POSIX :func:`run_once`: the command forks from :data:`_LAUNCHER`."""
+    read_end, write_end = os.pipe()
+    start = time.perf_counter()
+    try:
+        proc = subprocess.Popen(  # noqa: S603
+            [sys.executable, "-I", "-S", "-c", _LAUNCHER, str(write_end), *command],
+            pass_fds=(write_end,),
+            start_new_session=timeout is not None,
+        )
+    finally:
+        os.close(write_end)
+    timed_out = False
+    try:
+        deadline = None if timeout is None else start + timeout
+        while True:
+            pid, launcher_status, _ = os.wait4(proc.pid, 0 if deadline is None else os.WNOHANG)
+            if pid:
+                break
+            if time.perf_counter() >= deadline:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)  # the launcher and the command
+                except OSError:
+                    proc.kill()
+                os.wait4(proc.pid, 0)
+                timed_out = True
+                break
+            time.sleep(_POLL)
+        seconds = time.perf_counter() - start
+        with os.fdopen(read_end, "rb") as stream:
+            read_end = None
+            report = stream.read()
+    finally:
+        if read_end is not None:
+            os.close(read_end)
+    proc.returncode = TIMEOUT_STATUS if timed_out else _exit_status(launcher_status)  # reaped here, not by Popen
+    if timed_out:
+        return {"status": TIMEOUT_STATUS, "seconds": round(seconds, 3), "peak_rss_mib": None, "timed_out": True}
+    if not report:  # the launcher died before reporting
+        return {"status": proc.returncode, "seconds": round(seconds, 3), "peak_rss_mib": None, "timed_out": False}
+    wait_status, maxrss = json.loads(report.decode("ascii"))
+    return {
+        "status": _exit_status(wait_status),
+        "seconds": round(seconds, 3),
+        "peak_rss_mib": _mib(maxrss),
+        "timed_out": False,
     }
 
 

@@ -1,0 +1,65 @@
+# The repository's maintenance helpers keep working (Rule 173).
+#
+# tools/maint_tools/ holds the helpers whose output becomes evidence (sweeps,
+# lanes, locks, measurements, ratchets). Their tests need no build and no
+# import of scikitplot, so they run here with only pytest and ruff installed,
+# on the Python floor the helpers claim (3.8) and on a current Python.
+#
+# Not yet here: maintenances/*/_maintenance/tests. Those compare each area
+# with its recorded inventory and evidence, which have drifted; each joins
+# this job once its area records are refreshed.
+#
+# Locally:
+#   python -m pytest -q -c /dev/null --rootdir . tools/maint_tools/tests
+---
+name: "PRs 🧰 Maintenance helpers (tools/maint_tools tests)"
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  maint-tools:
+    name: "Python ${{ matrix.python }}"
+    runs-on: ${{ matrix.runner }}
+    # To enable this workflow on a fork, comment out:
+    if: github.repository == 'scikit-plots/scikit-plots'
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 3.8: the floor the helpers claim; setup-python has no 3.8 for
+          # Ubuntu 26.04 (ubuntu-latest).
+          - python: "3.8"
+            runner: ubuntu-24.04
+          - python: "3.13"
+            runner: ubuntu-latest
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "🐍 Set up Python"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      # Ruff 0.x minor releases change rule behaviour: the range follows
+      # .pre-commit-config.yaml's ruff rev (the ratchet tests run ruff).
+      - name: "📦 pytest and ruff"
+        run: python -m pip install "pytest>=7.1.2" "ruff>=0.17.6,<0.18"
+
+      - name: "🧪 tools/maint_tools tests"
+        run: python -m pytest -q -c /dev/null --rootdir . tools/maint_tools/tests
