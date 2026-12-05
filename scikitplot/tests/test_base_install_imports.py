@@ -4,18 +4,17 @@ The plotting API imports without its optional dependencies.
 Notes
 -----
 **User notes.** ``pip install scikit-plots`` (no extras) must run the README
-quick start, ``scikitplot.metrics.plot_precision_recall``. Parts built on
-seaborn (``scikitplot.seaborn``, ``scikitplot.decile``) need the ``core``
-extra, and the error says so.
+quick start, ``scikitplot.metrics.plot_precision_recall``. Without seaborn,
+``scikitplot.seaborn`` uses the seaborn copy bundled in
+``scikitplot.externals._seaborn``; installing seaborn (the ``core`` extra)
+selects the installed version instead.
 
 **Developer notes.** Each check runs in a fresh interpreter with ``seaborn``
 blocked (``sys.modules["seaborn"] = None`` makes ``import seaborn`` raise
 ``ModuleNotFoundError``), so the result does not depend on what is installed
-or already imported. The vendored ``externals._seaborn`` imports the real
-seaborn, so first-party code that every plot reaches (``scikitplot._compat``)
-must not import it.
+or already imported. The vendored copy imports only itself (package-relative
+imports; ``tools/maint_tools/vendor_check.py selfimports`` guards that).
 """
-
 from __future__ import annotations
 
 import subprocess
@@ -61,23 +60,26 @@ def test_quick_start_runs_without_seaborn():
     assert r.returncode == 0 and r.stdout.strip().endswith("ok"), r.stderr[-2000:]
 
 
-def test_seaborn_parts_name_the_missing_dependency():
+def test_seaborn_parts_use_the_bundled_copy_without_seaborn():
+    # Before 2026-12-06 the bundled copy imported the real seaborn, so this
+    # raised "No module named 'seaborn'"; it is self-contained now.
     r = _run(
         """
+        import matplotlib
+        matplotlib.use("Agg")
+        import numpy as np
+        import pandas as pd
         import scikitplot as sp
-        try:
-            sp.seaborn
-        except AttributeError as e:
-            print(e)
+        from scikitplot.seaborn import _auc
+        print(_auc.VectorPlotter.__module__)
+        rng = np.random.default_rng(0)
+        y = rng.integers(0, 2, 60)
+        df = pd.DataFrame({"y": y, "s": np.clip(y * 0.5 + rng.random(60) * 0.5, 0, 1)})
+        sp.seaborn.aucplot(df, x="y", y="s")
+        print("ok")
         """
     )
     assert r.returncode == 0, r.stderr[-2000:]
-    assert "No module named 'seaborn" in r.stdout  # 'seaborn' or 'seaborn._core'
-    assert "has no attribute 'seaborn'" in r.stdout
-    # The extra is named when the installed metadata lists it (not in an
-    # in-place build without metadata).
-    from .._distributions import dependency_hint
-
-    hint = dependency_hint("seaborn")
-    if hint is not None:
-        assert hint in r.stdout
+    lines = r.stdout.strip().splitlines()
+    assert lines[-1] == "ok"
+    assert any(line.startswith("scikitplot.externals._seaborn") for line in lines), r.stdout
