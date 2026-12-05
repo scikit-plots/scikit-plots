@@ -1,5 +1,12 @@
 # History
 
+2026-12-05: four open runtime findings closed and a regression fixed (PR 1108).
+R: BRD-BAN-003 (new, fixed): the figlet calls had timeout=0.1, not the recorded 10, and TimeoutExpired was not caught; restored, and a timeout is a BannerGenerationError.
+R: BRD-EXP-001: _logo has __all__ (without main, so the star imports keep _banner.main as the package's main); package __all__ = _banner.__all__ + _logo.__all__. BRD-RUN-001 accepted (maintainer decision): the package imports both submodules eagerly for a simple namespace; python -m warns that the module was already imported, and the package import loads Matplotlib (415 ms; a lazy form, tried and measured at 3-6 ms, was declined as too complex). The checker gained runtime_contract.accepted (check -> reason; reported as A:, stale or unknown entries are maintenance errors).
+R: BRD-CLI-001: the logo CLI says python -m scikitplot._brand._logo. BRD-BAN-001: main returns 1 when no banner was generated.
+R: checker: module_execution parses the package's top-level imports instead of searching its text; accepted findings (runtime_contract.accepted); the contract tests plant each defect in a copy instead of relying on the live runtime still having it.
+R: tests: test__banner.py (8, figlet mocked; 6 fail on the old code), test___init__.py (8); _brand suite 502 passed on 3.9, 3.13, 3.15; contract tests 20 passed; maintenance=PASS runtime=PASS. Release stays BLOCKED on BRD-BAN-002 (Python 3.8).
+
 2026-09-12: first dedicated `_brand` maintenance/skill campaign created from the supplied snapshot.
 
 2026-11-17: PR 949, brand kit and the Eukrina Mind AI brand (patch 1 of 3).

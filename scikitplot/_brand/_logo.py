@@ -118,6 +118,23 @@ _FIXED_DOTS: Sequence[tuple[float, float, float, str]] = [
 # -----------------------------
 
 
+__all__ = [
+    "DotsMode",
+    "Preset",
+    "Theme",
+    "Variant",
+    "create",
+    "draw",
+    "list_size_presets",
+    "list_variants",
+    # not "main": the package star-imports _banner too, whose main it would
+    # shadow; the logo command line is ``python -m scikitplot._brand._logo``.
+    "save",
+    "show",
+    "wordmark",
+]
+
+
 def _lerp_color(c1: str, c2: str, t: float):
     """
     Linearly interpolate between two Matplotlib-compatible color strings.
@@ -1285,19 +1302,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     --------
     Generate all variants into a directory:
 
-    >>> python -m scikitplot.logo --all --out assets
+    >>> python -m scikitplot._brand._logo --all --out assets
 
     Generate a favicon-sized small icon:
 
-    >>> python -m scikitplot.logo --preset favicon --out assets
+    >>> python -m scikitplot._brand._logo --preset favicon --out assets
 
     Save a wordmark lockup:
 
-    >>> python -m scikitplot.logo --wordmark --out assets --format svg
+    >>> python -m scikitplot._brand._logo --wordmark --out assets --format svg
     """
     import argparse  # noqa: PLC0415
 
-    parser = argparse.ArgumentParser(prog="python -m scikitplot.logo")
+    parser = argparse.ArgumentParser(prog="python -m scikitplot._brand._logo")
     parser.add_argument("--out", type=str, default=".", help="Output directory.")
     parser.add_argument(
         "--name", type=str, default="scikit-plots", help="Base filename stem."

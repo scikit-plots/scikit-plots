@@ -33,14 +33,16 @@
         "_kit/_text.py",
         "_logo.py",
         "tests/__init__.py",
+        "tests/test___init__.py",
+        "tests/test__banner.py",
         "tests/test__eukrina.py",
         "tests/test__kit.py",
         "tests/test__logo.py"
       ],
       "production_python_files": 12,
-      "test_python_files": 3,
+      "test_python_files": 5,
       "test_support_python_files": 1,
-      "tracked_files": 16
+      "tracked_files": 18
     },
     "required_files": [
       "scikitplot/_brand/__init__.py",
@@ -81,6 +83,9 @@
         "list_size_presets",
         "main"
       ]
+    },
+    "accepted": {
+      "module_execution": "maintainer decision 2026-12-05 (PR 1108): the package imports _banner and _logo eagerly for a simple, direct namespace; python -m on either warns that it was already imported, and import scikitplot._brand loads Matplotlib"
     }
   },
   "runtime_root": "scikitplot/_brand",
