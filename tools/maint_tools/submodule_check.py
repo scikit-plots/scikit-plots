@@ -631,7 +631,9 @@ _RELEASE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 #: The name at the start of a requirement line.
 _REQUIREMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 _LANE_FILE_KEYS = frozenset({"format", "about", "requires", "lanes", "packages", "left_out"})
-_LANE_KEYS = frozenset({"numpy", "requires", "why"})
+_LANE_KEYS = frozenset({"numpy", "requires", "runner", "why"})
+#: The CI runner of a lane that names none.
+DEFAULT_RUNNER = "ubuntu-latest"
 _PACKAGE_KEYS = frozenset({"python", "with", "deselect", "why"})
 #: Reports the interpreter's ``X.Y`` and NumPy version (or null), as JSON.
 _PROBE = (
@@ -669,7 +671,7 @@ def load_lanes(path: Path) -> dict:
               "requires": ["pytest", "scipy", ...],
               "lanes": {"3.10": {"numpy": "1.21.2"},
                         "3.8": {"numpy": "1.20.0", "requires": ["pillow!=10.4.0"],
-                                "why": "..."}},
+                                "runner": "ubuntu-24.04", "why": "..."}},
               "packages": {"rank_bm25": {},
                            "utils": {"python": "3.10", "why": "..."},
                            "mcp": {"with": ["corpus"]},
@@ -680,7 +682,8 @@ def load_lanes(path: Path) -> dict:
             }
 
         ``requires`` holds every lane's install lines; NumPy is pinned by
-        the lane only. A package's ``python`` is the lowest lane it runs on;
+        the lane only. A lane's ``runner`` is its CI runner (default
+        :data:`DEFAULT_RUNNER`); an extra pin or a runner needs a ``why``. A package's ``python`` is the lowest lane it runs on;
         ``with`` adds packages to its stand-in; ``deselect`` holds pytest node
         ids, for every lane or per lane. ``left_out`` names the submodules
         with tests that no lane runs, each with its reason.
@@ -734,8 +737,10 @@ def load_lanes(path: Path) -> dict:
             raise ValueError(f"lane {lane}: 'numpy' must be a release X.Y.Z")
         if "requires" in entry:
             no_numpy(entry["requires"], f"lane {lane} 'requires'")
-            if not isinstance(entry.get("why"), str) or not entry["why"]:
-                raise ValueError(f"lane {lane}: an extra pin needs a 'why'")
+        if "runner" in entry and (not isinstance(entry["runner"], str) or not entry["runner"]):
+            raise ValueError(f"lane {lane}: 'runner' must be a non-empty string")
+        if ("requires" in entry or "runner" in entry) and not (isinstance(entry.get("why"), str) and entry["why"]):
+            raise ValueError(f"lane {lane}: an extra pin or a runner needs a 'why'")
     packages = data.get("packages")
     if not isinstance(packages, dict) or not packages:
         raise ValueError("'packages' must be a non-empty object")
@@ -795,9 +800,23 @@ def _lane_entry(lanes: dict, lane) -> dict:
 
 
 def lane_matrix(lanes: dict) -> dict:
-    """Return the GitHub Actions matrix ``{"include": [{"python", "numpy"}]}``, oldest first."""
+    """Return the GitHub Actions matrix ``{"include": [{"python", "numpy", "runner"}]}``, oldest first.
+
+    A lane's ``runner`` defaults to :data:`DEFAULT_RUNNER`; a lane names one
+    when that runner has no build of its Python (``setup-python`` has no 3.8
+    or 3.9 for Ubuntu 26.04).
+    """
     order = sorted(lanes["lanes"], key=_lane_key)
-    return {"include": [{"python": lane, "numpy": lanes["lanes"][lane]["numpy"]} for lane in order]}
+    return {
+        "include": [
+            {
+                "python": lane,
+                "numpy": lanes["lanes"][lane]["numpy"],
+                "runner": lanes["lanes"][lane].get("runner", DEFAULT_RUNNER),
+            }
+            for lane in order
+        ]
+    }
 
 
 def lane_requirements(lanes: dict, lane: str) -> list:

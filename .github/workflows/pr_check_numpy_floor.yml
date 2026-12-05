@@ -78,7 +78,9 @@ jobs:
   lane:
     name: "Python ${{ matrix.python }}, NumPy ${{ matrix.numpy }}"
     needs: plan
-    runs-on: ubuntu-latest
+    # From the lane file: a lane names a runner when ubuntu-latest has no
+    # build of its Python (3.8 and 3.9 on Ubuntu 26.04).
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -93,6 +95,9 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+          # A lane may be a Python before its final release (3.15); a
+          # released one is installed as usual.
+          allow-prereleases: true
 
       - name: "📦 Install the lane: its NumPy, then what the suites need"
         env:
