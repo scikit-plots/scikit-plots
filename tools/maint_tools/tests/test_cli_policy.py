@@ -8,8 +8,9 @@ or run its work. These tests check it for every ``*.py`` file in the
 directory, so a new helper is covered without being listed:
 
 * the module body holds only a docstring, imports, definitions, constant
-  assignments, ``try`` blocks of those, and one ``if __name__ == "__main__":``
-  guard; no top-level call statement, loop or ``with``;
+  assignments, ``try`` blocks of those, ``if TYPE_CHECKING:`` blocks of
+  imports (Rule 175), and one ``if __name__ == "__main__":`` guard; no
+  top-level call statement, loop or ``with``;
 * nothing outside a function reads ``sys.argv``/``sys.stdin`` or calls
   ``parse_args``;
 * it defines ``main`` and calls it only under the guard;
@@ -64,6 +65,20 @@ def _is_main_guard(node: ast.stmt) -> bool:
     )
 
 
+def _is_type_checking_imports(node: ast.stmt) -> bool:
+    """``if TYPE_CHECKING:`` holding only imports, with no ``else``: never runs."""
+    test = getattr(node, "test", None)
+    named = (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
+        isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
+    )
+    return (
+        isinstance(node, ast.If)
+        and named
+        and not node.orelse
+        and all(isinstance(child, (ast.Import, ast.ImportFrom)) for child in node.body)
+    )
+
+
 def _is_docstring(node: ast.stmt) -> bool:
     return (
         isinstance(node, ast.Expr)
@@ -75,7 +90,7 @@ def _is_docstring(node: ast.stmt) -> bool:
 def _body_problems(body: list, where: str) -> list:
     problems = []
     for node in body:
-        if _is_docstring(node) or _is_main_guard(node) or isinstance(node, _ALLOWED):
+        if _is_docstring(node) or _is_main_guard(node) or _is_type_checking_imports(node) or isinstance(node, _ALLOWED):
             continue
         if isinstance(node, ast.Try):
             for part in (node.body, node.orelse, node.finalbody):
@@ -206,6 +221,9 @@ class PolicyCheckerTests(unittest.TestCase):
             "print('x')\n": "Expr",
             "with open('f') as h:\n    pass\n": "With",
             "x = sys.argv[1] if len(sys.argv) > 1 else 'today'\n": "sys.argv",
+            "if TYPE_CHECKING:\n    run()\n": "If",
+            "if TYPE_CHECKING:\n    import a\nelse:\n    import b\n": "If",
+            "if DEBUG:\n    import a\n": "If",
         }
         for source, label in cases.items():
             with self.subTest(source=source):
@@ -217,6 +235,8 @@ class PolicyCheckerTests(unittest.TestCase):
         source = (
             '"""Doc."""\nimport re\n_X = re.compile("a")\n'
             "try:\n    import yaml\nexcept ImportError:\n    yaml = None\n"
+            "if TYPE_CHECKING:\n    from pathlib import Path\n"
+            "if typing.TYPE_CHECKING:\n    import os\n"
             "def main(argv=None):\n    return len(sys.argv)\n"
             'if __name__ == "__main__":\n    raise SystemExit(main())\n'
         )

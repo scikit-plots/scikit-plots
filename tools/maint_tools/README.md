@@ -479,9 +479,13 @@ python -B tools/maint_tools/run_measured.py --repeat 3 --json /tmp/m.json \
 
 The peak is each run's own (`os.wait4`), the largest single process among
 the command and the descendants it waited for, not a running maximum over
-earlier runs. `--timeout SECONDS` ends the whole process group (status 124,
-as `timeout(1)`). The exit status is the first failing run's. Windows
-reports no peak (`null`). Tests: `tests/test_run_measured.py`.
+earlier runs. It does not depend on the caller: the command forks from a
+small launcher (`python -I -S`), because a child's peak starts at the size
+of the process it forks from (`python -c pass` read 216 MiB from a caller
+holding 200 MiB). `--timeout SECONDS` ends the whole process group (status
+124, as `timeout(1)`; no peak). The exit status is the first failing run's.
+Windows reports no peak (`null`). Tests: `tests/test_run_measured.py`, run
+in CI with the other helper tests (`pr_check_maint_tools.yml`).
 
 ## Vendored copies before an upgrade (`vendor_check.py`)
 
