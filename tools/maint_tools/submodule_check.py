@@ -25,6 +25,10 @@ Usage
     python -B tools/maint_tools/submodule_check.py mutate SPEC.json
         [--python PYTHON] [--workdir DIR] [--memory-mib N] [--json]
 
+    python -B tools/maint_tools/submodule_check.py lanes LANES.json
+        (--matrix | --plan | --requirements --lane X.Y | --run PYTHON --lane X.Y)
+        [--workdir DIR] [--only PKG ...] [--json]
+
 ``standin`` rebuilds ``DEST`` with ``scikitplot/PKG`` (and every ``--with``
 package or module) under a stand-in parent. What the package imports from the
 rest of ``scikitplot`` when it is imported is read from its source
@@ -32,6 +36,16 @@ rest of ``scikitplot`` when it is imported is read from its source
 or added by ``--with-auto``. with ``--run`` it runs
 ``PYTHON -I -m pytest scikitplot/PKG/tests`` there, and the exit status is
 pytest's.
+
+``lanes`` reads a lane file (see :func:`load_lanes`; the committed one is
+``tools/maint_tools/numpy_floor_lanes.json``): for each Python, the oldest
+NumPy it can install, and the submodules whose stand-in suites must pass
+there. ``--matrix`` prints the CI matrix, ``--requirements`` a lane's
+install pins, ``--plan`` what each lane runs (and fails when a submodule with
+tests is neither run nor left out, see :func:`unaccounted`), and ``--run`` checks that the
+interpreter and its NumPy are the lane's, then runs each suite. Exit status:
+0 when every suite passes, 1 when one fails, 2 when the file or the
+interpreter is unusable.
 
 ``mutate`` reads a spec (see :func:`load_spec`), runs the unmutated suite
 once (it must pass, or nothing is concluded), then each mutation in a fresh
@@ -62,7 +76,9 @@ Notes
 **User notes.** Committed specs live in ``tools/maint_tools/mutations/``;
 rerun one after changing the code it covers. A survived mutation means a
 test is missing, or the edit does not change behaviour (then drop it from
-the spec, with the reason in the commit).
+the spec, with the reason in the commit). In a lane file every exception
+(a package's lowest Python, a deselected test, a lane's extra pin) carries
+its reason, usually a ledger note, so it is removed when the cause is.
 
 **Developer notes.** Standard library only; no import of ``scikitplot``.
 Python 3.8 and newer. ``DEST`` is rebuilt from scratch on every run, and only
@@ -609,6 +625,356 @@ def mutate(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=Non
     return {"baseline": baseline, "results": results}
 
 
+#: A lane's Python ("3.10") and its pinned NumPy release ("1.21.2").
+_LANE = re.compile(r"[0-9]+\.[0-9]+")
+_RELEASE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
+#: The name at the start of a requirement line.
+_REQUIREMENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+_LANE_FILE_KEYS = frozenset({"format", "about", "requires", "lanes", "packages", "left_out"})
+_LANE_KEYS = frozenset({"numpy", "requires", "why"})
+_PACKAGE_KEYS = frozenset({"python", "with", "deselect", "why"})
+#: Reports the interpreter's ``X.Y`` and NumPy version (or null), as JSON.
+_PROBE = (
+    "import json, sys\n"
+    "try:\n"
+    "    import numpy\n"
+    "    found = numpy.__version__\n"
+    "except ImportError:\n"
+    "    found = None\n"
+    "print(json.dumps(['%d.%d' % sys.version_info[:2], found]))\n"
+)
+
+
+def _lane_key(text: str) -> tuple:
+    return tuple(int(part) for part in text.split("."))
+
+
+def _strings(value, what: str) -> list:
+    if not isinstance(value, list) or not all(isinstance(v, str) and v for v in value):
+        raise ValueError(f"{what} must be a list of non-empty strings")
+    return value
+
+
+def load_lanes(path: Path) -> dict:
+    """
+    Read and validate a lane file.
+
+    Parameters
+    ----------
+    path : Path
+        JSON file::
+
+            {
+              "format": 1,
+              "requires": ["pytest", "scipy", ...],
+              "lanes": {"3.10": {"numpy": "1.21.2"},
+                        "3.8": {"numpy": "1.20.0", "requires": ["pillow!=10.4.0"],
+                                "why": "..."}},
+              "packages": {"rank_bm25": {},
+                           "utils": {"python": "3.10", "why": "..."},
+                           "mcp": {"with": ["corpus"]},
+                           "levenshtein": {"deselect": ["scikitplot/levenshtein/tests/t.py::test_x"],
+                                           "why": "..."},
+                           "feature_selection": {"deselect": {"3.8": ["..."]}, "why": "..."}},
+              "left_out": {"impute": "needs the compiled Annoy extension"}
+            }
+
+        ``requires`` holds every lane's install lines; NumPy is pinned by
+        the lane only. A package's ``python`` is the lowest lane it runs on;
+        ``with`` adds packages to its stand-in; ``deselect`` holds pytest node
+        ids, for every lane or per lane. ``left_out`` names the submodules
+        with tests that no lane runs, each with its reason.
+
+    Returns
+    -------
+    dict
+        The file, with ``requires`` and ``left_out`` defaulted.
+
+    Raises
+    ------
+    ValueError
+        If the file cannot be read or parsed, a key is unknown, missing or
+        has the wrong type, a version is malformed, a lane's extra pin or the
+        shared ``requires`` names NumPy, a per-lane ``deselect`` names an
+        unknown lane, a node id is outside the package's tests, an exception
+        has no ``why``, or a package is both run and left out.
+    """
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"cannot read lane file {path}: {exc}") from None
+    if not isinstance(data, dict):
+        raise ValueError("a lane file is a JSON object")
+    unknown = sorted(set(data) - _LANE_FILE_KEYS)
+    if unknown:
+        raise ValueError(f"unknown lane-file keys: {unknown}")
+    if data.get("format") != 1:
+        raise ValueError(f"'format' must be 1, got {data.get('format')!r}")
+    data.setdefault("requires", [])
+    data.setdefault("left_out", {})
+
+    def no_numpy(lines, what):
+        for line in _strings(lines, what):
+            match = _REQUIREMENT.match(line)
+            if match is None:
+                raise ValueError(f"{what}: not a requirement: {line!r}")
+            if match.group(0).lower().replace("_", "-") == "numpy":
+                raise ValueError(f"{what}: NumPy is pinned by each lane, not here: {line!r}")
+
+    no_numpy(data["requires"], "'requires'")
+    lanes = data.get("lanes")
+    if not isinstance(lanes, dict) or not lanes:
+        raise ValueError("'lanes' must be a non-empty object")
+    for lane, entry in lanes.items():
+        if not _LANE.fullmatch(lane):
+            raise ValueError(f"lane {lane!r} is not a Python version X.Y")
+        if not isinstance(entry, dict) or set(entry) - _LANE_KEYS:
+            raise ValueError(f"lane {lane}: keys must be among {sorted(_LANE_KEYS)}")
+        if not isinstance(entry.get("numpy"), str) or not _RELEASE.fullmatch(entry["numpy"]):
+            raise ValueError(f"lane {lane}: 'numpy' must be a release X.Y.Z")
+        if "requires" in entry:
+            no_numpy(entry["requires"], f"lane {lane} 'requires'")
+            if not isinstance(entry.get("why"), str) or not entry["why"]:
+                raise ValueError(f"lane {lane}: an extra pin needs a 'why'")
+    packages = data.get("packages")
+    if not isinstance(packages, dict) or not packages:
+        raise ValueError("'packages' must be a non-empty object")
+    for name, spec in packages.items():
+        if not _PACKAGE.fullmatch(name):
+            raise ValueError(f"package name {name!r} is not an identifier")
+        if not isinstance(spec, dict) or set(spec) - _PACKAGE_KEYS:
+            raise ValueError(f"package {name}: keys must be among {sorted(_PACKAGE_KEYS)}")
+        if "python" in spec and (not isinstance(spec["python"], str) or not _LANE.fullmatch(spec["python"])):
+            raise ValueError(f"package {name}: 'python' must be X.Y")
+        _strings(spec.get("with", []), f"package {name} 'with'")
+        deselect = spec.get("deselect", [])
+        per_lane = deselect if isinstance(deselect, dict) else {"": deselect}
+        for lane, ids in per_lane.items():
+            if lane and lane not in lanes:
+                raise ValueError(f"package {name}: 'deselect' names unknown lane {lane!r}")
+            for node in _strings(ids, f"package {name} 'deselect'"):
+                if not node.startswith(f"scikitplot/{name}/tests/") or "::" not in node:
+                    raise ValueError(f"package {name}: {node!r} is not a test of scikitplot/{name}/tests")
+        if ("python" in spec or "deselect" in spec) and not (isinstance(spec.get("why"), str) and spec["why"]):
+            raise ValueError(f"package {name}: 'python' or 'deselect' needs a 'why'")
+    left_out = data["left_out"]
+    if not isinstance(left_out, dict) or not all(isinstance(v, str) and v for v in left_out.values()):
+        raise ValueError("'left_out' maps a package to its reason")
+    both = sorted(set(left_out) & set(packages))
+    if both:
+        raise ValueError(f"both run and left out: {both}")
+    return data
+
+
+def unaccounted(lanes: dict, root: Path) -> dict:
+    """
+    Compare the lane file with the checkout's submodules that have tests.
+
+    Returns
+    -------
+    dict
+        ``{"missing": [...], "gone": [...]}``: submodules with a ``tests``
+        folder that the file neither runs nor leaves out, and names in the
+        file that are no longer such a submodule. Both empty when they agree.
+
+    Notes
+    -----
+    Developer note: this keeps the lanes complete by construction: a new
+    submodule fails ``--plan`` (run in CI) until it is run or left out with a
+    reason, and a removed one until its entry goes too.
+    """
+    present = {path.parent.name for path in (Path(root) / "scikitplot").glob("*/tests") if path.is_dir()}
+    named = set(lanes["packages"]) | set(lanes["left_out"])
+    return {"missing": sorted(present - named), "gone": sorted(named - present)}
+
+
+def _lane_entry(lanes: dict, lane) -> dict:
+    if lane not in lanes["lanes"]:
+        raise ValueError(f"no lane {lane!r}; the lanes are {sorted(lanes['lanes'], key=_lane_key)}")
+    return lanes["lanes"][lane]
+
+
+def lane_matrix(lanes: dict) -> dict:
+    """Return the GitHub Actions matrix ``{"include": [{"python", "numpy"}]}``, oldest first."""
+    order = sorted(lanes["lanes"], key=_lane_key)
+    return {"include": [{"python": lane, "numpy": lanes["lanes"][lane]["numpy"]} for lane in order]}
+
+
+def lane_requirements(lanes: dict, lane: str) -> list:
+    """Return the install lines of ``lane``: its NumPy pin, then the shared and the lane's own."""
+    entry = _lane_entry(lanes, lane)
+    return [f"numpy=={entry['numpy']}", *lanes["requires"], *entry.get("requires", [])]
+
+
+def lane_plan(lanes: dict, lane: str) -> list:
+    """
+    Return what ``lane`` runs, one entry per package in name order.
+
+    Returns
+    -------
+    list of dict
+        ``{"package", "runs", "with", "deselect", "why"}``; ``runs`` is False
+        below the package's lowest Python.
+    """
+    _lane_entry(lanes, lane)
+    plan = []
+    for name in sorted(lanes["packages"]):
+        spec = lanes["packages"][name]
+        deselect = spec.get("deselect", [])
+        if isinstance(deselect, dict):
+            deselect = deselect.get(lane, [])
+        lowest = spec.get("python")
+        plan.append(
+            {
+                "package": name,
+                "runs": lowest is None or _lane_key(lane) >= _lane_key(lowest),
+                "with": list(spec.get("with", [])),
+                "deselect": list(deselect),
+                "why": spec.get("why", ""),
+            }
+        )
+    return plan
+
+
+def probe(python: str) -> dict:
+    """Return ``{"python": "X.Y", "numpy": version or None}`` of an interpreter."""
+    try:
+        done = subprocess.run(
+            [python, "-I", "-c", _PROBE], capture_output=True, text=True, check=False
+        )
+    except OSError as exc:
+        raise ValueError(f"cannot run {python}: {exc}") from None
+    try:
+        found, numpy = json.loads(done.stdout.strip().splitlines()[-1])
+    except (IndexError, ValueError):
+        raise ValueError(f"cannot run {python}: {done.stderr.strip()[-200:]}") from None
+    return {"python": found, "numpy": numpy}
+
+
+def _stale(root: Path, node: str):
+    """Why a deselected node id no longer names a test in ``root``, or None."""
+    path, _, test = node.partition("::")
+    target = root / path
+    if not target.is_file():
+        return f"{path} does not exist"
+    name = test.split("::")[-1].split("[")[0]
+    if not re.search(rf"\bdef {re.escape(name)}\b", target.read_text(encoding="utf-8")):
+        return f"{path} has no test {name}"
+    return None
+
+
+def run_lane(lanes: dict, lane: str, *, root: Path, python: str, workdir: Path, only=(), probe=probe):
+    """
+    Run every stand-in suite ``lane`` holds, after checking the interpreter.
+
+    Parameters
+    ----------
+    lanes : dict
+        A lane file from :func:`load_lanes`.
+    lane : str
+        The lane, ``"X.Y"``.
+    root : Path
+        Checkout root.
+    python : str
+        The lane's interpreter, with its requirements installed.
+    workdir : Path
+        Where each package's stand-in is built.
+    only : sequence of str, optional
+        Run these packages only.
+    probe : callable, optional
+        Returns the interpreter's Python and NumPy versions (see :func:`probe`).
+
+    Returns
+    -------
+    dict
+        ``{"lane", "numpy", "results": [{"package", "status", "summary",
+        "tail"}], "failed": [...]}``; ``status`` is None for a package below
+        its lowest Python.
+
+    Raises
+    ------
+    ValueError
+        If ``python`` is not the lane's Python, its NumPy is not the lane's,
+        ``only`` names a package the file does not run, or a deselected test
+        no longer exists (so a stale exception cannot hide).
+
+    Notes
+    -----
+    Developer note: the version check is what makes a lane mean something:
+    a resolver that silently installs a newer NumPy would otherwise turn the
+    oldest-NumPy lane into a second newest-NumPy one, and still pass.
+    """
+    entry = _lane_entry(lanes, lane)
+    found = probe(python)
+    if found["python"] != lane:
+        raise ValueError(f"{python} is Python {found['python']}, not the {lane} lane")
+    if found["numpy"] != entry["numpy"]:
+        raise ValueError(
+            f"{python} has NumPy {found['numpy']}, the {lane} lane pins {entry['numpy']}; "
+            "install the lines of --requirements first"
+        )
+    unknown = sorted(set(only) - set(lanes["packages"]))
+    if unknown:
+        raise ValueError(f"not in the lane file: {unknown}")
+    plan = [item for item in lane_plan(lanes, lane) if not only or item["package"] in only]
+    stale = [f"{node}: {why}" for item in plan for node in item["deselect"] if (why := _stale(root, node))]
+    if stale:
+        raise ValueError("stale deselect: " + "; ".join(stale))
+    results = []
+    for item in plan:
+        name = item["package"]
+        if not item["runs"]:
+            results.append({"package": name, "status": None, "summary": f"skipped: {item['why']}", "tail": []})
+            continue
+        dest = build(Path(workdir) / name, name, root=root, extra=item["with"], auto_with=True)
+        args = ["-q", *(f"--deselect={node}" for node in item["deselect"])]
+        run = run_tests(dest, name, python=python, args=args)
+        results.append({"package": name, **run})
+    failed = [r["package"] for r in results if r["status"] not in (None, 0)]
+    return {"lane": lane, "numpy": entry["numpy"], "results": results, "failed": failed}
+
+
+def _lanes_main(args, root: Path) -> int:
+    lanes = load_lanes(args.file)
+    if args.matrix:
+        print(json.dumps(lane_matrix(lanes), separators=(",", ":")))
+        return 0
+    if args.lane is None and (args.requirements or args.run):
+        raise ValueError("--requirements and --run need --lane X.Y")
+    if args.requirements:
+        print("\n".join(lane_requirements(lanes, args.lane)))
+        return 0
+    if args.plan:
+        chosen = [args.lane] if args.lane else sorted(lanes["lanes"], key=_lane_key)
+        report = {lane: lane_plan(lanes, lane) for lane in chosen}
+        gaps = unaccounted(lanes, root)
+        if args.json:
+            print(json.dumps({"plan": report, "left_out": lanes["left_out"], **gaps}, indent=2))
+        else:
+            for lane, plan in report.items():
+                runs = [i["package"] for i in plan if i["runs"]]
+                print(f"{lane} (numpy {lanes['lanes'][lane]['numpy']}): {' '.join(runs)}")
+            for key, text in (("missing", "has tests but is neither run nor left out"), ("gone", "is named but has no tests folder")):
+                for name in gaps[key]:
+                    print(f"scikitplot/{name} {text}", file=sys.stderr)
+        return 1 if gaps["missing"] or gaps["gone"] else 0
+    with tempfile.TemporaryDirectory(prefix="submodule-lanes-") as scratch:
+        report = run_lane(
+            lanes, args.lane, root=root, python=args.run,
+            workdir=args.workdir or Path(scratch), only=args.only,
+        )  # fmt: skip
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        for result in report["results"]:
+            state = {None: "SKIP", 0: "PASS"}.get(result["status"], "FAIL")
+            print(f"{state} {result['package']}: {result['summary']}")
+            if state == "FAIL":
+                print("\n".join("    " + line for line in result["tail"]))
+        print(f"lane {report['lane']} (numpy {report['numpy']}): {len(report['failed'])} failed")
+    return 1 if report["failed"] else 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0].strip())
     sub = parser.add_subparsers(dest="command", required=True)
@@ -635,6 +1001,17 @@ def _parser() -> argparse.ArgumentParser:
     mut.add_argument("--workdir", type=Path)
     mut.add_argument("--memory-mib", type=int)
     mut.add_argument("--json", action="store_true")
+    lanes = sub.add_parser("lanes", help="the NumPy-floor lanes of a lane file")
+    lanes.add_argument("file", type=Path)
+    what = lanes.add_mutually_exclusive_group(required=True)
+    what.add_argument("--matrix", action="store_true", help="print the CI matrix as JSON")
+    what.add_argument("--plan", action="store_true", help="print what each lane runs")
+    what.add_argument("--requirements", action="store_true", help="print a lane's install lines")
+    what.add_argument("--run", metavar="PYTHON", help="run a lane's suites with PYTHON")
+    lanes.add_argument("--lane", metavar="X.Y")
+    lanes.add_argument("--workdir", type=Path)
+    lanes.add_argument("--only", action="append", default=[], metavar="PKG")
+    lanes.add_argument("--json", action="store_true")
     return parser
 
 
@@ -643,6 +1020,8 @@ def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     root = repo_root()
     try:
+        if args.command == "lanes":
+            return _lanes_main(args, root)
         if args.command == "standin":
             dest = build(
                 args.dest,

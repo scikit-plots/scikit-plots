@@ -71,10 +71,20 @@ A user on 3.8 or 3.9 can install the package and fail at import or first call wi
   `annoy/_mixins/_ndarray.py`, `annoy/_mixins/_pickle.py`,
   `cython/_builder.py`; `Annotated` in `mcp/_server.py` (the MCP SDK needs
   3.10).
-- Also seen on 3.9 by the same lanes: `scikitplot/_utils/plugins.py` calls
-  `importlib.metadata.entry_points().select(...)` / `.get(...)`, the 3.10
-  API (on 3.9 it returns a dict); `_utils/decorators.py:658` used
-  `since=list[str]` as a default value (fixed in PR 1090: `since: list[str]`).
+- Also seen on 3.9 by the same lanes: `_utils/decorators.py:658` used
+  `since=list[str]` as a default value (fixed in PR 1090: `since: list[str]`);
+  `scikitplot/_utils/plugins.py` returned the raw shape of
+  `importlib.metadata.entry_points` (fixed in PR 1096: a list on 3.8 to 3.14).
+- The NumPy-floor lanes (`tools/maint_tools/numpy_floor_lanes.json`, CI
+  `pr_check_numpy_floor.yml`, PR 1100) record each submodule whose suite
+  needs Python 3.9 as `"python": "3.9"` with the first construct that fails
+  on 3.8: `_api/__init__.py:260` (`functools.cache`), `_brand/_banner.py:574`
+  (a subscripted ABC at import), `_compat/optional_deps.py:891`
+  (`str.removeprefix`), `_utils/uri.py` and `_utils/string_utils.py`
+  (built-in generics at run time), `corpus/_types.py:118`, and
+  `scikitplot/externals/_appdirs.py:42` (which `datasets` imports); `mcp`
+  follows `corpus`. Removing an entry from the lane file is the acceptance
+  test for fixing that package on 3.8.
 - Below 3.10, `scikitplot.utils._array_api` (and so `scikitplot.utils`,
   `preprocessing`) cannot import because the vendored array-api-compat
   (1.12 and later) and array-api-extra need Python 3.10 at run time.

@@ -365,5 +365,236 @@ class RunTests(unittest.TestCase):
             MODULE.repo_root = original
 
 
+LANE_FILE = SCRIPT.parent / "numpy_floor_lanes.json"
+REPO = SCRIPT.parents[2]
+
+
+def _lanes(**changes) -> dict:
+    data = {
+        "format": 1,
+        "requires": ["pytest"],
+        "lanes": {"3.10": {"numpy": "1.21.2"}, "3.9": {"numpy": "1.20.0", "requires": ["pillow!=10.4.0"], "why": "w"}},
+        "packages": {
+            "fakepkg": {"deselect": {"3.10": ["scikitplot/fakepkg/tests/test_core.py::test_double"]}, "why": "w"},
+            "helper": {"python": "3.10", "with": ["fakepkg"], "why": "w"},
+        },
+        "left_out": {"other": "a reason"},
+    }
+    data.update(changes)
+    return data
+
+
+class LaneFileTests(unittest.TestCase):
+    """load_lanes refuses every malformed lane file with its reason."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self._tmp.name) / "lanes.json"
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def load(self, data):
+        self.path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+        return MODULE.load_lanes(self.path)
+
+    def refused(self, data, text: str) -> None:
+        with self.assertRaises(ValueError) as caught:
+            self.load(data)
+        self.assertIn(text, str(caught.exception))
+
+    def test_a_good_file_loads_with_defaults(self) -> None:
+        data = _lanes()
+        del data["left_out"]
+        self.assertEqual(self.load(data)["left_out"], {})
+
+    def test_each_mistake_is_named(self) -> None:
+        lane = {"numpy": "1.21.2"}
+        cases = [
+            ("{", "cannot read"),
+            ("[]", "JSON object"),
+            (_lanes(extra=1), "unknown lane-file keys"),
+            (_lanes(format=2), "'format' must be 1"),
+            (_lanes(requires=["numpy>=1.20"]), "pinned by each lane"),
+            (_lanes(requires=["NumPy"]), "pinned by each lane"),
+            (_lanes(requires=[""]), "non-empty strings"),
+            (_lanes(requires=["=bad"]), "not a requirement"),
+            (_lanes(lanes={}), "'lanes' must be"),
+            (_lanes(lanes={"3": lane}), "not a Python version"),
+            (_lanes(lanes={"3.10": {"numpy": "1.21"}}), "release X.Y.Z"),
+            (_lanes(lanes={"3.10": {**lane, "pins": []}}), "keys must be among"),
+            (_lanes(lanes={"3.10": {**lane, "requires": ["x"]}}), "needs a 'why'"),
+            (_lanes(lanes={"3.10": {**lane, "requires": ["numpy==2"], "why": "w"}}), "pinned by each lane"),
+            (_lanes(packages={}), "'packages' must be"),
+            (_lanes(packages={"a-b": {}}), "not an identifier"),
+            (_lanes(packages={"a": {"skip": 1}}), "keys must be among"),
+            (_lanes(packages={"a": {"python": "3", "why": "w"}}), "'python' must be X.Y"),
+            (_lanes(packages={"a": {"with": "b"}}), "non-empty strings"),
+            (_lanes(packages={"a": {"deselect": {"3.7": []}, "why": "w"}}), "unknown lane"),
+            (_lanes(packages={"a": {"deselect": ["scikitplot/b/tests/t.py::x"], "why": "w"}}), "is not a test of"),
+            (_lanes(packages={"a": {"deselect": ["scikitplot/a/tests/t.py"], "why": "w"}}), "is not a test of"),
+            (_lanes(packages={"a": {"python": "3.10"}}), "needs a 'why'"),
+            (_lanes(left_out={"a": ""}), "maps a package"),
+            (_lanes(left_out={"fakepkg": "r"}), "both run and left out"),
+        ]
+        for data, text in cases:
+            with self.subTest(text=text, data=data):
+                self.refused(data, text)
+
+    def test_the_committed_file_is_valid_and_complete(self) -> None:
+        lanes = MODULE.load_lanes(LANE_FILE)
+        self.assertEqual(MODULE.unaccounted(lanes, REPO), {"missing": [], "gone": []})
+        for lane in lanes["lanes"]:
+            for item in MODULE.lane_plan(lanes, lane):
+                for node in item["deselect"]:
+                    self.assertIsNone(MODULE._stale(REPO, node), node)
+
+
+class LanePlanTests(unittest.TestCase):
+    """What each lane installs and runs."""
+
+    def test_matrix_requirements_and_plan(self) -> None:
+        lanes = _lanes()
+        self.assertEqual(
+            MODULE.lane_matrix(lanes),
+            {"include": [{"python": "3.9", "numpy": "1.20.0"}, {"python": "3.10", "numpy": "1.21.2"}]},
+        )
+        self.assertEqual(MODULE.lane_requirements(lanes, "3.9"), ["numpy==1.20.0", "pytest", "pillow!=10.4.0"])
+        self.assertEqual(MODULE.lane_requirements(lanes, "3.10"), ["numpy==1.21.2", "pytest"])
+        on_39 = {i["package"]: i for i in MODULE.lane_plan(lanes, "3.9")}
+        on_310 = {i["package"]: i for i in MODULE.lane_plan(lanes, "3.10")}
+        self.assertEqual([on_39["fakepkg"]["runs"], on_39["helper"]["runs"]], [True, False])
+        self.assertEqual(on_39["fakepkg"]["deselect"], [])
+        self.assertEqual(on_310["fakepkg"]["deselect"], ["scikitplot/fakepkg/tests/test_core.py::test_double"])
+        self.assertEqual(on_310["helper"]["with"], ["fakepkg"])
+        lanes["packages"]["fakepkg"]["deselect"] = ["scikitplot/fakepkg/tests/test_core.py::test_double"]
+        self.assertEqual(MODULE.lane_plan(lanes, "3.9")[0]["deselect"], ["scikitplot/fakepkg/tests/test_core.py::test_double"])
+        with self.assertRaises(ValueError):
+            MODULE.lane_requirements(lanes, "3.7")
+
+    def test_unaccounted_submodules(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _checkout(Path(tmp) / "repo")
+            (root / "scikitplot" / "newpkg" / "tests").mkdir(parents=True)
+            gaps = MODULE.unaccounted(_lanes(), root)
+        self.assertEqual(gaps, {"missing": ["newpkg"], "gone": ["helper", "other"]})
+
+
+class LaneRunTests(unittest.TestCase):
+    """run_lane checks the interpreter before it runs anything."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.root = _checkout(self.tmp / "repo")
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def run_lane(self, lanes, lane="3.10", found=("3.10", "1.21.2"), **kwargs):
+        return MODULE.run_lane(
+            lanes, lane, root=self.root, python=PY, workdir=self.tmp / "w",
+            probe=lambda python: {"python": found[0], "numpy": found[1]}, **kwargs,
+        )  # fmt: skip
+
+    def test_refusals(self) -> None:
+        cases = [
+            ({"found": ("3.11", "1.21.2")}, "not the 3.10 lane"),
+            ({"found": ("3.10", "2.0.0")}, "pins 1.21.2"),
+            ({"found": ("3.10", None)}, "pins 1.21.2"),
+            ({"only": ["nothing"]}, "not in the lane file"),
+        ]
+        for kwargs, text in cases:
+            with self.subTest(text=text), self.assertRaises(ValueError) as caught:
+                self.run_lane(_lanes(), **kwargs)
+            self.assertIn(text, str(caught.exception))
+
+    def test_a_stale_deselect_is_refused(self) -> None:
+        for node, text in (
+            ("scikitplot/fakepkg/tests/test_gone.py::test_double", "does not exist"),
+            ("scikitplot/fakepkg/tests/test_core.py::test_triple", "has no test test_triple"),
+        ):
+            lanes = _lanes()
+            lanes["packages"]["fakepkg"]["deselect"] = [node]
+            with self.subTest(node=node), self.assertRaises(ValueError) as caught:
+                self.run_lane(lanes)
+            self.assertIn(text, str(caught.exception))
+
+    @unittest.skipUnless(HAS_PYTEST, "the runs need pytest")
+    def test_a_lane_runs_skips_and_deselects(self) -> None:
+        lanes = _lanes(packages={"fakepkg": {}, "helper": {"python": "3.10", "why": "too new"}})
+        report = self.run_lane(lanes, lane="3.9", found=("3.9", "1.20.0"), only=["fakepkg", "helper"])
+        by_name = {r["package"]: r for r in report["results"]}
+        self.assertEqual(by_name["fakepkg"]["status"], 0, by_name["fakepkg"]["summary"])
+        self.assertIn("1 passed", by_name["fakepkg"]["summary"])
+        self.assertEqual((by_name["helper"]["status"], by_name["helper"]["summary"]), (None, "skipped: too new"))
+        self.assertEqual(report["failed"], [])
+        deselected = self.run_lane(_lanes(), only=["fakepkg"])  # 3.10 deselects the only test
+        self.assertEqual(deselected["failed"], ["fakepkg"])  # pytest: no tests ran (5)
+        (self.root / "scikitplot/fakepkg/core.py").write_text("def double(x):\n    return 3 * x\n")
+        broken = self.run_lane(lanes, lane="3.9", found=("3.9", "1.20.0"), only=["fakepkg"])
+        self.assertEqual(broken["failed"], ["fakepkg"])
+        self.assertTrue(broken["results"][0]["tail"])
+
+    @unittest.skipUnless(HAS_PYTEST, "the runs need pytest")
+    def test_with_copies_what_a_test_imports_late(self) -> None:
+        # Imported inside the test, so --with-auto (import time) cannot see it.
+        tests = self.root / "scikitplot" / "helper" / "tests"
+        tests.mkdir()
+        (tests / "__init__.py").write_text("")
+        (tests / "test_late.py").write_text(
+            "def test_late():\n    from scikitplot.fakepkg.core import double\n    assert double(2) == 4\n"
+        )
+        alone = _lanes(packages={"helper": {}})
+        self.assertEqual(self.run_lane(alone, only=["helper"])["failed"], ["helper"])
+        paired = _lanes(packages={"helper": {"with": ["fakepkg"]}})
+        report = self.run_lane(paired, only=["helper"])
+        self.assertEqual(report["failed"], [], report["results"][0]["summary"])
+
+    def test_probe_reads_the_interpreter(self) -> None:
+        found = MODULE.probe(PY)
+        self.assertEqual(found["python"], "%d.%d" % sys.version_info[:2])
+        with self.assertRaises(ValueError):
+            MODULE.probe(str(self.tmp / "no-such-python"))
+
+
+class LaneCommandLineTests(unittest.TestCase):
+    def main(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = MODULE.main(["lanes", str(LANE_FILE), *argv])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_matrix_requirements_plan(self) -> None:
+        code, out, _ = self.main("--matrix")
+        self.assertEqual(code, 0)
+        matrix = json.loads(out)
+        self.assertEqual(matrix["include"][0], {"python": "3.8", "numpy": "1.20.0"})
+        code, out, _ = self.main("--requirements", "--lane", "3.10")
+        self.assertEqual((code, out.splitlines()[0]), (0, "numpy==1.21.2"))
+        code, out, _ = self.main("--plan", "--json")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["missing"], [])
+
+    def test_plan_fails_for_a_submodule_neither_run_nor_left_out(self) -> None:
+        data = json.loads(LANE_FILE.read_text(encoding="utf-8"))
+        del data["packages"]["rank_bm25"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "lanes.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = MODULE.main(["lanes", str(path), "--plan"])
+        self.assertEqual(code, 1)
+        self.assertIn("scikitplot/rank_bm25 has tests but is neither run nor left out", err.getvalue())
+
+    def test_usage_errors(self) -> None:
+        self.assertEqual(self.main("--requirements")[0], 2)
+        self.assertEqual(self.main("--run", PY)[0], 2)
+        self.assertEqual(self.main("--requirements", "--lane", "2.7")[0], 2)
+        with self.assertRaises(SystemExit):
+            self.main("--matrix", "--plan")
+
+
 if __name__ == "__main__":
     unittest.main()

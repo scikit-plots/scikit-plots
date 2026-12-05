@@ -1,0 +1,136 @@
+{
+  "format": 1,
+  "about": "Rule 174: each Python's oldest installable NumPy, and the submodules whose stand-in suites must pass there. Run: python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --plan. Every exception names its reason; remove it with its cause.",
+  "requires": [
+    "pytest",
+    "hypothesis",
+    "scipy",
+    "scikit-learn",
+    "pandas",
+    "matplotlib",
+    "pyyaml"
+  ],
+  "lanes": {
+    "3.8": {
+      "numpy": "1.20.0",
+      "requires": [
+        "pillow!=10.4.0"
+      ],
+      "why": "Pillow 10.4.0, the newest on Python 3.8, reads numpy.typing.NDArray (NumPy 1.21) behind `except ImportError`, so `import matplotlib` fails on NumPy 1.20; upcoming_changes/build/dependencies/pillow-10-4-needs-numpy-1-21.md"
+    },
+    "3.9": {
+      "numpy": "1.20.0"
+    },
+    "3.10": {
+      "numpy": "1.21.2"
+    },
+    "3.11": {
+      "numpy": "1.23.2"
+    },
+    "3.12": {
+      "numpy": "1.26.0"
+    },
+    "3.13": {
+      "numpy": "2.1.0"
+    },
+    "3.14": {
+      "numpy": "2.3.2"
+    }
+  },
+  "packages": {
+    "_api": {
+      "python": "3.9",
+      "why": "_api/__init__.py:260 uses functools.cache (Python 3.9); upcoming_changes/build/python-floor/runtime-code-needs-newer-python-than-declared.md"
+    },
+    "_brand": {
+      "python": "3.9",
+      "why": "_brand/_banner.py:574 subscripts an ABC at import (Python 3.9); upcoming_changes/build/python-floor/runtime-code-needs-newer-python-than-declared.md"
+    },
+    "_compat": {
+      "with": [
+        "misc"
+      ],
+      "python": "3.9",
+      "why": "_compat/optional_deps.py:891 uses str.removeprefix (Python 3.9); upcoming_changes/build/python-floor/runtime-code-needs-newer-python-than-declared.md"
+    },
+    "_decorates": {},
+    "_docstrings": {},
+    "_utils": {
+      "python": "3.9",
+      "why": "uri.py and string_utils.py subscript built-in types at run time (Python 3.9); upcoming_changes/build/python-floor/runtime-code-needs-newer-python-than-declared.md"
+    },
+    "agent": {},
+    "cleanprompt": {},
+    "corpus": {
+      "python": "3.9",
+      "why": "corpus/_types.py:118 fails to import on Python 3.8; upcoming_changes/build/python-floor/runtime-code-needs-newer-python-than-declared.md"
+    },
+    "datasets": {
+      "python": "3.9",
+      "why": "imports scikitplot/externals/_appdirs.py, which subscripts a built-in type at import (line 42, Python 3.9); upcoming_changes/build/python-floor/runtime-code-needs-newer-python-than-declared.md"
+    },
+    "feature_selection": {
+      "deselect": {
+        "3.8": [
+          "scikitplot/feature_selection/tests/test_fs_lineage.py::test_target_encoder_multiclass_blocks"
+        ]
+      },
+      "why": "scikit-learn 1.3.2, the newest on Python 3.8, has no multiclass TargetEncoder (1.4); upcoming_changes/build/dependencies/scikit-learn-floor-and-prerelease.md"
+    },
+    "lean": {},
+    "levenshtein": {
+      "deselect": [
+        "scikitplot/levenshtein/tests/test_levenshtein.py::test_top_level_scikitplot_lazy_attribute_exposes_levenshtein"
+      ],
+      "why": "checks the lazy loader of the top-level scikitplot, which a stand-in parent does not have"
+    },
+    "logging": {},
+    "mcp": {
+      "with": [
+        "corpus"
+      ],
+      "python": "3.9",
+      "why": "its tests import scikitplot.corpus, which needs Python 3.9 (see corpus)"
+    },
+    "misc": {},
+    "mlflow": {},
+    "preprocessing": {
+      "python": "3.10",
+      "why": "imports scikitplot.utils, whose vendored array-api-compat needs Python 3.10 (typing.TypeAlias, dataclass slots); upcoming_changes/build/python-floor/runtime-code-needs-newer-python-than-declared.md"
+    },
+    "rank_bm25": {},
+    "utils": {
+      "python": "3.10",
+      "deselect": {
+        "3.10": [
+          "scikitplot/utils/tests/test__tags.py::test_tags_no_sklearn_tags_concrete_implementation",
+          "scikitplot/utils/tests/test__validation.py::test_check_array_allow_nd_errors"
+        ],
+        "3.11": [
+          "scikitplot/utils/tests/test__tags.py::test_tags_no_sklearn_tags_concrete_implementation"
+        ]
+      },
+      "why": "Python 3.10: the vendored array-api-compat. Deselected: these tests expect the messages and tag checks of scikit-learn 1.8+, and the 3.10 and 3.11 lanes resolve 1.6 and 1.7; upcoming_changes/build/dependencies/scikit-learn-floor-and-prerelease.md"
+    }
+  },
+  "left_out": {
+    "_build_utils": "build tooling: needs scikitplot/compilers and the build tree",
+    "_cli": "runs the scikitplot command line, which needs the generated scikitplot.config",
+    "_env": "uses fixtures of scikitplot/conftest.py, which a stand-in does not copy",
+    "_factory_api": "imports six, which is not a declared dependency",
+    "_ipymagic": "uses fixtures of scikitplot/conftest.py, which a stand-in does not copy",
+    "_lib": "needs the compiled extension _ccallback_c",
+    "_testing": "runs pytest on the whole scikitplot conftest",
+    "_typing": "has no tests",
+    "annoy": "needs the compiled Annoy extension",
+    "api": "imports scikitplot._lib, which needs its compiled extension",
+    "cexperimental": "imports scikitplot._lib, which needs its compiled extension",
+    "config": "needs the generated scikitplot.config.__config__",
+    "cython": "needs Cython and a C compiler",
+    "decile": "imports scikitplot._lib, which needs its compiled extension",
+    "impute": "ANNImputer tests need the compiled Annoy extension",
+    "nc": "needs its compiled extension _linalg",
+    "seaborn": "its tests import an installed seaborn",
+    "visualkeras": "every test skips without TensorFlow"
+  }
+}

@@ -1,0 +1,109 @@
+# Each Python's oldest NumPy keeps working (Rule 174).
+#
+# A NumPy name newer than a user's NumPy, or one NumPy 2 removed, is caught
+# statically by pr_check_sweep_static.yml (numpy-floor-name,
+# numpy-removed-name). This job checks behaviour: for each supported Python
+# it installs the oldest NumPy that Python can install, then runs the test
+# suites of the submodules that need no compiled part, each under a stand-in
+# parent (tools/maint_tools/submodule_check.py), so no build is needed.
+#
+# tools/maint_tools/numpy_floor_lanes.json is the single source: the lanes
+# (Python -> NumPy), the shared requirements, which submodules run where,
+# and the reason for every exception. The "plan" job fails when a submodule
+# with tests is neither run nor left out with a reason, and builds the
+# matrix from the file, so adding a lane or a submodule is a one-line change
+# there.
+#
+# Locally:
+#   python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --plan
+#   python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --requirements --lane 3.10 > req.txt
+#   python3.10 -m pip install --only-binary :all: -r req.txt
+#   python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run python3.10 --lane 3.10
+---
+name: "PRs 🔢 NumPy floor lanes (oldest NumPy per Python)"
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "scikitplot/**"
+      - "tools/maint_tools/submodule_check.py"
+      - "tools/maint_tools/numpy_floor_lanes.json"
+      - ".github/workflows/pr_check_numpy_floor.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "scikitplot/**"
+      - "tools/maint_tools/submodule_check.py"
+      - "tools/maint_tools/numpy_floor_lanes.json"
+      - ".github/workflows/pr_check_numpy_floor.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  LANES: tools/maint_tools/numpy_floor_lanes.json
+
+jobs:
+  plan:
+    name: "Lane plan covers every submodule"
+    runs-on: ubuntu-latest
+    # To enable this workflow on a fork, comment out:
+    if: github.repository == 'scikit-plots/scikit-plots'
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "🐍 Set up Python"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: "🗺️ Every submodule with tests is run or left out with a reason"
+        run: python -B tools/maint_tools/submodule_check.py lanes "$LANES" --plan
+
+      - name: "🧮 Matrix from the lane file"
+        id: matrix
+        run: echo "matrix=$(python -B tools/maint_tools/submodule_check.py lanes "$LANES" --matrix)" >> "$GITHUB_OUTPUT"
+
+  lane:
+    name: "Python ${{ matrix.python }}, NumPy ${{ matrix.numpy }}"
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "🐍 Set up Python"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: "📦 Install the lane: its NumPy, then what the suites need"
+        env:
+          LANE: ${{ matrix.python }}
+        run: |
+          python -B tools/maint_tools/submodule_check.py lanes "$LANES" --requirements --lane "$LANE" > "$RUNNER_TEMP/lane-requirements.txt"
+          cat "$RUNNER_TEMP/lane-requirements.txt"
+          python -m pip install --only-binary :all: -r "$RUNNER_TEMP/lane-requirements.txt"
+          python -m pip list
+
+      - name: "🧪 Stand-in suites on the lane's NumPy"
+        env:
+          LANE: ${{ matrix.python }}
+        run: python -B tools/maint_tools/submodule_check.py lanes "$LANES" --run python --lane "$LANE"
