@@ -7,8 +7,8 @@
   "integration_status": "UNAVAILABLE",
   "release_status": "UNVERIFIED",
   "test_evidence": {
-    "focused_runtime_tests_native": "232 passed, 1 skipped (CLI test; no _cli in the stand-in) on 3.9, 3.13, 3.15.0b4",
-    "focused_runtime_tests_with_cli": "233 passed on 3.9, 3.13, 3.15.0b4",
+    "focused_runtime_tests_native": "233 passed, 1 skipped (CLI test; no _cli in the stand-in) on 3.9, 3.13, 3.15.0b4",
+    "focused_runtime_tests_with_cli": "234 passed on 3.9, 3.13, 3.15.0b4",
     "direct_behavior_probe": "PASS (every probe shows the fixed behaviour)",
     "maintenance_contract": "31 passed"
   },

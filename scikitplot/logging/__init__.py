@@ -96,8 +96,11 @@ def __getattr__(name: str) -> any:
     Notes
     -----
     **User notes.** ``scikitplot.logger`` is this module, so logger methods
-    and attributes work on it: ``scikitplot.logger.addHandler(h)`` and
-    ``scikitplot.logger.handlers`` reach the shared logger.
+    and attributes work on it: ``scikitplot.logger.addHandler(h)`` reaches
+    the shared logger. A name stdlib ``logging`` also defines resolves to
+    the stdlib one: ``scikitplot.logger.handlers`` is the
+    ``logging.handlers`` module once that is imported, so use
+    ``get_logger().handlers`` for the logger's handler list.
 
     **Developer notes.**
 

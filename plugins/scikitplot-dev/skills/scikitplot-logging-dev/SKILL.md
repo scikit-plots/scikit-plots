@@ -52,7 +52,7 @@ The public package facade must deliberately decide which former module behaviors
 - root aliases such as `scikitplot.logger`;
 - private helpers intended only for focused tests.
 
-**LOG-PKG-001** (fixed) came from a facade that re-exported `_logging.__all__` but did not forward `__getattr__` or `__dir__`, so former public calls such as `scikitplot.logging.getLevelName` stopped resolving. The facade now defines both. Since PR 1112 its `__getattr__` resolves stdlib names first, then `logging.Logger` attribute names on the shared logger (`scikitplot.logger.addHandler(h)`); any other name raises without creating the logger, and logger values (`level`, `propagate`) are never cached on the module.
+**LOG-PKG-001** (fixed) came from a facade that re-exported `_logging.__all__` but did not forward `__getattr__` or `__dir__`, so former public calls such as `scikitplot.logging.getLevelName` stopped resolving. The facade now defines both. Since PR 1112 its `__getattr__` resolves stdlib names first, then `logging.Logger` attribute names on the shared logger (`scikitplot.logger.addHandler(h)`; a name both define, such as `handlers` once `logging.handlers` is imported, is the stdlib one); any other name raises without creating the logger, and logger values (`level`, `propagate`) are never cached on the module.
 
 Do not fix this accidentally by `from ._logging import *`: Python star imports intentionally skip underscored names such as `__getattr__` and `__dir__`.
 

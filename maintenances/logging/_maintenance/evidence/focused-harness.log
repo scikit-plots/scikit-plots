@@ -3,12 +3,12 @@
 
 ## CPython 3.9.25
 $ python -m pytest -q -rs scikitplot/logging/tests   # stand-in: logging + _cli
-233 passed
+234 passed
 
 ## CPython 3.13.14
 $ python -m pytest -q -rs scikitplot/logging/tests   # stand-in: logging + _cli
-233 passed
+234 passed
 
 ## CPython 3.15.0b4
 $ python -m pytest -q -rs scikitplot/logging/tests   # stand-in: logging + _cli
-233 passed
+234 passed

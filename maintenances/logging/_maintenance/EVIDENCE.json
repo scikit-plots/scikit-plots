@@ -2,7 +2,7 @@
   "schema_version": 3,
   "subsystem": "scikitplot.logging",
   "updated_at": "2026-12-05",
-  "runtime_tree_fingerprint": "bfdfa64a7f9582b7aca6abda3ea3bd5f8f0ac968569dd45ae2f57e714451b5bc",
+  "runtime_tree_fingerprint": "abbfdaa47fa2fa1a2ec4bc25fb2a1e73d75251ad2ae1a1aa566d0a5908caad02",
   "lanes": [
     {
       "id": "maintenance_contract",
@@ -13,16 +13,16 @@
     {
       "id": "focused_runtime_tests_native",
       "status": "PASS",
-      "result": "232 passed, 1 skipped (the CLI test; no _cli in the stand-in) on CPython 3.9 (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2); after PR 1112",
+      "result": "233 passed, 1 skipped (the CLI test; no _cli in the stand-in) on CPython 3.9 (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2); after PR 1112",
       "artifact": "evidence/focused-native.log",
-      "sha256": "f54f772ca0698c33add90a8a3393de37c273efa4d8c44605629565f4e599dc14"
+      "sha256": "ca86855572aac54ab007b5f2c919b9085354447b5c27a0a23f550d516caca631"
     },
     {
       "id": "focused_runtime_tests_harness",
       "status": "PASS",
-      "result": "233 passed on 3.9, 3.13, 3.15.0b4 with scikitplot._cli in the stand-in, so the CLI handler test runs; no source rewriting",
+      "result": "234 passed on 3.9, 3.13, 3.15.0b4 with scikitplot._cli in the stand-in, so the CLI handler test runs; no source rewriting",
       "artifact": "evidence/focused-harness.log",
-      "sha256": "e60f3ceddecc16de466e2250f5237c43d9c9b90ef17297b1e63b28c227508bf9"
+      "sha256": "420eb72ad65a28ab7dca6ddd0c1938cb784ae3e00c79f8b347d55e2a0fa15112"
     },
     {
       "id": "direct_runtime_probe",

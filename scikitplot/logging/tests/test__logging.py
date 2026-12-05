@@ -1476,7 +1476,16 @@ class TestPackageFacade:
     def test_logger_attributes_reach_the_shared_logger(self):
         import scikitplot.logging as pkg
 
-        assert pkg.handlers is splog.get_logger().handlers
+        assert pkg.addHandler.__self__ is splog.get_logger()
+
+    def test_a_stdlib_name_wins_over_a_logger_attribute(self):
+        # ``handlers`` is both the stdlib ``logging.handlers`` module (once
+        # imported) and a Logger attribute; stdlib names are resolved first.
+        import logging.handlers
+
+        import scikitplot.logging as pkg
+
+        assert pkg.handlers is logging.handlers
 
     def test_logger_values_are_not_cached(self):
         import scikitplot.logging as pkg
