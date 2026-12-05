@@ -93,8 +93,8 @@
       "severity": "high",
       "owner": "scikitplot.externals._seaborn (vendoring)",
       "summary": "The vendored fallback scikitplot.externals._seaborn still contains 92 absolute 'seaborn' imports (the seaborn Makefile target uses the v1 import rewriter), so without seaborn installed the fallback fails with ModuleNotFoundError; seaborn is only an optional extra.",
-      "status": "open",
-      "resolution": "Not fixed here (different owner, large blast radius). Follow-up: re-vendor seaborn with fix_submodule_import_v2.py (AST) and per-file patches, as done for visualkeras in #1116. Documented in the user guide (seaborn is required)."
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-06: the tools/Makefile seaborn target now runs the AST import rewriter (all 92 imports, TYPE_CHECKING included, become package-relative; comments and layout kept after fixing the rewriter, _build_utils BLD-IMPORT-001) and one scikit-plots patch (tools/submodules/patches/seaborn/axisgrid.patch: FacetGrid recognised seaborn's own functions by module name, so lmplot failed in the vendored copy). Without seaborn installed the 184 applicable tests pass; test__vendored_fallback.py exercises the fallback in every environment."
     }
   ]
 }

@@ -1,0 +1,5 @@
+- ``fix_submodule_import_v2.py`` rewrites only the import statements of a
+  vendored package and keeps comments, docstrings and layout unchanged (it
+  re-emitted whole files and dropped every comment). Imports without a safe
+  relative form (``import pkg``, ``import pkg.sub`` without ``as``, mixed
+  ``import`` lines) now fail the run instead of producing wrong code.

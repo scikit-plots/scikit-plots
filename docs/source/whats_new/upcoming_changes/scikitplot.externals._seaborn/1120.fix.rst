@@ -1,0 +1,4 @@
+- The seaborn copy bundled in ``scikitplot.externals._seaborn`` now imports
+  its own modules, so :mod:`scikitplot.seaborn` works when seaborn is not
+  installed; ``lmplot`` and other ``FacetGrid`` plots work in the bundled
+  copy too.

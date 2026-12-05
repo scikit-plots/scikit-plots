@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import numpy as np
 import matplotlib as mpl
 from matplotlib.colors import to_rgb, to_rgba

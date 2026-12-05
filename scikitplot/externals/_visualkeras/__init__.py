@@ -21,6 +21,7 @@ advanced options.
 GitHub: https://github.com/paulgavrikov/visualkeras
 PyPi: https://pypi.org/project/visualkeras/
 """
+
 from __future__ import annotations
 
 from ._version import __version__
@@ -28,5 +29,15 @@ from .layered import *
 from .graph import *
 from .functional import *
 from .lenet import lenet_view
-from .options import FunctionalOptions, LayeredOptions, GraphOptions, LenetOptions, FUNCTIONAL_PRESETS, LAYERED_PRESETS, GRAPH_PRESETS, LENET_PRESETS, LAYERED_TEXT_CALLABLES
+from .options import (
+    FunctionalOptions,
+    LayeredOptions,
+    GraphOptions,
+    LenetOptions,
+    FUNCTIONAL_PRESETS,
+    LAYERED_PRESETS,
+    GRAPH_PRESETS,
+    LENET_PRESETS,
+    LAYERED_TEXT_CALLABLES,
+)
 from .show import show

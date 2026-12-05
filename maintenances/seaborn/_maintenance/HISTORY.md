@@ -10,3 +10,10 @@
 - SBN-HYG-001: narrow exception handling in `print_labels` and the report display.
 - SBN-VENDOR-001 recorded, open, owned by the vendored seaborn copy.
 - Maintenance: AST behaviour rules (a docstring mention no longer satisfies a rule), manifest-driven inventory, relative-import rule, contract tests on minimal copies; new `tools/probe_plots.py` (real data, `--compare`); mutation config `tools/maint_tools/mutations/seaborn.json` 13/13.
+
+## 2026-12-06 - vendored fallback works (SBN-VENDOR-001)
+
+- `tools/Makefile` target `seaborn` re-vendors upstream 03d80c1 and runs the AST import rewriter with `--keep-type-checking`: 92 absolute `seaborn` imports become package-relative, nothing else changes. The rewriter first had to stop rebuilding files with `ast.unparse` (it deleted every comment): `_build_utils` finding BLD-IMPORT-001.
+- One patch, `tools/submodules/patches/seaborn/axisgrid.patch`: FacetGrid identified seaborn's own functions with `func.__module__.startswith("seaborn")`; vendored names start with `scikitplot.externals._seaborn`, so `ax=` was not passed and `lmplot` failed. A `_canonical_module` helper maps the vendored name back.
+- `make seaborn` is reproducible (same tree hash on re-run). The patch is checked by `tools/maint_tools/tests/test_vendor_check.py` (reverses cleanly).
+- New `tests/test__vendored_fallback.py` blocks `import seaborn` in a child process: plotters draw, FacetGrid/lmplot work, no absolute import remains.

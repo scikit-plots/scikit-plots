@@ -1,5 +1,7 @@
+from __future__ import annotations
+
 from matplotlib import colors
-from seaborn._compat import register_colormap
+from ._compat import register_colormap
 
 
 _rocket_lut = [

@@ -1,4 +1,4 @@
-$ python -B -m pytest -q -pno:cacheprovider maintenances/visualkeras/_maintenance/tests
+$ python -m pytest -q maintenances/visualkeras/_maintenance/tests
 ============================= test session starts ==============================
 platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
 rootdir: /home/claude/scikit-plots
@@ -34,4 +34,8 @@ maintenances/visualkeras/_maintenance/tests/test_probe_models.py::test_list_name
 maintenances/visualkeras/_maintenance/tests/test_probe_models.py::test_a_root_without_visualkeras_is_a_usage_error PASSED [ 96%]
 maintenances/visualkeras/_maintenance/tests/test_probe_models.py::test_every_view_setting_names_a_public_view PASSED [100%]
 
-============================= 27 passed in 18.46s ==============================
+============================= 27 passed in 52.10s ==============================
+
+$ python maintenances/visualkeras/_maintenance/check_trackers.py
+maintenance: PASS
+runtime: PASS

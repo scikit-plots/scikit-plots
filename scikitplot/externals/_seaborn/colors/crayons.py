@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 crayons = {'Almond': '#EFDECD',
            'Antique Brass': '#CD9575',
            'Apricot': '#FDD9B5',
