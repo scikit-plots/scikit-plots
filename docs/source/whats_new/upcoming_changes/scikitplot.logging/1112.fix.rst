@@ -1,0 +1,15 @@
+- ``scikitplot.logging`` fixes:
+
+  - ``error_log`` logs its message; before, it discarded it.
+  - ``SKPLT_LOGGING_LEVEL`` and ``SKPLT_VERBOSE`` set the logger's level on
+    first use, unless a level was already set. ``SKPLT_VERBOSE=0`` means off,
+    and an invalid ``SKPLT_LOGGING_LEVEL`` raises an error that names it.
+  - ``AlwaysStdErrHandler.setStream`` changes the stream it writes to.
+  - The shared logger no longer adds a second handler after the command line
+    interface installed one, so records are not written twice.
+  - Records report the line that logged them when ``get_logger()`` is used
+    directly or ``stacklevel`` is passed, and ``log_first_n`` /
+    ``log_every_n`` count each call site separately.
+  - Looking up a name that does not exist on ``scikitplot.logging`` no longer
+    sets up the logger, and logger values such as ``propagate`` are read
+    fresh each time instead of being cached.

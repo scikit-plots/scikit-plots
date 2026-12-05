@@ -1,26 +1,19 @@
+# 2026-12-05, PR 1112 (LOG-ERR-001, LOG-ENV-001, LOG-HDL-001, LOG-CLI-001, LOG-CALL-001, LOG-ATTR-001, LOG-FMT-001, LOG-TEST-002 fixed). Stand-in parent (submodule_check.py); tree: main c3b5647 + this change.
 
-==================================== ERRORS ====================================
-[31m[1m__________ ERROR collecting scikitplot/logging/tests/test__logging.py __________[0m
-[31mImportError while importing test module '/mnt/data/logging_review_new/scikitplot/logging/tests/test__logging.py'.
-Hint: make sure your test modules/packages have valid Python names.
-Traceback:
-[1m[31m/usr/lib/python3.13/importlib/__init__.py[0m:88: in import_module
-    [0m[94mreturn[39;49;00m _bootstrap._gcd_import(name[level:], package, level)[90m[39;49;00m
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[90m[39;49;00m
-[1m[31mscikitplot/logging/tests/test__logging.py[0m:54: in <module>
-    [0m[94mfrom[39;49;00m[90m [39;49;00m[04m[96m.[39;49;00m[04m[96m.[39;49;00m[90m [39;49;00m[94mimport[39;49;00m logging [94mas[39;49;00m splog[90m[39;49;00m
-[1m[31mE   ImportError: cannot import name 'logging' from 'scikitplot.logging' (/mnt/data/logging_review_new/scikitplot/logging/__init__.py)[0m[0m
-[36m[1m=========================== short test summary info ============================[0m
-[31mERROR[0m scikitplot/logging/tests/test__logging.py
-!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
-[31m[31m[1m1 error[0m[31m in 0.18s[0m[0m
-Spreadsheet runtime warmup failed during python startup
-Traceback (most recent call last):
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/patches/warm_spreadsheet_runtime_on_startup.py", line 26, in warm_spreadsheet_runtime_on_startup
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/spreadsheet_warmup.py", line 785, in warm_spreadsheet_runtime
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/spreadsheet_warmup.py", line 720, in _warm_feature_flows
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/spreadsheet_warmup.py", line 704, in _warm_collaboration_flows
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/generated/interface/models.py", line 32317, in hydrate_crdt_from_proto
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/rpc/remote.py", line 749, in __call__
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/rpc/client.py", line 150, in call
-artifact_tool.rpc.client.RemoteError: hydrateCrdtFromProto requires an empty collaborative document.
+## lane 3.9 (CPython 3.9.25 NumPy 1.20.0)
+$ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.9 --lane 3.9 --only logging
+PASS logging: 232 passed, 1 skipped
+lane 3.9 (numpy 1.20.0): 0 failed
+EXIT=0
+
+## lane 3.13 (CPython 3.13.14 NumPy 2.1.0)
+$ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.13 --lane 3.13 --only logging
+PASS logging: 232 passed, 1 skipped
+lane 3.13 (numpy 2.1.0): 0 failed
+EXIT=0
+
+## lane 3.15 (CPython 3.15.0b4 NumPy 2.5.2)
+$ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.15 --lane 3.15 --only logging
+PASS logging: 232 passed, 1 skipped
+lane 3.15 (numpy 2.5.2): 0 failed
+EXIT=0

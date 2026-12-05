@@ -1,5 +1,9 @@
-incoming logging files: 5
-changed: 0
-added: 0
-tree fingerprint: eb82e468a72cfbd4d71fee9f434f263864cb5c45dce8abaeb84f953e693af867
-result: PASS (scikitplot/logging tree byte-for-byte unchanged)
+# 2026-12-05, PR 1112: the logging runtime was changed on purpose (the LOG fixes); inventory reviewed.
+$ git ls-files scikitplot/logging
+scikitplot/logging/__init__.py
+scikitplot/logging/_capture.py
+scikitplot/logging/_logging.py
+scikitplot/logging/tests/__init__.py
+scikitplot/logging/tests/test__capture.py
+scikitplot/logging/tests/test__logging.py
+scikitplot/logging/tests/test__logging.sh

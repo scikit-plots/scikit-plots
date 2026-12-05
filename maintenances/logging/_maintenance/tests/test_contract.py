@@ -53,7 +53,9 @@ def _make_default_formatter(formatter="GOOGLE_FORMAT"):
     if formatter=="GOOGLE_FORMAT": return GoogleLogFormatter()
     raise ValueError("Unknown formatter")
 def _logger_find_caller(stack_info=False, stacklevel=1):
-    return _logging.currentframe().f_back.f_code.co_filename, 1, "caller", None
+    frame = _logging.currentframe()
+    for _ in range(stacklevel): frame = frame.f_back or frame
+    return frame.f_code.co_filename, frame.f_lineno, frame.f_code.co_name, None
 """,encoding="utf-8")
     (r/"scikitplot/logging/__init__.py").write_text(
         "from . import _logging\nfrom ._logging import *\n__getattr__=_logging.__getattr__\n__dir__=_logging.__dir__\n__all__=[]\n",encoding="utf-8")
@@ -63,8 +65,9 @@ def _logger_find_caller(stack_info=False, stacklevel=1):
     ev=r/"maintenances/logging/_maintenance/EVIDENCE.json"
     d=json.loads(ev.read_text()); d["runtime_tree_fingerprint"]=cc.tree_fingerprint(r); ev.write_text(json.dumps(d,indent=2)+"\n")
 
-def test_baseline_maintenance_pass_runtime_fail():
-    p=cc.payload(WIDE); assert p["maintenance_status"]=="PASS"; assert p["runtime_status"]=="FAIL"
+def test_baseline_passes():
+    # Every LOG finding is fixed (PKG-001/TEST-001 earlier, the rest in PR 1112).
+    p=cc.payload(WIDE); assert p["maintenance_status"]=="PASS"; assert p["runtime_status"]=="PASS"
 
 def test_new_layout_is_inventory():
     p=cc.payload(WIDE); assert p["inventory"]["runtime_files"]>=5; assert p["inventory"]["focused_runtime_test_files"]==1
@@ -72,19 +75,36 @@ def test_new_layout_is_inventory():
 def test_old_single_file_path_is_not_required():
     assert not (WIDE/"scikitplot/logging.py").exists(); assert (WIDE/"scikitplot/logging/_logging.py").is_file()
 
-def test_facade_compat_finding_present():
-    assert any("LOG-PKG-001" in x for x in cc.runtime_findings(WIDE))
+CORE="scikitplot/logging/_logging.py"
 
-def test_stale_test_import_finding_present():
-    assert any("LOG-TEST-001" in x for x in cc.runtime_findings(WIDE))
+def _plant(r,rel,old,new):
+    p=r/rel; s=p.read_text(encoding="utf-8"); assert old in s,(rel,old); p.write_text(s.replace(old,new,1),encoding="utf-8")
 
-def test_behavior_lock_test_finding_present():
-    assert any("LOG-TEST-002" in x for x in cc.runtime_findings(WIDE))
+# Each finding, planted back into a copy of the current tree.
+PLANTS={
+    "LOG-PKG-001":("scikitplot/logging/__init__.py","def __getattr__(name: str) -> any:","def _no_getattr(name: str) -> any:"),
+    "LOG-TEST-001":("scikitplot/logging/tests/test__logging.py","from .. import _logging as splog","from .. import logging as splog"),
+    "LOG-TEST-002":("scikitplot/logging/tests/test__logging.py","def test_error_log_emits_the_message(","def test_error_log_is_noop("),
+    "LOG-ERR-001":(CORE,"    get_logger().log(_coerce_level(level), error_msg, *args, **kwargs)\n","    del error_msg, args, level, kwargs\n"),
+    "LOG-ENV-001":(CORE,"                logger.setLevel(_default_logging_level())","                logger.setLevel(WARNING)"),
+    "LOG-HDL-001":(CORE,"        self._stream = self._resolve(value)","        self._resolve(value)"),
+    "LOG-CLI-001":(CORE,"        if not logger.handlers:\n","        if True:\n"),
+    "LOG-CALL-001":(CORE,"    code, frame = _get_caller(stacklevel)","    code, frame = _get_caller(1)"),
+    "LOG-ATTR-001":(CORE,"    attr = getattr(_logging, name)\n\n    # Cache","    attr = getattr(get_logger(), name)\n\n    # Cache"),
+    "LOG-FMT-001":(CORE,"""        raise ValueError(
+            f"Unknown formatter {formatter!r}; use a logging.Formatter or one "
+            f"of {', '.join(sorted(_FORMATTER_NAMES))}."
+        )""","        return None"),
+}
 
-def test_previous_runtime_findings_still_present():
-    f="\n".join(cc.runtime_findings(WIDE))
-    for marker in ("LOG-ERR-001","LOG-ENV-001","LOG-HDL-001","LOG-CLI-001","LOG-CALL-001","LOG-ATTR-001","LOG-FMT-001"):
-        assert marker in f
+@pytest.mark.parametrize("finding",sorted(PLANTS))
+def test_each_finding_is_detected_when_planted(tmp_path,finding):
+    r=make_repo(tmp_path); _plant(r,*PLANTS[finding])
+    assert any(x.startswith(finding) for x in cc.runtime_findings(r)),cc.runtime_findings(r)
+
+def test_auto_config_without_configure_is_detected(tmp_path):
+    r=make_repo(tmp_path); _plant(r,CORE,'_ENV_LOGGING_LEVEL = "SKPLT_LOGGING_LEVEL"\n','_ENV_LOGGING_LEVEL = "SKPLT_LOGGING_LEVEL"\n_ENV_AUTO_CONFIG = "SKPLT_LOGGING_AUTO_CONFIG"\n')
+    assert any("configure() path" in x for x in cc.runtime_findings(r))
 
 def test_missing_core_is_red(tmp_path):
     r=make_repo(tmp_path); (r/"scikitplot/logging/_logging.py").unlink()
@@ -114,10 +134,26 @@ def test_fingerprint_drift_fails_maintenance(tmp_path):
     r=make_repo(tmp_path); p=r/"scikitplot/logging/_logging.py"; p.write_text(p.read_text()+"\n# drift\n")
     assert any("runtime_tree_fingerprint" in x for x in cc.maintenance_errors(r))
 
+def _update(r):
+    return subprocess.run([sys.executable,str(r/"maintenances/logging/_maintenance/tools/check_contract.py"),"--repo",str(r),"--update"],capture_output=True,text=True)
+
 def test_update_refuses_red_runtime(tmp_path):
-    r=make_repo(tmp_path)
-    cp=subprocess.run([sys.executable,str(r/"maintenances/logging/_maintenance/tools/check_contract.py"),"--repo",str(r),"--update"],capture_output=True,text=True)
+    r=make_repo(tmp_path); _plant(r,*PLANTS["LOG-ERR-001"]); ev=(r/"maintenances/logging/_maintenance/EVIDENCE.json").read_bytes()
+    cp=_update(r)
     assert cp.returncode!=0 and "refusing --update" in (cp.stdout+cp.stderr)
+    assert (r/"maintenances/logging/_maintenance/EVIDENCE.json").read_bytes()==ev
+
+def test_update_records_drift_and_reports_the_new_state(tmp_path):
+    r=make_repo(tmp_path); p=r/CORE; p.write_text(p.read_text()+"\n# drift\n")
+    assert cc.DRIFT in cc.maintenance_errors(r)
+    cp=_update(r)
+    assert cp.returncode==0, cp.stdout+cp.stderr
+    assert cp.stdout.startswith("maintenance=PASS runtime=PASS")
+
+def test_text_output_lists_the_reasons(tmp_path):
+    r=make_repo(tmp_path); _plant(r,*PLANTS["LOG-FMT-001"])
+    cp=subprocess.run([sys.executable,str(r/"maintenances/logging/_maintenance/tools/check_contract.py"),"--repo",str(r)],capture_output=True,text=True)
+    assert "\n- LOG-FMT-001:" in cp.stdout
 
 def test_foreign_cwd_discovery():
     cp=subprocess.run([sys.executable,str(CHECK),"--json"],cwd="/tmp",capture_output=True,text=True)

@@ -1,78 +1,96 @@
 {
   "schema_version": 3,
   "subsystem": "scikitplot.logging",
-  "updated_at": "2026-09-13",
-  "status": "OPEN",
+  "updated_at": "2026-12-05",
+  "status": "PASS",
   "findings": [
     {
       "id": "LOG-PKG-001",
       "severity": "high",
-      "status": "open",
+      "status": "fixed",
       "title": "package move dropped public stdlib compatibility forwarding",
-      "detail": "After moving logging.py to logging/_logging.py, the public scikitplot.logging package re-exports __all__ but not _logging.__getattr__ or __dir__. Former calls such as scikitplot.logging.getLevelName/getLogger and dir() compatibility no longer work, while tests/shell probes still expect them."
+      "detail": "After moving logging.py to logging/_logging.py, the public scikitplot.logging package re-exports __all__ but not _logging.__getattr__ or __dir__. Former calls such as scikitplot.logging.getLevelName/getLogger and dir() compatibility no longer work, while tests/shell probes still expect them.",
+      "resolution": "Fixed before PR 1112: the facade defines __getattr__/__dir__ again. PR 1112 narrowed its fallback: Logger attribute names only, no module caching of logger values."
     },
     {
       "id": "LOG-TEST-001",
       "severity": "high",
-      "status": "open",
+      "status": "fixed",
       "title": "focused test module uses the pre-move import shape",
-      "detail": "logging/tests/test__logging.py uses 'from .. import logging as splog'; under scikitplot.logging.tests this asks for scikitplot.logging.logging and fails collection. A harness-only change to 'from .. import _logging as splog' yields 171/171 passing."
+      "detail": "logging/tests/test__logging.py uses 'from .. import logging as splog'; under scikitplot.logging.tests this asks for scikitplot.logging.logging and fails collection. A harness-only change to 'from .. import _logging as splog' yields 171/171 passing.",
+      "resolution": "Fixed before PR 1112: test__logging.py imports _logging and collects natively."
     },
     {
       "id": "LOG-TEST-002",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "focused tests preserve known defective behavior",
-      "detail": "The focused suite explicitly asserts that error_log is a no-op and that unknown formatter names return None, so 171/171 after import correction cannot be treated as semantic release evidence."
+      "detail": "The focused suite explicitly asserts that error_log is a no-op and that unknown formatter names return None, so 171/171 after import correction cannot be treated as semantic release evidence.",
+      "resolution": "PR 1112: the defect-preserving tests became regressions (test_error_log_emits_the_message, test_unknown_string_is_refused, test_stream_setter_switches_stream)."
     },
     {
       "id": "LOG-ERR-001",
       "severity": "high",
-      "status": "open",
+      "status": "fixed",
       "title": "error_log is still a no-op",
-      "detail": "_logging.error_log deletes all arguments and emits nothing."
+      "detail": "_logging.error_log deletes all arguments and emits nothing.",
+      "resolution": "PR 1112: error_log logs through get_logger().log at the coerced level; an unknown level raises ValueError."
     },
     {
       "id": "LOG-ENV-001",
       "severity": "high",
-      "status": "open",
+      "status": "fixed",
       "title": "documented environment policy is still not applied",
-      "detail": "_logging.get_logger does not call _default_logging_level; SKPLT_LOGGING_LEVEL/SKPLT_VERBOSE do not configure the shared logger. SKPLT_LOGGING_AUTO_CONFIG still names no implementation."
+      "detail": "_logging.get_logger does not call _default_logging_level; SKPLT_LOGGING_LEVEL/SKPLT_VERBOSE do not configure the shared logger. SKPLT_LOGGING_AUTO_CONFIG still names no implementation.",
+      "resolution": "PR 1112: get_logger applies SKPLT_LOGGING_LEVEL/SKPLT_VERBOSE on first use when the level is unset; SKPLT_VERBOSE off values are honoured; an invalid level names the variable; the unimplemented SKPLT_LOGGING_AUTO_CONFIG was removed."
     },
     {
       "id": "LOG-HDL-001",
       "severity": "high",
-      "status": "open",
+      "status": "fixed",
       "title": "AlwaysStdErrHandler still cannot switch streams",
-      "detail": "The stream setter does not assign valid stdout/stderr values; setStream(sys.stdout) reports the old stream but remains on stderr."
+      "detail": "The stream setter does not assign valid stdout/stderr values; setStream(sys.stdout) reports the old stream but remains on stderr.",
+      "resolution": "PR 1112: the stream setter resolves and stores the value, so setStream switches and returns the old stream; invalid values raise."
     },
     {
       "id": "LOG-CLI-001",
       "severity": "high",
-      "status": "open",
+      "status": "fixed",
       "title": "CLI/shared initialization still stacks handlers",
-      "detail": "_cli.logging.configure() installs one handler; subsequent _logging.get_logger() installs another on the same named logger, duplicating output."
+      "detail": "_cli.logging.configure() installs one handler; subsequent _logging.get_logger() installs another on the same named logger, duplicating output.",
+      "resolution": "PR 1112: get_logger adds its (marked) handler only to a logger with none and keeps a preset level. The reverse order is LOG-CLI-002."
     },
     {
       "id": "LOG-CALL-001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "direct Logger call sites still lose metadata",
-      "detail": "The custom findCaller uses a fixed _get_caller(4) and ignores stacklevel; a direct get_logger().info call resolves to unknown file/line."
+      "detail": "The custom findCaller uses a fixed _get_caller(4) and ignores stacklevel; a direct get_logger().info call resolves to unknown file/line.",
+      "resolution": "PR 1112: _get_caller walks the stack like the stdlib (skips stdlib logging and _logging.py frames, counts stacklevel outside them); direct calls, wrappers and stacklevel resolve to the right line. Also fixes log_first_n/log_every_n tokens merging call sites."
     },
     {
       "id": "LOG-ATTR-001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "private compatibility lookup still configures logging",
-      "detail": "_logging.__getattr__ says it has no side effects, but a missing stdlib attribute calls get_logger() and installs the project handler."
+      "detail": "_logging.__getattr__ says it has no side effects, but a missing stdlib attribute calls get_logger() and installs the project handler.",
+      "resolution": "PR 1112: the core __getattr__ resolves stdlib logging names only and never creates the logger."
     },
     {
       "id": "LOG-FMT-001",
       "severity": "medium",
-      "status": "open",
+      "status": "fixed",
       "title": "unknown formatter still returns None",
-      "detail": "_make_default_formatter falls through for unknown strings/None instead of rejecting or returning a defined fallback."
+      "detail": "_make_default_formatter falls through for unknown strings/None instead of rejecting or returning a defined fallback.",
+      "resolution": "PR 1112: None means GOOGLE_FORMAT; an unknown name raises ValueError listing the choices."
+    },
+    {
+      "id": "LOG-CLI-002",
+      "severity": "low",
+      "status": "open",
+      "owner": "scikitplot._cli",
+      "title": "CLI configure after the shared logger exists adds a second handler",
+      "detail": "If something calls get_logger() before scikitplot._cli.logging.configure(), configure() adds its stderr handler next to the shared logger's marked handler, so records are written twice. Reached only when a record is logged before the CLI starts (for example the import-time warning of a build without the compiled core). A repair belongs to _cli: replace handlers carrying _HANDLER_MARKER when installing its own."
     }
   ]
 }

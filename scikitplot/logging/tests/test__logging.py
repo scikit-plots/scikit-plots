@@ -26,13 +26,9 @@ Coverage targets (≥99% statement + branch):
 
 Notes
 -----
-- Tests that depend on Python-version dead branches
-  (the ``elif`` / ``else`` bodies of ``_logger_find_caller``) cannot be
-  executed on the running interpreter.  Mark those lines
-  ``# pragma: no cover`` in the source, or add an
-  ``[report] exclude_lines`` entry in ``.coveragerc``.
-- The ``_logger`` singleton is reset before every test via an
-  ``autouse`` fixture to guarantee isolation.
+- The ``_logger`` singleton and the stdlib ``"scikitplot"`` logger (its
+  handlers, level, ``propagate`` and ``findCaller``) are reset before every
+  test via an ``autouse`` fixture to guarantee isolation.
 """
 
 from __future__ import annotations
@@ -74,7 +70,48 @@ def _reset_module_globals(monkeypatch):
     monkeypatch.setattr(splog, "_log_counter_per_token", {})
     for var in ("SKPLT_VERBOSE", "SKPLT_LOGGING_LEVEL"):
         monkeypatch.delenv(var, raising=False)
+    monkeypatch.delattr(sys, "ps1", raising=False)
+    shared = _stdlib.getLogger("scikitplot")
+    saved = (list(shared.handlers), shared.level, shared.propagate, vars(shared).get("findCaller"))
+    for h in list(shared.handlers):
+        shared.removeHandler(h)
+    shared.setLevel(_stdlib.NOTSET)
+    shared.propagate = True
+    vars(shared).pop("findCaller", None)
     yield
+    for h in list(shared.handlers):
+        shared.removeHandler(h)
+    handlers, level, propagate, find_caller = saved
+    for h in handlers:
+        shared.addHandler(h)
+    shared.setLevel(level)
+    shared.propagate = propagate
+    vars(shared).pop("findCaller", None)
+    if find_caller is not None:
+        shared.findCaller = find_caller
+
+
+class _Records(_stdlib.Handler):
+    """Collect records emitted on a logger."""
+
+    def __init__(self):
+        super().__init__(_stdlib.DEBUG)
+        self.records = []
+
+    def emit(self, record):
+        self.records.append(record)
+
+
+@pytest.fixture()
+def records():
+    """The shared logger at DEBUG, writing only to a record collector."""
+    lg = splog.get_logger()
+    for h in list(lg.handlers):
+        lg.removeHandler(h)
+    collector = _Records()
+    lg.addHandler(collector)
+    lg.setLevel(_stdlib.DEBUG)
+    return collector.records
 
 
 @pytest.fixture()
@@ -165,6 +202,17 @@ class TestModuleGetattr:
         """Attributes absent from both stdlib logging and the logger raise."""
         with pytest.raises(AttributeError):
             splog.__getattr__("THIS_ATTR_DOES_NOT_EXIST_12345")
+
+    def test_missing_attr_does_not_create_the_logger(self):
+        # LOG-ATTR-001: a missing name used to call get_logger() first.
+        with pytest.raises(AttributeError):
+            splog.__getattr__("THIS_ATTR_DOES_NOT_EXIST_12345")
+        assert splog._logger is None
+        assert _stdlib.getLogger("scikitplot").handlers == []
+
+    def test_logger_methods_are_not_proxied_by_the_core(self):
+        with pytest.raises(AttributeError):
+            splog.__getattr__("addHandler")
 
     def test_sentinel_not_returned_for_missing(self):
         """Ensure None is never silently returned for missing attributes."""
@@ -360,6 +408,16 @@ class TestDefaultLoggingLevel:
         # verbose=False is the default, but env-var wins
         assert splog._default_logging_level(verbose=False) == _stdlib.DEBUG
 
+    @pytest.mark.parametrize("value", ["0", "false", "No", "OFF", ""])
+    def test_env_verbose_off_values(self, monkeypatch, value):
+        monkeypatch.setenv("SKPLT_VERBOSE", value)
+        assert splog._default_logging_level() == _stdlib.WARNING
+
+    def test_env_logging_level_invalid_names_the_variable(self, monkeypatch):
+        monkeypatch.setenv("SKPLT_LOGGING_LEVEL", "LOUD")
+        with pytest.raises(ValueError, match="SKPLT_LOGGING_LEVEL='LOUD'"):
+            splog._default_logging_level()
+
     def test_verbose_arg_true(self):
         assert splog._default_logging_level(verbose=True) == _stdlib.DEBUG
 
@@ -405,10 +463,19 @@ class TestGetThreadId:
 class TestCallerHelpers:
     """Call-site helpers used for accurate log prefix information."""
 
-    def test_get_caller_returns_code_and_frame(self):
-        code, frame = splog._get_caller(offset=1)
-        # offset=1 from _get_caller itself → lands on this test method
-        assert code is not None or frame is not None  # at least one is live
+    def test_file_and_line_is_the_calling_line(self):
+        # _get_caller starts at its internal caller (_GetFileAndLine) and
+        # returns the first frame outside the logging machinery: this one.
+        fname, lineno = splog._GetFileAndLine()
+        assert (fname, lineno) == (__file__, sys._getframe().f_lineno - 1)
+
+    def test_find_caller_stacklevel_counts_outer_frames(self):
+        def helper():
+            return splog._logger_find_caller(stacklevel=2)
+
+        _, lineno, funcname, _ = helper()
+        assert funcname == "test_find_caller_stacklevel_counts_outer_frames"
+        assert lineno == sys._getframe().f_lineno - 2
 
     def test_GetFileAndLine_returns_tuple(self):
         result = splog._GetFileAndLine()
@@ -417,7 +484,7 @@ class TestCallerHelpers:
 
     def test_GetFileAndLine_no_code_returns_unknown(self, monkeypatch):
         """When _get_caller finds no suitable frame both values are sentinel."""
-        monkeypatch.setattr(splog, "_get_caller", lambda offset=3: (None, None))
+        monkeypatch.setattr(splog, "_get_caller", lambda stacklevel=1: (None, None))
         fname, lineno = splog._GetFileAndLine()
         assert fname == "<unknown>"
         assert lineno == 0
@@ -432,15 +499,43 @@ class TestCallerHelpers:
 
     def test_logger_find_caller_stack_info_is_string(self):
         _, _, _, sinfo = splog._logger_find_caller(stack_info=True)
-        assert isinstance(sinfo, str)
+        assert sinfo.startswith("Stack (most recent call last):")
 
     def test_logger_find_caller_no_code_branch(self, monkeypatch):
         """Unreachable-frame case returns sentinel strings."""
-        monkeypatch.setattr(splog, "_get_caller", lambda offset=4: (None, None))
+        monkeypatch.setattr(splog, "_get_caller", lambda stacklevel=1: (None, None))
         fname, lineno, funcname, _ = splog._logger_find_caller(stack_info=False)
         assert fname == "(unknown file)"
         assert lineno == 0
         assert funcname == "(unknown function)"
+
+    def test_direct_logger_call_reports_this_line(self, records):
+        # LOG-CALL-001: a direct call resolved to the caller's caller.
+        splog.get_logger().info("direct")
+        line = sys._getframe().f_lineno - 1
+        assert (records[-1].pathname, records[-1].lineno) == (__file__, line)
+        assert records[-1].funcName == "test_direct_logger_call_reports_this_line"
+
+    def test_wrapper_call_reports_this_line(self, records):
+        splog.info("wrapped")
+        line = sys._getframe().f_lineno - 1
+        assert (records[-1].pathname, records[-1].lineno) == (__file__, line)
+
+    def test_stacklevel_reports_the_helpers_caller(self, records):
+        def helper():
+            splog.get_logger().warning("from helper", stacklevel=2)
+
+        helper()
+        line = sys._getframe().f_lineno - 1
+        assert records[-1].lineno == line
+        assert records[-1].funcName == "test_stacklevel_reports_the_helpers_caller"
+
+    def test_log_first_n_counts_each_call_site(self, records):
+        # Two lines are two tokens; the old frame walk merged them.
+        for _ in range(2):
+            splog.log_first_n(_stdlib.INFO, "loop", 1)  # one site: logs once
+        splog.log_first_n(_stdlib.INFO, "other", 1)  # another site
+        assert [r.getMessage() for r in records] == ["loop", "other"]
 
 
 # ===========================================================================
@@ -650,15 +745,18 @@ class TestMakeDefaultFormatter:
         result = splog._make_default_formatter("CUSTOM_FORMAT")
         assert isinstance(result, _stdlib.Formatter)
 
-    def test_unknown_string_returns_none(self):
-        """No branch matches → implicit ``None`` (fall-through without return)."""
-        result = splog._make_default_formatter("TOTALLY_UNKNOWN_FORMAT")
-        assert result is None
+    def test_unknown_string_is_refused(self):
+        # LOG-FMT-001: an unknown name used to return None.
+        with pytest.raises(ValueError, match="Unknown formatter 'TOTALLY_UNKNOWN_FORMAT'"):
+            splog._make_default_formatter("TOTALLY_UNKNOWN_FORMAT")
 
-    def test_none_formatter_returns_none(self):
-        """``None`` is not a Formatter instance and matches no branch."""
+    def test_non_string_non_formatter_is_refused(self):
+        with pytest.raises(ValueError, match="Unknown formatter"):
+            splog._make_default_formatter(42)
+
+    def test_none_formatter_means_google_format(self):
         result = splog._make_default_formatter(None)
-        assert result is None
+        assert isinstance(result, splog.GoogleLogFormatter)
 
     def test_exception_fallback_returns_basic_formatter(self, monkeypatch):
         """If any constructor raises inside the try block, basic formatter is returned."""
@@ -771,17 +869,37 @@ class TestAlwaysStdErrHandler:
         h = splog.AlwaysStdErrHandler("stderr")
         assert h.stream is sys.stderr
 
-    def test_stream_setter_valid_value_no_error(self):
-        """Setting to sys.stderr or sys.stdout must never raise."""
+    def test_stream_setter_switches_stream(self):
+        # LOG-HDL-001: the setter used to keep the old stream.
         h = splog.AlwaysStdErrHandler("stderr")
-        h.stream = sys.stderr  # valid → no-op
-        h.stream = sys.stdout  # valid → no-op
+        h.stream = sys.stdout
+        assert h.stream is sys.stdout
+        h.stream = "stderr"
+        assert h.stream is sys.stderr
 
-    def test_stream_setter_invalid_calls_set_stream(self):
-        """Setting to a non-std stream triggers the fallback (no exception)."""
+    def test_set_stream_switches_and_returns_the_old_stream(self):
+        h = splog.AlwaysStdErrHandler("stderr")
+        old = h.setStream(sys.stdout)
+        assert old is sys.stderr
+        assert h.stream is sys.stdout
+
+    def test_stream_setter_accepts_a_file_like_object(self):
         h = splog.AlwaysStdErrHandler("stderr")
         buf = StringIO()
-        h.stream = buf  # not in (sys.stderr, sys.stdout) → calls super().setStream
+        h.stream = buf
+        h.emit(_stdlib.makeLogRecord({"msg": "to buffer"}))
+        assert "to buffer" in buf.getvalue()
+
+    def test_stream_setter_refuses_an_object_without_write(self):
+        h = splog.AlwaysStdErrHandler("stderr")
+        with pytest.raises(TypeError, match="write"):
+            h.stream = 42
+        assert h.stream is sys.stderr
+
+    def test_stream_setter_refuses_an_unknown_name(self):
+        h = splog.AlwaysStdErrHandler("stderr")
+        with pytest.raises(ValueError, match="'stdout', 'stderr'"):
+            h.stream = "stdlog"
 
 
 # ===========================================================================
@@ -908,6 +1026,37 @@ class TestGetLogger:
         lg = splog.get_logger()
         assert lg is not None
 
+    def test_env_level_is_applied(self, monkeypatch):
+        # LOG-ENV-001: the documented variables were never read.
+        monkeypatch.setenv("SKPLT_LOGGING_LEVEL", "INFO")
+        assert splog.get_logger().level == _stdlib.INFO
+
+    def test_env_verbose_is_applied(self, monkeypatch):
+        monkeypatch.setenv("SKPLT_VERBOSE", "1")
+        assert splog.get_logger().level == _stdlib.DEBUG
+
+    def test_env_verbose_off_leaves_the_level_unset(self, monkeypatch):
+        monkeypatch.setenv("SKPLT_VERBOSE", "0")
+        assert splog.get_logger().level == _stdlib.NOTSET
+
+    def test_a_level_set_before_first_use_is_kept(self, monkeypatch):
+        monkeypatch.setenv("SKPLT_LOGGING_LEVEL", "DEBUG")
+        _stdlib.getLogger("scikitplot").setLevel(_stdlib.ERROR)
+        assert splog.get_logger().level == _stdlib.ERROR
+
+    def test_one_default_handler_marked_internal(self):
+        lg = splog.get_logger()
+        assert len(lg.handlers) == 1
+        assert getattr(lg.handlers[0], splog._HANDLER_MARKER) is True
+
+    def test_existing_handler_is_not_doubled(self, monkeypatch):
+        # LOG-CLI-001: the CLI installs a handler first; get_logger added a second.
+        cli_logging = pytest.importorskip("scikitplot._cli.logging")
+        monkeypatch.setattr(cli_logging, "_HANDLER", None)
+        cli_logging.configure(0)
+        installed = list(_stdlib.getLogger("scikitplot").handlers)
+        assert splog.get_logger().handlers == installed
+
     def test_second_call_uses_cached_logger(self, monkeypatch):
         """After the singleton is set, subsequent calls skip initialisation."""
         sentinel = _stdlib.getLogger("sentinel_logger")
@@ -1001,10 +1150,24 @@ class TestConvenienceWrappers:
         splog.error("err %d", 42)
         mock_logger.error.assert_called_once_with("err %d", 42)
 
-    def test_error_log_is_noop(self):
-        """error_log discards all its arguments (del statement)."""
-        # Must not raise and must not call get_logger
-        splog.error_log("secret_password_12345", level=splog.DEBUG)
+    def test_error_log_emits_the_message(self, mock_logger):
+        # LOG-ERR-001: error_log used to discard every argument.
+        splog.error_log("bad %s", "value", level="warning", extra={"k": 1})
+        mock_logger.log.assert_called_once_with(_stdlib.WARNING, "bad %s", "value", extra={"k": 1})
+
+    def test_error_log_defaults_to_error(self, mock_logger):
+        splog.error_log("failed")
+        mock_logger.log.assert_called_once_with(_stdlib.ERROR, "failed")
+
+    def test_error_log_reports_this_line(self, records):
+        splog.error_log("here")
+        line = sys._getframe().f_lineno - 1
+        assert (records[-1].levelno, records[-1].lineno) == (_stdlib.ERROR, line)
+
+    def test_error_log_refuses_an_unknown_level(self, mock_logger):
+        with pytest.raises(ValueError, match="Unknown log level"):
+            splog.error_log("x", level="LOUD")
+        mock_logger.log.assert_not_called()
 
     def test_exception_calls_error_with_exc_info(self, mock_logger):
         splog.exception("oops")
@@ -1295,6 +1458,36 @@ class TestIntegrationSmoke:
 # ---------------------------------------------------------------------------
 # Export contract (API reference coverage, Rule 172)
 # ---------------------------------------------------------------------------
+class TestPackageFacade:
+    """``scikitplot.logging`` forwards stdlib names and logger attributes."""
+
+    def test_stdlib_name(self):
+        import scikitplot.logging as pkg
+
+        assert pkg.getLevelName(10) == "DEBUG"
+
+    def test_missing_name_raises_without_creating_the_logger(self):
+        import scikitplot.logging as pkg
+
+        with pytest.raises(AttributeError, match="NOT_A_NAME_123"):
+            pkg.NOT_A_NAME_123
+        assert splog._logger is None
+
+    def test_logger_attributes_reach_the_shared_logger(self):
+        import scikitplot.logging as pkg
+
+        assert pkg.handlers is splog.get_logger().handlers
+
+    def test_logger_values_are_not_cached(self):
+        import scikitplot.logging as pkg
+
+        lg = splog.get_logger()
+        assert pkg.propagate is False
+        lg.propagate = True
+        assert pkg.propagate is True
+        assert "propagate" not in vars(pkg)
+
+
 def test_all_exports_only_public_names_and_privates_stay_reachable():
     """``__all__`` lists no private names; privates resolve lazily."""
     import scikitplot.logging as pkg

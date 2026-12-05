@@ -65,12 +65,18 @@ __all__ += _logging.__all__
 ######################################################################
 
 
+# Names a ``logging.Logger`` answers: its methods and its instance attributes.
+_LOGGER_NAMES = frozenset(dir(_logging.Logger)) | frozenset(
+    vars(_logging.Logger("_skplt_names_probe"))
+)
+
+
 def __getattr__(name: str) -> any:
     """
     Dynamic attribute resolver for this module.
 
-    If an attribute is not found in this module, resolve it strictly from
-    the standard library `logging` module.
+    A name not defined here is looked up in the standard library
+    :mod:`logging` module, then on the shared logger (:func:`get_logger`).
 
     Parameters
     ----------
@@ -80,45 +86,50 @@ def __getattr__(name: str) -> any:
     Returns
     -------
     Any
-        The corresponding attribute from the stdlib `logging` module.
+        The stdlib ``logging`` attribute, or the shared logger's attribute.
 
     Raises
     ------
     AttributeError
-        If the attribute does not exist in stdlib `logging`.
+        If neither stdlib ``logging`` nor ``logging.Logger`` has the name.
 
     Notes
     -----
-    - Never proxies dunder names to avoid breaking introspection tools.
-    - Never returns None for missing attributes.
-    - No side effects (no logging/configuration) during attribute resolution.
+    **User notes.** ``scikitplot.logger`` is this module, so logger methods
+    and attributes work on it: ``scikitplot.logger.addHandler(h)`` and
+    ``scikitplot.logger.handlers`` reach the shared logger.
+
+    **Developer notes.**
+
+    - Dunder names are never proxied, so introspection tools are not misled.
+    - A name that is neither in stdlib ``logging`` nor a ``Logger``
+      attribute raises without creating or configuring the shared logger.
+    - Stdlib names are cached on the module. Logger attributes are not,
+      because values such as ``level`` or ``propagate`` change.
 
     Examples
     --------
-    This function makes it possible to do things like:
-
-    >>> from scikitplot.logging import DEBUG, warning
-    >>> warning("This will behave like logging.warning")
-
-    >>> hasattr(logging, "INFO")
-    True  # Delegated to logging.INFO
-
-    >>> logging.NonexistentAttribute
-    AttributeError: Module 'logging' has no attribute 'NonexistentAttribute'...
+    >>> import scikitplot.logging as splog
+    >>> splog.getLevelName(10)
+    'DEBUG'
+    >>> splog.NonexistentAttribute  # doctest: +IGNORE_EXCEPTION_DETAIL
+    Traceback (most recent call last):
+    AttributeError: NonexistentAttribute
     """
     # Never proxy dunder names; tooling probes these (e.g., __mro__).
     if name.startswith("__") and name.endswith("__"):
         raise AttributeError(name)
 
-    # Strict lookup: no default, so missing names raise AttributeError.
     try:
-        attr = getattr(_logging, name)
+        attr = getattr(_logging, name)  # this module's core, then stdlib logging
     except AttributeError:
-        # strict logger fallback (only if you want it)
-        lg = _logging.get_logger()  # must be import-safe
-        attr = getattr(lg, name)  # raises AttributeError if missing
+        if name not in _LOGGER_NAMES:
+            raise AttributeError(
+                f"module {__name__!r} has no attribute {name!r}"
+            ) from None
+        return getattr(_logging.get_logger(), name)
 
-    # Cache on this module for speed + stable introspection.
+    # Cache stdlib names on this module for speed + stable introspection.
     globals()[name] = attr
     return attr
 
