@@ -22,6 +22,7 @@
 #   numpy-floor-name           PR 1095 a NumPy name newer than 1.20 outside a guard (Rule 174)
 #   numpy-removed-name         PR 1095 a NumPy name NumPy 2 removed, outside a guard
 #   argparse-help-percent      PR 1097 a bare % in argparse help: --help breaks, 3.14 refuses
+#   doctest-type-checking-name PR 1105 an example needs a name imported only for type checkers
 ---
 name: "PRs 🧹 Static sweep (fixed risk patterns)"
 
@@ -82,6 +83,9 @@ jobs:
 
       - name: "🧹 argparse help texts render on every Python (3.14 checks them)"
         run: python -B tools/maint_tools/sweep_static.py --fail-on argparse-help-percent
+
+      - name: "🧹 Docstring examples import what they use (Rule 175)"
+        run: python -B tools/maint_tools/sweep_static.py --fail-on doctest-type-checking-name
 
       # Rule 175: ruff (pre-commit) holds every file to TC001-TC003 and I002
       # except those listed in .ruff.toml's generated ratchet block; this

@@ -532,6 +532,91 @@ class NumpyAnnotationTests(unittest.TestCase):
         self.assertEqual(at_1_21, ["numpy.isdtype"])
 
 
+DOCTEST_HIDDEN = '''\
+"""Module.
+
+>>> Hidden()
+"""
+from __future__ import annotations
+
+import typing
+from typing import TYPE_CHECKING
+
+from .runtime import Shown
+
+if TYPE_CHECKING:
+    from .types import Hidden, Other, Shown, Third
+    import collections as Coll
+
+if typing.TYPE_CHECKING:
+    from .more import Fourth
+
+
+def uses_hidden():
+    """Use it.
+
+    >>> uses_hidden(Hidden(1),
+    ...             Other())
+    >>> Shown()
+    """
+
+
+def imports_first():
+    """Import it.
+
+    >>> from scikitplot.alpha.types import Hidden
+    >>> Hidden()
+    >>> Third = 3
+    >>> Third + 1
+    """
+
+
+class Klass:
+    """Text only.
+
+    >>> print("Hidden and Other in a string")
+    >>> Fourth()
+    >>> Coll.deque()
+    """
+'''
+
+
+class DoctestHiddenNameTests(unittest.TestCase):
+    """doctest-type-checking-name: examples that need a TYPE_CHECKING-only name."""
+
+    def found(self, source: str) -> list:
+        repo = _Repo({"scikitplot/__init__.py": "", "scikitplot/alpha/mod.py": source})
+        try:
+            return [(f["line"], f["detail"]) for f in MODULE.sweep(repo.root) if f["category"] == "doctest-type-checking-name"]
+        finally:
+            repo.close()
+
+    def test_examples_that_need_a_hidden_name(self) -> None:
+        self.assertEqual(
+            self.found(DOCTEST_HIDDEN),
+            [(3, "Hidden"), (23, "Hidden"), (23, "Other"), (43, "Fourth"), (44, "Coll")],  # a `...` line counts at its example
+        )
+
+    def test_nothing_hidden_nothing_found(self) -> None:
+        source = DOCTEST_HIDDEN.replace("if TYPE_CHECKING:", "if False:").replace("if typing.TYPE_CHECKING:", "if False:")
+        self.assertEqual(self.found(source), [])
+
+    def test_a_runtime_import_in_else_shows_the_name(self) -> None:
+        source = "\n".join([
+            "from typing import TYPE_CHECKING",
+            "if TYPE_CHECKING:",
+            "    from .types import Hidden",
+            "else:",
+            "    Hidden = object",
+            "def f():",
+            '    """F.',
+            "",
+            "    >>> Hidden()",
+            '    """',
+        ])
+        self.assertEqual(self.found(source), [])
+
+
 class CommandLineTests(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = _Repo({"scikitplot/__init__.py": "", "scikitplot/alpha/mod.py": RISKY})

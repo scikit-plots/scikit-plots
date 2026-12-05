@@ -98,6 +98,7 @@ CATEGORIES: Dict[str, Tuple[Any, Tuple[str, ...], str]] = {
     "silent-broad-except": (None, ("S110", "BLE001", "SIM105"), "except Exception/bare except whose body is only pass/continue"),
     "bare-except": (None, ("E722",), "except: with no type (also catches KeyboardInterrupt)"),
     "print-in-library": (None, ("T201",), "print() inside a function: bypasses logging"),
+    "doctest-type-checking-name": (None, (), "a docstring example uses a name the module imports only under `if TYPE_CHECKING:`: the doctest raises NameError (Rule 175; ruff does not read doctests)"),
     "argparse-help-percent": (None, (), "an argparse help= (or usage=) text with a % that is not %% or %(name)s: --help crashes or garbles it, and Python 3.14 refuses the parser"),
     "assert-in-library": (None, ("S101",), "assert outside tests: removed by python -O"),
     "mutable-default": (None, ("B006",), "a list/dict/set default argument (shared between calls)"),
@@ -975,8 +976,87 @@ def sweep(
         since, removed = numpy_names or (NUMPY_SINCE, NUMPY_REMOVED)
         numpy = {"aliases": _numpy_aliases(tree), "since": since, "removed": removed, "floor": tuple(numpy_floor)}
         _Checker(emit, future, _xml_aliases(tree), _string_constants(tree), stdlib_since, numpy).visit(tree)
+        _doctest_hidden_names(tree, emit)
     findings.sort(key=lambda f: (f["file"], f["line"], f["category"]))
     return findings
+
+
+def _is_type_checking(test: Any) -> bool:
+    return (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
+        isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
+    )
+
+
+def _bound(statements: Sequence[Any]) -> set:
+    """Names a sequence of statements binds (imports, defs, classes, assignment targets)."""
+    names = set()
+    for node in statements:
+        for sub in ast.walk(node):
+            if isinstance(sub, (ast.Import, ast.ImportFrom)):
+                names.update((a.asname or a.name).split(".")[0] for a in sub.names)
+            elif isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                names.add(sub.name)
+            elif isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Store):
+                names.add(sub.id)
+    return names
+
+
+def _examples(text: str) -> List[Tuple[int, str]]:
+    """``(offset of its first line in text, source)`` of each ``>>>`` example."""
+    found: List[Tuple[int, List[str]]] = []
+    for offset, line in enumerate(text.splitlines()):
+        body = line.strip()
+        if body.startswith(">>>"):
+            found.append((offset, [body[4:] if body.startswith(">>> ") else body[3:]]))
+        elif body.startswith("...") and found:
+            found[-1][1].append(body[4:] if body.startswith("... ") else body[3:])
+    return [(offset, "\n".join(lines)) for offset, lines in found]
+
+
+def _doctest_hidden_names(tree: ast.Module, emit: Any) -> None:
+    """
+    Report docstring examples that load a name imported only for type checkers.
+
+    A doctest runs with the module's globals; a name the module imports only
+    under a top-level ``if TYPE_CHECKING:`` (Rule 175) is not there, so an
+    example that uses it without importing it raises ``NameError``. An
+    example may bind the name itself first (import or assignment).
+    """
+    hidden = set()
+    rest = []
+    for node in tree.body:
+        if isinstance(node, ast.If) and _is_type_checking(node.test):
+            hidden |= _bound(node.body)
+            rest.extend(node.orelse)
+        else:
+            rest.append(node)
+    hidden -= _bound(rest)
+    if not hidden:
+        return
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) or not node.body:
+            continue
+        first = node.body[0]
+        if not (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str)):
+            continue
+        seen: set = set()
+        for offset, source in _examples(first.value.value):
+            try:
+                example = ast.parse(source)
+            except SyntaxError:
+                continue  # output-only or partial lines: nothing to check
+            for sub in ast.walk(example):
+                if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Load) and sub.id in hidden and sub.id not in seen:
+                    emit("doctest-type-checking-name", _At(first.lineno + offset), sub.id)
+                    seen.add(sub.id)  # once per docstring
+            seen |= _bound(example.body) & hidden
+
+
+class _At:
+    """A line number in the shape :func:`sweep`'s ``emit`` reads."""
+
+    def __init__(self, lineno: int) -> None:
+        self.lineno = lineno
 
 
 def summary(findings: Sequence[Dict[str, Any]]) -> List[str]:
