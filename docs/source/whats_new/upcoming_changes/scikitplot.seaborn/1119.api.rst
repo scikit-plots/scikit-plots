@@ -1,0 +1,6 @@
+- :func:`~scikitplot.seaborn.modelplot` now plots
+  ``x_estimator.feature_importances_`` as sorted bars labelled with the
+  feature names, with the spread across ensemble members and a new ``top_n``
+  option. Passing ``data``, ``x``, ``y`` or ``hue`` raises ``ValueError``
+  instead of drawing a confusion matrix; use
+  :func:`~scikitplot.seaborn.evalplot` for that.

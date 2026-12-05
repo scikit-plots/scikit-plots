@@ -1,0 +1,7 @@
+- :mod:`scikitplot.seaborn` plots no longer fail with ``Invalid RGBA
+  argument: None`` when ``Axes.plot`` is wrapped by another library; default
+  colors come from the Axes' property cycle through scikit-plots' own helper.
+  :func:`~scikitplot.seaborn.decileplot` now uses ``weights`` (each decile
+  holds an equal share of the total weight and counts are weighted), applies
+  ``palette``, ``hue_order`` and ``hue_norm``, and assigns deciles exactly
+  (rows at exact boundaries were sometimes placed one decile early).
