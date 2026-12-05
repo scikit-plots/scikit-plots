@@ -35,11 +35,13 @@ import importlib.util as _iu
 import platform
 import shutil
 import sys
-from collections.abc import Callable, Iterable
 from enum import unique
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ._schema import _StrEnumBase
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
 
 __all__ = [
     "CapabilityRegistry",

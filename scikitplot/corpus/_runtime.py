@@ -24,13 +24,14 @@ source.  Source processing starts only when :meth:`RuntimeCorpus.run` or
 from __future__ import annotations
 
 import dataclasses
-import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 from ._plan import DEFAULT_STAGES, CorpusPlan
 
 if TYPE_CHECKING:
+    import sys
+
     if sys.version_info >= (3, 11):
         from typing import Self
     else:

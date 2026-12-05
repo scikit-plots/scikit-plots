@@ -52,7 +52,6 @@ import hashlib
 import logging
 import pathlib  # noqa: F401
 import re
-import sys
 import warnings
 from dataclasses import asdict, dataclass, field, fields  # noqa: F401
 from dataclasses import replace as _dc_replace
@@ -79,6 +78,8 @@ from typing import (  # noqa: F401
 from ._compat import StrEnum as _StrEnumBase  # noqa: E402
 
 if TYPE_CHECKING:
+    import sys
+
     if sys.version_info >= (3, 11):
         from typing import Self
     else:

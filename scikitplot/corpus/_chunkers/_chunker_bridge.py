@@ -33,10 +33,12 @@ from __future__ import annotations
 
 import abc
 import logging
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from .._schema import ChunkingStrategy
-from .._types import ChunkResult  # CRITICAL-02: bridge.chunk() returns ChunkResult
+
+if TYPE_CHECKING:
+    from .._types import ChunkResult
 
 logger = logging.getLogger(__name__)
 

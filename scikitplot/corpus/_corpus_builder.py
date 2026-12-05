@@ -93,7 +93,6 @@ from __future__ import annotations
 import glob as _glob
 import logging
 import os  # noqa: F401
-import sys
 import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -103,6 +102,7 @@ from pathlib import Path, PurePath
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    import sys
     from typing import (  # noqa: F401
         Any,
         Callable,
@@ -122,6 +122,8 @@ if TYPE_CHECKING:
         Union,
     )
 
+    from ._schema import SourceType
+
     if sys.version_info >= (3, 11):
         from typing import Self
     else:
@@ -134,7 +136,6 @@ if TYPE_CHECKING:
     from ._similarity import RetrievalConfig
 from ._diagnostics import ErrorCategory, ErrorRecord
 from ._identity import DocIdScheme, assign_doc_ids
-from ._schema import SourceType
 
 logger = logging.getLogger(__name__)
 

@@ -82,6 +82,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from typing import (  # noqa: F401
+    TYPE_CHECKING,
     Any,
     Callable,
     Dict,
@@ -93,12 +94,14 @@ from typing import (  # noqa: F401
     Union,
 )
 
-from .._chunkers._custom_tokenizer import (
-    LemmatizerProtocol,
-    StemmerProtocol,
-    TokenizerProtocol,
-)
 from .._resources import ResourceUnavailableError
+
+if TYPE_CHECKING:
+    from .._chunkers._custom_tokenizer import (
+        LemmatizerProtocol,
+        StemmerProtocol,
+        TokenizerProtocol,
+    )
 
 logger = logging.getLogger(__name__)
 

@@ -36,6 +36,8 @@ Public API:
     Wrap any callable as a downloader.
 """  # noqa: D205, D400
 
+from __future__ import annotations
+
 from . import (
     _base,
     _downloader,

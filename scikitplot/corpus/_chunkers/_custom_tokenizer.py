@@ -70,7 +70,6 @@ Detect script:
 from __future__ import annotations
 
 import logging
-import sys
 import threading
 import unicodedata
 
@@ -99,6 +98,8 @@ from typing import (  # noqa: F401
 from .._notices import notice_once
 
 if TYPE_CHECKING:
+    import sys
+
     if sys.version_info >= (3, 11):
         from typing import Self
     else:

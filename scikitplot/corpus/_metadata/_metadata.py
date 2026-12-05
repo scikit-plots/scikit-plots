@@ -27,9 +27,10 @@ import logging
 import pathlib
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence  # noqa: F401
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence  # noqa: F401
 
-from .._schema import CorpusDocument
+if TYPE_CHECKING:
+    from .._schema import CorpusDocument
 
 logger = logging.getLogger(__name__)
 

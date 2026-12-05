@@ -63,8 +63,6 @@ import logging
 import math
 import pathlib
 import re
-import sys  # noqa: F401
-import types
 from dataclasses import dataclass, field
 
 # Only imports when type checking
@@ -82,6 +80,9 @@ from typing import (  # noqa: F401
 )
 
 if TYPE_CHECKING:
+    import sys
+    import types
+
     if sys.version_info >= (3, 11):
         from typing import Self
     else:

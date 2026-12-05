@@ -40,8 +40,10 @@ import importlib
 import inspect
 import logging
 import threading
-from types import ModuleType
-from typing import Any, Dict, List, Optional, Type  # noqa: F401
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Type  # noqa: F401
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 logger = logging.getLogger(__name__)
 
