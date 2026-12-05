@@ -1,0 +1,20 @@
+# probe_plots.py on the breast cancer dataset bundled with scikit-learn (171 held-out rows); stand-ins; seaborn 0.13.2, matplotlib 3.11.2
+## previous main
+n_rows: 171
+decile_hue: {"group_order": ["large", "small"], "palette_colors": []}
+decile_table: {"KS": [16.82243, 32.71028, 48.598131, 64.485981, 80.373832, 91.267523, 79.6875, 53.125, 26.5625, 0.0], "cnt_resp_total": [18.0, 17.0, 17.0, 17.0, 17.0, 17.0, 17.0, 17.0, 17.0, 17.0], "cnt_resp_true": [18.0, 17.0, 17.0, 17.0, 17.0, 15.0, 6.0, 0.0, 0.0, 0.0], "cumulative_lift": [1.598131, 1.598131, 1.598131, 1.598131, 1.598131, 1.567099, 1.425, 1.248175, 1.11039, 1.0]}
+decile_table_weighted: {"KS": [16.82243, 32.71028, 48.598131, 64.485981, 80.373832, 91.267523, 79.6875, 53.125, 26.5625, 0.0], "cnt_resp_total": [18.0, 17.0, 17.0, 17.0, 17.0, 17.0, 17.0, 17.0, 17.0, 17.0], "cnt_resp_true": [18.0, 17.0, 17.0, 17.0, 17.0, 15.0, 6.0, 0.0, 0.0, 0.0], "cumulative_lift": [1.598131, 1.598131, 1.598131, 1.598131, 1.598131, 1.567099, 1.425, 1.248175, 1.11039, 1.0]}
+modelplot: {"labels": ["0.0", "0.2", "0.4", "0.6", "0.8", "1.0"], "n_bars": 0, "title": ""}
+wrapped_plot: aucplot=ValueError: Invalid RGBA argument: None, decileplot=ValueError: Invalid RGBA argument: None, evalplot=ValueError: Invalid RGBA argument: None
+## this branch
+n_rows: 171
+decile_hue: {"group_order": ["small", "large"], "palette_colors": ["#0000ff", "#ff0000"]}
+decile_table: {"KS": [16.82243, 32.71028, 48.598131, 64.485981, 80.373832, 91.267523, 79.6875, 53.125, 26.5625, 0.0], "cnt_resp_total": [18.0, 17.0, 17.0, 17.0, 17.0, 17.0, 17.0, 17.0, 17.0, 17.0], "cnt_resp_true": [18.0, 17.0, 17.0, 17.0, 17.0, 15.0, 6.0, 0.0, 0.0, 0.0], "cumulative_lift": [1.598131, 1.598131, 1.598131, 1.598131, 1.598131, 1.567099, 1.425, 1.248175, 1.11039, 1.0]}
+decile_table_weighted: {"KS": [16.906475, 32.374101, 48.561151, 65.107914, 80.935252, 90.65179, 78.443114, 52.095808, 25.748503, 0.0], "cnt_resp_total": [47.0, 43.0, 45.0, 46.0, 44.0, 43.0, 46.0, 44.0, 44.0, 43.0], "cnt_resp_true": [47.0, 43.0, 45.0, 46.0, 44.0, 37.0, 16.0, 0.0, 0.0, 0.0], "cumulative_lift": [1.600719, 1.600719, 1.600719, 1.600719, 1.600719, 1.564882, 1.417197, 1.243017, 1.106965, 1.0]}
+modelplot: {"labels": ["worst concave points", "worst perimeter", "worst radius", "mean concave points", "worst area"], "n_bars": 5, "title": "Feature importances"}
+wrapped_plot: aucplot=ok, decileplot=ok, evalplot=ok
+## compare (main -> branch)
+changed: decile_hue
+changed: decile_table_weighted
+changed: modelplot
+changed: wrapped_plot

@@ -1,2 +1,52 @@
-......................                                                   [100%]
-22 passed in 3.91s
+$ python -m pytest -q maintenances/seaborn/_maintenance/tests
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/claude/scikit-plots
+configfile: pytest.ini (WARNING: ignoring pytest config in pyproject.toml, setup.cfg!)
+plugins: anyio-4.15.1, platformdirs-4.13.5, hypothesis-6.170.28
+collected 35 items
+
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_live_maintenance_passes PASSED [  2%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_live_runtime_passes PASSED [  5%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_copy_runtime_passes PASSED [  8%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_private_color_call_detected PASSED [ 11%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_private_color_import_detected PASSED [ 14%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_resolver_inspecting_name_detected PASSED [ 17%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_missing_resolver_detected PASSED [ 20%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_model_not_reading_importances_detected PASSED [ 22%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_model_ignoring_estimator_detected PASSED [ 25%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_model_confusion_matrix_detected PASSED [ 28%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_docstring_mention_does_not_satisfy_rule PASSED [ 31%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_weights_not_forwarded_detected PASSED [ 34%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_weights_forwarded_as_none_detected PASSED [ 37%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_linspace_assignment_detected PASSED [ 40%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_hue_options_not_forwarded_detected PASSED [ 42%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_hue_options_swapped_detected PASSED [ 45%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_missing_required_file_detected PASSED [ 48%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_unlisted_module_detected PASSED [ 51%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_unlisted_test_module_detected PASSED [ 54%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_public_symbol_drift_detected PASSED [ 57%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_top_level_api_drift_detected PASSED [ 60%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_runtime_plane_violation_detected PASSED [ 62%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_absolute_scikitplot_import_detected PASSED [ 65%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_bad_review_check_detected PASSED [ 68%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_executable_metadata_rejected PASSED [ 71%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_missing_skill_detected PASSED [ 74%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_shallow_skill_detected PASSED [ 77%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_evidence_fingerprint_drift_detected PASSED [ 80%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_foreign_cwd_discovery PASSED [ 82%]
+maintenances/seaborn/_maintenance/tests/test_contract.py::test_update_refuses_failing_runtime PASSED [ 85%]
+maintenances/seaborn/_maintenance/tests/test_probe_plots.py::test_no_package_import_at_module_scope PASSED [ 88%]
+maintenances/seaborn/_maintenance/tests/test_probe_plots.py::test_probe_records_value_or_error PASSED [ 91%]
+maintenances/seaborn/_maintenance/tests/test_probe_plots.py::test_summarise_formats_each_probe PASSED [ 94%]
+maintenances/seaborn/_maintenance/tests/test_probe_plots.py::test_compare_lists_changes PASSED [ 97%]
+maintenances/seaborn/_maintenance/tests/test_probe_plots.py::test_main_compare_exit_status
+-------------------------------- live log call ---------------------------------
+INFO     probe_plots:probe_plots.py:210 changed: x
+PASSED                                                                   [100%]
+
+============================== 35 passed in 4.36s ==============================
+
+$ python maintenances/seaborn/_maintenance/check_trackers.py
+maintenance: PASS
+runtime: PASS

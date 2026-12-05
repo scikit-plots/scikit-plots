@@ -8,11 +8,13 @@ Test suite for scikitplot.seaborn._model (modelplot / _ModelPlotter).
 
 Coverage
 --------
-- Source-level AST checks: no bare except (Bug #1), no assert statsmodels (Bug #8).
-- _prepare_subset: type coercion, NaN drops, weight extraction.
-- _compute_confusion_matrix: shape, values, normalize modes.
-- _plot_confusion_matrix: annotation count, text color black/white (Bug #5).
-- modelplot: all kind values, returns Axes, early-exit, ax param, multiclass.
+- Source-level AST checks: no bare except, no ``assert statsmodels``, no
+  optional statsmodels import.
+- _ModelPlotter extraction: types, names, fitted/attribute/value checks.
+- _ModelPlotter spread across ensemble members.
+- _ModelPlotter.plot: bars, order, labels, error bars, top_n.
+- modelplot: kind handling, required estimator, rejected data variables,
+  ax handling, top_n validation (SBN-MODEL-001).
 """
 
 from __future__ import annotations
@@ -20,242 +22,280 @@ from __future__ import annotations
 import ast
 import inspect
 import unittest
-import warnings
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from sklearn.ensemble import (
+    BaggingClassifier,
+    GradientBoostingClassifier,
+    RandomForestClassifier,
+)
+from sklearn.exceptions import NotFittedError
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.tree import DecisionTreeClassifier
 
-from .._model import _ModelPlotter, modelplot
 from .. import _model as _model_module
-
+from .._model import _ModelPlotter, modelplot
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _make_df(n=100, seed=0):
+
+def _make_xy(n=120, n_features=4, seed=0, frame=True):
     rng = np.random.default_rng(seed)
-    y_true = rng.integers(0, 2, n).astype(int)
-    y_pred = rng.integers(0, 2, n).astype(float)
-    return pd.DataFrame({"x": y_true, "y": y_pred})
+    X = rng.normal(size=(n, n_features))
+    y = (X[:, 0] + 0.5 * X[:, 1] > 0).astype(int)
+    if frame:
+        X = pd.DataFrame(X, columns=[f"f{i}" for i in range(n_features)])
+    return X, y
+
+
+def _forest(**kw):
+    X, y = _make_xy()
+    return RandomForestClassifier(n_estimators=10, random_state=0, **kw).fit(X, y)
+
+
+class _Fixed:
+    """Minimal fitted 'estimator' with preset importances."""
+
+    def __init__(self, values):
+        self.feature_importances_ = np.asarray(values)
+        self.n_features_in_ = len(self.feature_importances_)
+
+    def fit(self, X, y=None):
+        return self
 
 
 class _Base(unittest.TestCase):
     def tearDown(self):
         plt.close("all")
 
-    def _p(self):
-        return _ModelPlotter()
-
-    def _sub(self, x, y, weights=None):
-        d = {"x": x, "y": y}
-        if weights is not None:
-            d["weights"] = weights
-        return pd.DataFrame(d)
-
 
 # ===========================================================================
-# 1. Source-level AST checks (Bug #1 and Bug #8)
+# 1. Source-level AST checks
 # ===========================================================================
+
 
 class TestSourceLevel(_Base):
-
     def setUp(self):
         self._src = inspect.getsource(_model_module)
         self._tree = ast.parse(self._src)
 
     def test_no_bare_except(self):
-        """Bug #1: no bare except: anywhere in the module."""
+        """No bare ``except:`` anywhere in the module."""
         for node in ast.walk(self._tree):
             if isinstance(node, ast.ExceptHandler):
-                self.assertIsNotNone(
-                    node.type,
-                    "Bare `except:` found in _model.py — "
-                    "must be `except ImportError:` or similar."
-                )
+                self.assertIsNotNone(node.type, "Bare `except:` found in _model.py")
 
     def test_no_assert_statsmodels(self):
-        """Bug #8: assert statsmodels must not appear (disabled under python -O)."""
+        """``assert statsmodels`` must not appear (disabled under python -O)."""
         for node in ast.walk(self._tree):
             if isinstance(node, ast.Assert):
                 if isinstance(node.test, ast.Name) and node.test.id == "statsmodels":
-                    self.fail(
-                        "`assert statsmodels` found in _model.py — "
-                        "use `_has_statsmodels = statsmodels is not None` instead."
-                    )
+                    self.fail("`assert statsmodels` found in _model.py")
 
-    def test_has_statsmodels_flag_defined(self):
-        """_has_statsmodels must be defined regardless of statsmodels availability."""
-        self.assertTrue(
-            hasattr(_model_module, "_has_statsmodels"),
-            "_has_statsmodels flag not defined in _model.py"
-        )
-        self.assertIsInstance(_model_module._has_statsmodels, bool)
+    def test_no_optional_statsmodels_import(self):
+        """The module needs no statsmodels; it must not import it at all."""
+        for node in ast.walk(self._tree):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                names = [node.module or ""]
+            self.assertFalse(any(n.split(".")[0] == "statsmodels" for n in names))
 
 
 # ===========================================================================
-# 2. _prepare_subset
+# 2. _ModelPlotter extraction
 # ===========================================================================
 
-class TestPrepareSubset(_Base):
 
+class TestExtraction(_Base):
     def test_correct_types(self):
-        y_true, y_pred, w = self._p()._prepare_subset(self._sub([0, 1, 0], [0, 1, 0]))
-        self.assertIsInstance(y_true, np.ndarray)
-        self.assertIsInstance(y_pred, np.ndarray)
-        self.assertIsNone(w)
+        p = _ModelPlotter(_forest())
+        self.assertIsInstance(p.importances, np.ndarray)
+        self.assertEqual(p.importances.dtype, float)
+        self.assertEqual(p.names.shape, p.importances.shape)
 
-    def test_y_true_dtype_int(self):
-        y_true, _, _ = self._p()._prepare_subset(self._sub([0.0, 1.0], [0.0, 1.0]))
-        self.assertTrue(np.issubdtype(y_true.dtype, np.integer))
+    def test_names_from_feature_names_in(self):
+        self.assertEqual(list(_ModelPlotter(_forest()).names), ["f0", "f1", "f2", "f3"])
 
-    def test_empty_returns_none_triple(self):
-        sub = pd.DataFrame({"x": [np.nan], "y": [np.nan]})
-        self.assertEqual(self._p()._prepare_subset(sub), (None, None, None))
+    def test_default_names_without_feature_names(self):
+        X, y = _make_xy(frame=False)
+        est = DecisionTreeClassifier(random_state=0).fit(X, y)
+        self.assertEqual(list(_ModelPlotter(est).names), ["x0", "x1", "x2", "x3"])
 
-    def test_nan_rows_dropped(self):
-        sub = self._sub([0, np.nan, 1], [0, 0, 1])
-        y_true, y_pred, _ = self._p()._prepare_subset(sub)
-        self.assertEqual(len(y_true), 2)
+    def test_unfitted_raises_not_fitted(self):
+        with self.assertRaises(NotFittedError):
+            _ModelPlotter(RandomForestClassifier())
 
-    def test_weights_extracted(self):
-        sub = self._sub([0, 1], [0, 1], [2.0, 3.0])
-        _, _, w = self._p()._prepare_subset(sub)
-        self.assertIsNotNone(w)
+    def test_missing_attribute_raises_type_error(self):
+        X, y = _make_xy()
+        with self.assertRaisesRegex(TypeError, "has no feature_importances_"):
+            _ModelPlotter(LogisticRegression().fit(X, y))
 
+    def test_pipeline_hint(self):
+        X, y = _make_xy()
+        pipe = make_pipeline(StandardScaler(), DecisionTreeClassifier(random_state=0)).fit(X, y)
+        with self.assertRaisesRegex(TypeError, r"pipeline\[-1\]"):
+            _ModelPlotter(pipe)
+        self.assertEqual(_ModelPlotter(pipe[-1]).importances.size, 4)
 
-# ===========================================================================
-# 3. _compute_confusion_matrix
-# ===========================================================================
+    def test_non_finite_raises(self):
+        with self.assertRaisesRegex(ValueError, "NaN or infinite"):
+            _ModelPlotter(_Fixed([0.5, np.nan]))
 
-class TestComputeConfusionMatrix(_Base):
-
-    def test_shape_binary(self):
-        cm, _, _ = self._p()._compute_confusion_matrix(
-            np.array([0, 1, 0, 1]), np.array([0, 1, 1, 0]), None
-        )
-        self.assertEqual(cm.shape, (2, 2))
-
-    def test_diagonal_perfect_classifier(self):
-        y = np.array([0, 0, 1, 1])
-        cm, _, _ = self._p()._compute_confusion_matrix(y, y, None)
-        self.assertEqual(cm[0, 0], 2)
-        self.assertEqual(cm[1, 1], 2)
-        self.assertEqual(cm[0, 1], 0)
-        self.assertEqual(cm[1, 0], 0)
-
-    def test_multiclass_shape(self):
-        y_true = np.array([0, 1, 2, 0, 1, 2])
-        y_pred = np.array([0, 1, 2, 2, 0, 1])
-        cm, _, _ = self._p()._compute_confusion_matrix(y_true, y_pred, None)
-        self.assertEqual(cm.shape, (3, 3))
-
-    def test_normalize_true_diagonal_is_1(self):
-        y = np.array([0, 0, 1, 1])
-        cm, _, _ = self._p()._compute_confusion_matrix(y, y, None, normalize="true")
-        np.testing.assert_allclose(cm.diagonal(), [1.0, 1.0], atol=1e-6)
-
-    def test_bad_input_returns_none(self):
-        with warnings.catch_warnings(record=True):
-            warnings.simplefilter("always")
-            result = self._p()._compute_confusion_matrix(
-                np.array([0, 1]), np.array([0]), None
-            )
-        self.assertIsNone(result[0])
+    def test_empty_raises(self):
+        with self.assertRaisesRegex(ValueError, "non-empty 1-D"):
+            _ModelPlotter(_Fixed([]))
 
 
 # ===========================================================================
-# 4. CM text color — Bug #5
+# 3. Spread across ensemble members
 # ===========================================================================
 
-class TestCMTextColor(_Base):
 
-    def _draw_cm(self, ax):
-        p = self._p()
-        y_true = np.array([0, 0, 1, 1])
-        y_pred = np.array([0.0, 1.0, 0.0, 1.0])
-        classes = np.array([0, 1])
-        p._plot_confusion_matrix(
-            y_true=y_true, y_pred=y_pred, sample_weight=None,
-            classes=classes, labels=None, legend=False, ax=ax,
-            cbar=False, cbar_ax=None, cbar_kws={},
-            text_kws={}, image_kws={}, annot_kws={}, digits=2,
-        )
+class TestSpread(_Base):
+    def test_forest_spread_matches_members(self):
+        est = _forest()
+        expected = np.std([t.feature_importances_ for t in est.estimators_], axis=0)
+        np.testing.assert_allclose(_ModelPlotter(est).spread, expected)
 
-    def test_four_annotations_for_2x2_matrix(self):
+    def test_single_model_has_no_spread(self):
+        X, y = _make_xy()
+        self.assertIsNone(_ModelPlotter(DecisionTreeClassifier(random_state=0).fit(X, y)).spread)
+
+    def test_gradient_boosting_2d_members(self):
+        X, y = _make_xy()
+        est = GradientBoostingClassifier(n_estimators=5, random_state=0).fit(X, y)
+        self.assertEqual(_ModelPlotter(est).spread.shape, (4,))
+
+    def test_members_on_feature_subsets_give_no_spread(self):
+        # e.g. bagging with max_features: member importances cover subsets
+        est = _Fixed([0.5, 0.3, 0.2])
+        est.estimators_ = [_Fixed([0.6, 0.4]), _Fixed([0.5, 0.5])]
+        self.assertIsNone(_ModelPlotter(est).spread)
+
+    def test_ensemble_without_importances_rejected(self):
+        X, y = _make_xy()
+        est = BaggingClassifier(DecisionTreeClassifier(), n_estimators=3, random_state=0).fit(X, y)
+        with self.assertRaisesRegex(TypeError, "BaggingClassifier has no feature_importances_"):
+            _ModelPlotter(est)
+
+    def test_duck_typed_model_accepted(self):
+        class Plain:  # not a scikit-learn estimator, no fit()
+            feature_importances_ = np.array([0.2, 0.8])
+
+        self.assertEqual(list(_ModelPlotter(Plain()).names), ["x0", "x1"])
+
+    def test_single_member_gives_no_spread(self):
+        X, y = _make_xy()
+        est = RandomForestClassifier(n_estimators=1, random_state=0).fit(X, y)
+        self.assertIsNone(_ModelPlotter(est).spread)
+
+
+# ===========================================================================
+# 4. Drawing
+# ===========================================================================
+
+
+class TestPlotOutput(_Base):
+    def _draw(self, est, **kw):
         fig, ax = plt.subplots()
-        self._draw_cm(ax)
-        self.assertEqual(len(ax.texts), 4)
+        bars = _ModelPlotter(est).plot(ax, **kw)
+        return ax, bars
 
-    def test_annotation_colors_are_black_or_white(self):
-        """Bug #5: each cell annotation must be 'k' or 'w'."""
-        fig, ax = plt.subplots()
-        self._draw_cm(ax)
-        for txt in ax.texts:
-            c = txt.get_color()
-            self.assertIn(c, ("k", "w"),
-                          f"Unexpected annotation color: {c!r}")
+    def test_one_bar_per_feature(self):
+        ax, bars = self._draw(_Fixed([0.1, 0.6, 0.3]))
+        self.assertEqual(len(bars), 3)
 
-    def test_xlabel_predicted(self):
-        fig, ax = plt.subplots()
-        self._draw_cm(ax)
-        self.assertIn("Predicted", ax.get_xlabel())
+    def test_largest_first_and_labelled(self):
+        ax, bars = self._draw(_Fixed([0.1, 0.6, 0.3]))
+        self.assertEqual([t.get_text() for t in ax.get_yticklabels()], ["x1", "x2", "x0"])
+        self.assertEqual([b.get_width() for b in bars], [0.6, 0.3, 0.1])
+        self.assertTrue(ax.yaxis_inverted())
 
-    def test_ylabel_true(self):
-        fig, ax = plt.subplots()
-        self._draw_cm(ax)
-        self.assertIn("True", ax.get_ylabel())
+    def test_ties_keep_input_order(self):
+        ax, _ = self._draw(_Fixed([0.25, 0.25, 0.5]))
+        self.assertEqual([t.get_text() for t in ax.get_yticklabels()], ["x2", "x0", "x1"])
+
+    def test_axis_labels(self):
+        ax, _ = self._draw(_Fixed([0.5, 0.5]))
+        self.assertEqual(ax.get_xlabel(), "Importance")
+        self.assertEqual(ax.get_title(), "Feature importances")
+
+    def test_error_bars_drawn_for_ensembles(self):
+        ax, bars = self._draw(_forest())
+        self.assertIsNotNone(bars.errorbar)
+        ax2, bars2 = self._draw(_forest(), error_bars=False)
+        self.assertIsNone(bars2.errorbar)
+
+    def test_top_n(self):
+        ax, bars = self._draw(_Fixed([0.1, 0.6, 0.3]), top_n=2)
+        self.assertEqual(len(bars), 2)
 
 
 # ===========================================================================
 # 5. modelplot public API
 # ===========================================================================
 
+
 class TestModelplot(_Base):
-
     def test_returns_axes(self):
-        ax = modelplot(_make_df(), x="x", y="y", kind="feature_importances")
+        ax = modelplot(x_estimator=_forest(), kind="feature_importances")
         self.assertIsInstance(ax, plt.Axes)
 
-    def test_kind_none_does_not_raise(self):
-        ax = modelplot(_make_df(), x="x", y="y")
-        self.assertIsInstance(ax, plt.Axes)
+    def test_kind_none_is_feature_importances(self):
+        ax = modelplot(x_estimator=_forest())
+        self.assertEqual(ax.get_title(), "Feature importances")
 
     def test_invalid_kind_raises(self):
-        with self.assertRaises(Exception):
-            modelplot(_make_df(), x="x", y="y", kind="bad_kind")
+        with self.assertRaises(ValueError):
+            modelplot(x_estimator=_forest(), kind="bad_kind")
 
-    def test_no_xy_returns_ax_early(self):
-        fig, ax = plt.subplots()
-        result = modelplot(ax=ax)
-        self.assertIs(result, ax)
+    def test_missing_estimator_raises(self):
+        with self.assertRaisesRegex(ValueError, "requires a fitted x_estimator"):
+            modelplot()
 
     def test_ax_param_respected(self):
         fig, ax = plt.subplots()
-        result = modelplot(_make_df(), x="x", y="y", ax=ax)
-        self.assertIs(result, ax)
+        self.assertIs(modelplot(x_estimator=_forest(), ax=ax), ax)
 
-    def test_multiclass_no_crash(self):
-        rng = np.random.default_rng(5)
-        n = 60
-        df = pd.DataFrame({
-            "x": rng.integers(0, 3, n).astype(int),
-            "y": rng.integers(0, 3, n).astype(float),
-        })
-        ax = modelplot(df, x="x", y="y")
-        self.assertIsInstance(ax, plt.Axes)
+    def test_data_variables_rejected_with_pointer(self):
+        X, y = _make_xy()
+        df = pd.DataFrame({"x": y, "y": y})
+        with self.assertRaisesRegex(ValueError, r"does not use data, x, y.*evalplot"):
+            modelplot(df, x="x", y="y", x_estimator=_forest())
 
     def test_kind_case_insensitive(self):
-        ax = modelplot(_make_df(), x="x", y="y", kind="Feature_Importances")
+        ax = modelplot(x_estimator=_forest(), kind="Feature_Importances")
         self.assertIsInstance(ax, plt.Axes)
 
-    def test_minimum_dataset(self):
-        df = pd.DataFrame({"x": [0, 1], "y": [0.0, 1.0]})
-        ax = modelplot(df, x="x", y="y")
-        self.assertIsInstance(ax, plt.Axes)
+    def test_top_n_validated(self):
+        for bad in (0, -1, 1.5, True, "2"):
+            with self.subTest(top_n=bad), self.assertRaisesRegex(ValueError, "top_n"):
+                modelplot(x_estimator=_forest(), top_n=bad)
+
+    def test_bar_kwargs_forwarded(self):
+        ax = modelplot(x_estimator=_Fixed([0.4, 0.6]), color="red", alpha=0.5)
+        self.assertEqual(ax.patches[0].get_alpha(), 0.5)
+        np.testing.assert_allclose(ax.patches[0].get_facecolor(), (1.0, 0.0, 0.0, 0.5))
+
+    def test_estimators_give_different_plots(self):
+        # SBN-MODEL-001: the drawn values come from the estimator.
+        a = modelplot(x_estimator=_Fixed([0.9, 0.1]), ax=plt.subplots()[1])
+        b = modelplot(x_estimator=_Fixed([0.1, 0.9]), ax=plt.subplots()[1])
+        self.assertNotEqual(
+            [t.get_text() for t in a.get_yticklabels()],
+            [t.get_text() for t in b.get_yticklabels()],
+        )
 
 
 if __name__ == "__main__":

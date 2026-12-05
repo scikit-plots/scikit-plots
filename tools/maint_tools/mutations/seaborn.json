@@ -1,0 +1,106 @@
+{
+  "package": "seaborn",
+  "with": [
+    "_api",
+    "_compat",
+    "_docstrings",
+    "_globals",
+    "_testing",
+    "_utils",
+    "annoy",
+    "cexternals",
+    "environment_variables",
+    "exceptions",
+    "experimental",
+    "externals",
+    "impute",
+    "logging",
+    "utils"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:cacheprovider"
+  ],
+  "mutations": [
+    {
+      "label": "_resolve_color: None for a wrapped Axes.plot (the reported defect)",
+      "file": "_utils.py",
+      "old": "    scout.remove()\n    return resolved\n",
+      "new": "    scout.remove()\n    return resolved if ax.plot.__name__ == \"plot\" else None\n"
+    },
+    {
+      "label": "_resolve_color: hue ignored",
+      "file": "_utils.py",
+      "old": "    if hue is not None:\n        return None\n",
+      "new": ""
+    },
+    {
+      "label": "_resolve_color: fill uses the line cycle",
+      "file": "_utils.py",
+      "old": "    if kind == \"line\":\n",
+      "new": "    if True:\n"
+    },
+    {
+      "label": "modelplot: smallest importance first",
+      "file": "_model.py",
+      "old": "idx = np.argsort(-self.importances, kind=\"stable\")",
+      "new": "idx = np.argsort(self.importances, kind=\"stable\")"
+    },
+    {
+      "label": "modelplot: one-member ensembles get a spread",
+      "file": "_model.py",
+      "old": "if len(rows) < 2:",
+      "new": "if len(rows) < 1:"
+    },
+    {
+      "label": "modelplot: data variables silently accepted",
+      "file": "_model.py",
+      "old": "    if passed:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "modelplot: top_n=0 accepted",
+      "file": "_model.py",
+      "old": "or top_n < 1",
+      "new": "or top_n < 0"
+    },
+    {
+      "label": "modelplot: feature_names_in_ ignored",
+      "file": "_model.py",
+      "old": "        if names is not None and len(names) == n_features:",
+      "new": "        if False:"
+    },
+    {
+      "label": "decileplot: weights dropped before the table",
+      "file": "_decile.py",
+      "old": "y_true, y_score, n_deciles, sample_weight=sample_weight",
+      "new": "y_true, y_score, n_deciles, sample_weight=None"
+    },
+    {
+      "label": "decileplot: linspace decile assignment",
+      "file": "_decile.py",
+      "old": "        return 1 + (n_deciles * before) // n_rows\n",
+      "new": "        return np.linspace(1, n_deciles + 1, n_rows, False, dtype=int)\n"
+    },
+    {
+      "label": "decileplot: unweighted mean score with weights",
+      "file": "_decile.py",
+      "old": "                    avg = np.average(x[\"y_score\"], weights=w)\n",
+      "new": "                    avg = np.mean(x[\"y_score\"])\n"
+    },
+    {
+      "label": "decileplot: hue_order and hue_norm not forwarded",
+      "file": "_decile.py",
+      "old": "p.map_hue(palette=palette, order=hue_order, norm=hue_norm)",
+      "new": "p.map_hue(palette=palette)"
+    },
+    {
+      "label": "decileplot: palette not forwarded",
+      "file": "_decile.py",
+      "old": "p.map_hue(palette=palette, order=hue_order, norm=hue_norm)",
+      "new": "p.map_hue(order=hue_order, norm=hue_norm)"
+    }
+  ]
+}

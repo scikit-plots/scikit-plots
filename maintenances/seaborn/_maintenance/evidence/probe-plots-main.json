@@ -1,0 +1,151 @@
+{
+  "decile_hue": {
+    "ok": true,
+    "value": {
+      "group_order": [
+        "large",
+        "small"
+      ],
+      "palette_colors": []
+    }
+  },
+  "decile_table": {
+    "ok": true,
+    "value": {
+      "KS": [
+        16.82243,
+        32.71028,
+        48.598131,
+        64.485981,
+        80.373832,
+        91.267523,
+        79.6875,
+        53.125,
+        26.5625,
+        0.0
+      ],
+      "cnt_resp_total": [
+        18.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0
+      ],
+      "cnt_resp_true": [
+        18.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        15.0,
+        6.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cumulative_lift": [
+        1.598131,
+        1.598131,
+        1.598131,
+        1.598131,
+        1.598131,
+        1.567099,
+        1.425,
+        1.248175,
+        1.11039,
+        1.0
+      ]
+    }
+  },
+  "decile_table_weighted": {
+    "ok": true,
+    "value": {
+      "KS": [
+        16.82243,
+        32.71028,
+        48.598131,
+        64.485981,
+        80.373832,
+        91.267523,
+        79.6875,
+        53.125,
+        26.5625,
+        0.0
+      ],
+      "cnt_resp_total": [
+        18.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0
+      ],
+      "cnt_resp_true": [
+        18.0,
+        17.0,
+        17.0,
+        17.0,
+        17.0,
+        15.0,
+        6.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cumulative_lift": [
+        1.598131,
+        1.598131,
+        1.598131,
+        1.598131,
+        1.598131,
+        1.567099,
+        1.425,
+        1.248175,
+        1.11039,
+        1.0
+      ]
+    }
+  },
+  "modelplot": {
+    "ok": true,
+    "value": {
+      "labels": [
+        "0.0",
+        "0.2",
+        "0.4",
+        "0.6",
+        "0.8",
+        "1.0"
+      ],
+      "n_bars": 0,
+      "title": ""
+    }
+  },
+  "n_rows": 171,
+  "wrapped_plot": {
+    "ok": true,
+    "value": {
+      "aucplot": {
+        "error": "ValueError: Invalid RGBA argument: None",
+        "ok": false
+      },
+      "decileplot": {
+        "error": "ValueError: Invalid RGBA argument: None",
+        "ok": false
+      },
+      "evalplot": {
+        "error": "ValueError: Invalid RGBA argument: None",
+        "ok": false
+      }
+    }
+  }
+}

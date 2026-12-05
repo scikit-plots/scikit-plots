@@ -122,9 +122,13 @@ def runtime_presence(root,m,inv):
     e=[]
     for rel in m['runtime_contract']['required_files']:
         if not (root/safe_rel(rel)).is_file(): e.append(f'missing required runtime file {rel}')
-    if inv['tracked_files']!=10: e.append('seaborn tracked runtime/test surface changed; review ownership before blessing inventory')
-    if inv['production_python_files']!=5: e.append('seaborn production Python surface changed; expected __init__.py plus four implementation modules')
-    if inv['test_python_files']!=4: e.append('seaborn focused test surface changed; expected four test modules')
+    # Expected sizes come from the manifest, so a new module is a reviewed
+    # one-line MAINTENANCE.json change rather than an edit to this checker.
+    rc=m['runtime_contract']; n_req=len(rc['required_files']); n_test=len(rc['test_files'])
+    n_prod=sum(1 for f in rc['required_files'] if '/tests/' not in f)
+    if inv['tracked_files']!=n_req: e.append(f'seaborn tracked runtime/test surface changed ({inv["tracked_files"]} files, manifest lists {n_req}); review ownership before blessing inventory')
+    if inv['production_python_files']!=n_prod: e.append(f'seaborn production Python surface changed ({inv["production_python_files"]} modules, manifest lists {n_prod})')
+    if inv['test_python_files']!=n_test: e.append(f'seaborn focused test surface changed ({inv["test_python_files"]} test modules, manifest lists {n_test})')
     if inv['test_support_python_files']!=1: e.append('seaborn test support surface changed; expected tests/__init__.py only')
     return e
 
@@ -147,61 +151,74 @@ def api_surface(root,m):
     return e
 
 
+def _func(tree,name,cls=None):
+    body=tree.body
+    if cls is not None:
+        c=next((n for n in tree.body if isinstance(n,ast.ClassDef) and n.name==cls),None)
+        if c is None: return None
+        body=c.body
+    return next((n for n in body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==name),None)
+
+def _calls(node,name):
+    """Calls whose callee is ``name`` or ``<anything>.name``."""
+    return [n for n in ast.walk(node) if isinstance(n,ast.Call) and ((isinstance(n.func,ast.Name) and n.func.id==name) or (isinstance(n.func,ast.Attribute) and n.func.attr==name))]
+
+PLOTTER_MODULES=('_auc.py','_confusion_matrix.py','_decile.py','_model.py')
+
 def seaborn_compat(root,m):
-    e=[]
-    rr=root/m['runtime_root']
-    bad=[]
-    for name in ('_auc.py','_confusion_matrix.py','_decile.py','_model.py'):
-        p=rr/name
-        if not p.is_file(): continue
+    """SBN-COMPAT-001: default colors come from the project-owned resolver."""
+    e=[]; rr=root/m['runtime_root']; bad=[]
+    for p in sorted(rr.glob('*.py')):
         tree=parse_python(p)
-        parent={}
-        for n in ast.walk(tree):
-            for child in ast.iter_child_nodes(n): parent[child]=n
-        for n in ast.walk(tree):
-            if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='_default_color':
-                cur=n; owner=None
-                while cur in parent:
-                    cur=parent[cur]
-                    if isinstance(cur,(ast.FunctionDef,ast.AsyncFunctionDef)):
-                        owner=cur.name; break
-                if owner not in {'_resolve_default_color','_compat_default_color'}:
-                    bad.append(name); break
+        uses=[n for n in ast.walk(tree) if (isinstance(n,ast.Name) and n.id=='_default_color') or (isinstance(n,ast.alias) and n.name=='_default_color')]
+        if uses: bad.append(p.name)
     if bad:
         e.append('direct seaborn private _default_color calls remain without a project-owned compatibility resolver in '+', '.join(bad)+'; current seaborn 0.13.2 / Matplotlib 3.10 path returns None for decorated Axes.plot')
+    up=rr/'_utils.py'
+    fn=_func(parse_python(up),'_resolve_color') if up.is_file() else None
+    if fn is None:
+        e.append('_utils._resolve_color is missing; plotters have no project-owned default-color resolver')
+    elif any(isinstance(n,ast.Attribute) and n.attr=='__name__' for n in ast.walk(fn)):
+        e.append('_utils._resolve_color inspects __name__; a wrapped Axes.plot would again get no color')
     return e
 
 def model_semantics(root,m):
+    """SBN-MODEL-001: modelplot plots x_estimator's importances (AST, docstrings ignored)."""
     p=root/m['runtime_root']/'_model.py'; e=[]
     if not p.is_file(): return e
-    src=p.read_text(encoding='utf-8')
-    # Require a real model-attribute consumption marker, not merely a signature parameter.
-    if 'x_estimator.feature_importances_' not in src and 'getattr(x_estimator, "feature_importances_"' not in src and "getattr(x_estimator, 'feature_importances_'" not in src:
+    tree=parse_python(p)
+    init=_func(tree,'__init__','_ModelPlotter'); pub=_func(tree,'modelplot')
+    reads=init is not None and any(isinstance(n,ast.Attribute) and n.attr=='feature_importances_' for n in ast.walk(init))
+    builds=pub is not None and any(any(isinstance(a,ast.Name) and a.id=='x_estimator' for a in c.args) for c in _calls(pub,'_ModelPlotter'))
+    cm=any((isinstance(n,ast.Name) and n.id=='confusion_matrix') or (isinstance(n,ast.alias) and n.name=='confusion_matrix') for n in ast.walk(tree))
+    if not (reads and builds) or cm:
         e.append('modelplot advertises feature_importances but does not consume x_estimator.feature_importances_; the current implementation renders x/y confusion-matrix data instead')
     return e
 
-
 def decile_weights(root,m):
+    """SBN-DEC-001/003: weights reach the table; deciles use exact assignment."""
     p=root/m['runtime_root']/'_decile.py'; e=[]
     if not p.is_file(): return e
-    src=p.read_text(encoding='utf-8')
-    # Current broken shape explicitly names _sw then drops it and has no weighted table API.
-    broken='_sw = self._prepare_subset(sub_data)' in src and 'compute_decile_table(y_true, y_score, n_deciles)' in src
-    weighted_signature=('def compute_decile_table(' in src and ('sample_weight' in src[src.find('def compute_decile_table('):src.find('def compute_decile_table(')+300] or 'weights' in src[src.find('def compute_decile_table('):src.find('def compute_decile_table(')+300]))
-    if broken or not weighted_signature:
+    tree=parse_python(p)
+    table=_func(tree,'compute_decile_table','_DecilePlotter'); plot=_func(tree,'plot_decileplot','_DecilePlotter')
+    has_param=table is not None and 'sample_weight' in [a.arg for a in table.args.args+table.args.kwonlyargs]
+    forwarded=plot is not None and any(any(k.arg=='sample_weight' and not (isinstance(k.value,ast.Constant) and k.value.value is None) for k in c.keywords) for c in _calls(plot,'compute_decile_table'))
+    if not (has_param and forwarded):
         e.append('decileplot validates/extracts weights but does not forward them into decile aggregation; observation weights are silently ignored')
+    if table is not None and (not _calls(table,'_assign_deciles') or _calls(table,'linspace')):
+        e.append('compute_decile_table does not assign deciles through _assign_deciles (exact arithmetic); linspace truncation misplaces rows at exact boundaries')
     return e
 
-
 def hue_mapping(root,m):
+    """SBN-DEC-002: decileplot forwards palette/hue_order/hue_norm to map_hue."""
     p=root/m['runtime_root']/'_decile.py'; e=[]
     if not p.is_file(): return e
-    src=p.read_text(encoding='utf-8')
-    good='p.map_hue(palette=palette, order=hue_order, norm=hue_norm)' in src
+    pub=_func(parse_python(p),'decileplot')
+    want={'palette':'palette','order':'hue_order','norm':'hue_norm'}
+    good=pub is not None and any({k.arg:getattr(k.value,'id',None) for k in c.keywords if k.arg in want}==want for c in _calls(pub,'map_hue'))
     if not good:
         e.append('decileplot exposes palette/hue_order/hue_norm but does not forward them to map_hue; caller semantic mapping is silently ignored')
     return e
-
 
 def plane_checks(root,m):
     maint=[]; runtime=[]; rr=root/m['runtime_root']
@@ -211,6 +228,13 @@ def plane_checks(root,m):
             plain=name.lstrip('.')
             if plain=='maintenances' or plain.startswith('maintenances.') or plain=='skills' or plain.startswith('skills.'):
                 runtime.append(f'runtime plane violation {p.relative_to(rr)}:{line}: {name}')
+        # Project rule: other scikitplot modules are imported relatively
+        # (also inside functions).
+        for n in ast.walk(parse_python(p)):
+            names=[a.name for a in n.names] if isinstance(n,ast.Import) else [n.module or ''] if isinstance(n,ast.ImportFrom) and n.level==0 else []
+            for name in names:
+                if name=='scikitplot' or name.startswith('scikitplot.'):
+                    runtime.append(f'absolute scikitplot import {p.relative_to(rr)}:{n.lineno}: {name} (use a relative import)')
     live=root/m['maintenance_root']/'_maintenance'
     for p in sorted(live.rglob('*.py')):
         for line,name in imports(p):

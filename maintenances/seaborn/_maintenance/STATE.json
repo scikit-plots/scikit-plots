@@ -1,26 +1,29 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.seaborn",
-  "updated_at": "2026-09-12",
+  "updated_at": "2026-12-05",
   "maintenance_status": "PASS",
-  "runtime_status": "FAIL",
-  "native_harness_status": "FAIL",
+  "runtime_status": "PASS",
+  "native_harness_status": "PASS",
   "compatibility_harness_status": "PASS",
   "integration_status": "UNAVAILABLE",
   "release_status": "BLOCKED",
   "open_findings": [
+    "SBN-VENDOR-001"
+  ],
+  "runtime_fingerprint": "8ee7fd4a7500bb905ab76bd0a0d72bf571f582faeb55729abbf60a6e29f9a36a",
+  "notes": [
+    "2026-12-05: review findings resolved; see HISTORY.md. SBN-VENDOR-001 (vendored fallback) is owned by the vendoring area and stays open.",
+    "182 focused tests pass on six stand-in lanes (Python 3.10-3.15, matplotlib 3.8.4-3.11.2, scikit-learn 1.6.1-1.9.1, pandas 2.0.3-3.1.2, NumPy 1.21.2-2.5.2, seaborn 0.13.2).",
+    "probe_plots.py on real data: main -> branch changes only the four intended probes; mutation config 13/13 killed."
+  ],
+  "resolved_findings": [
     "SBN-COMPAT-001",
     "SBN-MODEL-001",
     "SBN-DEC-001",
     "SBN-DEC-002",
+    "SBN-DEC-003",
+    "SBN-HYG-001",
     "SBN-SNAPSHOT-001"
-  ],
-  "runtime_fingerprint": "462d1aeed322afdb951027cfb2ef3b91861c5c286c13c3502a1dd1bdb99f3772",
-  "notes": [
-    "Runtime/test source unchanged by maintenance onboarding.",
-    "A minimal package-root harness avoids the snapshot top-level seaborn shadowing problem.",
-    "Native dependency behavior yields 102 passed / 48 failed; a harness-only color compatibility resolver yields 150/150.",
-    "Negative probes independently confirm model estimator, decile weight, and hue semantic-mapping contract failures.",
-    "Maintenance mutation/regression contract passes 22/22."
   ]
 }
