@@ -215,11 +215,26 @@ def check(root):
     try: m=load_json(root/"maintenances/_brand/MAINTENANCE.json")
     except ContractError as x: return {"maintenance_status":"FAIL","runtime_status":"UNKNOWN","release_status":"BLOCKED","maintenance_errors":[str(x)],"runtime_errors":[]}
     maintenance_errors=validate_manifest(root,m)+handoff(root,m)+metadata(root,m)
-    inv=inventory(root,m.get("runtime_root","scikitplot/_brand")); runtime_errors=[]
-    for fn in (runtime_presence,): runtime_errors += fn(root,m,inv)
-    for fn in (api_surface,export_hygiene,cli_surface,module_execution,banner_failure_semantics,determinism,external_tool_boundary): runtime_errors += fn(root,m)
+    inv=inventory(root,m.get("runtime_root","scikitplot/_brand")); runtime_errors=[]; accepted_errors=[]
+    # runtime_contract.accepted: {check name: reason}, a maintainer decision to keep a finding;
+    # it is reported as accepted, not failed. An unknown name, an empty reason or an acceptance
+    # with no current finding (stale) is a maintenance error, so it cannot outlive its cause.
+    accepted=m.get("runtime_contract",{}).get("accepted",{})
+    if not isinstance(accepted,dict): maintenance_errors.append("runtime_contract.accepted must map a check name to its reason"); accepted={}
+    for name,reason in accepted.items():
+        if name not in ALLOWED_REVIEW_CHECKS: maintenance_errors.append(f"runtime_contract.accepted names unknown check {name!r}")
+        if not isinstance(reason,str) or not reason.strip(): maintenance_errors.append(f"runtime_contract.accepted[{name!r}] needs a reason")
+    for fn in (runtime_presence,):
+        runtime_errors += fn(root,m,inv)
+    for fn in (api_surface,export_hygiene,cli_surface,module_execution,banner_failure_semantics,determinism,external_tool_boundary):
+        found=fn(root,m)
+        if fn.__name__ in accepted:
+            accepted_errors += [f"{x} (accepted: {accepted[fn.__name__]})" for x in found]
+            if not found: maintenance_errors.append(f"runtime_contract.accepted[{fn.__name__!r}] is stale: the check finds nothing; remove it")
+        else:
+            runtime_errors += found
     me,re=planes(root,m); maintenance_errors += me; runtime_errors += re
-    return {"subsystem":"scikitplot._brand","maintenance_status":"PASS" if not maintenance_errors else "FAIL","runtime_status":"PASS" if not runtime_errors else "FAIL","release_status":"PASS" if not maintenance_errors and not runtime_errors else "BLOCKED","inventory":inv,"maintenance_errors":maintenance_errors,"runtime_errors":runtime_errors}
+    return {"subsystem":"scikitplot._brand","maintenance_status":"PASS" if not maintenance_errors else "FAIL","runtime_status":"PASS" if not runtime_errors else "FAIL","release_status":"PASS" if not maintenance_errors and not runtime_errors else "BLOCKED","inventory":inv,"maintenance_errors":maintenance_errors,"runtime_errors":runtime_errors,"runtime_accepted":accepted_errors}
 
 def main(argv=None):
     ap=argparse.ArgumentParser(); ap.add_argument("--repo",type=Path); ap.add_argument("--json",action="store_true"); a=ap.parse_args(argv)
@@ -231,5 +246,6 @@ def main(argv=None):
         print(f"maintenance={out['maintenance_status']} runtime={out['runtime_status']} release={out['release_status']}")
         for x in out.get("maintenance_errors",[]): print("M:",x)
         for x in out.get("runtime_errors",[]): print("R:",x)
+        for x in out.get("runtime_accepted",[]): print("A:",x)
     return 0 if out.get("maintenance_status")=="PASS" else 2
 if __name__=="__main__": raise SystemExit(main())

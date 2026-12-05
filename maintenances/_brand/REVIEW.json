@@ -20,7 +20,7 @@
       "severity": "high",
       "status": "fixed",
       "summary": "_brand star-imports _logo without _logo.__all__, leaking implementation/dependency names; package __all__ simultaneously omits the logo API.",
-      "resolution": "The package loads _banner and _logo lazily (PEP 562): every public name of both and the submodules are attributes, and __all__ is their __all__ (literal, held equal by a test) minus main, which both define; _logo has an explicit __all__ (PR 1108)."
+      "resolution": "_logo has an explicit __all__ (main left out, so it does not shadow _banner.main); the package __all__ is _banner.__all__ + _logo.__all__ (PR 1108)."
     },
     {
       "id": "BRD-CLI-001",
@@ -32,9 +32,9 @@
     {
       "id": "BRD-RUN-001",
       "severity": "medium",
-      "status": "fixed",
+      "status": "accepted",
       "summary": "Eager package imports preload executable _banner/_logo modules, producing runpy already-in-sys.modules warnings on direct module execution.",
-      "resolution": "Nothing is imported until first access, so python -m runs each command once; tested with -W error::RuntimeWarning for both. import scikitplot._brand: 5.6 ms instead of 415 ms (no Matplotlib) (PR 1108)."
+      "resolution": "Maintainer decision 2026-12-05 (PR 1108): the package imports _banner and _logo eagerly for a simple, direct namespace. python -m on either warns that it was already imported (the command still runs); import scikitplot._brand loads Matplotlib (415 ms measured; a lazy form was 3-6 ms). Recorded as runtime_contract.accepted in MAINTENANCE.json, which the checker reports as accepted and fails when stale."
     },
     {
       "id": "BRD-BAN-001",

@@ -83,6 +83,9 @@
         "list_size_presets",
         "main"
       ]
+    },
+    "accepted": {
+      "module_execution": "maintainer decision 2026-12-05 (PR 1108): the package imports _banner and _logo eagerly for a simple, direct namespace; python -m on either warns that it was already imported, and import scikitplot._brand loads Matplotlib"
     }
   },
   "runtime_root": "scikitplot/_brand",

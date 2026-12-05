@@ -127,7 +127,8 @@ __all__ = [
     "draw",
     "list_size_presets",
     "list_variants",
-    "main",
+    # not "main": the package star-imports _banner too, whose main it would
+    # shadow; the logo command line is ``python -m scikitplot._brand._logo``.
     "save",
     "show",
     "wordmark",

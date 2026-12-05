@@ -1,8 +1,6 @@
-- ``scikitplot._brand`` loads its submodules on first use: every public name
-  of ``_banner`` and ``_logo`` (except ``main``, which both define) and the
-  submodules themselves are package attributes, ``python -m`` runs both
-  commands without a ``RuntimeWarning``, and importing the package no longer
-  imports Matplotlib. The banner command waits up to 10 seconds for
-  ``figlet`` instead of 0.1, reports a timeout as a banner error, and exits
-  with status 1 when no banner could be generated; the logo command's help
-  names its real module, ``python -m scikitplot._brand._logo``.
+- The banner command (``python -m scikitplot._brand._banner``) waits up to 10
+  seconds for ``figlet`` instead of 0.1, reports a timeout as a banner error,
+  and exits with status 1 when no banner could be generated. The logo
+  command's help names its real module, ``python -m scikitplot._brand._logo``,
+  and ``scikitplot._brand.__all__`` lists the logo names (``draw``,
+  ``save``, ...) as well as the banner names.
