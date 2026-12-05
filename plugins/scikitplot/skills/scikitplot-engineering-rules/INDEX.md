@@ -181,3 +181,4 @@ titles, then open the file that holds the rules you need.
 | 173 | Tooling | a helper written to analyse, measure or sample the repository is kept under `tools/` with tests, not left in a scratch folder | [tooling.md](rules/tooling.md) |
 | 174 | Portability | code runs on the oldest NumPy each supported Python can install, whatever the requirement declares | [portability.md](rules/portability.md) |
 | 175 | Typing | a name needed only by annotations is imported under `TYPE_CHECKING`, and annotations are never evaluated | [portability.md](rules/portability.md) |
+| 176 | Imports | a package `__init__.py` imports its submodules and their names directly; lazy resolution is a recorded exception | [module_submodule_actual_mock_patch.md](rules/module_submodule_actual_mock_patch.md) |

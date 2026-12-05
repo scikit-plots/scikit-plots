@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "about": "Rule 176: a package __init__.py imports its submodules and their names directly (the simple form). These packages resolve names in a module __getattr__ instead; each says why. sweep_static.py --fail-on lazy-package-init holds this file and the code equal.",
+  "packages": {
+    "scikitplot/__init__.py": {
+      "kind": "import-cost",
+      "why": "import scikitplot must not import every subpackage and its dependencies; each loads on first access"
+    },
+    "scikitplot/_env/__init__.py": {
+      "kind": "import-cost",
+      "why": "keeps import scikitplot light: the environment helpers load on first use"
+    },
+    "scikitplot/_externals/_sphinx_ext/__init__.py": {
+      "kind": "optional-dependency",
+      "why": "Sphinx and docutils are documentation-build dependencies; the package loads each extension submodule on first access and imports them only when Sphinx loads the extension, so importing the package does not need them"
+    },
+    "scikitplot/_externals/_sphinx_ext/_pydata_component_list/__init__.py": {
+      "kind": "optional-dependency",
+      "why": "Sphinx and docutils are documentation-build dependencies; the directive module imports them only when Sphinx loads the extension, so importing the package does not need them"
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_collection/__init__.py": {
+      "kind": "optional-dependency",
+      "why": "Sphinx and docutils are documentation-build dependencies; the extension's modules imports them only when Sphinx loads the extension, so importing the package does not need them"
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_gallery_grid/__init__.py": {
+      "kind": "optional-dependency",
+      "why": "Sphinx and docutils are documentation-build dependencies; the directive module imports them only when Sphinx loads the extension, so importing the package does not need them"
+    },
+    "scikitplot/_ipymagic/__init__.py": {
+      "kind": "import-cost",
+      "why": "the IPython magics and their dependencies load only when a name is used"
+    },
+    "scikitplot/cleanprompt/__init__.py": {
+      "kind": "optional-dependency",
+      "why": "optional tiers (extras) resolve on first access; an unusable tier raises CapabilityError with its install command, and hasattr probes import nothing"
+    },
+    "scikitplot/impute/__init__.py": {
+      "kind": "guard",
+      "why": "an experimental imputer name raises ImportError saying how to enable it, instead of a bare AttributeError"
+    },
+    "scikitplot/logging/__init__.py": {
+      "kind": "delegation",
+      "why": "names not defined here resolve from the standard library logging module (and the package logger), so it can stand in for logging"
+    },
+    "scikitplot/mcp/__init__.py": {
+      "kind": "optional-dependency",
+      "why": "the server exports import pydantic; a base install imports scikitplot.mcp and uses the retrieval core without it"
+    }
+  }
+}

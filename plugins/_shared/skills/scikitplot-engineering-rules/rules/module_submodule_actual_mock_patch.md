@@ -179,6 +179,16 @@ relative import to its absolute name before matching, so a ban on
 - **Amended:** 2026-10-26. This holds for a test of "unavailable" behaviour too: the test makes the dependency absent itself, so it passes whether or not the package is installed, and a twin test (`pytest.importorskip`) covers the installed case. Root cause: `corpus/_similarity/tests/test__backends.py::TestSelectBackend::test_explicit_unavailable_raises` expected `select_backend("faiss")` to raise because faiss was not installed locally; CI installs `faiss-cpu` (`requirements/cpu.txt`), so it failed there with "DID NOT RAISE". `importlib.util.find_spec(name)` returns `None` for a `None` entry in `sys.modules`, so a backend's `is_installed` sees the package as absent.
 - **Added:** 2026-10-23. Root cause: 55 places patch `builtins.__import__` (and 58 already use `sys.modules`). A patched `__import__` intercepts every import of the process while it is active, including lazy imports of unrelated modules and of pytest itself, so the test's result depends on what else imports during it, and a forgotten condition in the fake raises for modules the test never meant to hide.
 
+### Rule 176: Imports - a package `__init__.py` imports its submodules and their names directly; lazy resolution is a recorded exception
+- **When:** a package `__init__.py` under `scikitplot/` is written or changed, in particular to expose its submodules' names.
+- **Then:** the simple form, so every name is reachable from the package and nothing is hidden behind a resolver:
+  `from . import _a, _b`, `from ._a import *`, `from ._b import *`, `__all__ = []`, `__all__ += _a.__all__`, `__all__ += _b.__all__`.
+  Each submodule declares an explicit `__all__` (no helper leaks through `*`), and a name two submodules export is left out of one of them, so `__all__` has no duplicate and nothing is shadowed silently.
+  A module `__getattr__` (lazy or dynamic resolution, PEP 562) is used only when the simple form costs something measured or cannot work: `import-cost` or `memory` (give the numbers, e.g. `python -X importtime`), `optional-dependency` (an extra must not be needed to import the package), `guard` (a clear error for a gated name), `delegation` (names forwarded to another module); it is recorded with its kind and why in `tools/maint_tools/lazy_package_inits.json`.
+  A package that imports a module runnable as `python -m` accepts that `python -m` warns it was already imported; record that in the area's contract (for `_brand`, `runtime_contract.accepted`) rather than going lazy for it alone.
+- **Verified by:** `sweep_static.py --fail-on lazy-package-init` (CI) reports a package `__init__.py` with a module `__getattr__` and no policy entry, and an entry whose package no longer has one (stale); `load_lazy_inits` refuses an unknown kind or an empty why.
+- **Added:** 2026-12-05. Root cause: review of PR 1108. `scikitplot._brand` was made lazy to avoid a `python -m` warning and a 415 ms import; the maintainer chose the simple form for its directness, and asked that it be the default, with lazy loading kept for the rare cases where performance or memory need it. Measured at adoption: 11 package inits resolve lazily (import cost 3, optional dependency 6, guard 1, delegation 1), each recorded with its reason.
+
 ## Checklist
 
 - [ ] Package modules are imported relatively; absolute `scikitplot.` only in the listed exceptions, each commented (Rule 142).
@@ -186,4 +196,5 @@ relative import to its absolute name before matching, so a ban on
 - [ ] Patches are `patch.object` / `monkeypatch.setattr` on the imported module, at the looked-up name, scoped (Rule 144).
 - [ ] Mocks of callables have `autospec` (Rule 145).
 - [ ] A missing dependency is `sys.modules[name] = None` via `monkeypatch` (Rule 146).
+- [ ] A package `__init__.py` uses the simple form; a `__getattr__` there is recorded in `lazy_package_inits.json` with its kind and why (Rule 176).
 - [ ] The tests pass as one file, as a directory, and under `-n auto`.
