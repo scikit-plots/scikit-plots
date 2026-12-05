@@ -60,11 +60,10 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ._capabilities import require
 from ._catalog import ALL, AUTO, NONE, Catalog, builtin_catalog, canonical
@@ -76,6 +75,9 @@ from ._patterns import PATTERNS
 from ._policy import PROFILES, _normalise_actions
 from ._schema import ROLES
 from ._surrogates import STYLES
+
+if TYPE_CHECKING:
+    import os
 
 __all__ = [
     "KEEPABLE",

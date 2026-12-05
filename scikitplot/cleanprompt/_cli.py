@@ -80,14 +80,13 @@ protects would be decoration.
 
 from __future__ import annotations
 
-import argparse
 import contextlib
 import json
 import os
 import signal
 import sys
 import warnings
-from typing import IO, Any, Callable, Sequence
+from typing import IO, TYPE_CHECKING, Any, Callable, Sequence
 
 from ._artifacts import ArtifactPlan, encode_artifact
 from ._detectors import default_registry
@@ -124,6 +123,9 @@ from ._render import highlight_placeholders, restoration_note, summary_table
 from ._schema import ROLES
 from ._spec import Command, Param
 from ._vault import Vault
+
+if TYPE_CHECKING:
+    import argparse
 
 __all__ = ["build_parser", "main"]
 

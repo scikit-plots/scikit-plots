@@ -44,15 +44,17 @@ import difflib
 import hashlib
 import json
 import re
-from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ._exceptions import CapabilityError, CleanPromptError
 from ._formats import FormatSpec, format_from_document
 from ._packs import CodeSpec, FieldSpec, PackError, PackSpec, pack_from_document
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
 
 __all__ = [
     "AT_REST_PACKS",

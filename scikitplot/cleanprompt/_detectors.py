@@ -32,7 +32,7 @@ scikitplot.cleanprompt._engine : Composes detector output.
 from __future__ import annotations
 
 import re
-from typing import Any, Iterable, Iterator, Sequence
+from typing import TYPE_CHECKING, Any, Iterable, Iterator, Sequence
 
 from ._exceptions import (
     CleanPromptError,
@@ -41,8 +41,10 @@ from ._exceptions import (
     PolicyError,
 )
 from ._patterns import PatternSpec, default_patterns, get_pattern
-from ._policy import RedactionPolicy
 from ._types import Span
+
+if TYPE_CHECKING:
+    from ._policy import RedactionPolicy
 
 __all__ = [
     "Detector",

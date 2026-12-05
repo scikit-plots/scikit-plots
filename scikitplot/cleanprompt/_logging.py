@@ -58,8 +58,10 @@ import json
 import logging
 import os
 import sys
-import types
-from typing import IO, Any, Iterable
+from typing import IO, TYPE_CHECKING, Any, Iterable
+
+if TYPE_CHECKING:
+    import types
 
 __all__ = [
     "AUDIT_LOGGER_NAME",

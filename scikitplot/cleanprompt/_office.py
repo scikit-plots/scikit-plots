@@ -57,7 +57,7 @@ from __future__ import annotations
 import io
 import re
 import zipfile
-from collections.abc import Iterator
+from typing import TYPE_CHECKING
 
 # The standard-library parser is used deliberately. The base tier is standard
 # library only (CP-054), and the hazard a linter names here - entity expansion
@@ -67,6 +67,9 @@ from collections.abc import Iterator
 from xml.etree import ElementTree as ET  # noqa: N817, S405
 
 from ._exceptions import CleanPromptError
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 __all__ = [
     "OFFICE_EXTENSIONS",

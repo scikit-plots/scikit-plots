@@ -23,10 +23,12 @@ from __future__ import annotations
 
 import os
 import sys
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ._policy import DEFAULT_POLICY, RedactionPolicy
-from ._types import RedactionResult, RestorationResult
+
+if TYPE_CHECKING:
+    from ._types import RedactionResult, RestorationResult
 
 __all__ = [
     "ANSI",
@@ -221,6 +223,7 @@ def restoration_note(
 
     Examples
     --------
+    >>> from scikitplot.cleanprompt._types import RestorationResult
     >>> restoration_note(RestorationResult("x", ("[EMAIL-1]",)))
     'restored 1 placeholder(s)'
     """

@@ -38,9 +38,10 @@ import argparse
 import importlib.util
 import os
 import sys
-from typing import IO, Any, Sequence
+from typing import IO, TYPE_CHECKING, Any, Sequence
 
-from ._spec import Command, Param
+if TYPE_CHECKING:
+    from ._spec import Command, Param
 
 __all__ = [
     "FRONTENDS",

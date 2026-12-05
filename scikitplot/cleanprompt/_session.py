@@ -36,13 +36,15 @@ Nothing here imports an optional dependency. The session is base tier.
 
 from __future__ import annotations
 
-import argparse
-from typing import IO
+from typing import IO, TYPE_CHECKING
 
 from ._diagnostics import describe_outcome, diagnose, suggest_terms
 from ._engine import Redactor, restore
 from ._exceptions import CleanPromptError
 from ._render import ANSI, highlight_placeholders, should_colorize, summary_table
+
+if TYPE_CHECKING:
+    import argparse
 
 __all__ = ["run_session"]
 

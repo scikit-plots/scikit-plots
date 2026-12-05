@@ -85,10 +85,8 @@ import hashlib
 import json
 import os
 import re
-import sys
 import threading
 import zipfile
-from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any
@@ -98,6 +96,9 @@ if TYPE_CHECKING:
     # ``Self`` is needed only by a type checker. Importing it at runtime made
     # the base tier depend on typing_extensions, which Python 3.11+ does not
     # ship and nothing here declares (CP-054).
+    import sys
+    from collections.abc import Iterable, Iterator
+
     if sys.version_info >= (3, 11):
         from typing import Self
     else:

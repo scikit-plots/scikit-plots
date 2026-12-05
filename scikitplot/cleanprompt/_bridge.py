@@ -43,11 +43,13 @@ import os
 import shlex
 import subprocess
 import threading
-from typing import IO
+from typing import IO, TYPE_CHECKING
 
 from ._exceptions import CleanPromptError
-from ._guard import Guard
 from ._logging import audit
+
+if TYPE_CHECKING:
+    from ._guard import Guard
 
 __all__ = [
     "run_command",
