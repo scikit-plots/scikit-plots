@@ -138,4 +138,3 @@
 - After pre-commit: impute, corpus, mcp, cleanprompt, _brand maintenance PASS;
   contract tests impute 18, corpus 95, mcp 22 passed.
 - Check order from now on: run the area checks after pre-commit, not before.
-
