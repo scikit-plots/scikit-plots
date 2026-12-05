@@ -1,6 +1,6 @@
 # Fresh-chat handoff
 
-The 2026-09-12 review recorded four findings; all four were fixed on 2026-12-05 (`REVIEW.json` keeps them with `status: resolved`). The runtime has broad, fast unit coverage (676 tests, about 1 s).
+The 2026-09-12 review recorded four findings; they and three found while fixing them (MLF-SEC-002, MLF-TYP-002, MLF-TYP-003) were fixed on 2026-12-05 (`REVIEW.json` keeps them with `status: resolved`). The runtime has broad, fast unit coverage (681 tests, about 1.5 s).
 
 Start by running the maintenance gate and its mutation suite. Do not erase findings by editing evidence.
 

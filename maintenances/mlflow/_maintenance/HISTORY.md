@@ -11,3 +11,4 @@ First dedicated `scikitplot.mlflow` maintenance/skill onboarding on 2026-09-12. 
 - `check_contract.py` now requires an AST call to `_enforce_active_policy` in `_session.py` and `_server.py`; contract tests rewritten for a clean live tree (mutations act on a copy).
 - Typing (found once mypy 2.4.1 was available): MLF-TYP-002 (stubs typed context managers as `Iterator`, misplaced `session_from_*`, missing `__all__`, non-dataclass `MlflowHandle`) and MLF-TYP-003 (`importlib.util` and `Popen` kwargs) resolved; checker enforces stub/runtime parity by AST; `tests/data/typing_usage.py.in` is the documented-usage fixture.
 - Real MLflow 3.18: `probe_security.py --live` runs a managed server end to end under `DEFAULT_SECURITY_POLICY`.
+- MLF-SEC-002 (pre-merge review): env-file variables now get the `extra_env` checks under an active policy; probe case `ld-preload-in-env-file` (9 hostile cases).

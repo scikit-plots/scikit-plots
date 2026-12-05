@@ -78,6 +78,13 @@
       "summary": "Runtime type errors: _compat used importlib.util after only `import importlib` (works only because another module imported it first), and _server passed an inferred dict[str, object] to Popen under a type: ignore.",
       "status": "resolved",
       "resolution": "Fixed 2026-12-05: `import importlib.util`; popen_kwargs annotated dict[str, Any] and the type: ignore removed. mypy on the runtime package: 0 errors (8 on the previous main)."
+    },
+    {
+      "id": "MLF-SEC-002",
+      "severity": "medium",
+      "summary": "Variables loaded from SessionConfig.env_file reached the process environment without the checks applied to extra_env, so an env file could set LD_PRELOAD under an active policy.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05 (pre-merge review of #1117): _enforce_active_policy parses an existing env file and applies validate_env_mapping before session() changes the environment; probe case ld-preload-in-env-file."
     }
   ]
 }

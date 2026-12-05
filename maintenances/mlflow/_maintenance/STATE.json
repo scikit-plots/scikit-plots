@@ -10,12 +10,12 @@
   "test_findings": [],
   "evidence_summary": {
     "maintenance_regressions": "36 passed (Python 3.8 and 3.13)",
-    "sdk_free_unit_batch": "676 passed, none deselected",
+    "sdk_free_unit_batch": "681 passed, none deselected",
     "run_demo_isolated": "6/6 passed, no real sleep",
     "package_import_without_mlflow": "PASS",
     "bundled_config_parse": "PASS",
-    "security_negative_probe": "GREEN / 8 hostile rejected, 2 benign pass",
-    "real_mlflow_integration": "PASS on mlflow 3.18 / Python 3.13: managed server launch, run, param round-trip, teardown under DEFAULT_SECURITY_POLICY; 676 unit tests pass with mlflow installed",
+    "security_negative_probe": "GREEN / 9 hostile rejected, 2 benign pass",
+    "real_mlflow_integration": "PASS on mlflow 3.18 / Python 3.13: managed server launch, run, param round-trip, teardown under DEFAULT_SECURITY_POLICY; 681 unit tests pass with mlflow installed",
     "type_checker": "mypy 2.4.1: runtime package 0 errors, documented-usage fixture clean, stubtest clean; test files are not type-clean (112 errors, not gated)"
   },
   "resolved_findings": [
@@ -24,7 +24,8 @@
     "MLF-TYP-001",
     "MLF-TEST-001",
     "MLF-TYP-002",
-    "MLF-TYP-003"
+    "MLF-TYP-003",
+    "MLF-SEC-002"
   ],
   "release_blockers": [
     "multi-version MLflow matrix",

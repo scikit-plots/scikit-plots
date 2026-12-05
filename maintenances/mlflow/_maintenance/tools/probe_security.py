@@ -58,6 +58,8 @@ CASES: tuple[tuple[str, str, dict, dict, str], ...] = (
     ("ld-preload-extra-env", "session",
      {"tracking_uri": "http://127.0.0.1:5000",
       "extra_env": {"LD_PRELOAD": "/tmp/x.so"}}, {}, "reject"),
+    ("ld-preload-in-env-file", "session-envfile",
+     {"tracking_uri": "http://127.0.0.1:5000"}, {}, "reject"),
     ("env-resolved-metadata-uri", "session-env",
      {}, {}, "reject"),
     ("server-dev-mode", "session-server",
@@ -143,6 +145,15 @@ def run_probe() -> list[dict[str, Any]]:
             if entry == "session-env":
                 os.environ["MLFLOW_TRACKING_URI"] = _ENV_URI
                 env_before = dict(os.environ)
+            tmpdir = None
+            if entry == "session-envfile":
+                import tempfile  # noqa: PLC0415
+
+                tmpdir = tempfile.mkdtemp(prefix="probe-envfile-")
+                env_path = os.path.join(tmpdir, "hostile.env")
+                with open(env_path, "w", encoding="utf-8") as fh:
+                    fh.write("LD_PRELOAD=/tmp/x.so\n")
+                sess_kw = dict(sess_kw, env_file=env_path)
             srv = ServerConfig(
                 host="127.0.0.1", port=5000, strict_cli_compat=False, **srv_kw
             )
@@ -166,6 +177,10 @@ def run_probe() -> list[dict[str, Any]]:
             except Exception as e:  # noqa: BLE001 - reported, not hidden
                 outcome, detail = "error", f"{type(e).__name__}: {e}"[:160]
             env_unchanged = dict(os.environ) == env_before
+            if tmpdir is not None:
+                import shutil  # noqa: PLC0415
+
+                shutil.rmtree(tmpdir, ignore_errors=True)
             if entry == "session-env":
                 os.environ.pop("MLFLOW_TRACKING_URI", None)
             records.append(

@@ -43,7 +43,7 @@ maintenances/mlflow/_maintenance/tests/test_probe_security.py::test_verdict[pass
 maintenances/mlflow/_maintenance/tests/test_probe_security.py::test_verdict_rejects_unknown_values[maybe-rejected] PASSED [ 97%]
 maintenances/mlflow/_maintenance/tests/test_probe_security.py::test_verdict_rejects_unknown_values[reject-ok] PASSED [100%]
 
-============================== 36 passed in 2.70s ==============================
+============================== 36 passed in 2.10s ==============================
 
 $ python maintenances/mlflow/_maintenance/check_trackers.py
 maintenance: PASS

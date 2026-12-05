@@ -35,3 +35,6 @@ Found when a type checker became available: session(), session_from_toml(), sess
 
 MLF-TYP-003 LOW -> RESOLVED 2026-12-05
 _compat relied on importlib.util being imported elsewhere; _server's Popen kwargs were untyped under a type: ignore. Fixed; mypy runtime package 0 errors (8 before).
+
+MLF-SEC-002 MEDIUM -> RESOLVED 2026-12-05
+Variables from SessionConfig.env_file skipped the extra_env checks, so an env file could set LD_PRELOAD under an active policy. _enforce_active_policy now validates the parsed file before session() changes the environment.

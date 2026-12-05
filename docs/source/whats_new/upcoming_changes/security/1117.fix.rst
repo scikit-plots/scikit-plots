@@ -1,7 +1,8 @@
 - ``scikitplot.mlflow``: an active :class:`~scikitplot.mlflow.SecurityPolicy`
   is now enforced. :func:`~scikitplot.mlflow.session` checks the session and
-  server configuration, ``allow_spawn_server`` and the URIs it resolves from
-  the environment before it changes anything, and
-  :func:`~scikitplot.mlflow.spawn_server` checks its configuration for direct
-  callers. Previously the policy was never consulted. Nothing changes when no
-  policy is set. A rejected value raises ``SecurityPolicyViolationError``.
+  server configuration (including the variables in ``env_file``),
+  ``allow_spawn_server`` and the URIs it resolves from the environment before
+  it changes anything, and :func:`~scikitplot.mlflow.spawn_server` checks its
+  configuration for direct callers. Previously the policy was never
+  consulted. Nothing changes when no policy is set. A rejected value raises
+  ``SecurityPolicyViolationError``.

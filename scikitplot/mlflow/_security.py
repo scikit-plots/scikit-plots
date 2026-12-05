@@ -57,6 +57,7 @@ from __future__ import annotations
 
 import contextlib
 import ipaddress
+import os
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -761,6 +762,9 @@ def _enforce_active_policy(
     User note: this is a no-op when no policy is active (the default), so
     behaviour without :func:`set_security_policy` is unchanged.
 
+    The contents of ``session_config.env_file`` are checked like
+    ``extra_env`` (blocked key prefixes, value length, pair count, CR/LF).
+
     Developer note: :func:`scikitplot.mlflow.session` calls this before it
     touches the environment, and again with the resolved URIs, because a URI
     may come from ``MLFLOW_TRACKING_URI`` or an env file rather than the
@@ -777,6 +781,16 @@ def _enforce_active_policy(
         )
     if session_config is not None:
         policy.validate_session_config(session_config, context="session config")
+        # The env file feeds the same process environment as extra_env, so its
+        # contents get the same key/value/size checks.  A missing file is left
+        # to apply_env(), which raises FileNotFoundError as before.
+        env_file = getattr(session_config, "env_file", None)
+        if env_file is not None and os.path.isfile(str(env_file)):
+            from ._env import parse_dotenv  # noqa: PLC0415
+
+            policy.validate_env_mapping(
+                parse_dotenv(str(env_file)), context="session config.env_file"
+            )
     if server_config is not None:
         policy.validate_server_config(server_config, context="server config")
     for label, uri in sorted((resolved_uris or {}).items()):

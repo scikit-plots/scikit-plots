@@ -26,7 +26,7 @@ def test_tool_does_not_import_package_at_module_scope():
 def test_case_table_is_well_formed_and_unique():
     ids = [c[0] for c in probe.CASES]
     assert len(ids) == len(set(ids))
-    entries = {"session", "session-env", "session-server", "spawn_server"}
+    entries = {"session", "session-env", "session-envfile", "session-server", "spawn_server"}
     for cid, entry, sess, srv, expect in probe.CASES:
         assert entry in entries, cid
         assert isinstance(sess, dict) and isinstance(srv, dict), cid

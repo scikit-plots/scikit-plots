@@ -1,25 +1,25 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.mlflow",
-  "runtime_fingerprint": "08bb94248be49b37925f2c7a632d81f9c5bd7d17cbfb9868a352d3895f03c9ac",
+  "runtime_fingerprint": "0f2499a191d6c7019de71534cf95edee5e24f87fb116cdce543e9ce09455575b",
   "gates": {
     "structural_runtime": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/contract-review.json",
       "note": "check_contract.py: maintenance PASS, runtime PASS; enforcement is an AST-checked call in _session.py and _server.py; stubs mirror runtime __all__ and type context managers correctly.",
-      "sha256": "c46547fc1c739c8a34b30b87cf801a9d7ddc59e0c878d5b11f28898bca7e15a2"
+      "sha256": "a18a5a84a40a17cda55956a81c9536af55312c2a34132adee1423e4b634df4b4"
     },
     "maintenance_regressions": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "61c57c0f4fc906d43f5a0de24493f666364b2c69d20d15b30d40ed87e623ae4b",
+      "sha256": "483a4e10a23ccfa19f138f7ca400c4a7db5a2150e4e14e4deb46247a8184404e",
       "note": "36 maintenance tests (contract mutations on a copy, stub parity, probe table and verdicts) pass on Python 3.8 and 3.13."
     },
     "sdk_free_unit_batch": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/sdk-free-unit-batch.log",
-      "sha256": "ab6ae5ffd5ccd78a8569589196b97ca72ac15c4be0e370f341a5510fb454c414",
-      "note": "676 tests passed in about 1.5 s on a stand-in, nothing deselected."
+      "sha256": "b528bf55f72659a4e95f510adc001b236d0faa037dd3824da869c9790faabb0a",
+      "note": "681 tests passed in about 1 s on a stand-in, nothing deselected."
     },
     "run_demo_isolated": {
       "status": "GREEN",
@@ -48,20 +48,20 @@
     "security_enforcement": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/security-enforcement-probe.log",
-      "sha256": "b192390866f7f39ce5b27593c243c27d066cadae182510eab2e8f0a07bf676b1",
-      "note": "probe_security.py under DEFAULT_SECURITY_POLICY: 8/8 hostile cases rejected before any side effect, 2/2 benign cases pass; environment unchanged in every case (8 RED on the previous main)."
+      "sha256": "548cb0e82418e50f7a989c492b717615f841dca60e970ffb903a0997360b045c",
+      "note": "probe_security.py under DEFAULT_SECURITY_POLICY: 9/9 hostile cases (including LD_PRELOAD in an env file) rejected before any side effect, 2/2 benign cases pass; environment unchanged in every case (8 RED on the previous main)."
     },
     "ownership_audit": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/ownership-audit.log",
-      "sha256": "4dd522b47e7c851d0f7568565c6a8ebb76d5c09eec54c6fa43bb8f2c511bcb25",
-      "note": "MLF-SEC-001, MLF-OPT-001, MLF-TYP-001, MLF-TEST-001, MLF-TYP-002 and MLF-TYP-003 resolved 2026-12-05; resolutions appended to the audit."
+      "sha256": "735ce7c30e12e541cfd8defb022dc3915680e641ffe327a57705ab4d83d9e178",
+      "note": "MLF-SEC-001/002, MLF-OPT-001, MLF-TYP-001/002/003 and MLF-TEST-001 resolved 2026-12-05; resolutions appended to the audit."
     },
     "real_mlflow_integration": {
       "status": "GREEN",
-      "note": "mlflow 3.18 on Python 3.13: probe_security.py --live launched a real managed server under DEFAULT_SECURITY_POLICY, round-tripped a parameter and tore down; a dev=True managed session was rejected with no server spawned; 676 unit tests pass with mlflow installed. Single version only.",
+      "note": "mlflow 3.18 on Python 3.13: probe_security.py --live launched a real managed server under DEFAULT_SECURITY_POLICY, round-tripped a parameter and tore down; a dev=True managed session was rejected with no server spawned; 681 unit tests pass with mlflow installed. Single version only.",
       "log": "maintenances/mlflow/_maintenance/evidence/real-mlflow-integration.log",
-      "sha256": "76f75415d2bdaa4b3076f6dce900e86c3f03d310dceafeeeb3e8244c2bff92ac"
+      "sha256": "8191b95665fe612a6a14064e2f933216799a11881cb150e4749dae67fde62282"
     },
     "type_checker": {
       "status": "GREEN",

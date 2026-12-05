@@ -33,8 +33,8 @@ block with ``security_policy``:
 While a policy is active, it is checked at two points:
 
 - ``session()`` checks the ``SessionConfig`` (tracking and registry URIs,
-  ``env_file``, ``extra_env``), the ``ServerConfig`` when
-  ``start_server=True``, and ``allow_spawn_server`` *before* it changes the
+  the ``env_file`` path and the variables it sets, and ``extra_env``), the
+  ``ServerConfig`` when ``start_server=True``, and ``allow_spawn_server`` *before* it changes the
   environment, imports MLflow or starts a process. After resolving URIs it
   checks them again, because a URI can also come from
   ``MLFLOW_TRACKING_URI`` or the env file.
@@ -44,12 +44,6 @@ While a policy is active, it is checked at two points:
 A rejected value raises ``SecurityPolicyViolationError`` (a
 ``PermissionError``) naming the field and the policy setting, and the
 environment is left unchanged.
-
-.. note::
-
-   Variables loaded from ``env_file`` are applied as defaults and are not
-   checked against ``blocked_env_key_prefixes``; only ``extra_env`` is. Keep
-   env files under your own control.
 
 Readiness
 ---------

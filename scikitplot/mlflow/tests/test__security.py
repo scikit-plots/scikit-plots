@@ -1224,3 +1224,63 @@ class TestPolicyEnforcedAtEntrypoints:
                 session_config=cfg,
                 resolved_uris={"tracking_uri": cfg.tracking_uri},
             )
+
+
+class TestEnvFileContentsEnforced:
+    """env_file contents get the same checks as extra_env."""
+
+    def test_blocked_key_in_env_file_rejected_before_apply(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+    ) -> None:
+        import os
+
+        s = _session_mod(monkeypatch)
+        monkeypatch.delenv("LD_PRELOAD", raising=False)
+        env = tmp_path / "x.env"
+        env.write_text("SAFE=1\nexport LD_PRELOAD=/tmp/x.so\n", encoding="utf-8")
+        cfg = SessionConfig(tracking_uri="http://127.0.0.1:5000", env_file=str(env))
+        with security_policy(DEFAULT_SECURITY_POLICY):
+            with pytest.raises(SecurityPolicyViolationError, match="env_file.*LD_PRELOAD"):
+                with s.session(config=cfg):
+                    pass
+        assert "LD_PRELOAD" not in os.environ
+        assert "SAFE" not in os.environ
+
+    def test_env_file_pair_limit_enforced(self, tmp_path: Any) -> None:
+        from scikitplot.mlflow._security import _enforce_active_policy
+
+        env = tmp_path / "many.env"
+        env.write_text("".join(f"K{i}=v\n" for i in range(3)), encoding="utf-8")
+        cfg = SessionConfig(tracking_uri="http://127.0.0.1:5000", env_file=str(env))
+        with security_policy(SecurityPolicy(max_env_pairs=2)):
+            with pytest.raises(SecurityPolicyViolationError, match="max_env_pairs=2"):
+                _enforce_active_policy(session_config=cfg)
+
+    def test_benign_env_file_passes(self, tmp_path: Any) -> None:
+        from scikitplot.mlflow._security import _enforce_active_policy
+
+        env = tmp_path / "ok.env"
+        env.write_text("MLFLOW_EXPERIMENT_NAME=demo\n", encoding="utf-8")
+        cfg = SessionConfig(tracking_uri="http://127.0.0.1:5000", env_file=str(env))
+        with security_policy(DEFAULT_SECURITY_POLICY):
+            _enforce_active_policy(session_config=cfg)
+
+    def test_missing_env_file_left_to_apply_env(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+    ) -> None:
+        s = _session_mod(monkeypatch)
+        cfg = SessionConfig(
+            tracking_uri="http://127.0.0.1:5000", env_file=str(tmp_path / "nope.env")
+        )
+        with security_policy(DEFAULT_SECURITY_POLICY):
+            with pytest.raises(FileNotFoundError):
+                with s.session(config=cfg):
+                    pass
+
+    def test_no_policy_does_not_read_env_file(self, tmp_path: Any) -> None:
+        from scikitplot.mlflow._security import _enforce_active_policy
+
+        env = tmp_path / "x.env"
+        env.write_text("LD_PRELOAD=/tmp/x.so\n", encoding="utf-8")
+        cfg = SessionConfig(tracking_uri="http://127.0.0.1:5000", env_file=str(env))
+        _enforce_active_policy(session_config=cfg)  # no policy: no raise
