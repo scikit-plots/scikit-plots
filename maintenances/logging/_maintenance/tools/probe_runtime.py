@@ -65,4 +65,5 @@ print("CALLER",records[-1] if records else None)
 
 reset(); cli.configure(0); before=len(pylog.getLogger("scikitplot").handlers); core.get_logger(); after=len(pylog.getLogger("scikitplot").handlers)
 print("CLI_HANDLER_COUNTS",before,after)
-print("UNKNOWN_FORMATTER",repr(core._make_default_formatter("NOT_A_FORMAT")))
+try: print("UNKNOWN_FORMATTER returned",repr(core._make_default_formatter("NOT_A_FORMAT")))
+except ValueError as exc: print("UNKNOWN_FORMATTER refused",str(exc))

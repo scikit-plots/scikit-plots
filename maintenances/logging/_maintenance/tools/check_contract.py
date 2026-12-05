@@ -79,6 +79,28 @@ def plane_violations(root: Path):
                 out.append(str(p.relative_to(root)))
     return out
 
+def _function(tree,name,cls=None):
+    scope=tree.body
+    if cls:
+        node=next((n for n in tree.body if isinstance(n,ast.ClassDef) and n.name==cls),None)
+        scope=node.body if node else []
+    return [n for n in scope if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name==name]
+
+def body_reads_name(tree,func,name):
+    """True when ``func`` reads ``name`` in its body (not only as a parameter)."""
+    return any(isinstance(x,ast.Name) and x.id==name and isinstance(x.ctx,ast.Load)
+               for f in _function(tree,func) for st in f.body for x in ast.walk(st))
+
+def setter_assigns_value(tree,cls):
+    """True when the ``stream`` setter of ``cls`` stores a value derived from its argument."""
+    for f in _function(tree,"stream",cls):
+        if not any(isinstance(d,ast.Attribute) and d.attr=="setter" for d in f.decorator_list): continue
+        arg=f.args.args[1].arg if len(f.args.args)>1 else None
+        for st in ast.walk(f):
+            if isinstance(st,ast.Assign) and any(isinstance(t,ast.Attribute) and t.attr=="_stream" for t in st.targets):
+                if any(isinstance(x,ast.Name) and x.id==arg for x in ast.walk(st.value)): return True
+    return False
+
 def runtime_findings(root: Path):
     pkg=root/"scikitplot"/"logging"
     facade=pkg/"__init__.py"; core=pkg/"_logging.py"; test=pkg/"tests"/"test__logging.py"
@@ -113,21 +135,18 @@ def runtime_findings(root: Path):
     if "_ENV_AUTO_CONFIG" in src and "def configure(" not in src:
         findings.append("LOG-ENV-001: SKPLT_LOGGING_AUTO_CONFIG references a configure() path that does not exist")
 
-    hs=class_src(src,tree,"AlwaysStdErrHandler")
-    if "def stream" in hs and "self._stream = value" not in hs:
+    if not setter_assigns_value(tree,"AlwaysStdErrHandler"):
         findings.append("LOG-HDL-001: AlwaysStdErrHandler stream setter cannot switch to the requested valid stream")
 
     cli=root/"scikitplot"/"_cli"/"logging.py"
     if cli.is_file():
         cs=cli.read_text(encoding="utf-8")
+        # get_logger must add its handler only to a logger that has none.
         if 'logging.getLogger("scikitplot")' in cs and "logger.addHandler(_HANDLER)" in cs and \
-           "logger.addHandler(_handler)" in gl and "if not logger.handlers" not in gl and "_HANDLER_MARKER" not in gl:
+           ".addHandler(" in gl and "if not logger.handlers" not in gl:
             findings.append("LOG-CLI-001: shared logger creation can stack a second handler after CLI logging configuration")
 
-    modern=src.split("def _logger_find_caller(stack_info=False, stacklevel=1):",1)
-    if len(modern)==2:
-        chunk=modern[1].split("elif (",1)[0]
-        if "_get_caller(4)" in chunk:
+    if not body_reads_name(tree,"_logger_find_caller","stacklevel"):
             findings.append("LOG-CALL-001: custom findCaller ignores stacklevel and breaks documented direct Logger call-sites")
 
     ga=func_src(src,tree,"__getattr__")
@@ -148,6 +167,8 @@ def runtime_findings(root: Path):
             findings.append("LOG-TEST-002: focused tests explicitly preserve known defective behavior")
 
     return list(dict.fromkeys(findings))
+
+DRIFT="EVIDENCE runtime_tree_fingerprint does not match scikitplot/logging tree"
 
 def maintenance_errors(root: Path):
     errors=[]; base=root/"maintenances"/"logging"
@@ -172,7 +193,7 @@ def maintenance_errors(root: Path):
         try:
             e=read_json(ev)
             if e.get("runtime_tree_fingerprint")!=tree_fingerprint(root):
-                errors.append("EVIDENCE runtime_tree_fingerprint does not match scikitplot/logging tree")
+                errors.append(DRIFT)
         except Exception as exc: errors.append(str(exc))
     return errors
 
@@ -189,8 +210,15 @@ def main(argv=None):
     ap=argparse.ArgumentParser(); ap.add_argument("--repo",type=Path); ap.add_argument("--json",action="store_true"); ap.add_argument("--update",action="store_true")
     a=ap.parse_args(argv); root=a.repo.resolve() if a.repo else discover_repo(Path.cwd()); out=payload(root)
     if a.update:
-        if out["runtime_status"]!="PASS": raise SystemExit("refusing --update while runtime contract is FAIL")
+        # Drift is what --update records; any other error still blocks it.
+        blocking=[x for x in out["maintenance_errors"] if x!=DRIFT]
+        if out["runtime_status"]!="PASS" or blocking: raise SystemExit("refusing --update while runtime contract is FAIL or maintenance has other errors")
         ep=root/"maintenances/logging/_maintenance/EVIDENCE.json"; ev=read_json(ep); ev["runtime_tree_fingerprint"]=out["runtime_tree_fingerprint"]; ep.write_text(json.dumps(ev,indent=2)+"\n")
-    print(json.dumps(out,indent=2,sort_keys=True) if a.json else f"maintenance={out['maintenance_status']} runtime={out['runtime_status']} release={out['release_status']}")
+        out=payload(root)  # report the state just written
+    if a.json:
+        print(json.dumps(out,indent=2,sort_keys=True))
+    else:
+        print(f"maintenance={out['maintenance_status']} runtime={out['runtime_status']} release={out['release_status']}")
+        for x in out["maintenance_errors"]+out["runtime_findings"]: print("- "+x)
     return 0 if out["maintenance_status"]=="PASS" else 2
 if __name__=="__main__": raise SystemExit(main())

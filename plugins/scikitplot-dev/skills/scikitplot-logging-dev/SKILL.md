@@ -52,7 +52,7 @@ The public package facade must deliberately decide which former module behaviors
 - root aliases such as `scikitplot.logger`;
 - private helpers intended only for focused tests.
 
-Current **LOG-PKG-001** exists because `scikitplot.logging.__init__` re-exports `_logging.__all__` but does not forward `_logging.__getattr__` or `_logging.__dir__`. Therefore former public calls such as `scikitplot.logging.getLevelName` and `scikitplot.logging.getLogger` no longer resolve.
+**LOG-PKG-001** (fixed) came from a facade that re-exported `_logging.__all__` but did not forward `__getattr__` or `__dir__`, so former public calls such as `scikitplot.logging.getLevelName` stopped resolving. The facade now defines both. Since PR 1112 its `__getattr__` resolves stdlib names first, then `logging.Logger` attribute names on the shared logger (`scikitplot.logger.addHandler(h)`; a name both define, such as `handlers` once `logging.handlers` is imported, is the stdlib one); any other name raises without creating the logger, and logger values (`level`, `propagate`) are never cached on the module.
 
 Do not fix this accidentally by `from ._logging import *`: Python star imports intentionally skip underscored names such as `__getattr__` and `__dir__`.
 
@@ -72,9 +72,9 @@ A harness-only correction to:
 from .. import _logging as splog
 ```
 
-makes the focused suite run and currently yields 171/171 passing.
+made the focused suite run. **LOG-TEST-001** is fixed: the checked-in test imports `_logging` and collects natively.
 
-Never record that harness result as a native test PASS. The checked-in test must collect without source rewriting.
+Never record a harness-only result as a native test PASS. The checked-in test must collect without source rewriting.
 
 ## Green tests can preserve broken behavior
 
@@ -85,7 +85,7 @@ test_error_log_is_noop
 test_unknown_string_returns_none
 ```
 
-Those tests encode current defects as expected behavior. A 171/171 result therefore proves implementation/test agreement, not that the public logging contract is correct.
+Those tests encoded defects as expected behavior, so a green run proved implementation/test agreement, not a correct contract. PR 1112 fixed **LOG-TEST-002** by rewriting them as desired-contract regressions (`test_error_log_emits_the_message`, `test_unknown_string_is_refused`); the checker flags the old names if they return.
 
 When repairing a finding, first replace the corresponding defect-preserving test with a desired-contract regression, then modify runtime behavior.
 
@@ -104,34 +104,26 @@ Do not make private helper availability part of the package API merely to simpli
 
 ## `error_log` must log
 
-Current **LOG-ERR-001** remains open. `_logging.error_log()` deletes its arguments and returns.
-
-Its `level` parameter should be normalized consistently with `log()` and `setLevel`; formatting args and logging kwargs such as `exc_info`, `extra`, and `stacklevel` must survive.
+**LOG-ERR-001** (fixed in PR 1112): `error_log()` used to delete its arguments. It now calls `get_logger().log(_coerce_level(level), error_msg, *args, **kwargs)`, so the level is normalized like `setLevel`, an unknown level raises `ValueError`, and formatting args and logging kwargs (`exc_info`, `extra`, `stacklevel`) pass through.
 
 Test emitted `LogRecord` content, not just return value.
 
 ## Environment policy must be wired into initialization
 
-Current **LOG-ENV-001** remains open.
-
-`_default_logging_level()` documents:
+**LOG-ENV-001** (fixed in PR 1112). `_default_logging_level()` documents:
 
 ```text
 SKPLT_LOGGING_LEVEL
 SKPLT_VERBOSE
 ```
 
-but `get_logger()` does not call it. `SKPLT_LOGGING_AUTO_CONFIG` also references a `configure()` path absent from the core.
-
-Decide whether each environment variable is supported. Do not leave decorative environment contracts.
+`get_logger()` now applies it on first use when either variable is set and the logger's level is still `NOTSET`; a level set earlier (an application, the CLI) wins. `SKPLT_VERBOSE` values `""`, `0`, `false`, `no`, `off` mean off, and an invalid `SKPLT_LOGGING_LEVEL` raises `ValueError` naming the variable. `SKPLT_LOGGING_AUTO_CONFIG` named a `configure()` that never existed and was removed. Do not leave decorative environment contracts.
 
 Test precedence, invalid levels, repeated initialization, explicit later `setLevel()`, and coexistence with application-owned logging configuration.
 
 ## Handler stream switching must obey stdlib semantics
 
-Current **LOG-HDL-001** remains open.
-
-`AlwaysStdErrHandler.setStream(sys.stdout)` currently reports the old stream but leaves future writes on stderr because the property setter never stores valid stdout/stderr assignments.
+**LOG-HDL-001** (fixed in PR 1112): `AlwaysStdErrHandler.setStream(sys.stdout)` reported the old stream but kept writing to stderr, because the property setter never stored the value. The setter now resolves `'stdout'`/`'stderr'` or any object with `write()` (as the constructor does) and stores it; an unknown name raises `ValueError`, an object without `write()` raises `TypeError`.
 
 Preserve stdlib `StreamHandler.setStream` expectations: actual stream changes, prior stream flush, no closure of global streams, and correct redirected-stdio behavior.
 
@@ -143,7 +135,7 @@ Preserve stdlib `StreamHandler.setStream` expectations: actual stream changes, p
 
 Both touch `logging.getLogger("scikitplot")`, so initialization-order interoperability is mandatory.
 
-Current **LOG-CLI-001** remains reproducible:
+**LOG-CLI-001** (fixed in PR 1112) was:
 
 ```text
 _cli.logging.configure()
@@ -153,19 +145,17 @@ _logging.get_logger()
 → two handlers
 ```
 
-A repair should identify/reuse compatible project-owned handlers rather than letting either subsystem silently seize the other's policy.
+`get_logger()` now adds its handler (marked with `_HANDLER_MARKER`) only when the logger has none, and keeps a level already set. The reverse order (shared logger first, then `configure()`) still installs a second handler; it is reached only when something logs before the CLI starts, and belongs to `_cli` maintenance.
 
 ## Caller metadata must support wrappers and direct Logger use
 
-Current **LOG-CALL-001** remains open.
-
-The custom `findCaller` ignores its `stacklevel` argument and uses a fixed frame offset. Wrapper calls may appear correct while documented direct calls:
+**LOG-CALL-001** (fixed in PR 1112). The custom `findCaller` ignored `stacklevel` and used a fixed frame offset, so a direct call:
 
 ```python
 get_logger().info("message")
 ```
 
-resolve to `(unknown file):0`.
+resolved to the caller's caller. `_get_caller(stacklevel)` now walks the stack like the standard library's `findCaller` (3.11+): frames of stdlib `logging` and of `_logging.py` are skipped, and `stacklevel` counts only the frames outside them, on every supported Python. The same walk gives `log_every_n`/`log_first_n` their per-call-site token, which previously merged call sites.
 
 Capture `LogRecord.pathname`, `lineno`, and `funcName` for direct calls, wrappers, nested helpers, and explicit `stacklevel`.
 
@@ -173,19 +163,15 @@ Capture `LogRecord.pathname`, `lineno`, and `funcName` for direct calls, wrapper
 
 There are now two levels to consider.
 
-The public package currently does not expose the dynamic compatibility lookup at all (**LOG-PKG-001**).
+The public package forwards the lookup again (**LOG-PKG-001**, fixed).
 
-The private core still implements `__getattr__`, and current **LOG-ATTR-001** remains: a missing stdlib attribute calls `get_logger()`, installing a handler before raising `AttributeError`.
+**LOG-ATTR-001** (fixed in PR 1112): the private core's `__getattr__` called `get_logger()` for a missing stdlib attribute, installing a handler before raising `AttributeError`. It now resolves stdlib `logging` names only.
 
 Introspection, Sphinx, IDEs, `hasattr`, and pickling must not configure logging.
 
 ## Formatter selection must be total
 
-Current **LOG-FMT-001** remains open.
-
-`_make_default_formatter("TOTALLY_UNKNOWN_FORMAT")` and `_make_default_formatter(None)` currently fall through to `None`; focused tests explicitly bless that behavior.
-
-Choose an explicit policy: reject unsupported values with `ValueError`, or return a documented deterministic fallback. Never silently disable formatting because of a typo.
+**LOG-FMT-001** (fixed in PR 1112): `_make_default_formatter("TOTALLY_UNKNOWN_FORMAT")` and `_make_default_formatter(None)` fell through to `None`. Now `None` means `"GOOGLE_FORMAT"` and an unknown name raises `ValueError` listing the choices. A failure while constructing a known formatter still falls back to a basic formatter. Never silently disable formatting because of a typo.
 
 ## Thread safety is more than singleton identity
 
@@ -256,9 +242,12 @@ For each repair:
 
 Never use `--update` to bless a structurally red runtime.
 
-## Current mandatory findings
+## Findings and their regressions
 
-Do not close these from source inspection alone:
+All ten are fixed: LOG-PKG-001 and LOG-TEST-001 with the package move, the
+others in PR 1112. Each keeps a focused regression in `test__logging.py` and
+a planted-defect test in the maintenance suite
+(`test_each_finding_is_detected_when_planted`), so a return is caught:
 
 - **LOG-PKG-001**
 - **LOG-TEST-001**
@@ -271,4 +260,5 @@ Do not close these from source inspection alone:
 - **LOG-ATTR-001**
 - **LOG-FMT-001**
 
-Each requires a targeted regression or integration probe appropriate to its ownership layer.
+Do not close a new finding from source inspection alone: each requires a
+targeted regression or integration probe appropriate to its ownership layer.
