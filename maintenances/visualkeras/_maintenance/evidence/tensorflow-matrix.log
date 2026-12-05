@@ -1,0 +1,4 @@
+# 2026-12-05, PR 1114 (VKR-GRAPH-001, VKR-GRAPH-002, VKR-OPT-001, VKR-LAY-001, VKR-TEST-001 fixed). Stand-in parent (submodule_check.py standin visualkeras --with-auto); tree: main c9b83fb + this change.
+# CPython 3.13.18 TensorFlow 2.22.0 Keras 3.16.0 aggdraw 1.5.0 Pillow 13.0.0 NumPy 2.5.5
+$ python -m pytest -q -rs scikitplot/visualkeras/tests
+64 passed, 20 warnings

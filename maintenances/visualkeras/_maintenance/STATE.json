@@ -1,29 +1,22 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.visualkeras",
-  "updated_at": "2026-09-12",
+  "updated_at": "2026-12-05",
   "maintenance_status": "PASS",
-  "runtime_status": "FAIL",
-  "keras_native_matrix_status": "FAIL",
+  "runtime_status": "PASS",
+  "keras_native_matrix_status": "PASS",
   "keras_isolation_harness_status": "PASS",
-  "rendering_integration_status": "UNAVAILABLE",
-  "tensorflow_status": "UNAVAILABLE",
+  "rendering_integration_status": "PASS",
+  "tensorflow_status": "PASS",
   "integration_status": "UNAVAILABLE",
   "release_status": "BLOCKED",
-  "open_findings": [
-    "VKR-GRAPH-001",
-    "VKR-GRAPH-002",
-    "VKR-OPT-001",
-    "VKR-LAY-001",
-    "VKR-TEST-001",
-    "VKR-SNAPSHOT-001"
-  ],
-  "runtime_fingerprint": "43f03fcdb6c34ac276464b83630245bd00a5cdd28d625194c1158b43c9cb980b",
+  "open_findings": [],
+  "runtime_fingerprint": "e8ca5bfbba650303a19bcec6c6607116993d0a6cbd4f66680719b5ee52ca7197",
   "notes": [
-    "Runtime/test source unchanged by maintenance onboarding.",
-    "Keras 3.13.2 with Torch backend is available; TensorFlow and real aggdraw are unavailable.",
-    "Original Keras-only test matrix reaches 27 passed / 20 setup errors because unavailable TensorFlow variants are still scheduled.",
-    "Harness-only availability correction plus fake aggdraw reaches 27 passed / 1 skipped.",
-    "Negative probes reproduce single-output shape, false ellipsis, missing-backend TypeError, and default deprecation-warning findings."
+    "PR 1114 fixed VKR-GRAPH-001, VKR-GRAPH-002, VKR-OPT-001, VKR-LAY-001 and VKR-TEST-001.",
+    "Keras 3.16 on the JAX backend with real aggdraw 1.5.0: 39 passed, 25 skipped (TensorFlow variants).",
+    "TensorFlow 2.22 with Keras 3.16 and real aggdraw: 64 passed.",
+    "Regression tests: 10 fail on main, all pass after PR 1114.",
+    "Still unavailable: complete installed package (root image-save/display integration) and the platform matrix."
   ]
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse, ast, hashlib, json
+import argparse, ast, hashlib, json, re
 from pathlib import Path, PurePosixPath
 
 class ContractError(RuntimeError):
@@ -182,11 +182,12 @@ def test_matrix(root, m):
     p = root / m['runtime_root'] / 'tests/conftest.py'
     if not p.is_file(): return []
     src = p.read_text(encoding='utf-8'); e = []
-    if 'if not (HAS_TF or HAS_KERAS)' in src:
-        if 'model = tf.keras.Sequential' in src:
-            e.append('visualkeras tests claim TensorFlow-or-Keras support but test_dummy_model unconditionally references tf')
-        if '["functional_model_tf", "functional_model_keras"]' in src or '"sequential_model_tf",\n                "sequential_model_keras"' in src:
-            e.append('visualkeras tests schedule TensorFlow fixture variants even when HAS_TF is false; Keras-only environments error instead of skipping unavailable lanes')
+    # pytest never collects a test from conftest.py, so one there is dead.
+    if re.search(r'^def test_', src, re.M):
+        e.append('visualkeras conftest.py defines a test_ function (test_dummy_model), which pytest never collects')
+    # Backend ids must go through _backend_params, which skips a missing library.
+    if '"functional_model_tf"' in src and '_backend_params(' not in src:
+        e.append('visualkeras tests schedule TensorFlow fixture variants even when HAS_TF is false; Keras-only environments error instead of skipping unavailable lanes')
     return e
 
 def plane_checks(root, m):
@@ -269,11 +270,16 @@ def main(argv=None):
     try:
         root = discover_repo(Path(__file__)); m, fp, inv, me, re = run_checks(root)
         if a.update:
-            # The fingerprint drift is what --update repairs, so it alone does
-            # not block it; any other maintenance or runtime error does.
-            if [x for x in me if not x.startswith('evidence runtime fingerprint drift')] or re:
+            # --update writes only the fingerprint, so drift does not block it.
+            # A stale gate-log hash does not either: --update leaves it an
+            # error, which area_evidence.py refresh clears by re-hashing the
+            # logs it is given (its step 3 runs after this). Any other
+            # maintenance or runtime error blocks --update.
+            tolerated = ('evidence runtime fingerprint drift', 'evidence log hash mismatch')
+            if [x for x in me if not x.startswith(tolerated)] or re:
                 raise ContractError('--update refuses to bless a failing maintenance/runtime contract')
             p = root / m['maintenance_root'] / '_maintenance/EVIDENCE.json'; ev = load_json(p); ev['runtime_fingerprint'] = fp; p.write_text(json.dumps(ev,indent=2)+'\n',encoding='utf-8')
+            m, fp, inv, me, re = run_checks(root)  # report the state just written
         payload = {'subsystem':m['subsystem'],'maintenance_status':'PASS' if not me else 'FAIL','runtime_status':'PASS' if not re else 'FAIL','maintenance_errors':me,'runtime_findings':re,'inventory':inv,'runtime_fingerprint':fp}
         print(json.dumps(payload,indent=2) if a.json else '\n'.join([f"maintenance: {payload['maintenance_status']}",f"runtime: {payload['runtime_status']}",*['- '+x for x in me+re]]))
         return 0 if not me else 2

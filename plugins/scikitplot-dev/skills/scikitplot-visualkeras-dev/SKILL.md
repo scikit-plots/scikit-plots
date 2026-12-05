@@ -19,15 +19,15 @@ Read, in order, `maintenances/visualkeras/MAINTAINING.md`, `_maintenance/FRESH_C
 
 ## Normalize model shapes before rendering
 
-Keras exposes a single-output `model.output_shape` as one tuple, while multi-output models expose a sequence of shapes. Any code iterating `model.outputs` must normalize this distinction first. Current finding `VKR-GRAPH-001` proves that `graph_view(..., inout_as_tensor=False)` indexes the single-output tuple and passes `None` into `self_multiply`. Repair the normalization contract, then test single/multi-output, scalar/vector/image outputs, and unknown batch dimensions.
+Keras exposes a single-output `model.output_shape` as one tuple, while multi-output models expose a sequence of shapes. Any code iterating `model.outputs` must normalize this distinction first. `VKR-GRAPH-001` (fixed in PR 1114) was `graph_view(..., inout_as_tensor=False)` indexing the single-output tuple and passing `None` into `self_multiply`. `_output_shapes(model)` now takes each output's own `shape` from `model.outputs`. Keep tests for single/multi-output, scalar/vector/image outputs, and unknown batch dimensions.
 
 ## Ellipsis means real truncation
 
-Never render an ellipsis just because a loop index happens to equal `ellipsize_after - 2`. Ellipsis is semantic: it means units were omitted. Current `VKR-GRAPH-002` shows 9- and 10-unit layers falsely contain ellipsis nodes at threshold 10. Test below-threshold, exactly-threshold, threshold+1, and large layers; verify node counts and connector behavior as well as image creation.
+Never render an ellipsis just because a loop index happens to equal `ellipsize_after - 2`. Ellipsis is semantic: it means units were omitted. `VKR-GRAPH-002` (fixed in PR 1114) drew ellipsis nodes in 9- and 10-unit layers at threshold 10; the ellipsis is now placed only when `units > ellipsize_after`, and `ellipsize_after` must be an int of at least 1. Test below-threshold, exactly-threshold, threshold+1, and large layers; verify node counts and connector behavior as well as image creation.
 
 ## Optional framework failure must be explicit
 
-Importing `scikitplot.visualkeras` should remain lightweight; TensorFlow/Keras should be required only for model/layer operations that need them. But public `SpacingDummyLayer` must not warn and then crash with an unrelated `TypeError`. If no supported `Layer` can be imported, raise a clear `ImportError` or project dependency exception before dynamic subclass creation. Keep standalone Keras and TensorFlow lanes separate because their internal node/module layouts differ across versions.
+Importing `scikitplot.visualkeras` should remain lightweight; TensorFlow/Keras should be required only for model/layer operations that need them. But public `SpacingDummyLayer` must not warn and then crash with an unrelated `TypeError`. If no supported `Layer` can be imported, raise a clear `ImportError` or project dependency exception before dynamic subclass creation; `VKR-OPT-001` (fixed in PR 1114) was that `TypeError`. Keep standalone Keras and TensorFlow lanes separate because their internal node/module layouts differ across versions.
 
 ## Do not trust framework internals blindly
 
@@ -35,7 +35,7 @@ Importing `scikitplot.visualkeras` should remain lightweight; TensorFlow/Keras s
 
 ## Deprecations must identify caller action
 
-A deprecated parameter should not warn on every default call merely because its historical default is nonzero. Current `VKR-LAY-001` does exactly that for `legend_text_spacing_offset`. Use a sentinel or equivalent mechanism if the code must distinguish omission from explicit use; test logging/warnings for both.
+A deprecated parameter should not warn on every default call merely because its historical default is nonzero. `VKR-LAY-001` (fixed in PR 1114) did exactly that for `legend_text_spacing_offset`; its default is now `None` and only an explicit value warns. Test logging/warnings for both omission and explicit use.
 
 ## Keep rendering dependency evidence honest
 
@@ -43,7 +43,7 @@ Pillow, aggdraw, matplotlib display behavior, and the root `save_image_pil_decor
 
 ## Framework test matrices must honor availability
 
-The test suite currently states that TensorFlow **or** Keras is enough, but it still unconditionally schedules TensorFlow fixtures and references `tf` from `test_dummy_model`. Current `VKR-TEST-001` produces 27 passed / 20 setup errors in a Keras-only environment. Parameter generation must be availability-aware. TensorFlow-only internal tests should skip cleanly when TensorFlow is missing; standalone Keras tests should still run.
+The test suite states that TensorFlow **or** Keras is enough. `VKR-TEST-001` (fixed in PR 1114) scheduled TensorFlow fixtures unconditionally (27 passed / 20 setup errors with Keras only). Backend ids now go through `_backend_params` in `conftest.py`, which marks an id skipped when its library is missing; TensorFlow-only internal tests skip cleanly and standalone Keras tests still run. Never put a `test_` function in `conftest.py`: pytest does not collect it.
 
 ## Test semantics, not only returned images
 
@@ -55,7 +55,7 @@ The package exports `graph_view`, `layered_view`, and `SpacingDummyLayer` and re
 
 ## Evidence ladder
 
-Keep these levels distinct: static/mutation contract; pure utilities; Keras-only isolation harness; negative semantic probes; complete-project real-aggdraw lane; TensorFlow lane; standalone-Keras/version/backend matrix; platform/save-display matrix. Release remains blocked while `VKR-GRAPH-001`, `VKR-GRAPH-002`, `VKR-OPT-001`, `VKR-LAY-001`, or `VKR-TEST-001` is open, or while complete-package rendering evidence is unavailable.
+Keep these levels distinct: static/mutation contract; pure utilities; Keras-only isolation harness; negative semantic probes; complete-project real-aggdraw lane; TensorFlow lane; standalone-Keras/version/backend matrix; platform/save-display matrix. `VKR-GRAPH-001`, `VKR-GRAPH-002`, `VKR-OPT-001`, `VKR-LAY-001` and `VKR-TEST-001` are fixed (PR 1114). Release stays blocked while complete-package rendering and platform evidence are unavailable.
 
 ## Plane separation
 

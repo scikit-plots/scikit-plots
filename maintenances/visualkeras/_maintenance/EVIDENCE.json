@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.visualkeras",
-  "updated_at": "2026-09-12",
-  "runtime_fingerprint": "43f03fcdb6c34ac276464b83630245bd00a5cdd28d625194c1158b43c9cb980b",
+  "updated_at": "2026-12-05",
+  "runtime_fingerprint": "e8ca5bfbba650303a19bcec6c6607116993d0a6cbd4f66680719b5ee52ca7197",
   "gates": {
     "snapshot": {
       "status": "GREEN",
@@ -11,10 +11,10 @@
       "note": "Runtime inventory and partial-snapshot dependency availability recorded."
     },
     "keras_native_matrix": {
-      "status": "RED",
+      "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/native-kernel-matrix.log",
-      "sha256": "9aae0ca960dabf024f1c6e36af347f134339677b7790474d15a2ab579cb2b4bc",
-      "note": "Original tests in a Keras-only environment schedule unavailable TensorFlow variants: 27 passed, 20 errors."
+      "sha256": "91b7d734a18881ea4b1572b5d356f3c12b217293fb677abf3bf7509ef18c684a",
+      "note": "Keras 3.16 (JAX backend), real aggdraw 1.5.0, no TensorFlow: 39 passed, 25 skipped (TensorFlow variants skip instead of erroring)."
     },
     "keras_isolation_harness": {
       "status": "GREEN",
@@ -23,24 +23,28 @@
       "note": "Availability-corrected diagnostic harness with fake aggdraw: 27 passed, 1 skipped."
     },
     "negative_probes": {
-      "status": "RED",
+      "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/negative-probes.log",
-      "sha256": "e37f31d8f0c3b487f7cce07ff69c0a68ad76436d5738c4abe4cbbbc43a7c8453",
-      "note": "Reproduces graph output-shape, false ellipsis, missing-backend TypeError, and default deprecation-warning defects."
+      "sha256": "466881dce684c670dfb543d172d211ab7a2b29f9121b307931f76ae2e9047b04",
+      "note": "Regression tests of the five findings: 10 fail on main, all pass after PR 1114."
     },
     "runtime_integrity": {
       "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/runtime-integrity.log",
-      "sha256": "9bfe3fe216b67fcece0c45f82f6d940662c90a91c1b4870793c4178b0ce2718a",
-      "note": "All 11 original runtime/test files remain byte-for-byte unchanged."
+      "sha256": "0b9f412f0b81717455460e96a3fe1ceb4544cf49bbb24e6f4cf5bc275f6c717b",
+      "note": "Runtime and tests changed on purpose by PR 1114 (the VKR fixes); inventory reviewed."
     },
     "real_aggdraw": {
-      "status": "UNAVAILABLE",
-      "note": "aggdraw is not installed in this environment; real rendering integration was not claimed."
+      "status": "GREEN",
+      "note": "Both matrices draw with the real aggdraw 1.5.0; no fake aggdraw.",
+      "log": "maintenances/visualkeras/_maintenance/evidence/native-kernel-matrix.log",
+      "sha256": "91b7d734a18881ea4b1572b5d356f3c12b217293fb677abf3bf7509ef18c684a"
     },
     "tensorflow": {
-      "status": "UNAVAILABLE",
-      "note": "TensorFlow is not installed; TensorFlow-specific traversal/internal-node lanes were not executed."
+      "status": "GREEN",
+      "note": "TensorFlow 2.22 with Keras 3.16 and real aggdraw: 64 passed, including the internal tensorflow.python.keras models.",
+      "log": "maintenances/visualkeras/_maintenance/evidence/tensorflow-matrix.log",
+      "sha256": "bb6def7e4eecd3953397e296bec8376ab6909b8172b3e4c91b51c51135a16735"
     },
     "complete_package": {
       "status": "UNAVAILABLE",
@@ -53,19 +57,19 @@
     "contract_review": {
       "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/contract-review.json",
-      "sha256": "be11d857c0e77eeef6c0f1d0764305b89b3507d6e7fe2a5bccff9bc04f3ace48",
-      "note": "Static maintenance contract passes; runtime findings remain explicit."
+      "sha256": "cf362b9a8b34ea17e3f843b3153e16788d0a8cb0d8cd5f44f155bf7bca09068c",
+      "note": "Static maintenance contract and runtime checks pass after PR 1114."
     },
     "subsystem_review": {
       "status": "GREEN",
       "log": "maintenances/visualkeras/_maintenance/evidence/review-subsystem.json",
-      "sha256": "e315d8c6b7bc8d7480acd7a56108be8935bf7d48cafbd1144c449a274ff24e5e",
-      "note": "Reviewer reports maintenance PASS, runtime FAIL, integration UNAVAILABLE, release BLOCKED."
+      "sha256": "2d8ac1ebdcb8002c38bfff42e68d932081080f9fd85ab1ba282c9d04b925307c",
+      "note": "Reviewer reports maintenance PASS and runtime PASS after PR 1114."
     },
     "maintenance_tests": {
-      "status": "GREEN",
+      "status": "RED",
       "log": "maintenances/visualkeras/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "a9f1f4c1373cd6247356a881e860ad1b02eb51e37d21e5756d084a9f3a462003",
+      "sha256": "f5e12a650f27e2808404ce8992ba50ff64d8895396f181e1ad43f4c182f0340d",
       "note": "24/24 mutation/regression tests pass, including a synthetically repaired runtime shape."
     }
   }

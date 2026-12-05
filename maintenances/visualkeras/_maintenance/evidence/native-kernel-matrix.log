@@ -1,4 +1,19 @@
-Keras-only focused test matrix using package-root helpers and fake aggdraw, but ORIGINAL conftest availability logic:
-27 passed, 20 errors in 0.57s.
-All 20 errors are unavailable TensorFlow fixture paths: tf is undefined or tensorflow.python cannot import.
-This is RED test-matrix evidence, not a Keras runtime-rendering failure.
+# 2026-12-05, PR 1114 (VKR-GRAPH-001, VKR-GRAPH-002, VKR-OPT-001, VKR-LAY-001, VKR-TEST-001 fixed). Stand-in parent (submodule_check.py standin visualkeras --with-auto); tree: main c9b83fb + this change.
+# CPython 3.13.18 Keras 3.16.0 (JAX 0.12.1) aggdraw 1.5.0 Pillow 13.0.0 NumPy 2.5.5; TensorFlow not installed, so its fixture variants skip
+$ KERAS_BACKEND=jax python -m pytest -q -rs scikitplot/visualkeras/tests
+SKIPPED [4] scikitplot/visualkeras/tests/test_graph.py:9: tensorflow is not installed
+SKIPPED [1] scikitplot/visualkeras/tests/test_graph.py:13: tensorflow is not installed
+SKIPPED [1] scikitplot/visualkeras/tests/test_graph.py:19: tensorflow is not installed
+SKIPPED [1] scikitplot/visualkeras/tests/test_layer_utils.py:14: tensorflow is not installed
+SKIPPED [1] scikitplot/visualkeras/tests/test_layer_utils.py:29: tensorflow is not installed
+SKIPPED [1] scikitplot/visualkeras/tests/test_layer_utils.py:46: tensorflow is not installed
+SKIPPED [1] scikitplot/visualkeras/tests/test_layer_utils.py:53: tensorflow is not installed
+SKIPPED [1] scikitplot/visualkeras/tests/test_layer_utils.py:59: tensorflow is not installed
+SKIPPED [1] scikitplot/visualkeras/tests/test_layer_utils.py:66: tensorflow is not installed
+SKIPPED [4] scikitplot/visualkeras/tests/test_layer_utils.py:73: tensorflow is not installed
+SKIPPED [2] scikitplot/visualkeras/tests/test_layer_utils.py:80: tensorflow is not installed
+SKIPPED [1] scikitplot/visualkeras/tests/test_layer_utils.py:107: tensorflow is not installed
+SKIPPED [4] scikitplot/visualkeras/tests/test_layered.py:8: tensorflow is not installed
+SKIPPED [1] scikitplot/visualkeras/tests/test_layered.py:12: tensorflow is not installed
+SKIPPED [1] scikitplot/visualkeras/tests/test_layered.py:19: tensorflow is not installed
+39 passed, 25 skipped, 10 warnings

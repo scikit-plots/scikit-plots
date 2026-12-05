@@ -43,32 +43,44 @@
     {
       "id": "VKR-GRAPH-001",
       "severity": "high",
-      "summary": "graph_view(inout_as_tensor=False) indexes model.output_shape[i] for each model.outputs entry. A normal single-output model has output_shape=(None, units), so i=0 selects None and self_multiply(None) raises TypeError."
+      "summary": "graph_view(inout_as_tensor=False) indexes model.output_shape[i] for each model.outputs entry. A normal single-output model has output_shape=(None, units), so i=0 selects None and self_multiply(None) raises TypeError.",
+      "status": "fixed",
+      "resolution": "PR 1114: graph_view takes each output's shape from model.outputs[i].shape (_output_shapes), so a one-output model with inout_as_tensor=False draws its flattened output. self_multiply also drops every None dimension, not only the first."
     },
     {
       "id": "VKR-GRAPH-002",
       "severity": "medium",
-      "summary": "graph_view chooses Ellipses whenever node index equals ellipsize_after-2, regardless of whether units exceed the threshold. With ellipsize_after=10, 9- and 10-unit layers falsely contain an ellipsis."
+      "summary": "graph_view chooses Ellipses whenever node index equals ellipsize_after-2, regardless of whether units exceed the threshold. With ellipsize_after=10, 9- and 10-unit layers falsely contain an ellipsis.",
+      "status": "fixed",
+      "resolution": "PR 1114: an ellipsis is drawn only in a layer with more units than ellipsize_after (at the second-to-last node shown); ellipsize_after must be an int of at least 1."
     },
     {
       "id": "VKR-OPT-001",
       "severity": "medium",
-      "summary": "SpacingDummyLayer receives None from _lazy_import_tensorflow when no backend Layer can be imported, then attempts class DynamicSpacingDummyLayer(None), yielding TypeError after a warning instead of a clear dependency exception."
+      "summary": "SpacingDummyLayer receives None from _lazy_import_tensorflow when no backend Layer can be imported, then attempts class DynamicSpacingDummyLayer(None), yielding TypeError after a warning instead of a clear dependency exception.",
+      "status": "fixed",
+      "resolution": "PR 1114: SpacingDummyLayer raises ImportError naming Keras/TensorFlow when no Layer class can be imported."
     },
     {
       "id": "VKR-LAY-001",
       "severity": "low",
-      "summary": "layered_view defaults legend_text_spacing_offset=15 and warns whenever the value is nonzero, so every default call logs a deprecation warning even when the caller never supplied the deprecated parameter."
+      "summary": "layered_view defaults legend_text_spacing_offset=15 and warns whenever the value is nonzero, so every default call logs a deprecation warning even when the caller never supplied the deprecated parameter.",
+      "status": "fixed",
+      "resolution": "PR 1114: legend_text_spacing_offset defaults to None and warns only when given; the message says it has no effect."
     },
     {
       "id": "VKR-TEST-001",
       "severity": "medium",
-      "summary": "The focused test bootstrap says TensorFlow or Keras is sufficient, but test_dummy_model and parametrization still schedule TensorFlow paths when TensorFlow is absent. Keras-only native matrix: 27 passed, 20 setup errors."
+      "summary": "The focused test bootstrap says TensorFlow or Keras is sufficient, but test_dummy_model and parametrization still schedule TensorFlow paths when TensorFlow is absent. Keras-only native matrix: 27 passed, 20 setup errors.",
+      "status": "fixed",
+      "resolution": "PR 1114: backend fixture ids go through _backend_params (skip when the library is missing); sequential ids build Sequential models; test_dummy_model moved out of conftest.py, where pytest never collected it. Keras-only: 39 passed, 25 skipped."
     },
     {
       "id": "VKR-SNAPSHOT-001",
       "severity": "informational",
-      "summary": "The accumulated archive lacks root scikitplot package helpers required by visualkeras and aggdraw is not installed. Keras-only behavior was isolated in a throwaway package-root/drawing harness; real aggdraw and TensorFlow lanes remain unavailable."
+      "summary": "The accumulated archive lacks root scikitplot package helpers required by visualkeras and aggdraw is not installed. Keras-only behavior was isolated in a throwaway package-root/drawing harness; real aggdraw and TensorFlow lanes remain unavailable.",
+      "status": "fixed",
+      "resolution": "PR 1114: real lanes run: Keras 3.16 (JAX) with real aggdraw 1.5.0, and TensorFlow 2.22 (64 passed). The complete installed package and platform matrix remain unavailable."
     }
   ]
 }

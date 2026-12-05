@@ -60,12 +60,6 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(marker)
 
 
-# Optional: actual test
-def test_dummy_model():
-    model = tf.keras.Sequential([tf.keras.layers.Dense(1)])
-    assert model is not None
-
-
 def get_functional_model(lib):
     shape_x = 48
     shape_y = 48
@@ -210,47 +204,78 @@ def get_sequential_model_with_nested(lib):
     return model
 
 
+def _backend_params(names):
+    """
+    Mark each model id as skipped when its library is not installed.
+
+    An id ending in ``_tf`` (or containing ``_tf_``) needs TensorFlow; one
+    with ``_keras`` needs standalone Keras. Without the mark a missing
+    library surfaces as a fixture error (``NameError: tf``) rather than a
+    skip, so a Keras-only session reported setup errors (VKR-TEST-001).
+    """
+    params = []
+    for name in names:
+        needs_tf = name.endswith("_tf") or "_tf_" in name
+        available = HAS_TF if needs_tf else HAS_KERAS
+        library = "tensorflow" if needs_tf else "keras"
+        params.append(
+            pytest.param(
+                name,
+                marks=pytest.mark.skipif(not available, reason=f"{library} is not installed"),
+            )
+        )
+    return params
+
+
 def pytest_generate_tests(metafunc):
     if "functional_model" in metafunc.fixturenames:
         metafunc.parametrize(
             "functional_model",
-            ["functional_model_tf", "functional_model_keras"],
+            _backend_params(["functional_model_tf", "functional_model_keras"]),
             indirect=True,
         )
     if "sequential_model" in metafunc.fixturenames:
         metafunc.parametrize(
             "sequential_model",
-            ["sequential_model_tf", "sequential_model_keras"],
+            _backend_params(["sequential_model_tf", "sequential_model_keras"]),
             indirect=True,
         )
     if "internal_model" in metafunc.fixturenames:
         metafunc.parametrize(
             "internal_model",
-            ["internal_functional_model_tf", "internal_sequential_model_tf"],
+            _backend_params(["internal_functional_model_tf", "internal_sequential_model_tf"]),
             indirect=True,
         )
     if "model" in metafunc.fixturenames:
         metafunc.parametrize(
             "model",
-            [
-                "sequential_model_tf",
-                "sequential_model_keras",
-                "functional_model_tf",
-                "functional_model_keras",
-                "sequential_model_tf_with_nested",
-                "sequential_model_keras_with_nested",
-                "functional_model_tf_with_nested",
-                "functional_model_keras_with_nested",
-            ],
+            _backend_params(
+                [
+                    "sequential_model_tf",
+                    "sequential_model_keras",
+                    "functional_model_tf",
+                    "functional_model_keras",
+                    "sequential_model_tf_with_nested",
+                    "sequential_model_keras_with_nested",
+                    "functional_model_tf_with_nested",
+                    "functional_model_keras_with_nested",
+                ]
+            ),
             indirect=True,
         )
 
 
 def _get_models(request):
-    if request.param in ["functional_model_tf", "sequential_model_tf"]:
+    if request.param == "functional_model_tf":
         return get_functional_model(tf.keras)
-    if request.param in ["functional_model_keras", "sequential_model_keras"]:
+    if request.param == "functional_model_keras":
         return get_functional_model(keras)
+    # Sequential ids build Sequential models (they used to build functional
+    # ones, so no test ever drew a Sequential model).
+    if request.param == "sequential_model_tf":
+        return get_sequential_model(tf.keras)
+    if request.param == "sequential_model_keras":
+        return get_sequential_model(keras)
 
     if request.param in [
         "internal_functional_model_tf",
@@ -260,16 +285,14 @@ def _get_models(request):
 
         return get_functional_model(tf_python.keras)
 
-    if request.param in [
-        "functional_model_tf_with_nested",
-        "sequential_model_tf_with_nested",
-    ]:
+    if request.param == "functional_model_tf_with_nested":
         return get_functional_model_with_nested(tf.keras)
-    if request.param in [
-        "functional_model_keras_with_nested",
-        "sequential_model_keras_with_nested",
-    ]:
+    if request.param == "functional_model_keras_with_nested":
         return get_functional_model_with_nested(keras)
+    if request.param == "sequential_model_tf_with_nested":
+        return get_sequential_model_with_nested(tf.keras)
+    if request.param == "sequential_model_keras_with_nested":
+        return get_sequential_model_with_nested(keras)
 
     raise ValueError("invalid internal test config")
 

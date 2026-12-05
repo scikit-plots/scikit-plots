@@ -52,6 +52,31 @@ __all__ = [
 ]
 
 
+def _output_shapes(model) -> list:
+    """
+    Return one shape per entry of ``model.outputs``.
+
+    Parameters
+    ----------
+    model : keras.Model
+        A built model.
+
+    Returns
+    -------
+    list of tuple
+        The shape of each output tensor, in the order of ``model.outputs``.
+
+    Notes
+    -----
+    **Developer notes.** ``model.output_shape`` is a single tuple such as
+    ``(None, units)`` for a one-output model and a list of tuples only for
+    several outputs, so indexing it by output position picks a dimension
+    (``None``) for a one-output model. Each output tensor's own ``shape`` is
+    the same information without that ambiguity, in Keras 2 and 3.
+    """
+    return [tuple(output.shape) for output in model.outputs]
+
+
 def _draw_connector(
     draw: "aggdraw.Draw",
     start_node: object,
@@ -187,9 +212,10 @@ def graph_view(
     connector_width : int, optional
         Line width (in pixels) of the connectors between nodes (default is 1).
     ellipsize_after : int, optional
-        Maximum number of neurons per layer to visualize.
-        Layers exceeding this limit will represent
-        the remaining neurons as ellipses (default is 10).
+        Maximum number of neurons per layer to visualize, at least 1.
+        A layer with more neurons than this shows that many nodes, the
+        second-to-last drawn as an ellipsis for the neurons left out; a
+        layer with at most this many shows every neuron (default is 10).
     inout_as_tensor : bool, optional
         If True, one input and output node will be created for each tensor.
         If False, tensors will be flattened, and one node for each scalar will be created
@@ -211,9 +237,20 @@ def graph_view(
     -------
     PIL.Image.Image or matplotlib.image.AxesImage
         The generated image visualizing the model's architecture.
+
+    Raises
+    ------
+    TypeError
+        If ``ellipsize_after`` is not an int.
+    ValueError
+        If ``ellipsize_after`` is less than 1.
     """
     if color_map is None:
         color_map = {}
+    if isinstance(ellipsize_after, bool) or not isinstance(ellipsize_after, int):
+        raise TypeError(f"ellipsize_after must be an int, got {ellipsize_after!r}")
+    if ellipsize_after < 1:
+        raise ValueError(f"ellipsize_after must be at least 1, got {ellipsize_after}")
 
     # Iterate over the model to compute bounds and generate boxes
     # Initialize variables for storing layer details
@@ -246,11 +283,12 @@ def graph_view(
     model_layers = model_to_hierarchy_lists(model, id_to_num_mapping, adj_matrix)
 
     # Add fake output layers as dummy layers
+    shapes = None if inout_as_tensor else _output_shapes(model)
     model_layers.append(
         [
             DummyLayer(
                 output_names[i],
-                None if inout_as_tensor else self_multiply(model.output_shape[i]),
+                None if inout_as_tensor else self_multiply(shapes[i]),
             )
             for i in range(len(model.outputs))
         ]
@@ -285,13 +323,16 @@ def graph_view(
                     units = self_multiply(layer.input_shape)
 
             n = min(units, ellipsize_after)
+            # Only a layer with more units than shown is truncated; its
+            # second-to-last node stands for the units left out.
+            ellipsis_at = n - 2 if units > ellipsize_after else None
             layer_nodes = []
 
             # Create nodes for each unit
             for i in range(n):
                 scale = 1
                 if not is_box:
-                    c = Circle() if i != ellipsize_after - 2 else Ellipses()
+                    c = Ellipses() if i == ellipsis_at else Circle()
                 else:
                     c = Box()
                     scale = 3

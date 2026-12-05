@@ -211,9 +211,19 @@ class SpacingDummyLayer:
         -------
         Layer
             A dynamically created subclass of Keras Layer with spacing support.
+
+        Raises
+        ------
+        ImportError
+            If neither Keras nor TensorFlow provides a ``Layer`` class.
         """
         # Import the Layer class dynamically
         Layer = _lazy_import_tensorflow()
+        if Layer is None:
+            raise ImportError(
+                "SpacingDummyLayer needs Keras or TensorFlow (a Layer class to "
+                "subclass); install one, for example `pip install keras`."
+            )
 
         # Dynamically define a subclass inheriting from TensorFlow's Layer
         class DynamicSpacingDummyLayer(Layer):
