@@ -10,10 +10,13 @@
 from __future__ import annotations
 
 import logging
-import os as _os
 import pathlib as _pathlib
+from typing import TYPE_CHECKING
 
 from ..exceptions import ScikitplotException
+
+if TYPE_CHECKING:
+    import os as _os
 
 logger = logging.getLogger(__name__)
 

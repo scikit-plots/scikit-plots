@@ -17,11 +17,14 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from ._cli_caps import ensure_flags_supported, get_mlflow_server_cli_caps
-from ._config import ServerConfig
 from ._container import running_in_docker
 from ._errors import MlflowServerStartError
+
+if TYPE_CHECKING:
+    from ._config import ServerConfig
 
 logger = logging.getLogger(__name__)
 

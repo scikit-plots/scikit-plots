@@ -12,9 +12,11 @@ Fully customizable mlflow like library or inconsistent versions.
 from __future__ import annotations
 
 import contextlib
-from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 __all__ = [
     "MlflowProvider",

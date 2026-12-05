@@ -37,12 +37,14 @@ versioned like the policy.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Callable, Mapping, Sequence
 
 import pandas as pd
 
-from ._schema import FeatureSchema, FeatureSpec
 from ._types import FeatureKind
+
+if TYPE_CHECKING:
+    from ._schema import FeatureSchema, FeatureSpec
 
 __all__ = [
     "DEFAULT_ANALYSIS_RULES",

@@ -12,12 +12,15 @@ from __future__ import annotations
 
 import logging
 import os as _os
-from collections.abc import Generator
+from typing import TYPE_CHECKING
 
 # from typing import Union
 from .._compat.optional_deps import HAS_STREAMLIT, safe_import
 from ..exceptions import ScikitplotException
 from ._toml import read_toml
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 logger = logging.getLogger(__name__)
 

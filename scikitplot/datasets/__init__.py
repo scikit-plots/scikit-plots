@@ -19,6 +19,8 @@ Utilities to load popular datasets and artificial data generators.
         └── examples only
 """
 
+from __future__ import annotations
+
 from . import _load_dataset
 from ._load_dataset import *  # noqa: F403
 

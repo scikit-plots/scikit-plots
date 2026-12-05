@@ -17,15 +17,17 @@ from __future__ import annotations
 
 import json
 import math
-import os
 import re
 from array import array
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any, Iterable
 
 from ._core import DocsRetriever, RetrievedChunk
+
+if TYPE_CHECKING:
+    import os
 
 __all__ = [
     "DemoDocument",

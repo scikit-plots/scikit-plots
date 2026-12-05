@@ -58,8 +58,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
-import pathlib
-from typing import Any, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
@@ -70,6 +69,9 @@ from ._policy import DriftPolicy
 from ._schema import FeatureSchema, check_frame, profile_features
 from ._stats import dtype_family, numeric_values
 from ._types import DtypeFamily, FeatureKind
+
+if TYPE_CHECKING:
+    import pathlib
 
 __all__ = ["FeatureReference", "ReferenceProfile"]
 

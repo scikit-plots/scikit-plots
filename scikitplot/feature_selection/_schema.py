@@ -52,8 +52,7 @@ the ``discrete`` answers together.
 from __future__ import annotations
 
 import dataclasses
-import pathlib
-from typing import Any, Iterable, Iterator, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Iterable, Iterator, Mapping, Sequence
 
 import pandas as pd
 
@@ -76,6 +75,9 @@ from ._types import (
     FeatureRole,
     coerce_enum,
 )
+
+if TYPE_CHECKING:
+    import pathlib
 
 __all__ = ["FeatureSchema", "FeatureSpec", "profile_features"]
 

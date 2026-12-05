@@ -5,6 +5,8 @@
 
 """Run ``python -m scikitplot.lean``; see :func:`scikitplot.lean._index.main`."""
 
+from __future__ import annotations
+
 import sys
 
 from ._index import main

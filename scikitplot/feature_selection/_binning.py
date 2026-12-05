@@ -45,14 +45,16 @@ from __future__ import annotations
 
 import dataclasses
 import warnings
-from typing import Any, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 import numpy as np
-import pandas as pd
 
 from ._policy import BIN_RULES, BIN_STRATEGIES, BinningPolicy
 from ._stats import FeatureStats, numeric_values
 from ._types import AssessmentState, FeatureKind
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 __all__ = ["BinningRecommendation", "knuth_bin_count", "make_kbins_discretizer"]
 
