@@ -98,3 +98,27 @@
   to main (544 of them). After the fix: 0 at the 1.20 floor.
 - `corpus` 2350 passed and `mcp` 306 passed on 3.9 (NumPy 1.20.0) and 3.13.
 - `NumpyAnnotationTests` on 3.8, 3.13, 3.14; 7/7 mutations killed.
+
+## Task: examples that need a TYPE_CHECKING-only name (2026-12-05, PR 1105)
+
+### Context
+- Rule 175 batch 2 (PR 1104): moving `cleanprompt` imports under
+  `if TYPE_CHECKING:` broke `_render.restoration_note`'s doctest
+  (`NameError: RestorationResult`) on every lane; `_app.SessionStore`'s
+  example had the same reliance on `Vault` but is not collected by the suite.
+  Doctests run with the module's globals, and ruff does not read them, so the
+  ratchet's later batches can repeat this unseen.
+
+### Done
+- `sweep_static.py` category `doctest-type-checking-name`: in a module,
+  class or function docstring, a `>>>` example (with its `...` lines,
+  parsed) that loads a name the module binds only under a top-level
+  `if TYPE_CHECKING:` (or `typing.TYPE_CHECKING`; an `else` branch or any
+  other top-level binding shows the name), unless an earlier example in the
+  docstring binds it. Reported at the example's first line.
+- CI holds it at zero (`pr_check_sweep_static.yml`).
+
+### Results Review
+- main: 0. Batch 2's tree with its two example fixes reverted: exactly those
+  two (`_app.py:117 Vault`, `_render.py:226 RestorationResult`).
+- `DoctestHiddenNameTests` on 3.8, 3.13, 3.15; 9/9 mutations killed.
