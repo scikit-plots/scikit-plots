@@ -84,7 +84,9 @@
   `numpy-floor-name` (PR 1095) did not know the name.
 
 ### Done
-- `_embedding.py`: the alias's return type is a string (forward reference).
+- `_embedding.py`: `import numpy.typing as npt` and `EmbedFn` are under
+  `if TYPE_CHECKING:` (with `list[str]`): every use is an annotation, and
+  annotations there are strings nothing evaluates.
 - `sweep_static.py`: `typing.NDArray` (1.21) in `NUMPY_SINCE`. NumPy names in
   annotations count only where Python evaluates them: argument and return
   annotations not under `from __future__ import annotations`, module- and

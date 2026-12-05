@@ -509,6 +509,16 @@ class NumpyAnnotationTests(unittest.TestCase):
         source = "\n".join(["from __future__ import annotations", *self.BODY])
         self.assertEqual(self.found(source), [10, 11])  # the alias and a value run
 
+    def test_type_checking_only_names_are_not_counted(self) -> None:
+        source = "\n".join([
+            "from typing import TYPE_CHECKING, Callable",
+            "import numpy as np",
+            "if TYPE_CHECKING:",
+            "    import numpy.typing as npt",
+            "    EmbedFn = Callable[[list[str]], npt.NDArray[np.float32]]",
+        ])
+        self.assertEqual(self.found(source), [])
+
     def test_evaluated_without_the_future_import(self) -> None:
         # Signature and module-level annotations run; a local one never does.
         self.assertEqual(self.found("\n".join(self.BODY)), [4, 4, 7, 9, 10])

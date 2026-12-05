@@ -1,4 +1,4 @@
 - ``scikitplot.corpus`` (and ``scikitplot.mcp``, which uses it) imports on
   NumPy 1.20 again. A type alias of its embedding module built
   ``numpy.typing.NDArray``, which NumPy has from 1.21, when the module was
-  imported; it is now a forward reference.
+  imported; it now exists for type checkers only.
