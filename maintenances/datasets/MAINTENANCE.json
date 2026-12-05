@@ -75,7 +75,8 @@
     },
     "test_files": [
       "scikitplot/datasets/tests/test__load_dataset.py",
-      "scikitplot/datasets/tests/test__data_export.py"
+      "scikitplot/datasets/tests/test__data_export.py",
+      "scikitplot/datasets/tests/test__data_loader.py"
     ]
   },
   "boundary_contract": {

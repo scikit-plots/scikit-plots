@@ -1,28 +1,28 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.datasets",
-  "updated_at": "2026-09-12",
-  "runtime_fingerprint": "ba77992cdae9ddf0135614a7f056be85a4be0eeab233b8351ef626d6abfa6423",
+  "updated_at": "2026-12-05",
+  "runtime_fingerprint": "0d69c6b811e6578b7292594e7455ab7cde0c00174f2afce228f74117f97f77ae",
   "lanes": [
     {
       "id": "maintenance_contract",
       "status": "PASS",
-      "result": "24 passed",
+      "result": "27 passed",
       "artifact": "evidence/maintenance-tests.log"
     },
     {
       "id": "isolated_runtime",
       "status": "PASS",
-      "result": "209 passed, 38 skipped, 19 subtests passed in package-root harness",
+      "result": "datasets suite on a stand-in parent: 287-288 passed, 0 failed on CPython 3.9 (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2); after PR 1111",
       "artifact": "evidence/isolated-tests.log",
-      "sha256": "d20b3421cc231a6cdacfda79f7d0471793615b3f539c8cbbdf44bde08e09d02c"
+      "sha256": "e8747f6bf4b7c589ee724ffbcb4f64fcd17b70876c8bcaf925d9045c3e87d6cf"
     },
     {
       "id": "data_loader_negative_probes",
-      "status": "FAIL",
-      "result": "owned loader defects reproduced",
+      "status": "PASS",
+      "result": "test__data_loader.py probes each owned loader defect: 13 passed on 3.9, 3.13, 3.15 (7 of them fail on the code before PR 1111)",
       "artifact": "evidence/negative-probes.log",
-      "sha256": "014ea0a6ee663df2feea2078b4d18d7349677f8766fbc9c4140b88b0055dc00d"
+      "sha256": "eb4be897e64282a1e2e2ddcd373d9de4c610f6d9f05371eea4802458b62ed1d1"
     },
     {
       "id": "data_export_cli",
@@ -55,9 +55,9 @@
     {
       "id": "runtime_integrity",
       "status": "PASS",
-      "result": "10/10 original datasets files unchanged",
+      "result": "runtime changed on purpose by PR 1111 (the DSET fixes); inventory reviewed: 17 files, all owned by datasets",
       "artifact": "evidence/runtime-integrity.log",
-      "sha256": "ba4d2b149976df6b1e0e54b54b0048ef39eb2721e0ae15917ac96e3d27f61198"
+      "sha256": "5b9c2736abef00c4664ace588b053c1e78916b169a26884f395172f7ec1c5f7b"
     }
   ]
 }

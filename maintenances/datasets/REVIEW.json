@@ -52,37 +52,51 @@
     {
       "id": "DSET-TIPS-001",
       "severity": "high",
-      "summary": "The tips categorical day levels contain \"Their\" instead of \"Thur\". A real Thur source value is converted to NaN during post-processing."
+      "summary": "The tips categorical day levels contain \"Their\" instead of \"Thur\". A real Thur source value is converted to NaN during post-processing.",
+      "status": "fixed",
+      "resolution": "Fixed before PR 1111: the tips day levels read \"Thur\"."
     },
     {
       "id": "DSET-ZIP-001",
       "severity": "high",
-      "summary": "get_file_data calls get_file_from_zip for .zip inputs but discards the returned member and then reopens the archive container. load_file_from_path on a ZIP CSV fails."
+      "summary": "get_file_data calls get_file_from_zip for .zip inputs but discards the returned member and then reopens the archive container. load_file_from_path on a ZIP CSV fails.",
+      "status": "fixed",
+      "resolution": "PR 1111: get_file_data returns the first archive member as a stream; an empty archive is refused."
     },
     {
       "id": "DSET-UPL-001",
       "severity": "high",
-      "summary": "upload_handler(return_file=False) calls clean_sql(query) even when query is the documented default None; ordinary CSV uploads therefore return None through the broad exception handler."
+      "summary": "upload_handler(return_file=False) calls clean_sql(query) even when query is the documented default None; ordinary CSV uploads therefore return None through the broad exception handler.",
+      "status": "fixed",
+      "resolution": "PR 1111: upload_handler keeps the temporary file when return_file is set; clean_tmp removes it only after a load."
     },
     {
       "id": "DSET-UPL-002",
       "severity": "medium",
-      "summary": "upload_handler(return_file=True, clean_tmp=True) returns tmp_path and then deletes it in finally, yielding a path that does not exist."
+      "summary": "upload_handler(return_file=True, clean_tmp=True) returns tmp_path and then deletes it in finally, yielding a path that does not exist.",
+      "status": "fixed",
+      "resolution": "PR 1111: a failed upload load is logged with the file name and the reason, and returns None as documented."
     },
     {
       "id": "DSET-DB-001",
       "severity": "high",
-      "summary": "load_data/load_data_meta on .db/.sqlite/.duckdb with the documented query=None default call clean_sql(None), so the default SELECT 1 behavior is unreachable."
+      "summary": "load_data/load_data_meta on .db/.sqlite/.duckdb with the documented query=None default call clean_sql(None), so the default SELECT 1 behavior is unreachable.",
+      "status": "fixed",
+      "resolution": "PR 1111: a missing query runs DEFAULT_QUERY (\"SELECT 1;\") instead of passing None to clean_sql; an explicit query is still cleaned."
     },
     {
       "id": "DSET-CLI-001",
       "severity": "low",
-      "summary": "Executable recipe/doc examples use python -m scikitplot.datasets._data_export.py or _autoscout24_tasks.py; trailing .py is not an importable module name."
+      "summary": "Executable recipe/doc examples use python -m scikitplot.datasets._data_export.py or _autoscout24_tasks.py; trailing .py is not an importable module name.",
+      "status": "fixed",
+      "resolution": "PR 1111: the python -m examples name modules, not .py files."
     },
     {
       "id": "DSET-TEST-001",
       "severity": "medium",
-      "summary": "The focused datasets suite does not import or exercise _data_loader.py, leaving archive/upload/database dispatch regressions invisible to the nominal green suite."
+      "summary": "The focused datasets suite does not import or exercise _data_loader.py, leaving archive/upload/database dispatch regressions invisible to the nominal green suite.",
+      "status": "fixed",
+      "resolution": "PR 1111: tests/test__data_loader.py covers the archive, upload and database paths (13 tests; 7 fail on the earlier code)."
     }
   ]
 }

@@ -153,7 +153,7 @@ def get_file_data(
     elif str(path).endswith(".bz2"):
         return safe_import("bz2").open(path, "rb")
     elif str(path).endswith(".zip"):
-        get_file_from_zip(path)
+        return get_file_from_zip(path)  # the first member, as a stream
     # Default binary open
     return open(path, "rb")  # noqa: PTH123
 
@@ -367,6 +367,15 @@ def load_numpy(path, **kwargs):
 # ---------------------- Database Loaders ----------------------
 
 
+#: The query a database loader runs when none is given.
+DEFAULT_QUERY = "SELECT 1;"
+
+
+def _clean_query(query: str | None) -> str | None:
+    """Clean ``query`` with :func:`clean_sql`; ``None`` (no query given) stays ``None``."""
+    return None if query is None else clean_sql(query)
+
+
 def clean_sql(query: str, remove_inline_comments: bool = True) -> str:
     """
     Clean SQL query by removing comments: single-line, inline, and block.
@@ -401,7 +410,7 @@ def clean_sql(query: str, remove_inline_comments: bool = True) -> str:
     return "\n".join(cleaned_lines).strip()
 
 
-def load_duckdb(path: str | Path, query: str = "SELECT 1;", **kwargs):
+def load_duckdb(path: str | Path, query: str = DEFAULT_QUERY, **kwargs):
     """
     Load data from a DuckDB database file 'path/to/file.db'.
 
@@ -417,7 +426,7 @@ def load_duckdb(path: str | Path, query: str = "SELECT 1;", **kwargs):
         conn.close()
 
 
-def load_sqlite(path: str | Path, query: str = "SELECT 1;", **kwargs):
+def load_sqlite(path: str | Path, query: str = DEFAULT_QUERY, **kwargs):
     """
     load_sqlite 'path/to/file.db'.
 
@@ -462,7 +471,7 @@ def preview_sqlite_tables(path):
 
 
 def load_sqlalchemy(
-    path: str, db_type: str = "postgresql", query: str = "SELECT 1;", **kwargs
+    path: str, db_type: str = "postgresql", query: str = DEFAULT_QUERY, **kwargs
 ) -> pandas.DataFrame:
     """
     Load data from a database using SQLAlchemy and return as a pandas DataFrame.
@@ -583,7 +592,7 @@ def load_sqlalchemy(
 async def async_load_sqlalchemy(
     path: str,
     db_type: str = "postgresql",
-    query: str = "SELECT 1;",
+    query: str = DEFAULT_QUERY,
 ) -> pandas.DataFrame:
     """
     Async version of load_sqlalchemy using SQLAlchemy 2.0 async engine.
@@ -647,13 +656,15 @@ def upload_handler(  # ruff: ignore[too-many-positional-arguments]
     return_file : bool, default True
         If True, return path to the saved temp file immediately after writing.
     clean_tmp : bool, default False
-        If True, deletes the temp file after loading (or failed load).
+        If True, deletes the temp file after loading (or a failed load). It
+        has no effect when ``return_file=True``: the returned path must exist.
     loader_func : callable, optional
         Optional custom loader function.
         Fallbacks to `load_data()`.
     query : str, optional
-        Optional query string passed to the
-        default loader `load_data()` not passed to `loader_func()`.
+        Query passed to the default loader `load_data()` (not to
+        `loader_func()`); ``None`` lets a database loader run its default,
+        :data:`DEFAULT_QUERY`, and is ignored for other files.
     db_type : str, optional
         Optional ext "sqlite" or "duckdb" default depends on `file_obj` extension.
 
@@ -676,6 +687,7 @@ def upload_handler(  # ruff: ignore[too-many-positional-arguments]
     file_name = getattr(file_obj, "name", "uploaded_file")
     file_suffix = db_type or os.path.splitext(file_name)[-1] or ""  # noqa: PTH122
 
+    tmp_path = None
     try:
         with tempfile.NamedTemporaryFile(delete=False, suffix=file_suffix) as tmp:
             tmp.write(file_obj.read())
@@ -690,15 +702,15 @@ def upload_handler(  # ruff: ignore[too-many-positional-arguments]
         if loader_func:
             result = loader_func(tmp_path)
         else:
-            result = load_data(tmp_path, query=clean_sql(query))
+            result = load_data(tmp_path, query=query)
         return result
 
-    except Exception:  # noqa: BLE001
-        # Optionally log or raise depending on use case
-        # print(f"[upload_handler] Failed to process file: {e}")
+    except Exception as exc:  # noqa: BLE001 - documented: a failed load returns None
+        logger.warning("upload_handler: could not process %r: %s", file_name, exc)
         return tmp_path if return_file else None
     finally:
-        if clean_tmp and "tmp_path" in locals() and os.path.exists(tmp_path):
+        # A returned path must exist, so clean_tmp applies only after loading.
+        if clean_tmp and not return_file and tmp_path and os.path.exists(tmp_path):
             os.remove(tmp_path)
 
 
@@ -782,11 +794,13 @@ def load_data_meta(
         ".sqlite",
         ".duckdb",
     )
+    # None: no query given, so a database loader runs DEFAULT_QUERY.
+    cleaned = _clean_query(query)
     if db_type:
         data = load_sqlalchemy(
             str(path).strip(),
             db_type=db_type,
-            query=clean_sql(query) or "SELECT 1;",
+            query=cleaned or DEFAULT_QUERY,
             **kwargs,
         )
     else:
@@ -799,7 +813,7 @@ def load_data_meta(
         data = (
             loader(path, **kwargs)  # if loadable data load
             if ext not in _tuple  # If sqlite db get table
-            else loader(path, query=clean_sql(query), **kwargs)
+            else loader(path, query=cleaned or DEFAULT_QUERY, **kwargs)
         )
     # "meta": {"source": str(path), "rows": len(df), "columns": len(df.columns)},
     return {
@@ -808,7 +822,7 @@ def load_data_meta(
         "source": str(path),
         "is_url": is_url(path),
         "type": db_type or ext,
-        "query": (db_type or ext in _tuple) and str(clean_sql(query)),
+        "query": (db_type or ext in _tuple) and (cleaned or DEFAULT_QUERY),
     }
 
 

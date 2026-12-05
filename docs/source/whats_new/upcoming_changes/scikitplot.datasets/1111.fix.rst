@@ -1,0 +1,5 @@
+- The data loaders read the first member of a ``.zip`` archive instead of
+  reopening the archive, and refuse an empty archive. ``upload_handler`` keeps
+  the temporary file when ``return_file=True``, logs why a load failed, and a
+  database file loaded without a query runs ``"SELECT 1;"`` instead of failing.
+  The ``python -m`` examples in ``_autoscout24_tasks`` name modules, not files.

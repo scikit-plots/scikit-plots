@@ -22,13 +22,16 @@ def make_runtime_clean(root):
     s=s.replace('else loader(path, query=clean_sql(query), **kwargs)','else loader(path, query=clean_sql(query) if query is not None else "SELECT 1;", **kwargs)')
     p.write_text(s)
     p=root/'scikitplot/datasets/_autoscout24_tasks.py'; s=p.read_text().replace('scikitplot.datasets._data_export.py','scikitplot.datasets._data_export').replace('scikitplot.datasets._autoscout24_tasks.py','scikitplot.datasets._autoscout24_tasks'); p.write_text(s)
-    p=root/'scikitplot/datasets/tests/test__load_dataset.py'; p.write_text(p.read_text()+'\nfrom .._data_loader import upload_handler as _datasets_loader_coverage_marker\n')
 
 def test_baseline_maintenance_passes(): assert maint_errs(REPO)==[]
-def test_baseline_runtime_finds_all_owned_findings():
-    errs='\n'.join(runtime_errs(REPO))
-    for fid in ('DSET-TIPS-001','DSET-ZIP-001','DSET-UPL-001','DSET-UPL-002','DSET-DB-001','DSET-CLI-001','DSET-TEST-001'):
-        assert fid in errs
+def test_baseline_runtime_is_clean():
+    # Every DSET finding was fixed (PR 1111; DSET-TIPS-001 earlier); the tests below plant each back in a copy.
+    assert runtime_errs(REPO)==[]
+
+def _plant(r,rel,old,new):
+    p=r/rel; s=p.read_text(); assert old in s,(rel,old); p.write_text(s.replace(old,new,1))
+
+_LOADER='scikitplot/datasets/_data_loader.py'
 
 def test_clean_shaped_runtime_can_pass(tmp_path):
     r=clone(tmp_path); make_runtime_clean(r); assert runtime_errs(r)==[]
@@ -49,22 +52,29 @@ def test_tips_regression_detected(tmp_path):
     r=clone(tmp_path); make_runtime_clean(r); p=r/'scikitplot/datasets/_load_dataset.py'; p.write_text(p.read_text().replace('["Thur", "Fri", "Sat", "Sun"]','["Their", "Fri", "Sat", "Sun"]')); assert any('DSET-TIPS-001' in x for x in runtime_errs(r))
 
 def test_zip_regression_detected(tmp_path):
-    r=clone(tmp_path); make_runtime_clean(r); p=r/'scikitplot/datasets/_data_loader.py'; p.write_text(p.read_text().replace('return get_file_from_zip(path)','get_file_from_zip(path)',1)); assert any('DSET-ZIP-001' in x for x in runtime_errs(r))
+    r=clone(tmp_path); _plant(r,_LOADER,'return get_file_from_zip(path)  # the first member, as a stream','get_file_from_zip(path)'); assert any('DSET-ZIP-001' in x for x in runtime_errs(r))
 
 def test_upload_default_query_regression_detected(tmp_path):
-    r=clone(tmp_path); make_runtime_clean(r); p=r/'scikitplot/datasets/_data_loader.py'; p.write_text(p.read_text().replace('result = load_data(tmp_path, query=clean_sql(query) if query is not None else None)','result = load_data(tmp_path, query=clean_sql(query))')); assert any('DSET-UPL-001' in x for x in runtime_errs(r))
+    r=clone(tmp_path); _plant(r,_LOADER,'result = load_data(tmp_path, query=query)','result = load_data(tmp_path, query=clean_sql(query))'); assert any('DSET-UPL-001' in x for x in runtime_errs(r))
 
 def test_upload_cleanup_regression_detected(tmp_path):
-    r=clone(tmp_path); make_runtime_clean(r); p=r/'scikitplot/datasets/_data_loader.py'; p.write_text(p.read_text().replace('if clean_tmp and not return_file and "tmp_path" in locals() and os.path.exists(tmp_path):','if clean_tmp and "tmp_path" in locals() and os.path.exists(tmp_path):')); assert any('DSET-UPL-002' in x for x in runtime_errs(r))
+    r=clone(tmp_path); _plant(r,_LOADER,'if clean_tmp and not return_file and tmp_path and os.path.exists(tmp_path):','if clean_tmp and "tmp_path" in locals() and os.path.exists(tmp_path):')
+    assert any('DSET-UPL-002' in x for x in runtime_errs(r))
 
 def test_database_default_regression_detected(tmp_path):
-    r=clone(tmp_path); make_runtime_clean(r); p=r/'scikitplot/datasets/_data_loader.py'; p.write_text(p.read_text().replace('query=clean_sql(query) if query is not None else "SELECT 1;"','query=clean_sql(query) or "SELECT 1;"',1)); assert any('DSET-DB-001' in x for x in runtime_errs(r))
+    r=clone(tmp_path); _plant(r,_LOADER,'query=cleaned or DEFAULT_QUERY,','query=clean_sql(query) or "SELECT 1;",'); assert any('DSET-DB-001' in x for x in runtime_errs(r))
 
 def test_cli_doc_regression_detected(tmp_path):
     r=clone(tmp_path); make_runtime_clean(r); p=r/'scikitplot/datasets/_autoscout24_tasks.py'; p.write_text(p.read_text().replace('scikitplot.datasets._data_export \\', 'scikitplot.datasets._data_export.py \\',1)); assert any('DSET-CLI-001' in x for x in runtime_errs(r))
 
 def test_data_loader_test_coverage_regression_detected(tmp_path):
-    r=clone(tmp_path); make_runtime_clean(r); p=r/'scikitplot/datasets/tests/test__load_dataset.py'; p.write_text(p.read_text().replace('\nfrom .._data_loader import upload_handler as _datasets_loader_coverage_marker\n','\n')); assert any('DSET-TEST-001' in x for x in runtime_errs(r))
+    r=clone(tmp_path); p=r/'maintenances/datasets/MAINTENANCE.json'; d=json.loads(p.read_text())
+    d['runtime_contract']['test_files']=[x for x in d['runtime_contract']['test_files'] if not x.endswith('test__data_loader.py')]; p.write_text(json.dumps(d))
+    assert any('DSET-TEST-001' in x for x in runtime_errs(r))
+
+def test_a_package_import_of_the_loader_counts_as_coverage(tmp_path):
+    # `from .. import _data_loader` names the module in the import, not in `from`.
+    r=clone(tmp_path); assert not any('DSET-TEST-001' in x for x in runtime_errs(r))
 
 def test_runtime_plane_violation_detected(tmp_path):
     r=clone(tmp_path); p=r/'scikitplot/datasets/_load_dataset.py'; p.write_text('import maintenances.datasets\n'+p.read_text()); assert any('runtime plane violation' in x for x in runtime_errs(r))
@@ -90,8 +100,23 @@ def test_missing_evidence_artifact_detected(tmp_path):
 def test_foreign_cwd_discovery(monkeypatch,tmp_path):
     monkeypatch.chdir(tmp_path); assert c.discover_repo(TOOL)==REPO
 
+def _evidence(r): return r/'maintenances/datasets/_maintenance/EVIDENCE.json'
+
+def _drift(r):
+    p=_evidence(r); d=json.loads(p.read_text()); d['runtime_fingerprint']='0'*64; p.write_text(json.dumps(d,indent=2)+'\n')
+
 def test_update_refuses_failing_runtime(tmp_path):
-    r=clone(tmp_path); assert runtime_errs(r); assert runtime_errs(r)
+    r=clone(tmp_path); _plant(r,_LOADER,'return get_file_from_zip(path)  # the first member, as a stream','get_file_from_zip(path)'); assert runtime_errs(r)
+    before=_evidence(r).read_bytes(); assert c.main(['--update','--repo',str(r)])==2; assert _evidence(r).read_bytes()==before
+
+def test_update_records_drift_alone(tmp_path):
+    # Drift is the error --update exists to clear; it must not block itself.
+    r=clone(tmp_path); _drift(r); assert any(x.startswith(c.DRIFT) for x in maint_errs(r))
+    assert c.main(['--update','--repo',str(r)])==0; assert maint_errs(r)==[]
+
+def test_update_refuses_drift_with_another_error(tmp_path):
+    r=clone(tmp_path); _drift(r); p=_evidence(r); d=json.loads(p.read_text()); d['lanes'][0]['artifact']='evidence/does-not-exist.log'; p.write_text(json.dumps(d,indent=2)+'\n')
+    before=p.read_bytes(); assert c.main(['--update','--repo',str(r)])==2; assert p.read_bytes()==before
 
 def test_duplicate_json_key_rejected(tmp_path):
     r=clone(tmp_path); p=r/'maintenances/datasets/REVIEW.json'; p.write_text('{"schema_version":2,"schema_version":2}')

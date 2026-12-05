@@ -28,7 +28,7 @@ Examples
 This file assumes you have already created a subset with data_export.py, e.g.
 a 10% deterministic subset (~12k rows) and saved it as Parquet:
 
->>> python -m scikitplot.datasets._data_export.py \
+>>> python -m scikitplot.datasets._data_export \
 >>>     --input autoscout24_dataset_20251108.csv \
 >>>     --output-dir data/subsets \
 >>>     --percentages 10 \
@@ -42,7 +42,7 @@ a 10% deterministic subset (~12k rows) and saved it as Parquet:
 
 A more representative 10% subset that preserves key distributions (recommended for most ML baselines):
 
->>> python -m scikitplot.datasets._data_export.py \
+>>> python -m scikitplot.datasets._data_export \
 >>>     --input autoscout24_dataset_20251108.csv \
 >>>     --output-dir data/subsets \
 >>>     --percentages 10 \
@@ -58,7 +58,7 @@ A more representative 10% subset that preserves key distributions (recommended f
 
 A balanced (equal-per-stratum) subset is useful when you want uniform class coverage, e.g. for a label in 1..9:
 
->>> python -m scikitplot.datasets._data_export.py \
+>>> python -m scikitplot.datasets._data_export \
 >>>     --input dataset.csv \
 >>>     --output-dir data/subsets \
 >>>     --sizes 12000 \
@@ -72,11 +72,11 @@ A balanced (equal-per-stratum) subset is useful when you want uniform class cove
 
 Then run one of the tasks below on the exported subset:
 
->>> python -m scikitplot.datasets._autoscout24_tasks.py --data data/subsets/subset_hash_11838.parquet eda
->>> python -m scikitplot.datasets._autoscout24_tasks.py --data data/subsets/subset_hash_11838.parquet regression_price
->>> python -m scikitplot.datasets._autoscout24_tasks.py --data data/subsets/subset_hash_11838.parquet classification_dealer
->>> python -m scikitplot.datasets._autoscout24_tasks.py --data data/subsets/subset_hash_11838.parquet ann_price
->>> python -m scikitplot.datasets._autoscout24_tasks.py --data data/subsets/subset_hash_11838.parquet nlp_dealer
+>>> python -m scikitplot.datasets._autoscout24_tasks --data data/subsets/subset_hash_11838.parquet eda
+>>> python -m scikitplot.datasets._autoscout24_tasks --data data/subsets/subset_hash_11838.parquet regression_price
+>>> python -m scikitplot.datasets._autoscout24_tasks --data data/subsets/subset_hash_11838.parquet classification_dealer
+>>> python -m scikitplot.datasets._autoscout24_tasks --data data/subsets/subset_hash_11838.parquet ann_price
+>>> python -m scikitplot.datasets._autoscout24_tasks --data data/subsets/subset_hash_11838.parquet nlp_dealer
 """
 
 from __future__ import annotations
