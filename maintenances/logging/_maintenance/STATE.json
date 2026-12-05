@@ -1,22 +1,19 @@
 {
   "schema_version": 3,
   "subsystem": "scikitplot.logging",
-  "updated_at": "2026-09-13",
+  "updated_at": "2026-12-05",
   "maintenance_status": "PASS",
-  "runtime_status": "FAIL",
+  "runtime_status": "PASS",
   "integration_status": "UNAVAILABLE",
-  "release_status": "BLOCKED",
+  "release_status": "UNVERIFIED",
   "test_evidence": {
-    "focused_runtime_tests_native": "COLLECTION ERROR (stale pre-move import)",
-    "focused_runtime_tests_harness": "171 passed after harness-only import correction",
-    "direct_behavior_probe": "FAIL on package facade plus previous owned contracts",
-    "maintenance_contract": "22 passed"
+    "focused_runtime_tests_native": "233 passed, 1 skipped (CLI test; no _cli in the stand-in) on 3.9, 3.13, 3.15.0b4",
+    "focused_runtime_tests_with_cli": "234 passed on 3.9, 3.13, 3.15.0b4",
+    "direct_behavior_probe": "PASS (every probe shows the fixed behaviour)",
+    "maintenance_contract": "31 passed"
   },
   "next_actions": [
-    "Fix focused test import for the new package layout",
-    "Decide/preserve public stdlib compatibility on the package facade",
-    "Replace tests that codify defective behavior with desired regressions",
-    "Then address error_log, env policy, stream switching, CLI deduplication, caller metadata, private __getattr__, and formatter totality",
+    "LOG-CLI-002 (owned by _cli): configure() after the shared logger exists adds a second handler",
     "Run full package alias/process/platform evidence before release"
   ]
 }

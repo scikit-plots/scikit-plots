@@ -1,22 +1,15 @@
-PUBLIC scikitplot.logging /mnt/data/logging_review_new/scikitplot/logging/__init__.py
-CORE scikitplot.logging._logging /mnt/data/logging_review_new/scikitplot/logging/_logging.py
+# 2026-12-05, PR 1112 (LOG-ERR-001, LOG-ENV-001, LOG-HDL-001, LOG-CLI-001, LOG-CALL-001, LOG-ATTR-001, LOG-FMT-001, LOG-TEST-002 fixed). Stand-in parent (submodule_check.py); tree: main c3b5647 + this change.
+$ python maintenances/logging/_maintenance/tools/probe_runtime.py   # in the 3.13 stand-in (logging + _cli); timestamped log lines omitted
+PUBLIC scikitplot.logging <standin>/scikitplot/logging/__init__.py
+CORE scikitplot.logging._logging <standin>/scikitplot/logging/_logging.py
 PUBLIC_ALL_MATCH True
-PUBLIC_STDLIB_FALLBACK FAIL AttributeError module 'scikitplot.logging' has no attribute 'getLevelName'
+PUBLIC_STDLIB_FALLBACK PASS
 THREAD_SINGLETON unique_ids= 1 errors= [] handlers= 1
-ERROR_LOG ''
-ENV_LEVEL 0
-STREAM_SWITCH True False
-GETATTR_HANDLERS 1
-CALLER ('(unknown file)', 0, '(unknown function)', 'direct')
-CLI_HANDLER_COUNTS 1 2
-UNKNOWN_FORMATTER None
-Spreadsheet runtime warmup failed during python startup
-Traceback (most recent call last):
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/patches/warm_spreadsheet_runtime_on_startup.py", line 26, in warm_spreadsheet_runtime_on_startup
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/spreadsheet_warmup.py", line 785, in warm_spreadsheet_runtime
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/spreadsheet_warmup.py", line 720, in _warm_feature_flows
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/spreadsheet_warmup.py", line 704, in _warm_collaboration_flows
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/generated/interface/models.py", line 32317, in hydrate_crdt_from_proto
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/rpc/remote.py", line 749, in __call__
-  File "/tmp/tmp.L2TH2Y5coc/artifact_tool_v2-2.8.22/artifact_tool/rpc/client.py", line 150, in call
-artifact_tool.rpc.client.RemoteError: hydrateCrdtFromProto requires an empty collaborative document.
+ERROR_LOG 'boom\n'
+ENV_LEVEL 10
+STREAM_SWITCH True True
+GETATTR_HANDLERS 0
+CALLER ('<standin>/probe_runtime.py', 62, 'direct', 'direct')
+CLI_HANDLER_COUNTS 1 1
+UNKNOWN_FORMATTER refused Unknown formatter 'NOT_A_FORMAT'; use a logging.Formatter or one of BASIC_FORMAT, CUSTOM_FORMAT, GOOGLE_FORMAT.
+EXIT=0

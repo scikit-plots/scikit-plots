@@ -195,9 +195,8 @@ _LEVELS: Final = {
 # Environment variables (kept intentionally small and explicit).
 _ENV_VERBOSE = "SKPLT_VERBOSE"
 _ENV_LOGGING_LEVEL = "SKPLT_LOGGING_LEVEL"
-_ENV_AUTO_CONFIG = (
-    "SKPLT_LOGGING_AUTO_CONFIG"  # if "1", configure() is called on first get_logger()
-)
+# SKPLT_VERBOSE values that mean "off" (compared case-insensitively).
+_FALSE_FLAGS = frozenset({"", "0", "false", "no", "off"})
 
 _HANDLER_MARKER = "_skplt_internal_handler"
 
@@ -335,13 +334,9 @@ def __getattr__(name: str) -> any:
     if name.startswith("__") and name.endswith("__"):
         raise AttributeError(name)
 
-    # Strict lookup: no default, so missing names raise AttributeError.
-    try:
-        attr = getattr(_logging, name)
-    except AttributeError:
-        # strict logger fallback (only if you want it)
-        lg = get_logger()  # must be import-safe
-        attr = getattr(lg, name)  # raises AttributeError if missing
+    # Strict lookup in stdlib logging only: a missing name raises
+    # AttributeError and never creates or configures the shared logger.
+    attr = getattr(_logging, name)
 
     # Cache on this module for speed + stable introspection.
     globals()[name] = attr
@@ -457,6 +452,22 @@ def _coerce_level(level: int | str) -> int:
     raise ValueError(f"Unknown log level: {level!r}")
 
 
+def _env_verbose() -> bool:
+    """Return True when ``SKPLT_VERBOSE`` is set to a value other than off."""
+    raw = os.getenv(_ENV_VERBOSE)
+    return raw is not None and raw.strip().lower() not in _FALSE_FLAGS
+
+
+def _env_sets_level() -> bool:
+    """Return True when the environment asks for a level (level or verbose)."""
+    return bool(os.getenv(_ENV_LOGGING_LEVEL)) or _env_verbose()
+
+
+def _is_interactive_shell() -> bool:
+    """Return True in an interactive interpreter (``sys.ps1`` or ``python -i``)."""
+    return bool(getattr(sys, "ps1", None)) or bool(sys.flags.interactive)
+
+
 def _default_logging_level(verbose: bool = False) -> int:
     """
     Determine the default log level based on environment and verbosity.
@@ -479,8 +490,13 @@ def _default_logging_level(verbose: bool = False) -> int:
     Notes
     -----
     * If ``SKPLT_LOGGING_LEVEL`` is set, it wins (e.g. ``INFO``, ``DEBUG``, ``20``).
-    * Else if ``SKPLT_VERBOSE`` is set, DEBUG is used.
+      A value that is not a level raises ``ValueError`` naming the variable.
+    * Else if ``SKPLT_VERBOSE`` is set to a true value, DEBUG is used. The
+      values ``""``, ``0``, ``false``, ``no`` and ``off`` (any case) mean off.
     * Else the ``verbose`` argument controls DEBUG vs WARNING.
+
+    :func:`get_logger` applies this policy when the environment sets either
+    variable and nothing has set the logger's level yet.
 
     Examples
     --------
@@ -496,9 +512,15 @@ def _default_logging_level(verbose: bool = False) -> int:
     """
     raw = os.getenv(_ENV_LOGGING_LEVEL)
     if raw:
-        return _coerce_level(raw)
+        try:
+            return _coerce_level(raw)
+        except ValueError:
+            raise ValueError(
+                f"{_ENV_LOGGING_LEVEL}={raw!r} is not a logging level; "
+                "use a name such as INFO or DEBUG, or a number such as 20."
+            ) from None
 
-    if os.getenv(_ENV_VERBOSE):
+    if _env_verbose():
         return _logging.DEBUG
 
     return _logging.DEBUG if verbose else _logging.WARNING
@@ -558,58 +580,91 @@ def _get_thread_id(thread_id_mask: int = _THREAD_ID_MASK) -> int:
 ######################################################################
 
 
-def _get_caller(offset=3):
-    """Return a code and frame object for the lowest non-logging stack frame."""
-    # Use sys._getframe().  This avoids creating a traceback object.
-    # pylint: disable=protected-access
-    f = sys._getframe(offset)
-    # pylint: enable=protected-access
-    our_file = f.f_code.co_filename
-    f = f.f_back
-    while f:
-        code = f.f_code
-        if code.co_filename != our_file:
-            return code, f
-        f = f.f_back
-    return None, None
+# Frames in these files are logging machinery, never a call site: the
+# standard library's logging module and this module (its wrappers).
+_STDLIB_LOGGING_FILE = os.path.normcase(_logging.addLevelName.__code__.co_filename)
 
 
-# The definition of `findCaller` changed in Python 3.2,
-# and further changed in Python 3.8
-if sys.version_info.major >= 3 and sys.version_info.minor >= 8:  # noqa: PLR2004, YTT204
+def _is_internal_frame(frame) -> bool:
+    """Return True for a frame inside logging machinery (see ``_get_caller``)."""
+    filename = os.path.normcase(frame.f_code.co_filename)
+    if filename in (_STDLIB_LOGGING_FILE, _THIS_FILE):
+        return True
+    # Frames of the import system, as the standard library also skips them.
+    return "importlib" in filename and "_bootstrap" in filename
 
-    def _logger_find_caller(stack_info=False, stacklevel=1):
-        code, frame = _get_caller(4)
-        sinfo = None
-        if stack_info:
-            sinfo = "\n".join(traceback.format_stack())
-        if code:
-            return (code.co_filename, frame.f_lineno, code.co_name, sinfo)
-        else:  # noqa: RET505
-            return "(unknown file)", 0, "(unknown function)", sinfo
 
-elif (
-    sys.version_info.major >= 3 and sys.version_info.minor >= 2  # noqa: PLR2004, YTT204
-):  # noqa: PLR2004, YTT204
+# The file the frames of this module report (the same path ``co_filename`` holds).
+_THIS_FILE = os.path.normcase(_is_internal_frame.__code__.co_filename)
 
-    def _logger_find_caller(stack_info=False):
-        code, frame = _get_caller(4)
-        sinfo = None
-        if stack_info:
-            sinfo = "\n".join(traceback.format_stack())
-        if code:
-            return (code.co_filename, frame.f_lineno, code.co_name, sinfo)
-        else:  # noqa: RET505
-            return "(unknown file)", 0, "(unknown function)", sinfo
 
-else:
+def _get_caller(stacklevel: int = 1):
+    """
+    Return ``(code, frame)`` of a call site outside the logging machinery.
 
-    def _logger_find_caller():
-        code, frame = _get_caller(4)
-        if code:
-            return (code.co_filename, frame.f_lineno, code.co_name)
-        else:  # noqa: RET505
-            return "(unknown file)", 0, "(unknown function)"
+    Parameters
+    ----------
+    stacklevel : int, default 1
+        Which call site, counting only frames outside the logging machinery:
+        1 is the code that called the logging function, 2 its caller, and so
+        on. This is the meaning of ``stacklevel`` in :meth:`logging.Logger.log`.
+
+    Returns
+    -------
+    tuple
+        ``(code, frame)``, or ``(None, None)`` when the stack has no frame
+        outside the logging machinery.
+
+    Notes
+    -----
+    **Developer notes.** The walk mirrors the standard library's
+    ``Logger.findCaller`` (Python 3.11 and later), so a direct
+    ``get_logger().info(...)`` call and a call through this module's
+    wrappers (:func:`info`, :func:`error_log`, ...) both resolve to the
+    user's line, on every supported Python. A stack shorter than
+    ``stacklevel`` resolves to its outermost frame, as in the standard
+    library.
+    """
+    frame = sys._getframe(1)  # pylint: disable=protected-access
+    remaining = max(int(stacklevel), 1)
+    while remaining > 0:
+        nxt = frame.f_back
+        if nxt is None:
+            break
+        frame = nxt
+        if not _is_internal_frame(frame):
+            remaining -= 1
+    if _is_internal_frame(frame):
+        return None, None
+    return frame.f_code, frame
+
+
+def _logger_find_caller(stack_info: bool = False, stacklevel: int = 1):
+    """
+    ``findCaller`` for the shared logger: skip internal frames, honour ``stacklevel``.
+
+    Parameters
+    ----------
+    stack_info : bool, default False
+        If True, also return the formatted stack of the call site.
+    stacklevel : int, default 1
+        See :func:`_get_caller`.
+
+    Returns
+    -------
+    tuple
+        ``(filename, lineno, funcname, stack_info)``, as
+        :meth:`logging.Logger.findCaller` returns.
+    """
+    code, frame = _get_caller(stacklevel)
+    if code is None:
+        return "(unknown file)", 0, "(unknown function)", None
+    sinfo = None
+    if stack_info:
+        sinfo = "Stack (most recent call last):\n" + "".join(
+            traceback.format_stack(frame)
+        ).rstrip("\n")
+    return code.co_filename, frame.f_lineno, code.co_name, sinfo
 
 
 def _GetFileAndLine():  # noqa: N802
@@ -849,6 +904,9 @@ class GoogleLogFormatter(Formatter):
         return "".join(payload.values())
 
 
+_FORMATTER_NAMES = frozenset({"BASIC_FORMAT", "CUSTOM_FORMAT", "GOOGLE_FORMAT"})
+
+
 def _make_default_formatter(
     formatter: Formatter | str | None = "GOOGLE_FORMAT",
     time_format: str | None = None,
@@ -859,13 +917,14 @@ def _make_default_formatter(
 
     Parameters
     ----------
-    formatter : Union[str, logging.Formatter], optional
+    formatter : str, logging.Formatter or None, default 'GOOGLE_FORMAT'
         The formatter type or instance to create. Options are:
 
         * 'BASIC_FORMAT': A basic formatter (default format).
         * 'CUSTOM_FORMAT': A custom formatter with detailed log fields.
         * 'GOOGLE_FORMAT': Google-style formatter.
-        * An instance of `logging.Formatter`. Default is 'GOOGLE_FORMAT'.
+        * An instance of `logging.Formatter`, returned as is.
+        * None: same as 'GOOGLE_FORMAT'.
 
     time_format : str, optional
         Time format for the log's timestamp (`asctime`). Default is '%Y-%m-%d %H:%M:%S'.
@@ -877,7 +936,24 @@ def _make_default_formatter(
     -------
     logging.Formatter
         The Formatter instance based on the specified `formatter` type.
+
+    Raises
+    ------
+    ValueError
+        If ``formatter`` is neither a known name nor a ``logging.Formatter``.
+
+    Notes
+    -----
+    A failure while constructing a known formatter still falls back to a
+    basic formatter; an unknown name is a caller error and is refused.
     """
+    if formatter is None:
+        formatter = "GOOGLE_FORMAT"
+    if not isinstance(formatter, Formatter) and formatter not in _FORMATTER_NAMES:
+        raise ValueError(
+            f"Unknown formatter {formatter!r}; use a logging.Formatter or one "
+            f"of {', '.join(sorted(_FORMATTER_NAMES))}."
+        )
     # Configure time format (default if none is provided)
     time_format = time_format or "%Y-%m-%d %H:%M:%S"
     try:
@@ -979,10 +1055,14 @@ class AlwaysStdErrHandler(StreamHandler):  # type: ignore[type-arg]
     _is_jupyter_notebook :
         Determines if the environment is a Jupyter notebook. For define `use_stderr`.
 
+    TypeError
+        If ``stream`` is not a string and has no ``write()`` method.
+
     Notes
     -----
-    Historically, this handler tried to default to stderr except in notebooks.
-    This behavior is preserved through the default arguments in the base class.
+    The default is stderr, or stdout in a notebook. The same rules apply when
+    the stream is changed later, through ``handler.stream = ...`` or
+    :meth:`~logging.StreamHandler.setStream`.
     """
 
     # Add a docstring to the inherited 'name' property if it doesn't already have one
@@ -997,29 +1077,28 @@ class AlwaysStdErrHandler(StreamHandler):  # type: ignore[type-arg]
         """)
 
     def __init__(self, stream: str | any | None = None) -> None:
+        # StreamHandler.__init__ assigns ``self.stream``, which runs the
+        # setter below; the setter resolves and validates the value.
+        super().__init__(self._resolve(stream))
+
+    @staticmethod
+    def _resolve(stream: str | any | None) -> IO[str]:
+        """Resolve ``None``, ``'stdout'``/``'stderr'`` or a writable object to a stream."""
         if stream is None:
             stream = "stdout" if _is_jupyter_notebook() else "stderr"
         if isinstance(stream, str):
             key = stream.lower().strip()
             if key == "stderr":
-                resolved = sys.stderr
-            elif key == "stdout":
-                resolved = sys.stdout
-            else:
-                raise ValueError(
-                    "stream must be 'stdout', 'stderr', or a file-like object"
-                )
-            # NOTE: self._stream must be assigned before super().__init__() is
-            # called.  StreamHandler.__init__ ends with ``self.stream = stream``
-            # which immediately triggers AlwaysStdErrHandler.stream.setter.
-            # That setter may call ``super().setStream(stream=self._stream)``;
-            # if self._stream does not exist yet the call raises AttributeError.
-            self._stream = resolved
-            super().__init__(resolved)
-        else:
-            # Same ordering requirement for arbitrary file-like objects.
-            self._stream = stream
-            super().__init__(stream)
+                return sys.stderr
+            if key == "stdout":
+                return sys.stdout
+            raise ValueError("stream must be 'stdout', 'stderr', or a file-like object")
+        if not callable(getattr(stream, "write", None)):
+            raise TypeError(
+                f"stream must be 'stdout', 'stderr', or a file-like object with "
+                f"write(); got {type(stream).__name__}"
+            )
+        return stream
 
     @property  # type: ignore [override]
     def stream(self) -> IO[str]:
@@ -1029,36 +1108,31 @@ class AlwaysStdErrHandler(StreamHandler):  # type: ignore[type-arg]
         Returns
         -------
         IO[str]
-            The current stream object (`sys.stderr` or `sys.stdout`).
+            The stream records are written to.
         """
         return self._stream
 
     @stream.setter
-    def stream(self, value: IO[str]) -> None:
+    def stream(self, value: str | IO[str]) -> None:
         """
-        Set the stream for logging. This method ensures the stream is either stderr or stdout.
+        Set the stream for logging.
 
         Parameters
         ----------
-        value : IO[str]
-            The new stream to set. Must be either `sys.stderr` or `sys.stdout`.
+        value : {'stdout', 'stderr'} or IO[str]
+            The new stream: a name, or a file-like object with ``write()``.
+            :meth:`logging.StreamHandler.setStream` assigns through here, so
+            ``setStream(sys.stdout)`` switches the handler and returns the
+            previous stream.
 
         Raises
         ------
-        AssertionError
-            If the provided stream is not `sys.stderr` or `sys.stdout`.
         ValueError
-            If the provided stream is not `sys.stderr` or `sys.stdout`.
+            If ``value`` is a string other than ``'stdout'`` or ``'stderr'``.
+        TypeError
+            If ``value`` is not a string and has no ``write()`` method.
         """
-        # if condition returns True, then nothing happens:
-        # assert (
-        #   (value is sys.stderr) or (value is sys.stdout),
-        #   "The stream must be either sys.stderr or sys.stdout."
-        # )
-        if value not in (sys.stderr, sys.stdout):
-            # Fallback to default stream not raise error
-            super().setStream(stream=self._stream)
-            # raise ValueError("The stream must be either sys.stderr or sys.stdout.")
+        self._stream = self._resolve(value)
 
     # def get_name(self):
     #     """Getter for the name property."""
@@ -1213,6 +1287,16 @@ def get_logger() -> Logger:
     ... )  # This will not be shown, as level is WARNING.
     >>> sp.get_logger().warning("This is a warning.")
 
+    The first call configures the ``"scikitplot"`` logger once:
+
+    * Its level comes from ``SKPLT_LOGGING_LEVEL`` or ``SKPLT_VERBOSE`` (see
+      ``_default_logging_level``), else INFO in an interactive shell, else it
+      is left unset (WARNING through the root logger). A level already set,
+      for example by the command line interface, is kept.
+    * A stderr handler is added only when the logger has none, so a handler
+      the command line interface installed is not doubled.
+    * ``propagate`` is set to False.
+
     Examples
     --------
     Get the root ``logger`` from ``module attr``:
@@ -1231,88 +1315,38 @@ def get_logger() -> Logger:
     >>> sp.get_logger().setLevel(sp.logging.INFO)  # default WARNING
     >>> sp.get_logger().info("This is a info message from the sp logger.")
     """
-    # Ensure the root logger is initialized
-    # pylint: disable=global-statement
-    # pylint: disable=global-variable-not-assigned
+    # Double-checked locking: the lock is taken only until the logger exists.
     global _logger  # noqa: PLW0603
-    # pylint: enable=global-variable-not-assigned
-    # pylint: enable=global-statement
-
-    # Use double-checked locking to avoid taking lock unnecessarily.
-    if _logger:
+    if _logger is not None:
         return _logger
 
-    _logger_lock.acquire()
-
-    try:
-        if _logger:
+    with _logger_lock:
+        if _logger is not None:
             return _logger
-        ######################################################################
-        ## Define scikit-plots the top-level logger
-        ######################################################################
-        # _logging.config.fileConfig('logging.conf')
-        # Scope the scikit-plots logger
-        name = "scikitplot"
-        # Configure the logger here (only once for the entire project).
-        # Scope the scikitplot logger to not conflict with users' loggers.
-        # logger: Main application logger for diagnostics and debugging output.
-        logger = _logging.getLogger(name)
-        # _ensure_null_handler(logger)
-
-        # Override findCaller on the logger to skip internal helper functions
+        # Scoped to "scikitplot" so it does not conflict with users' loggers.
+        logger = _logging.getLogger("scikitplot")
+        # Report the user's call site, not this module's wrappers.
         logger.findCaller = _logger_find_caller
-
-        # Disable propagation to prevent double logging
-        # Set propagate to False to prevent messages from propagating to the root logger
-        logger.propagate = False  # application decides how to handle logs
-
-        # Don't further configure the TensorFlow logger if the root logger is
-        # already configured. This prevents double logging in those cases.
-        if not _logging.getLogger().handlers:
-            # Determine whether we are in an interactive environment
-            _interactive = False
-        try:
-            # This is only defined in interactive shells.
-            if sys.ps1:
-                _interactive = True
-        except AttributeError:
-            # Even now, we may be in an interactive shell with `python -i`.
-            _interactive = sys.flags.interactive
-
-        # If we are in an interactive environment (like Jupyter), set loglevel
-        # to INFO and pipe the output to stdout.
-        # pylint: disable=possibly-used-before-assignment
-        if _interactive:
-            logger.setLevel(INFO)
-            _logging_target = sys.stdout
-        else:
-            _logging_target = sys.stderr
-
-        ## This uses the default logging configuration
-        # _logging.basicConfig()  # Using default settings
-        # _logging.basicConfig(
-        #     format   = _logging.BASIC_FORMAT,
-        #     datefmt  = None,
-        #     # level    = _logging.WARNING,  # _default_logging_level()
-        #     handlers = [_logging.StreamHandler(_logging_target)],
-        # )
-
-        # Add a handler if needed (since propagation is disabled)
-        ## Configure handler (default is StreamHandler)
-        _handler = _make_default_handler()
-        # _handler = _logging.StreamHandler(_logging_target)
-        # _handler.setFormatter(_logging.Formatter(_logging.BASIC_FORMAT, None))
-        logger.addHandler(_handler)  # Add the handler to the logger
-
+        # The application decides what reaches the root logger.
+        logger.propagate = False
+        # A level someone already set (an application, the CLI) is kept.
+        if logger.level == NOTSET:
+            if _env_sets_level():
+                logger.setLevel(_default_logging_level())
+            elif _is_interactive_shell():
+                logger.setLevel(INFO)
+        # Handlers someone already installed (the CLI) are kept, so records
+        # are not written twice.
+        if not logger.handlers:
+            handler = _make_default_handler()
+            setattr(handler, _HANDLER_MARKER, True)
+            logger.addHandler(handler)
         _logger = logger
-        return _logger
-    finally:
-        _logger_lock.release()
-        _logger.debug(
-            f"logger initialized as "
-            f"{_logging.getLevelName(get_logger().getEffectiveLevel())}",
-            stacklevel=4,
-        )
+
+    _logger.debug(
+        "logger initialized as %s", _logging.getLevelName(_logger.getEffectiveLevel())
+    )
+    return _logger
 
 
 ######################################################################
@@ -1491,8 +1525,18 @@ def error_log(error_msg, *args: any, level: int | str = ERROR, **kwargs: any) ->
         Log level used for the message. Default is ERROR.
     **kwargs : Any
         Passed to the underlying logger.
+
+    Raises
+    ------
+    ValueError
+        If ``level`` is not a logging level.
+
+    Examples
+    --------
+    >>> from scikitplot.logging import error_log, WARNING
+    >>> error_log("could not read %s", "data.csv", level=WARNING)  # doctest: +SKIP
     """
-    del error_msg, args, level, kwargs
+    get_logger().log(_coerce_level(level), error_msg, *args, **kwargs)
 
 
 def exception(msg, *args, exc_info=True, **kwargs):

@@ -1,32 +1,35 @@
 {
   "schema_version": 3,
   "subsystem": "scikitplot.logging",
-  "updated_at": "2026-09-13",
-  "runtime_tree_fingerprint": "eb82e468a72cfbd4d71fee9f434f263864cb5c45dce8abaeb84f953e693af867",
+  "updated_at": "2026-12-05",
+  "runtime_tree_fingerprint": "abbfdaa47fa2fa1a2ec4bc25fb2a1e73d75251ad2ae1a1aa566d0a5908caad02",
   "lanes": [
     {
       "id": "maintenance_contract",
       "status": "PASS",
       "artifact": "evidence/maintenance-tests.log",
-      "result": "22 passed"
+      "result": "31 passed"
     },
     {
       "id": "focused_runtime_tests_native",
-      "status": "FAIL",
-      "result": "collection error: from .. import logging as splog no longer resolves after move",
-      "artifact": "evidence/focused-native.log"
+      "status": "PASS",
+      "result": "233 passed, 1 skipped (the CLI test; no _cli in the stand-in) on CPython 3.9 (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2); after PR 1112",
+      "artifact": "evidence/focused-native.log",
+      "sha256": "ca86855572aac54ab007b5f2c919b9085354447b5c27a0a23f550d516caca631"
     },
     {
       "id": "focused_runtime_tests_harness",
       "status": "PASS",
-      "result": "171 passed with harness-only import correction to _logging",
-      "artifact": "evidence/focused-harness.log"
+      "result": "234 passed on 3.9, 3.13, 3.15.0b4 with scikitplot._cli in the stand-in, so the CLI handler test runs; no source rewriting",
+      "artifact": "evidence/focused-harness.log",
+      "sha256": "420eb72ad65a28ab7dca6ddd0c1938cb784ae3e00c79f8b347d55e2a0fa15112"
     },
     {
       "id": "direct_runtime_probe",
-      "status": "FAIL",
-      "result": "public stdlib fallback missing; error/env/stream/CLI/caller/attr/formatter findings reproduced",
-      "artifact": "evidence/runtime-probes.log"
+      "status": "PASS",
+      "result": "probe_runtime.py: facade fallback, error_log, env level, stream switch, side-effect-free getattr, direct call site, CLI handler count, formatter refusal all show the fixed behaviour",
+      "artifact": "evidence/runtime-probes.log",
+      "sha256": "36ca7edb3d26eb877a0e2bbcb1cc383e3e7a46fdc39459c1877504e72c4148ae"
     },
     {
       "id": "complete_package",
@@ -41,8 +44,9 @@
     {
       "id": "runtime_integrity",
       "status": "PASS",
-      "result": "scikitplot/logging runtime/test tree unchanged during maintenance refresh",
-      "artifact": "evidence/runtime-integrity.log"
+      "result": "runtime changed on purpose by PR 1112 (the LOG fixes); inventory reviewed",
+      "artifact": "evidence/runtime-integrity.log",
+      "sha256": "dcec3f25cabc4d5147da983a1092cdbf9b8810936771287235fcd10bb25fb4a3"
     }
   ]
 }
