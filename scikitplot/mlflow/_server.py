@@ -17,11 +17,12 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from ._cli_caps import ensure_flags_supported, get_mlflow_server_cli_caps
 from ._container import running_in_docker
 from ._errors import MlflowServerStartError
+from ._security import _enforce_active_policy
 
 if TYPE_CHECKING:
     from ._config import ServerConfig
@@ -329,6 +330,7 @@ def spawn_server(cfg: ServerConfig) -> SpawnedServer:
         If the configured port is not free or the process fails to start.
     """
     cfg.validate(for_managed_tracking=True)
+    _enforce_active_policy(server_config=cfg, spawn=True)
 
     if cfg.dev and _is_windows():
         raise MlflowServerStartError(
@@ -340,7 +342,7 @@ def spawn_server(cfg: ServerConfig) -> SpawnedServer:
 
     cmd = build_server_command(cfg)
 
-    popen_kwargs = {
+    popen_kwargs: dict[str, Any] = {
         "env": os.environ.copy(),
         "stdout": subprocess.PIPE,
         "stderr": subprocess.STDOUT,
@@ -353,7 +355,7 @@ def spawn_server(cfg: ServerConfig) -> SpawnedServer:
         popen_kwargs["start_new_session"] = True
 
     try:
-        proc = subprocess.Popen(cmd, **popen_kwargs)  # type: ignore[arg-type]  # noqa: S603
+        proc = subprocess.Popen(cmd, **popen_kwargs)  # noqa: S603
     except Exception as e:
         raise MlflowServerStartError(f"Failed to start mlflow server: {e!r}") from e
 

@@ -67,6 +67,7 @@ if sys.version_info >= (3, 11):
 else:  # the declared backport (pyproject: tomli; python_version < "3.11")
     import tomli as tomllib
 
+from ._compat import _import_yaml
 from ._config import ServerConfig, SessionConfig
 
 __all__ = [
@@ -840,12 +841,7 @@ def load_project_config_yaml(
     if not path.exists():
         raise FileNotFoundError(str(path))
 
-    try:
-        import yaml  # type: ignore[]  # noqa: PLC0415
-    except Exception as e:
-        raise ImportError(
-            "YAML support requires PyYAML. Install via: pip install pyyaml"
-        ) from e
+    yaml = _import_yaml("YAML support")
 
     root = project_root or find_project_root(start=path.parent)
 
@@ -984,12 +980,7 @@ def _dump_project_config_yaml_explicit(cfg: ProjectConfig, path: Path) -> None:
     -------
     None
     """
-    try:
-        import yaml  # type: ignore[]  # noqa: PLC0415
-    except Exception as e:
-        raise ImportError(
-            "YAML support requires PyYAML. Install via: pip install pyyaml"
-        ) from e
+    yaml = _import_yaml("YAML support")
 
     out: dict[str, Any] = {
         "profiles": {

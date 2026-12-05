@@ -1,37 +1,37 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.mlflow",
-  "runtime_fingerprint": "bcb81d740f0a37b203d972656343205d6f188f1b7fd30df811fa264908df78b5",
+  "runtime_fingerprint": "08bb94248be49b37925f2c7a632d81f9c5bd7d17cbfb9868a352d3895f03c9ac",
   "gates": {
     "structural_runtime": {
-      "status": "RED",
+      "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/contract-review.json",
-      "sha256": "c66639452a94838cb7211f2cfbe56b256080daba93d77349ec94a33cd80f8379",
-      "note": "Maintenance plane is healthy; runtime structural review records security-policy wiring, YAML exception-scope and typing-stub findings."
+      "note": "check_contract.py: maintenance PASS, runtime PASS; enforcement is an AST-checked call in _session.py and _server.py; stubs mirror runtime __all__ and type context managers correctly.",
+      "sha256": "c46547fc1c739c8a34b30b87cf801a9d7ddc59e0c878d5b11f28898bca7e15a2"
     },
     "maintenance_regressions": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "c6754ebaee016c9325590170ea6e475303a9f95f84c1f43cd547ea065f7fd7d0",
-      "note": "19 mutation/regression tests passed, including a clean synthetic runtime case."
+      "sha256": "61c57c0f4fc906d43f5a0de24493f666364b2c69d20d15b30d40ed87e623ae4b",
+      "note": "36 maintenance tests (contract mutations on a copy, stub parity, probe table and verdicts) pass on Python 3.8 and 3.13."
     },
     "sdk_free_unit_batch": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/sdk-free-unit-batch.log",
-      "sha256": "a5b0a4dbd125b7e3d4c3750cbcee78f39eb05cf96e5d7db4c15e7e32b2946353",
-      "note": "657 tests passed with only TestRunDemo deselected."
+      "sha256": "ab6ae5ffd5ccd78a8569589196b97ca72ac15c4be0e370f341a5510fb454c414",
+      "note": "676 tests passed in about 1.5 s on a stand-in, nothing deselected."
     },
     "run_demo_isolated": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/run-demo-isolated.log",
-      "sha256": "915484294b05eba33deccad42aa399a97a8ac3b2595e460d2ee6148449dabf83",
-      "note": "All 6 RunDemo tests pass separately; four retain the real 10-second default sleep."
+      "sha256": "04e6c988c633d1d7398ed16fe8fbf2dc98b6be5613f6fe4cd224007a7176c88b",
+      "note": "All 6 RunDemo tests pass with no real sleep."
     },
     "test_hygiene": {
-      "status": "RED",
+      "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/run-demo-isolated.log",
-      "sha256": "915484294b05eba33deccad42aa399a97a8ac3b2595e460d2ee6148449dabf83",
-      "note": "MLF-TEST-001: accidental sleeps make nominal unit tests unnecessarily slow."
+      "sha256": "04e6c988c633d1d7398ed16fe8fbf2dc98b6be5613f6fe4cd224007a7176c88b",
+      "note": "MLF-TEST-001 fixed: the shared fixture replaces time.sleep; each RunDemo test takes under 5 ms."
     },
     "optional_import": {
       "status": "GREEN",
@@ -46,24 +46,28 @@
       "note": "Bundled TOML/YAML both parse and contain local/remote profiles."
     },
     "security_enforcement": {
-      "status": "RED",
+      "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/security-enforcement-probe.log",
-      "sha256": "24209c0e79f02dd6b5f8def7c03ad6739846db74e95ddeb9704b1da4f9365c88",
-      "note": "Active DEFAULT_SECURITY_POLICY did not block disable_security_middleware at the real server-args entrypoint."
+      "sha256": "b192390866f7f39ce5b27593c243c27d066cadae182510eab2e8f0a07bf676b1",
+      "note": "probe_security.py under DEFAULT_SECURITY_POLICY: 8/8 hostile cases rejected before any side effect, 2/2 benign cases pass; environment unchanged in every case (8 RED on the previous main)."
     },
     "ownership_audit": {
-      "status": "RED",
+      "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/ownership-audit.log",
-      "sha256": "371c12eacc3022fcba222b371da9bb55c0d483346b7e724e2bf7f31b0dcb0799",
-      "note": "Tracks MLF-SEC-001, MLF-OPT-001, MLF-TYP-001 and MLF-TEST-001."
+      "sha256": "4dd522b47e7c851d0f7568565c6a8ebb76d5c09eec54c6fa43bb8f2c511bcb25",
+      "note": "MLF-SEC-001, MLF-OPT-001, MLF-TYP-001, MLF-TEST-001, MLF-TYP-002 and MLF-TYP-003 resolved 2026-12-05; resolutions appended to the audit."
     },
     "real_mlflow_integration": {
-      "status": "UNAVAILABLE",
-      "note": "The external mlflow distribution is not installed in this environment; no real server/client/artifact/registry round-trip was claimed."
+      "status": "GREEN",
+      "note": "mlflow 3.18 on Python 3.13: probe_security.py --live launched a real managed server under DEFAULT_SECURITY_POLICY, round-tripped a parameter and tore down; a dev=True managed session was rejected with no server spawned; 676 unit tests pass with mlflow installed. Single version only.",
+      "log": "maintenances/mlflow/_maintenance/evidence/real-mlflow-integration.log",
+      "sha256": "76f75415d2bdaa4b3076f6dce900e86c3f03d310dceafeeeb3e8244c2bff92ac"
     },
     "type_checker": {
-      "status": "UNAVAILABLE",
-      "note": "mypy and pyright are not installed; the .pyi issue is statically evident but release typing evidence is unavailable."
+      "status": "GREEN",
+      "note": "mypy 2.4.1: runtime package 0 errors (8 on the previous main); documented-usage fixture clean (6 errors before); mypy.stubtest clean for the three stubs. Test files are not type-clean and are not gated.",
+      "log": "maintenances/mlflow/_maintenance/evidence/type-checker.log",
+      "sha256": "6f8dd2aa6548af3aeaf73c0fc3cdf1493d5d20408abf690b30537cd8d435ee49"
     },
     "release_matrix": {
       "status": "BLOCKED",

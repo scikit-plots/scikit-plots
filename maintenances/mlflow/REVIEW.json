@@ -40,22 +40,44 @@
     {
       "id": "MLF-SEC-001",
       "severity": "high",
-      "summary": "SecurityPolicy is exported/documented as guarding session()/spawn_server(), but active policy state is never consulted by runtime operations; prohibited server options still pass through."
+      "summary": "SecurityPolicy is exported/documented as guarding session()/spawn_server(), but active policy state is never consulted by runtime operations; prohibited server options still pass through.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: session() and spawn_server() call _security._enforce_active_policy before any side effect; session() also checks URIs resolved from the environment; allow_spawn_server is now honoured. probe_security.py: 8/8 hostile cases rejected, 2/2 benign pass (8 RED on the previous main)."
     },
     {
       "id": "MLF-OPT-001",
       "severity": "medium",
-      "summary": "Optional PyYAML imports in _project.py and _workflow.py catch Exception rather than ImportError, so a broken installed dependency can be misreported as not installed."
+      "summary": "Optional PyYAML imports in _project.py and _workflow.py catch Exception rather than ImportError, so a broken installed dependency can be misreported as not installed.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: the three guarded imports use _compat._import_yaml, which translates only ModuleNotFoundError(name='yaml'); a broken PyYAML install raises its real error."
     },
     {
       "id": "MLF-TYP-001",
       "severity": "medium",
-      "summary": "_session.pyi imports ArtifactsFacade/ModelsFacade with `from _facade import ...` instead of a package-relative import despite py.typed shipping."
+      "summary": "_session.pyi imports ArtifactsFacade/ModelsFacade with `from _facade import ...` instead of a package-relative import despite py.typed shipping.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: _session.pyi imports from ._facade."
     },
     {
       "id": "MLF-TEST-001",
       "severity": "low",
-      "summary": "RunDemo tests claim side effects are mocked but several call run_demo() with the 10-second default UI sleep, making the nominal unit suite needlessly slow and awkward to run monolithically."
+      "summary": "RunDemo tests claim side effects are mocked but several call run_demo() with the 10-second default UI sleep, making the nominal unit suite needlessly slow and awkward to run monolithically.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: the shared TestRunDemo fixture replaces time.sleep; the two sleep-value tests install their recorder after it."
+    },
+    {
+      "id": "MLF-TYP-002",
+      "severity": "medium",
+      "summary": "Shipped stubs broke documented usage: session(), session_from_*() and project_markers() were typed as Iterator although they are @contextmanager functions, so `with session() as h` failed type checking; session_from_* were declared in _project.pyi instead of _session.pyi; the stubs had no __all__ although __init__ aggregates it; MlflowHandle was not a dataclass and declared artifacts/models twice.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: stubs return ContextManager, declare __all__ mirroring runtime, MlflowHandle is a @dataclass with the runtime fields. mypy.stubtest passes for all three stubs; check_contract.py enforces __all__ parity, function placement and context-manager return types (AST)."
+    },
+    {
+      "id": "MLF-TYP-003",
+      "severity": "low",
+      "summary": "Runtime type errors: _compat used importlib.util after only `import importlib` (works only because another module imported it first), and _server passed an inferred dict[str, object] to Popen under a type: ignore.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-05: `import importlib.util`; popen_kwargs annotated dict[str, Any] and the type: ignore removed. mypy on the runtime package: 0 errors (8 on the previous main)."
     }
   ]
 }

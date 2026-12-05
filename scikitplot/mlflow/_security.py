@@ -722,6 +722,68 @@ def set_security_policy(policy: SecurityPolicy | None) -> None:
     _ACTIVE_POLICY = policy
 
 
+def _enforce_active_policy(
+    *,
+    session_config: Any = None,
+    server_config: Any = None,
+    spawn: bool = False,
+    resolved_uris: Mapping[str, str | None] | None = None,
+) -> None:
+    """
+    Enforce the active :class:`SecurityPolicy` at a runtime entrypoint.
+
+    Parameters
+    ----------
+    session_config : SessionConfig or None, default=None
+        Session configuration to validate with
+        :meth:`SecurityPolicy.validate_session_config`.
+    server_config : ServerConfig or None, default=None
+        Server configuration to validate with
+        :meth:`SecurityPolicy.validate_server_config`.
+    spawn : bool, default=False
+        Whether the caller is about to spawn a server subprocess.  When True,
+        ``SecurityPolicy.allow_spawn_server=False`` rejects the call.
+    resolved_uris : Mapping[str, str or None] or None, default=None
+        Effective URIs after environment resolution, keyed by a label such as
+        ``"tracking_uri"``.  ``None`` values are skipped.
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    SecurityPolicyViolationError
+        If the active policy rejects any supplied value.
+
+    Notes
+    -----
+    User note: this is a no-op when no policy is active (the default), so
+    behaviour without :func:`set_security_policy` is unchanged.
+
+    Developer note: :func:`scikitplot.mlflow.session` calls this before it
+    touches the environment, and again with the resolved URIs, because a URI
+    may come from ``MLFLOW_TRACKING_URI`` or an env file rather than the
+    config.  :func:`scikitplot.mlflow.spawn_server` calls it for direct
+    callers.  Validation is pure, so repeated calls are idempotent.
+    """
+    policy = _ACTIVE_POLICY
+    if policy is None:
+        return
+    if spawn and not policy.allow_spawn_server:
+        raise SecurityPolicyViolationError(
+            "spawning a managed MLflow server is not permitted by the active "
+            "security policy (allow_spawn_server=False)."
+        )
+    if session_config is not None:
+        policy.validate_session_config(session_config, context="session config")
+    if server_config is not None:
+        policy.validate_server_config(server_config, context="server config")
+    for label, uri in sorted((resolved_uris or {}).items()):
+        if uri is not None:
+            policy.validate_tracking_uri(uri, context=f"resolved {label}")
+
+
 @contextlib.contextmanager
 def security_policy(policy: SecurityPolicy | None) -> Iterator[None]:
     """

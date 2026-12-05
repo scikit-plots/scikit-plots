@@ -3,6 +3,12 @@
 from dataclasses import dataclass
 from typing import Mapping, Sequence
 
+# Mirrors the runtime module; the package __init__ aggregates it.
+__all__ = [
+    "ServerConfig",
+    "SessionConfig",
+]
+
 @dataclass(frozen=True)
 class SessionConfig:
     tracking_uri: str | None = ...

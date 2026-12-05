@@ -115,13 +115,17 @@ def security_boundary(root,m):
     sec=sp.read_text(encoding='utf-8')
     for marker in ('Policies are enforced only when explicitly set','session() / spawn_server() calls here are guarded','def get_security_policy','def validate_server_config','def validate_session_config'):
         if marker not in sec: e.append(f'security policy contract marker {marker!r} disappeared')
-    consumers=[]
-    for name in ('_server.py','_session.py','_project.py','_env.py','_workflow.py'):
+    # Enforcement must be a call at both choke points, not just an import:
+    # session() covers config + resolved URIs, spawn_server() direct callers.
+    if 'def _enforce_active_policy' not in sec: e.append('security policy enforcement helper _enforce_active_policy disappeared')
+    missing=[]
+    for name in ('_session.py','_server.py'):
         cp=rr/name
         if not cp.is_file(): continue
-        txt=cp.read_text(encoding='utf-8')
-        if 'get_security_policy' in txt or '._security import' in txt: consumers.append(name)
-    if not consumers: e.append('SecurityPolicy is not consulted by session/server/project/env/workflow runtime entrypoints despite enforcement documentation')
+        tree=parse_python(cp)
+        calls=any(isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='_enforce_active_policy' for n in ast.walk(tree))
+        if not calls: missing.append(name)
+    if missing: e.append('SecurityPolicy is not consulted by session/server runtime entrypoints ('+', '.join(missing)+' never call _enforce_active_policy) despite enforcement documentation')
     return e
 
 def optional_dependencies(root,m):
@@ -149,8 +153,45 @@ def typing_checks(root,m):
     txt=p.read_text(encoding='utf-8')
     if 'from _facade import ArtifactsFacade, ModelsFacade' in txt: e.append('_session.pyi uses absolute `from _facade import ...` instead of package-relative `from ._facade import ...`')
     for stub in ('_config.pyi','_project.pyi','_session.pyi'):
-        try: parse_python(rr/stub)
-        except ContractError as x: e.append(str(x))
+        try: stree=parse_python(rr/stub); rtree=parse_python(rr/stub.replace('.pyi','.py'))
+        except ContractError as x: e.append(str(x)); continue
+        e += stub_mirrors_runtime(stub,stree,rtree)
+    return e
+
+def _module_all(tree):
+    for n in tree.body:
+        if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='__all__' for t in n.targets):
+            try: return sorted(ast.literal_eval(n.value))
+            except ValueError: return None
+    return None
+
+def _is_contextmanager(fn):
+    return any((isinstance(d,ast.Attribute) and d.attr=='contextmanager') or (isinstance(d,ast.Name) and d.id=='contextmanager') for d in fn.decorator_list)
+
+def _functions(tree):
+    """Map 'name' and 'Class.name' to function nodes (top level and one class level)."""
+    out={}
+    for n in tree.body:
+        if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)): out[n.name]=n
+        elif isinstance(n,ast.ClassDef):
+            for c in n.body:
+                if isinstance(c,(ast.FunctionDef,ast.AsyncFunctionDef)): out[f'{n.name}.{c.name}']=c
+    return out
+
+def stub_mirrors_runtime(stub,stree,rtree):
+    """Typing contract between one .pyi and its runtime module (AST only, no import)."""
+    e=[]
+    sa,ra=_module_all(stree),_module_all(rtree)
+    if sa is None: e.append(f'{stub} has no literal __all__; the package __init__ aggregates it, so type checkers reject the package')
+    elif ra is not None and sa!=ra: e.append(f'{stub} __all__ differs from runtime: stub-only {sorted(set(sa)-set(ra))}, runtime-only {sorted(set(ra)-set(sa))}')
+    sf,rf=_functions(stree),_functions(rtree)
+    for name in sorted(sf):
+        if '.' not in name and ra is not None and name not in rf: e.append(f'{stub} declares {name} which the runtime module does not define')
+    for name,fn in sorted(rf.items()):
+        if _is_contextmanager(fn) and name in sf:
+            ret=sf[name].returns
+            names={x.id for x in ast.walk(ret) if isinstance(x,ast.Name)}|{x.attr for x in ast.walk(ret) if isinstance(x,ast.Attribute)} if ret is not None else set()
+            if not names & {'ContextManager','AbstractContextManager'}: e.append(f'{stub}: {name} is a runtime @contextmanager but the stub does not return a ContextManager; `with {name}(...)` fails type checking')
     return e
 
 def process_boundary(root,m):

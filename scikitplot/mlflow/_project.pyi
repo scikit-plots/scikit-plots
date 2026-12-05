@@ -1,18 +1,34 @@
 # fmt: off
 
-from collections.abc import Iterator, Mapping, Sequence  # noqa: F401
+from collections.abc import Mapping, Sequence  # noqa: F401
 from dataclasses import dataclass
 from pathlib import Path
-from typing import overload
+from typing import ContextManager, overload
 
 from ._config import ServerConfig, SessionConfig
-from ._session import MlflowHandle
+
+# Mirrors the runtime module; the package __init__ aggregates it.
+__all__ = [
+    "DEFAULT_PROJECT_MARKERS",
+    "ProjectConfig",
+    "dump_project_config_yaml",
+    "ensure_local_store_layout",
+    "find_project_root",
+    "get_project_markers",
+    "load_project_config",
+    "load_project_config_toml",
+    "load_project_config_yaml",
+    "normalize_mlflow_store_values",
+    "project_markers",
+    "set_project_markers",
+]
+
 
 DEFAULT_PROJECT_MARKERS: tuple[str, ...]
 
 def get_project_markers(*, config_path: Path | None = ...) -> tuple[str, ...]: ...
 def set_project_markers(markers: Sequence[str] | None) -> None: ...
-def project_markers(markers: Sequence[str] | None) -> Iterator[None]: ...
+def project_markers(markers: Sequence[str] | None) -> ContextManager[None]: ...
 def find_project_root(
     start: Path | None = ...,
     *,
@@ -72,9 +88,3 @@ def dump_project_config_yaml(
     profile: str = ...,
     source_config_path: Path | None = ...,
 ) -> Path: ...
-def session_from_toml(
-    toml_path: str | Path, *, profile: str = ...
-) -> Iterator[MlflowHandle]: ...
-def session_from_file(
-    config_path: str | Path, *, profile: str = ...
-) -> Iterator[MlflowHandle]: ...

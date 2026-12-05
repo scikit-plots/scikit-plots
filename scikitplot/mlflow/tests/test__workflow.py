@@ -424,8 +424,9 @@ class TestRunDemo:
     Notes
     -----
     run_demo() orchestrates: export_builtin_config → session_from_file (×3) →
-    dump_project_config_yaml → return WorkflowPaths.  All side-effectful calls
-    are patched so no MLflow server is needed.
+    dump_project_config_yaml → return WorkflowPaths.  All side-effectful calls,
+    including the default 10-second ``time.sleep`` UI pause, are patched so no
+    MLflow server is needed and no test waits in real time.
     """
 
     def _patch_run_demo(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -450,6 +451,9 @@ class TestRunDemo:
 
         monkeypatch.setattr(wf, "session_from_file", _fake_session_from_file)
         monkeypatch.setattr(wf, "dump_project_config_yaml", lambda cfg, path: None)
+        # run_demo() defaults to a real 10-second UI pause; record it instead.
+        # Tests that assert on sleep values install their own recorder after.
+        monkeypatch.setattr(wf.time, "sleep", lambda _s: None)
 
     def test_run_demo_returns_workflow_paths(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -512,8 +516,8 @@ class TestRunDemo:
         from scikitplot.mlflow._workflow import run_demo as _run_demo
         import scikitplot.mlflow._workflow as wf
         slept: list = []
-        monkeypatch.setattr(wf.time, "sleep", lambda s: slept.append(s))
         self._patch_run_demo(monkeypatch, tmp_path)
+        monkeypatch.setattr(wf.time, "sleep", lambda s: slept.append(s))
 
         _run_demo(project_root=tmp_path, open_ui_seconds=3.5)
         assert any(s == pytest.approx(3.5) for s in slept)
@@ -525,8 +529,8 @@ class TestRunDemo:
         from scikitplot.mlflow._workflow import run_demo as _run_demo
         import scikitplot.mlflow._workflow as wf
         slept: list = []
-        monkeypatch.setattr(wf.time, "sleep", lambda s: slept.append(s))
         self._patch_run_demo(monkeypatch, tmp_path)
+        monkeypatch.setattr(wf.time, "sleep", lambda s: slept.append(s))
 
         _run_demo(project_root=tmp_path, open_ui_seconds=0.0)
         assert slept == []

@@ -16,6 +16,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from ._compat import _import_yaml
 from ._project import dump_project_config_yaml, find_project_root, load_project_config
 from ._session import session_from_file
 
@@ -267,12 +268,7 @@ def run_demo(
         if exported.suffix.lower() == ".toml":
             patch_experiment_name_in_toml(exported, experiment_name=experiment_name)
         else:
-            try:
-                import yaml  # type: ignore[]  # noqa: PLC0415
-            except Exception as e:
-                raise ImportError(
-                    "YAML customization requires PyYAML. Install via: pip install pyyaml"
-                ) from e
+            yaml = _import_yaml("YAML customization")
             data = yaml.safe_load(exported.read_text(encoding="utf-8")) or {}
             prof = data.get("profiles", {}).get(profile, {})
             sess = prof.get("session", {}) or {}

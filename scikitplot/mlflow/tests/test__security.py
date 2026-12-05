@@ -26,8 +26,11 @@ Global policy state is reset via the security_policy context manager to isolate 
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
+from scikitplot.mlflow._config import ServerConfig, SessionConfig
 from scikitplot.mlflow._errors import SecurityPolicyViolationError
 from scikitplot.mlflow._security import (
     DEFAULT_SECURITY_POLICY,
@@ -1073,3 +1076,151 @@ class TestSecurityPolicyViolationErrorType:
         with pytest.raises(PermissionError):
             with security_policy(DEFAULT_SECURITY_POLICY):
                 DEFAULT_SECURITY_POLICY.validate_cli_arg_value("bad; cmd")
+
+
+# ===========================================================================
+# Enforcement at runtime entrypoints (session / spawn_server)
+# ===========================================================================
+
+
+def _session_mod(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """Return ``_session`` with MLflow and readiness replaced by sentinels."""
+    import importlib
+
+    s = importlib.import_module("scikitplot.mlflow._session")
+    calls: list[str] = []
+
+    def _no_mlflow() -> Any:
+        calls.append("import_mlflow")
+        raise AssertionError("policy must reject before MLflow is imported")
+
+    monkeypatch.setattr(s, "import_mlflow", _no_mlflow)
+    monkeypatch.setattr(s, "wait_tracking_ready", lambda *a, **k: None)
+    monkeypatch.setattr(
+        s,
+        "spawn_server",
+        lambda *a, **k: (_ for _ in ()).throw(
+            AssertionError("policy must reject before spawning")
+        ),
+    )
+    return s
+
+
+class TestPolicyEnforcedAtEntrypoints:
+    """The active policy is consulted by session() and spawn_server()."""
+
+    def test_no_policy_is_noop(self) -> None:
+        from scikitplot.mlflow._security import _enforce_active_policy
+
+        assert get_security_policy() is None
+        cfg = SessionConfig(tracking_uri="http://169.254.169.254:5000")
+        _enforce_active_policy(session_config=cfg, spawn=True)  # no raise
+
+    def test_metadata_tracking_uri_rejected_before_side_effects(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import os
+
+        s = _session_mod(monkeypatch)
+        monkeypatch.delenv("MLFLOW_TRACKING_URI", raising=False)
+        before = dict(os.environ)
+        cfg = SessionConfig(tracking_uri="http://169.254.169.254:5000")
+        with security_policy(DEFAULT_SECURITY_POLICY):
+            with pytest.raises(SecurityPolicyViolationError, match="metadata"):
+                with s.session(config=cfg):
+                    pass
+        assert dict(os.environ) == before
+
+    def test_blocked_extra_env_key_rejected(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        s = _session_mod(monkeypatch)
+        cfg = SessionConfig(
+            tracking_uri="http://127.0.0.1:5000",
+            extra_env={"LD_PRELOAD": "/tmp/x.so"},
+        )
+        with security_policy(DEFAULT_SECURITY_POLICY):
+            with pytest.raises(SecurityPolicyViolationError, match="LD_"):
+                with s.session(config=cfg):
+                    pass
+
+    def test_uri_resolved_from_environment_is_checked(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import os
+
+        s = _session_mod(monkeypatch)
+        monkeypatch.setenv("MLFLOW_TRACKING_URI", "http://169.254.169.254:5000")
+        with security_policy(DEFAULT_SECURITY_POLICY):
+            with pytest.raises(SecurityPolicyViolationError, match="resolved"):
+                with s.session(config=SessionConfig()):
+                    pass
+        assert os.environ["MLFLOW_TRACKING_URI"] == "http://169.254.169.254:5000"
+
+    def test_server_dev_mode_rejected_before_spawn(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        s = _session_mod(monkeypatch)
+        srv = ServerConfig(
+            host="127.0.0.1", port=5000, dev=True, strict_cli_compat=False
+        )
+        with security_policy(DEFAULT_SECURITY_POLICY):
+            with pytest.raises(SecurityPolicyViolationError, match="dev=True"):
+                with s.session(server=srv, start_server=True):
+                    pass
+
+    def test_allow_spawn_server_false_rejects_session(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        s = _session_mod(monkeypatch)
+        srv = ServerConfig(host="127.0.0.1", port=5000, strict_cli_compat=False)
+        no_spawn = SecurityPolicy(allow_spawn_server=False)
+        with security_policy(no_spawn):
+            with pytest.raises(SecurityPolicyViolationError, match="allow_spawn"):
+                with s.session(server=srv, start_server=True):
+                    pass
+
+    def test_allow_spawn_server_false_ignores_client_only_session(self) -> None:
+        from scikitplot.mlflow._security import _enforce_active_policy
+
+        with security_policy(SecurityPolicy(allow_spawn_server=False)):
+            _enforce_active_policy(
+                session_config=SessionConfig(tracking_uri="http://127.0.0.1:5000"),
+                spawn=False,
+            )
+
+    def test_spawn_server_direct_call_is_guarded(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import importlib
+
+        srv_mod = importlib.import_module("scikitplot.mlflow._server")
+        monkeypatch.setattr(
+            srv_mod,
+            "_is_port_free",
+            lambda *a: (_ for _ in ()).throw(AssertionError("checked too late")),
+        )
+        cfg = ServerConfig(
+            host="127.0.0.1",
+            port=5000,
+            cors_allowed_origins="*",
+            strict_cli_compat=False,
+        )
+        with security_policy(DEFAULT_SECURITY_POLICY):
+            with pytest.raises(SecurityPolicyViolationError, match="wildcard"):
+                srv_mod.spawn_server(cfg)
+
+    def test_relaxed_policy_allows_session(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from scikitplot.mlflow._security import _enforce_active_policy
+
+        cfg = SessionConfig(
+            tracking_uri="http://169.254.169.254:5000",
+            extra_env={"LD_PRELOAD": "x"},
+        )
+        with security_policy(RELAXED_SECURITY_POLICY):
+            _enforce_active_policy(
+                session_config=cfg,
+                resolved_uris={"tracking_uri": cfg.tracking_uri},
+            )
