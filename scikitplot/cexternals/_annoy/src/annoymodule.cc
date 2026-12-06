@@ -6572,11 +6572,6 @@ static PyObject* py_an_fit(
     missing_fill = (float)mv;
   }
 
-  // Number of items before adding rows from X (used for y merging).
-  // n_items_before: IndexDtype matches get_n_items() return type.
-  const IndexDtype n_items_before = self->ptr ? self->ptr->get_n_items() : 0;
-
-
   // Validate start_index + n_samples fits in IndexDtype range [0, ANNOY_IDX_MAX].
   if (start_index > (uint64_t)ANNOY_IDX_MAX) {
     Py_DECREF(X_seq);

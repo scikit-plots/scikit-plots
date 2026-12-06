@@ -1,6 +1,6 @@
 {
   "physical": {
-    "digest": "a2e808b6fa2e792049e565cadd25e2edfcfa78c46f164f853025e0d32c8ac8c9",
+    "digest": "e7597a420c05970bd79f842afbb3a0c7e72d86f7a5df20c1e9af4ab0d059cca8",
     "files": [
       {
         "kind": "asset",
@@ -143,8 +143,8 @@
       {
         "kind": "source",
         "path": "scikitplot/cexternals/_annoy/src/annoymodule.cc",
-        "sha256": "509e046fa8dc633f26c32a6c441957e08717d54d8649e9fadd5d263b52eb7a0d",
-        "size": 402017
+        "sha256": "e3f800d911a2ff4ef3c3c36425f093034d92a786297278c7fd21329c51f7173f",
+        "size": 401801
       },
       {
         "kind": "source",

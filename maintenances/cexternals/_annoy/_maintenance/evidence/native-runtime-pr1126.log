@@ -1,0 +1,8 @@
+# _annoy Python extension and consumer runtime, 2026-12-06, PR 1126 (main b692e66c + the n_items_before removal)
+# Standalone build, not Meson: g++ 13.3.0 -O2 -std=c++17 -Wall -shared -fPIC -Isrc src/annoymodule.cc -> annoylib.cpython-313-x86_64-linux-gnu.so (CPython 3.13)
+# build warnings: 0 (1 before: unused variable n_items_before in py_an_fit)
+
+$ pytest scikitplot/cexternals/_annoy/tests   # extension only
+13 passed
+$ pytest scikitplot/annoy/tests scikitplot/cexternals/_annoy/tests   # submodule_check.py standin annoy --with-auto + the build above
+245 passed, 1 skipped

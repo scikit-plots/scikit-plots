@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "subsystem": "scikitplot.cexternals._annoy",
- "input_digest": "319db7337b56efa49cf24d23241687de0f571f5f00403425ae6e3910218212ea",
+ "input_digest": "46b010b007124370d22678731674d50c4263063914d1a8a24274279b4e161e8a",
  "gates": {
   "consumer_build": {
    "status": "UNAVAILABLE",
@@ -12,26 +12,26 @@
   "downstream_runtime": {
    "status": "PASS",
    "detail": "scikitplot.annoy and cexternals._annoy tests on that build in a submodule stand-in: 245 passed, 1 skipped.",
-   "log": "maintenances/cexternals/_annoy/_maintenance/evidence/native-runtime-2026-12-06.log",
-   "sha256": "2b5b521ff6a6e40bc3fbabfcc6923c20a2d4516a5254d7844d51f91dd5998026"
+   "log": "maintenances/cexternals/_annoy/_maintenance/evidence/native-runtime-pr1126.log",
+   "sha256": "9ca07e1bf085f5ef0d0fcffa1bfaa3cfecaeddbd86e2fc0879c0c40aa7c38f28"
   },
   "maintenance_tests": {
    "status": "PASS",
-   "detail": "31 isolated maintenance behavior tests pass (2026-12-06, main e2ac63f inputs).",
+   "detail": "31 isolated maintenance behavior tests pass (PR 1126 inputs).",
    "log": "maintenances/cexternals/_annoy/_maintenance/evidence/maintenance-tests.log",
-   "sha256": "90ba365a85e4f3f6d7f3076d66b4d21bddd5de1b46c10ba649c0bc35b018ac71"
+   "sha256": "11ebeef45fd1116b7369a4b4debda5a7a62d4669ab5ed593dd1bcc082f984afd"
   },
   "native_cpp": {
    "status": "UNAVAILABLE",
-   "detail": "verify_native.py 2026-12-06: 10 probes ran GREEN, float16_hardware compiled only (this CPU cannot run it), so the tool's overall is UNAVAILABLE; output in evidence/native-cpp-2026-12-06.log.",
+   "detail": "verify_native.py (PR 1126): 10 probes ran GREEN, float16_hardware compiled only (this CPU cannot run it), so the tool's overall is UNAVAILABLE; output in evidence/native-cpp-pr1126.log.",
    "log": null,
    "sha256": null
   },
   "native_extension": {
    "status": "PASS",
-   "detail": "annoymodule.cc builds as annoylib (standalone g++ 13.3 -O2 -std=c++17, CPython 3.13, 1 unused-variable warning; not the Meson build) and its 13 extension tests pass.",
-   "log": "maintenances/cexternals/_annoy/_maintenance/evidence/native-runtime-2026-12-06.log",
-   "sha256": "2b5b521ff6a6e40bc3fbabfcc6923c20a2d4516a5254d7844d51f91dd5998026"
+   "detail": "annoymodule.cc builds as annoylib with no warning (standalone g++ 13.3 -O2 -std=c++17 -Wall, CPython 3.13; not the Meson build) and its 13 extension tests pass.",
+   "log": "maintenances/cexternals/_annoy/_maintenance/evidence/native-runtime-pr1126.log",
+   "sha256": "9ca07e1bf085f5ef0d0fcffa1bfaa3cfecaeddbd86e2fc0879c0c40aa7c38f28"
   },
   "windows_runtime": {
    "status": "UNAVAILABLE",
