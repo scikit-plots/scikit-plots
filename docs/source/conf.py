@@ -2042,19 +2042,25 @@ autodoc_typehints = "description"
 ## Mock external imports to avoid build errors
 ## aren’t available during the documentation build,
 ## this option mocks those imports to avoid build failures.
+#
+## RULE: mock ONLY packages that are NOT installed in the docs build.
+## Mocking an installed package (e.g. "tensorflow", which also mocks
+## tensorflow.keras.*) turns module-level classes into mock instances:
+## `SpacingDummyLayer` (_visualkeras/layer_utils.py) then breaks gallery runs
+## with `isinstance() arg 2 must be a type` and `Only instances of keras.Layer`.
 autodoc_mock_imports = [
     # "scikitplot",
     "passlib",
-    "numpy",
-    "pandas",
-    "scipy",
-    "sklearn",
-    "xgboost",
-    "catboost",
-    "tensorflow",
-    "pytorch",
-    "flask_sqlalchemy",
-    "mlflow",
+    # "numpy",
+    # "pandas",
+    # "scipy",
+    # "sklearn",
+    # "xgboost",
+    # "catboost",
+    # "tensorflow",
+    # "pytorch",
+    # "flask_sqlalchemy",
+    # "mlflow",
 ]
 
 ##########################################################################

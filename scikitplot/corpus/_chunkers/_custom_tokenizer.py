@@ -1438,7 +1438,7 @@ def split_cjk_chars(text: str) -> list[str]:
     Devanagari conjuncts, and any multi-codepoint grapheme that might
     occur in mixed-script text.  When ``regex`` is unavailable the
     legacy codepoint-level implementation is used automatically via
-    :func:`_split_cjk_chars_legacy`.
+    :func:`~._chunkers._custom_tokenizer._split_cjk_chars_legacy`.
 
     Parameters
     ----------
@@ -1464,7 +1464,8 @@ def split_cjk_chars(text: str) -> list[str]:
     raw codepoints via ``for ch in text:``, which is not grapheme-cluster-
     safe.  After Layer 0 (GraphemeClusterNormalizer) is applied, use the
     ``regex`` path.  The legacy path is preserved as
-    :func:`_split_cjk_chars_legacy` for environments without ``regex``.
+    :func:`~._chunkers._custom_tokenizer._split_cjk_chars_legacy`
+    for environments without ``regex``.
 
     Examples
     --------
