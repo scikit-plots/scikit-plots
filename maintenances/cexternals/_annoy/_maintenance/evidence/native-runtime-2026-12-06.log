@@ -1,0 +1,11 @@
+# _annoy Python extension and consumer runtime, 2026-12-06 (main e2ac63f)
+# Standalone build, not Meson: g++ 13.3.0 -O2 -std=c++17 -shared -fPIC -Isrc src/annoymodule.cc -> annoylib.cpython-313-x86_64-linux-gnu.so (CPython 3.13)
+# build warnings: 1
+src/annoymodule.cc:6577:20: warning: unused variable 'n_items_before' [-Wunused-variable]
+ 6577 |   const IndexDtype n_items_before = self->ptr ? self->ptr->get_n_items() : 0;
+      |                    ^~~~~~~~~~~~~~
+
+$ pytest scikitplot/cexternals/_annoy/tests   # extension only
+13 passed
+$ pytest scikitplot/annoy/tests scikitplot/cexternals/_annoy/tests   # submodule_check.py standin annoy --with-auto + the build above
+245 passed, 1 skipped
