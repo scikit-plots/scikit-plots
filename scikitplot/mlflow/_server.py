@@ -15,12 +15,13 @@ import signal
 import socket
 import subprocess
 import sys
+import sysconfig
 import time
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Mapping
 
 from ._cli_caps import ensure_flags_supported, get_mlflow_server_cli_caps
-from ._compat import _warn_if_untested_mlflow
+from ._compat import _installed_mlflow_version, _parse_release, _warn_if_untested_mlflow
 from ._container import running_in_docker
 from ._errors import MlflowServerStartError
 from ._security import _enforce_active_policy
@@ -34,13 +35,116 @@ __all__ = [
     "SpawnedServer",
     "build_server_args",
     "build_server_command",
+    "interpreter_scripts_env",
     "spawn_server",
 ]
+
+#: MLflow releases before this start their server launcher (``gunicorn``, or
+#: ``waitress-serve`` on Windows) by name from ``PATH``; 2.8.0 and later run
+#: it as ``sys.executable -m ...``.
+_LAUNCHER_FROM_PATH_BEFORE: tuple[int, int, int] = (2, 8, 0)
 
 
 def _is_windows() -> bool:
     """Return True if running on Windows."""
     return os.name == "nt"
+
+
+def _interpreter_scripts_dirs() -> list[str]:
+    """Return the running interpreter's scripts folders that exist, without repeats."""
+    candidates = [sysconfig.get_path("scripts"), os.path.dirname(sys.executable)]
+    dirs: list[str] = []
+    for candidate in candidates:
+        if not candidate:
+            continue
+        path = os.path.normcase(os.path.abspath(candidate))
+        if os.path.isdir(path) and path not in dirs:
+            dirs.append(path)
+    return dirs
+
+
+def interpreter_scripts_env(env: Mapping[str, str] | None = None) -> dict[str, str]:
+    """
+    Return a copy of *env* with this interpreter's scripts folder first on ``PATH``.
+
+    Parameters
+    ----------
+    env : Mapping[str, str] or None, default=None
+        Environment to copy; ``None`` copies :data:`os.environ`. Not modified.
+
+    Returns
+    -------
+    dict[str, str]
+        The copy. Its ``PATH`` starts with the folders where ``pip`` installed
+        this interpreter's console scripts (``bin``, or ``Scripts`` on
+        Windows), each one only if it exists and is not on ``PATH`` already.
+
+    Notes
+    -----
+    **User notes.** This is what activating a virtual environment does to
+    ``PATH``, for one child process only. :func:`spawn_server` applies it
+    itself for MLflow releases before 2.8.0, which start ``gunicorn`` (or
+    ``waitress-serve`` on Windows) from ``PATH``: without it a managed server
+    fails when the environment is not activated, as in many IDEs and Jupyter
+    kernels. Use it for your own subprocesses the same way, for example
+    ``subprocess.run(cmd, env=interpreter_scripts_env())``.
+
+    **Developer notes.** Idempotent: a folder already on ``PATH`` is not
+    added again, and nothing is removed or reordered. Only folders of the
+    running interpreter are added, the same trust as :data:`sys.executable`
+    itself. On Windows the existing ``PATH`` key keeps its spelling
+    (``Path``) and folders are compared case-insensitively
+    (:func:`os.path.normcase`).
+
+    Examples
+    --------
+    >>> from scikitplot.mlflow import interpreter_scripts_env
+    >>> env = interpreter_scripts_env({"PATH": "/usr/bin"})
+    >>> env["PATH"].endswith("/usr/bin")
+    True
+    >>> interpreter_scripts_env(env) == env
+    True
+    """
+    out = dict(os.environ if env is None else env)
+    key = (
+        next((k for k in out if k.upper() == "PATH"), "PATH")
+        if _is_windows()
+        else "PATH"
+    )
+    current = out.get(key, "")
+    present = {
+        os.path.normcase(os.path.abspath(p)) for p in current.split(os.pathsep) if p
+    }
+    missing = [d for d in _interpreter_scripts_dirs() if d not in present]
+    if missing:
+        out[key] = os.pathsep.join(missing + ([current] if current else []))
+    return out
+
+
+def _server_env() -> dict[str, str]:
+    """
+    Return the environment for the server process.
+
+    Notes
+    -----
+    For MLflow before 2.8.0 (installed metadata), :func:`interpreter_scripts_env`
+    puts the interpreter's scripts folder on ``PATH`` and the change is logged
+    at INFO; otherwise a plain copy of :data:`os.environ`.
+    """
+    env = os.environ.copy()
+    version = _installed_mlflow_version()
+    release = _parse_release(version) if version else None
+    if release is None or release >= _LAUNCHER_FROM_PATH_BEFORE:
+        return env
+    fixed = interpreter_scripts_env(env)
+    if fixed != env:
+        logger.info(
+            "MLflow %s starts its server launcher from PATH; added %s to the "
+            "server's PATH (see interpreter_scripts_env).",
+            version,
+            os.pathsep.join(_interpreter_scripts_dirs()),
+        )
+    return fixed
 
 
 def _is_port_free(host: str, port: int) -> bool:
@@ -346,7 +450,7 @@ def spawn_server(cfg: ServerConfig) -> SpawnedServer:
     cmd = build_server_command(cfg)
 
     popen_kwargs: dict[str, Any] = {
-        "env": os.environ.copy(),
+        "env": _server_env(),
         "stdout": subprocess.PIPE,
         "stderr": subprocess.STDOUT,
         "text": True,

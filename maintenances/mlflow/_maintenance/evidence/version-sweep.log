@@ -17,4 +17,7 @@
 # environments activated (python 3.10, --activate):
 2.0.1    deps<=2022-11-29 install=ok unit: 710 passed in 11.48s | live: GREEN
 2.7.1    deps<=2023-10-01 install=ok unit: 710 passed, 1 warning in 2.82s | live: GREEN
-# reading: 2.8.0-3.18.0 pass unactivated; 2.0.1 and 2.7.1 pass only activated (bare gunicorn on PATH before 2.8.0, from MLflow's own _build_gunicorn_command); 1.30.1 has no mlflow.__main__; 2.0.1 does not install on 3.11 (era wheels).
+# reading (before the PATH fix): 2.8.0-3.18.0 pass unactivated; 2.0.1 and 2.7.1 pass only activated (bare gunicorn on PATH before 2.8.0, from MLflow's own _build_gunicorn_command); 1.30.1 has no mlflow.__main__; 2.0.1 does not install on 3.11 (era wheels).
+# with spawn_server's PATH fix (interpreter_scripts_env for MLflow < 2.8.0), environments NOT activated:
+2.7.1    deps<=2023-10-01 python 3.11 install=ok unit: 710 passed, 1 warning in 3.69s | live: GREEN
+2.0.1    deps<=2022-11-29 python 3.10 install=ok unit: 710 passed in 4.83s | live: GREEN

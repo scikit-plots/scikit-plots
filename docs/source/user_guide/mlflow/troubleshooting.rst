@@ -14,12 +14,22 @@ MLflow is not installed
    process) names the known failure for the release in use:
 
    * MLflow 2.0 to 2.7 start their server launcher (``gunicorn``, or
-     ``waitress-serve`` on Windows) from ``PATH``. A managed server
-     (``session(start_server=True)`` or ``spawn_server()``) then exits at
-     start unless the environment's ``bin`` (``Scripts`` on Windows) folder is
-     on ``PATH``: activate the environment, or add that folder to ``PATH``. IDEs
-     and Jupyter kernels often run an environment's Python without activating
-     it. Sessions against an existing tracking server are not affected.
+     ``waitress-serve`` on Windows) from ``PATH``, so a managed server failed
+     when the environment was not activated (IDEs and Jupyter kernels often
+     run an environment's Python without activating it). ``spawn_server()``
+     (and ``session(start_server=True)``) now puts this interpreter's scripts
+     folder first on the server's ``PATH`` for these releases and logs that at
+     INFO. The same helper is public for your own subprocesses:
+
+     .. code-block:: python
+
+        import subprocess
+        from scikitplot.mlflow import interpreter_scripts_env
+
+        subprocess.run(["gunicorn", "--version"], env=interpreter_scripts_env(), check=True)
+
+     It is idempotent and adds only folders of the running interpreter that
+     exist and are not on ``PATH`` already.
    * MLflow 1.x cannot run as ``python -m mlflow``, which scikit-plots uses to
      start a managed server and to read ``mlflow server --help``; that read now
      fails with a message naming this instead of reporting a CLI flag.
@@ -27,7 +37,8 @@ MLflow is not installed
    Upgrade with ``pip install -U "mlflow>=2.8.0"``, or silence the warning with
    ``logging.getLogger("scikitplot.mlflow._compat").setLevel(logging.ERROR)``.
    Releases 2.8.0 to 3.18 were checked: unit tests and a real managed server,
-   each with the dependencies of its own release date.
+   each with the dependencies of its own release date; 2.0.1 and 2.7.1 pass the
+   same checks with the ``PATH`` fix, without an activated environment.
 
 CLI flag rejected
    Inspect ``get_mlflow_server_cli_caps`` rather than hard-coding flags from a

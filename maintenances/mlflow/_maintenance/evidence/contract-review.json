@@ -2,7 +2,7 @@
   "subsystem": "scikitplot.mlflow",
   "maintenance_status": "PASS",
   "runtime_status": "PASS",
-  "runtime_fingerprint": "f643539ed582668ecfcba2b4f1645d83993c17800d715996c638d69b94812697",
+  "runtime_fingerprint": "0f9807140caa2946e1fd21ef0c6314f3e482e0a6e506e499c74c697b08757011",
   "inventory": {
     "tracked_files": 47,
     "production_python_files": 18,

@@ -22,8 +22,9 @@ installed with the dependencies of its own release date (``uv pip install
 --exclude-newer``), then the unit suite and a real managed server ran
 (``maintenances/mlflow/_maintenance/tools/probe_security.py --live``).
 2.8.0 to 3.18 pass; 2.0 to 2.7 start their server launcher (``gunicorn``, or
-``waitress-serve`` on Windows) from ``PATH``, so a managed server fails in an
-environment that is not activated; 1.x cannot run as ``python -m mlflow``.
+``waitress-serve`` on Windows) from ``PATH``, which
+:func:`scikitplot.mlflow.interpreter_scripts_env` (applied by ``spawn_server``
+for those releases) provides; 1.x cannot run as ``python -m mlflow``.
 Raise :data:`_TESTED_MLFLOW_MIN` only with such evidence (``HISTORY.md``).
 """
 
@@ -126,10 +127,10 @@ def _untested_reason(release: tuple[int, int, int]) -> str:
         )
     return (
         "MLflow before 2.8 starts its server launcher (`gunicorn`, or "
-        "`waitress-serve` on Windows) from PATH, so a managed server "
-        "(session(start_server=True) or spawn_server()) fails unless the "
-        "environment's bin/Scripts folder is on PATH: activate the environment, "
-        "or add that folder to PATH."
+        "`waitress-serve` on Windows) from PATH; spawn_server() therefore puts "
+        "this interpreter's scripts folder first on the server's PATH "
+        "(interpreter_scripts_env), which fixes a managed server started from "
+        "an environment that is not activated. Other behaviour is untested."
     )
 
 

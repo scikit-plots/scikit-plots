@@ -98,7 +98,7 @@
       "severity": "medium",
       "summary": "The mlflow extra declared no version range and no MLflow release below the latest was ever tested, so which releases work was unknown.",
       "status": "resolved",
-      "resolution": "2026-12-06 (PR 1128): measured with tools/version_sweep.py (each release with the dependencies of its own release date): 2.8.0 to 3.18.0 pass the unit suite and a real managed server; 2.0 to 2.7 need an activated environment (bare gunicorn/waitress-serve on PATH); 1.x cannot run as python -m mlflow. By the maintainer's decision no install floor is declared: below _TESTED_MLFLOW_MIN = 2.8.0, scikitplot.mlflow logs one warning naming the cause and the fix (session() import and spawn_server()); documented in the troubleshooting guide."
+      "resolution": "2026-12-06 (PR 1128): measured with tools/version_sweep.py (each release with the dependencies of its own release date): 2.8.0 to 3.18.0 pass the unit suite and a real managed server; 2.0 to 2.7 need an activated environment (bare gunicorn/waitress-serve on PATH); 1.x cannot run as python -m mlflow. By the maintainer's decision no install floor is declared: below _TESTED_MLFLOW_MIN = 2.8.0, scikitplot.mlflow logs one warning naming the cause and the fix (session() import and spawn_server()). For 2.0 to 2.7, spawn_server() puts the interpreter's scripts folder first on the server's PATH (public helper interpreter_scripts_env, idempotent), so a managed server starts without an activated environment: 2.0.1 and 2.7.1 pass the sweep unactivated. Documented in the troubleshooting guide."
     },
     {
       "id": "MLF-CLI-001",

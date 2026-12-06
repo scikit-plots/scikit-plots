@@ -839,3 +839,102 @@ class TestSpawnServerWindowsCreationFlags:
             "Windows spawn must set creationflags for process group management"
         )
         assert popen_kwargs_seen["creationflags"] == _WIN_FLAG
+
+
+# ===========================================================================
+# interpreter_scripts_env and the launcher PATH for MLflow < 2.8.0
+# ===========================================================================
+
+
+class TestInterpreterScriptsEnv:
+    """``interpreter_scripts_env``: what activation does to PATH, for one child."""
+
+    @pytest.fixture
+    def scripts(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+        folder = tmp_path / "venv" / "bin"
+        folder.mkdir(parents=True)
+        monkeypatch.setattr(srv.sysconfig, "get_path", lambda name: str(folder))
+        monkeypatch.setattr(srv.sys, "executable", str(folder / "python"))
+        return os.path.normcase(str(folder))
+
+    def test_puts_the_folder_first_once(self, scripts: str) -> None:
+        env = srv.interpreter_scripts_env({"PATH": os.pathsep.join(["/usr/bin", "/bin"]), "X": "1"})
+        assert env["PATH"].split(os.pathsep) == [scripts, "/usr/bin", "/bin"]
+        assert env["X"] == "1"
+        assert srv.interpreter_scripts_env(env) == env  # idempotent
+
+    def test_already_on_path_changes_nothing(self, scripts: str) -> None:
+        given = {"PATH": os.pathsep.join(["/usr/bin", scripts])}
+        assert srv.interpreter_scripts_env(given) == given
+
+    def test_missing_or_empty_path(self, scripts: str) -> None:
+        assert srv.interpreter_scripts_env({})["PATH"] == scripts
+        assert srv.interpreter_scripts_env({"PATH": ""})["PATH"] == scripts
+
+    def test_input_is_not_modified_and_default_copies_os_environ(self, scripts: str) -> None:
+        given = {"PATH": "/usr/bin"}
+        srv.interpreter_scripts_env(given)
+        assert given == {"PATH": "/usr/bin"}
+        env = srv.interpreter_scripts_env()
+        assert env is not os.environ
+        assert env["PATH"].split(os.pathsep)[0] == scripts or scripts in os.environ.get("PATH", "")
+
+    def test_nonexistent_folders_are_skipped(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(srv.sysconfig, "get_path", lambda name: str(tmp_path / "gone"))
+        monkeypatch.setattr(srv.sys, "executable", str(tmp_path / "gone" / "python"))
+        assert srv.interpreter_scripts_env({"PATH": "/usr/bin"}) == {"PATH": "/usr/bin"}
+
+    def test_windows_keeps_the_path_key_spelling(self, scripts: str, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(srv, "_is_windows", lambda: True)
+        env = srv.interpreter_scripts_env({"Path": "/usr/bin"})
+        assert set(env) == {"Path"}
+        assert env["Path"].split(os.pathsep)[0] == scripts
+
+
+class TestServerEnvForOldMlflow:
+    """``spawn_server`` adds the scripts folder only for MLflow before 2.8.0."""
+
+    @pytest.fixture
+    def scripts(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+        folder = tmp_path / "bin"
+        folder.mkdir()
+        monkeypatch.setattr(srv.sysconfig, "get_path", lambda name: str(folder))
+        monkeypatch.setattr(srv.sys, "executable", str(folder / "python"))
+        monkeypatch.setenv("PATH", "/usr/bin")
+        return os.path.normcase(str(folder))
+
+    @pytest.mark.parametrize("version", ["2.7.1", "2.0.1", "1.30.1"])
+    def test_old_releases_get_the_folder_and_an_info_line(self, scripts, monkeypatch, caplog, version) -> None:
+        monkeypatch.setattr(srv, "_installed_mlflow_version", lambda: version)
+        with caplog.at_level("INFO", logger="scikitplot.mlflow._server"):
+            env = srv._server_env()
+        assert env["PATH"].split(os.pathsep)[0] == scripts
+        assert any(version in r.getMessage() and scripts in r.getMessage() for r in caplog.records)
+
+    @pytest.mark.parametrize("version", ["2.8.0", "3.18.0", "3.0.0rc1", None, "nightly"])
+    def test_other_releases_get_a_plain_copy(self, scripts, monkeypatch, version) -> None:
+        monkeypatch.setattr(srv, "_installed_mlflow_version", lambda: version)
+        env = srv._server_env()
+        assert env == dict(os.environ)
+        assert env is not os.environ
+
+    def test_spawn_server_passes_the_fixed_env(self, scripts, monkeypatch) -> None:
+        monkeypatch.setattr(srv, "_installed_mlflow_version", lambda: "2.7.1")
+        monkeypatch.setattr(srv, "_warn_if_untested_mlflow", lambda *a, **k: None)
+        monkeypatch.setattr(srv, "_is_port_free", lambda h, p: True)
+        seen: dict = {}
+        proc = MagicMock()
+        proc.pid = 1
+
+        def _wait(timeout=None):
+            raise subprocess.TimeoutExpired("mlflow", timeout)
+
+        proc.wait = _wait
+
+        def _popen(cmd, **kwargs):
+            seen.update(kwargs)
+            return proc
+
+        monkeypatch.setattr(subprocess, "Popen", _popen)
+        spawn_server(_minimal_cfg(strict_cli_compat=False))
+        assert seen["env"]["PATH"].split(os.pathsep)[0] == scripts

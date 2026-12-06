@@ -1,8 +1,8 @@
 $ python maintenances/mlflow/_maintenance/tools/probe_security.py --root STANDIN --live   # mlflow 3.18.0, Python 3.13
-2026/12/06 07:30:56 INFO mlflow.agent.hint: Load the `mlflow-trace-instrumentation` skill at /home/claude/mlfenv/lib/python3.13/site-packages/mlflow/assistant/skills/mlflow-trace-instrumentation/SKILL.md before writing any tracing code; it ships with this MLflow install. Set MLFLOW_DISABLE_AGENT_HINT=1 to silence this.
-2026/12/06 07:31:13 INFO mlflow.tracking.fluent: Experiment with name 'probe' does not exist. Creating a new experiment.
-🏃 View run bustling-sloth-814 at: http://127.0.0.1:60337/#/experiments/1/runs/41743c4654104888b3e710754bb2347a
-🧪 View experiment at: http://127.0.0.1:60337/#/experiments/1
+2026/12/06 07:53:47 INFO mlflow.agent.hint: Load the `mlflow-trace-instrumentation` skill at /home/claude/mlfenv/lib/python3.13/site-packages/mlflow/assistant/skills/mlflow-trace-instrumentation/SKILL.md before writing any tracing code; it ships with this MLflow install. Set MLFLOW_DISABLE_AGENT_HINT=1 to silence this.
+2026/12/06 07:54:03 INFO mlflow.tracking.fluent: Experiment with name 'probe' does not exist. Creating a new experiment.
+🏃 View run mercurial-chimp-769 at: http://127.0.0.1:35529/#/experiments/1/runs/cbe3dab857964eb185f9ba7600bec396
+🧪 View experiment at: http://127.0.0.1:35529/#/experiments/1
 active_policy=DEFAULT_SECURITY_POLICY
 GREEN metadata-tracking-uri      expect=reject outcome=rejected env_unchanged=True | session config.tracking_uri: URI hostname '169.254.169.254' appears to be a cloud metadata endpoint. Rejected URI: 'http://169.254.169.254:5000'.
 GREEN traversal-env-file         expect=reject outcome=rejected env_unchanged=True | session config.env_file: path contains a traversal sequence ('..') which is not allowed by the active security policy. Rejected path: '../../etc/x.env'.

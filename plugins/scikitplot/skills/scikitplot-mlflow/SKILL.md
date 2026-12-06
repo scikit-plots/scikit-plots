@@ -96,7 +96,7 @@ Declared in `scikitplot.mlflow.__all__`, in that order.
 | `SecurityPolicy` | class | Declarative security policy for `scikitplot.mlflow` operations. |
 | `get_security_policy` | function | Return the currently active `SecurityPolicy`, or ``None``. |
 
-20 more names, and all signatures, from the installed version: `python -m scikitplot api scikitplot.mlflow`
+21 more names, and all signatures, from the installed version: `python -m scikitplot api scikitplot.mlflow`
 (or `print(m.__all__)` and `help()`, above).
 
 ## Example (from the docstring of `scikitplot.mlflow`)

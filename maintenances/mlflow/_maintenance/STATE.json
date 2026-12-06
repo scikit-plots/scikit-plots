@@ -15,7 +15,7 @@
     "package_import_without_mlflow": "PASS",
     "bundled_config_parse": "PASS",
     "security_negative_probe": "GREEN / 10 hostile rejected (incl. another thread holding security_policy(None) open), 2 benign pass",
-    "real_mlflow_integration": "PASS on mlflow 3.18 / Python 3.13: managed server launch, run, param round-trip, teardown under DEFAULT_SECURITY_POLICY; 710 unit tests pass with mlflow installed; version_sweep.py: 2.8.0 to 3.18.0 pass unit tests and a managed server",
+    "real_mlflow_integration": "PASS on mlflow 3.18 / Python 3.13: managed server launch, run, param round-trip, teardown under DEFAULT_SECURITY_POLICY; 725 unit tests pass with mlflow installed; version_sweep.py: 2.0.1 and 2.7.1 (with the PATH fix) and 2.8.0 to 3.18.0 pass unit tests and a managed server without an activated environment",
     "type_checker": "mypy 2.4.1: runtime package 0 errors, documented-usage fixture clean, stubtest clean; test files are not type-clean (112 errors, not gated)"
   },
   "resolved_findings": [
