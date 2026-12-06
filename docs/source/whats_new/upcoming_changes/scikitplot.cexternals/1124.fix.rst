@@ -1,0 +1,3 @@
+- Importing ``scikitplot.cexternals._astropy.utils.data`` (and calling
+  ``utils.misc.find_api_page``, which imports it) raises an ``ImportError``
+  that names the missing astropy parts, instead of a ``NameError``.

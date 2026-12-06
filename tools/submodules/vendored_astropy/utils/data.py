@@ -37,8 +37,15 @@ try:
     )
     from astropy.utils.exceptions import AstropyDeprecationWarning, AstropyWarning
     from astropy.utils.introspection import find_current_module
-except Exception:
-    pass
+except ImportError as _exc:
+    # scikit-plots: the bundled copy ships neither astropy's ``config``
+    # package nor ``astropy_iers_data``, so this module cannot work here.
+    # It used to swallow the error and fail later with a NameError.
+    raise ImportError(
+        "scikitplot.cexternals._astropy.utils.data needs astropy's 'config' "
+        "package and 'astropy-iers-data', which the bundled astropy copy does "
+        "not include; install astropy and use astropy.utils.data instead."
+    ) from _exc
 # Order here determines order in the autosummary
 __all__ = [
     "CacheDamaged",
