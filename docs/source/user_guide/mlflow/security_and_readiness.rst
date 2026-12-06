@@ -45,6 +45,18 @@ A rejected value raises ``SecurityPolicyViolationError`` (a
 ``PermissionError``) naming the field and the policy setting, and the
 environment is left unchanged.
 
+Scope of a policy
+~~~~~~~~~~~~~~~~~
+
+``set_security_policy`` sets the process-wide policy: every thread and asyncio
+task sees it outside a ``security_policy`` block. A ``security_policy`` block
+applies to the thread or task that opens it, until the block exits; another
+thread's block (``security_policy(None)`` included) never changes it, so
+parallel workers cannot switch each other's checks off. Work handed to a new
+thread or a thread pool from inside a block sees the process-wide policy, not
+the block's: set the policy process-wide for such work, or run it with
+``contextvars.copy_context().run`` to carry the block along.
+
 Readiness
 ---------
 

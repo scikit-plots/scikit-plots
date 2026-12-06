@@ -56,6 +56,7 @@ Disable enforcement (default; backwards-compatible):
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import ipaddress
 import os
 import re
@@ -664,10 +665,30 @@ RELAXED_SECURITY_POLICY: SecurityPolicy = SecurityPolicy(
 
 
 # ---------------------------------------------------------------------------
-# Global active policy state
+# Active policy state: a process-wide default and a per-context override
 # ---------------------------------------------------------------------------
 
+#: Process-wide default, set by :func:`set_security_policy`.
 _ACTIVE_POLICY: SecurityPolicy | None = None
+
+#: Marks "no :func:`security_policy` block is open in this context".
+_UNSET: Any = object()
+
+#: The innermost :func:`security_policy` block of the current thread or
+#: asyncio task (:mod:`contextvars`, as :func:`decimal.localcontext` uses).
+#: A new thread starts unset, so it sees the process-wide default.
+_SCOPED_POLICY: contextvars.ContextVar[Any] = contextvars.ContextVar(
+    "scikitplot_mlflow_security_policy", default=_UNSET
+)
+
+
+def _check_policy_type(policy: Any) -> None:
+    """Raise ``TypeError`` unless *policy* is a :class:`SecurityPolicy` or ``None``."""
+    if policy is not None and not isinstance(policy, SecurityPolicy):
+        raise TypeError(
+            f"policy must be a SecurityPolicy instance or None, "
+            f"got {type(policy).__name__!r}."
+        )
 
 
 def get_security_policy() -> SecurityPolicy | None:
@@ -679,12 +700,19 @@ def get_security_policy() -> SecurityPolicy | None:
     SecurityPolicy or None
         Active policy.  ``None`` means no enforcement (default; backwards-compatible).
 
+    Notes
+    -----
+    The innermost :func:`security_policy` block of the calling thread or
+    asyncio task wins; outside any block, the process-wide policy of
+    :func:`set_security_policy`.
+
     See Also
     --------
     set_security_policy : Activate a policy globally.
     security_policy : Activate a policy for a context block.
     """
-    return _ACTIVE_POLICY
+    scoped = _SCOPED_POLICY.get()
+    return _ACTIVE_POLICY if scoped is _UNSET else scoped
 
 
 def set_security_policy(policy: SecurityPolicy | None) -> None:
@@ -707,19 +735,16 @@ def set_security_policy(policy: SecurityPolicy | None) -> None:
 
     Notes
     -----
-    Mutates module-level state.  For scope-limited use, prefer
-    :func:`security_policy`.
+    Sets the process-wide policy, seen by every thread and task outside a
+    :func:`security_policy` block (an open block keeps its own policy until
+    it exits).  For scope-limited use, prefer :func:`security_policy`.
 
     See Also
     --------
     security_policy : Activate a policy for a single context block.
     """
     global _ACTIVE_POLICY  # noqa: PLW0603
-    if policy is not None and not isinstance(policy, SecurityPolicy):
-        raise TypeError(
-            f"policy must be a SecurityPolicy instance or None, "
-            f"got {type(policy).__name__!r}."
-        )
+    _check_policy_type(policy)
     _ACTIVE_POLICY = policy
 
 
@@ -771,7 +796,7 @@ def _enforce_active_policy(
     config.  :func:`scikitplot.mlflow.spawn_server` calls it for direct
     callers.  Validation is pure, so repeated calls are idempotent.
     """
-    policy = _ACTIVE_POLICY
+    policy = get_security_policy()
     if policy is None:
         return
     if spawn and not policy.allow_spawn_server:
@@ -812,9 +837,27 @@ def security_policy(policy: SecurityPolicy | None) -> Iterator[None]:
     ------
     None
 
+    Raises
+    ------
+    TypeError
+        If *policy* is not a :class:`SecurityPolicy` or ``None`` (nothing
+        changes).
+
     Notes
     -----
-    Exception-safe: previous policy is always restored on exit.
+    **User notes.** The policy applies to the calling thread or asyncio task
+    only, until the block exits (also on an exception): another thread's
+    block, and another thread's ``security_policy(None)`` in particular, never
+    changes it.  Work handed to a new thread or a thread pool from inside the
+    block sees the process-wide policy (:func:`set_security_policy`), not the
+    block's; run it with ``contextvars.copy_context().run`` to carry the block
+    along, or set the policy process-wide.
+
+    **Developer notes.** Backed by a :class:`contextvars.ContextVar`; exit
+    resets with the token from entry, so blocks nest and interleave exactly.
+    It used to swap the process-wide policy, which let one thread's block
+    disable or leak into another's (a ``security_policy(None)`` block switched
+    enforcement off for every thread while it was open).
 
     Examples
     --------
@@ -826,10 +869,9 @@ def security_policy(policy: SecurityPolicy | None) -> Iterator[None]:
     --------
     set_security_policy : Set the active policy globally.
     """
-    global _ACTIVE_POLICY  # noqa: PLW0603
-    old = _ACTIVE_POLICY
+    _check_policy_type(policy)
+    token = _SCOPED_POLICY.set(policy)
     try:
-        set_security_policy(policy)
         yield
     finally:
-        _ACTIVE_POLICY = old
+        _SCOPED_POLICY.reset(token)

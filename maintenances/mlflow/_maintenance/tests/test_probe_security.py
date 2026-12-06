@@ -26,7 +26,7 @@ def test_tool_does_not_import_package_at_module_scope():
 def test_case_table_is_well_formed_and_unique():
     ids = [c[0] for c in probe.CASES]
     assert len(ids) == len(set(ids))
-    entries = {"session", "session-env", "session-envfile", "session-server", "spawn_server"}
+    entries = {"session", "session-env", "session-envfile", "session-overlap", "session-server", "spawn_server"}
     for cid, entry, sess, srv, expect in probe.CASES:
         assert entry in entries, cid
         assert isinstance(sess, dict) and isinstance(srv, dict), cid
@@ -54,3 +54,11 @@ def test_verdict(expect, outcome, env, want):
 def test_verdict_rejects_unknown_values(expect, outcome):
     with pytest.raises(ValueError, match="unknown"):
         probe.verdict(expect, outcome, True)
+
+
+def test_overlapping_relaxed_block_is_a_hostile_case():
+    # PR 1127: another thread's security_policy(None) must not switch off the
+    # policy of this thread's block; the probe keeps that scenario.
+    cases = {c[0]: c for c in probe.CASES}
+    case = cases["overlapping-relaxed-block"]
+    assert case[1] == "session-overlap" and case[4] == "reject"

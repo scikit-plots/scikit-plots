@@ -85,6 +85,13 @@
       "summary": "Variables loaded from SessionConfig.env_file reached the process environment without the checks applied to extra_env, so an env file could set LD_PRELOAD under an active policy.",
       "status": "resolved",
       "resolution": "Fixed 2026-12-05 (pre-merge review of #1117): _enforce_active_policy parses an existing env file and applies validate_env_mapping before session() changes the environment; probe case ld-preload-in-env-file."
+    },
+    {
+      "id": "MLF-SEC-003",
+      "severity": "high",
+      "summary": "security_policy() swapped the process-wide policy, so a block was not scoped to its caller: while one thread held security_policy(None) open, another thread's strict block saw no policy and session() let a cloud-metadata tracking URI through; overlapping blocks could also leave a policy active after both exited.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-06 (PR 1127): the block is a contextvars.ContextVar override (per thread and asyncio task, exact reset by token); set_security_policy stays the process-wide default; enforcement reads get_security_policy(). Probe case overlapping-relaxed-block: RED on the previous main, GREEN here; 7 scope tests with forced interleavings (200 repeated runs, 0 failures)."
     }
   ]
 }

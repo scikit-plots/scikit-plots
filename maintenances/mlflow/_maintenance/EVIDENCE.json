@@ -1,25 +1,25 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.mlflow",
-  "runtime_fingerprint": "0f2499a191d6c7019de71534cf95edee5e24f87fb116cdce543e9ce09455575b",
+  "runtime_fingerprint": "d560cc898d0365410bb3abc1239bb0fc8ee4e3c4d7ab3bc65c51c6651c7828e2",
   "gates": {
     "structural_runtime": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/contract-review.json",
-      "note": "check_contract.py: maintenance PASS, runtime PASS; enforcement is an AST-checked call in _session.py and _server.py; stubs mirror runtime __all__ and type context managers correctly.",
-      "sha256": "a18a5a84a40a17cda55956a81c9536af55312c2a34132adee1423e4b634df4b4"
+      "note": "check_contract.py: maintenance PASS, runtime PASS; enforcement is an AST-checked call in _session.py and _server.py and reads get_security_policy() (the scoped block, else the process-wide policy); stubs mirror runtime __all__ and type context managers correctly.",
+      "sha256": "6461d585737858a08e03c2e6c17420f3dd740a7c3ce2cef2799dabae790367e1"
     },
     "maintenance_regressions": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "483a4e10a23ccfa19f138f7ca400c4a7db5a2150e4e14e4deb46247a8184404e",
-      "note": "36 maintenance tests (contract mutations on a copy, stub parity, probe table and verdicts) pass on Python 3.8 and 3.13."
+      "sha256": "b2b4754f38b8cec8c3e51dcaee85aa1923d969d4842f5f40ace1908f412c65bd",
+      "note": "37 maintenance tests (contract mutations on a copy, stub parity, probe table and verdicts, the overlapping-block case) pass on Python 3.8 and 3.13."
     },
     "sdk_free_unit_batch": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/sdk-free-unit-batch.log",
-      "sha256": "b528bf55f72659a4e95f510adc001b236d0faa037dd3824da869c9790faabb0a",
-      "note": "681 tests passed in about 1 s on a stand-in, nothing deselected."
+      "sha256": "3dfde071907c4419601a659cf49487d26832c2372fd5733c60cd109d00be6ba5",
+      "note": "688 tests passed in about 1 s on a stand-in without MLflow, nothing deselected (681 before PR 1127, which adds 7 policy-scope cases)."
     },
     "run_demo_isolated": {
       "status": "GREEN",
@@ -48,8 +48,8 @@
     "security_enforcement": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/security-enforcement-probe.log",
-      "sha256": "548cb0e82418e50f7a989c492b717615f841dca60e970ffb903a0997360b045c",
-      "note": "probe_security.py under DEFAULT_SECURITY_POLICY: 9/9 hostile cases (including LD_PRELOAD in an env file) rejected before any side effect, 2/2 benign cases pass; environment unchanged in every case (8 RED on the previous main)."
+      "sha256": "74de24524eab8293f2cbd17dfc0f5b15ce300bc58c9aed8a2f8ebb6d9f2e3e52",
+      "note": "probe_security.py under DEFAULT_SECURITY_POLICY: 10/10 hostile cases rejected before any side effect, 2/2 benign pass. New case overlapping-relaxed-block (PR 1127): another thread holds security_policy(None) open; RED on the previous main (the metadata URI got past the policy), GREEN here."
     },
     "ownership_audit": {
       "status": "GREEN",
@@ -61,13 +61,13 @@
       "status": "GREEN",
       "note": "mlflow 3.18 on Python 3.13: probe_security.py --live launched a real managed server under DEFAULT_SECURITY_POLICY, round-tripped a parameter and tore down; a dev=True managed session was rejected with no server spawned; 681 unit tests pass with mlflow installed. Single version only.",
       "log": "maintenances/mlflow/_maintenance/evidence/real-mlflow-integration.log",
-      "sha256": "8191b95665fe612a6a14064e2f933216799a11881cb150e4749dae67fde62282"
+      "sha256": "ac45764ffb9f27995028c6f856b70e1974717c5f903cd0a343f22066b14dd78a"
     },
     "type_checker": {
       "status": "GREEN",
       "note": "mypy 2.4.1: runtime package 0 errors (8 on the previous main); documented-usage fixture clean (6 errors before); mypy.stubtest clean for the three stubs. Test files are not type-clean and are not gated.",
       "log": "maintenances/mlflow/_maintenance/evidence/type-checker.log",
-      "sha256": "6f8dd2aa6548af3aeaf73c0fc3cdf1493d5d20408abf690b30537cd8d435ee49"
+      "sha256": "85484e45e19f4eac33e5c8babd1f384bc060bad313a0445a381dda02cedad4e3"
     },
     "release_matrix": {
       "status": "BLOCKED",

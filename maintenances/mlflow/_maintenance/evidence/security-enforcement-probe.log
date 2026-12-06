@@ -1,6 +1,7 @@
 active_policy=DEFAULT_SECURITY_POLICY
 GREEN metadata-tracking-uri      expect=reject outcome=rejected env_unchanged=True | session config.tracking_uri: URI hostname '169.254.169.254' appears to be a cloud metadata endpoint. Rejected URI: 'http://169.254.169.254:5000'.
 GREEN traversal-env-file         expect=reject outcome=rejected env_unchanged=True | session config.env_file: path contains a traversal sequence ('..') which is not allowed by the active security policy. Rejected path: '../../etc/x.env'.
+GREEN overlapping-relaxed-block  expect=reject outcome=rejected env_unchanged=True | session config.tracking_uri: URI hostname '169.254.169.254' appears to be a cloud metadata endpoint. Rejected URI: 'http://169.254.169.254:5000'.
 GREEN ld-preload-extra-env       expect=reject outcome=rejected env_unchanged=True | session config.extra_env: environment key 'LD_PRELOAD' starts with blocked prefix 'LD_'. Keys matching this prefix can enable dynamic linker injection or simila
 GREEN ld-preload-in-env-file     expect=reject outcome=rejected env_unchanged=True | session config.env_file: environment key 'LD_PRELOAD' starts with blocked prefix 'LD_'. Keys matching this prefix can enable dynamic linker injection or similar
 GREEN env-resolved-metadata-uri  expect=reject outcome=rejected env_unchanged=True | resolved tracking_uri: URI hostname '169.254.169.254' appears to be a cloud metadata endpoint. Rejected URI: 'http://169.254.169.254:5000'.
@@ -11,3 +12,4 @@ GREEN server-shell-meta-arg      expect=reject outcome=rejected env_unchanged=Tr
 GREEN benign-loopback-session    expect=pass   outcome=reached  env_unchanged=True | got past the policy
 GREEN benign-server              expect=pass   outcome=reached  env_unchanged=True | got past the policy
 verdict=GREEN
+# previous main (b692e66c..506d23ff): overlapping-relaxed-block RED (outcome=reached: the metadata URI got past DEFAULT_SECURITY_POLICY while another thread held security_policy(None) open)
