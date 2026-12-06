@@ -92,6 +92,13 @@
       "status": "resolved",
       "summary": "fix_submodule_import_v2.py rebuilt every file it rewrote with ast.unparse, dropping all comments and reformatting the module (a vendored seaborn lost all 161 comment lines of categorical.py). 'import pkg' became 'from . import __init__' (a second copy of the package), an 'import' listing several modules kept only the first, 'import pkg.a.b as x' bound the wrong module, and 'import pkg.sub' without 'as' changed the bound name. Its test module only asserted True.",
       "resolution": "Fixed 2026-12-06: the transformer records edits at original source positions and splice_import_edits replaces only the import head (UTF-8 byte offsets); unsafe forms raise UnsafeImportError and the run exits 1; tests rewritten to run the real functions (44 cases: rewrites, unsafe forms, comment/layout/string preservation, multibyte text, TYPE_CHECKING, future injection, type quoting, levels, directory workflow, idempotency)."
+    },
+    {
+      "id": "BLD-IMPORT-002",
+      "severity": "medium",
+      "status": "resolved",
+      "summary": "fix_submodule_import_v2.py: inject_future_annotations matched lines, so a docstring after a comment (a license header) got the future import above it and stopped being the module's __doc__ (seaborn external/appdirs.py; 28 astropy modules on migration). Cython files (.pyx, .pxd) failed with a syntax error in ast mode, and the regex fallback edited strings and comments and turned 'import pkg' into 'from . import __init__'. TYPE_CHECKING imports stayed absolute unless --keep-type-checking was passed. make ast (v1 rewriter) and make sllm did not reproduce their committed trees.",
+      "resolution": "Fixed 2026-12-06 (PR 1121): the future import is placed from ast positions (after the docstring, one blank line, newline style kept, idempotent, presence is a parsed import); Cython and unparsable files take a tokenizer path with the AST path's rules (UnsafeImportError for the same forms; strings, comments and 'yield from' untouched); TYPE_CHECKING imports are rewritten by default (--skip-type-checking opts out); mode 'regex' is now 'tokens'. make ast and make sllm use v2 and per-file patches; vendor_check.py repro reports no content change for all seven vendored targets (evidence/vendor-repro-2026-12-06.log). Tests: 61 v2 cases on 3.8, 3.13, 3.15."
     }
   ]
 }

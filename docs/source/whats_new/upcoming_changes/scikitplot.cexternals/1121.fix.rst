@@ -1,0 +1,4 @@
+- The bundled astropy copy has upstream's text again where an earlier
+  import rewrite had changed strings and comments (for example
+  ``'%s -> %s'`` became ``'%s ->%s'`` in the grammar printouts of
+  ``extern/ply/yacc.py``).

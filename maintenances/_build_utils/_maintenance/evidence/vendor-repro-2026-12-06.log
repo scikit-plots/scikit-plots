@@ -1,0 +1,13 @@
+vendor_check.py repro TARGET, branch vendor/import-guard-and-v2 at 9f3e6f6 (2026-12-06)
+
+aac          exit=0 modified=0 deleted=0 added=0 noise=2
+aae          exit=0 modified=0 deleted=0 added=0 noise=2
+numcpp       exit=0 modified=0 deleted=0 added=0 noise=2
+seaborn      exit=0 modified=0 deleted=0 added=0 noise=2
+visualkeras  exit=0 modified=0 deleted=0 added=0 noise=2
+ast          exit=0 modified=0 deleted=0 added=0 noise=2
+sllm         exit=0 modified=0 deleted=0 added=0 noise=2
+
+Before (main ffb922a): ast modified=2 (stats/funcs.py, units/__init__.py);
+sllm modified=5 (docref, markdown_builder, summary, txt, version) added=5 (tests/);
+the other five targets reproduced.

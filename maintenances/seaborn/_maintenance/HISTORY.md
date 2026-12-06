@@ -17,3 +17,5 @@
 - One patch, `tools/submodules/patches/seaborn/axisgrid.patch`: FacetGrid identified seaborn's own functions with `func.__module__.startswith("seaborn")`; vendored names start with `scikitplot.externals._seaborn`, so `ax=` was not passed and `lmplot` failed. A `_canonical_module` helper maps the vendored name back.
 - `make seaborn` is reproducible (same tree hash on re-run). The patch is checked by `tools/maint_tools/tests/test_vendor_check.py` (reverses cleanly).
 - New `tests/test__vendored_fallback.py` blocks `import seaborn` in a child process: plotters draw, FacetGrid/lmplot work, no absolute import remains.
+
+2026-12-06: PR 1121 re-ran `make seaborn` with the fixed v2 rewriter: `external/appdirs.py` has its module docstring as `__doc__` again (the future import had been placed above it), and fourteen modules gained a blank line between docstring and future import. Tree hash changed; `make seaborn` reproduces it.
