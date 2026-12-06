@@ -428,6 +428,32 @@ class SelfImportTests(unittest.TestCase):
         self.assertIn("scikitplot/externals/_seaborn", got["trees"])
         self.assertIn("scikitplot/cexternals/_astropy", got["trees"])
 
+    def test_every_import_rewriting_target_ends_with_its_own_guard(self) -> None:
+        # tools/Makefile: a target that rewrites a vendored package's imports
+        # uses the v2 rewriter (v1 edited strings and comments) and checks
+        # the same tree with selfimports, so a re-vendor cannot reintroduce
+        # an absolute self-import unnoticed.
+        import re
+
+        makefile = SCRIPT.parents[1] / "Makefile"
+        recipes, name = {}, None
+        for line in makefile.read_text(encoding="utf-8").splitlines():
+            head = re.match(r"^([A-Za-z_][\w-]*):", line)
+            if head:
+                name = head.group(1)
+                recipes[name] = []
+            elif name and line.startswith("\t"):
+                recipes[name].append(line)
+        rewriting = {}
+        for target, lines in recipes.items():
+            text = "\n".join(lines)
+            self.assertNotRegex(text, r"fix_submodule_import\.py", f"{target}: v1 rewriter")
+            root = re.search(r"fix_submodule_import_v2\.py[^\n]*\n(?:[^\n]*\n)*?[^\n]*-r '([^']+)'", text + "\n")
+            if root:
+                rewriting[target] = root.group(1)
+                self.assertIn(f"selfimports --root {root.group(1)}", text, target)
+        self.assertGreaterEqual(set(rewriting), {"seaborn", "visualkeras", "ast", "sllm"})
+
     def test_main_exit_status(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "scikitplot"
