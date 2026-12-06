@@ -19,3 +19,21 @@
   session); modules without `__all__` (datasets, nc, stats, utils,
   cexperimental, neighbors) and `visualkeras` (no docstring) get no or thin
   usage text until their API is declared.
+
+## 2026-12-06 (PR 1125): `--module` for one usage skill
+
+`generate_usage_skills.py check` and `sync` imported every module of
+`usage_modules`, so with any optional dependency missing (a submodule
+stand-in, a partial environment) they refused (`E-ENV`/`E-IMPORT`) and one
+skill could only be regenerated with a scratch script. `--module NAME`
+(repeatable; a module of `usage_modules` or its skill name) evaluates only
+those modules and compares and writes only their skill folders: orphans inside
+them are deleted, other skills are never read or touched. The experimental
+import that registers `ANNImputer` runs only when `scikitplot.impute` is
+evaluated; the coverage warnings (`W-COVERAGE`, `W-EXCLUDED`) come only from
+the full run, which stays the gate. In a seaborn stand-in: the full `check`
+fails with `E-ENV` (no `scikitplot.experimental`); `check --module
+scikitplot.seaborn` passes (1 file, current). `plugins/Makefile`:
+`check-module` / `sync-module MODULE=...`. Tests: `SelectedModulesTests`
+(3 cases, a temporary checkout with fake modules; the unimportable one is
+never imported), on 3.8 and 3.13.
