@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "subsystem": "scikitplot.cexternals._annoy",
- "input_digest": "46b010b007124370d22678731674d50c4263063914d1a8a24274279b4e161e8a",
+ "input_digest": "30be5f561668fff04a888a75f224738b77485c9e392d0e78cbba85edf57f8361",
  "gates": {
   "consumer_build": {
    "status": "UNAVAILABLE",
@@ -13,7 +13,7 @@
    "status": "PASS",
    "detail": "scikitplot.annoy and cexternals._annoy tests on that build in a submodule stand-in: 245 passed, 1 skipped.",
    "log": "maintenances/cexternals/_annoy/_maintenance/evidence/native-runtime-pr1126.log",
-   "sha256": "9ca07e1bf085f5ef0d0fcffa1bfaa3cfecaeddbd86e2fc0879c0c40aa7c38f28"
+   "sha256": "f1d446a8b36a051965494b7c5915698058de9d01a78950e4bae734816aba3504"
   },
   "maintenance_tests": {
    "status": "PASS",
@@ -31,7 +31,7 @@
    "status": "PASS",
    "detail": "annoymodule.cc builds as annoylib with no warning (standalone g++ 13.3 -O2 -std=c++17 -Wall, CPython 3.13; not the Meson build) and its 13 extension tests pass.",
    "log": "maintenances/cexternals/_annoy/_maintenance/evidence/native-runtime-pr1126.log",
-   "sha256": "9ca07e1bf085f5ef0d0fcffa1bfaa3cfecaeddbd86e2fc0879c0c40aa7c38f28"
+   "sha256": "f1d446a8b36a051965494b7c5915698058de9d01a78950e4bae734816aba3504"
   },
   "windows_runtime": {
    "status": "UNAVAILABLE",
