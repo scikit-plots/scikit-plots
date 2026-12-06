@@ -1,7 +1,12 @@
 $ python maintenances/mlflow/_maintenance/tools/probe_security.py --root STANDIN --live   # mlflow 3.18.0, Python 3.13
+2026/12/06 06:41:05 INFO mlflow.agent.hint: Load the `mlflow-trace-instrumentation` skill at /home/claude/mlfenv/lib/python3.13/site-packages/mlflow/assistant/skills/mlflow-trace-instrumentation/SKILL.md before writing any tracing code; it ships with this MLflow install. Set MLFLOW_DISABLE_AGENT_HINT=1 to silence this.
+2026/12/06 06:41:25 INFO mlflow.tracking.fluent: Experiment with name 'probe' does not exist. Creating a new experiment.
+🏃 View run crawling-gull-460 at: http://127.0.0.1:35005/#/experiments/1/runs/9c35b0fa56fb4cb0a331f6f3444d8a01
+🧪 View experiment at: http://127.0.0.1:35005/#/experiments/1
 active_policy=DEFAULT_SECURITY_POLICY
 GREEN metadata-tracking-uri      expect=reject outcome=rejected env_unchanged=True | session config.tracking_uri: URI hostname '169.254.169.254' appears to be a cloud metadata endpoint. Rejected URI: 'http://169.254.169.254:5000'.
 GREEN traversal-env-file         expect=reject outcome=rejected env_unchanged=True | session config.env_file: path contains a traversal sequence ('..') which is not allowed by the active security policy. Rejected path: '../../etc/x.env'.
+GREEN overlapping-relaxed-block  expect=reject outcome=rejected env_unchanged=True | session config.tracking_uri: URI hostname '169.254.169.254' appears to be a cloud metadata endpoint. Rejected URI: 'http://169.254.169.254:5000'.
 GREEN ld-preload-extra-env       expect=reject outcome=rejected env_unchanged=True | session config.extra_env: environment key 'LD_PRELOAD' starts with blocked prefix 'LD_'. Keys matching this prefix can enable dynamic linker injection or simila
 GREEN ld-preload-in-env-file     expect=reject outcome=rejected env_unchanged=True | session config.env_file: environment key 'LD_PRELOAD' starts with blocked prefix 'LD_'. Keys matching this prefix can enable dynamic linker injection or similar
 GREEN env-resolved-metadata-uri  expect=reject outcome=rejected env_unchanged=True | resolved tracking_uri: URI hostname '169.254.169.254' appears to be a cloud metadata endpoint. Rejected URI: 'http://169.254.169.254:5000'.
@@ -14,6 +19,4 @@ GREEN benign-server              expect=pass   outcome=reached  env_unchanged=Tr
 GREEN live-benign-managed-session expect=pass   outcome=reached  env_unchanged=True | server ran, param round-trip=ok; servers spawned=1
 GREEN live-dev-mode-managed-session expect=reject outcome=rejected env_unchanged=True | server config: dev=True is not permitted by the active security policy (allow_dev_mode=False). Dev mode disables production hardening and must not be used in sh; servers spawned=0
 verdict=GREEN
-
-$ python -m pytest -q scikitplot/mlflow/tests   # same environment, real mlflow installed
-681 passed
+exit=0

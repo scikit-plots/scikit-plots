@@ -55,6 +55,10 @@ CASES: tuple[tuple[str, str, dict, dict, str], ...] = (
     ("traversal-env-file", "session",
      {"tracking_uri": "http://127.0.0.1:5000", "env_file": "../../etc/x.env"},
      {}, "reject"),
+    # Another thread holds security_policy(None) open while this thread's
+    # strict block calls session(): the strict policy must still apply.
+    ("overlapping-relaxed-block", "session-overlap",
+     {"tracking_uri": "http://169.254.169.254:5000"}, {}, "reject"),
     ("ld-preload-extra-env", "session",
      {"tracking_uri": "http://127.0.0.1:5000",
       "extra_env": {"LD_PRELOAD": "/tmp/x.so"}}, {}, "reject"),
@@ -157,8 +161,11 @@ def run_probe() -> list[dict[str, Any]]:
             srv = ServerConfig(
                 host="127.0.0.1", port=5000, strict_cli_compat=False, **srv_kw
             )
+            other = _OpenBlock(security_policy) if entry == "session-overlap" else None
             try:
                 with security_policy(DEFAULT_SECURITY_POLICY):
+                    if other is not None:
+                        other.open()
                     if entry == "spawn_server":
                         _server.spawn_server(srv)
                     else:
@@ -176,6 +183,9 @@ def run_probe() -> list[dict[str, Any]]:
                 outcome, detail = "reached", "got past the policy"
             except Exception as e:  # noqa: BLE001 - reported, not hidden
                 outcome, detail = "error", f"{type(e).__name__}: {e}"[:160]
+            finally:
+                if other is not None:
+                    other.close()
             env_unchanged = dict(os.environ) == env_before
             if tmpdir is not None:
                 import shutil  # noqa: PLC0415
@@ -197,6 +207,38 @@ def run_probe() -> list[dict[str, Any]]:
     finally:
         _session.import_mlflow, _server._is_port_free = saved
     return records
+
+
+class _OpenBlock:
+    """
+    Hold ``security_policy(None)`` open in another thread.
+
+    ``open()`` returns once the other thread is inside its block; ``close()``
+    lets it exit and joins it. Events order the two threads, so the case does
+    not depend on scheduling.
+    """
+
+    def __init__(self, security_policy: Any) -> None:
+        import threading  # noqa: PLC0415
+
+        self._entered = threading.Event()
+        self._release = threading.Event()
+
+        def hold() -> None:
+            with security_policy(None):
+                self._entered.set()
+                self._release.wait(30)
+
+        self._thread = threading.Thread(target=hold, daemon=True)
+
+    def open(self) -> None:
+        self._thread.start()
+        if not self._entered.wait(30):
+            raise RuntimeError("the other thread did not open its block")
+
+    def close(self) -> None:
+        self._release.set()
+        self._thread.join(30)
 
 
 def run_live() -> list[dict[str, Any]]:

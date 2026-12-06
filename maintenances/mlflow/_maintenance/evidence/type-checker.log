@@ -1,4 +1,5 @@
 # mypy 2.4.1, Python 3.13.18, mlflow 3.18.0; run on a stand-in
+# re-run 2026-12-06 for PR 1127 (scoped security_policy): same results
 # previous main: 8 errors in the runtime package, 6 errors on typing_usage.py, stubtest could not build
 $ mypy --ignore-missing-imports --follow-imports=silent -p scikitplot.mlflow   # count of errors outside tests/
 runtime-file errors: 0

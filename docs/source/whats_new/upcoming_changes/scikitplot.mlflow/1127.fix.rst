@@ -1,0 +1,4 @@
+- ``security_policy`` now applies to the calling thread or asyncio task only:
+  another thread's ``security_policy(None)`` block no longer switches off an
+  active policy, and overlapping blocks no longer leave a policy behind.
+  ``set_security_policy`` still sets the process-wide policy.

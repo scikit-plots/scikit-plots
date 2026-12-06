@@ -36,6 +36,7 @@ from scikitplot.mlflow._security import (
     DEFAULT_SECURITY_POLICY,
     RELAXED_SECURITY_POLICY,
     SecurityPolicy,
+    _enforce_active_policy,
     _has_path_traversal,
     _is_cloud_metadata_host,
     get_security_policy,
@@ -633,6 +634,132 @@ class TestSecurityPolicyContextManager:
                 assert get_security_policy() is RELAXED_SECURITY_POLICY
             assert get_security_policy() is DEFAULT_SECURITY_POLICY
         assert get_security_policy() is None
+
+
+class TestSecurityPolicyScope:
+    """
+    ``security_policy`` scopes to the calling thread or asyncio task.
+
+    Each case forces one interleaving with events, so the result does not
+    depend on scheduling. Before 2026-12-06 the block swapped a process-wide
+    global, so another thread's block changed this one's policy.
+    """
+
+    @staticmethod
+    def _run(target) -> list:
+        import threading
+
+        errors: list = []
+
+        def wrapped() -> None:
+            try:
+                target()
+            except BaseException as exc:  # noqa: BLE001 - re-raised in the test thread
+                errors.append(exc)
+
+        thread = threading.Thread(target=wrapped)
+        thread.start()
+        return [thread, errors]
+
+    def test_another_threads_block_does_not_disable_enforcement(self) -> None:
+        import threading
+
+        entered, relaxed_in, checked = threading.Event(), threading.Event(), threading.Event()
+        seen: list = []
+
+        def strict_worker() -> None:
+            with security_policy(DEFAULT_SECURITY_POLICY):
+                entered.set()
+                assert relaxed_in.wait(10)  # the other block is open now
+                seen.append(get_security_policy())
+                checked.set()
+
+        thread, errors = self._run(strict_worker)
+        assert entered.wait(10)
+        with security_policy(None):  # this thread only
+            relaxed_in.set()
+            assert checked.wait(10)
+            assert get_security_policy() is None
+        thread.join(10)
+        assert not errors, errors
+        assert seen == [DEFAULT_SECURITY_POLICY]
+        assert get_security_policy() is None
+
+    def test_exit_order_leaves_no_policy_behind(self) -> None:
+        import threading
+
+        a_in, b_in, a_out = threading.Event(), threading.Event(), threading.Event()
+        seen: list = []
+
+        def thread_b() -> None:
+            assert a_in.wait(10)
+            with security_policy(RELAXED_SECURITY_POLICY):
+                b_in.set()
+                assert a_out.wait(10)  # A has exited while B is inside
+                seen.append(get_security_policy())
+
+        thread, errors = self._run(thread_b)
+        with security_policy(DEFAULT_SECURITY_POLICY):
+            a_in.set()
+            assert b_in.wait(10)
+        a_out.set()
+        thread.join(10)
+        assert not errors, errors
+        assert seen == [RELAXED_SECURITY_POLICY]
+        assert get_security_policy() is None  # neither block left its policy
+
+    def test_new_threads_see_the_process_wide_policy(self) -> None:
+        set_security_policy(DEFAULT_SECURITY_POLICY)
+        seen: list = []
+        with security_policy(RELAXED_SECURITY_POLICY):
+            thread, errors = self._run(lambda: seen.append(get_security_policy()))
+            thread.join(10)
+        assert not errors, errors
+        assert seen == [DEFAULT_SECURITY_POLICY]
+
+    def test_asyncio_tasks_are_isolated(self) -> None:
+        import asyncio
+
+        async def scoped(policy, gate, other_done, out):
+            with security_policy(policy):
+                gate.set()
+                await other_done.wait()
+                out.append(get_security_policy())
+
+        async def main() -> list:
+            out: list = []
+            a_in, b_in = asyncio.Event(), asyncio.Event()
+            a = asyncio.ensure_future(scoped(DEFAULT_SECURITY_POLICY, a_in, b_in, out))
+            await a_in.wait()
+            b = asyncio.ensure_future(scoped(RELAXED_SECURITY_POLICY, b_in, a_in, out))
+            await asyncio.gather(a, b)
+            return out
+
+        assert sorted(map(id, asyncio.run(main()))) == sorted(
+            map(id, [DEFAULT_SECURITY_POLICY, RELAXED_SECURITY_POLICY])
+        )
+        assert get_security_policy() is None
+
+    def test_block_wins_over_a_global_set_inside_it(self) -> None:
+        with security_policy(RELAXED_SECURITY_POLICY):
+            set_security_policy(DEFAULT_SECURITY_POLICY)
+            assert get_security_policy() is RELAXED_SECURITY_POLICY
+        assert get_security_policy() is DEFAULT_SECURITY_POLICY
+
+    def test_enforcement_reads_the_scoped_policy(self) -> None:
+        strict = SecurityPolicy(allow_spawn_server=False)
+        set_security_policy(None)
+        with security_policy(strict):
+            with pytest.raises(SecurityPolicyViolationError):
+                _enforce_active_policy(spawn=True)
+        _enforce_active_policy(spawn=True)  # no policy: no-op
+
+    def test_wrong_type_changes_nothing(self) -> None:
+        set_security_policy(DEFAULT_SECURITY_POLICY)
+        with pytest.raises(TypeError):
+            with security_policy("strict"):  # type: ignore[arg-type]
+                pass  # pragma: no cover
+        assert get_security_policy() is DEFAULT_SECURITY_POLICY
 
 
 # ===========================================================================
