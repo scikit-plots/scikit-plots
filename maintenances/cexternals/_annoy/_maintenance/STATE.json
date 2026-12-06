@@ -89,6 +89,13 @@
       "summary": "Sample skill lacked discovery frontmatter.",
       "evidence": "Skill now has a bounded name/description and canonical read order.",
       "next_action": "Keep sibling skill onboarding independent."
+    },
+    {
+      "id": "AM-012",
+      "status": "resolved",
+      "summary": "Eight runtime files (annoylib.pyi, meson.build, src/annoylib.h, src/annoymodule.cc, src/annoymodule.cu, src/mman.h, tests/test_fd_sentinel.py, tests/test_save_atomicity.py) changed in PR 1070 without a records refresh, so this checker failed on main from 2026-12-03 and no CI job ran it.",
+      "evidence": "PR 1122, 2026-12-06: the earlier versions exist in no reachable commit (history squashed at PR 1070), so the current files were verified, not diffed: verify_native.py 10 of 11 probes ran GREEN (float16_hardware compile-only); annoymodule.cc builds (standalone g++ 13.3, 1 unused-variable warning) and 13 extension plus scikitplot.annoy tests pass, 245 passed, 1 skipped; maintenance tests 31 passed. Records regenerated with check_trackers.py --update; logs in evidence/native-*-2026-12-06.log.",
+      "next_action": "CI job 'areas' (pr_check_maint_tools.yml) now runs this checker on every pull request; refresh the records in the PR that changes the runtime."
     }
   ],
   "sample": {

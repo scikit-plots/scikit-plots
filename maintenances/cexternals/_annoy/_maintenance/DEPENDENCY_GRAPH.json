@@ -28,24 +28,24 @@
           "target": "scikitplot/cexternals/_annoy/src/annoylib.h"
         },
         {
-          "line": 279,
+          "line": 290,
           "path": "scikitplot/annoy/_annoy/annoylib.pyx.in",
           "target": "scikitplot/cexternals/_annoy/src/annoy_type_support.h"
         }
       ],
       "imports": [
         {
-          "line": 87,
+          "line": 91,
           "path": "scikitplot/annoy/__init__.py",
           "target": "scikitplot.cexternals._annoy.Annoy"
         },
         {
-          "line": 87,
+          "line": 91,
           "path": "scikitplot/annoy/__init__.py",
           "target": "scikitplot.cexternals._annoy.AnnoyIndex"
         },
         {
-          "line": 87,
+          "line": 91,
           "path": "scikitplot/annoy/__init__.py",
           "target": "scikitplot.cexternals._annoy.annoylib"
         },
@@ -65,7 +65,7 @@
           "target": "scikitplot.cexternals._annoy.annoylib"
         },
         {
-          "line": 48,
+          "line": 65,
           "path": "scikitplot/annoy/_base.py",
           "target": "scikitplot.cexternals._annoy.Annoy"
         },
@@ -73,6 +73,11 @@
           "line": 7,
           "path": "scikitplot/annoy/_base.pyi",
           "target": "scikitplot.cexternals._annoy.Annoy"
+        },
+        {
+          "line": 73,
+          "path": "scikitplot/annoy/_threads.py",
+          "target": "scikitplot.cexternals._annoy.annoylib"
         },
         {
           "line": 66,
@@ -168,22 +173,12 @@
       "headers": [],
       "imports": [
         {
-          "line": 159,
+          "line": 181,
           "path": "scikitplot/corpus/_similarity/_backends.py",
           "target": "scikitplot.annoy.Index"
         },
         {
-          "line": 167,
-          "path": "scikitplot/corpus/_similarity/_backends.py",
-          "target": "scikitplot.annoy.Index"
-        },
-        {
-          "line": 155,
-          "path": "scikitplot/corpus/_similarity/_backends.py",
-          "target": "scikitplot.annoy._annoy.Index"
-        },
-        {
-          "line": 171,
+          "line": 178,
           "path": "scikitplot/corpus/_similarity/_backends.py",
           "target": "scikitplot.annoy._annoy.Index"
         }
@@ -196,7 +191,7 @@
       "headers": [],
       "imports": [
         {
-          "line": 77,
+          "line": 79,
           "path": "scikitplot/impute/_ann.py",
           "target": "scikitplot.annoy._annoy.Index"
         }
@@ -209,7 +204,7 @@
       "headers": [],
       "imports": [
         {
-          "line": 615,
+          "line": 689,
           "path": "scikitplot/mcp/__main__.py",
           "target": "scikitplot.corpus.HashEmbedder"
         },
@@ -219,47 +214,52 @@
           "target": "scikitplot.corpus.CapabilityStatus"
         },
         {
-          "line": 357,
+          "line": 656,
           "path": "scikitplot/mcp/_corpus_annoy.py",
           "target": "scikitplot.corpus.BuilderConfig"
         },
         {
-          "line": 357,
+          "line": 656,
           "path": "scikitplot/mcp/_corpus_annoy.py",
           "target": "scikitplot.corpus.CorpusBuilder"
         },
         {
-          "line": 357,
+          "line": 656,
           "path": "scikitplot/mcp/_corpus_annoy.py",
           "target": "scikitplot.corpus.EmbeddingEngine"
         },
         {
-          "line": 413,
+          "line": 712,
           "path": "scikitplot/mcp/_corpus_annoy.py",
           "target": "scikitplot.corpus.RetrievalConfig"
         },
         {
-          "line": 413,
+          "line": 712,
           "path": "scikitplot/mcp/_corpus_annoy.py",
           "target": "scikitplot.corpus.RetrievalIndex"
         },
         {
-          "line": 425,
+          "line": 387,
+          "path": "scikitplot/mcp/_corpus_annoy.py",
+          "target": "scikitplot.corpus.filter_to_dict"
+        },
+        {
+          "line": 387,
+          "path": "scikitplot/mcp/_corpus_annoy.py",
+          "target": "scikitplot.corpus.validate_filter"
+        },
+        {
+          "line": 517,
           "path": "scikitplot/mcp/_hybrid.py",
           "target": "scikitplot.corpus.SQLiteStorage"
         },
         {
-          "line": 425,
-          "path": "scikitplot/mcp/_hybrid.py",
-          "target": "scikitplot.corpus.StorageQuery"
-        },
-        {
-          "line": 326,
+          "line": 329,
           "path": "scikitplot/mcp/_outcome.py",
           "target": "scikitplot.corpus.RetrievalStatus"
         },
         {
-          "line": 356,
+          "line": 359,
           "path": "scikitplot/mcp/_outcome.py",
           "target": "scikitplot.corpus.RetrievalStatus"
         }
@@ -276,7 +276,7 @@
           "target": "scikitplot/cexternals/_annoy/src/mman.h"
         },
         {
-          "line": 204,
+          "line": 205,
           "path": "scikitplot/memmap/_memmap/mem_map.pyx",
           "target": "scikitplot/cexternals/_annoy/src/mman.h"
         }

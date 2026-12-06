@@ -27,6 +27,19 @@ Usage
     python -B tools/maint_tools/area_evidence.py refresh AREA
         [--gate NAME STATUS LOG DETAIL ...] [--command "python -B PATH ..."]
         [--date YYYY-MM-DD] [--repo ROOT] [--json]
+    python -B tools/maint_tools/area_evidence.py check
+        [--timeout SECONDS] [--repo ROOT] [--json]
+
+``check`` runs the checker of every live area (a folder under
+``maintenances/`` with a ``MAINTENANCE.json``, outside any ``history/``
+folder; its checker is ``_maintenance/check_trackers.py`` or
+``_maintenance/tools/check_trackers.py``) and exits 1 when one exits
+non-zero, times out, or is missing. Every checker reports
+``maintenance=PASS`` with exit status 0 whatever its release status; their
+JSON reports differ in shape, so the exit status is what is compared. CI
+runs it on every pull request: an area whose runtime changed without its
+records failing silently is what this stops (``cexternals/_annoy`` drifted
+in PR 1070 and stayed red, unseen, until PR 1122).
 
 ``LOG`` is a path under ``maintenances/AREA/_maintenance/evidence/``, written
 before this tool runs (the module tests of a built extension, say). The exit
@@ -460,6 +473,103 @@ def _report(
     }
 
 
+#: Seconds one area checker may take (the slowest took 3 s on 2026-12-06).
+CHECK_TIMEOUT = 300
+
+
+def live_areas(root: Path) -> List[Path]:
+    """
+    Return every live maintenance area under ``root/maintenances``, sorted.
+
+    Parameters
+    ----------
+    root : Path
+        Checkout root.
+
+    Returns
+    -------
+    list of Path
+        Folders holding a ``MAINTENANCE.json``, outside any ``history``
+        folder (archived areas keep checkers that no longer apply).
+    """
+    base = root / "maintenances"
+    found = []
+    for manifest in base.rglob("MAINTENANCE.json"):
+        rel = manifest.relative_to(base).parts
+        if "history" in rel or "__pycache__" in rel:
+            continue
+        found.append(manifest.parent)
+    return sorted(found, key=lambda p: p.relative_to(base).as_posix())
+
+
+def area_checker(area: Path) -> Optional[Path]:
+    """The area's ``check_trackers.py`` (``_maintenance/`` first, then ``tools/``)."""
+    for rel in ("_maintenance/check_trackers.py", "_maintenance/tools/check_trackers.py"):
+        if (area / rel).is_file():
+            return area / rel
+    return None
+
+
+def check_all(root: Path, timeout: float = CHECK_TIMEOUT) -> Dict[str, Any]:
+    """
+    Run every live area's checker; return one row per area.
+
+    Parameters
+    ----------
+    root : Path
+        Checkout root.
+    timeout : float, default=CHECK_TIMEOUT
+        Seconds per checker; a checker past it fails.
+
+    Returns
+    -------
+    dict
+        ``format``, ``areas`` (``area``, ``checker``, ``status`` PASS, FAIL,
+        TIMEOUT or MISSING, ``exit`` and, unless PASS, ``tail``: the last
+        lines it printed) and ``failed`` (the area names that did not pass).
+
+    Notes
+    -----
+    Each checker runs as ``python -B CHECKER`` from the checkout root with
+    this interpreter, ``PYTHONDONTWRITEBYTECODE=1`` and no shell, so a run
+    leaves no ``__pycache__`` (which some checkers report as a hygiene
+    failure). Areas run one after another: some write temporary files in
+    their own folder.
+    """
+    rows = []
+    for area in live_areas(root):
+        name = area.relative_to(root / "maintenances").as_posix()
+        checker = area_checker(area)
+        if checker is None:
+            rows.append({"area": name, "checker": None, "status": "MISSING", "exit": None,
+                         "tail": "MAINTENANCE.json without check_trackers.py"})
+            continue
+        row = {"area": name, "checker": checker.relative_to(root).as_posix()}
+        try:
+            done = subprocess.run(  # noqa: S603 - a checker inside the checkout
+                [sys.executable, "-B", str(checker)],
+                cwd=str(root),
+                env=_env(),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                timeout=timeout,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            row.update(status="TIMEOUT", exit=None, tail=f"no result within {timeout:g} s")
+        else:
+            row.update(status="PASS" if done.returncode == 0 else "FAIL", exit=done.returncode)
+            if done.returncode:
+                lines = done.stdout.decode("utf-8", errors="replace").strip().splitlines()
+                row["tail"] = "\n".join(lines[-12:])
+        rows.append(row)
+    return {
+        "format": FORMAT,
+        "areas": rows,
+        "failed": [r["area"] for r in rows if r["status"] != "PASS"],
+    }
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="area_evidence.py",
@@ -485,12 +595,38 @@ def _parser() -> argparse.ArgumentParser:
     ref.add_argument("--date", default=None, help="ISO date for recorded_on/updated_at (default: today, UTC)")
     ref.add_argument("--repo", default=None, help="checkout root (default: found above this file)")
     ref.add_argument("--json", action="store_true", help="print the report as JSON")
+    chk = sub.add_parser("check", help="run every live area's checker (exit 1 when one fails)")
+    chk.add_argument("--timeout", type=float, default=CHECK_TIMEOUT, help="seconds per checker")
+    chk.add_argument("--repo", default=None, help="checkout root (default: found above this file)")
+    chk.add_argument("--json", action="store_true", help="print the report as JSON")
     return parser
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Run the command line; return the exit status."""
     args = _parser().parse_args(argv)
+    if args.action == "check":
+        try:
+            root = _repo_root(Path(args.repo).resolve() if args.repo else Path(__file__).resolve().parent)
+        except UsageError as exc:
+            sys.stderr.write(f"area_evidence.py: {exc}\n")
+            return 2
+        if not args.timeout > 0:
+            sys.stderr.write("area_evidence.py: --timeout must be positive\n")
+            return 2
+        result = check_all(root, args.timeout)
+        if args.json:
+            sys.stdout.write(json.dumps(result, indent=2) + "\n")
+        else:
+            for row in result["areas"]:
+                sys.stdout.write(f"{row['status']:8} {row['area']}\n")
+                if row["status"] != "PASS":
+                    for line in str(row["tail"]).splitlines():
+                        sys.stdout.write(f"         {line}\n")
+            sys.stdout.write(
+                f"{len(result['areas'])} areas, {len(result['failed'])} not passing\n"
+            )
+        return 1 if result["failed"] else 0
     try:
         root = _repo_root(Path(args.repo).resolve() if args.repo else Path(__file__).resolve().parent)
         report = refresh(args.area, root, args.gate, args.command, args.date)

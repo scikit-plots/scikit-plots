@@ -5,12 +5,15 @@
 # import of scikitplot, so they run here with only pytest and ruff installed,
 # on the Python floor the helpers claim (3.8) and on a current Python.
 #
-# Not yet here: maintenances/*/_maintenance/tests. Those compare each area
-# with its recorded inventory and evidence, which have drifted; each joins
-# this job once its area records are refreshed.
+# Job "areas": every live maintenance area's checker (maintenances/<area>/
+# _maintenance/check_trackers.py; 22 areas) must report maintenance=PASS, so an
+# area whose runtime changed without its records fails here instead of on the
+# next maintainer's machine (cexternals/_annoy drifted unseen from PR 1070 to
+# PR 1122). The checkers need only the standard library.
 #
 # Locally:
 #   python -m pytest -q -c /dev/null --rootdir . tools/maint_tools/tests
+#   python -B tools/maint_tools/area_evidence.py check
 ---
 name: "PRs 🧰 Maintenance helpers (tools/maint_tools tests)"
 
@@ -63,3 +66,26 @@ jobs:
 
       - name: "🧪 tools/maint_tools tests"
         run: python -m pytest -q -c /dev/null --rootdir . tools/maint_tools/tests
+
+  areas:
+    name: "Maintenance areas (check_trackers.py)"
+    runs-on: ubuntu-latest
+    # To enable this workflow on a fork, comment out:
+    if: github.repository == 'scikit-plots/scikit-plots'
+    timeout-minutes: 20
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "🐍 Set up Python"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      # On failure, refresh the area's records after reviewing its runtime
+      # change: tools/maint_tools/area_evidence.py refresh AREA (or the
+      # area's check_trackers.py --update), never by hand-editing hashes.
+      - name: "🗂️ Every live area's checker passes"
+        run: python -B tools/maint_tools/area_evidence.py check

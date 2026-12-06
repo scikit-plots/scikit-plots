@@ -336,3 +336,59 @@ class RefusalTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CheckAllTests(unittest.TestCase):
+    """``check``: every live area's checker, by exit status."""
+
+    def _area(self, root: Path, rel: str, code: str, where: str = "_maintenance") -> None:
+        area = root / "maintenances" / rel
+        (area / where).mkdir(parents=True, exist_ok=True)
+        (area / "MAINTENANCE.json").write_text("{}\n")
+        (area / where / "check_trackers.py").write_text(code)
+
+    def _root(self, tmp: str) -> Path:
+        root = Path(tmp)
+        (root / "tools").mkdir()
+        self._area(root, "ok", "print('maintenance=PASS release=BLOCKED')\n")
+        self._area(root, "nested/deep", "print('ok')\n", where="_maintenance/tools")
+        self._area(root, "bad", "print('inventory: stale'); raise SystemExit(1)\n")
+        # Archived checkers no longer apply and are not run.
+        self._area(root, "ok/_maintenance/history/old", "raise SystemExit(2)\n")
+        return root
+
+    def test_reports_each_area_by_exit_status(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            got = MODULE.check_all(root)
+            self.assertEqual(
+                [(r["area"], r["status"]) for r in got["areas"]],
+                [("bad", "FAIL"), ("nested/deep", "PASS"), ("ok", "PASS")],
+            )
+            self.assertEqual(got["failed"], ["bad"])
+            self.assertIn("inventory: stale", got["areas"][0]["tail"])
+            self.assertEqual(list(root.rglob("__pycache__")), [])
+
+    def test_missing_checker_and_timeout_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / "maintenances" / "empty").mkdir(parents=True)
+            (root / "maintenances" / "empty" / "MAINTENANCE.json").write_text("{}\n")
+            self._area(root, "slow", "import time; time.sleep(5)\n")
+            got = MODULE.check_all(root, timeout=0.5)
+            self.assertEqual({r["area"]: r["status"] for r in got["areas"]},
+                             {"empty": "MISSING", "slow": "TIMEOUT"})
+
+    def test_cli_exit_status_and_json(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            out = StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(MODULE.main(["check", "--repo", str(root), "--json"]), 1)
+            self.assertEqual(json.loads(out.getvalue())["failed"], ["bad"])
+            (root / "maintenances" / "bad" / "_maintenance" / "check_trackers.py").write_text("pass\n")
+            with redirect_stdout(StringIO()):
+                self.assertEqual(MODULE.main(["check", "--repo", str(root)]), 0)
+            with redirect_stderr(StringIO()):
+                self.assertEqual(MODULE.main(["check", "--repo", str(root), "--timeout", "0"]), 2)
