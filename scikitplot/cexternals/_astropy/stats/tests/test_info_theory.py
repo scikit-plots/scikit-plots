@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from numpy.testing import assert_allclose
 
 from ...stats.info_theory import (

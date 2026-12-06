@@ -1,4 +1,5 @@
 """Functions to visualize matrices of data."""
+
 from __future__ import annotations
 
 import warnings

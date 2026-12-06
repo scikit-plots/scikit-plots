@@ -6,6 +6,8 @@ Methods for selecting the bin width of histograms.
 Ported from the astroML project: https://www.astroml.org/
 """
 
+from __future__ import annotations
+
 from typing import Literal
 
 import numpy as np

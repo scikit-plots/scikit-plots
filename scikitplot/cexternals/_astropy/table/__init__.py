@@ -2,6 +2,8 @@
 
 # pylint: disable=import-error
 
+from __future__ import annotations
+
 from copy import deepcopy
 
 import numpy as np  # type: ignore[reportMissingModuleSource]

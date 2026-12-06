@@ -4,6 +4,8 @@ This is a collection of monkey patches and workarounds for bugs in
 earlier versions of Numpy.
 """
 
+from __future__ import annotations
+
 import numpy as np
 
 from ...utils import minversion

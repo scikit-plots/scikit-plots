@@ -3,6 +3,8 @@ A simple class to manage a piece of global science state.  See
 :ref:`astropy:config-developer` for more details.
 """
 
+from __future__ import annotations
+
 __all__ = ["ScienceState"]
 
 

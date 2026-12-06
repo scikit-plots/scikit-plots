@@ -1,0 +1,6 @@
+- ``fix_submodule_import_v2.py`` keeps a module's docstring as its
+  ``__doc__`` (the future import went above a docstring that follows a
+  comment), rewrites Cython files and ``TYPE_CHECKING`` imports by default,
+  and never edits strings or comments; every vendored copy now rebuilds
+  unchanged from its ``tools/Makefile`` target. The regex-based
+  ``fix_submodule_import.py``, which had no remaining caller, is removed.

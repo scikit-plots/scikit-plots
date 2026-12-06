@@ -26,6 +26,7 @@ See the documentation for other :class:`Plot` methods to learn about the many
 ways that a plot can be enhanced and customized.
 
 """
+
 from __future__ import annotations
 
 from ._core.plot import Plot  # noqa: F401

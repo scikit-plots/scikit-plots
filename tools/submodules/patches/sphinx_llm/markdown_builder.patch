@@ -1,0 +1,53 @@
+--- a/markdown_builder.py
++++ b/markdown_builder.py
+@@ -6,14 +6,14 @@
+ 
+ import json
+ from pathlib import Path
+-from typing import Optional, TypedDict
++from typing import TypedDict
+ from uuid import uuid4
+ 
+ from docutils import nodes
+ from sphinx_markdown_builder.builder import MarkdownBuilder
+ from sphinx_markdown_builder.translator import MarkdownTranslator
+ 
+-LINK_TOKEN_PREFIX = "sphinx-llm:"
++LINK_TOKEN_PREFIX = "sphinx-llm:"  # ruff: ignore[hardcoded-password-string]
+ LINK_TARGETS_FILENAME = ".sphinx-llm-link-targets.json"
+ 
+ 
+@@ -21,7 +21,7 @@
+     """Sphinx document target stored for an opaque link token."""
+ 
+     docname: str
+-    fragment: Optional[str]
++    fragment: str | None
+ 
+ 
+ class SphinxLlmMarkdownTranslator(MarkdownTranslator):
+@@ -51,9 +51,9 @@
+     def __init__(self, *args, **kwargs):
+         super().__init__(*args, **kwargs)
+         self._link_target_by_token: dict[str, LinkTarget] = {}
+-        self._link_token_by_target: dict[tuple[str, Optional[str]], str] = {}
++        self._link_token_by_target: dict[tuple[str, str | None], str] = {}
+ 
+-    def link_token(self, docname: str, fragment: Optional[str] = None) -> str:
++    def link_token(self, docname: str, fragment: str | None = None) -> str:
+         """Return an opaque token for a Sphinx document target."""
+         target = (docname, fragment)
+         token = self._link_token_by_target.get(target)
+@@ -66,10 +66,10 @@
+             }
+         return token
+ 
+-    def get_target_uri(self, docname: str, typ: Optional[str] = None) -> str:
++    def get_target_uri(self, docname: str, typ: str | None = None) -> str:
+         return self.link_token(docname)
+ 
+-    def get_relative_uri(self, from_: str, to: str, typ: Optional[str] = None) -> str:
++    def get_relative_uri(self, from_: str, to: str, typ: str | None = None) -> str:
+         return self.link_token(to)
+ 
+     def finish(self):

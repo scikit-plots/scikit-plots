@@ -8,3 +8,5 @@ distribution, as that directory only contains C extension code.
 See the README.rst in this directory of the Astropy source repository for more
 details.
 """
+
+from __future__ import annotations

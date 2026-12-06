@@ -14,6 +14,8 @@ without deprecations. Do not use it in external packages or code.
 
 """
 
+from __future__ import annotations
+
 from .codegen import *
 from .decorators import *
 from .introspection import *

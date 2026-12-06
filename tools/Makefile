@@ -115,20 +115,21 @@ seaborn:
 		--nested-folder "seaborn" \
 		--src-subdir "seaborn" \
 		--readme-name "README.md"
-	@# AST-based (v2): every "seaborn" import, TYPE_CHECKING ones included,
+	@# AST-based (v2): every "seaborn" import, TYPE_CHECKING ones included (the default),
 	@# becomes package-relative, so the copy works without seaborn installed;
 	@# only the import heads change (comments, docstrings and layout are kept).
 	@# Then scikit-plots' patches (tools/submodules/patches/seaborn, one per file).
 	@python ../scikitplot/_build_utils/fix_submodule_import_v2.py \
 		-m 'seaborn' \
 		-r '../scikitplot/externals/_seaborn' \
-		--mode ast --type-mode future --keep-type-checking
+		--mode ast --type-mode future
 	@python ./maint_tools/vendor_check.py patch ../scikitplot/externals/_seaborn ./submodules/patches/seaborn
 	@python ./maint_tools/vendor_check.py tidy ../scikitplot/externals/_seaborn
 	@bash ./maint_tools/vendor_repo.sh \
 		--target-dir "../scikitplot/externals/_seaborn" \
 		--update-hash
 	@python ./maint_tools/verify_vendor.py "../scikitplot/externals/_seaborn"
+	@python ./maint_tools/vendor_check.py selfimports --root ../scikitplot/externals/_seaborn
 
 # Former two-step spelling (fetch, then the regex rewriter): kept as an alias.
 sns: seaborn
@@ -159,6 +160,7 @@ visualkeras:
 		--target-dir "../scikitplot/externals/_visualkeras" \
 		--update-hash
 	@python ./maint_tools/verify_vendor.py "../scikitplot/externals/_visualkeras"
+	@python ./maint_tools/vendor_check.py selfimports --root ../scikitplot/externals/_visualkeras
 
 ######################################################################
 ## complex submodule: (c)externals
@@ -228,16 +230,21 @@ astropy:
 	@python ../scikitplot/_build_utils/copyfiles.py './submodules/vendored_astropy/' '../scikitplot/cexternals/_astropy' -r --progress
 
 ast: astropy
-	@python ../scikitplot/_build_utils/fix_submodule_import.py \
+	@# AST-based (v2): "astropy" imports become package-relative; only the
+	@# import heads change. "from __future__ import annotations" keeps
+	@# annotations such as "NDArray | Quantity" lazy (Cython files: imports
+	@# only). Then scikit-plots' patches (tools/submodules/patches/astropy).
+	@python ../scikitplot/_build_utils/fix_submodule_import_v2.py \
 		-m 'astropy' \
 		-r '../scikitplot/cexternals/_astropy' \
-		'--fix-type-hints'
-
+		--mode ast --type-mode future
+	@python ./maint_tools/vendor_check.py patch ../scikitplot/cexternals/_astropy ./submodules/patches/astropy
+	@python ./maint_tools/vendor_check.py tidy ../scikitplot/cexternals/_astropy
 	@bash ./maint_tools/vendor_repo.sh \
 		--target-dir "../scikitplot/cexternals/_astropy" \
 		--update-hash
-
 	@python ./maint_tools/verify_vendor.py "../scikitplot/cexternals/_astropy"
+	@python ./maint_tools/vendor_check.py selfimports --root ../scikitplot/cexternals/_astropy
 
 ######################################################################
 ## complex submodule: (c)externals
@@ -286,15 +293,19 @@ sphinx_llm:
 		--readme-name "README.md"
 
 sllm: sphinx_llm
-	@python ../scikitplot/_build_utils/fix_submodule_import.py \
+	@# AST-based (v2), then scikit-plots' patches and removals
+	@# (tools/submodules/patches/sphinx_llm: remove.txt drops upstream tests/).
+	@python ../scikitplot/_build_utils/fix_submodule_import_v2.py \
 		-m 'sphinx_llm' \
-		-r '../scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm'
-
+		-r '../scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm' \
+		--mode ast --type-mode future
+	@python ./maint_tools/vendor_check.py patch ../scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm ./submodules/patches/sphinx_llm
+	@python ./maint_tools/vendor_check.py tidy ../scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm
 	@bash ./maint_tools/vendor_repo.sh \
 		--target-dir "../scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm" \
 		--update-hash
-
 	@python ./maint_tools/verify_vendor.py "../scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm"
+	@python ./maint_tools/vendor_check.py selfimports --root ../scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm
 
 ######################################################################
 ## verify test

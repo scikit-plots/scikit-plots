@@ -1,6 +1,6 @@
+# Import seaborn objects
 from __future__ import annotations
 
-# Import seaborn objects
 from .rcmod import *  # noqa: F401,F403
 from .utils import *  # noqa: F401,F403
 from .palettes import *  # noqa: F401,F403

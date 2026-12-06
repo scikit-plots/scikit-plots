@@ -13,6 +13,8 @@
 # ConfigObj 5 - main repository for documentation and issue tracking:
 # https://github.com/DiffSK/configobj
 
+from __future__ import annotations
+
 import os
 import re
 import sys
@@ -720,7 +722,7 @@ class Section(dict):
 
 
     def iteritems(self):
-        """D.iteritems() -> an iterator over the(key, value) items of D"""
+        """D.iteritems() -> an iterator over the (key, value) items of D"""
         return iter(list(self.items()))
 
 

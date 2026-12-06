@@ -81,7 +81,6 @@ extend = "pyproject.toml"
 "scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm/docref.py" = ["TC002"]
 "scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm/markdown_builder.py" = ["TC002"]
 "scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm/txt.py" = ["TC002"]
-"scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm/version.py" = ["I002"]
 "scikitplot/_externals/_sphinx_ext/_sphinx_rawfiles/_rawfiles.py" = ["I002"]
 "scikitplot/_externals/_sphinx_ext/_sphinx_youtube_core/video_options.py" = ["I002"]
 "scikitplot/_externals/_sphinx_ext/_sphinx_youtube_gallery/_video_options.py" = ["I002"]

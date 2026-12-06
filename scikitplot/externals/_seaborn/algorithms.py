@@ -1,4 +1,5 @@
 """Algorithms to support fitting routines in seaborn plotting functions."""
+
 from __future__ import annotations
 
 import numpy as np

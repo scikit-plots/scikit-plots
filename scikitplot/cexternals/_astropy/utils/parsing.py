@@ -3,6 +3,8 @@
 Wrappers for PLY to provide thread safety.
 """
 
+from __future__ import annotations
+
 import contextlib
 import functools
 import re

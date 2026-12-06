@@ -5,6 +5,8 @@ astropy. Exceptions that are specific to a given subpackage should *not* be
 here, but rather in the particular subpackage.
 """
 
+from __future__ import annotations
+
 __all__ = [
     "AstropyBackwardsIncompatibleChangeWarning",
     "AstropyDeprecationWarning",

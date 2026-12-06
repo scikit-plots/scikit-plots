@@ -54,11 +54,18 @@ name order, with ``git apply`` (paths relative to ``DIR``): the changes
 scikit-plots makes to a vendored copy are files a Makefile target applies
 after vendoring, never hand edits. A patch that no longer applies (the
 upstream code changed) stops the target and is named (exit 1); ``--check``
-only tests that every patch applies.
+only tests that every patch applies. A ``remove.txt`` in ``PATCHDIR`` lists
+upstream paths (one per line, relative to ``DIR``) that scikit-plots does
+not ship; they are removed first, and a listed path that is missing stops
+the target.
 ``selfimports`` finds, in every vendored copy (a folder holding a
 ``vendor.lock.json`` under ``--root``, default ``scikitplot``), imports that
 still name the upstream package absolutely (``import seaborn``,
-``from seaborn.utils import x``), lazy and ``TYPE_CHECKING`` ones included.
+``from seaborn.utils import x``), lazy and ``TYPE_CHECKING`` ones included,
+and literal module names passed to ``setup_extension``, ``import_module``,
+``__import__`` or ``find_spec``. With ``--root`` inside the checkout the
+reported paths stay checkout-relative, so one tree can be checked alone (a
+Makefile target does, after vendoring).
 Such an import uses the *installed* upstream, or fails without it, so the
 copy is not self-contained (the vendored seaborn had 92). The upstream name
 is the lock's ``import_name`` when set, else the folder name without leading
@@ -109,11 +116,9 @@ _HASH_SKIP_DIRS = ("__pycache__", ".git")
 _UNSTABLE = re.compile(r"(rc|dev|alpha|beta|a\d|b\d|pre)", re.IGNORECASE)
 #: Absolute self-imports a vendored copy keeps on purpose:
 #: ``(tree relative to the repository, file relative to the tree, module) -> reason``.
-ACKNOWLEDGED_SELF_IMPORTS = {
-    ("scikitplot/cexternals/_astropy", "utils/data.py", "astropy.config.paths"): (
-        "inside a try/except that falls back when astropy's config is not "
-        "available; the curated copy does not ship astropy.config"
-    ),
+ACKNOWLEDGED_SELF_IMPORTS: dict = {
+    # (tree, file, module): reason. Empty since 2026-12-06: astropy's
+    # utils/data.py override imports ``astropy.config.paths`` relatively.
 }
 
 
@@ -381,9 +386,46 @@ def patch_files(patch_dir: Path) -> list:
     return sorted(patch_dir.rglob("*.patch"), key=lambda p: p.relative_to(patch_dir).as_posix())
 
 
+#: In a patch folder: upstream paths (relative to the vendored folder) that
+#: scikit-plots does not ship, one per line; ``#`` starts a comment.
+REMOVE_LIST = "remove.txt"
+
+
+def removals(patch_dir: Path) -> list:
+    """
+    Read :data:`REMOVE_LIST` of ``patch_dir`` (``[]`` when it is absent).
+
+    Returns
+    -------
+    list of str
+        POSIX paths relative to the vendored folder, in file order.
+
+    Raises
+    ------
+    RuntimeError
+        For an absolute path, a ``..`` part, an empty part or a repeated
+        entry: each entry must name a path inside the vendored folder once.
+    """
+    path = Path(patch_dir) / REMOVE_LIST
+    if not path.is_file():
+        return []
+    entries = []
+    for number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        entry = raw.split("#", 1)[0].strip()
+        if not entry:
+            continue
+        parts = entry.split("/")
+        if entry.startswith("/") or "\\" in entry or any(part in ("", ".", "..") for part in parts):
+            raise RuntimeError(f"{REMOVE_LIST}:{number}: {entry!r} is not a plain relative path")
+        if entry in entries:
+            raise RuntimeError(f"{REMOVE_LIST}:{number}: {entry!r} is listed twice")
+        entries.append(entry)
+    return entries
+
+
 def apply_patches(directory: Path, patch_dir: Path, check: bool = False) -> list:
     """
-    Apply the ``*.patch`` files under ``patch_dir`` to ``directory``, in path order.
+    Remove :data:`REMOVE_LIST` paths, then apply the ``*.patch`` files, in path order.
 
     Parameters
     ----------
@@ -397,15 +439,39 @@ def apply_patches(directory: Path, patch_dir: Path, check: bool = False) -> list
     Returns
     -------
     list of str
-        Each patch's path relative to ``patch_dir`` (POSIX form), in the
-        order applied (:func:`patch_files`).
+        ``remove.txt`` first when it lists paths, then each patch's path
+        relative to ``patch_dir`` (POSIX form), in the order applied
+        (:func:`patch_files`).
 
     Raises
     ------
     RuntimeError
-        Naming the first patch that does not apply, with git's message.
+        Naming a listed path that does not exist (upstream moved it), or
+        the first patch that does not apply, with git's message.
+
+    Notes
+    -----
+    A removal is a list entry, not a deletion patch: a deletion patch
+    repeats every removed line (sphinx_llm's ``tests/`` is 2,800) and must
+    change whenever upstream edits a file scikit-plots drops anyway.
+    Removals run first, so a patch never touches a removed path.
     """
+    directory = Path(directory)
     applied = []
+    listed = removals(patch_dir)
+    for entry in listed:
+        target = directory / entry
+        if not (target.is_file() or target.is_dir()) or target.is_symlink():
+            raise RuntimeError(f"{REMOVE_LIST}: {entry} is not in {directory} (upstream moved it?)")
+    if listed:
+        if not check:
+            for entry in listed:
+                target = directory / entry
+                if target.is_dir():
+                    shutil.rmtree(target)
+                else:
+                    target.unlink()
+        applied.append(REMOVE_LIST)
     for patch in patch_files(patch_dir):
         name = patch.relative_to(patch_dir).as_posix()
         done = git_apply(directory, patch, "--check" if check else None)
@@ -425,6 +491,7 @@ def reverse_patches(directory: Path, patch_dir: Path) -> list:
 
     Used on a copy, it shows that a vendored tree carries its patches: parts
     that change one file in sequence reverse only in reverse order.
+    :data:`REMOVE_LIST` paths are not restored (their content is not kept).
 
     Returns
     -------
@@ -520,6 +587,22 @@ def _import_name(tree: Path) -> str:
     return str(lock.get("import_name") or tree.name.lstrip("_"))
 
 
+#: Calls whose first argument names a module to import: a string the import
+#: statements do not show (``app.setup_extension("sphinx_llm.summary")``
+#: loads the *installed* sphinx_llm).
+_MODULE_NAME_CALLS = frozenset({"setup_extension", "import_module", "__import__", "find_spec"})
+
+
+def _call_name(node: ast.Call) -> str:
+    """``f`` for ``f(...)`` and ``x.f(...)``; ``""`` otherwise."""
+    func = node.func
+    if isinstance(func, ast.Name):
+        return func.id
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    return ""
+
+
 def self_imports(root: Path, repo: Path | None = None) -> dict:
     """
     Find absolute imports of a vendored copy's own upstream package.
@@ -542,8 +625,10 @@ def self_imports(root: Path, repo: Path | None = None) -> dict:
     Notes
     -----
     Every ``import``/``from`` node is visited (``ast.walk``), so imports in
-    functions, ``try`` blocks and ``if TYPE_CHECKING:`` are all reported. A
-    file that does not parse is reported as ``tree/file: unparsable``.
+    functions, ``try`` blocks and ``if TYPE_CHECKING:`` are all reported, and
+    so is a literal module name passed to ``setup_extension``,
+    ``import_module``, ``__import__`` or ``find_spec``. A file that does not
+    parse is reported as ``tree/file: unparsable``.
     """
     repo = repo or root.parent
     trees, found, seen = {}, [], set()
@@ -566,6 +651,11 @@ def self_imports(root: Path, repo: Path | None = None) -> dict:
                     modules = [a.name for a in node.names]
                 elif isinstance(node, ast.ImportFrom) and node.level == 0:
                     modules = [node.module or ""]
+                elif isinstance(node, ast.Call) and _call_name(node) in _MODULE_NAME_CALLS:
+                    first = node.args[0] if node.args else None
+                    if not (isinstance(first, ast.Constant) and isinstance(first.value, str)):
+                        continue
+                    modules = [first.value]
                 else:
                     continue
                 for module in modules:
@@ -658,7 +748,14 @@ def main(argv=None) -> int:
             repo = repo_root()
             result = self_imports(repo / "scikitplot", repo=repo)
         else:
-            result = self_imports(args.root, repo=args.root.parent)
+            # Inside the checkout, paths stay checkout-relative so that
+            # ACKNOWLEDGED_SELF_IMPORTS matches when one tree is checked.
+            root = args.root.resolve()
+            try:
+                repo = repo_root(root)
+            except SystemExit:
+                repo = root.parent
+            result = self_imports(root, repo=repo)
         if args.json:
             print(json.dumps(result, indent=1, sort_keys=True))
         else:

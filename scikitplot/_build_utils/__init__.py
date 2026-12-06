@@ -21,7 +21,6 @@ _build_utils.
 #     │   ├── gitversion.py
 #     │   └── version.py
 #     ├── vendoring / import rewriting
-#     │   ├── fix_submodule_import.py
 #     │   └── fix_submodule_import_v2.py
 #     ├── filesystem support
 #     │   └── copyfiles.py

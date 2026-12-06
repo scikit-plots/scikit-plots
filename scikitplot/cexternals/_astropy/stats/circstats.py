@@ -10,6 +10,8 @@ are based on reference [1]_, which is also the basis for the R package
 'CircStats' [2]_.
 """
 
+from __future__ import annotations
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -29,12 +31,12 @@ __doctest_requires__ = {"vtest": ["scipy"]}
 
 
 def _components(
-    data: "NDArray | Quantity",
+    data: NDArray | Quantity,
     p: float = 1.0,
-    phi: "float | NDArray | Quantity" = 0.0,
+    phi: float | NDArray | Quantity = 0.0,
     axis: int | None = None,
     weights: NDArray | None = None,
-) -> "NDArray | Quantity":
+) -> NDArray | Quantity:
     # Utility function for computing the generalized rectangular components
     # of the circular data.
     if weights is None:
@@ -51,12 +53,12 @@ def _components(
 
 
 def _angle(
-    data: "NDArray | Quantity",
+    data: NDArray | Quantity,
     p: float = 1.0,
-    phi: "float | NDArray | Quantity" = 0.0,
+    phi: float | NDArray | Quantity = 0.0,
     axis: int | None = None,
     weights: NDArray | None = None,
-) -> "NDArray | Quantity":
+) -> NDArray | Quantity:
     # Utility function for computing the generalized sample mean angle
     C, S = _components(data, p, phi, axis, weights)
 
@@ -71,22 +73,22 @@ def _angle(
 
 
 def _length(
-    data: "NDArray | Quantity",
+    data: NDArray | Quantity,
     p: float = 1.0,
-    phi: "float | NDArray | Quantity" = 0.0,
+    phi: float | NDArray | Quantity = 0.0,
     axis: int | None = None,
     weights: NDArray | None = None,
-) -> "NDArray | Quantity":
+) -> NDArray | Quantity:
     # Utility function for computing the generalized sample length
     C, S = _components(data, p, phi, axis, weights)
     return np.hypot(S, C)
 
 
 def circmean(
-    data: "NDArray | Quantity",
+    data: NDArray | Quantity,
     axis: int | None = None,
     weights: NDArray | None = None,
-) -> "NDArray | Quantity":
+) -> NDArray | Quantity:
     """Computes the circular mean angle of an array of circular data.
 
     Parameters
@@ -129,10 +131,10 @@ def circmean(
 
 
 def circvar(
-    data: "NDArray | Quantity",
+    data: NDArray | Quantity,
     axis: int | None = None,
     weights: NDArray | None = None,
-) -> "NDArray | Quantity":
+) -> NDArray | Quantity:
     """Computes the circular variance of an array of circular data.
 
     There are some concepts for defining measures of dispersion for circular
@@ -188,11 +190,11 @@ def circvar(
 
 
 def circstd(
-    data: "NDArray | Quantity",
+    data: NDArray | Quantity,
     axis: int | None = None,
     weights: NDArray | None = None,
     method: str | None = "angular",
-) -> "NDArray | Quantity":
+) -> NDArray | Quantity:
     """Computes the circular standard deviation of an array of circular data.
 
     The standard deviation implemented here is based on the definitions given
@@ -271,12 +273,12 @@ def circstd(
 
 
 def circmoment(
-    data: "NDArray | Quantity",
+    data: NDArray | Quantity,
     p: float = 1.0,
     centered: bool | None = False,
     axis: int | None = None,
     weights: NDArray | None = None,
-) -> "NDArray | Quantity":
+) -> NDArray | Quantity:
     """Computes the ``p``-th trigonometric circular moment for an array
     of circular data.
 
@@ -331,12 +333,12 @@ def circmoment(
 
 
 def circcorrcoef(
-    alpha: "NDArray | Quantity",
-    beta: "NDArray | Quantity",
+    alpha: NDArray | Quantity,
+    beta: NDArray | Quantity,
     axis: int | None = None,
     weights_alpha: NDArray | None = None,
     weights_beta: NDArray | None = None,
-) -> "NDArray | Quantity":
+) -> NDArray | Quantity:
     """Computes the circular correlation coefficient between two array of
     circular data.
 
@@ -400,10 +402,10 @@ def circcorrcoef(
 
 
 def rayleightest(
-    data: "NDArray | Quantity",
+    data: NDArray | Quantity,
     axis: int | None = None,
     weights: NDArray | None = None,
-) -> "float | Quantity":
+) -> float | Quantity:
     """Performs the Rayleigh test of uniformity.
 
     This test is  used to identify a non-uniform distribution, i.e. it is
@@ -473,11 +475,11 @@ def rayleightest(
 
 
 def vtest(
-    data: "NDArray | Quantity",
-    mu: "float | Quantity | None" = 0.0,
+    data: NDArray | Quantity,
+    mu: float | Quantity | None = 0.0,
     axis: int | None = None,
     weights: NDArray | None = None,
-) -> "float | Quantity":
+) -> float | Quantity:
     """Performs the Rayleigh test of uniformity where the alternative
     hypothesis H1 is assumed to have a known mean angle ``mu``.
 
@@ -546,7 +548,7 @@ def vtest(
     return p_value
 
 
-def _A1inv(x: "NDArray | Quantity") -> "NDArray | Quantity":
+def _A1inv(x: NDArray | Quantity) -> NDArray | Quantity:
     # Approximation for _A1inv(x) according R Package 'CircStats'
     # See http://www.scienceasia.org/2012.38.n1/scias38_118.pdf, equation (4)
 
@@ -564,10 +566,10 @@ def _A1inv(x: "NDArray | Quantity") -> "NDArray | Quantity":
 
 
 def vonmisesmle(
-    data: "NDArray | Quantity",
+    data: NDArray | Quantity,
     axis: int | None = None,
     weights: NDArray | None = None,
-) -> "tuple[float | Quantity, float | Quantity]":
+) -> tuple[float | Quantity, float | Quantity]:
     """Computes the Maximum Likelihood Estimator (MLE) for the parameters of
     the von Mises distribution.
 

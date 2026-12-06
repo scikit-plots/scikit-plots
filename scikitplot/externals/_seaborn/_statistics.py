@@ -24,6 +24,7 @@ The classes should behave roughly in the style of scikit-learn.
   class instantiation.
 
 """
+
 from __future__ import annotations
 
 from numbers import Number

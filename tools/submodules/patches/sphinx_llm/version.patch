@@ -1,0 +1,13 @@
+--- a/version.py
++++ b/version.py
+@@ -5,8 +5,8 @@
+ from __future__ import annotations
+ 
+ try:
+-    from ._version import version as __version__  # noqa
+-    from ._version import version_tuple as __version_tuple__  # noqa
++    from ._version import version as __version__
++    from ._version import version_tuple as __version_tuple__
+ except ImportError:
+     __version__ = "0.0.0"
+     __version_tuple__ = (0, 0, 0)

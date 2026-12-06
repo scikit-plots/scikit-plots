@@ -6,7 +6,7 @@ scikitplot/_build_utils
 ├── conv_template.py / process_src_template.py  NumPy-style .src generation
 ├── cythoner.py / gcc_build_bitness.py   compiler wrappers
 ├── gitversion.py / version.py           version provenance
-├── fix_submodule_import*.py             vendored-import rewriting
+├── fix_submodule_import_v2.py           vendored-import rewriting
 ├── copyfiles.py                         filesystem copy/archive helper
 ├── generate_apis_reference/             docs API generation package
 │   ├── __init__.py                       parser, rebuild/customization API, runtime verification

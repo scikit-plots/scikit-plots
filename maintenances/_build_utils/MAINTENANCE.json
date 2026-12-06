@@ -23,9 +23,9 @@
   ],
   "runtime_contract": {
     "inventory": {
-      "baseline_sha256": "4caae4c6cc9df8503b9fd8a3e122b7f05cdb5f0d55a6717fc1e63c8843746a79",
-      "tracked_files": 35,
-      "production_python_files": 23,
+      "baseline_sha256": "8e37ddae38419f75ca1eb2efb03842de210bb81298b08e7be977633cd57cc126",
+      "tracked_files": 34,
+      "production_python_files": 22,
       "test_python_files": 8,
       "test_support_python_files": 1,
       "paths": [
@@ -39,7 +39,6 @@
         "copyfiles.py",
         "cython_generate.py",
         "cythoner.py",
-        "fix_submodule_import.py",
         "fix_submodule_import_v2.py",
         "gcc_build_bitness.py",
         "generate_apis_reference/__init__.py",
@@ -77,7 +76,6 @@
       "scikitplot/_build_utils/copyfiles.py",
       "scikitplot/_build_utils/cython_generate.py",
       "scikitplot/_build_utils/cythoner.py",
-      "scikitplot/_build_utils/fix_submodule_import.py",
       "scikitplot/_build_utils/fix_submodule_import_v2.py",
       "scikitplot/_build_utils/gcc_build_bitness.py",
       "scikitplot/_build_utils/generate_apis_reference/__init__.py",

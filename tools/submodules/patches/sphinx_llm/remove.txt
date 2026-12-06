@@ -1,0 +1,3 @@
+# Upstream's own tests: they import the installed sphinx_llm and need
+# sphinx-markdown-builder; scikit-plots tests the copy in its own suite.
+tests

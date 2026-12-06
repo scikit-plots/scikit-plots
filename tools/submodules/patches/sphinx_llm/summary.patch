@@ -1,0 +1,40 @@
+--- a/summary.py
++++ b/summary.py
+@@ -7,7 +7,7 @@
+ import hashlib
+ import ipaddress
+ import os
+-from typing import Optional
++from typing import Optional  # ruff: ignore[unused-import]
+ from urllib.parse import urlparse
+ 
+ from sphinx.errors import ExtensionError
+@@ -60,7 +60,7 @@
+     """Return a stable cache key for text and every generation setting."""
+     return hashlib.sha256(
+         (
+-            f"{SUMMARY_PROMPT_VERSION}\0{model}\0{base_url}\0{api_key_env}"
++            f"{SUMMARY_PROMPT_VERSION}\0{model}\0{base_url}"  # \0{api_key_env}
+             f"\0{reasoning_effort}\0{text}"
+         ).encode()
+     ).hexdigest()
+@@ -98,8 +98,8 @@
+     *,
+     base_url: str = "",
+     api_key_env: str = DEFAULT_API_KEY_ENV,
+-    reasoning_effort: Optional[str] = None,
+-    timeout: Optional[float] = None,
++    reasoning_effort: str | None = None,
++    timeout: float | None = None,
+     use_environment_defaults: bool = True,
+     allow_insecure_auth: bool = False,
+ ) -> str:
+@@ -113,7 +113,7 @@
+         )
+ 
+     try:
+-        from openai import OpenAI
++        from openai import OpenAI  # ruff: ignore[import-outside-top-level]
+     except ImportError as error:
+         raise _missing_generation_dependencies(error) from error
+ 

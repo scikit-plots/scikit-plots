@@ -4,6 +4,8 @@ This module contains functions for computing robust statistics using
 Tukey's biweight function.
 """
 
+from __future__ import annotations
+
 from collections.abc import Callable
 
 import numpy as np
