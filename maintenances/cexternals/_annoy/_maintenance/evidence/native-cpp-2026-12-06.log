@@ -1,0 +1,66 @@
+# _annoy native C++ regression registry, 2026-12-06 (branch maint/annoy-records-refresh on main e2ac63f)
+$ python -B maintenances/cexternals/_annoy/_maintenance/tools/verify_native.py
+# g++ 13.3.0, Linux x86_64
+{
+  "green": 11,
+  "red": 0,
+  "results": {
+    "cpu_feature_reloc": {
+      "output": "OK: float16 path references no compiler-rt CPU-feature global (links under any linker).",
+      "phase": "run",
+      "status": "GREEN"
+    },
+    "dealloc_noexcept": {
+      "output": "0 failures",
+      "phase": "run",
+      "status": "GREEN"
+    },
+    "float16_fallback": {
+      "output": "value\tf16->f32(roundtrip)\n0\t0\n1\t1\n-1\t-1\n0.5\t0.5\n-0.5\t-0.5\n2\t2\n3.14159\t3.140625\n-3.14159\t-3.140625\n65504\t65504\n6.103516e-05\t6.103516e-05\n100\t100\n1000\t1000\n-1000\t-1000\n0.3333333\t0.333252\n0 failures",
+      "phase": "run",
+      "status": "GREEN"
+    },
+    "float16_hardware": {
+      "output": "",
+      "phase": "compile-only",
+      "status": "GREEN_COMPILE_ONLY"
+    },
+    "float_capability": {
+      "output": "=== annoy float-type support tiers ===\nfloat16 : sizeof=2 tier=runtime-dispatched (scalar + F16C, chosen per-CPU)\nfloat32 : sizeof=4 tier=native (IEEE binary32)\nfloat64 : sizeof=8 tier=native (IEEE binary64)\nfloat128: sizeof=16 tier=native (__float128 / libquadmath, 113-bit mantissa)\n\nportability summary:\n  float16 uses hardware intrinsics: runtime (F16C when the CPU supports it; scalar otherwise; portable)\n  float128 is true 128-bit quad: YES\n0 failures",
+      "phase": "run",
+      "status": "GREEN"
+    },
+    "int_cmp": {
+      "output": "[PASS]  full T x S integer clamp matrix matches __int128 oracle\n[PASS]  widening i32->i64 keeps INT32_MAX (old code clamped)\n[PASS]  u32->i32 clamps to INT32_MAX\n[PASS]  i32->u8 negative -> 0\n[PASS]  cmp_less(-1, 0u)\n[PASS]  cmp_greater(UINT64_MAX, 5)\n[PASS]  cmp_less(5u, -1)\n[PASS]  int->bool nonzero\n[PASS]  bool->int true\n\n0 failures",
+      "phase": "run",
+      "status": "GREEN"
+    },
+    "mman_ftruncate": {
+      "output": "[PASS]  success resize -> 0\n[PASS]  zero size -> 0\n[PASS]  large size -> 0\n[PASS]  first seek fail -> -1/EIO\n[PASS]  second seek fail -> -1/EIO\n[PASS]  SetEndOfFile fail -> -1/EIO\n[PASS]  fd<0 -> -1/EBADF\n[PASS]  INVALID_HANDLE -> -1/EBADF\n[PASS]  ERROR_INVALID_HANDLE -> EBADF\n\n0 failures",
+      "phase": "run",
+      "status": "GREEN"
+    },
+    "pyconv": {
+      "output": "[PASS]  0 round-trips\n[PASS]  1 round-trips\n[PASS]  4096 round-trips\n[PASS]  LLONG_MAX round-trips\n[PASS]  LLONG_MAX+1 round-trips (was truncated)\n[PASS]  UINT64_MAX round-trips (was truncated)\n[PASS]  old signed PyLong_FromLongLong(UINT64_MAX) yields -1 (the bug)\n\n0 failures",
+      "phase": "run",
+      "status": "GREEN"
+    },
+    "type_support": {
+      "output": "0 failures",
+      "phase": "run",
+      "status": "GREEN"
+    },
+    "w_bridge_errors": {
+      "output": "[PASS]  get_item_w success -> no error\n[PASS]  get_nns_by_vector_w success -> no error\n[PASS]  results present, sizes agree\n[PASS]  get_nns_by_item_w success -> no error\n[PASS]  outputs overwritten, not appended (<=n)\n[PASS]  NULL error arg tolerated on success\n\n0 failures",
+      "phase": "run",
+      "status": "GREEN"
+    },
+    "warning_budget": {
+      "output": "",
+      "phase": "run",
+      "status": "GREEN"
+    }
+  },
+  "status": "UNAVAILABLE",
+  "unavailable": 0
+}
