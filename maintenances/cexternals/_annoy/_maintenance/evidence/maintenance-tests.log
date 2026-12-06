@@ -33,8 +33,6 @@ test_no_shell_and_failed_probe (test_contract.NativeToolTests.test_no_shell_and_
 test_timeout_is_failure (test_contract.NativeToolTests.test_timeout_is_failure) ... ok
 
 ----------------------------------------------------------------------
-Ran 31 tests in 1.505s
+Ran 31 tests in 1.791s
 
 OK
-
-Exit code: 0

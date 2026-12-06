@@ -1,43 +1,43 @@
 {
-  "schema_version": 1,
-  "subsystem": "scikitplot.cexternals._annoy",
-  "input_digest": "13ceba04a4a0a132dbc8455637df6bc0bf5ea5f0b37247c91e634613a143ce37",
-  "gates": {
-    "consumer_build": {
-      "status": "UNAVAILABLE",
-      "detail": "Not run: native/runtime work is outside this maintenance-and-skill-only scope.",
-      "log": null,
-      "sha256": null
-    },
-    "downstream_runtime": {
-      "status": "UNAVAILABLE",
-      "detail": "Not run: native/runtime work is outside this maintenance-and-skill-only scope.",
-      "log": null,
-      "sha256": null
-    },
-    "maintenance_tests": {
-      "status": "PASS",
-      "detail": "31 isolated maintenance behavior tests pass; runtime source is not imported or modified.",
-      "log": "maintenances/cexternals/_annoy/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "8f6e4e46bafc245628448841ffd28308d974aa519559f29d47a0133ec89a3b55"
-    },
-    "native_cpp": {
-      "status": "UNAVAILABLE",
-      "detail": "Not run: native/runtime work is outside this maintenance-and-skill-only scope.",
-      "log": null,
-      "sha256": null
-    },
-    "native_extension": {
-      "status": "UNAVAILABLE",
-      "detail": "Not run: native/runtime work is outside this maintenance-and-skill-only scope.",
-      "log": null,
-      "sha256": null
-    },
-    "windows_runtime": {
-      "status": "UNAVAILABLE",
-      "detail": "Not run: native/runtime work is outside this maintenance-and-skill-only scope.",
-      "log": null,
-      "sha256": null
-    }
+ "schema_version": 1,
+ "subsystem": "scikitplot.cexternals._annoy",
+ "input_digest": "319db7337b56efa49cf24d23241687de0f571f5f00403425ae6e3910218212ea",
+ "gates": {
+  "consumer_build": {
+   "status": "UNAVAILABLE",
+   "detail": "The Meson build of the package was not run (native_extension used a standalone g++ build).",
+   "log": null,
+   "sha256": null
+  },
+  "downstream_runtime": {
+   "status": "PASS",
+   "detail": "scikitplot.annoy and cexternals._annoy tests on that build in a submodule stand-in: 245 passed, 1 skipped.",
+   "log": "maintenances/cexternals/_annoy/_maintenance/evidence/native-runtime-2026-12-06.log",
+   "sha256": "2b5b521ff6a6e40bc3fbabfcc6923c20a2d4516a5254d7844d51f91dd5998026"
+  },
+  "maintenance_tests": {
+   "status": "PASS",
+   "detail": "31 isolated maintenance behavior tests pass (2026-12-06, main e2ac63f inputs).",
+   "log": "maintenances/cexternals/_annoy/_maintenance/evidence/maintenance-tests.log",
+   "sha256": "90ba365a85e4f3f6d7f3076d66b4d21bddd5de1b46c10ba649c0bc35b018ac71"
+  },
+  "native_cpp": {
+   "status": "UNAVAILABLE",
+   "detail": "verify_native.py 2026-12-06: 10 probes ran GREEN, float16_hardware compiled only (this CPU cannot run it), so the tool's overall is UNAVAILABLE; output in evidence/native-cpp-2026-12-06.log.",
+   "log": null,
+   "sha256": null
+  },
+  "native_extension": {
+   "status": "PASS",
+   "detail": "annoymodule.cc builds as annoylib (standalone g++ 13.3 -O2 -std=c++17, CPython 3.13, 1 unused-variable warning; not the Meson build) and its 13 extension tests pass.",
+   "log": "maintenances/cexternals/_annoy/_maintenance/evidence/native-runtime-2026-12-06.log",
+   "sha256": "2b5b521ff6a6e40bc3fbabfcc6923c20a2d4516a5254d7844d51f91dd5998026"
+  },
+  "windows_runtime": {
+   "status": "UNAVAILABLE",
+   "detail": "Not run: native/runtime work is outside this maintenance-and-skill-only scope.",
+   "log": null,
+   "sha256": null
   }
+ }
 }

@@ -36,3 +36,16 @@
   389 passed, 10 skipped; 3.13 390 passed, 9 skipped.
 - 7/7 mutations killed (launcher bypassed, missing program, status ignored,
   no process group on timeout; policy: `else` allowed, any body, any `if`).
+
+## 2026-12-06 (PR 1122): job `areas`
+
+The workflow's header had deferred the area checks "until each area's records
+are refreshed". After `cexternals/_annoy` was refreshed (it had failed on main
+since PR 1070, unseen), all 22 live areas pass, so the deferral ends.
+`area_evidence.py check` runs every live area's `check_trackers.py` (areas:
+folders with a `MAINTENANCE.json` outside `history/`; three archived checkers
+under `history/` no longer apply and are skipped) and fails on a non-zero exit,
+a timeout or a missing checker. The checkers need only the standard library
+(verified with `python -S`); 22 run in 13 s. On main it reports
+`cexternals/_annoy`; on the branch, 22 of 22 pass. Tests: `CheckAllTests`
+(3 cases) in `test_area_evidence.py`, on 3.8 and 3.13.
