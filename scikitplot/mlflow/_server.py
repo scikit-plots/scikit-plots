@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from ._cli_caps import ensure_flags_supported, get_mlflow_server_cli_caps
+from ._compat import _warn_if_untested_mlflow
 from ._container import running_in_docker
 from ._errors import MlflowServerStartError
 from ._security import _enforce_active_policy
@@ -331,6 +332,8 @@ def spawn_server(cfg: ServerConfig) -> SpawnedServer:
     """
     cfg.validate(for_managed_tracking=True)
     _enforce_active_policy(server_config=cfg, spawn=True)
+    # Older MLflow is allowed; say once why it may fail (_compat notes).
+    _warn_if_untested_mlflow()
 
     if cfg.dev and _is_windows():
         raise MlflowServerStartError(

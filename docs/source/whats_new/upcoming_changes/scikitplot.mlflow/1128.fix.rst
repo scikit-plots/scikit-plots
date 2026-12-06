@@ -1,0 +1,5 @@
+- With an MLflow release older than 2.8.0, the oldest one tested,
+  ``scikitplot.mlflow`` logs one warning naming the known failure and the fix
+  (no install floor is declared). When ``mlflow server --help`` fails (MLflow
+  1.x), the CLI check now says so instead of reporting an unsupported
+  ``--host``, and it no longer waits forever.

@@ -309,3 +309,94 @@ class TestImportYaml:
         with patch("importlib.import_module", side_effect=broken):
             with pytest.raises(RuntimeError, match="C extension"):
                 _import_yaml()
+
+
+# ===========================================================================
+# Untested (old) MLflow versions: allowed, warned about once
+# ===========================================================================
+
+
+class TestUntestedMlflowWarning:
+    """``_warn_if_untested_mlflow``: no install floor, a logged explanation instead."""
+
+    @pytest.fixture(autouse=True)
+    def _fresh(self):
+        import scikitplot.mlflow._compat as compat
+
+        saved = set(compat._WARNED)
+        compat._WARNED.clear()
+        yield compat
+        compat._WARNED.clear()
+        compat._WARNED.update(saved)
+
+    @pytest.mark.parametrize(
+        ("text", "release"),
+        [("2.7.1", (2, 7, 1)), ("3.0.0rc1", (3, 0, 0)), ("2.10.0.dev0", (2, 10, 0)),
+         ("3", (3, 0, 0)), (" v2.8", (2, 8, 0)), ("dev", None), ("", None)],
+    )
+    def test_parse_release(self, _fresh, text, release) -> None:
+        assert _fresh._parse_release(text) == release
+
+    @pytest.mark.parametrize("version", ["2.8.0", "2.8.1", "2.10.0", "3.0.0rc1", "3.18.0", "10.0"])
+    def test_tested_versions_are_silent(self, _fresh, version, caplog) -> None:
+        with caplog.at_level("WARNING", logger="scikitplot.mlflow._compat"):
+            assert _fresh._warn_if_untested_mlflow(version) is None
+        assert caplog.records == []
+
+    def test_2x_before_2_8_names_the_path_cause_once(self, _fresh, caplog) -> None:
+        with caplog.at_level("WARNING", logger="scikitplot.mlflow._compat"):
+            first = _fresh._warn_if_untested_mlflow("2.7.1")
+            again = _fresh._warn_if_untested_mlflow("2.7.1")
+        assert first == again and "gunicorn" in first and "PATH" in first
+        assert 'pip install -U "mlflow>=2.8.0"' in first
+        assert [r.getMessage() for r in caplog.records] == [first]  # logged once
+
+    def test_1x_names_the_module_cause(self, _fresh) -> None:
+        text = _fresh._warn_if_untested_mlflow("1.30.1")
+        assert "python -m mlflow" in text and "mlflow.__main__" in text
+
+    def test_unknown_or_missing_version_is_silent(self, _fresh, monkeypatch, caplog) -> None:
+        monkeypatch.setattr(_fresh, "_installed_mlflow_version", lambda: None)
+        with caplog.at_level("WARNING", logger="scikitplot.mlflow._compat"):
+            assert _fresh._warn_if_untested_mlflow() is None
+            assert _fresh._warn_if_untested_mlflow("nightly") is None
+        assert caplog.records == []
+
+    def test_reads_installed_metadata_without_importing(self, _fresh, monkeypatch) -> None:
+        from importlib import metadata
+
+        def fake_version(name):
+            if name == "mlflow-skinny":
+                return "2.5.0"
+            raise metadata.PackageNotFoundError(name)
+
+        monkeypatch.setattr(metadata, "version", fake_version)
+        assert _fresh._installed_mlflow_version() == "2.5.0"
+        assert "2.5.0" in _fresh._warn_if_untested_mlflow()
+
+    def test_import_mlflow_checks_the_imported_version(self, _fresh, monkeypatch, caplog) -> None:
+        fake = types.ModuleType("mlflow")
+        fake.__version__ = "2.6.0"
+        monkeypatch.setattr(_fresh.importlib.util, "find_spec", lambda name: object())
+        monkeypatch.setattr(_fresh.importlib, "import_module", lambda name: fake)
+        set_provider(None)
+        with caplog.at_level("WARNING", logger="scikitplot.mlflow._compat"):
+            assert import_mlflow() is fake
+        assert any("MLflow 2.6.0" in r.getMessage() for r in caplog.records)
+
+    def test_concurrent_calls_log_once(self, _fresh, caplog) -> None:
+        import threading
+
+        start = threading.Barrier(8)
+
+        def call() -> None:
+            start.wait(10)
+            _fresh._warn_if_untested_mlflow("2.1.0")
+
+        with caplog.at_level("WARNING", logger="scikitplot.mlflow._compat"):
+            threads = [threading.Thread(target=call) for _ in range(8)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(10)
+        assert len([r for r in caplog.records if "2.1.0" in r.getMessage()]) == 1

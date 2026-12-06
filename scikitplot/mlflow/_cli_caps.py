@@ -20,6 +20,10 @@ from ._errors import MlflowCliIncompatibleError
 
 DEFAULT_MLFLOW_SERVER_FLAGS: frozenset[str] = frozenset()
 
+#: Seconds ``python -m mlflow server --help`` may take (MLflow's import is
+#: the slow part: about 2 s here; slow disks or cold caches take longer).
+HELP_TIMEOUT_S: float = 120.0
+
 __all__ = [
     "DEFAULT_MLFLOW_SERVER_FLAGS",
     "MlflowServerCliCaps",
@@ -53,18 +57,44 @@ def _run_mlflow_server_help() -> str:
 
     Raises
     ------
+    MlflowCliIncompatibleError
+        If the command exits non-zero: its output is an error, not the
+        option list, so no option could be checked against it.
     RuntimeError
-        If the command fails and returns no useful output.
+        If it returns no output, or does not finish within
+        :data:`HELP_TIMEOUT_S` seconds.
+
+    Notes
+    -----
+    The exit status used to be ignored, so an error (MLflow 1.x cannot run as
+    ``python -m mlflow``) was parsed as help and reported as "Unsupported
+    MLflow CLI option '--host'". There was no timeout either.
     """
     cmd = [sys.executable, "-m", "mlflow", "server", "--help"]
-    p = subprocess.run(  # noqa: S603
-        cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        check=False,
-    )
+    try:
+        p = subprocess.run(  # noqa: S603
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            check=False,
+            timeout=HELP_TIMEOUT_S,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"`python -m mlflow server --help` did not finish within {HELP_TIMEOUT_S:g} s; "
+            "MLflow's import may be hanging. Set strict_cli_compat=False in "
+            "ServerConfig to skip the option check."
+        ) from exc
     out = p.stdout or ""
+    if p.returncode:
+        last = (out.strip().splitlines() or ["(no output)"])[-1][:300]
+        raise MlflowCliIncompatibleError(
+            "Could not read the `mlflow server` options: `python -m mlflow server --help` "
+            f"exited with status {p.returncode}: {last} "
+            "(MLflow 1.x cannot run as `python -m mlflow`). Upgrade MLflow, or "
+            "set strict_cli_compat=False in ServerConfig to skip the option check."
+        )
     if not out.strip():
         raise RuntimeError("Failed to capture MLflow CLI help output (empty output).")
     return out

@@ -92,6 +92,20 @@
       "summary": "security_policy() swapped the process-wide policy, so a block was not scoped to its caller: while one thread held security_policy(None) open, another thread's strict block saw no policy and session() let a cloud-metadata tracking URI through; overlapping blocks could also leave a policy active after both exited.",
       "status": "resolved",
       "resolution": "Fixed 2026-12-06 (PR 1127): the block is a contextvars.ContextVar override (per thread and asyncio task, exact reset by token); set_security_policy stays the process-wide default; enforcement reads get_security_policy(). Probe case overlapping-relaxed-block: RED on the previous main, GREEN here; 7 scope tests with forced interleavings (200 repeated runs, 0 failures)."
+    },
+    {
+      "id": "MLF-DEP-001",
+      "severity": "medium",
+      "summary": "The mlflow extra declared no version range and no MLflow release below the latest was ever tested, so which releases work was unknown.",
+      "status": "resolved",
+      "resolution": "2026-12-06 (PR 1128): measured with tools/version_sweep.py (each release with the dependencies of its own release date): 2.8.0 to 3.18.0 pass the unit suite and a real managed server; 2.0 to 2.7 need an activated environment (bare gunicorn/waitress-serve on PATH); 1.x cannot run as python -m mlflow. By the maintainer's decision no install floor is declared: below _TESTED_MLFLOW_MIN = 2.8.0, scikitplot.mlflow logs one warning naming the cause and the fix (session() import and spawn_server()); documented in the troubleshooting guide."
+    },
+    {
+      "id": "MLF-CLI-001",
+      "severity": "medium",
+      "summary": "_run_mlflow_server_help ignored the exit status of `python -m mlflow server --help` and had no timeout: an error (MLflow 1.x) was parsed as help and reported as \"Unsupported MLflow CLI option '--host'\", and a hanging MLflow import blocked spawn_server() forever.",
+      "status": "resolved",
+      "resolution": "Fixed 2026-12-06 (PR 1128): a non-zero exit raises MlflowCliIncompatibleError naming the command, status and last output line; HELP_TIMEOUT_S = 120 bounds the call (RuntimeError naming strict_cli_compat=False); a failure is not cached."
     }
   ]
 }

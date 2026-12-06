@@ -1,0 +1,20 @@
+# version_sweep.py, 2026-12-06, PR 1128; stand-in of this branch; dependencies <= release date + 14 days (uv --exclude-newer)
+# environments NOT activated (python 3.11):
+1.30.1   deps<=2023-04-19 install=ok unit: 710 passed, 1 warning in 6.00s | live: RED
+2.0.1    deps<=2022-11-29 install=FAIL unit: hint: Build failures usually indicate a problem with the package or the build environment | live: RED
+2.7.1    deps<=2023-10-01 install=ok unit: 710 passed, 1 warning in 5.66s | live: RED
+2.8.0    deps<=2023-11-12 install=ok unit: 710 passed, 1 warning in 2.94s | live: GREEN
+2.9.2    deps<=2023-12-28 install=ok unit: 710 passed, 1 warning in 4.12s | live: GREEN
+2.14.3   deps<=2024-07-26 install=ok unit: 710 passed, 1 warning in 12.92s | live: GREEN
+2.18.0   deps<=2024-12-02 install=ok unit: 710 passed in 13.47s | live: GREEN
+2.22.5   deps<=2026-05-26 install=ok unit: 710 passed, 3 warnings in 11.81s | live: GREEN
+3.0.1    deps<=2025-07-09 install=ok unit: 710 passed in 6.90s | live: GREEN
+3.3.2    deps<=2025-09-10 install=ok unit: 710 passed in 11.80s | live: GREEN
+3.6.0    deps<=2025-11-21 install=ok unit: 710 passed in 3.71s | live: GREEN
+3.10.1   deps<=2026-03-19 install=ok unit: 710 passed in 4.15s | live: GREEN
+3.14.0   deps<=2026-07-01 install=ok unit: 710 passed in 5.44s | live: GREEN
+3.18.0   deps<=2026-11-17 install=ok unit: 710 passed in 4.60s | live: GREEN
+# environments activated (python 3.10, --activate):
+2.0.1    deps<=2022-11-29 install=ok unit: 710 passed in 11.48s | live: GREEN
+2.7.1    deps<=2023-10-01 install=ok unit: 710 passed, 1 warning in 2.82s | live: GREEN
+# reading: 2.8.0-3.18.0 pass unactivated; 2.0.1 and 2.7.1 pass only activated (bare gunicorn on PATH before 2.8.0, from MLflow's own _build_gunicorn_command); 1.30.1 has no mlflow.__main__; 2.0.1 does not install on 3.11 (era wheels).
