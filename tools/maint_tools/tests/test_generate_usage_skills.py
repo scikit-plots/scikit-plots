@@ -429,3 +429,114 @@ class CanonicalTextTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SelectedModulesTests(unittest.TestCase):
+    """``check`` / ``sync`` ``--module``: only the selected skills are evaluated and written."""
+
+    MODULES = ["scikitplot", "scikitplot.alpha", "scikitplot.beta"]
+
+    def setUp(self):
+        import tempfile
+        import types
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.repo = Path(self._tmp.name)
+        self.base = "plugins/scikitplot/skills"
+        records = types.SimpleNamespace(
+            USAGE_SKILLS_DIR=self.base,
+            derived_skill_names=lambda keys: {"": "", "alpha": "alpha", "beta": "beta"},
+            mirror_keys=lambda repo: None,
+            shared_skill_names=lambda repo: [],
+        )
+        policy = {"usage_modules": list(self.MODULES), "usage_excluded": {}}
+        self.saved = {name: getattr(MODULE, name) for name in ("_records", "load_policy")}
+        MODULE._records = lambda repo=None: records
+        MODULE.load_policy = lambda repo: policy
+        self.calls = []
+        alpha = types.ModuleType("scikitplot.alpha")
+        alpha.__doc__ = "Alpha tools.\n\nMore text."
+        exec(  # noqa: S102 - fixed test text
+            "def ping(x: int = 1) -> int:\n    'Return x.'\n    return x\n__all__ = ['ping']\n",
+            alpha.__dict__,
+        )
+        # scikitplot.beta is not importable here: selecting alpha must not touch it.
+        # A bare parent package: the real scikitplot is never imported here.
+        parent = types.ModuleType("scikitplot")
+        parent.__path__ = []
+        dists = types.ModuleType("scikitplot._distributions")
+        dists.DISTRIBUTIONS = []
+        parent._distributions = dists
+        self.saved_modules = {
+            n: sys.modules.get(n)
+            for n in ("scikitplot", "scikitplot._distributions", "scikitplot.alpha", "scikitplot.beta")
+        }
+        sys.modules["scikitplot"] = parent
+        sys.modules["scikitplot._distributions"] = dists
+        sys.modules["scikitplot.alpha"] = alpha
+        sys.modules["scikitplot.beta"] = None
+        real_api = MODULE.module_api
+        self.saved["module_api"] = real_api
+
+        def tracked(module):
+            self.calls.append(module)
+            return real_api(module)
+
+        MODULE.module_api = tracked
+        (self.repo / "pyproject.toml").write_text("", encoding="utf-8")
+        beta = self.repo / self.base / "scikitplot-beta"
+        beta.mkdir(parents=True)
+        (beta / "SKILL.md").write_text("hand-written, not ours to touch\n", encoding="utf-8")
+
+    def tearDown(self):
+        for name, value in self.saved.items():
+            setattr(MODULE, name, value)
+        for name, value in self.saved_modules.items():
+            if value is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = value
+        self._tmp.cleanup()
+
+    def test_selectors_resolve_module_and_skill_names(self):
+        names = {m: MODULE.skill_name(m, {"": "", "alpha": "alpha", "beta": "beta"}) for m in self.MODULES}
+        self.assertEqual(MODULE.select_modules(["scikitplot-beta", "scikitplot.alpha", "scikitplot.alpha"], names),
+                         ["scikitplot.alpha", "scikitplot.beta"])
+        with self.assertRaises(MODULE.SkillError) as caught:
+            MODULE.select_modules(["nope", "scikitplot.gamma"], names)
+        self.assertIn("'nope', 'scikitplot.gamma'", str(caught.exception))
+
+    def test_sync_writes_only_the_selected_skill_and_removes_its_orphans(self):
+        alpha = self.repo / self.base / "scikitplot-alpha"
+        alpha.mkdir(parents=True)
+        (alpha / "old.md").write_text("orphan\n", encoding="utf-8")
+        report = MODULE.sync(self.repo, only=["scikitplot.alpha"])
+        self.assertTrue(report.ok, report.errors)
+        self.assertEqual(self.calls, ["scikitplot.alpha"])  # beta was never imported
+        self.assertTrue((alpha / "SKILL.md").is_file())
+        self.assertFalse((alpha / "old.md").exists())
+        (self.repo / "pyproject.toml").write_text("", encoding="utf-8")
+        beta = self.repo / self.base / "scikitplot-beta" / "SKILL.md"
+        self.assertEqual(beta.read_text(encoding="utf-8"), "hand-written, not ours to touch\n")
+        self.assertFalse((self.repo / self.base / "scikitplot").exists())  # root not selected
+        # Idempotent, and the scoped check passes while the full one cannot run here.
+        self.assertEqual(MODULE.sync(self.repo, only=["scikitplot-alpha"]).stale, [])
+        self.assertTrue(MODULE.check(self.repo, only=["scikitplot.alpha"]).ok)
+        self.assertFalse(MODULE.check(self.repo).ok)
+
+    def test_cli_module_option_and_unknown_name(self):
+        import io
+
+        out, err = io.StringIO(), io.StringIO()
+        argv = ["--repo-root", str(self.repo), "sync", "--module", "scikitplot.alpha", "--dry-run", "--json"]
+        self.assertEqual(MODULE.main(argv, stdout=out, stderr=err), 0, err.getvalue())
+        import json
+
+        planned = json.loads(out.getvalue())
+        self.assertFalse(planned["applied"])
+        self.assertEqual(planned["changed"], [f"{self.base}/scikitplot-alpha/SKILL.md"])
+        self.assertFalse((self.repo / self.base / "scikitplot-alpha").exists())
+        out, err = io.StringIO(), io.StringIO()
+        status = MODULE.main(["--repo-root", str(self.repo), "check", "--module", "nope"], stdout=out, stderr=err)
+        self.assertEqual(status, 1)
+        self.assertIn("E-USAGE", err.getvalue())

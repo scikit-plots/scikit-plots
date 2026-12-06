@@ -31,6 +31,14 @@ Usage::
     python tools/maint_tools/generate_usage_skills.py sync             # write the files
     python tools/maint_tools/generate_usage_skills.py sync --dry-run   # plan only
     python tools/maint_tools/generate_usage_skills.py guide            # what to do on error
+    python tools/maint_tools/generate_usage_skills.py sync --module scikitplot.seaborn
+
+``--module`` (repeatable; a module or skill name) limits ``check`` and
+``sync`` to those modules: only they are imported, rendered and linted, and
+only their skill folders are compared and written (orphans inside them are
+deleted; other skills are never read or touched). Use it when one module
+changed, or where the other modules' optional dependencies are absent (a
+submodule stand-in); the full run stays the gate.
 
 Notes
 -----
@@ -267,6 +275,8 @@ GUIDE: Dict[str, Tuple[str, Tuple[str, ...]]] = {
             " or a generated path (or a folder prefix of one).",
             "A skill whose module was removed is still selectable by its skill name or path"
             " while its files are on disk.",
+            "`check --module` and `sync --module` accept a module of `usage_modules` or its"
+            " skill name (not a path); an excluded module has no skill to select.",
         ),
     ),
     W_COVERAGE: (
@@ -1286,7 +1296,55 @@ def _usage_dir(repo: Path) -> str:
     return Path(_records(repo).USAGE_SKILLS_DIR).as_posix()
 
 
-def build_all(repo: Path) -> Build:
+#: The module whose skill lists ANNImputer, registered by an experimental import.
+_ANN_IMPUTER_MODULE = "scikitplot.impute"
+
+
+def select_modules(
+    selectors: Sequence[str],
+    names: Mapping[str, str],
+) -> List[str]:
+    """
+    Resolve ``--module`` selectors (module or skill names) to policy modules.
+
+    Parameters
+    ----------
+    selectors : sequence of str
+        Dotted module names or skill names, in any order, repeats allowed.
+    names : mapping
+        Module to skill name, for every module of the policy.
+
+    Returns
+    -------
+    list of str
+        The selected modules in policy order, each once.
+
+    Raises
+    ------
+    SkillError
+        ``E-USAGE`` naming every selector that is neither a policy module nor
+        one of its skill names (an excluded module has no skill to select).
+    """
+    by_skill = {skill: module for module, skill in names.items()}
+    chosen, unknown = set(), []
+    for selector in selectors:
+        if selector in names:
+            chosen.add(selector)
+        elif selector in by_skill:
+            chosen.add(by_skill[selector])
+        else:
+            unknown.append(selector)
+    if unknown:
+        raise SkillError(
+            f"--module {', '.join(repr(u) for u in unknown)}: not a module of "
+            "usage_modules nor one of its skill names "
+            f"(python {SCRIPT} list shows them)",
+            E_USAGE,
+        )
+    return [module for module in names if module in chosen]
+
+
+def build_all(repo: Path, only: Optional[Sequence[str]] = None) -> Build:
     """
     Evaluate the package and policy; collect every error and warning.
 
@@ -1294,21 +1352,28 @@ def build_all(repo: Path) -> Build:
     ----------
     repo : pathlib.Path
         Repository root.
+    only : sequence of str, optional
+        Module or skill names (:func:`select_modules`): evaluate only those
+        modules. Default: every module of the policy.
 
     Returns
     -------
     Build
-        With ``wanted`` filled only when ``errors`` is empty. Environment,
-        records and policy problems stop the evaluation (nothing else can be
-        judged); module problems are all collected.
+        With ``wanted`` filled only when ``errors`` is empty (for *only*:
+        the selected skills' files). ``names`` always covers every policy
+        module. Environment, records and policy problems stop the evaluation
+        (nothing else can be judged); module problems are all collected.
+
+    Notes
+    -----
+    Skill names and their uniqueness are checked in both modes (they read
+    the policy and records, not the package); the coverage warnings
+    (``W-COVERAGE``, ``W-EXCLUDED``) concern every module and come only from
+    the full run. The root skill lists every module's skill name, which needs
+    no import.
     """
     result = Build()
-    # Importing the package is deferred to here, so the renderer above can be
-    # tested on every Python without a built scikit-plots. This import is a
-    # side effect on purpose: it registers the experimental ANNImputer in
-    # scikitplot.impute, whose skill lists it.
     try:
-        importlib.import_module("scikitplot.experimental.enable_ann_imputer")
         records = _records(repo)
         policy = load_policy(repo)
         derived = records.derived_skill_names(records.mirror_keys(repo))
@@ -1319,13 +1384,30 @@ def build_all(repo: Path) -> Build:
         code = E_ENV if isinstance(exc, ImportError) else E_RECORDS
         result.errors.append(_tag(code, f"{type(exc).__name__}: {exc}"))
         return result
-    modules: List[str] = policy["usage_modules"]
+    all_modules: List[str] = policy["usage_modules"]
     result.excluded = dict(policy["usage_excluded"])
-    for module in modules:
+    for module in all_modules:
         try:
             result.names[module] = skill_name(module, derived)
         except SkillError as exc:
             result.errors.append(exc.tagged())
+    modules = all_modules
+    if only is not None:
+        try:
+            modules = select_modules(only, result.names)
+        except SkillError as exc:
+            result.errors.append(exc.tagged())
+            return result
+    # Importing the package is deferred to here, so the renderer above can be
+    # tested on every Python without a built scikit-plots. This import is a
+    # side effect on purpose: it registers the experimental ANNImputer in
+    # scikitplot.impute, whose skill lists it; no other skill needs it.
+    if _ANN_IMPUTER_MODULE in modules:
+        try:
+            importlib.import_module("scikitplot.experimental.enable_ann_imputer")
+        except Exception as exc:  # noqa: BLE001 - reported with its cause
+            result.errors.append(_tag(E_ENV, f"{type(exc).__name__}: {exc}"))
+            return result
     by_skill: Dict[str, List[str]] = {}
     for module, skill in result.names.items():
         by_skill.setdefault(skill, []).append(module)
@@ -1337,7 +1419,12 @@ def build_all(repo: Path) -> Build:
                     f"skill {skill!r} is derived for {', '.join(owners)}",
                 ),
             )
-    known = {"scikitplot." + path.replace("/", ".") for path in derived if path}
+    # Coverage of the policy is about every module: the full run reports it.
+    known = (
+        {"scikitplot." + path.replace("/", ".") for path in derived if path}
+        if only is None
+        else set()
+    )
     for module in sorted(known - set(modules) - set(result.excluded)):
         result.warnings.append(
             _tag(
@@ -1345,7 +1432,7 @@ def build_all(repo: Path) -> Build:
                 f"{module} has a development skill but is neither in usage_modules nor usage_excluded",
             ),
         )
-    for module in sorted(set(result.excluded) - known - {"scikitplot"}):
+    for module in sorted(set(result.excluded) - known - {"scikitplot"} if only is None else ()):
         result.warnings.append(
             _tag(W_EXCLUDED, f"usage_excluded names {module}, which has no development skill")
         )
@@ -1360,7 +1447,7 @@ def build_all(repo: Path) -> Build:
     if result.errors:
         return result
     base = _usage_dir(repo)
-    related = [(m, result.names[m]) for m in modules if m != "scikitplot"]
+    related = [(m, result.names[m]) for m in all_modules if m != "scikitplot"]
     for module in modules:
         files = render(
             module,
@@ -1457,6 +1544,37 @@ def current(repo: Path) -> Dict[str, str]:
     return found
 
 
+def scoped(files: Mapping[str, str], base: str, skills: Optional[Sequence[str]]) -> Dict[str, str]:
+    """
+    Keep the files of *skills* (``base/<skill>/...``); all of them for ``None``.
+
+    Parameters
+    ----------
+    files : mapping
+        Repository path to text.
+    base : str
+        The usage skills folder, POSIX form.
+    skills : sequence of str or None
+        Skill names; ``None`` keeps every file.
+
+    Returns
+    -------
+    dict
+        The kept files.
+    """
+    if skills is None:
+        return dict(files)
+    prefixes = tuple(f"{base}/{skill}/" for skill in skills)
+    return {path: text for path, text in files.items() if path.startswith(prefixes)}
+
+
+def _scope(repo: Path, result: Build, only: Optional[Sequence[str]]) -> Optional[List[str]]:
+    """The skill names *only* selects (``None``: every skill)."""
+    if only is None:
+        return None
+    return [result.names[m] for m in select_modules(only, result.names)]
+
+
 def classify_stale(
     wanted: Mapping[str, str],
     have: Mapping[str, str],
@@ -1480,7 +1598,12 @@ def classify_stale(
 # --------------------------------------------------------------------------- check / sync
 
 
-def check(repo: Path, *, strict: bool = False) -> Report:
+def check(
+    repo: Path,
+    *,
+    strict: bool = False,
+    only: Optional[Sequence[str]] = None,
+) -> Report:
     """
     Validate policy, every module, every rendered skill and the files on disk.
 
@@ -1490,6 +1613,8 @@ def check(repo: Path, *, strict: bool = False) -> Report:
         Repository root.
     strict : bool, default=False
         Warnings become errors.
+    only : sequence of str, optional
+        Module or skill names: check only their skills (``--module``).
 
     Returns
     -------
@@ -1498,13 +1623,14 @@ def check(repo: Path, *, strict: bool = False) -> Report:
         ``warnings``: weak skills; ``stale``: stale paths (evaluated only when
         the package could be read completely); ``counts``.
     """
-    result = build_all(repo)
+    result = build_all(repo, only)
     errors, warnings = list(result.errors), list(result.warnings)
     stale: List[str] = []
     counts = dict(result.counts)
     if not errors:
         try:
-            groups = classify_stale(result.wanted, current(repo))
+            have = scoped(current(repo), _usage_dir(repo), _scope(repo, result, only))
+            groups = classify_stale(result.wanted, have)
         except SkillError as exc:
             errors.extend(exc.messages)
         else:
@@ -1557,7 +1683,12 @@ def _remove_empty_folders(root: Path) -> None:
             os.rmdir(folder)
 
 
-def sync(repo: Path, *, apply: bool = True) -> Report:
+def sync(
+    repo: Path,
+    *,
+    apply: bool = True,
+    only: Optional[Sequence[str]] = None,
+) -> Report:
     """
     Create, rewrite and delete generated files so that ``check`` passes.
 
@@ -1567,6 +1698,9 @@ def sync(repo: Path, *, apply: bool = True) -> Report:
         Repository root.
     apply : bool, default=True
         Write; with ``False`` only plan.
+    only : sequence of str, optional
+        Module or skill names: write only their skill folders (``--module``);
+        no other file is read, written or deleted.
 
     Returns
     -------
@@ -1581,9 +1715,11 @@ def sync(repo: Path, *, apply: bool = True) -> Report:
         If the package or policy cannot be read completely (nothing is
         written: a partial result would delete good skills).
     """
-    result = build_all(repo)
+    result = build_all(repo, only)
     _raise_if_errors(result)
-    groups = classify_stale(result.wanted, current(repo))
+    skills = _scope(repo, result, only)
+    base = _usage_dir(repo)
+    groups = classify_stale(result.wanted, scoped(current(repo), base, skills))
     changed = sorted(p for paths in groups.values() for p in paths)
     errors: List[str] = []
     if apply and changed:
@@ -1600,7 +1736,7 @@ def sync(repo: Path, *, apply: bool = True) -> Report:
                 errors.append(_tag(E_IO, f"{path}: {type(exc).__name__}: {exc}"))
         _remove_empty_folders((repo / _usage_dir(repo)).resolve())
         if not errors:
-            again = classify_stale(result.wanted, current(repo))
+            again = classify_stale(result.wanted, scoped(current(repo), base, skills))
             left = sorted(p for paths in again.values() for p in paths)
             if left:
                 errors.append(
@@ -1755,6 +1891,13 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="warnings are errors",
     )
+    check_p.add_argument(
+        "--module",
+        action="append",
+        default=None,
+        metavar="NAME",
+        help="only this module or skill (repeatable)",
+    )
     sync_p = sub.add_parser(
         "sync",
         parents=[common],
@@ -1764,6 +1907,13 @@ def _parser() -> argparse.ArgumentParser:
         "--dry-run",
         action="store_true",
         help="plan only; write nothing",
+    )
+    sync_p.add_argument(
+        "--module",
+        action="append",
+        default=None,
+        metavar="NAME",
+        help="only this module or skill (repeatable); other skills are untouched",
     )
     sync_p.add_argument(
         "--json",
@@ -1826,7 +1976,7 @@ def _run(
             )
         return 0
     if args.command == "check":
-        report = check(repo, strict=args.strict)
+        report = check(repo, strict=args.strict, only=args.module)
         steps = remediation(report.errors + report.warnings)
         if args.json:
             _dump(
@@ -1863,7 +2013,7 @@ def _run(
                 _write_guide(remediation(report.errors), err, "How to fix:")
         return 0 if report.ok else 1
     if args.command == "sync":
-        report = sync(repo, apply=not args.dry_run)
+        report = sync(repo, apply=not args.dry_run, only=args.module)
         steps = remediation(report.errors)
         if args.json:
             _dump(
