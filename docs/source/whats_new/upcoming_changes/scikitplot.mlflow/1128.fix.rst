@@ -1,0 +1,8 @@
+- With an MLflow release older than 2.8.0, the oldest one tested,
+  ``scikitplot.mlflow`` logs one warning naming the known failure and the fix
+  (no install floor is declared). For MLflow 2.0 to 2.7, ``spawn_server()``
+  now puts the interpreter's scripts folder on the server's ``PATH`` (new
+  helper ``interpreter_scripts_env``), so a managed server starts without an
+  activated environment. When ``mlflow server --help`` fails (MLflow 1.x), the
+  CLI check says so instead of reporting an unsupported ``--host``, and it no
+  longer waits forever.

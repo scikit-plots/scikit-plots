@@ -3668,6 +3668,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     "SpawnedServer",
                     "build_server_args",
                     "build_server_command",
+                    "interpreter_scripts_env",
                     "spawn_server",
                 ],
             },

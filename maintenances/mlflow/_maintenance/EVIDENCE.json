@@ -1,25 +1,25 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.mlflow",
-  "runtime_fingerprint": "d560cc898d0365410bb3abc1239bb0fc8ee4e3c4d7ab3bc65c51c6651c7828e2",
+  "runtime_fingerprint": "0f9807140caa2946e1fd21ef0c6314f3e482e0a6e506e499c74c697b08757011",
   "gates": {
     "structural_runtime": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/contract-review.json",
       "note": "check_contract.py: maintenance PASS, runtime PASS; enforcement is an AST-checked call in _session.py and _server.py and reads get_security_policy() (the scoped block, else the process-wide policy); stubs mirror runtime __all__ and type context managers correctly.",
-      "sha256": "6461d585737858a08e03c2e6c17420f3dd740a7c3ce2cef2799dabae790367e1"
+      "sha256": "ce3e3bd2ab769bba5d47fb0660521ed438ef2bfd64108aa03efc7a46825e4449"
     },
     "maintenance_regressions": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "b2b4754f38b8cec8c3e51dcaee85aa1923d969d4842f5f40ace1908f412c65bd",
-      "note": "37 maintenance tests (contract mutations on a copy, stub parity, probe table and verdicts, the overlapping-block case) pass on Python 3.8 and 3.13."
+      "sha256": "d5c1e191cd7c23dd5dc8c3d9aa8cd7df8ae88360ed1307950ac43ebeee3933fe",
+      "note": "49 maintenance tests (contract mutations on a copy, stub parity, probe table and verdicts, the overlapping-block case, version_sweep.py plan and parsing) pass on Python 3.8 and 3.13."
     },
     "sdk_free_unit_batch": {
       "status": "GREEN",
       "log": "maintenances/mlflow/_maintenance/evidence/sdk-free-unit-batch.log",
-      "sha256": "3dfde071907c4419601a659cf49487d26832c2372fd5733c60cd109d00be6ba5",
-      "note": "688 tests passed in about 1 s on a stand-in without MLflow, nothing deselected (681 before PR 1127, which adds 7 policy-scope cases)."
+      "sha256": "b95d6204dcb31a32d23ffaade4df28c3306796e3bd62774c62bf29ef901b6414",
+      "note": "725 tests passed in about 1 s on a stand-in without MLflow, nothing deselected (PR 1128 adds the version warning, CLI-help failure and interpreter_scripts_env cases)."
     },
     "run_demo_isolated": {
       "status": "GREEN",
@@ -61,17 +61,23 @@
       "status": "GREEN",
       "note": "mlflow 3.18 on Python 3.13: probe_security.py --live launched a real managed server under DEFAULT_SECURITY_POLICY, round-tripped a parameter and tore down; a dev=True managed session was rejected with no server spawned; 681 unit tests pass with mlflow installed. Single version only.",
       "log": "maintenances/mlflow/_maintenance/evidence/real-mlflow-integration.log",
-      "sha256": "ac45764ffb9f27995028c6f856b70e1974717c5f903cd0a343f22066b14dd78a"
+      "sha256": "2d8746e7fb5b57a3124112bee1ba09adf634a3c5359c586eb54bcee29556f604"
     },
     "type_checker": {
       "status": "GREEN",
       "note": "mypy 2.4.1: runtime package 0 errors (8 on the previous main); documented-usage fixture clean (6 errors before); mypy.stubtest clean for the three stubs. Test files are not type-clean and are not gated.",
       "log": "maintenances/mlflow/_maintenance/evidence/type-checker.log",
-      "sha256": "85484e45e19f4eac33e5c8babd1f384bc060bad313a0445a381dda02cedad4e3"
+      "sha256": "afda0e2de7873066a18acf539e7c7f99802059ce11a73f959b1afeab4cc5bd0c"
     },
     "release_matrix": {
       "status": "BLOCKED",
       "note": "Needs runtime-finding disposition, real supported-version MLflow integration, packaging/type-checking and POSIX/Windows lifecycle evidence."
+    },
+    "version_sweep": {
+      "status": "GREEN",
+      "log": "maintenances/mlflow/_maintenance/evidence/version-sweep.log",
+      "sha256": "fab9455e6a0dd21346e0dae56fabec658378129c15dd3d0037012c7d08bcf383",
+      "note": "version_sweep.py: 14 MLflow releases, each with the dependencies of its own release date. 2.8.0 to 3.18.0 pass the unit suite and a real managed server without an activated environment; 2.0.1 and 2.7.1 pass too since spawn_server() puts the interpreter's scripts folder on the server's PATH for MLflow < 2.8.0 (before that fix they passed only activated); 1.30.1 cannot run as python -m mlflow. Below 2.8.0 a warning names the cause (no install floor is declared). CI does not run this matrix (needs uv and PyPI)."
     }
   }
 }

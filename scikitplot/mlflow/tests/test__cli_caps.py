@@ -87,7 +87,7 @@ class TestRunMlflowServerHelp:
         """Happy path: subprocess returns non-empty stdout."""
 
         def _fake_run(cmd, **kwargs):
-            return SimpleNamespace(stdout=_SAMPLE_HELP)
+            return SimpleNamespace(stdout=_SAMPLE_HELP, returncode=0)
 
         monkeypatch.setattr(subprocess, "run", _fake_run)
         result = _run_mlflow_server_help()
@@ -107,7 +107,7 @@ class TestRunMlflowServerHelp:
         """
 
         def _fake_run(cmd, **kwargs):
-            return SimpleNamespace(stdout="   \n  \t  ")  # whitespace only → strips to ""
+            return SimpleNamespace(stdout="   \n  \t  ", returncode=0)  # whitespace only → strips to ""
 
         monkeypatch.setattr(subprocess, "run", _fake_run)
         with pytest.raises(RuntimeError, match="empty output"):
@@ -117,7 +117,7 @@ class TestRunMlflowServerHelp:
         """Subprocess stdout=None (e.g., if PIPE not captured) → empty string → raises."""
 
         def _fake_run(cmd, **kwargs):
-            return SimpleNamespace(stdout=None)
+            return SimpleNamespace(stdout=None, returncode=0)
 
         monkeypatch.setattr(subprocess, "run", _fake_run)
         with pytest.raises(RuntimeError, match="empty output"):
@@ -131,7 +131,7 @@ class TestRunMlflowServerHelp:
 
         def _fake_run(cmd, **kwargs):
             captured.append(cmd)
-            return SimpleNamespace(stdout=_SAMPLE_HELP)
+            return SimpleNamespace(stdout=_SAMPLE_HELP, returncode=0)
 
         monkeypatch.setattr(subprocess, "run", _fake_run)
         _run_mlflow_server_help()
@@ -408,3 +408,46 @@ class TestMlflowServerCliCaps:
         caps = MlflowServerCliCaps(flags=frozenset({"--host"}))
         with pytest.raises((AttributeError, TypeError)):
             caps.flags = frozenset()  # type: ignore[misc]
+
+
+class TestRunMlflowServerHelpFailures:
+    """A failing or hanging ``--help`` is reported as such, never parsed."""
+
+    def test_nonzero_exit_names_the_failure(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # MLflow 1.x: "python -m mlflow" has no __main__; before 2026-12-06 this
+        # text was parsed as help and reported as "Unsupported ... '--host'".
+        def _fake_run(cmd, **kwargs):
+            return SimpleNamespace(
+                stdout="python: No module named mlflow.__main__; 'mlflow' is a package\n",
+                returncode=1,
+            )
+
+        monkeypatch.setattr(subprocess, "run", _fake_run)
+        with pytest.raises(MlflowCliIncompatibleError) as info:
+            _run_mlflow_server_help()
+        text = str(info.value)
+        assert "exited with status 1" in text and "mlflow.__main__" in text
+        assert "strict_cli_compat=False" in text
+        assert "--host" not in text
+
+    def test_timeout_is_bounded_and_reported(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        import scikitplot.mlflow._cli_caps as caps
+
+        seen: dict = {}
+
+        def _fake_run(cmd, **kwargs):
+            seen.update(kwargs)
+            raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+
+        monkeypatch.setattr(subprocess, "run", _fake_run)
+        with pytest.raises(RuntimeError, match="did not finish within"):
+            _run_mlflow_server_help()
+        assert seen["timeout"] == caps.HELP_TIMEOUT_S > 0
+
+    def test_failure_is_not_cached(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        results = [SimpleNamespace(stdout="boom\n", returncode=2),
+                   SimpleNamespace(stdout=_SAMPLE_HELP, returncode=0)]
+        monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: results.pop(0))
+        with pytest.raises(MlflowCliIncompatibleError):
+            get_mlflow_server_cli_caps()
+        assert "--host" in get_mlflow_server_cli_caps().flags

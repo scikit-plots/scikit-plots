@@ -1408,6 +1408,20 @@ def build_all(repo: Path, only: Optional[Sequence[str]] = None) -> Build:
         except Exception as exc:  # noqa: BLE001 - reported with its cause
             result.errors.append(_tag(E_ENV, f"{type(exc).__name__}: {exc}"))
             return result
+    # Every skill's install section reads the partial distributions, so a
+    # missing module is an environment problem (a submodule stand-in without
+    # ``--with _distributions``), reported as such rather than as a traceback.
+    try:
+        importlib.import_module("scikitplot._distributions")
+    except Exception as exc:  # noqa: BLE001 - reported with its cause
+        result.errors.append(
+            _tag(
+                E_ENV,
+                f"scikitplot._distributions: {type(exc).__name__}: {exc} "
+                "(in a submodule stand-in: submodule_check.py standin ... --with _distributions)",
+            )
+        )
+        return result
     by_skill: Dict[str, List[str]] = {}
     for module, skill in result.names.items():
         by_skill.setdefault(skill, []).append(module)

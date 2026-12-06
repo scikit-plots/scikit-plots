@@ -609,6 +609,7 @@ class TestSessionFromFile:
 
     def test_yaml_dispatch(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         """session_from_file with .yaml extension must load yaml config."""
+        pytest.importorskip("yaml")  # optional dependency, as in test__project_yaml.py
         yaml_file = tmp_path / "mlflow.yaml"
         yaml_file.write_text(_MINIMAL_YAML, encoding="utf-8")
         (tmp_path / "pyproject.toml").write_text("", encoding="utf-8")

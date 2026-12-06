@@ -540,3 +540,10 @@ class SelectedModulesTests(unittest.TestCase):
         status = MODULE.main(["--repo-root", str(self.repo), "check", "--module", "nope"], stdout=out, stderr=err)
         self.assertEqual(status, 1)
         self.assertIn("E-USAGE", err.getvalue())
+
+    def test_missing_distributions_module_is_an_environment_error(self):
+        # A stand-in without --with _distributions: a tagged E-ENV, not a traceback.
+        sys.modules["scikitplot._distributions"] = None
+        report = MODULE.check(self.repo, only=["scikitplot.alpha"])
+        self.assertFalse(report.ok)
+        self.assertTrue(any("[E-ENV]" in e and "--with _distributions" in e for e in report.errors), report.errors)
