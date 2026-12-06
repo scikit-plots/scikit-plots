@@ -5,6 +5,8 @@ associated units. `Quantity` objects support operations like ordinary numbers,
 but will deal with unit conversions internally.
 """
 
+from __future__ import annotations
+
 # pylint: disable=import-error
 
 # Compatibility shim for `TypeAlias` in Python < 3.10
@@ -62,7 +64,7 @@ class DummyQuantity(np.ndarray, ABC):
     q1 = DummyQuantity([1, 2, 3], unit="m/s")
 
     # Displaying the value and unit of the quantity
-    print(q1)  # Output: "<DummyQuantity value"=[1 2 3] unit=m/s>
+    print(q1)  # Output: <DummyQuantity value=[1 2 3] unit=m/s>
 
     # Accessing the raw values as ndarray
     print(q1.value)  # Output: [1 2 3]
@@ -72,7 +74,7 @@ class DummyQuantity(np.ndarray, ABC):
 
     # Mock conversion to another unit
     q2 = q1.to("km/h")  # Output: Converting from m/s to km/h
-    print(q2)  # Output: "<DummyQuantity value"=[1 2 3] unit=m/s>
+    print(q2)  # Output: <DummyQuantity value=[1 2 3] unit=m/s>
     ```
     In this example, a `DummyQuantity` object is created with a value array `[1, 2, 3]` and a unit `"m/s"`.
     The value can be accessed directly, and the unit is also accessible through the `.unit` property.

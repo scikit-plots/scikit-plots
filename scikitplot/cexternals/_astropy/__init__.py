@@ -9,6 +9,9 @@ managing them.
 Documentation is available in the docstrings and
 online at https://www.astropy.org/.
 """
+
+from __future__ import annotations
+
 # cexternals/_astropy/__init__.py
 # https://docs.astropy.org/en/latest/index.html
 

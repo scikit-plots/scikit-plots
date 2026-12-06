@@ -16,6 +16,11 @@ Test Coverage
   byte for byte (``ast.unparse`` used to drop every comment).
 - Future-import injection, type-hint quoting, relative-level calculation.
 - Directory workflow, syntax errors, idempotency.
+- Tokenizer path (Cython and ``tokens``/``auto`` modes): same rules as the AST
+  path; strings, comments and ``yield from`` are never edited.
+- The future import goes after the module docstring, which stays ``__doc__``.
+- ``TYPE_CHECKING`` imports are rewritten by default (``--skip-type-checking``
+  opts out).
 """
 
 from __future__ import annotations
@@ -36,8 +41,11 @@ from ..fix_submodule_import_v2 import (
     convert_types_to_strings,
     inject_future_annotations,
     process_directory,
+    TokenImportTransformer,
+    main,
     process_file,
     splice_import_edits,
+    token_import_edits,
 )
 
 ######################################################################
@@ -218,7 +226,7 @@ FUTURE_IMPORT_TESTS = {
     },
     "with_docstring": {
         "input": '"""Module docstring."""\nimport os\n',
-        "expected": '"""Module docstring."""\nfrom __future__ import annotations\n\nimport os\n',
+        "expected": '"""Module docstring."""\n\nfrom __future__ import annotations\n\nimport os\n',
         "should_add": True,
     },
     "already_present": {
@@ -241,6 +249,7 @@ FUTURE_IMPORT_TESTS = {
 
             Multiple lines.
             """
+
             from __future__ import annotations
 
             import os
@@ -449,3 +458,132 @@ def test_cross_platform():
     with tempfile.TemporaryDirectory() as tmp:
         root, module = _make_package(tmp)
         assert calculate_relative_level(Path(str(module)), Path(str(root))) == 2
+
+
+######################################################################
+## Tokenizer path, docstring-safe future import, defaults (2026-12-06)
+######################################################################
+
+CYTHON_SOURCE = dedent("""\
+    # cython: language_level=3
+    \"\"\"from astropy.x import y (docstring text, kept)\"\"\"
+    cimport numpy as np
+    from astropy.utils cimport helpers  # comment kept
+    from astropy import units as u
+    cimport astropy.stats._stats as st
+    s = "import astropy"
+    cdef int f(double* x) except? -1:
+        return <int>x[0]
+    def g():
+        yield from h()
+        try: from astropy.a import b
+        except ImportError: pass
+""")
+
+
+def test_token_path_rewrites_cython_like_the_ast_path():
+    got, modified = TokenImportTransformer("astropy", 2).transform(CYTHON_SOURCE)
+    assert modified
+    assert got == (
+        CYTHON_SOURCE.replace("from astropy.utils cimport", "from ..utils cimport")
+        .replace("from astropy import units", "from .. import units")
+        .replace("cimport astropy.stats._stats as st", "from ..stats cimport _stats as st")
+        .replace("try: from astropy.a import b", "try: from ..a import b")
+    )
+    # Strings, the docstring and ``yield from`` are untouched.
+    assert '"import astropy"' in got and "from astropy.x import y" in got
+    assert "yield from h()" in got
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["import astropy\n", "cimport astropy.x\n", "import os, astropy.x as y\n"],
+)
+def test_token_path_rejects_unsafe_forms(source):
+    with pytest.raises(UnsafeImportError):
+        token_import_edits(source, "astropy", 1)
+
+
+def test_token_path_leaves_other_packages_and_relative_imports():
+    source = "from astropy_iers_data import x\nfrom . import astropy\nimport astropyx\n"
+    assert token_import_edits(source, "astropy", 1) == []
+
+
+def test_token_path_columns_are_utf8_bytes():
+    source = 'x = "\u00e9\u00e9"; from astropy.a import b\n'
+    got, _ = TokenImportTransformer("astropy", 1).transform(source)
+    assert got == 'x = "\u00e9\u00e9"; from .a import b\n'
+
+
+def test_process_file_cython_gets_imports_only():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "astropy"
+        (root / "stats").mkdir(parents=True)
+        (root / "__init__.py").write_text("")
+        (root / "stats" / "__init__.py").write_text("")
+        pyx = root / "stats" / "_stats.pyx"
+        pyx.write_text(CYTHON_SOURCE, encoding="utf-8")
+        cfg = TransformConfig(target_module="astropy", root_dir=root)
+        new, modified, error = process_file(pyx, cfg)
+    assert error is None and modified
+    assert "__future__" not in new  # no future import, no ast validation
+    assert "from ..utils cimport helpers" in new
+
+
+def test_auto_mode_falls_back_to_tokens_on_syntax_error():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "pkg"
+        root.mkdir()
+        bad = root / "mod.py"
+        bad.write_text("from pkg.a import b\ncdef int x\n")
+        ast_cfg = TransformConfig(target_module="pkg", root_dir=root, type_hint_mode=TypeHintMode.NONE)
+        assert process_file(bad, ast_cfg)[2].startswith("Syntax error")
+        auto_cfg = TransformConfig(
+            target_module="pkg", root_dir=root, mode=TransformMode.AUTO, type_hint_mode=TypeHintMode.NONE
+        )
+        new, modified, error = process_file(bad, auto_cfg)
+    # Nothing to validate against: the input itself did not parse.
+    assert error is None and modified and new == "from .a import b\ncdef int x\n"
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ('# L\n"""Doc."""\n\nimport os\n', '# L\n"""Doc."""\n\nfrom __future__ import annotations\n\nimport os\n'),
+        ('"""Doc."""\nx = 1\n', '"""Doc."""\n\nfrom __future__ import annotations\n\nx = 1\n'),
+        ("#!/usr/bin/env python\nimport os\n", "#!/usr/bin/env python\nfrom __future__ import annotations\n\nimport os\n"),
+        ("# c\n@dec\ndef f(): pass\n", "# c\nfrom __future__ import annotations\n\n@dec\ndef f(): pass\n"),
+        ('"""D."""', '"""D."""\n\nfrom __future__ import annotations\n'),
+        ('"""D."""\r\nimport os\r\n', '"""D."""\r\n\r\nfrom __future__ import annotations\r\n\r\nimport os\r\n'),
+        ("# from __future__ import annotations\nx = 1\n",
+         "# from __future__ import annotations\nfrom __future__ import annotations\n\nx = 1\n"),
+    ],
+)
+def test_future_import_keeps_the_docstring(source, expected):
+    import ast
+
+    got, added = inject_future_annotations(source)
+    assert added and got == expected
+    assert ast.get_docstring(ast.parse(got)) == ast.get_docstring(ast.parse(source))
+    assert inject_future_annotations(got) == (got, False)
+
+
+def test_type_checking_imports_are_rewritten_by_default():
+    assert TransformConfig(target_module="x", root_dir=Path(".")).skip_type_checking is False
+    assert ImportTransformer("seaborn", 1).skip_type_checking is False
+
+
+def test_cli_skip_type_checking_flag(monkeypatch, tmp_path):
+    root = tmp_path / "seaborn"
+    root.mkdir()
+    mod = root / "m.py"
+    source = "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from seaborn.a import b\n"
+    for flag, expected in ((None, "from .a import b"), ("--skip-type-checking", "from seaborn.a import b")):
+        mod.write_text(source)
+        argv = ["fix", "-m", "seaborn", "-r", str(root), "--type-mode", "none"]
+        monkeypatch.setattr("sys.argv", argv + ([flag] if flag else []))
+        try:
+            main()
+        except SystemExit as exc:
+            assert not exc.code
+        assert expected in mod.read_text()

@@ -6,6 +6,8 @@ of astronomical objects. It also contains a framework for conversions
 between coordinate systems.
 """
 
+from __future__ import annotations
+
 # pylint: disable=import-error
 
 import re

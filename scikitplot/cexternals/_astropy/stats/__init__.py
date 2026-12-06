@@ -11,6 +11,8 @@ astronomers' needs.
 
 """
 
+from __future__ import annotations
+
 from . import bayesian_blocks as _bb
 from . import (
     biweight,

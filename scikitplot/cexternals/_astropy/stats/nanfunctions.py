@@ -5,6 +5,8 @@ functions using the optional bottleneck package if it is installed. If
 bottleneck is not installed, then the np.nan* functions are used.
 """
 
+from __future__ import annotations
+
 import functools
 from collections.abc import Callable
 
@@ -58,7 +60,7 @@ if HAS_BOTTLENECK:
         array: ArrayLike,
         axis: int | tuple[int, ...] | None = None,
         **kwargs,
-    ) -> "float | NDArray | Quantity":
+    ) -> float | NDArray | Quantity:
         """Wrap bottleneck function to handle tuple axis.
 
         Also takes care to ensure the output is of the expected type,

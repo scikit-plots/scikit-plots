@@ -4,6 +4,8 @@ This module provides the tools used to internally run the astropy test suite
 from the installed astropy.  It makes use of the |pytest| testing framework.
 """
 
+from __future__ import annotations
+
 # pylint: disable=import-error
 
 import os

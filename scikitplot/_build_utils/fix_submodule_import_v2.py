@@ -12,13 +12,15 @@ using Abstract Syntax Tree (AST) parsing for robust, syntax-aware transformation
 
 Features
 --------
-- AST-based transformation (default) with regex fallback
-- Handles all Python import patterns (multiline, conditional, nested, etc.)
+- AST-based transformation (default); a tokenizer-based path for Cython
+  (``.pyx``, ``.pxd``, ``.pxi``) and, in ``auto`` mode, unparsable files
+- Handles all Python import patterns (multiline, conditional, nested,
+  ``TYPE_CHECKING`` blocks)
 - Injects `from __future__ import annotations` for modern type handling
 - Optional string-based type hint conversion
 - Diff mode for preview before applying changes
 - Dry-run mode for safety
-- Supports .py, .pyi, .pyx files
+- Supports .py, .pyi, .pyx, .pxd, .pxi files
 - Python 3.8-3.15+ compatible
 - OS-independent
 - Idempotent operations
@@ -41,9 +43,11 @@ from __future__ import annotations
 import argparse
 import ast
 import difflib
+import io
 import os
 import re
 import sys
+import tokenize
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -58,8 +62,8 @@ class TransformMode(Enum):
     """Transformation mode selection."""
 
     AST = "ast"  # AST-based (default, recommended)
-    REGEX = "regex"  # Regex-based (legacy, fallback)
-    AUTO = "auto"  # Try AST, fall back to regex
+    TOKENS = "tokens"  # Tokenizer-based (any file; Cython always uses it)
+    AUTO = "auto"  # Try AST, fall back to the tokenizer
 
 
 class TypeHintMode(Enum):
@@ -83,7 +87,7 @@ class TransformConfig:
     root_dir : Path
         Root directory of the package
     mode : TransformMode
-        Transformation mode (ast, regex, auto)
+        Transformation mode (ast, tokens, auto)
     type_hint_mode : TypeHintMode
         Type hint handling strategy
     file_extensions : Set[str]
@@ -95,7 +99,9 @@ class TransformConfig:
     show_diff : bool
         If True, show diffs instead of writing
     skip_type_checking : bool
-        If True, don't transform imports inside TYPE_CHECKING blocks
+        If True, leave imports inside ``if TYPE_CHECKING:`` blocks absolute.
+        Default False: a vendored copy must not name its upstream anywhere
+        (a type checker otherwise resolves the installed package).
     raw_types : List[str]
         List of type names to convert to strings (when using STRING mode)
     verbose : bool
@@ -106,11 +112,13 @@ class TransformConfig:
     root_dir: Path
     mode: TransformMode = TransformMode.AST
     type_hint_mode: TypeHintMode = TypeHintMode.FUTURE
-    file_extensions: Set[str] = field(default_factory=lambda: {".py", ".pyi", ".pyx"})
+    file_extensions: Set[str] = field(
+        default_factory=lambda: {".py", ".pyi", ".pyx", ".pxd", ".pxi"}
+    )
     exclude_patterns: List[str] = field(default_factory=list)
     dry_run: bool = False
     show_diff: bool = False
-    skip_type_checking: bool = True
+    skip_type_checking: bool = False
     raw_types: List[str] = field(default_factory=lambda: ["Quantity"])
     verbose: bool = False
 
@@ -193,8 +201,8 @@ class ImportTransformer(ast.NodeTransformer):
         The module name to transform (e.g., 'seaborn')
     relative_level : int
         The depth of relative imports (number of dots)
-    skip_type_checking : bool
-        If True, skip imports inside TYPE_CHECKING blocks
+    skip_type_checking : bool, default=False
+        If True, leave imports inside ``if TYPE_CHECKING:`` blocks absolute.
 
     Attributes
     ----------
@@ -223,8 +231,8 @@ class ImportTransformer(ast.NodeTransformer):
 
     Examples
     --------
-    >>> tree = ast.parse("import seaborn\\nfrom seaborn import utils")
-    >>> transformer = ImportTransformer("seaborn", 1, False)
+    >>> tree = ast.parse("from seaborn import utils")
+    >>> transformer = ImportTransformer("seaborn", 1)
     >>> new_tree = transformer.visit(tree)
     >>> transformer.modified
     True
@@ -234,7 +242,7 @@ class ImportTransformer(ast.NodeTransformer):
         self,
         target_module: str,
         relative_level: int,
-        skip_type_checking: bool = True,
+        skip_type_checking: bool = False,
     ):
         self.target_module = target_module
         self.relative_level = relative_level
@@ -494,209 +502,290 @@ def calculate_relative_level(file_path: Path, root_dir: Path) -> int:
 
 
 def inject_future_annotations(source_code: str) -> Tuple[str, bool]:
-    """
-    Inject `from __future__ import annotations` at the correct position.
-
-    This function finds the correct position to insert the future import,
-    which must be after shebang and encoding comments but before any other code.
+    r"""
+    Insert ``from __future__ import annotations`` after the module docstring.
 
     Parameters
     ----------
     source_code : str
-        The source code to modify
+        Python source that parses.
 
     Returns
     -------
     str
-        Modified source code with future import
+        The source with the import added (unchanged when present).
     bool
-        True if the import was added, False if it already existed
+        True if the import was added.
+
+    Raises
+    ------
+    SyntaxError
+        If ``source_code`` does not parse.
 
     Notes
     -----
-    Correct order per PEP 8 and PEP 263:
-        1. Shebang line (#!/usr/bin/env python)
-        2. Encoding declaration (# -*- coding: utf-8 -*-)
-        3. Module docstring
-        4. __future__ imports
-        5. Other imports
-        6. Module code
+    **User notes.** The import goes after the module docstring (one blank
+    line between them), or, without one, before the first statement, so leading comments (a
+    license header, a shebang, an encoding line) stay above it and the
+    docstring stays the module's ``__doc__``.
 
-    This function ensures idempotency: running multiple times won't duplicate
-    the import.
+    **Developer notes.** Positions come from :func:`ast.parse`, not from
+    matching lines: the earlier line scan put the import *above* a docstring
+    that follows a comment, which turns the docstring into a plain
+    expression (the vendored seaborn ``external/appdirs.py`` lost its
+    ``__doc__`` that way). Presence is a parsed ``from __future__ import``
+    naming ``annotations``, so the same text in a comment or string does not
+    count. Idempotent: a second call changes nothing.
 
     Examples
     --------
-    >>> code = "import os\\n"
-    >>> new_code, added = inject_future_annotations(code)
-    >>> added
-    True
-    >>> "from __future__ import annotations" in new_code
-    True
-
-    >>> new_code2, added2 = inject_future_annotations(new_code)
-    >>> added2
+    >>> new, added = inject_future_annotations('# header\n"Doc."\nimport os\n')
+    >>> new
+    '# header\n"Doc."\n\nfrom __future__ import annotations\n\nimport os\n'
+    >>> inject_future_annotations(new)[1]
     False
     """
-    # Check if already present
-    if "from __future__ import annotations" in source_code:
-        return source_code, False
-
-    lines = source_code.split("\n")
-    insert_index = 0
-
-    # Skip shebang
-    if lines and lines[0].startswith("#!"):
-        insert_index += 1
-
-    # Skip encoding declaration
-    if insert_index < len(lines) and (
-        "coding:" in lines[insert_index] or "coding=" in lines[insert_index]
-    ):
-        insert_index += 1
-
-    # Skip empty lines
-    while insert_index < len(lines) and not lines[insert_index].strip():
-        insert_index += 1
-
-    # Skip module docstring if present
-    if insert_index < len(lines):
-        stripped = lines[insert_index].strip()
-        if stripped.startswith('"""') or stripped.startswith("'''"):
-            # Find end of docstring
-            quote = '"""' if stripped.startswith('"""') else "'''"
-            if stripped.count(quote) < 2:
-                # Multi-line docstring
-                insert_index += 1
-                while insert_index < len(lines):
-                    if quote in lines[insert_index]:
-                        insert_index += 1
-                        break
-                    insert_index += 1
-            else:
-                # Single-line docstring
-                insert_index += 1
-
-    # Skip empty lines after docstring
-    while insert_index < len(lines) and not lines[insert_index].strip():
-        insert_index += 1
-
-    # Insert the future import
-    future_import = "from __future__ import annotations"
-    lines.insert(insert_index, future_import)
-
-    # Add blank line after if next line is not empty
-    if insert_index + 1 < len(lines) and lines[insert_index + 1].strip():
-        lines.insert(insert_index + 1, "")
-
-    return "\n".join(lines), True
+    tree = ast.parse(source_code)
+    for node in tree.body:
+        if (
+            isinstance(node, ast.ImportFrom)
+            and node.module == "__future__"
+            and any(alias.name == "annotations" for alias in node.names)
+        ):
+            return source_code, False
+    body = tree.body
+    has_doc = (
+        bool(body)
+        and isinstance(body[0], ast.Expr)
+        and isinstance(body[0].value, ast.Constant)
+        and isinstance(body[0].value.value, str)
+    )
+    lines = source_code.splitlines(keepends=True)
+    newline = "\r\n" if lines and lines[0].endswith("\r\n") else "\n"
+    lead = []
+    if has_doc:
+        # One blank line between the docstring and the import (PEP 8).
+        index = body[0].end_lineno
+        after = index
+        while after < len(lines) and not lines[after].strip():
+            after += 1
+        lead = [] if after > index else [newline]
+        index = after
+    elif body:
+        index = body[0].lineno - 1  # before the first statement
+        if hasattr(body[0], "decorator_list") and body[0].decorator_list:
+            index = body[0].decorator_list[0].lineno - 1
+    else:
+        index = len(lines)  # comments only, or empty
+    if index and not lines[index - 1].endswith(("\n", "\r")):
+        lines[index - 1] += newline
+    rest = lines[index:]
+    block = lead + ["from __future__ import annotations" + newline]
+    if rest and rest[0].strip():
+        block.append(newline)
+    return "".join(lines[:index] + block + rest), True
 
 
 ######################################################################
-## Regex-Based Transformer (Fallback/Legacy)
+## Token-Based Transformer (Cython, unparsable files)
 ######################################################################
 
+#: Cython sources: never parsed with :mod:`ast`; imports found by tokens.
+CYTHON_SUFFIXES = frozenset({".pyx", ".pxd", ".pxi"})
 
-class RegexTransformer:
+# Tokens after which a keyword starts a statement.
+_STATEMENT_BREAKS = frozenset({tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT})
+
+
+def _dotted(toks, i):
     """
-    Regex-based import transformer (legacy fallback).
+    Read ``NAME ('.' NAME)*`` from ``toks[i]``.
 
-    This provides backward compatibility and handles cases where AST
-    parsing fails (e.g., syntax errors in source files).
+    Returns
+    -------
+    tuple
+        ``(name, index after it)``; ``name`` is ``""`` when ``toks[i]`` is
+        not a NAME.
+    """
+    parts = []
+    while i < len(toks) and toks[i].type == tokenize.NAME:
+        parts.append(toks[i].string)
+        i += 1
+        if i < len(toks) and toks[i].type == tokenize.OP and toks[i].string == ".":
+            i += 1
+            continue
+        break
+    return ".".join(parts), i
+
+
+def token_import_edits(source_code: str, target_module: str, relative_level: int):
+    """
+    Locate imports of ``target_module`` with the tokenizer, not the parser.
+
+    Parameters
+    ----------
+    source_code : str
+        Python or Cython source (``cimport``, ``cdef`` and casts tokenize).
+    target_module : str
+        Top-level package whose absolute imports become relative.
+    relative_level : int
+        Dots of the file's package-relative prefix (``1`` for the root).
+
+    Returns
+    -------
+    list of tuple
+        Edits for :func:`splice_import_edits`, kind ``"statement"``, each
+        replacing only the statement head (``from <module>``, or the whole
+        ``import <module> as <name>``).
+
+    Raises
+    ------
+    UnsafeImportError
+        For the forms :class:`ImportTransformer` rejects: ``import pkg``,
+        ``import pkg.sub`` without ``as``, and an import mixing the target
+        with other modules (``cimport`` alike).
+    tokenize.TokenError
+        If the source does not tokenize (an unterminated string or bracket).
+
+    Notes
+    -----
+    **Developer notes.** Strings, comments and docstrings are single tokens,
+    so text such as ``"from seaborn import x"`` is never edited: a regular
+    expression could not tell them apart. A keyword counts only where a
+    statement starts (file start, after NEWLINE, INDENT, DEDENT or ``;``, and
+    ``from``/``import`` after ``:``), so ``yield from`` and ``raise ... from``
+    are not imports. Columns are converted to UTF-8 byte offsets, the unit of
+    :func:`splice_import_edits`.
+    """
+    lines = source_code.splitlines(keepends=True)
+
+    def byte_col(row, col):
+        return len(lines[row - 1][:col].encode("utf-8")) if row <= len(lines) else col
+
+    toks = [
+        t
+        for t in tokenize.generate_tokens(io.StringIO(source_code).readline)
+        if t.type not in (tokenize.COMMENT, tokenize.NL)
+    ]
+    dots = "." * relative_level
+    target, prefix = target_module, target_module + "."
+    edits = []
+    at_start, after_colon = True, False
+    for i, tok in enumerate(toks):
+        starts = at_start or (after_colon and tok.string in ("from", "import"))
+        at_start = tok.type in _STATEMENT_BREAKS or (
+            tok.type == tokenize.OP and tok.string == ";"
+        )
+        after_colon = tok.type == tokenize.OP and tok.string == ":"
+        if not starts or tok.type != tokenize.NAME:
+            continue
+        where = f"line {tok.start[0]}"
+        if tok.string == "from":
+            module, j = _dotted(toks, i + 1)
+            if module == target or module.startswith(prefix):
+                end = toks[j - 1].end
+                edits.append(
+                    (
+                        tok.start[0],
+                        byte_col(*tok.start),
+                        end[0],
+                        byte_col(*end),
+                        "statement",
+                        f"from {dots}{module[len(target) + 1:]}",
+                    )
+                )
+        elif tok.string in ("import", "cimport"):
+            names, j = [], i + 1
+            while True:
+                module, j = _dotted(toks, j)
+                if not module:
+                    break
+                alias = None
+                if (
+                    j < len(toks)
+                    and toks[j].type == tokenize.NAME
+                    and toks[j].string == "as"
+                ):
+                    alias, j = toks[j + 1].string, j + 2
+                names.append((module, alias))
+                if (
+                    j < len(toks)
+                    and toks[j].type == tokenize.OP
+                    and toks[j].string == ","
+                ):
+                    j += 1
+                    continue
+                break
+            ours = [n for n in names if n[0] == target or n[0].startswith(prefix)]
+            if not ours:
+                continue
+            if len(names) > 1:
+                raise UnsafeImportError(
+                    f"{where}: '{tok.string}' mixes {target!r} with other modules; "
+                    "split the statement (or patch it) before rewriting."
+                )
+            module, alias = ours[0]
+            if module == target:
+                raise UnsafeImportError(
+                    f"{where}: '{tok.string} {module}' imports the package itself; "
+                    "there is no package-relative equivalent. Patch the vendored file."
+                )
+            if alias is None:
+                raise UnsafeImportError(
+                    f"{where}: '{tok.string} {module}' binds {target!r}; "
+                    "a relative import cannot bind that name. Patch the vendored file."
+                )
+            parts = module[len(target) + 1 :].split(".")
+            end = toks[j - 1].end
+            edits.append(
+                (
+                    tok.start[0],
+                    byte_col(*tok.start),
+                    end[0],
+                    byte_col(*end),
+                    "statement",
+                    f"from {dots}{'.'.join(parts[:-1])} {tok.string} {parts[-1]} as {alias}",
+                )
+            )
+    return edits
+
+
+class TokenImportTransformer:
+    """
+    Rewrite absolute imports of a package found by :func:`token_import_edits`.
 
     Parameters
     ----------
     target_module : str
-        The module name to transform
+        The module name to transform.
     relative_level : int
-        Number of dots for relative import
+        Number of dots for the relative import.
 
     Notes
     -----
-    Limitations of regex approach:
-    - Cannot handle multiline imports reliably
-    - May match imports in strings/comments
-    - Cannot track context (TYPE_CHECKING, functions, etc.)
-    - Less robust than AST-based approach
-
-    Use this only as a fallback when AST parsing fails.
+    Used for Cython files (always) and, in ``auto`` mode, for a Python file
+    that does not parse; ``tokens`` mode uses it for every file. It replaced
+    a regular-expression transformer that also edited strings and comments
+    and turned ``import pkg`` into ``from . import __init__``.
     """
 
     def __init__(self, target_module: str, relative_level: int):
         self.target_module = target_module
         self.relative_level = relative_level
-        self.relative_prefix = "." * relative_level
-
-        # Compile regex patterns
-        self.patterns = self._compile_patterns()
-
-    def _compile_patterns(self) -> dict:
-        """Compile all regex patterns for import matching."""
-        module = re.escape(self.target_module)
-
-        return {
-            # import module
-            "import": re.compile(
-                rf"^(\s*)import {module}$",
-                re.MULTILINE,
-            ),
-            # import module.sub as alias
-            "import_as": re.compile(
-                rf"^(\s*)import {module}\.(\S+) as (\w+)",
-                re.MULTILINE,
-            ),
-            # from module.sub import name
-            "from_import": re.compile(
-                rf"^(\s*)from {module}\.(.+?) import (.+)",
-                re.MULTILINE,
-            ),
-            # from module import name
-            "from_module": re.compile(
-                rf"^(\s*)from {module} import (.+)",
-                re.MULTILINE,
-            ),
-        }
 
     def transform(self, source_code: str) -> Tuple[str, bool]:
         """
-        Transform imports using regex patterns.
+        Return ``(new_source, modified)``.
 
-        Parameters
-        ----------
-        source_code : str
-            The source code to transform
-
-        Returns
-        -------
-        str
-            Transformed source code
-        bool
-            True if any modifications were made
+        Raises
+        ------
+        UnsafeImportError
+            See :func:`token_import_edits`.
         """
-        original = source_code
-
-        # Apply transformations
-        source_code = self.patterns["import"].sub(
-            rf"\1from {self.relative_prefix} import __init__",
-            source_code,
-        )
-
-        source_code = self.patterns["import_as"].sub(
-            rf"\1from {self.relative_prefix} import \2 as \3",
-            source_code,
-        )
-
-        source_code = self.patterns["from_import"].sub(
-            rf"\1from {self.relative_prefix}\2 import \3",
-            source_code,
-        )
-
-        source_code = self.patterns["from_module"].sub(
-            rf"\1from {self.relative_prefix} import \2",
-            source_code,
-        )
-
-        return source_code, source_code != original
+        edits = token_import_edits(source_code, self.target_module, self.relative_level)
+        if not edits:
+            return source_code, False
+        return splice_import_edits(source_code, edits), True
 
 
 ######################################################################
@@ -817,7 +906,7 @@ def process_file(
     -----
     Processing pipeline:
         1. Read source file
-        2. Parse with AST (or regex fallback)
+        2. Parse with AST (the tokenizer for Cython or, in auto mode, on failure)
         3. Transform imports
         4. Inject future imports (if enabled)
         5. Convert types to strings (if enabled)
@@ -825,7 +914,7 @@ def process_file(
         7. Return result
 
     Error handling:
-        - Syntax errors in original file: skip or use regex fallback
+        - Syntax errors in original file: error, or the tokenizer in auto mode
         - Transformation errors: return error message
         - Validation errors: return error message, don't write file
 
@@ -843,73 +932,58 @@ def process_file(
         with open(file_path, "r", encoding="utf-8") as f:
             source_code = f.read()
 
-        original_code = source_code
         modified = False
 
         # Calculate relative import level
         relative_level = calculate_relative_level(file_path, config.root_dir)
 
         # PASS 1: Transform imports
-        if config.mode == TransformMode.AST or config.mode == TransformMode.AUTO:
+        cython = file_path.suffix in CYTHON_SUFFIXES
+        # The output is validated only when the input parsed: an unparsable
+        # (or Cython) input cannot parse afterwards either.
+        parsed = not cython
+        tokens = TokenImportTransformer(config.target_module, relative_level)
+        if cython or config.mode == TransformMode.TOKENS:
+            # Cython never parses as Python; the tokenizer finds its imports.
+            source_code, modified = tokens.transform(source_code)
+        else:
             try:
-                # Parse with AST
                 tree = ast.parse(source_code, filename=str(file_path))
-
-                # Transform imports
+            except SyntaxError as e:
+                if config.mode != TransformMode.AUTO:
+                    return None, False, f"Syntax error: {e}"
+                if config.verbose:
+                    print(f"  AST parse failed, using the tokenizer: {file_path}")
+                parsed = False
+                source_code, modified = tokens.transform(source_code)
+            else:
                 transformer = ImportTransformer(
                     config.target_module,
                     relative_level,
                     config.skip_type_checking,
                 )
                 transformer.visit(tree)
-
                 if transformer.modified:
                     # Splice the recorded edits into the original text; never
                     # ast.unparse (it drops comments and reformats the file).
                     source_code = splice_import_edits(source_code, transformer.edits)
                     modified = True
 
-            except SyntaxError as e:
-                if config.mode == TransformMode.AUTO:
-                    # Fall back to regex
-                    if config.verbose:
-                        print(f"  AST parse failed, using regex fallback: {file_path}")
-
-                    regex_transformer = RegexTransformer(
-                        config.target_module,
-                        relative_level,
-                    )
-                    source_code, regex_modified = regex_transformer.transform(
-                        source_code
-                    )
-                    modified = modified or regex_modified
-                else:
-                    return None, False, f"Syntax error: {e}"
-
-        elif config.mode == TransformMode.REGEX:
-            # Use regex transformer
-            regex_transformer = RegexTransformer(
-                config.target_module,
-                relative_level,
-            )
-            source_code, regex_modified = regex_transformer.transform(source_code)
-            modified = modified or regex_modified
-
-        # PASS 2: Inject future annotations
-        if config.type_hint_mode in (TypeHintMode.FUTURE, TypeHintMode.BOTH):
+        # PASS 2: Inject future annotations (parsed Python only)
+        if parsed and config.type_hint_mode in (TypeHintMode.FUTURE, TypeHintMode.BOTH):
             source_code, future_added = inject_future_annotations(source_code)
             modified = modified or future_added
 
-        # PASS 3: Convert types to strings
-        if config.type_hint_mode in (TypeHintMode.STRING, TypeHintMode.BOTH):
+        # PASS 3: Convert types to strings (parsed Python only)
+        if parsed and config.type_hint_mode in (TypeHintMode.STRING, TypeHintMode.BOTH):
             source_code, types_modified = convert_types_to_strings(
                 source_code,
                 config.raw_types,
             )
             modified = modified or types_modified
 
-        # PASS 4: Validate syntax
-        if modified:
+        # PASS 4: Validate syntax (only when the input parsed)
+        if modified and parsed:
             try:
                 ast.parse(source_code)
             except SyntaxError as e:
@@ -1062,8 +1136,8 @@ Examples:
   # Dry run (no changes)
   %(prog)s -m mymodule -r ./mymodule --dry-run
 
-  # Use regex fallback mode
-  %(prog)s -m mymodule -r ./mymodule --mode regex
+  # Tokenizer only (no ast parse)
+  %(prog)s -m mymodule -r ./mymodule --mode tokens
 
   # Full transformation with both type strategies
   %(prog)s -m mymodule -r ./mymodule --type-mode both --types Quantity Unit
@@ -1087,7 +1161,7 @@ Examples:
     # Transformation mode
     parser.add_argument(
         "--mode",
-        choices=["ast", "regex", "auto"],
+        choices=["ast", "tokens", "auto"],
         default="ast",
         help="Transformation mode (default: ast)",
     )
@@ -1110,8 +1184,8 @@ Examples:
     parser.add_argument(
         "--extensions",
         nargs="+",
-        default=[".py", ".pyi", ".pyx"],
-        help="File extensions to process (default: .py .pyi .pyx)",
+        default=[".py", ".pyi", ".pyx", ".pxd", ".pxi"],
+        help="File extensions to process (default: .py .pyi .pyx .pxd .pxi)",
     )
     parser.add_argument(
         "--exclude",
@@ -1132,9 +1206,10 @@ Examples:
         help="Show diffs of changes instead of writing files",
     )
     parser.add_argument(
-        "--keep-type-checking",
+        "--skip-type-checking",
         action="store_true",
-        help="Transform imports inside TYPE_CHECKING blocks",
+        help="Leave imports inside TYPE_CHECKING blocks absolute "
+        "(default: rewrite them too)",
     )
     parser.add_argument(
         "-v",
@@ -1155,7 +1230,7 @@ Examples:
         exclude_patterns=args.exclude,
         dry_run=args.dry_run,
         show_diff=args.diff,
-        skip_type_checking=not args.keep_type_checking,
+        skip_type_checking=args.skip_type_checking,
         raw_types=args.types,
         verbose=args.verbose,
     )

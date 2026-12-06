@@ -9,6 +9,8 @@ This module should generally not be used directly.  Everything in
 should be used for access.
 """
 
+from __future__ import annotations
+
 import math
 from collections.abc import Callable
 from typing import Literal, SupportsFloat, TypeVar
@@ -398,14 +400,14 @@ def binned_binom_proportion(
     >>> import matplotlib.pyplot as plt
     >>> from scikitplot.stats import binned_binom_proportion
     >>> def true_efficiency(x):
-    >>>     return 0.5 - 0.5 * erf((x - 25.) / 2.)
+    ...     return 0.5 - 0.5 * erf((x - 25.) / 2.)
     >>> np.random.seed(400)
     >>> mag = 20. + 10. * np.random.rand(100)
     >>> np.random.seed(600)
     >>> detected = binom.rvs(1, true_efficiency(mag))
     >>> bins, binshw, p, perr = binned_binom_proportion(mag, detected, bins=20)
     >>> plt.errorbar(bins, p, xerr=binshw, yerr=perr, ls='none', marker='o',
-    >>>             label='estimate')
+    ...              label='estimate')
     >>> X = np.linspace(20., 30., 1000)
     >>> plt.plot(X, true_efficiency(X), label='true efficiency')
     >>> plt.ylim(0., 1.)
@@ -437,15 +439,15 @@ def binned_binom_proportion(
     >>> import matplotlib.pyplot as plt
     >>> from scikitplot.stats import binned_binom_proportion
     >>> def true_efficiency(x):
-    >>>     return 0.5 - 0.5 * erf((x - 25.) / 2.)
+    ...     return 0.5 - 0.5 * erf((x - 25.) / 2.)
     >>> np.random.seed(400)
     >>> mag = 20. + 10. * np.random.rand(100)
     >>> np.random.seed(600)
     >>> detected = binom.rvs(1, true_efficiency(mag))
     >>> bins, binshw, p, perr = binned_binom_proportion(mag, detected, bins=20,
-    >>>                                                 interval='wald')
+    ...                                                 interval='wald')
     >>> plt.errorbar(bins, p, xerr=binshw, yerr=perr, ls='none', marker='o',
-    >>>             label='estimate')
+    ...              label='estimate')
     >>> X = np.linspace(20., 30., 1000)
     >>> plt.plot(X, true_efficiency(X), label='true efficiency')
     >>> plt.ylim(0., 1.)

@@ -1,6 +1,8 @@
 # Licensed under a 3-clause BSD style license - see LICENSE.rst
 """The ShapedLikeNDArray mixin class and shape-related functions."""
 
+from __future__ import annotations
+
 import abc
 import numbers
 from collections.abc import Sequence
@@ -224,7 +226,7 @@ class ShapedLikeNDArray(NDArrayShapeMethods, metaclass=abc.ABCMeta):
 
     @property
     @abc.abstractmethod
-    def shape(self) -> tuple[int,...]:
+    def shape(self) -> tuple[int, ...]:
         """The shape of the underlying data."""
 
     @abc.abstractmethod
@@ -395,7 +397,7 @@ class IncompatibleShapeError(ValueError):
 
 
 @deprecated("7.0", alternative="np.broadcast_shapes")
-def check_broadcast(*shapes: tuple[int, ...]) -> tuple[int,...]:
+def check_broadcast(*shapes: tuple[int, ...]) -> tuple[int, ...]:
     """
     Determines whether two or more Numpy arrays can be broadcast with each
     other based on their shape tuple alone.
@@ -470,7 +472,7 @@ def simplify_basic_index(
     basic_index: int | slice | Sequence[int | slice | EllipsisType | None],
     *,
     shape: Sequence[int],
-) -> tuple[int | slice,...]:
+) -> tuple[int | slice, ...]:
     """
     Given a Numpy basic index, return a tuple of integers and slice objects
     with no default values (`None`) if possible.

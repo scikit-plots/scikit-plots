@@ -1,4 +1,5 @@
 """Utility functions, mostly for internal use."""
+
 from __future__ import annotations
 
 import os

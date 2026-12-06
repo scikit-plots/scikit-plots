@@ -3,6 +3,8 @@
 `PEP 562 <https://www.python.org/dev/peps/pep-0562/>`_.
 """
 
+from __future__ import annotations
+
 from importlib.util import find_spec
 
 # First, the top-level packages:

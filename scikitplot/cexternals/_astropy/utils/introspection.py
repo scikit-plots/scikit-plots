@@ -1,6 +1,8 @@
 # Licensed under a 3-clause BSD style license - see LICENSE.rst
 """Functions related to Python runtime introspection."""
 
+from __future__ import annotations
+
 import inspect
 import os
 import sys
@@ -187,17 +189,17 @@ def find_current_module(
     ``pkg``. ``mod1.py``::
 
         def find1():
-            from ..utils import find_current_module
+            from astropy.utils import find_current_module
             print find_current_module(1).__name__
         def find2():
-            from ..utils import find_current_module
+            from astropy.utils import find_current_module
             cmod = find_current_module(2)
             if cmod is None:
                 print 'None'
             else:
                 print cmod.__name__
         def find_diff():
-            from ..utils import find_current_module
+            from astropy.utils import find_current_module
             print find_current_module(0,True).__name__
 
     ``mod2.py``::

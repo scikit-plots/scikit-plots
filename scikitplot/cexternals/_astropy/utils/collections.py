@@ -4,6 +4,8 @@ A module containing specialized collection classes.
 """
 
 
+from __future__ import annotations
+
 class HomogeneousList(list):
     """
     A subclass of list that contains only elements of a given type or

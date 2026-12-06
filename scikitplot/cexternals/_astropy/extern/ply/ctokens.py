@@ -7,6 +7,8 @@
 
 # Reserved words
 
+from __future__ import annotations
+
 tokens = [
     # Literals (identifier, integer constant, float constant, string constant, char const)
     'ID', 'TYPEID', 'INTEGER', 'FLOAT', 'STRING', 'CHARACTER',
@@ -81,7 +83,7 @@ t_INCREMENT        = r'\+\+'
 t_DECREMENT        = r'--'
 
 # ->
-t_ARROW= r'->'
+t_ARROW            = r'->'
 
 # ?
 t_TERNARY          = r'\?'

@@ -12,6 +12,8 @@ This script should not require anything else than the standard library and is
 subject to change without notice.
 """
 
+from __future__ import annotations
+
 __all__ = ["system_info"]
 
 import platform

@@ -6,5 +6,7 @@ packages or code.
 
 """
 
+from __future__ import annotations
+
 # Importing this module will also install monkey-patches defined in it
 from .numpycompat import *

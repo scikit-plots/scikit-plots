@@ -1,0 +1,255 @@
+--- a/txt.py
++++ b/txt.py
+@@ -135,7 +135,11 @@
+         # Once the primary build is finished, combine the markdown files
+         self.app.connect("build-finished", self.combine_builds, priority=101)
+ 
+-    def combine_builds(self, app: Sphinx, exception: Exception | None):
++    def combine_builds(  # ruff: ignore[too-many-branches]
++        self,
++        app: Sphinx,
++        exception: Exception | None,
++    ):
+         """Combine the markdown files into llms-full.txt and llms.txt and merge the build outputs together."""
+         if exception:
+             logger.warning("Skipping build combination due to build error")
+@@ -205,8 +209,13 @@
+ 
+         # Create temporary markdown build directory
+         self.md_build_dir.mkdir(exist_ok=True)
+-        self.md_build_logfile = tempfile.NamedTemporaryFile(
+-            mode="w", delete=False, prefix="sphinx_llm_output_", suffix=".log"
++        self.md_build_logfile = (  # ruff: ignore[open-file-with-context-handler]
++            tempfile.NamedTemporaryFile(  # ruff: ignore[open-file-with-context-handler]
++                mode="w",
++                delete=False,
++                prefix="sphinx_llm_output_",
++                suffix=".log",
++            )
+         )
+         try:
+             # Build markdown files using the sphinx-llm markdown builder.
+@@ -250,30 +259,32 @@
+                 )
+ 
+                 with self.md_build_logfile:
+-                    self.md_build_process = subprocess.Popen(
++                    self.md_build_process = subprocess.Popen(  # ruff: ignore[subprocess-without-shell-equals-true]
+                         sphinx_build_cmd,
+                         stdout=self.md_build_logfile,
+                         stderr=self.md_build_logfile,
+                     )
+-            except Exception as exc:
++            except Exception as exc:  # ruff: ignore[blind-except]
+                 logger.error(f"Failed to run sphinx-build subprocess: {exc}")
+-        except Exception as e:
++        except Exception as e:  # ruff: ignore[blind-except]
+             logger.error(f"Failed to generate markdown files: {e}")
+ 
+     def _determine_suffix_targets(
+         self, file_suffix_target: Path, url_suffix_target: Path
+     ) -> tuple[dict[MarkdownLayout, Path], MarkdownLayout]:
+-        """Determine target file paths based on suffix mode.
++        """
++        Determine target file paths based on suffix mode.
+ 
+-        Returns:
+-            Tuple of (targets by layout, primary layout)
++        Returns
++        -------
++        Tuple of (targets by layout, primary layout)
+         """
+         if self.suffix_mode == "file-suffix":
+             return (
+                 {MarkdownLayout.FILE_SUFFIX: file_suffix_target},
+                 MarkdownLayout.FILE_SUFFIX,
+             )
+-        elif self.suffix_mode == "url-suffix":
++        elif self.suffix_mode == "url-suffix":  # ruff: ignore[superfluous-else-return]
+             return (
+                 {MarkdownLayout.URL_SUFFIX: url_suffix_target},
+                 MarkdownLayout.URL_SUFFIX,
+@@ -352,10 +363,12 @@
+     def _get_target_paths(
+         self, md_file: Path
+     ) -> tuple[dict[MarkdownLayout, Path], MarkdownLayout]:
+-        """Determine target file locations based on builder and file type.
++        """
++        Determine target file locations based on builder and file type.
+ 
+-        Returns:
+-            Tuple of (targets by layout, primary layout)
++        Returns
++        -------
++        Tuple of (targets by layout, primary layout)
+         """
+         rel_path = md_file.relative_to(self.md_build_dir)
+         base_name = rel_path.stem
+@@ -365,7 +378,7 @@
+             # dirhtml builder has special handling for index files
+             if base_name == "index" and rel_path.parent == Path("."):
+                 return self._get_dirhtml_root_index_targets(new_name)
+-            elif base_name == "index":
++            elif base_name == "index":  # ruff: ignore[superfluous-else-return]
+                 return self._get_dirhtml_nested_index_targets(rel_path, new_name)
+             else:
+                 return self._get_dirhtml_non_index_targets(rel_path)
+@@ -533,7 +546,10 @@
+     def build_custom_llms_txt(self):
+         """Write a configured rendered source document to llms.txt."""
+         configured_source = str(self.app.config.llms_txt_override_source)
+-        normalized_source = configured_source.replace("\\", "/").removeprefix("./")
++        normalized_source = configured_source.replace("\\", "/")
++        # str.removeprefix is Python 3.9+; this package supports 3.8.
++        if normalized_source.startswith("./"):
++            normalized_source = normalized_source[len("./") :]
+         candidate_docnames = [normalized_source]
+         without_suffix = str(Path(normalized_source).with_suffix(""))
+         if without_suffix != normalized_source:
+@@ -606,8 +622,10 @@
+             sitemap.write(f"# {project_title}\n\n")
+ 
+             # Add description
+-            for line in self.get_project_description().strip().split("\n"):
+-                sitemap.write(f"> {line}\n")
++            sitemap.writelines(
++                f"> {line}\n"
++                for line in self.get_project_description().strip().split("\n")
++            )
+             sitemap.write("\n\n")
+ 
+             # Add project details if available
+@@ -645,10 +663,7 @@
+                 # - the relative path from output directory, or
+                 # - markdown_http_base + the relative path
+                 rel_path = md_file.relative_to(self.outdir)
+-                if http_base:
+-                    url = f"{http_base}/{rel_path}"
+-                else:
+-                    url = str(rel_path)
++                url = f"{http_base}/{rel_path}" if http_base else str(rel_path)
+ 
+                 # Write the link
+                 sitemap.write(
+@@ -676,17 +691,17 @@
+ 
+                 # Look for the first heading (starts with #)
+                 for line in lines:
+-                    line = line.strip()
++                    line = line.strip()  # ruff: ignore[redefined-loop-name]
+                     if line.startswith("#"):
+                         title = line.lstrip("#").strip()
+-                        return title
++                        return title  # ruff: ignore[unnecessary-assign]
+ 
+                 # If no heading found, try to get title from filename
+                 base_name = md_file.stem.replace(".html", "")
+                 if base_name == "index":
+                     return "Home"
+                 return base_name.replace("_", " ").title()
+-        except Exception:
++        except Exception:  # ruff: ignore[blind-except]
+             # Fallback to filename without extension
+             base_name = md_file.stem.replace(".html", "")
+             if base_name == "index":
+@@ -699,7 +714,8 @@
+         return rel_path.with_suffix("").as_posix()
+ 
+     def get_page_description(self, md_file: Path) -> str:
+-        """Get a brief description of the page content.
++        """
++        Get a brief description of the page content.
+ 
+         If the source page defines an ``html_meta`` description (via
+         ``.. meta:: :description:`` in rST or ``html_meta:`` frontmatter in
+@@ -947,7 +963,7 @@
+ 
+         # These helpers do not import the optional OpenAI dependency. Importing
+         # them only after opt-in keeps normal builds isolated from provider code.
+-        from .summary import (
++        from .summary import (  # ruff: ignore[import-outside-top-level]
+             DEFAULT_REASONING_EFFORT,
+             SUMMARY_PROMPT_VERSION,
+             InsecureEndpointError,
+@@ -987,9 +1003,11 @@
+         try:
+             # Imported only for an enabled cache miss, keeping normal builds free
+             # of the optional provider dependency.
+-            from openai import APIError
++            from openai import APIError  # ruff: ignore[import-outside-top-level]
+ 
+-            from .summary import summarize_text
++            from .summary import (  # ruff: ignore[import-outside-top-level]
++                summarize_text,
++            )
+ 
+             summary = " ".join(
+                 summarize_text(
+@@ -1053,8 +1071,11 @@
+         return summary
+ 
+     @staticmethod
+-    def extract_description_from_markdown(md_file: Path) -> str:
+-        """Extract a content-based description from a markdown file.
++    def extract_description_from_markdown(  # ruff: ignore[too-many-return-statements]
++        md_file: Path,
++    ) -> str:
++        """
++        Extract a content-based description from a markdown file.
+ 
+         Returns the first 100 characters of the first meaningful paragraph,
+         or a filename-based fallback if no suitable paragraph is found.
+@@ -1067,7 +1088,7 @@
+ 
+                 # Skip HTML comments and look for the first meaningful paragraph
+                 for line in lines:
+-                    line = line.strip()
++                    line = line.strip()  # ruff: ignore[redefined-loop-name]
+                     # Skip empty lines, headings, anchors, and HTML comments
+                     if (
+                         line
+@@ -1076,24 +1097,28 @@
+                         and not line.startswith("-->")
+                         and not line.startswith("..")
+                         and not anchor.match(line)
+-                        and len(line) > 10
++                        and len(line) > 10  # ruff: ignore[magic-value-comparison]
+                     ):  # Ensure it's substantial content
+-                        return line[:100] + "..." if len(line) > 100 else line
++                        return (
++                            line[:100] + "..."
++                            if len(line) > 100  # ruff: ignore[magic-value-comparison]
++                            else line
++                        )
+ 
+                 # Fallback descriptions based on filename
+                 base_name = md_file.stem.replace(".html", "")
+                 if base_name == "index":
+                     return "Main documentation page"
+-                elif base_name == "test":
++                elif base_name == "test":  # ruff: ignore[superfluous-else-return]
+                     return "Testing and example page"
+                 else:
+                     return "Page content"
+-        except Exception:
++        except Exception:  # ruff: ignore[blind-except]
+             # Fallback descriptions based on filename
+             base_name = md_file.stem.replace(".html", "")
+             if base_name == "index":
+                 return "Main documentation page"
+-            elif base_name == "test":
++            elif base_name == "test":  # ruff: ignore[superfluous-else-return]
+                 return "Testing and example page"
+             else:
+                 return "Page content"
+@@ -1101,7 +1126,9 @@
+ 
+ def setup(app: Sphinx) -> dict[str, Any]:
+     """Set up the Sphinx extension."""
+-    app.setup_extension("sphinx_llm.summary")
++    app.setup_extension(
++        "scikitplot._externals._sphinx_ext._sphinx_llm.sphinx_llm.summary"
++    )
+     if app.tags.has("sphinx_llm_markdown"):
+         app.setup_extension("sphinx_markdown_builder")
+         app.add_builder(SphinxLlmMarkdownBuilder)

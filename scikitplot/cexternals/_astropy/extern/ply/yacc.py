@@ -59,6 +59,8 @@
 # own risk!
 # ----------------------------------------------------------------------------
 
+from __future__ import annotations
+
 import re
 import types
 import sys
@@ -1336,7 +1338,7 @@ class Production(object):
 
         # Create a string representation
         if self.prod:
-            self.str = '%s ->%s' % (self.name, ' '.join(self.prod))
+            self.str = '%s -> %s' % (self.name, ' '.join(self.prod))
         else:
             self.str = '%s -> <empty>' % self.name
 
@@ -1417,8 +1419,8 @@ class MiniProduction(object):
 #       prod       - A list of symbols on the right side ['expr','.', 'PLUS','term']
 #       number     - Production number.
 #
-#       lr_next      Next LR item. Example, if we are ' expr -> expr. PLUS term'
-#                    then lr_next refers to 'expr -> expr PLUS. term'
+#       lr_next      Next LR item. Example, if we are ' expr -> expr . PLUS term'
+#                    then lr_next refers to 'expr -> expr PLUS . term'
 #       lr_index   - LR item index (location of the ".") in the prod list.
 #       lookaheads - LALR lookahead symbols for this item
 #       len        - Length of the production (number of symbols on right hand side)
@@ -1440,7 +1442,7 @@ class LRItem(object):
 
     def __str__(self):
         if self.prod:
-            s = '%s ->%s' % (self.name, ' '.join(self.prod))
+            s = '%s -> %s' % (self.name, ' '.join(self.prod))
         else:
             s = '%s -> <empty>' % self.name
         return s
@@ -1594,7 +1596,7 @@ class Grammar(object):
             prodprec = self.Precedence.get(precname, ('right', 0))
 
         # See if the rule is already in the rulemap
-        map = '%s ->%s' % (prodname, syms)
+        map = '%s -> %s' % (prodname, syms)
         if map in self.Prodmap:
             m = self.Prodmap[map]
             raise GrammarError('%s:%d: Duplicate rule %s. ' % (file, line, m) +
@@ -1928,7 +1930,7 @@ class Grammar(object):
     #
     # Creates the list
     #
-    #  [E ->. E PLUS E, E -> E. PLUS E, E -> E PLUS. E, E -> E PLUS E. ]
+    #  [E -> . E PLUS E, E -> E . PLUS E, E -> E PLUS . E, E -> E PLUS E . ]
     # -----------------------------------------------------------------------------
 
     def build_lritems(self):
@@ -2148,7 +2150,7 @@ class LRGeneratedTable(LRTable):
                 for x in j.lr_after:
                     if getattr(x, 'lr0_added', 0) == self._add_count:
                         continue
-                    # Add B -->.G to J
+                    # Add B --> .G to J
                     J.append(x.lr_next)
                     x.lr0_added = self._add_count
                     didadd = True
@@ -2362,7 +2364,7 @@ class LRGeneratedTable(LRTable):
     # inside of other non-terminal transition states.   (p,A) INCLUDES (p', B)
     # if the following holds:
     #
-    #       B -> LAT, where T-> epsilon and p' -L-> p
+    #       B -> LAT, where T -> epsilon and p' -L-> p
     #
     # L is essentially a prefix (which may be empty), T is a suffix that must be
     # able to derive an empty string.  State p' must lead to state p with the string L.

@@ -7,8 +7,8 @@ Vendored repository information
 | Version (Ref Branch, Tag, or Commit SHA) : | 03d80c1dc2d3551f99ae7d595b07aeb1c42c7576 ||
 | Commit                                   : | 03d80c1dc2d3551f99ae7d595b07aeb1c42c7576 ||
 | Tree Mode                                : | sha256-tree-v1 ||
-| Tree Hash                                : | f8bf3517e0a55955ff80a96cb4d11c266ff825230fb45772a0659a4635af7fb7 ||
-| Retrieved                                : | 2026-12-05T22:55:46Z ||
+| Tree Hash                                : | 87d93722483a912f497c34dd664f03068345c68fe54848ad3cc8dbaecc4f5b6d ||
+| Retrieved                                : | 2026-12-06T00:05:30Z ||
 
 To update (git clone), run:
 

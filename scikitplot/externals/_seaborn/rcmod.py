@@ -1,4 +1,5 @@
 """Control plot style and scaling using the matplotlib rcParams interface."""
+
 from __future__ import annotations
 
 import functools

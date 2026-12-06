@@ -1,0 +1,86 @@
+--- a/docref.py
++++ b/docref.py
+@@ -141,7 +141,7 @@
+             "over plain HTTP; use HTTPS, a loopback URL, or explicitly allow "
+             "insecure authentication"
+         ) from None
+-    except Exception:
++    except Exception:  # ruff: ignore[blind-except]
+         raise ExtensionError(
+             "Failed to generate a docref summary; "
+             "check the provider configuration and credentials"
+@@ -153,7 +153,7 @@
+ 
+     required_arguments = 1
+     has_content = True
+-    option_spec = {
++    option_spec = {  # ruff: ignore[mutable-class-default]
+         "model": directives.unchanged,
+         "hash": directives.unchanged,
+         "style-title-prefix": directives.unchanged,
+@@ -249,7 +249,11 @@
+     for node in _findall(doctree, nodes.paragraph):
+         text = node.astext().strip()
+         if text:
+-            return f"{text[:100]}..." if len(text) > 100 else text
++            return (
++                f"{text[:100]}..."
++                if len(text) > 100  # ruff: ignore[magic-value-comparison]
++                else text
++            )
+     return f"See {target}."
+ 
+ 
+@@ -300,7 +304,9 @@
+     settings: SummaryOptions,
+ ) -> dict[str, Any] | None:
+     legacy_hashes = {
+-        hashlib.md5(contents.encode()).hexdigest(),
++        hashlib.md5(  # ruff: ignore[hashlib-insecure-hash-function]
++            contents.encode()
++        ).hexdigest(),
+         summary_client.summary_fingerprint(
+             contents,
+             settings.model,
+@@ -320,7 +326,10 @@
+     return None
+ 
+ 
+-def update_summaries(app: Sphinx, env) -> None:
++def update_summaries(  # ruff: ignore[too-many-branches]
++    app: Sphinx,
++    env,
++) -> None:
+     """Choose effective summaries and generate each missing cache entry once."""
+     requests = _requests(env)
+     cache = _cache(env)
+@@ -328,7 +337,8 @@
+     shared_cache = generator._load_summary_cache()
+     for key, record in shared_cache.items():
+         if key.startswith("docref:"):
+-            cache.setdefault(key.removeprefix("docref:"), record)
++            # str.removeprefix is Python 3.9+; this package supports 3.8.
++            cache.setdefault(key[len("docref:") :], record)
+     cache_changed = False
+     effective: dict[str, dict[str, Any]] = {}
+     target_data: dict[str, tuple[nodes.document, str]] = {}
+@@ -432,7 +442,7 @@
+     for stale_id in set(cache) - active_ids:
+         cache.pop(stale_id, None)
+     for key in list(shared_cache):
+-        if key.startswith("docref:") and key.removeprefix("docref:") not in active_ids:
++        if key.startswith("docref:") and key[len("docref:") :] not in active_ids:
+             shared_cache.pop(key)
+             cache_changed = True
+ 
+@@ -629,7 +639,9 @@
+ 
+ 
+ def setup(app: Sphinx) -> dict[str, Any]:
+-    app.setup_extension("sphinx_llm.summary")
++    app.setup_extension(
++        "scikitplot._externals._sphinx_ext._sphinx_llm.sphinx_llm.summary"
++    )
+     app.add_node(DocrefNode)
+     app.add_directive("docref", Docref)
+ 

@@ -2,7 +2,7 @@
   "repository": "https://github.com/astropy/astropy.git",
   "version": "dbc384f3eeff4576b41a68486fcbb0a77789a8d8",
   "commit_hash": "dbc384f3eeff4576b41a68486fcbb0a77789a8d8",
-  "tree_mode": "bash-sha256sum",
-  "tree_hash": "c7d831a7b4049afa53dd60b836c4f76a073b8846ab78d16dbbd431682c064894",
-  "generated_utc": "2026-01-22T12:49:37Z"
+  "tree_mode": "sha256-tree-v1",
+  "tree_hash": "d4eff6960df19ade0c9b5e30989a19ee33c9c7e77d5e28763e19a7e5752bba83",
+  "generated_utc": "2026-12-06T00:05:35Z"
 }

@@ -10,6 +10,9 @@ FUNCTIONS:
     strptime -- Calculates the time struct represented by the passed-in string
 
 """
+
+from __future__ import annotations
+
 # -----------------------------------------------------------------------------
 # _strptime.py
 #

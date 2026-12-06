@@ -225,6 +225,8 @@ class PatchTests(unittest.TestCase):
             "array_api_compat": repo / "scikitplot" / "externals" / "array_api_compat",
             "visualkeras": repo / "scikitplot" / "externals" / "_visualkeras",
             "seaborn": repo / "scikitplot" / "externals" / "_seaborn",
+            "astropy": repo / "scikitplot" / "cexternals" / "_astropy",
+            "sphinx_llm": repo / "scikitplot" / "_externals" / "_sphinx_ext" / "_sphinx_llm" / "sphinx_llm",
         }
         for folder in sorted(p for p in root.iterdir() if p.is_dir()):
             self.assertIn(folder.name, targets, f"no vendored folder known for {folder.name}")
@@ -234,6 +236,41 @@ class PatchTests(unittest.TestCase):
                 copy = Path(tmp) / folder.name
                 shutil.copytree(targets[folder.name], copy)
                 MODULE.reverse_patches(copy, folder)
+            # Every removed upstream path stays out of the tree.
+            for entry in MODULE.removals(folder):
+                self.assertFalse((targets[folder.name] / entry).exists(), f"{folder.name}: {entry}")
+
+    def test_remove_list_runs_first_and_checks_each_path(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tree, patches = self._tree(Path(tmp)), Path(tmp) / "patches"
+            (tree / "tests").mkdir()
+            (tree / "tests" / "t.py").write_text("x = 1\n")
+            (tree / "extra.txt").write_text("e\n")
+            self._patch(patches, "0001.patch", "a = 1", "a = 2")
+            (patches / "remove.txt").write_text("# upstream tests\ntests\nextra.txt  # a file\n\n")
+            self.assertEqual(
+                MODULE.apply_patches(tree, patches, check=True), ["remove.txt", "0001.patch"]
+            )
+            self.assertTrue((tree / "tests").is_dir())  # check changes nothing
+            self.assertEqual(MODULE.apply_patches(tree, patches), ["remove.txt", "0001.patch"])
+            self.assertFalse((tree / "tests").exists() or (tree / "extra.txt").exists())
+            self.assertEqual((tree / "m.py").read_text(), "a = 2\nb = 2\n")
+            # Run again on the patched tree: the listed path is gone (upstream
+            # moved it, or the target ran twice) and the step stops, by name.
+            with self.assertRaisesRegex(RuntimeError, "tests is not in"):
+                MODULE.apply_patches(tree, patches)
+
+    def test_remove_list_rejects_paths_outside_the_tree(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tree, patches = self._tree(Path(tmp)), Path(tmp) / "patches"
+            patches.mkdir()
+            for bad in ("../m.py", "/etc/passwd", "a//b", "./m.py", "a\\b", "m.py\nm.py"):
+                (patches / "remove.txt").write_text(bad + "\n")
+                with self.assertRaises(RuntimeError, msg=bad):
+                    MODULE.removals(patches)
+            self.assertTrue((tree / "m.py").is_file())
+            (patches / "remove.txt").unlink()
+            self.assertEqual(MODULE.removals(patches), [])
 
 
 class FloorTests(unittest.TestCase):
@@ -307,6 +344,48 @@ class SelfImportTests(unittest.TestCase):
             "scikitplot/externals/_pkg/c.py:3 pkg",
         ])
 
+    def test_finds_literal_module_names_passed_to_import_calls(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "scikitplot"
+            self._tree(root, "_pkg", {
+                "a.py": (
+                    "import importlib\n"
+                    "def setup(app):\n"
+                    "    app.setup_extension('pkg.summary')\n"
+                    "    importlib.import_module('pkg')\n"
+                    "    __import__('pkg.x')\n"
+                    "    app.setup_extension(__name__ + '.summary')\n"
+                    "    importlib.import_module('other.pkg')\n"
+                    "    app.setup_extension('pkgextra')\n"
+                ),
+            })
+            got = MODULE.self_imports(root, repo=Path(tmp))
+        self.assertEqual(got["found"], [
+            "scikitplot/_pkg/a.py:3 pkg.summary",
+            "scikitplot/_pkg/a.py:4 pkg",
+            "scikitplot/_pkg/a.py:5 pkg.x",
+        ])
+
+    def test_one_tree_inside_a_checkout_keeps_checkout_paths(self) -> None:
+        # Makefile targets check a single tree: acknowledged keys still match.
+        key = ("scikitplot/externals/_pkg", "a.py", "pkg.config")
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "tools").mkdir()
+            tree = self._tree(Path(tmp) / "scikitplot", "externals/_pkg",
+                              {"a.py": "import pkg.config\n"})
+            old = dict(MODULE.ACKNOWLEDGED_SELF_IMPORTS)
+            try:
+                MODULE.ACKNOWLEDGED_SELF_IMPORTS.clear()
+                MODULE.ACKNOWLEDGED_SELF_IMPORTS[key] = "test"
+                out = io.StringIO()
+                with redirect_stdout(out):
+                    self.assertEqual(MODULE.main(["selfimports", "--root", str(tree), "--json"]), 0)
+            finally:
+                MODULE.ACKNOWLEDGED_SELF_IMPORTS.clear()
+                MODULE.ACKNOWLEDGED_SELF_IMPORTS.update(old)
+        self.assertEqual(json.loads(out.getvalue())["acknowledged"],
+                         ["scikitplot/externals/_pkg/a.py pkg.config"])
+
     def test_lock_import_name_overrides_folder_name(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "scikitplot"
@@ -347,6 +426,7 @@ class SelfImportTests(unittest.TestCase):
         self.assertEqual(got["found"], [], "vendored copy imports its upstream absolutely")
         self.assertEqual(got["stale"], [], "remove fixed sites from ACKNOWLEDGED_SELF_IMPORTS")
         self.assertIn("scikitplot/externals/_seaborn", got["trees"])
+        self.assertIn("scikitplot/cexternals/_astropy", got["trees"])
 
     def test_main_exit_status(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

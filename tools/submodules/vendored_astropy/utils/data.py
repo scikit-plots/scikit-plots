@@ -26,7 +26,7 @@ from warnings import warn
 try:
     import astropy_iers_data
 
-    import astropy.config.paths
+    from astropy.config import paths as _config_paths
     from astropy import config as _config
     from astropy.utils.compat.optional_deps import (
         HAS_BZ2,
@@ -1659,8 +1659,8 @@ def cache_total_size(pkgname="astropy"):
 
 
 def _do_download_files_in_parallel(kwargs):
-    with astropy.config.paths.set_temp_config(kwargs.pop("temp_config")):
-        with astropy.config.paths.set_temp_cache(kwargs.pop("temp_cache")):
+    with _config_paths.set_temp_config(kwargs.pop("temp_config")):
+        with _config_paths.set_temp_cache(kwargs.pop("temp_cache")):
             return download_file(**kwargs)
 
 
@@ -1781,8 +1781,8 @@ def download_files_in_parallel(
                 timeout=timeout,
                 sources=sources.get(u, None),
                 pkgname=pkgname,
-                temp_cache=astropy.config.paths.set_temp_cache._temp_path,
-                temp_config=astropy.config.paths.set_temp_config._temp_path,
+                temp_cache=_config_paths.set_temp_cache._temp_path,
+                temp_config=_config_paths.set_temp_config._temp_path,
             )
             for u in combined_urls
         ],
@@ -1908,7 +1908,7 @@ def _get_download_cache_loc(pkgname="astropy"):
         The path to the data cache directory.
     """
     try:
-        datadir = astropy.config.paths.get_cache_dir_path(pkgname) / "download" / "url"
+        datadir = _config_paths.get_cache_dir_path(pkgname) / "download" / "url"
 
         if not datadir.exists():
             try:
