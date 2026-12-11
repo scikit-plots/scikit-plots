@@ -1,0 +1,6 @@
+- ``scikit-plots-annoy``: Annoy's float32 distances are 6-7x faster for
+  vectors of 128 floats or more. This wheel is built without run-time CPU
+  dispatch; its kernels now use sixteen independent accumulators that the
+  compiler vectorizes for the platform's default target, so they still run
+  on every CPU. ``SIMD_BACKEND`` reports ``"lanes"``. Results can differ from
+  before in the last bits (a different summation order).
