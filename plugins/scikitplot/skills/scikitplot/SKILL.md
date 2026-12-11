@@ -63,6 +63,7 @@ Declared in `scikitplot.__all__`, in that order.
 | `online_help` | function | Open the online documentation search page in the default web browser. |
 | `set_config` | function | Set global scikit-plots configuration. |
 | `show_config` | function | Show libraries and system information on which SciPy was built and is being used |
+| `show_runtime` | function | Print or return the CPU features and kernels used on this machine. |
 | `show_versions` | function | Print or return debugging information about the system, Python, dependencies, and hardware. |
 | `test` | PytestTester |  |
 
