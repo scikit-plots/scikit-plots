@@ -1,0 +1,7 @@
+- Pull requests are labelled again. GitHub has blocked ``pull_request_target``
+  by default in public repositories since 2026-12-02, so the labeler stopped
+  starting. It now runs on ``workflow_run`` after an unprivileged
+  ``pull_request`` workflow, from the default branch, and never runs code from
+  the pull request. ``tools/maint_tools/generate_pr_labeler.py check`` fails
+  when the labeler uses ``pull_request_target`` again or names a trigger
+  workflow that does not exist.

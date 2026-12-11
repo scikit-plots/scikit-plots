@@ -31,6 +31,7 @@ repository-wide procedure (read order, planes, evidence) is
 | 32, CI red on PR 864 | [`r32_ci_pr864.md`](_maintenance/history/r32_ci_pr864.md) |
 | Stand-in parent binds root attributes (PR 1085) | [`standin_root_attributes.md`](_maintenance/history/standin_root_attributes.md) |
 | Vendored copies: upgrade evidence, array-api-compat 1.16, array-api-extra 0.11.5 | [`vendored_copies.md`](_maintenance/history/vendored_copies.md) |
+| CI-15, PR labeler on `workflow_run` (`pull_request_target` blocked by default) | [`ci15_pr_labeler.md`](_maintenance/history/ci15_pr_labeler.md) |
 
 `partial_distributions_removed_files.txt` is the deletion list that shipped
 with the partial-distributions drop-in (formerly `tasks/removed-files.txt`).
