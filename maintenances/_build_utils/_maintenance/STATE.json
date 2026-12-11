@@ -7,8 +7,8 @@
   "integration_status": "PARTIAL",
   "release_status": "BLOCKED",
   "runtime_integrity": {
-    "baseline_sha256": "8e37ddae38419f75ca1eb2efb03842de210bb81298b08e7be977633cd57cc126",
-    "expected_tracked_files": 34,
+    "baseline_sha256": "6d20dd437a7e18bd7b9d69f38128b9c629da57df73bedb90e7d60c7c321804dc",
+    "expected_tracked_files": 36,
     "runtime_modified_by_campaign": true
   },
   "test_evidence": {
