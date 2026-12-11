@@ -123,7 +123,10 @@ jobs:
       # https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts
       # You can use the upload-artifact and download-artifact actions to share data between jobs in a workflow.
       - name: "Upload artifact"
-        if: steps.sarif_check.outputs.exists == 'true'
+        # The file exists only when the analysis produced it. hashFiles, not a
+        # run step: with publish_results: true Scorecard refuses a job that
+        # has run steps.
+        if: hashFiles('results.sarif') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           # Name of the artifact to upload.
@@ -149,7 +152,10 @@ jobs:
       # Upload the results to GitHub's code scanning dashboard (optional).
       # Commenting out will disable upload of results to your repo's Code Scanning dashboard
       - name: "Upload to code-scanning"
-        if: steps.sarif_check.outputs.exists == 'true'
+        # The file exists only when the analysis produced it. hashFiles, not a
+        # run step: with publish_results: true Scorecard refuses a job that
+        # has run steps.
+        if: hashFiles('results.sarif') != ''
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: results.sarif
