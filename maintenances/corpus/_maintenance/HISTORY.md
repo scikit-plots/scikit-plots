@@ -1258,3 +1258,5 @@ dense fused by rank, rerank, context budget, caching).
 The earlier Corpus campaign records describe R00–R16 review and IMPL-01–18 implementation work, including a historical `3206 passed / 27 skipped / 4 xfailed` suite. Those records are retained under `history/` and `checkpoints/` for rationale only.
 
 On 2026-09-12 the supplied archive was found to contain no Corpus runtime files. The maintenance model was therefore rebased to fail closed: historical completion is not current evidence, and the next action is source restoration/retrieval before semantic continuation.
+
+2026-12-11: after PR 1130 (two docstring cross-references in `_chunkers/_custom_tokenizer.py`, `split_cjk_chars`; no runtime change), which left the runtime fingerprint and inventory stale on main. Stand-in lanes re-run (3.9, 3.13, 3.15: 2350 passed, 18 skipped each, the recorded counts); fingerprint rebound and `TRACKER.json` regenerated with `check_trackers.py --update`.

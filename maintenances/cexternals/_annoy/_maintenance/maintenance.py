@@ -41,6 +41,15 @@ class ContractError(ValueError):
     """Invalid or unsafe metadata; do not refresh a baseline on this input."""
 
 
+def within(path, base):
+    """Return whether *path* is *base* or below it (``PurePath.is_relative_to``, Python 3.9+)."""
+    try:
+        path.relative_to(base)
+    except ValueError:
+        return False
+    return True
+
+
 def require(condition, message):
     if not condition:
         raise ContractError(message)
@@ -66,7 +75,7 @@ def safe_path(root, value, *, exists=True):
     for part in parts:
         result = result / part
         require(not result.is_symlink(), f"symlink is not allowed: {value}")
-    require(result.resolve().is_relative_to(root.resolve()), f"path escapes repository: {value}")
+    require(within(result.resolve(), root.resolve()), f"path escapes repository: {value}")
     if exists:
         require(result.exists(), f"missing path: {value}")
     return result
@@ -262,7 +271,7 @@ def architecture(root, manifest):
         if is_test(path) or "_backup" in path.parts:
             continue
         owner = path.relative_to(root / "scikitplot").parts[0]
-        scoped = path.is_relative_to(upstream) or owner in edges
+        scoped = within(path, upstream) or owner in edges
         if owner in {"annoy", "random", "memmap"} and path.suffix == ".h" and (shared / path.name).is_file():
             problems["dependencies"].append(f"{rel}: consumer duplicates a header owned by {RUNTIME}/src")
         if path.suffix in {".py", ".pyi"}:
@@ -274,14 +283,14 @@ def architecture(root, manifest):
                 if scoped and (target.split(".")[0] in {"maintenances", "skills", "plugins"}
                                or "._maintenance" in target):
                     problems["planes"].append(f"{where}: runtime imports maintenance/skill code: {target}")
-                if path.is_relative_to(upstream) and any(target == "scikitplot." + n or target.startswith("scikitplot." + n + ".") for n in KINDS):
+                if within(path, upstream) and any(target == "scikitplot." + n or target.startswith("scikitplot." + n + ".") for n in KINDS):
                     problems["planes"].append(f"{where}: upstream imports consumer: {target}")
                 to_index = target == "scikitplot.annoy" or target.startswith("scikitplot.annoy.")
                 to_native = target == MODULE or target.startswith(MODULE + ".")
                 to_corpus = target == "scikitplot.corpus" or target.startswith("scikitplot.corpus.")
                 if owner == "mcp" and (to_index or to_native or target == "annoy" or target.startswith("annoy.")):
                     problems["dependencies"].append(f"{where}: MCP must reach Annoy through Corpus: {target}")
-                if (to_index or to_native) and not path.is_relative_to(upstream):
+                if (to_index or to_native) and not within(path, upstream):
                     if owner not in {"annoy", "impute", "corpus"}:
                         problems["dependencies"].append(f"{where}: undeclared index consumer: {owner} -> {target}")
                 if (owner == "annoy" and to_native) or (owner in {"impute", "corpus"} and (to_index or to_native)) or (owner == "mcp" and to_corpus):
@@ -296,11 +305,11 @@ def architecture(root, manifest):
                 candidate = path.parent / header
                 marked = "cexternals/_annoy" in header
                 resolved = candidate.resolve()
-                if path.is_relative_to(upstream) and any(resolved.is_relative_to(root / "scikitplot" / n) for n in KINDS):
+                if within(path, upstream) and any(within(resolved, root / "scikitplot" / n) for n in KINDS):
                     problems["planes"].append(f"{rel}:{line}: upstream includes consumer source: {header}")
                 if not marked and path.suffix in C_SUFFIXES and not resolved.is_file():
                     continue  # Quoted CPython/system headers use compiler include paths.
-                is_shared = resolved.is_relative_to(shared)
+                is_shared = within(resolved, shared)
                 if not marked and not is_shared:
                     continue
                 if not is_shared or not resolved.is_file():
@@ -310,7 +319,7 @@ def architecture(root, manifest):
                 for part in PurePosixPath(header).parts:
                     cursor /= part
                     require(not cursor.is_symlink(), f"symlink in header reference: {rel}:{line}")
-                if not path.is_relative_to(upstream):
+                if not within(path, upstream):
                     if owner not in edges or KINDS.get(owner) not in {"direct_source", "direct_source_and_native_api"}:
                         problems["dependencies"].append(f"{rel}:{line}: undeclared shared-source consumer: {owner}")
                     else:
@@ -343,16 +352,34 @@ def hygiene(root):
     return errors
 
 
-def input_digest(root):
+#: Consumers that compile _annoy's sources: every source file is bound.
+WHOLE_CONSUMERS = frozenset(n for n, k in KINDS.items() if k.startswith("direct_source"))
+
+
+def input_digest(root, graph=None):
     """Bind verification to code, test sources, build inputs, manifest and skill.
 
     State, result logs and generated trackers are excluded to avoid hash cycles.
-    Dependency observations include newly discovered edges elsewhere in the repo.
+
+    Consumers that compile ``_annoy``'s sources (``direct_source*``) are bound
+    file by file. Index consumers (``impute``, ``corpus``, ``mcp``) are bound
+    through their edges only: the files that import or include ``_annoy`` (from
+    :func:`architecture`), their ``meson.build`` files, and the edge graph
+    itself, so a new or removed edge still invalidates the evidence while an
+    unrelated edit elsewhere in those packages (a docstring in one of corpus's
+    133 modules) does not.
     """
+    if graph is None:
+        manifest, _ = load_contract(root)
+        graph, _ = architecture(root, manifest)
     paths = set(walk(root, RUNTIME))
     for name in KINDS:
-        paths.update(p for p in walk(root, "scikitplot/" + name)
-                     if p.suffix in SOURCE_SUFFIXES or p.name == "meson.build")
+        for p in walk(root, "scikitplot/" + name):
+            if p.name == "meson.build" or (name in WHOLE_CONSUMERS and p.suffix in SOURCE_SUFFIXES):
+                paths.add(p)
+    for consumer in graph["consumers"]:
+        for edge in consumer["headers"] + consumer["imports"]:
+            paths.add(safe_path(root, edge["path"]))
     paths.update(p for p in walk(root, CONTROL) if p.suffix == ".py")
     for rel in (MAINT + "/MAINTENANCE.json", MAINT + "/REVIEW.json", SKILL,
                 "meson.build", "meson.options", "pyproject.toml", "pytest.ini",
@@ -363,6 +390,7 @@ def input_digest(root):
             paths.add(p)
     rows = [{"path": p.relative_to(root).as_posix(), "sha256": digest(p.read_bytes())}
             for p in sorted(paths)]
+    rows.append({"path": "<edges>", "sha256": digest(canonical(graph))})
     return digest(canonical(rows))
 
 
@@ -425,7 +453,7 @@ def handoff_checks(root, manifest):
             if not target or re.match(r"[a-z]+://", target):
                 continue
             resolved = (path.parent / target).resolve()
-            if not resolved.is_relative_to(root) or not resolved.is_file():
+            if not within(resolved, root) or not resolved.is_file():
                 errors.append(f"{path.relative_to(root)}: broken local link: {target}")
     return errors
 
@@ -479,7 +507,7 @@ def inspect(root, *, refresh=False):
     graph, results = architecture(root, manifest)
     results["hygiene"] = hygiene(root)
     results["handoff"] = handoff_checks(root, manifest)
-    current = input_digest(root)
+    current = input_digest(root, graph)
     evidence_errors, gates = evidence_checks(root, current)
     actual = inventory(root)
     expected = {"schema_version": 2, "subsystem": MODULE, "runtime_root": RUNTIME, "physical": actual}
