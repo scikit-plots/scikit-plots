@@ -505,6 +505,12 @@ python -B tools/maint_tools/vendor_check.py floor scikitplot/externals/array_api
   --feature 3.8 --python /path/to/python3.10 --path /tmp/standin --import scikitplot.externals.array_api_extra
 ```
 
+`floor` also lists module-level imports of names newer than the floor
+(`typing.Self`, `numpy.typing.NDArray`, ...; the table is `FLOOR_TYPING_NAMES`
+in `fix_submodule_import_v2.py`): the parse check accepts them, but they fail
+at import. `fix_submodule_import_v2.py --guard-typing` moves the
+annotation-only ones under `TYPE_CHECKING`; anything else needs a patch.
+
 After `make TARGET`, run the whitespace hooks on the new files and
 `vendor_repo.sh --target-dir DIR --update-hash`, so the lock matches the
 committed tree and `verify_vendor.py` passes. Tests (no network, no build):

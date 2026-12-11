@@ -51,7 +51,7 @@ import tokenize
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import List, Optional, Set, Tuple, Union
+from typing import Dict, List, Optional, Set, Tuple, Union
 
 ######################################################################
 ## Configuration and Types
@@ -102,6 +102,11 @@ class TransformConfig:
         If True, leave imports inside ``if TYPE_CHECKING:`` blocks absolute.
         Default False: a vendored copy must not name its upstream anywhere
         (a type checker otherwise resolves the installed package).
+    guard_typing : bool
+        If True, move imports of :data:`FLOOR_TYPING_NAMES` that are used
+        only in annotations under ``if TYPE_CHECKING:``
+        (:func:`guard_typing_imports`), so the copy imports on the oldest
+        Python and NumPy scikit-plots supports.
     raw_types : List[str]
         List of type names to convert to strings (when using STRING mode)
     verbose : bool
@@ -119,6 +124,7 @@ class TransformConfig:
     dry_run: bool = False
     show_diff: bool = False
     skip_type_checking: bool = False
+    guard_typing: bool = False
     raw_types: List[str] = field(default_factory=lambda: ["Quantity"])
     verbose: bool = False
 
@@ -597,6 +603,202 @@ CYTHON_SUFFIXES = frozenset({".pyx", ".pxd", ".pxi"})
 _STATEMENT_BREAKS = frozenset({tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT})
 
 
+#: Names used for typing that are newer than scikit-plots' floor (Python
+#: 3.8, NumPy 1.20): qualified name -> the first release that has it.
+FLOOR_TYPING_NAMES: Dict[str, str] = {
+    "typing.Annotated": "Python 3.9",
+    "typing.Concatenate": "Python 3.10",
+    "typing.ParamSpec": "Python 3.10",
+    "typing.TypeAlias": "Python 3.10",
+    "typing.TypeGuard": "Python 3.10",
+    "typing.LiteralString": "Python 3.11",
+    "typing.Never": "Python 3.11",
+    "typing.NotRequired": "Python 3.11",
+    "typing.Required": "Python 3.11",
+    "typing.Self": "Python 3.11",
+    "typing.TypeVarTuple": "Python 3.11",
+    "typing.Unpack": "Python 3.11",
+    "typing.override": "Python 3.12",
+    "typing.TypeIs": "Python 3.13",
+    "typing.ReadOnly": "Python 3.13",
+    "types.EllipsisType": "Python 3.10",
+    "types.NoneType": "Python 3.10",
+    "types.UnionType": "Python 3.10",
+    "numpy.typing.NDArray": "NumPy 1.21",
+}
+
+
+def _annotation_only(tree: ast.Module, name: str) -> bool:
+    """Return whether *name* appears only inside annotations (never in ``__all__``)."""
+    in_annotations = set()
+    for node in ast.walk(tree):
+        annotations = []
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            arguments = node.args
+            every = arguments.posonlyargs + arguments.args + arguments.kwonlyargs
+            every += [a for a in (arguments.vararg, arguments.kwarg) if a is not None]
+            annotations = [a.annotation for a in every if a.annotation is not None]
+            if node.returns is not None:
+                annotations.append(node.returns)
+        elif isinstance(node, ast.AnnAssign):
+            annotations = [node.annotation]
+        for annotation in annotations:
+            in_annotations.update(id(sub) for sub in ast.walk(annotation))
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Name)
+            and node.id == name
+            and id(node) not in in_annotations
+        ):
+            return False
+        if (
+            isinstance(node, ast.Assign)
+            and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets)
+            and any(
+                isinstance(c, ast.Constant) and c.value == name
+                for c in ast.walk(node.value)
+            )
+        ):
+            return False
+    return True
+
+
+def guard_typing_imports(
+    source_code: str, names: Optional[Dict[str, str]] = None
+) -> Tuple[str, bool]:
+    r"""
+    Move typing-only imports newer than the floor under ``if TYPE_CHECKING:``.
+
+    Parameters
+    ----------
+    source_code : str
+        One module's text.
+    names : dict of str to str, optional
+        Qualified names to guard (default :data:`FLOOR_TYPING_NAMES`).
+
+    Returns
+    -------
+    tuple of (str, bool)
+        The text and whether it changed.
+
+    Notes
+    -----
+    User note
+        Upstream code may import ``typing.Self`` (Python 3.11) or
+        ``numpy.typing.NDArray`` (NumPy 1.21) for annotations only. With
+        ``from __future__ import annotations`` such annotations are never
+        evaluated, so the import is needed only by type checkers; guarding it
+        lets the module import on Python 3.8 and NumPy 1.20.
+
+    Developer note
+        A name is guarded only when every condition holds: the module has
+        ``from __future__ import annotations``; the import is a module-level
+        ``from M import ...`` (not inside ``try``/``if``) on lines of its
+        own; the name is listed in *names*; and the name occurs only in
+        annotations, never at runtime and never in ``__all__``. Anything
+        else is left unchanged. Other names of the same statement stay where
+        they are. ``from typing import TYPE_CHECKING`` is added where no
+        earlier module-level line binds ``TYPE_CHECKING`` (so a later run that
+        guards a name above an earlier guard still works). Imports already inside
+        ``if TYPE_CHECKING:`` are not module-level statements, so a second
+        run changes nothing.
+
+    Examples
+    --------
+    >>> src = (
+    ...     "from __future__ import annotations\n"
+    ...     "from numpy.typing import ArrayLike, NDArray\n"
+    ...     "def f(x: NDArray) -> ArrayLike: ...\n"
+    ... )
+    >>> out, changed = guard_typing_imports(src)
+    >>> print(out)
+    from __future__ import annotations
+    from numpy.typing import ArrayLike
+    from typing import TYPE_CHECKING
+    <BLANKLINE>
+    if TYPE_CHECKING:
+        from numpy.typing import NDArray
+    def f(x: NDArray) -> ArrayLike: ...
+    <BLANKLINE>
+    >>> guard_typing_imports(out)[1]
+    False
+    """
+    names = FLOOR_TYPING_NAMES if names is None else names
+    try:
+        tree = ast.parse(source_code)
+    except SyntaxError:
+        return source_code, False
+    if not any(
+        isinstance(n, ast.ImportFrom)
+        and n.module == "__future__"
+        and any(a.name == "annotations" for a in n.names)
+        for n in tree.body
+    ):
+        return source_code, False
+    # First module-level line that binds TYPE_CHECKING: a guard placed above
+    # it needs its own import (the name would be unbound there).
+    flag_line = min(
+        (
+            n.lineno
+            for n in tree.body
+            if (
+                isinstance(n, ast.ImportFrom)
+                and any((a.asname or a.name) == "TYPE_CHECKING" for a in n.names)
+            )
+            or (
+                isinstance(n, ast.Assign)
+                and any(
+                    isinstance(t, ast.Name) and t.id == "TYPE_CHECKING"
+                    for t in n.targets
+                )
+            )
+        ),
+        default=None,
+    )
+    lines = source_code.splitlines(keepends=True)
+    replacements = []  # (first line index, last line index, new text)
+    for node in tree.body:
+        if not isinstance(node, ast.ImportFrom) or not node.module or node.level:
+            continue
+        guarded = [
+            a
+            for a in node.names
+            if f"{node.module}.{a.name}" in names
+            and _annotation_only(tree, a.asname or a.name)
+        ]
+        if not guarded:
+            continue
+        first, last = node.lineno - 1, node.end_lineno - 1
+        before = lines[first][: node.col_offset]
+        after = lines[last][node.end_col_offset :]
+        if before.strip() or (after.strip() and not after.strip().startswith("#")):
+            continue  # shares its line with other code: leave it alone
+        newline = "\r\n" if lines[last].endswith("\r\n") else "\n"
+        comment = after.strip()
+
+        def spell(alias):
+            return alias.name + (f" as {alias.asname}" if alias.asname else "")
+
+        kept = [a for a in node.names if a not in guarded]
+        text = ""
+        if kept:
+            text += f"from {node.module} import {', '.join(spell(a) for a in kept)}"
+            text += (f"  {comment}" if comment else "") + newline
+            comment = ""
+        if flag_line is None or flag_line > node.lineno:
+            text += "from typing import TYPE_CHECKING" + newline
+            flag_line = node.lineno
+        text += newline + "if TYPE_CHECKING:" + newline
+        text += f"    from {node.module} import {', '.join(spell(a) for a in guarded)}"
+        text += (f"  {comment}" if comment else "") + newline
+        replacements.append((first, last, text))
+    if not replacements:
+        return source_code, False
+    for first, last, text in reversed(replacements):
+        lines[first : last + 1] = [text]
+    return "".join(lines), True
+
+
 def _dotted(toks, i):
     """
     Read ``NAME ('.' NAME)*`` from ``toks[i]``.
@@ -974,6 +1176,11 @@ def process_file(
             source_code, future_added = inject_future_annotations(source_code)
             modified = modified or future_added
 
+        # PASS 2b: Guard typing-only imports newer than the floor
+        if parsed and config.guard_typing:
+            source_code, guarded = guard_typing_imports(source_code)
+            modified = modified or guarded
+
         # PASS 3: Convert types to strings (parsed Python only)
         if parsed and config.type_hint_mode in (TypeHintMode.STRING, TypeHintMode.BOTH):
             source_code, types_modified = convert_types_to_strings(
@@ -1212,6 +1419,12 @@ Examples:
         "(default: rewrite them too)",
     )
     parser.add_argument(
+        "--guard-typing",
+        action="store_true",
+        help="Move annotation-only imports newer than Python 3.8 / NumPy 1.20 "
+        "(typing.Self, numpy.typing.NDArray, ...) under TYPE_CHECKING",
+    )
+    parser.add_argument(
         "-v",
         "--verbose",
         action="store_true",
@@ -1231,6 +1444,7 @@ Examples:
         dry_run=args.dry_run,
         show_diff=args.diff,
         skip_type_checking=args.skip_type_checking,
+        guard_typing=args.guard_typing,
         raw_types=args.types,
         verbose=args.verbose,
     )

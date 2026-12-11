@@ -626,7 +626,7 @@ def deprecated_renamed_argument(
     return decorator
 
 
-def future_keyword_only(names: list[str], *, since=list[str]) -> FunctionType:
+def future_keyword_only(names: list[str], *, since: list[str]) -> FunctionType:
     """Decorator to mark one or more function parameter(s) as future keyword-only.
 
     Parameters
