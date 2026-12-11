@@ -194,7 +194,7 @@ NPY_FINLINE npyv_u8x2 npyv_unzip_u8(npyv_u8 ab0, npyv_u8 ab1)
             0, 2, 4, 6, 8, 10, 12, 14, 1, 3, 5, 7, 9, 11, 13, 15,
             0, 2, 4, 6, 8, 10, 12, 14, 1, 3, 5, 7, 9, 11, 13, 15
         );
-        __m512i able = _mm512_shuffle_epi8(ab0, idx);
+        __m512i abl = _mm512_shuffle_epi8(ab0, idx);
         __m512i abh = _mm512_shuffle_epi8(ab1, idx);
     #else
         const __m256i idx = _mm256_setr_epi8(
@@ -205,13 +205,13 @@ NPY_FINLINE npyv_u8x2 npyv_unzip_u8(npyv_u8 ab0, npyv_u8 ab1)
         __m256i abl_hi = _mm256_shuffle_epi8(npyv512_higher_si256(ab0), idx);
         __m256i abh_lo = _mm256_shuffle_epi8(npyv512_lower_si256(ab1),  idx);
         __m256i abh_hi = _mm256_shuffle_epi8(npyv512_higher_si256(ab1), idx);
-        __m512i able = npyv512_combine_si256(abl_lo, abl_hi);
+        __m512i abl = npyv512_combine_si256(abl_lo, abl_hi);
         __m512i abh = npyv512_combine_si256(abh_lo, abh_hi);
     #endif
     const __m512i idx_a = npyv_set_u64(0, 2, 4, 6, 8, 10, 12, 14);
     const __m512i idx_b = npyv_set_u64(1, 3, 5, 7, 9, 11, 13, 15);
-    r.val[0] = _mm512_permutex2var_epi64(able, idx_a, abh);
-    r.val[1] = _mm512_permutex2var_epi64(able, idx_b, abh);
+    r.val[0] = _mm512_permutex2var_epi64(abl, idx_a, abh);
+    r.val[1] = _mm512_permutex2var_epi64(abl, idx_b, abh);
 #endif
     return r;
 }
@@ -240,13 +240,13 @@ NPY_FINLINE npyv_u16x2 npyv_unzip_u16(npyv_u16 ab0, npyv_u16 ab1)
     __m256i abl_hi = _mm256_shuffle_epi8(npyv512_higher_si256(ab0), idx);
     __m256i abh_lo = _mm256_shuffle_epi8(npyv512_lower_si256(ab1),  idx);
     __m256i abh_hi = _mm256_shuffle_epi8(npyv512_higher_si256(ab1), idx);
-    __m512i able = npyv512_combine_si256(abl_lo, abl_hi);
+    __m512i abl = npyv512_combine_si256(abl_lo, abl_hi);
     __m512i abh = npyv512_combine_si256(abh_lo, abh_hi);
 
     const __m512i idx_a = npyv_set_u64(0, 2, 4, 6, 8, 10, 12, 14);
     const __m512i idx_b = npyv_set_u64(1, 3, 5, 7, 9, 11, 13, 15);
-    r.val[0] = _mm512_permutex2var_epi64(able, idx_a, abh);
-    r.val[1] = _mm512_permutex2var_epi64(able, idx_b, abh);
+    r.val[0] = _mm512_permutex2var_epi64(abl, idx_a, abh);
+    r.val[1] = _mm512_permutex2var_epi64(abl, idx_b, abh);
 #endif
     return r;
 }

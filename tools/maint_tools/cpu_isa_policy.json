@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "baseline": "x86-64-v2",
+  "baseline_note": "meson_cpu -Dcpu-baseline=min on x86_64 (X86_V2: SSE4.2, POPCNT, CX16, LAHF), the same floor as NumPy's own wheels.",
+  "source": {
+    "prune_dirs": [
+      ".git",
+      ".mypy_cache",
+      ".pytest_cache",
+      ".ruff_cache",
+      ".tox",
+      ".venv",
+      "__pycache__",
+      "build",
+      "builddir",
+      "dist",
+      "node_modules",
+      "venv"
+    ],
+    "exclude": [
+      {
+        "path": "meson_cpu",
+        "reason": "Owns the CPU baseline and dispatch flags by design (NumPy's meson_cpu, vendored)."
+      },
+      {
+        "path": "tools/submodules/vendored_meson_cpu",
+        "reason": "Override copy of meson_cpu, vendored into meson_cpu/."
+      },
+      {
+        "path": "scikitplot/_build_utils/_meson_features",
+        "reason": "NumPy's Meson features module: it implements the flags meson_cpu passes."
+      },
+      {
+        "path": "scikitplot/_core/src/_simd",
+        "reason": "NumPy's SIMD feature checks, compiled only through the features module."
+      },
+      {
+        "path": "maintenances",
+        "reason": "Backups and history records, never built."
+      },
+      {
+        "path": "third_party",
+        "reason": "Upstream sources not built by this project's recipes."
+      }
+    ],
+    "refused": [
+      {
+        "pattern": "(?<![\\w-])-m(?:arch|cpu)=",
+        "reason": "Sets the instruction set of the whole target; the baseline belongs to meson_cpu (-Dcpu-baseline)."
+      },
+      {
+        "pattern": "(?<![\\w-])-(?:xHost|xhost)\\b|/QxHost\\b",
+        "reason": "Intel compilers' build-machine baseline, the same trap as -march=native."
+      },
+      {
+        "pattern": "(?<![\\w-])-m(?:avx\\w*|fma4?|bmi2?|f16c|lzcnt|movbe|amx[\\w-]*)\\b",
+        "reason": "Enables instructions above the baseline in every function of the target; use runtime dispatch."
+      },
+      {
+        "pattern": "/arch:(?:AVX\\w*|IA32)\\b",
+        "reason": "MSVC baseline switch; the baseline belongs to meson_cpu."
+      },
+      {
+        "pattern": "(?<![\\w-])-Dcpu-baseline=(?!min(?![\\w+,-]))",
+        "reason": "A published build keeps meson_cpu's default baseline (min); native/max/a feature list belong to local builds."
+      }
+    ],
+    "options": [
+      {
+        "file": "meson.options",
+        "name": "cpu-baseline",
+        "allowed": [
+          "min"
+        ],
+        "reason": "The default baseline of every build (wheels included) must be meson_cpu's min, the floor of NumPy's wheels."
+      }
+    ]
+  },
+  "binary": {
+    "skip_dir_suffixes": [
+      ".libs",
+      ".dylibs"
+    ],
+    "skip_note": "Libraries that auditwheel/delocate copy next to the package (OpenBLAS, libgfortran) select their kernels at run time themselves.",
+    "dispatched_symbols": [
+      {
+        "pattern": "_(?:X86_V3|X86_V4|AVX512_ICL|AVX512_SPR)\\b",
+        "reason": "A function of a mod_features.multi_targets() target (NPY_CPU_DISPATCH_CURFX appends the target name), called only through NPY_CPU_DISPATCH_CALL after NumPy's run-time CPU check."
+      },
+      {
+        "pattern": "\\bf32_to_f16_hw\\b",
+        "reason": "Annoy F16C converter, __attribute__((target(\"f16c\"))), called only after a CPUID check (annoylib.h)."
+      },
+      {
+        "pattern": "\\bf16_to_f32_hw\\b",
+        "reason": "Annoy F16C converter, __attribute__((target(\"f16c\"))), called only after a CPUID check (annoylib.h)."
+      }
+    ]
+  }
+}

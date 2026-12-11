@@ -16,6 +16,7 @@ Various utilities to help with development.
 #     ├── _serialize.py        ← Matplotlib→JSON serializers
 #     ├── _toml.py             ← Multi-backend TOML read/write
 #     ├── _show_versions.py    ← System/dep introspection
+#     ├── _show_runtime.py     ← CPU baseline/dispatch report (NumPy-style)
 #     ├── _encode.py           ← sklearn _unique encoding (adapted)
 #     ├── _fixes.py            ← sklearn compat shims
 #     ├── _matplotlib.py       ← safe_tight_layout, save decorators

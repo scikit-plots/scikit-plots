@@ -377,6 +377,37 @@ Current entries:
 Add an entry only with a reproduced reason, and write what was observed into
 its `reason`.
 
+## CPU baseline (`check_cpu_isa.py`)
+
+Every compiled extension must run on the CPU baseline that `meson_cpu`
+builds for (`-Dcpu-baseline=min`: x86-64-v2 on x86_64, as for NumPy's
+wheels). An unconditional `-march=native` once put the build machine's
+AVX-512 into published wheels, and `import` ended with SIGILL elsewhere.
+Three levels, policy in `cpu_isa_policy.json`:
+
+```bash
+# Build recipes (meson.build, meson.options, setup.py, pyproject.toml):
+# string literals only, so a flag in a comment is not an input.
+python tools/maint_tools/check_cpu_isa.py source
+# Built x86-64 ELF extensions (files, directories, .whl, or an installed
+# package found without importing it); needs objdump.
+python tools/maint_tools/check_cpu_isa.py binary --package scikitplot
+# Import each extension natively, then on an emulated baseline CPU.
+python tools/maint_tools/check_cpu_isa.py smoke --package scikitplot \
+  --emulator "qemu-x86_64 -cpu Nehalem" --control numpy \
+  --emulator-env OPENBLAS_CORETYPE=Nehalem
+```
+
+`binary` classifies by instruction bytes (VEX, EVEX, XOP prefixes) plus an
+explicit list of legacy-encoded mnemonics above x86-64-v2; functions that
+are compiled for more on purpose and chosen at run time behind a CPUID
+check go into `binary.dispatched_symbols` with their reason. Exit status 0
+pass, 1 violation, 2 could not check (nothing scanned is never a pass).
+`test_check_cpu_isa.py` runs `source` on this repository in
+`pr_check_maint_tools.yml`; `tools/wheels/cibw_test_command.sh` runs
+`binary` on every Linux x86_64 wheel; `ci_wheels_conda.yml` runs `smoke` on
+one manylinux x86_64 wheel.
+
 ## Labeler generator (`generate_pr_labeler.py`)
 
 Three files drive labeling, all checked by one tool and by CI

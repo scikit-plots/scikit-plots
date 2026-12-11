@@ -1,0 +1,60 @@
+# _annoy consumers with NumPy's run-time CPU dispatch, 2026-12-11 (branch build/cpu-baseline-dispatch)
+# Host: Intel Xeon with AVX-512, g++ 13.3.0, CPython 3.13, numpy 2.5.5, meson 1.12.1; QEMU 8.2.2 user mode.
+
+$ meson setup BUILD .   # defaults: -Dcpu-baseline=min, -Dcpu-dispatch=max
+Generating multi-targets for "annoy_kernels.dispatch.h"   Enabled targets: X86_V4, X86_V3, baseline
+$ ninja   # 100/100, all extensions
+$ python tools/maint_tools/check_cpu_isa.py binary INSTALLED/scikitplot
+17 objects PASS; annoylib (cexternals) dispatched={'vex': 97, 'evex': 13}, annoylib (annoy) dispatched={'vex': 102, 'evex': 13}: only in the _X86_V3/_X86_V4 kernels
+$ check_cpu_isa.py smoke --emulator "qemu-x86_64 -cpu Nehalem" --control numpy   # 17 extensions
+PASS
+$ python -c "from scikitplot.cexternals._annoy import annoylib as a; print(a.__cpu_targets_info__)"
+dot/euclidean/manhattan f32: current X86_V4, available "X86_V4 X86_V3 baseline(X86_V2)"
+NPY_DISABLE_CPU_FEATURES="X86_V4" -> X86_V3; "X86_V4 X86_V3" -> baseline(X86_V2); NPY_ENABLE_CPU_FEATURES="X86_V3" -> X86_V3
+qemu -cpu Nehalem -> baseline(X86_V2); -cpu Haswell -> X86_V3; -cpu Skylake-Server -> X86_V3 (QEMU TCG has no AVX-512)
+$ pytest scikitplot/cexternals/_annoy scikitplot/annoy   # installed build
+17 passed, 17 warnings in 1.15s
+804 passed, 5 skipped, 1 xfailed, 809 warnings in 121.83s (0:02:01)
+$ pytest scikitplot/random scikitplot/memmap scikitplot/nc scikitplot/cexternals/_editdistance scikitplot/cexperimental
+459 passed, 23 skipped
+
+# -Dcpu-baseline=native build (dispatch: baseline only, all features in it), annoylib imported on qemu -cpu Nehalem:
+RuntimeError: scikit-plots was built with baseline optimizations: (X86_V2 X86_V3 X86_V4 AVX512_ICL AVX512_SPR) but your machine doesn't support: (X86_V3 X86_V4 AVX512_ICL AVX512_SPR).
+# (before: SIGILL, the process ended)
+
+# End-to-end timing, build(10 trees) and 2000 queries (search_k 2000), best of 3, seconds:
+# f=128, n=20000           angular        euclidean      manhattan      dot
+# main, -march=native      0.140 0.435    0.116 0.429    0.111 0.423    0.131 0.310
+# dispatch (X86_V4)        0.158 0.343    0.100 0.306    0.101 0.307    0.143 0.342
+# dispatch, X86_V3         0.171 0.420    0.136 0.432    0.105 0.318    0.140 0.303
+# dispatch, baseline       0.180 0.357    0.128 0.354    0.119 0.350    0.173 0.328
+# Tree traversal and the Python loop dominate at these sizes: the variants are within noise of each other.
+
+# --- 2026-12-11, later: four accumulators, Pyodide link fix, package-level check ---
+# The extension no longer links libannoycore.a (a second build of its own source; wasm-ld: duplicate PyInit_annoylib).
+# Tests after the change (installed build): 840 passed, 5 skipped, 1 xfailed (annoy, cexternals._annoy, _core)
+# qemu -cpu Nehalem: kernels baseline(X86_V2), distances test passes; qemu -cpu Haswell: X86_V3, passes.
+# tools/wheels/wasm_smoke.py (the Pyodide wheel test, run natively here): PASS, 18 extensions.
+# Kernel timings, ns per call (best of 5 timings x 2 runs), this host (Xeon, AVX-512), g++ 13.3 -O2 harness:
+# python maintenances/cexternals/_annoy/_maintenance/tools/bench_kernels.py --build-dir BUILD --native-reference
+# 'native' = annoylib.h's compile-time kernels built with -march=native (the build before run-time dispatch).
+# one-acc = the first dispatch version (a single vector accumulator), measured the same way, one run, before the change.
+# kernel          f   X86_V4   X86_V3  baseline   native   one-acc:     V4     V3   base
+# dot            16     2.48     2.57      3.02     3.96   one-acc:   2.47   2.08   3.70
+# dot            64     4.68     3.89      5.14     4.03
+# dot           128     5.10     6.28      8.86     5.53   one-acc:   6.77   8.40  19.89
+# dot           512    21.01    19.51     34.42    22.70
+# dot          1024    42.37    39.51     63.16    52.62   one-acc:  58.37  89.53 123.80
+# sqeuclidean    16     2.52     2.65      3.08     2.58   one-acc:   2.37   2.51   3.95
+# sqeuclidean    64     4.29     4.25      6.02     4.37
+# sqeuclidean   128     5.81     7.14     10.88     6.33   one-acc:   7.32   8.65  22.42
+# sqeuclidean   512    23.11    24.30     37.08    27.17
+# sqeuclidean  1024    45.93    48.20     76.94    57.18   one-acc:  58.85 115.83 128.78
+# manhattan      16     2.55     2.64      3.47     3.76   one-acc:   2.38   2.35   3.07
+# manhattan      64     4.58     4.68      6.32     5.37
+# manhattan     128     6.72     7.70     10.48     7.43   one-acc:   7.40   8.59  12.50
+# manhattan     512    24.99    26.93     43.68    29.91
+# manhattan    1024    49.80    51.45     77.79    60.47   one-acc:  59.16  62.12 125.69
+# pointer call (the run-time path) vs direct call of the same kernel: within noise (pointer.baseline column).
+# Size: npy_cpu_lib 8.4 KB (text+data+bss) per extension; kernels 1.1/1.2/1.4 KB (baseline/X86_V3/X86_V4) + dispatcher 1.4 KB.
+# Import: scikitplot._core._cpu 18 us (python -X importtime); its .so is 60 KB.

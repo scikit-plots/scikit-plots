@@ -454,24 +454,24 @@ docker run -it -v "$( (pwd -W >/dev/null 2>&1 && pwd -W) || pwd ):/work" -p 8891
     </a>
   </li>
    <li>
-     🖥️ <strong>Wheel built for a different CPU — <code>Illegal instruction (core dumped)</code>:</strong>
-     If pip downloads a pre-built wheel that was compiled with <code>-march=native</code>,
-     that binary is optimised for the specific CPU it was built on and will crash
-     immediately on any other CPU model. The fix is to build from source so the compiler
-     targets <em>your</em> machine directly:
-    <blockquote style="border-left: 4px solid #f0a500; padding-left: 12px; color: #555;">
+     🖥️ <strong><code>Illegal instruction (core dumped)</code> on import:</strong>
+     the compiled code was built for a newer CPU than the one running it. Wheels
+     need what NumPy's own wheels need (x86-64-v2 on x86_64: SSE4.2 and POPCNT);
+     releases built before this baseline used <code>-march=native</code> and could
+     need the build machine's AVX-512. Upgrade, or build from source (below).
+     For the fastest build for <em>this</em> machine only:
+     <pre><code>pip install . -Csetup-args=-Dcpu-baseline=native</code></pre>
+     <blockquote style="border-left: 4px solid #f0a500; padding-left: 12px; color: #555;">
       <strong>⚠️ Important Note</strong><br>
-      <code>-march=native</code> creates binaries optimized for the <em>current machine only</em>.<br>
-      Builds produced this way <strong>may not run on different CPUs</strong> and can fail with errors such as:
-      <pre><code>Illegal instruction (core dumped)</code></pre>
-    </blockquote>
-     <pre><code>pip install "git+https://github.com/scikit-plots/scikit-plots.git@main" -v</code></pre>
-     The <code>-v</code> flag shows the build steps so you can confirm a local compile is
-     happening rather than a cached wheel being unpacked.
+      A <code>native</code> build targets the CPU that compiled it and
+      <strong>may not run on a different CPU</strong> (a Docker image built on one
+      machine and run on another), failing with
+      <code>Illegal instruction (core dumped)</code>.
+     </blockquote>
    </li>
  </ul>
 
-<h4>🛠️ Build from Source — Safer Than Wheels — Avoid Prebuilt Wheel Pitfalls</h4>
+<h4>🛠️ Build from Source</h4>
 
 <pre><code class="language-sh"># ⚠️ Install all required build and runtime dependencies before proceeding.
 
@@ -495,19 +495,93 @@ python -m pip install --no-build-isolation --no-cache-dir . -v
 # Editable:
 pip install --no-build-isolation --no-cache-dir -e . -v 2>&1 | tee build.log.txt
 
-# ─────────────────────────────────────────────────────────────────────────
-# ⚠️ Why not simply `pip install scikit-plots`?
-#
-#     PyPI wheels may be compiled with -march=native — a compiler flag that
-#     generates CPU-specific instructions optimised for the build machine only.
-#     Running those binaries on a different CPU model crashes immediately with:
-#
-#       Illegal instruction (core dumped)
-#
-#     Building from source (Option A or B above) compiles the extension
-#     modules against YOUR machine's instruction set, which is always safe.
-# ─────────────────────────────────────────────────────────────────────────
 # pip install scikit-plots</code></pre>
+
+<h4>🧮 CPU baseline: portable by default, native on request</h4>
+
+<p>
+The same model as NumPy. Every build compiles its code for a <b>baseline</b>
+(x86-64-v2 on x86_64: SSE4.2 and POPCNT; ASIMD on aarch64; VSX2 on ppc64le),
+so it runs on any CPU NumPy runs on, and compiles its hot kernels once more for
+every <b>dispatch</b> target (X86_V3 = AVX2/FMA and X86_V4 = AVX-512 on x86_64;
+VSX3/VSX4, VX/VXE/VXE2 elsewhere). At import each module picks the fastest
+kernel the running CPU supports, so a wheel is portable <em>and</em> uses AVX2
+or AVX-512 where they exist. A native build (below) raises the baseline itself;
+it then runs only on CPUs that have everything the building machine has.
+</p>
+
+<pre><code class="language-sh"># ─────────────────────────────────────────────────────────────────────────
+# 1. Portable (default): the same baseline as NumPy's wheels
+# ─────────────────────────────────────────────────────────────────────────
+pip install .
+pip install . -Csetup-args=-Dcpu-baseline=min      # the same, spelled out
+
+# ─────────────────────────────────────────────────────────────────────────
+# 2. Native: every feature of THIS machine (fastest; do not copy elsewhere)
+# ─────────────────────────────────────────────────────────────────────────
+# NumPy's option: the features this CPU and compiler support (AVX2, AVX-512 ...)
+pip install . -Csetup-args=-Dcpu-baseline=native
+# The exact -march=native of GCC and Clang (also its tuning); pass both,
+# C and C++, since most extensions are C++. Detected and reported as the
+# baseline (cpu-baseline-detect=auto).
+pip install . -Csetup-args=-Dc_args=-march=native -Csetup-args=-Dcpp_args=-march=native
+
+# ─────────────────────────────────────────────────────────────────────────
+# 3. A known fleet: a fixed level every target machine has
+# ─────────────────────────────────────────────────────────────────────────
+# x86-64-v3 (AVX2, FMA, BMI2): Intel Haswell (2013) / AMD Zen and newer
+pip install . -Csetup-args=-Dcpu-baseline=x86_v3
+
+# ─────────────────────────────────────────────────────────────────────────
+# 4. No CPU flags at all (compiler default; for debugging a build)
+# ─────────────────────────────────────────────────────────────────────────
+pip install . -Csetup-args=-Ddisable-optimization=true
+
+# ─────────────────────────────────────────────────────────────────────────
+# The same options elsewhere
+# ─────────────────────────────────────────────────────────────────────────
+# From a Git ref:
+pip install "git+https://github.com/scikit-plots/scikit-plots.git@main" \
+  -Csetup-args=-Dcpu-baseline=native -v
+# Editable development install:
+pip install --no-build-isolation -e . -Csetup-args=-Dcpu-baseline=native -v
+# uv:
+uv pip install . -C setup-args=-Dcpu-baseline=native
+# Meson directly:
+meson setup build -Dcpu-baseline=native
+
+# ─────────────────────────────────────────────────────────────────────────
+# Dispatch targets (compiled in addition to the baseline; chosen at import)
+# ─────────────────────────────────────────────────────────────────────────
+pip install . -Csetup-args=-Dcpu-dispatch=max            # default: every target
+pip install . -Csetup-args=-Dcpu-dispatch="max -x86_v4"  # all but AVX-512
+pip install . -Csetup-args=-Dcpu-dispatch=none           # baseline kernels only
+
+# At run time, NumPy's variables apply to scikit-plots too:
+NPY_DISABLE_CPU_FEATURES="X86_V4" python ...   # never pick the AVX-512 kernels
+NPY_ENABLE_CPU_FEATURES="X86_V3" python ...    # allow nothing above AVX2
+# What this machine has and which kernel each module picked (as numpy.show_runtime):
+python -c "import scikitplot; scikitplot.show_runtime()"
+#   CPU baseline (required): X86_V2
+#   Dispatch targets found:  X86_V3 X86_V4 AVX512_ICL AVX512_SPR
+#   Dispatch targets not found: none
+#   scikitplot.cexternals._annoy.annoylib: dot[f32] -> X86_V4   ...
+
+# ─────────────────────────────────────────────────────────────────────────
+# Check what a build used
+# ─────────────────────────────────────────────────────────────────────────
+# The build log (-v) prints the requested and enabled baseline:
+pip install . -v -Csetup-args=-Dcpu-baseline=native 2>&1 | grep -A6 "CPU Optimization Options"
+# Linux x86_64, from a clone, for a regular (non-editable) install; needs
+# objdump. Any instruction above x86-64-v2 outside the dispatched kernels?
+# A native or fleet build is expected to FAIL here; the default must PASS.
+python tools/maint_tools/check_cpu_isa.py binary --package scikitplot
+
+# ⚠️ A native or fleet build on a CPU without those features stops at import
+#    with NumPy's message, for example:
+#      RuntimeError: scikit-plots was built with baseline optimizations:
+#      (X86_V2 X86_V3) but your machine doesn't support: (X86_V3).
+#    Typical case: a Docker image built on one machine and run on another.</code></pre>
 <!--
   # Source distribution (raw source code archive)
   # Think of -march as a strict requirement and -mtune as a strong suggestion.

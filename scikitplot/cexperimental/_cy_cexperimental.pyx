@@ -34,6 +34,16 @@ from libc.math cimport (
 
 # Implement functions
 
+# NumPy's CPU check at import (scikitplot/_core/src/skplt_cpu/skplt_cpu.h):
+# a CPU without the build's baseline gets NumPy's RuntimeError instead of a
+# SIGILL; the module carries __cpu_baseline__, __cpu_dispatch__,
+# __cpu_features__ and __cpu_targets_info__.
+cdef extern from "skplt_cpu.h":
+    int skplt_cpu_module_init(object module) except -1
+import sys as _skplt_cpu_sys  # noqa: E402
+skplt_cpu_module_init(_skplt_cpu_sys.modules[__name__])
+
+
 cpdef dfg_number_t expit(dfg_number_t x0) noexcept nogil:
     """
     Compute the sigmoid (expit) of a scalar input.

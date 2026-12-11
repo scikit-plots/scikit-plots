@@ -1,6 +1,7 @@
 // scikitplot/nc/_linalg/src/module_linalg.cpp
 #include <pybind11/pybind11.h>     // Main pybind11 header
 #include <pybind11/numpy.h>        // For Pybind11 NumPy support
+#include "skplt_cpu.h"           // NumPy's CPU check at import (_core/src/skplt_cpu)
 #include "NumCpp.hpp"              // NumCpp library header (header-only)
 
 #include "nc.hpp"                  // Include header with template
@@ -24,6 +25,11 @@ PYBIND11_MODULE(
     py::mod_gil_not_used(),
     py::multiple_interpreters::per_interpreter_gil()
 ){
+    // NumPy's CPU check first: a CPU without the build's baseline gets
+    // NumPy's RuntimeError instead of a SIGILL; adds the __cpu_*__ report.
+    if (skplt_cpu_module_init(m.ptr()) < 0) {
+        throw py::error_already_set();
+    }
     // -------- Module Docstring --------
     m.doc() = R"pbdoc(
         :py:mod:`~scikitplot.nc._linalg._linalg` - low-level linear

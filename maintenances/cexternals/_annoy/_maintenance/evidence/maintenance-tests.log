@@ -1,5 +1,10 @@
 Command: python -B -m unittest discover -s maintenances/cexternals/_annoy/_maintenance/tests -v
 
+test_main_exit_status_two (test_bench_kernels.ErrorTests.test_main_exit_status_two) ... ok
+test_missing_or_unknown_libraries (test_bench_kernels.ErrorTests.test_missing_or_unknown_libraries) ... ok
+test_declares_and_times_each_target_kernel (test_bench_kernels.HarnessTests.test_declares_and_times_each_target_kernel) ... ok
+test_native_reference_is_cpp_with_annoylibs_kernels (test_bench_kernels.HarnessTests.test_native_reference_is_cpp_with_annoylibs_kernels) ... ok
+test_results_and_noise_lines (test_bench_kernels.ParseTests.test_results_and_noise_lines) ... ok
 test_01_read_only_foreign_cwd (test_contract.ContractTests.test_01_read_only_foreign_cwd) ... ok
 test_02_sample_compatibility (test_contract.ContractTests.test_02_sample_compatibility) ... ok
 test_03_six_distinct_edges (test_contract.ContractTests.test_03_six_distinct_edges) ... ok
@@ -36,6 +41,6 @@ test_no_shell_and_failed_probe (test_contract.NativeToolTests.test_no_shell_and_
 test_timeout_is_failure (test_contract.NativeToolTests.test_timeout_is_failure) ... ok
 
 ----------------------------------------------------------------------
-Ran 34 tests in 1.826s
+Ran 39 tests in 1.903s
 
 OK

@@ -59,11 +59,13 @@ editdistance_extension_metadata = {
       '_editdistance.cpp',
     ],
     'include_directories': [                      # Include dirs for compilation
+      npy_cpu_inc,                                # NumPy's CPU checks (_core/src/skplt_cpu)
       inc_dir_editdistance,
       inc_dir_py,
     ],
     'dependencies': dep_list,                     # External libraries and dependencies
     'link_with': [                                # Link with the created static library
+      npy_cpu_lib,                                # skplt_cpu_module_init() at import
       # version_link_args
       # annoy_static,
     ],

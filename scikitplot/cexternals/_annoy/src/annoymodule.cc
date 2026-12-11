@@ -11464,6 +11464,12 @@ static int AddTypeAlias(PyObject* m, const char* name, PyTypeObject* type) {
 // ---------------------------------------------------------------------
 
 static PyObject* create_module(void) {
+  // CPU first, as NumPy's _multiarray_umath does: a CPU without the build's
+  // baseline gets NumPy's RuntimeError here instead of a SIGILL later, and
+  // the distance kernels are resolved before any index can call them.
+  if (annoylib_cpu_dispatch_init() < 0) {
+    return NULL;
+  }
   // Prepare Annoy type
   // Required because this type enables cyclic GC (Py_TPFLAGS_HAVE_GC).
   // py_annoy_type.tp_free = PyObject_GC_Del;
@@ -11512,6 +11518,15 @@ static PyObject* create_module(void) {
   // Version/constants
   AddVersionConstants(m);
 #endif
+  // SIMD_BACKEND: "dispatch" (run-time, NumPy's dispatcher), or the kernels
+  // fixed at compile time ("avx512", "avx", "scalar"). With "dispatch" the
+  // module also carries NumPy's __cpu_baseline__, __cpu_dispatch__,
+  // __cpu_features__ and __cpu_targets_info__ (the kernel chosen per CPU).
+  if (PyModule_AddStringConstant(m, "SIMD_BACKEND", ANNOYLIB_SIMD_BACKEND) < 0 ||
+      annoylib_cpu_dispatch_report(m) < 0) {
+    Py_DECREF(m);
+    return NULL;
+  }
   return m;
 }
 

@@ -541,6 +541,13 @@ def _make_site(tmp_path, *, full=False, fake_numpy=False, parts=(), api=None):
         (package / part / "__init__.py").write_text("VALUE = 1\n", encoding="utf-8")
     if full:
         # Stand-ins for what the full distribution's build provides.
+        # _core._cpu: the compiled CPU check, imported first.
+        (package / "_core").mkdir()
+        (package / "_core" / "__init__.py").write_text("", encoding="utf-8")
+        (package / "_core" / "_cpu.py").write_text(
+            "__cpu_baseline__ = []\n__cpu_dispatch__ = []\n__cpu_features__ = {}\n",
+            encoding="utf-8",
+        )
         (package / "_lib").mkdir()
         (package / "_lib" / "__init__.py").write_text("", encoding="utf-8")
         (package / "_lib" / "_ccallback.py").write_text(
@@ -555,6 +562,9 @@ def _make_site(tmp_path, *, full=False, fake_numpy=False, parts=(), api=None):
         (package / "utils" / "__init__.py").write_text("", encoding="utf-8")
         (package / "utils" / "_show_versions.py").write_text(
             "def show_versions(*a, **k): return {}\n", encoding="utf-8"
+        )
+        (package / "utils" / "_show_runtime.py").write_text(
+            "def show_runtime(*a, **k): return {}\n", encoding="utf-8"
         )
         (package / "version.py").write_text(
             "__git_hash__ = 'abc'\n__version__ = '9.9.9'\n"

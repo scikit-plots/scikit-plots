@@ -45,14 +45,14 @@ _linalg_extension_metadata = {
       'src/module_linalg.cpp',
     ],
     'include_directories': [                      # Include dirs for compilation
-      # ⚠️ May Conflict develop first!
-      # inc_dir_numcpp_develop,                   # develop first
+      npy_cpu_inc,                                # NumPy's CPU checks (_core/src/skplt_cpu)
       inc_dir_numcpp,                             # then the stable include folder
       inc_dir_nc,
       inc_dir_linalg,
     ],
     'dependencies': dep_list,                     # External libraries and dependencies
     'link_with': [                                # Link with the created static library
+      npy_cpu_lib,                                # skplt_cpu_module_init() at import
       # version_link_args
     ],
     'link_args': [                                # 👈 add this
@@ -66,7 +66,6 @@ _linalg_extension_metadata = {
     'cython_args': cython_cpp_args,
     'c_args': cython_c_flags,                     # Additional C/C++ arguments
     'cpp_args': [                                 # Additional C/C++ arguments
-      # '-include', 'develop/NdArray/NdArrayCore.hpp',  # optional force include
       cython_cpp_flags,
       extra_compile_args,
     ],

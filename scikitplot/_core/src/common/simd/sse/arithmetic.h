@@ -165,7 +165,7 @@ NPY_FINLINE npyv_u32 npyv_divc_u32(npyv_u32 a, const npyv_u32x3 divisor)
 // divide each signed 32-bit element by a precomputed divisor (round towards zero)
 NPY_FINLINE npyv_s32 npyv_divc_s32(npyv_s32 a, const npyv_s32x3 divisor)
 {
-    __m128i assign      = _mm_srai_epi32(a, 31);
+    __m128i asign      = _mm_srai_epi32(a, 31);
 #ifdef NPY_HAVE_SSE41
     // high part of signed multiplication
     __m128i mulhi_even = _mm_srli_epi64(_mm_mul_epi32(a, divisor.val[0]), 32);
@@ -181,7 +181,7 @@ NPY_FINLINE npyv_s32 npyv_divc_s32(npyv_s32 a, const npyv_s32x3 divisor)
     // convert unsigned to signed high multiplication
     // mulhi - ((a < 0) ? m : 0) - ((m < 0) ? a : 0);
     const __m128i msign= _mm_srai_epi32(divisor.val[0], 31);
-    __m128i m_asign    = _mm_and_si128(divisor.val[0], assign);
+    __m128i m_asign    = _mm_and_si128(divisor.val[0], asign);
     __m128i a_msign    = _mm_and_si128(a, msign);
             mulhi      = _mm_sub_epi32(mulhi, m_asign);
             mulhi      = _mm_sub_epi32(mulhi, a_msign);
@@ -189,7 +189,7 @@ NPY_FINLINE npyv_s32 npyv_divc_s32(npyv_s32 a, const npyv_s32x3 divisor)
     // q               = ((a + mulhi) >> sh1) - XSIGN(a)
     // trunc(a/d)      = (q ^ dsign) - dsign
     __m128i q          = _mm_sra_epi32(_mm_add_epi32(a, mulhi), divisor.val[1]);
-            q          = _mm_sub_epi32(q, assign);
+            q          = _mm_sub_epi32(q, asign);
             q          = _mm_sub_epi32(_mm_xor_si128(q, divisor.val[2]), divisor.val[2]);
     return  q;
 }
@@ -239,12 +239,12 @@ NPY_FINLINE npyv_s64 npyv_divc_s64(npyv_s64 a, const npyv_s64x3 divisor)
     // mulhi - ((a < 0) ? m : 0) - ((m < 0) ? a : 0);
 #ifdef NPY_HAVE_SSE42
     const __m128i msign= _mm_cmpgt_epi64(_mm_setzero_si128(), divisor.val[0]);
-    __m128i assign      = _mm_cmpgt_epi64(_mm_setzero_si128(), a);
+    __m128i asign      = _mm_cmpgt_epi64(_mm_setzero_si128(), a);
 #else
     const __m128i msign= _mm_srai_epi32(_mm_shuffle_epi32(divisor.val[0], _MM_SHUFFLE(3, 3, 1, 1)), 31);
-    __m128i assign      = _mm_srai_epi32(_mm_shuffle_epi32(a, _MM_SHUFFLE(3, 3, 1, 1)), 31);
+    __m128i asign      = _mm_srai_epi32(_mm_shuffle_epi32(a, _MM_SHUFFLE(3, 3, 1, 1)), 31);
 #endif
-    __m128i m_asign    = _mm_and_si128(divisor.val[0], assign);
+    __m128i m_asign    = _mm_and_si128(divisor.val[0], asign);
     __m128i a_msign    = _mm_and_si128(a, msign);
             mulhi      = _mm_sub_epi64(mulhi, m_asign);
             mulhi      = _mm_sub_epi64(mulhi, a_msign);
@@ -256,7 +256,7 @@ NPY_FINLINE npyv_s64 npyv_divc_s64(npyv_s64 a, const npyv_s64x3 divisor)
             q          = _mm_sub_epi64(q, _mm_srl_epi64(sbit, divisor.val[1]));
     // q               = q - XSIGN(a)
     // trunc(a/d)      = (q ^ dsign) - dsign
-            q          = _mm_sub_epi64(q, assign);
+            q          = _mm_sub_epi64(q, asign);
             q          = _mm_sub_epi64(_mm_xor_si128(q, divisor.val[2]), divisor.val[2]);
     return  q;
 }

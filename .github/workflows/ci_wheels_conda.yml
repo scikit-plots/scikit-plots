@@ -719,6 +719,41 @@ jobs:
             exit 1  # Optional: fail the step if no wheels are found
           fi
 
+      # --- CPU baseline smoke (tools/maint_tools/check_cpu_isa.py smoke) ---
+      # Every Linux x86_64 wheel is already disassembled by `check_cpu_isa.py
+      # binary` in tools/wheels/cibw_test_command.sh. This imports each
+      # extension module of one wheel natively, then on QEMU's Nehalem model
+      # (x86-64-v2: SSE4.2 and POPCNT, no AVX), the baseline meson_cpu builds
+      # for. One cell is enough: the flags do not depend on the Python version.
+      # OPENBLAS_CORETYPE: under QEMU's Nehalem model OpenBLAS's own detection
+      # picks an AVX kernel and NumPy dies on import; a real Nehalem is
+      # detected correctly. `--control numpy` makes that case an error, not a
+      # verdict about this package.
+      - name: "🐍 Python for the CPU baseline smoke"
+        id: smoke-python
+        if: ${{ matrix.buildplat[1] == 'manylinux' && matrix.buildplat[2] == 'x86_64' && matrix.python[0] == 'cp312' }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          update-environment: false
+
+      - name: "🧮 Import every extension on an emulated x86-64-v2 CPU"
+        if: ${{ matrix.buildplat[1] == 'manylinux' && matrix.buildplat[2] == 'x86_64' && matrix.python[0] == 'cp312' }}
+        timeout-minutes: 60
+        env:
+          SMOKE_PYTHON: ${{ steps.smoke-python.outputs.python-path }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends qemu-user
+          "$SMOKE_PYTHON" -m venv "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke/bin/python" -m pip install -q ./wheelhouse/*.whl
+          "$RUNNER_TEMP/smoke/bin/python" tools/maint_tools/check_cpu_isa.py smoke \
+            --package scikitplot \
+            --emulator "qemu-x86_64 -cpu Nehalem" \
+            --control numpy \
+            --emulator-env OPENBLAS_CORETYPE=Nehalem
+
       - name: "📦 Upload Wheelhouse Wheels Artifact(s) (.whl Packages)"
         id: artifact-upload-step
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1040,7 +1075,11 @@ jobs:
         # uses: pypa/cibuildwheel@8d2b08b68458a16aeb24b64e68a09ab1c8e82084  # v3.4.1
         # uses: pypa/cibuildwheel@294735312765b09d24a2fbec22660ce817587d55  # v4.1.0
         uses: pypa/cibuildwheel@adba99c781d3746d38b3a09b1cf797965bcb7fe6 # v4.3.0
-        continue-on-error: true
+        # A gate, not advisory: with continue-on-error the job reported
+        # success while the Pyodide build failed (wasm-ld duplicate symbol),
+        # and the test (tools/wheels/wasm_smoke.py: every compiled module,
+        # show_runtime, Annoy's kernels, in one process) never ran.
+        continue-on-error: false
         env:  # Step level environment NAME: '', $NAME, ${{ env.NAME }}
           CIBW_PLATFORM: pyodide
           # https://www.npmjs.com/package/pyodide?activeTab=versions

@@ -88,9 +88,9 @@ NPY_FINLINE npyv_u8x2 npyv_unzip_u8(npyv_u8 ab0, npyv_u8 ab1)
     const __m128i idx = _mm_setr_epi8(
         0, 2, 4, 6, 8, 10, 12, 14, 1, 3, 5, 7, 9, 11, 13, 15
     );
-    __m128i able = _mm_shuffle_epi8(ab0, idx);
+    __m128i abl = _mm_shuffle_epi8(ab0, idx);
     __m128i abh = _mm_shuffle_epi8(ab1, idx);
-    return npyv_combine_u8(able, abh);
+    return npyv_combine_u8(abl, abh);
 #else
     __m128i ab_083b = _mm_unpacklo_epi8(ab0, ab1);
     __m128i ab_4c6e = _mm_unpackhi_epi8(ab0, ab1);
@@ -112,9 +112,9 @@ NPY_FINLINE npyv_u16x2 npyv_unzip_u16(npyv_u16 ab0, npyv_u16 ab1)
     const __m128i idx = _mm_setr_epi8(
         0,1, 4,5, 8,9, 12,13, 2,3, 6,7, 10,11, 14,15
     );
-    __m128i able = _mm_shuffle_epi8(ab0, idx);
+    __m128i abl = _mm_shuffle_epi8(ab0, idx);
     __m128i abh = _mm_shuffle_epi8(ab1, idx);
-    return npyv_combine_u16(able, abh);
+    return npyv_combine_u16(abl, abh);
 #else
     __m128i ab_0415 = _mm_unpacklo_epi16(ab0, ab1);
     __m128i ab_263f = _mm_unpackhi_epi16(ab0, ab1);
@@ -130,9 +130,9 @@ NPY_FINLINE npyv_u16x2 npyv_unzip_u16(npyv_u16 ab0, npyv_u16 ab1)
 
 NPY_FINLINE npyv_u32x2 npyv_unzip_u32(npyv_u32 ab0, npyv_u32 ab1)
 {
-    __m128i able = _mm_shuffle_epi32(ab0, _MM_SHUFFLE(3, 1, 2, 0));
+    __m128i abl = _mm_shuffle_epi32(ab0, _MM_SHUFFLE(3, 1, 2, 0));
     __m128i abh = _mm_shuffle_epi32(ab1, _MM_SHUFFLE(3, 1, 2, 0));
-    return npyv_combine_u32(able, abh);
+    return npyv_combine_u32(abl, abh);
 }
 #define npyv_unzip_s32 npyv_unzip_u32
 

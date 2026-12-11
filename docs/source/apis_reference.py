@@ -561,6 +561,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     "get_config",
                     "set_config",
                     "show_config",
+                    "show_runtime",
                     "show_versions",
                 ],
             },

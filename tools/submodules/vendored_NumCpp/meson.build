@@ -42,10 +42,6 @@ _numcpp_cython_tree = [
 ######################################################################
 
 # include_directories for Specific Subfolders (header-only)
-# develop nc_develop::NdArray
-_develop_inc_dir = [
-  'develop/NdArray',
-]
 # stable nc::NdArray
 _numcpp_inc_dir = [
   'include',
@@ -59,8 +55,6 @@ _numcpp_inc_dir = [
 # Use the include directory in your build setup
 # Specify Include directories where your headers are located
 # include_directories(header) -> static_library(mix), library(mix), declare_dependency(mix)
-# ⚠️ Make sure your develop headers take priority can may conflict:
-inc_dir_develop = include_directories(_develop_inc_dir)
 inc_dir_numcpp = include_directories(_numcpp_inc_dir)
 
 ######################################################################
@@ -118,26 +112,9 @@ dep_list = [
 ]
 
 ######################################################################
-## Optional: Build Standalone NumCpp Demo (C++ Executable)
-######################################################################
-# # Executable using the NumCpp headers (header-only library)
-# message('🚀 Building NumCpp demo executable...')
-# exe_numcpp_demo = executable(
-#   'numcpp_demo',
-#   'develop/main.cpp',  # only for standalone C++ demo file, not the library.
-#   include_directories: [inc_dir_develop, inc_dir_numcpp],
-#   dependencies: dep_list,
-#   cpp_args: [cython_cpp_flags, extra_compile_args],
-#   install: false,
-# )
-# # Optionally add a test run for CI
-# test('NumCpp Demo Run', exe_numcpp_demo)
-
-######################################################################
 ## Extension Module Metadata
 ######################################################################
 
-# develop → NdArray dev features headers (if needed).
 # numcpp → core NumCpp Python module.
 
 ## Define metadata for shared Cython files '.pyx' extensions targeting both C and C++
@@ -155,8 +132,6 @@ _numcpp_extension_metadata = {
       'src/nc.cpp',
     ],
     'include_directories': [                      # Include dirs for compilation
-      # ⚠️ May Conflict develop first!
-      # inc_dir_develop,  # develop first
       inc_dir_numcpp,   # then the stable include folder
     ],
     'dependencies': dep_list,                     # External libraries and dependencies
@@ -174,7 +149,6 @@ _numcpp_extension_metadata = {
     'cython_args': cython_cpp_args,
     'c_args': cython_c_flags,                     # Additional C/C++ arguments
     'cpp_args': [                                 # Additional C/C++ arguments
-      # '-include', 'develop/NdArray/NdArrayCore.hpp',  # optional force include
       cython_cpp_flags,
       extra_compile_args,
     ],
@@ -189,8 +163,6 @@ _numcpp_extension_metadata = {
       '_nc.pyx'
     ],
     'include_directories': [                      # Include dirs for compilation
-      # ⚠️ May Conflict develop first!
-      # inc_dir_develop,  # develop first
       inc_dir_numcpp,   # then the stable include folder
     ],
     'dependencies': dep_list,                     # External libraries and dependencies
@@ -206,7 +178,6 @@ _numcpp_extension_metadata = {
     'cython_args': cython_cpp_args,
     'c_args': cython_c_flags,                     # Additional C/C++ arguments
     'cpp_args': [                                 # Additional C/C++ arguments
-      # '-include', 'develop/NdArray/NdArrayCore.hpp',  # optional force include
       cython_cpp_flags,
       extra_compile_args,
     ],

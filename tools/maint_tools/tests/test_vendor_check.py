@@ -229,6 +229,7 @@ class PatchTests(unittest.TestCase):
             "sphinx_llm": repo / "scikitplot" / "_externals" / "_sphinx_ext" / "_sphinx_llm" / "sphinx_llm",
             "meson_features": repo / "scikitplot" / "_build_utils" / "_meson_features",
             "meson_cpu": repo / "meson_cpu",
+            "numpy_cpu_common": repo / "scikitplot" / "_core" / "src" / "common",
         }
         for folder in sorted(p for p in root.iterdir() if p.is_dir()):
             self.assertIn(folder.name, targets, f"no vendored folder known for {folder.name}")

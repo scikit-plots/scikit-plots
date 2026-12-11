@@ -1,13 +1,13 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.annoy",
-  "runtime_fingerprint": "5e3ae26a2ead0c860a84429a0bf996234b29a5531304ff60a83b6ed51914d49f",
-  "recorded_on": "2026-11-29",
+  "runtime_fingerprint": "f596d928a4184348c5a319b3f46b4ddfa078af837373f6970e1ab62a13a89cb5",
+  "recorded_on": "2026-12-11",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/annoy/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "e675ab067585471549ea4f938694f53a756c395800ca4106b12c07afce6fb87e",
+      "sha256": "fd1ce83da04aded25f77142e5eecd309d6bcd1280417d2d28dc248be11fae65f",
       "note": "18 contract regression tests pass."
     },
     "template_generation": {
@@ -25,14 +25,14 @@
     "native_backend_compat": {
       "status": "GREEN",
       "log": "maintenances/annoy/_maintenance/evidence/module-tests.log",
-      "sha256": "4d82eb855aa6b44cef53ebd00ff1e673c98dcf3bdba3d8698b40bdd93084886b",
-      "note": "scikitplot.cexternals._annoy built in the same builds; its Python tests pass (13 on each). The C++ tests under cexternals/_annoy/tests were not run."
+      "sha256": "40e05c59ea6b1d3c1298258573f46ffdc2b7200727e26b0bfcb47297e9deef13",
+      "note": "Kernels from annoy_kernels.dispatch.c (NumPy's dispatcher) on the installed build; every target this CPU runs gives Annoy's distances to float32 rounding (test_cpu_dispatch.py)."
     },
     "module_tests": {
       "status": "GREEN",
       "log": "maintenances/annoy/_maintenance/evidence/module-tests.log",
-      "sha256": "4d82eb855aa6b44cef53ebd00ff1e673c98dcf3bdba3d8698b40bdd93084886b",
-      "note": "scikitplot.annoy: 804 passed, 2 skipped, 1 xfailed on CPython 3.12 and on 3.13t with the GIL disabled; the GIL stays disabled after import."
+      "sha256": "40e05c59ea6b1d3c1298258573f46ffdc2b7200727e26b0bfcb47297e9deef13",
+      "note": "804 passed, 5 skipped, 1 xfailed on the installed Meson build with run-time dispatch (X86_V4 here); cexternals._annoy: 17 passed, 17 warnings."
     },
     "cross_platform": {
       "status": "UNAVAILABLE",

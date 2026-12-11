@@ -3,7 +3,6 @@
 ## NumCpp: C++ Header-Only Library + Python/Cython Integration
 ######################################################################
 
-# develop → NdArray dev features headers (if needed).
 # numcpp → core NumCpp Python module.
 
 ######################################################################
@@ -43,22 +42,6 @@ dep_list = dep_all
 dep_list += [dep_numcpp]
 
 ######################################################################
-## Optional: Build Standalone NumCpp Demo (C++ Executable)
-######################################################################
-# # Executable using the NumCpp headers (header-only library)
-# message('🚀 Building NumCpp demo executable...')
-# exe_numcpp_demo = executable(
-#   'numcpp_demo',
-#   'develop/main.cpp',  # only for standalone C++ demo file, not the library.
-#   include_directories: [inc_dir_numcpp_develop, inc_dir_nc],
-#   dependencies: dep_list,
-#   cpp_args: [cython_cpp_flags, extra_compile_args],
-#   install: false,
-# )
-# # Optionally add a test run for CI
-# test('NumCpp Demo Run', exe_numcpp_demo)
-
-######################################################################
 ## Extension Module Metadata
 ######################################################################
 
@@ -69,38 +52,6 @@ dep_list += [dep_numcpp]
 ## Define Python Module Name
 ## Check: ELF 64-bit LSB shared object, dynamically linked
 _numcpp_extension_metadata = {
-  # file builddir/scikitplot/nc/_nc_develop.so
-  '_nc_develop':  ## Build static NumCpp core library (C++)
-  {
-    'sources': [                                  # .pyx source file with NumCpp + Cython
-      'src/nc_develop.cpp',
-    ],
-    'include_directories': [                      # Include dirs for compilation
-      # ⚠️ May Conflict develop first!
-      # inc_dir_numcpp_develop,                   # develop first
-      inc_dir_numcpp,                             # then the stable include folder
-      inc_dir_nc,
-    ],
-    'dependencies': dep_list,                     # External libraries and dependencies
-    'link_with': [                                # Link with the created static library
-      # version_link_args
-    ],
-    'link_args': [],                              # 👈 add this
-    'override_options': [
-      # 'cython_language=c',                        # Ensure Cython knows to generate C code
-      'cython_language=cpp',                      # Ensure Cython knows to generate C code
-      'optimization=3',                           # Optimization level '-O3'
-    ],
-    'cython_args': cython_cpp_args,
-    'c_args': cython_c_flags,                     # Additional C/C++ arguments
-    'cpp_args': [                                 # Additional C/C++ arguments
-      # '-include', 'develop/NdArray/NdArrayCore.hpp',  # optional force include
-      cython_cpp_flags,
-      extra_compile_args,
-    ],
-    'install': true,                              # Whether to install the .so file executable after building
-    'subdir': 'scikitplot/nc',                    # Path where the module is located
-  },
   # file builddir/scikitplot/nc/_nc.so
   '_nc':  ## Build static NumCpp core library (C++)
   {
@@ -109,13 +60,13 @@ _numcpp_extension_metadata = {
       'src/nc.cpp',
     ],
     'include_directories': [                      # Include dirs for compilation
-      # ⚠️ May Conflict develop first!
-      # inc_dir_numcpp_develop,                   # develop first
+      npy_cpu_inc,                                # NumPy's CPU checks (_core/src/skplt_cpu)
       inc_dir_numcpp,                             # then the stable include folder
       inc_dir_nc,
     ],
     'dependencies': dep_list,                     # External libraries and dependencies
     'link_with': [                                # Link with the created static library
+      npy_cpu_lib,                                # skplt_cpu_module_init() at import
       # version_link_args
     ],
     'link_args': [                                # 👈 add this
@@ -129,7 +80,6 @@ _numcpp_extension_metadata = {
     'cython_args': cython_cpp_args,
     'c_args': cython_c_flags,                     # Additional C/C++ arguments
     'cpp_args': [                                 # Additional C/C++ arguments
-      # '-include', 'develop/NdArray/NdArrayCore.hpp',  # optional force include
       cython_cpp_flags,
       extra_compile_args,
     ],

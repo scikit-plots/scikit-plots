@@ -104,19 +104,9 @@ if os_name != 'windows'
   extra_compile_args += []
 endif
 
-if cpu_arch == 'ppc64le'
-  extra_compile_args += ['-mcpu=native']
-endif
-
-# if cpu_arch == 'x86_64'
-#   # do not apply march on Intel Darwin
-#   if os_name != 'darwin'
-#     if cc.has_argument('-march=native')
-#       # Not all CPUs have march as a tuning parameter
-#       extra_compile_args += ['-march=native']
-#     endif
-#   endif
-# endif
+# No -march/-mcpu here: the CPU baseline is meson_cpu's -Dcpu-baseline
+# (see scikitplot/meson.build, "Instruction-set baseline"). A host-only flag
+# in a published build ends the import with SIGILL on any other CPU.
 
 # Multithreaded build flag (Python 3 or non-Windows Py2 equivalent)
 # We can safely always enable this — modern environments all support threads

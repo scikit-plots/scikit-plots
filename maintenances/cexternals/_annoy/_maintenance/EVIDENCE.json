@@ -1,13 +1,13 @@
 {
  "schema_version": 1,
  "subsystem": "scikitplot.cexternals._annoy",
- "input_digest": "b19cd02acde0db9907451c5dc7a497dac8eda9a9607b9f7cd9743a4a21a93c20",
+ "input_digest": "e52e52e63fbac1f38f3951aec1005d57850068ddf37011176806597d1b170eda",
  "gates": {
   "consumer_build": {
-   "status": "UNAVAILABLE",
-   "detail": "The Meson build of the package was not run (native_extension used a standalone g++ build).",
-   "log": null,
-   "sha256": null
+   "status": "PASS",
+   "detail": "Meson build with NumPy's run-time dispatch: kernels for X86_V4, X86_V3 and the baseline, four accumulators; the right one picked natively and on emulated Nehalem/Haswell; annoy and _annoy tests pass; kernel timings (bench_kernels.py) at or below the old -march=native build; a native build on an older CPU raises NumPy's RuntimeError instead of SIGILL.",
+   "log": "maintenances/cexternals/_annoy/_maintenance/evidence/consumer-build-dispatch.log",
+   "sha256": "879c45560a93777031cafa71810a183c0d401ce0681b3ce9f7befaf31f6087fd"
   },
   "downstream_runtime": {
    "status": "PASS",
@@ -17,9 +17,9 @@
   },
   "maintenance_tests": {
    "status": "PASS",
-   "detail": "34 isolated maintenance behavior tests pass (inputs after the Meson floor moved to 1.10 in meson.build and pyproject.toml).",
+   "detail": "39 isolated maintenance behavior tests pass (contract and bench_kernels.py, no build).",
    "log": "maintenances/cexternals/_annoy/_maintenance/evidence/maintenance-tests.log",
-   "sha256": "ecec4e1a777d35becd3b599be1a14d4b1662bc4d12acde8b219aad5403acedeb"
+   "sha256": "eef2071d523d7733c8191e82655aee02313d676596b21a18df3a76c2993ee2a7"
   },
   "native_cpp": {
    "status": "UNAVAILABLE",

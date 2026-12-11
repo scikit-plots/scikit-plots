@@ -244,43 +244,40 @@ else
 endif
 
 # --------------------------------------------------------------------
-# Architecture tuning (portable-safe?)
+# Instruction-set baseline: owned by meson_cpu, never set here
 # --------------------------------------------------------------------
-# TODO: Numpy like cpu optimization for annoy vector DB?
-# Source distribution (raw source code archive)
-# Think of -march as a strict requirement and -mtune as a strong suggestion.
-# - march=cpu-type (Machine Architecture): Dictates the minimum hardware requirement.
-# It allows the compiler to use special instruction sets (like SSE4, AVX, AVX2) specific to that CPU.
-# Code compiled with a specific -march will not run on processors that do not support those instructions.
-# - mtune=cpu-type (Machine Tune): Optimizes the ordering and scheduling of instructions to run as fast as possible on the specified CPU,
-# but it does not use instructions that would break compatibility.
-# The code will still run everywhere, it just might be slightly less efficient on CPUs other than the tuned target.
-# For most extensions, you should rely on the default settings of setuptools, scikit-build, or maturin (for Rust).
-# They default to safe baselines. If you are passing CFLAGS (and CXXFLAGS for C++) manually, use:
-#     CFLAGS="-O3 -march=x86-64 -mtune=generic"
-#     CFLAGS="-O3 -march=x86-64-v2 -mtune=generic"  # For safer, broader compatibility (2009+)
-#     CFLAGS="-O3 -march=x86-64-v3 -mtune=generic"  # For maximum performance on 95% of modern hardware (2013+)
-# (Note: If you want to drop support for ancient pre-2009 CPUs, -march=x86-64-v2 is becoming the new modern baseline).
-# v1 (x86-64)	 Baseline (SSE2)       	 2003+	Extreme legacy support. Slowest for math. Original 64-bit CPUs (AMD Opteron, Intel Core 2)
-# v2	         SSSE3,  SSE4.2, POPCNT	 2009+	Safe Baseline. Supports almost all active PCs/Servers. Intel Nehalem (2008), AMD Jaguar
-# v3	         AVX, AVX2, BMI2, FMA	   2013+	High Performance. Required for fast vector math. Intel Haswell (2013), AMD Zen
-# v4         	 AVX-512	               2017+  Intel Skylake-X (2017), AMD Zen 4
-# -march=native         0/10 (Crashes others)         10/10   Local builds / Private servers
-# -march=x86-64        10/10 (Works on everything)     3/10   Basic CLI tools, non-math libs
-# -march=x86-64-v3      8/10 (2013+ CPUs)              9/10   Vector DBs, AI, Data Science
+# No -march/-mcpu flag is added in this file. The CPU baseline of every
+# C and C++ source is set once, project-wide, by meson_cpu/meson.build
+# (add_project_arguments), from the build options that NumPy uses:
 #
-if is_gnu_style and cpu_arch == 'ppc64le'
-  if cc.has_argument('-mcpu=native')
-    extra_compile_args += ['-mcpu=native']
-  endif
-endif
-if is_gnu_style and cpu_arch == 'x86_64'
-  if os_name != 'darwin'
-    if cc.has_argument('-march=native')
-      extra_compile_args += ['-march=native']
-    endif
-  endif
-endif
+#   -Dcpu-baseline=min     default; x86_64 -> X86_V2 (SSE4.2, POPCNT, CX16),
+#                          aarch64 -> ASIMD, ppc64le -> VSX2. The same floor
+#                          as NumPy's own wheels, so a wheel never needs more
+#                          from the CPU than NumPy already does.
+#   -Dcpu-baseline=native  every feature of the build machine: the fastest
+#                          code, for a build that only ever runs where it was
+#                          built (a local source install, a private server).
+#   -Dcpu-baseline=max     every feature the compiler knows.
+#   -Dc_args=-march=...    detected and turned into the baseline when
+#                          -Dcpu-baseline-detect is auto (the default).
+#
+#   pip install . -Csetup-args=-Dcpu-baseline=native   # local, fastest
+#   spin build -- -Dcpu-baseline=native                # same, with spin
+#
+# Why not here: GCC and Clang emit the instructions that -march allows
+# anywhere, including plain scalar code (an unsigned-to-double conversion
+# became an AVX-512 vcvtusi2sd in Annoy's _reallocate_nodes). An unconditional
+# -march=native therefore made every published wheel need the exact CPU of
+# the machine that built it, and importing it elsewhere ended the process
+# with SIGILL ("Illegal instruction"). Code that needs more than the
+# baseline is selected at run time (NumPy's multi_targets dispatch, or an
+# __attribute__((target)) function behind a CPUID check, as Annoy's F16C
+# converters do), never by raising the baseline of the whole module.
+#
+# tools/maint_tools/check_cpu_isa.py enforces this: `source` refuses a
+# host-only CPU flag in a build recipe, `binary` refuses an instruction above
+# the baseline in a built extension, and `smoke` imports every extension
+# under an emulated baseline CPU.
 
 # --------------------------------------------------------------------
 # macOS Minimum Target

@@ -56,6 +56,16 @@ cdef extern from "./_editdistance.h":
     ) except +
 
 
+# NumPy's CPU check at import (scikitplot/_core/src/skplt_cpu/skplt_cpu.h):
+# a CPU without the build's baseline gets NumPy's RuntimeError instead of a
+# SIGILL; the module carries __cpu_baseline__, __cpu_dispatch__,
+# __cpu_features__ and __cpu_targets_info__.
+cdef extern from "skplt_cpu.h":
+    int skplt_cpu_module_init(object module) except -1
+import sys as _skplt_cpu_sys  # noqa: E402
+skplt_cpu_module_init(_skplt_cpu_sys.modules[__name__])
+
+
 cdef int _encode_str(str text, vector[int64_t]& out) except -1:
     """Append the code points of ``text`` to ``out``."""
     cdef Py_UCS4 character

@@ -633,7 +633,13 @@ typedef double float64_t;
 #else
   #define ANNOYLIB_COMPILER_UNKNOWN 1
 #endif
-#if !defined(NO_MANUAL_VECTORIZATION)
+#if !defined(NO_MANUAL_VECTORIZATION) && defined(ANNOYLIB_RUNTIME_DISPATCH)
+  /* ---- Run-time dispatch (NumPy's multi_targets; the Meson build) ----
+   * The float32 kernels are compiled once per CPU target in
+   * annoy_kernels.dispatch.c and chosen at import (annoy_kernels.h), so the
+   * module's own baseline never limits them and never needs to be raised. */
+  #define ANNOYLIB_SIMD_DISPATCH 1
+#elif !defined(NO_MANUAL_VECTORIZATION)
   /* ---- AVX-512: GCC only (Clang excluded — known correctness issues, see #402) ---- */
   #if defined(ANNOYLIB_COMPILER_GCC) && defined(__AVX512F__)
     #define ANNOYLIB_USE_AVX512 1
@@ -654,9 +660,40 @@ typedef double float64_t;
 #if defined(ANNOYLIB_USE_AVX512) && defined(ANNOYLIB_USE_AVX)
   #error "Invalid SIMD state: both ANNOYLIB_USE_AVX512 and ANNOYLIB_USE_AVX are defined"
 #endif
-#if (defined(ANNOYLIB_USE_AVX512) + defined(ANNOYLIB_USE_AVX) + defined(ANNOYLIB_SIMD_SCALAR)) != 1
-  #error "Exactly one SIMD backend must be active (AVX512, AVX, or SCALAR)"
+#if (defined(ANNOYLIB_USE_AVX512) + defined(ANNOYLIB_USE_AVX) + defined(ANNOYLIB_SIMD_SCALAR) + defined(ANNOYLIB_SIMD_DISPATCH)) != 1
+  #error "Exactly one SIMD backend must be active (DISPATCH, AVX512, AVX, or SCALAR)"
 #endif
+/* The active backend, by name (reported by the bindings as SIMD_BACKEND). */
+#if defined(ANNOYLIB_SIMD_DISPATCH)
+  #define ANNOYLIB_SIMD_BACKEND "dispatch"
+  #include "annoy_kernels.h"
+#elif defined(ANNOYLIB_USE_AVX512)
+  #define ANNOYLIB_SIMD_BACKEND "avx512"
+#elif defined(ANNOYLIB_USE_AVX)
+  #define ANNOYLIB_SIMD_BACKEND "avx"
+#else
+  #define ANNOYLIB_SIMD_BACKEND "scalar"
+#endif
+
+/* Hooks for the Python bindings, valid in every build: with run-time
+ * dispatch they detect the CPU, resolve the kernels and publish NumPy's
+ * `__cpu_*__` attributes; otherwise the kernels were fixed at compile time
+ * and there is nothing to do. Both return 0, or -1 with a Python error set. */
+inline int annoylib_cpu_dispatch_init() {
+#if defined(ANNOYLIB_SIMD_DISPATCH)
+  return skplt_annoy_kernels_init();
+#else
+  return 0;
+#endif
+}
+inline int annoylib_cpu_dispatch_report(void* module) {
+#if defined(ANNOYLIB_SIMD_DISPATCH)
+  return skplt_annoy_kernels_report(module);
+#else
+  (void)module;
+  return 0;
+#endif
+}
 /* =========================
  * SIMD headers MSVC → <intrin.h> GCC/Clang → <x86intrin.h>
  * ========================= */
@@ -1781,6 +1818,25 @@ inline float euclidean_distance<float>(const float* x, const float* y, int f) {
     y++;
   }
   return result;
+}
+#endif
+
+#ifdef ANNOYLIB_SIMD_DISPATCH
+// The float32 kernels chosen at import for this CPU (annoy_kernels.h).
+template<>
+inline float dot<float>(const float* x, const float* y, int f) {
+  return skplt_annoy_dot_f32(x, y, f);
+}
+
+template<>
+inline float manhattan_distance<float>(const float* x, const float* y, int f) {
+  return skplt_annoy_manhattan_f32(x, y, f);
+}
+
+template<>
+inline float euclidean_distance<float>(const float* x, const float* y, int f) {
+  // Squared distance from differences, as the scalar kernel (#314).
+  return skplt_annoy_sqeuclidean_f32(x, y, f);
 }
 #endif
 

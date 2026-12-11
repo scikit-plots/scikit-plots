@@ -1,0 +1,25 @@
+# _annoy consumers built with the project's Meson recipe, 2026-12-11 (branch build/cpu-baseline-dispatch on main 00bf3c6d)
+# Change: scikitplot/meson.build no longer appends -march=native / -mcpu=native; the baseline is meson_cpu's -Dcpu-baseline=min.
+# Host: Intel Xeon with AVX-512, g++ 13.3.0, CPython 3.13, meson 1.12.1, ninja 1.13; QEMU 8.2.2 user mode for the emulated CPU.
+
+$ meson setup BUILD .   # defaults
+CPU Optimization Options: baseline requested min, enabled X86_V2; dispatch requested max, enabled X86_V3 X86_V4 AVX512_ICL AVX512_SPR
+Final compile args: -O3 -fno-strict-aliasing      (main: -O3 -fno-strict-aliasing -march=native)
+$ ninja    # all 75 steps, 18 extensions
+$ python tools/maint_tools/check_cpu_isa.py binary BUILD/scikitplot
+18 objects PASS (annoy/_annoy annoylib: 5 VEX in the dispatched F16C converters); main's build: kiss_random 2009 VEX + 25 EVEX, mem_map 417 + 1, _annoy annoylib 4575 + 477 + 5 ext -> FAIL
+$ meson install --destdir DEST; PYTHONPATH=DEST/... python tools/maint_tools/check_cpu_isa.py smoke --package scikitplot --emulator "qemu-x86_64 -cpu Nehalem" --control numpy --emulator-env OPENBLAS_CORETYPE=Nehalem
+18 OK (main's build: kiss_random, mem_map, _annoy annoylib SIGILL)
+
+$ pytest scikitplot/cexternals/_annoy/tests scikitplot/annoy/tests   # installed build, native CPU
+245 passed, 4 skipped
+$ pytest scikitplot/random scikitplot/memmap   # installed build, native CPU
+235 passed, 1 skipped
+$ OPENBLAS_CORETYPE=Nehalem qemu-x86_64 -cpu Nehalem python -m pytest scikitplot/cexternals/_annoy/tests scikitplot/random
+183 passed
+$ OPENBLAS_CORETYPE=Nehalem qemu-x86_64 -cpu Nehalem python -m pytest scikitplot/annoy/tests scikitplot/memmap
+297 passed, 5 skipped
+
+# Not caused by this change, seen once: all four folders in one pytest session gave
+# 1 failed (annoy/tests/test_no_residue.py::TestFixtures::test_a_writing_module_errors_at_its_teardown),
+# which passes alone and in the two sessions above; a pure-Python fixture test that runs pytest in a subprocess.
