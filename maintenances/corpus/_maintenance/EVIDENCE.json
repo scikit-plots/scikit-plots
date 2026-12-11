@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "subsystem": "scikitplot.corpus",
-  "runtime_fingerprint": "1dfac3cd82cf8c1491b6f444dfbb0232d35bbb963245658340a2db3083dd5241",
+  "runtime_fingerprint": "5eaf427391a0e42436db4a2d11f15d95e693cc79c2300b0ebc47f6915fa5ab22",
   "gates": {
     "maintenance_contract": {
       "status": "GREEN",
@@ -36,8 +36,8 @@
     "stand_in_lanes": {
       "status": "GREEN",
       "log": "maintenances/corpus/_maintenance/evidence/stand-in-lanes.log",
-      "sha256": "df54114a9ed647973f082279158d4b0105870f3be098f4f8225c850fd3c9d9c3",
-      "detail": "After Rule 175 batches 1 and 3 (PR 1101, PR 1106; typing-only imports, no runtime change): stand-in suite 2350 passed, 18 skipped, 0 failed on CPython 3.9 (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2). module_tests (the built package, compiled parts included) is the earlier run, not repeated here"
+      "sha256": "557f3a7f549b3825fb62e60cc93c056f38482d0c683a4fd2cc0cb9118b058b38",
+      "detail": "After Rule 175 batches 1 and 3 (PR 1101, PR 1106; typing-only imports, no runtime change): stand-in suite 2350 passed, 18 skipped, 0 failed on CPython 3.9 (NumPy 1.20.0), 3.13 (2.1.0), 3.15.0b4 (2.5.2). module_tests (the built package, compiled parts included) is the earlier run, not repeated here Re-run after PR 1130 (docstring cross-references only): same counts on 3.9, 3.13 and 3.15."
     }
   }
 }

@@ -27,12 +27,15 @@ test_24_missing_and_tampered_evidence (test_contract.ContractTests.test_24_missi
 test_25_unavailable_is_not_release_pass (test_contract.ContractTests.test_25_unavailable_is_not_release_pass) ... ok
 test_26_skill_and_handoff_and_residue (test_contract.ContractTests.test_26_skill_and_handoff_and_residue) ... ok
 test_27_closed_pipe (test_contract.ContractTests.test_27_closed_pipe) ... ok
+test_28_index_consumers_bound_by_edges_only (test_contract.ContractTests.test_28_index_consumers_bound_by_edges_only) ... ok
+test_29_edge_files_and_new_edges_are_bound (test_contract.ContractTests.test_29_edge_files_and_new_edges_are_bound) ... ok
+test_30_direct_source_consumers_bound_whole (test_contract.ContractTests.test_30_direct_source_consumers_bound_whole) ... ok
 test_missing_executable_has_diagnostic (test_contract.NativeToolTests.test_missing_executable_has_diagnostic) ... ok
 test_missing_or_compile_only_is_not_pass (test_contract.NativeToolTests.test_missing_or_compile_only_is_not_pass) ... ok
 test_no_shell_and_failed_probe (test_contract.NativeToolTests.test_no_shell_and_failed_probe) ... ok
 test_timeout_is_failure (test_contract.NativeToolTests.test_timeout_is_failure) ... ok
 
 ----------------------------------------------------------------------
-Ran 31 tests in 1.666s
+Ran 34 tests in 1.735s
 
 OK

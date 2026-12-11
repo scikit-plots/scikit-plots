@@ -17,3 +17,17 @@ $ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_f
 PASS corpus: 2350 passed, 18 skipped
 lane 3.15 (numpy 2.5.2): 0 failed
 EXIT=0
+
+# 2026-12-11, PR 1130: two docstring cross-references in _chunkers/_custom_tokenizer.py (split_cjk_chars); no runtime change. Tree: main 4af8a5aa. Stand-in parent (submodule_check.py), no optional extras.
+
+## lane 3.9 (CPython 3.9.25 NumPy 1.20.0)
+$ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.9 --lane 3.9 --only corpus
+PASS corpus: 2350 passed, 18 skipped in 30.28s
+
+## lane 3.13 (CPython 3.13.14 NumPy 2.1.0)
+$ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.13 --lane 3.13 --only corpus
+PASS corpus: 2350 passed, 18 skipped in 24.84s
+
+## lane 3.15 (CPython 3.15.0b4 NumPy 2.5.2)
+$ python -B tools/maint_tools/submodule_check.py lanes tools/maint_tools/numpy_floor_lanes.json --run PYTHON3.15 --lane 3.15 --only corpus
+PASS corpus: 2350 passed, 18 skipped in 28.46s

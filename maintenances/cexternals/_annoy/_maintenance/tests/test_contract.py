@@ -154,6 +154,26 @@ class ContractTests(unittest.TestCase):
         p=subprocess.Popen([sys.executable,'-B',str(TOOL/'review_subsystem.py'),'--repo',str(self.root),'--json'],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
         p.stdout.close();error=p.stderr.read().decode();p.stderr.close();self.assertEqual(p.wait(timeout=20),1);self.assertNotIn('Traceback',error);self.assertNotIn('Exception ignored',error)
 
+    def test_28_index_consumers_bound_by_edges_only(self):
+        base=m.input_digest(self.root)
+        # An unrelated module of an index consumer: no edge, digest unchanged.
+        self.write('scikitplot/corpus/_chunkers/_tokenizer.py','"""Docstring edit."""\n')
+        self.write('scikitplot/mcp/_other.py','x = 1\n')
+        self.assertEqual(m.input_digest(self.root),base)
+        # A consumer's build file is bound.
+        self.write('scikitplot/impute/meson.build','# build\n')
+        self.assertNotEqual(m.input_digest(self.root),base)
+    def test_29_edge_files_and_new_edges_are_bound(self):
+        base=m.input_digest(self.root)
+        self.write('scikitplot/corpus/_backend.py','from scikitplot.annoy import Index\n# edited\n')
+        edited=m.input_digest(self.root);self.assertNotEqual(edited,base)
+        self.write('scikitplot/corpus/_second.py','from scikitplot.annoy import Index\n')
+        self.assertNotEqual(m.input_digest(self.root),edited)
+    def test_30_direct_source_consumers_bound_whole(self):
+        base=m.input_digest(self.root)
+        self.write('scikitplot/random/_other.py','x = 1\n')
+        self.assertNotEqual(m.input_digest(self.root),base)
+
 class NativeToolTests(unittest.TestCase):
     def test_missing_or_compile_only_is_not_pass(self):
         for s in ('UNAVAILABLE','GREEN_COMPILE_ONLY'):
