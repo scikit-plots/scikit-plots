@@ -314,16 +314,16 @@ NPY_FINLINE npyv_s64 npyv_divc_s64(npyv_s64 a, const npyv_s64x3 divisor)
     __m512i mulhi      = npyv__mullhi_u64(a, divisor.val[0]);
     // convert unsigned to signed high multiplication
     // mulhi - ((a < 0) ? m : 0) - ((m < 0) ? a : 0);
-    __m512i assign      = _mm512_srai_epi64(a, 63);
+    __m512i asign      = _mm512_srai_epi64(a, 63);
     __m512i msign      = _mm512_srai_epi64(divisor.val[0], 63);
-    __m512i m_asign    = _mm512_and_si512(divisor.val[0], assign);
+    __m512i m_asign    = _mm512_and_si512(divisor.val[0], asign);
     __m512i a_msign    = _mm512_and_si512(a, msign);
             mulhi      = _mm512_sub_epi64(mulhi, m_asign);
             mulhi      = _mm512_sub_epi64(mulhi, a_msign);
     // q               = ((a + mulhi) >> sh1) - XSIGN(a)
     // trunc(a/d)      = (q ^ dsign) - dsign
     __m512i q          = _mm512_sra_epi64(_mm512_add_epi64(a, mulhi), shf1);
-            q          = _mm512_sub_epi64(q, assign);
+            q          = _mm512_sub_epi64(q, asign);
             q          = _mm512_sub_epi64(_mm512_xor_si512(q, divisor.val[2]), divisor.val[2]);
     return  q;
 }

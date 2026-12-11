@@ -290,6 +290,22 @@ from .annoylib cimport (
 cdef extern from "../../cexternals/_annoy/src/annoy_type_support.h" namespace "annoy_support":
     cpp_string report_json() except +
 
+# Run-time CPU dispatch (annoylib.h): with the Meson build the float32
+# distance kernels are compiled once per CPU target and chosen here, at
+# import, by NumPy's dispatcher; a CPU without the build's baseline gets
+# NumPy's RuntimeError instead of a SIGILL. Other builds fix the kernels at
+# compile time and both hooks do nothing. Both need the GIL.
+cdef extern from "../../cexternals/_annoy/src/annoylib.h":
+    int annoylib_cpu_dispatch_init() except -1
+    int annoylib_cpu_dispatch_report(void* module) except -1
+    const char* ANNOYLIB_SIMD_BACKEND
+
+annoylib_cpu_dispatch_init()
+annoylib_cpu_dispatch_report(<void*>sys.modules[__name__])
+#: "dispatch" (chosen at import; see ``__cpu_targets_info__``), or the
+#: kernels fixed at compile time: "avx512", "avx" or "scalar".
+SIMD_BACKEND = (<bytes>ANNOYLIB_SIMD_BACKEND).decode("ascii")
+
 __all__ = [
     "_HTMLDocumentationLinkMixin",
     "BaseIndex",

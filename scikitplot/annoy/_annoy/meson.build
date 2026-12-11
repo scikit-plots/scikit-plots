@@ -114,6 +114,7 @@ annoylib_extension_metadata = {
     'link_with': [                                # Link with the created static library
       # version_link_args
       # annoy_static,
+      annoy_kernels_lib,                          # run-time dispatched kernels (cexternals/_annoy)
     ],
     'override_options': [
       # 'cython_language=c',                      # Ensure Cython knows to generate C code
@@ -126,6 +127,7 @@ annoylib_extension_metadata = {
       cython_cpp_flags,
       extra_compile_args,
       annoy_threads_cpp_args,
+      annoy_dispatch_cpp_args,                    # annoylib.h: float32 kernels chosen at import
     ],
     'link_args': [                                # 👈 add this
       # cython_link_flags,

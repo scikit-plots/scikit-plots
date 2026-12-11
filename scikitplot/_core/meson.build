@@ -139,3 +139,33 @@ _cpu_common_sources = files(
 # )
 
 subdir('include')
+
+# --------------------------------------------------------------------
+# NumPy's run-time CPU detection, shared by every dispatching extension
+# --------------------------------------------------------------------
+# NumPy compiles a hot kernel once per CPU target (mod_features.
+# multi_targets: the baseline plus each -Dcpu-dispatch feature the compiler
+# supports) and picks the best one at import time from CPUID/auxv. These two
+# files are that run-time half, unchanged from NumPy apart from
+# NPY_CPU_PROJECT_NAME (the package named in its import errors) and a
+# per-module tracer registry (npy_cpu_dispatch.c).
+#
+# Every native extension links `npy_cpu_lib` and calls
+# skplt_cpu_module_init() (src/skplt_cpu/skplt_cpu.h) at import: NumPy's
+# npy_cpu_init() validates the baseline (NumPy's RuntimeError instead of a
+# SIGILL) and honours NPY_ENABLE_CPU_FEATURES / NPY_DISABLE_CPU_FEATURES
+# exactly as NumPy does, and the module carries NumPy's __cpu_*__ report. A
+# module with hot kernels also compiles them per target (multi_targets) and
+# resolves them with NPY_CPU_DISPATCH_CALL (cexternals/_annoy). Each module
+# keeps its own copy of the detection state (static library, hidden
+# symbols), as NumPy's single module does.
+npy_cpu_inc = include_directories('src/common', 'src/skplt_cpu', 'include')
+npy_cpu_lib = static_library(
+  'skplt_npy_cpu',
+  _cpu_common_sources + files('src/skplt_cpu/skplt_cpu.c'),
+  include_directories: [npy_cpu_inc],
+  dependencies: [dep_py, dep_np],
+  c_args: ['-DNPY_CPU_PROJECT_NAME="scikit-plots"'],
+  gnu_symbol_visibility: 'hidden',
+  install: false,
+)

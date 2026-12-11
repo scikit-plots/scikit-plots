@@ -3,6 +3,10 @@
 
 #include <Python.h> // for PyObject
 #include "numpy/numpyconfig.h" // for NPY_VISIBILITY_HIDDEN
+/* scikit-plots: NPY_CAT and NPY_TOSTRING (NPY_CPU_HAVE, the feature tables).
+ * Inside NumPy every source reaches numpy/utils.h through its build
+ * configuration; an extension of another project does not. See VENDOR.md. */
+#include "numpy/utils.h"
 
 #ifdef __cplusplus
 extern "C" {

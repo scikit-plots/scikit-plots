@@ -206,9 +206,9 @@ NPY_FINLINE npyv_s64 npyv_divc_s64(npyv_s64 a, const npyv_s64x3 divisor)
     __m256i mulhi      = npyv__mullhi_u64(a, divisor.val[0]);
     // convert unsigned to signed high multiplication
     // mulhi - ((a < 0) ? m : 0) - ((m < 0) ? a : 0);
-    __m256i assign      = _mm256_cmpgt_epi64(_mm256_setzero_si256(), a);
+    __m256i asign      = _mm256_cmpgt_epi64(_mm256_setzero_si256(), a);
     __m256i msign      = _mm256_cmpgt_epi64(_mm256_setzero_si256(), divisor.val[0]);
-    __m256i m_asign    = _mm256_and_si256(divisor.val[0], assign);
+    __m256i m_asign    = _mm256_and_si256(divisor.val[0], asign);
     __m256i a_msign    = _mm256_and_si256(a, msign);
             mulhi      = _mm256_sub_epi64(mulhi, m_asign);
             mulhi      = _mm256_sub_epi64(mulhi, a_msign);
@@ -220,7 +220,7 @@ NPY_FINLINE npyv_s64 npyv_divc_s64(npyv_s64 a, const npyv_s64x3 divisor)
             q          = _mm256_sub_epi64(q, _mm256_srl_epi64(sbit, shf1));
     // q               = q - XSIGN(a)
     // trunc(a/d)      = (q ^ dsign) - dsign
-            q          = _mm256_sub_epi64(q, assign);
+            q          = _mm256_sub_epi64(q, asign);
             q          = _mm256_sub_epi64(_mm256_xor_si256(q, divisor.val[2]), divisor.val[2]);
     return  q;
 }

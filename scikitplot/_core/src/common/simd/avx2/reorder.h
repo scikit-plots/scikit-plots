@@ -130,9 +130,9 @@ NPY_FINLINE npyv_u16x2 npyv_unzip_u16(npyv_u16 ab0, npyv_u16 ab1)
 NPY_FINLINE npyv_u32x2 npyv_unzip_u32(npyv_u32 ab0, npyv_u32 ab1)
 {
     const __m256i idx = npyv_set_u32(0, 2, 4, 6, 1, 3, 5, 7);
-    __m256i able = _mm256_permutevar8x32_epi32(ab0, idx);
+    __m256i abl = _mm256_permutevar8x32_epi32(ab0, idx);
     __m256i abh = _mm256_permutevar8x32_epi32(ab1, idx);
-    return npyv_combine_u32(able, abh);
+    return npyv_combine_u32(abl, abh);
 }
 #define npyv_unzip_s32 npyv_unzip_u32
 
@@ -149,9 +149,9 @@ NPY_FINLINE npyv_u64x2 npyv_unzip_u64(npyv_u64 ab0, npyv_u64 ab1)
 NPY_FINLINE npyv_f32x2 npyv_unzip_f32(npyv_f32 ab0, npyv_f32 ab1)
 {
     const __m256i idx = npyv_set_u32(0, 2, 4, 6, 1, 3, 5, 7);
-    __m256 able = _mm256_permutevar8x32_ps(ab0, idx);
+    __m256 abl = _mm256_permutevar8x32_ps(ab0, idx);
     __m256 abh = _mm256_permutevar8x32_ps(ab1, idx);
-    return npyv_combine_f32(able, abh);
+    return npyv_combine_f32(abl, abh);
 }
 
 NPY_FINLINE npyv_f64x2 npyv_unzip_f64(npyv_f64 ab0, npyv_f64 ab1)

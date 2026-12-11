@@ -156,6 +156,52 @@ endif
 # 	extra_compile_args += [ '-DLUA_BUILD_AS_DLL' ]
 # endif
 
+# --------------------------------------------------------------------
+# Distance kernels: NumPy's run-time CPU dispatch
+# --------------------------------------------------------------------
+# NumPy's model, end to end. The module itself is compiled for the CPU
+# baseline (meson_cpu -Dcpu-baseline, default min). The float32 distance
+# kernels (src/annoy_kernels.dispatch.c, NumPy's universal intrinsics) are
+# compiled once more for every dispatch target below that -Dcpu-dispatch
+# (default max) enables and the compiler supports, and the module picks the
+# best one for the running CPU at import (src/annoy_kernels.c). Targets of
+# another architecture, or already in the baseline, are skipped by
+# multi_targets(), so one list serves every host; per architecture it runs
+# from the highest interest down, as multi_targets() requires.
+#   x86_64: X86_V4 (AVX-512), X86_V3 (AVX2+FMA)     ppc64le: VSX4..VSX2
+#   s390x: VXE2..VX                                  arm: ASIMD, NEON
+# The meson log lists the enabled targets ("Generating multi-targets for
+# annoy_kernels.dispatch.h"); the module reports the chosen one in
+# __cpu_targets_info__. ANNOYLIB_RUNTIME_DISPATCH routes annoylib.h's float32
+# specializations through them (see annoylib.h, "Run-time dispatch").
+annoy_kernels_mtargets = mod_features.multi_targets(
+  'annoy_kernels.dispatch.h',
+  'src/annoy_kernels.dispatch.c',
+  dispatch: [
+    X86_V4, X86_V3,
+    VSX4, VSX3, VSX2,
+    VXE2, VXE, VX,
+    ASIMD, NEON,
+  ],
+  baseline: CPU_BASELINE,
+  prefix: 'NPY_',
+  include_directories: [inc_dir_annoy, npy_cpu_inc],
+  dependencies: [dep_py, dep_np],
+)
+annoy_kernels_lib = static_library(
+  'skplt_annoy_kernels',
+  'src/annoy_kernels.c',
+  include_directories: [inc_dir_annoy, npy_cpu_inc, include_directories('.')],
+  dependencies: [dep_py, dep_np],
+  link_with: [
+    annoy_kernels_mtargets.static_lib('skplt_annoy_kernels_mtargets'),
+    npy_cpu_lib,
+  ],
+  gnu_symbol_visibility: 'hidden',
+  install: false,
+)
+annoy_dispatch_cpp_args = ['-DANNOYLIB_RUNTIME_DISPATCH']
+
 annoy_core_sources = [
   # 'src/annoyluamodule.cc',  # (Lua binding)
   'src/annoymodule.cc',  # (Python binding)
@@ -205,6 +251,7 @@ annoy_extension_metadata = {
     'link_with': [                                # Link with the created static library
       # version_link_args
       annoy_static_lib,
+      annoy_kernels_lib,                          # run-time dispatched kernels
     ],
     'override_options': [
       # 'cython_language=c',                        # Ensure Cython knows to generate C code
@@ -213,7 +260,7 @@ annoy_extension_metadata = {
     ],
     'cython_args': cython_cpp_args,
     'c_args': cython_c_flags,                     # Additional C arguments
-    'cpp_args': cython_cpp_flags + extra_compile_args + annoy_threads_cpp_args,  # Flat list: nested lists silently drop flags
+    'cpp_args': cython_cpp_flags + extra_compile_args + annoy_threads_cpp_args + annoy_dispatch_cpp_args,  # Flat list: nested lists silently drop flags
     'link_args': cython_link_flags + extra_link_args,   # Flat list: same reason
     'install': true,                              # Whether to install the .so file executable after building
     'subdir': 'scikitplot/cexternals/_annoy',     # Path where the module is located
