@@ -28,7 +28,13 @@
 
    spep000/proposal
 
-A proposal's status (``Accepted``, ``Under review``, ``Delayed`` or
-``Rejected``) is the ``:Status:`` field at its top; list it under the
-matching caption here when it is added. There are no proposals under
-review, delayed or rejected.
+.. toctree::
+   :maxdepth: 1
+   :caption: Completed
+
+   spep001/proposal
+
+A proposal's status is the ``:Status:`` field at its top (see the
+template); list it under the matching caption here when it is added or its
+status changes. There are no proposals under discussion, superseded or
+rejected.

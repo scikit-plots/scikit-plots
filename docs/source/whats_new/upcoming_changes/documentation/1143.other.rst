@@ -1,3 +1,8 @@
-- The enhancement-proposal pages (SPEP) no longer include 22 unused copies of
-  another project's proposals, and SPEP000 is listed under its one status
-  (Accepted) instead of all four.
+- The enhancement-proposal pages (SPEP) drop 22 unused copies of another
+  project's proposals and add SPEP001, which documents NumPy's CPU baseline
+  and run-time dispatch for every compiled submodule (Annoy, random, memmap,
+  editdistance, cexperimental, nc), with a real case: a wheel that crashed
+  with "Illegal instruction" on older CPUs now imports everywhere. SPEP000 is
+  listed under one status instead of four, and the CPU guide's
+  ``NPY_DISABLE_CPU_FEATURES`` examples use the names NumPy accepts
+  (``X86_V4``, ``X86_V3``).
