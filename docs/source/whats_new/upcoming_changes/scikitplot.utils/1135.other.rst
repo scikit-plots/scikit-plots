@@ -1,0 +1,5 @@
+- ``scikitplot.utils.validation.check_array(..., copy=False,
+  force_writeable=True)`` keeps making the read-only view of a pandas 3
+  DataFrame writeable without a copy, when the frame's array allows it.
+  scikit-learn 1.10 copies in this case; the two now differ, and the tests
+  check scikit-plots' function (they had imported scikit-learn's).
