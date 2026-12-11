@@ -1,13 +1,13 @@
 {
  "schema_version": 1,
  "subsystem": "scikitplot.cexternals._annoy",
- "input_digest": "b19cd02acde0db9907451c5dc7a497dac8eda9a9607b9f7cd9743a4a21a93c20",
+ "input_digest": "32a77c0e8378f704e717991678cb034fca07b4f31d0c48e3b0f1199417b897f6",
  "gates": {
   "consumer_build": {
-   "status": "UNAVAILABLE",
-   "detail": "The Meson build of the package was not run (native_extension used a standalone g++ build).",
-   "log": null,
-   "sha256": null
+   "status": "PASS",
+   "detail": "Meson build of all 18 extensions at meson_cpu's baseline (no -march=native, X86_V2 on this host); annoy, _annoy, random and memmap tests pass natively (480 passed) and on qemu -cpu Nehalem (480 passed); check_cpu_isa.py binary and smoke PASS for all 18.",
+   "log": "maintenances/cexternals/_annoy/_maintenance/evidence/consumer-build-cpu-baseline.log",
+   "sha256": "97d9a3e1cb36b1a0606576dcc3933b3a0f348250a02cdc646b935ec74dfa7e93"
   },
   "downstream_runtime": {
    "status": "PASS",
@@ -17,9 +17,9 @@
   },
   "maintenance_tests": {
    "status": "PASS",
-   "detail": "34 isolated maintenance behavior tests pass (inputs after the Meson floor moved to 1.10 in meson.build and pyproject.toml).",
+   "detail": "34 isolated maintenance behavior tests pass (inputs after scikitplot/meson.build stopped adding -march=native/-mcpu=native).",
    "log": "maintenances/cexternals/_annoy/_maintenance/evidence/maintenance-tests.log",
-   "sha256": "ecec4e1a777d35becd3b599be1a14d4b1662bc4d12acde8b219aad5403acedeb"
+   "sha256": "3c3268cc32d073f196f1e66337f1de60266f2f2fca2d8fb9f47bf06573f1bd14"
   },
   "native_cpp": {
    "status": "UNAVAILABLE",
