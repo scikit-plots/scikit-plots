@@ -338,12 +338,13 @@ class TestDeclaredIdSeries:
 
     @pytest.mark.parametrize(
         "value", ['{"finding_id_series": "D-"}', '{"finding_id_series": ["d-"]}',
-                  '{"finding_id_series": ["D"]}', '{"finding_id_series": [1]}']
+                  '{"finding_id_series": ["D"]}', '{"finding_id_series": [1]}',
+                  '{"finding_id_series": []}']
     )
     def test_a_malformed_declaration_is_a_problem(self, checkout, value):
         self._declare(checkout, "demo", value)
         problems = orient["state"](checkout)["problems"]
-        assert any("finding_id_series must be a list" in p for p in problems)
+        assert any("finding_id_series must be a non-empty list" in p for p in problems)
 
     def test_an_unreadable_manifest_is_a_problem(self, checkout):
         self._declare(checkout, "demo", "{")
