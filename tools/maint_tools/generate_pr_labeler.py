@@ -49,6 +49,14 @@ leading ``!``. On that subset this module's matcher equals minimatch (the
 test-suite cross-checks it against minimatch 10 when Node is available);
 anything else (braces, classes, extglobs) is refused instead of guessed.
 
+**Workflow wiring.** ``.github/workflows/pr_labeler.yml`` runs on
+``workflow_run`` after ``pr_labeler_trigger.yml`` (``pull_request``):
+GitHub has blocked ``pull_request_target`` by default in public repositories
+since 2026-12-02. ``check`` fails when the labeler uses
+``pull_request_target`` again, or names a trigger workflow that does not
+exist or has no ``pull_request`` trigger. GitHub reports neither on the pull
+request; the labeler just never runs.
+
 **Design.** Same shape as ``generate_towncrier_sections.py``: importing has no
 side effects, read-only by default, ``sync --apply`` is the only writer,
 ``--json`` for automation, ``main(argv, stdout=, stderr=)`` returns a status.
@@ -101,6 +109,9 @@ _KEYWORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 \-]*[A-Za-z0-9]\Z|[A-Za-z0-9]\Z
 _CONTAINS_LABEL_RE = re.compile(
     r"contains\(\s*github\.event\.pull_request\.labels\.\*\.name\s*,\s*'([^']+)'\s*\)"
 )
+#: The workflow that labels pull requests: it runs on ``workflow_run`` of the
+#: workflows it names, which run on ``pull_request`` (see ``workflow_wiring_errors``).
+LABELER_WORKFLOW = ".github/workflows/pr_labeler.yml"
 
 
 class LabelerError(ValueError):
@@ -948,13 +959,42 @@ def parse_labeler_config(path: Path) -> Dict[str, List[Group]]:
 # --------------------------------------------------------------------------- vocabulary
 
 
-def referenced_labels(repo_root: Path) -> Dict[str, List[str]]:
+def load_workflows(repo_root: Path) -> List[Tuple[str, object]]:
+    """
+    Return ``(relative path, parsed YAML)`` for each file in ``.github/workflows``.
+
+    Parameters
+    ----------
+    repo_root : pathlib.Path
+        Checkout to read.
+
+    Returns
+    -------
+    list of tuple
+        Sorted by path; ``.yml`` and ``.yaml`` files, as GitHub reads both.
+        Empty when the folder does not exist. ``check`` parses them once and
+        passes the list on.
+    """
+    folder = repo_root / ".github" / "workflows"
+    if not folder.is_dir():
+        return []
+    return [
+        (path.relative_to(repo_root).as_posix(), load_yaml(path))
+        for path in sorted(folder.iterdir())
+        if path.suffix in (".yml", ".yaml") and path.is_file()
+    ]
+
+
+def referenced_labels(
+    repo_root: Path, workflows: Optional[Sequence[Tuple[str, object]]] = None
+) -> Dict[str, List[str]]:
     """
     Return labels other repository files rely on, keyed by where they appear.
 
     Sources: issue-template ``labels:``, workflow ``if:`` expressions of the
     form ``contains(github.event.pull_request.labels.*.name, '<label>')``, and
-    the gilesbot changelog labels in ``pyproject.toml``.
+    the gilesbot changelog labels in ``pyproject.toml``. *workflows* is
+    ``load_workflows(repo_root)``, read here when not given.
     """
     found: Dict[str, List[str]] = {}
     templates = repo_root / ".github" / "ISSUE_TEMPLATE"
@@ -964,12 +1004,10 @@ def referenced_labels(repo_root: Path) -> Dict[str, List[str]]:
             labels = data.get("labels", []) if isinstance(data, dict) else []
             for label in labels if isinstance(labels, list) else [labels]:
                 found.setdefault(str(label), []).append(path.relative_to(repo_root).as_posix())
-    workflows = repo_root / ".github" / "workflows"
-    if workflows.is_dir():
-        for path in sorted(workflows.glob("*.yml")):
-            for expression in _if_expressions(load_yaml(path)):
-                for label in _CONTAINS_LABEL_RE.findall(expression):
-                    found.setdefault(label, []).append(path.relative_to(repo_root).as_posix())
+    for relative, data in load_workflows(repo_root) if workflows is None else workflows:
+        for expression in _if_expressions(data):
+            for label in _CONTAINS_LABEL_RE.findall(expression):
+                found.setdefault(label, []).append(relative)
     giles = _load_pyproject(repo_root).get("tool", {}).get("gilesbot", {}).get("towncrier_changelog", {})
     for key in ("whatsnew_label", "changelog_noop_label", "changelog_skip_label"):
         if isinstance(giles.get(key), str):
@@ -987,6 +1025,119 @@ def _if_expressions(node: object) -> Iterable[str]:
     elif isinstance(node, list):
         for item in node:
             yield from _if_expressions(item)
+
+
+# --------------------------------------------------------------------------- workflow wiring
+
+
+def workflow_triggers(data: object) -> Dict[str, object]:
+    """
+    Return a workflow's ``on:`` events as ``{event: configuration}``.
+
+    Parameters
+    ----------
+    data : object
+        A workflow file as PyYAML loads it.
+
+    Returns
+    -------
+    dict
+        Event name to its configuration; ``None`` for the string and list
+        forms of ``on:``. Empty when the workflow has no ``on:``.
+
+    Notes
+    -----
+    PyYAML reads YAML 1.1, where a bare ``on`` key is the boolean ``True``,
+    so both keys are looked up.
+    """
+    if not isinstance(data, dict):
+        return {}
+    on = data["on"] if "on" in data else data.get(True)
+    if isinstance(on, str):
+        return {on: None}
+    if isinstance(on, list):
+        return {str(event): None for event in on}
+    if isinstance(on, dict):
+        return {str(event): config for event, config in on.items()}
+    return {}
+
+
+def workflow_wiring_errors(
+    repo_root: Path, workflows: Optional[Sequence[Tuple[str, object]]] = None
+) -> List[str]:
+    """
+    Return what would stop the pull-request labeler workflow from running.
+
+    Checked when ``LABELER_WORKFLOW`` exists:
+
+    * it has no ``pull_request_target`` trigger. GitHub has blocked that
+      event by default in public repositories since 2026-12-02, so the run
+      fails at startup;
+    * it has a ``workflow_run`` trigger with a non-empty ``workflows:`` list;
+    * every listed name is the name of a workflow in ``.github/workflows``
+      (its ``name:``, or its path when it has none, as GitHub names it) that
+      has a ``pull_request`` trigger.
+
+    Parameters
+    ----------
+    repo_root : pathlib.Path
+        Checkout to inspect.
+    workflows : sequence of tuple, optional
+        ``load_workflows(repo_root)``; read here when not given.
+
+    Returns
+    -------
+    list of str
+        One message per problem; empty when the wiring is sound or there is
+        no labeler workflow.
+
+    Notes
+    -----
+    GitHub accepts a ``workflow_run`` name that matches no workflow and
+    reports nothing: the labeler just never runs, and nothing appears on the
+    pull request. Renaming the trigger workflow without updating the labeler
+    would go unnoticed without this check.
+    """
+    documents = dict(load_workflows(repo_root) if workflows is None else workflows)
+    if LABELER_WORKFLOW not in documents:
+        return []
+    triggers = workflow_triggers(documents[LABELER_WORKFLOW])
+    errors: List[str] = []
+    if "pull_request_target" in triggers:
+        errors.append(
+            f"{LABELER_WORKFLOW}: pull_request_target is blocked by default in public "
+            "repositories (GitHub, 2026-12-02); run it on workflow_run after a "
+            "pull_request workflow"
+        )
+    if "workflow_run" not in triggers:
+        errors.append(f"{LABELER_WORKFLOW}: no workflow_run trigger, so no pull_request workflow starts it")
+        return errors
+    run = triggers["workflow_run"]
+    names = run.get("workflows") if isinstance(run, dict) else None
+    if isinstance(names, str):
+        names = [names]
+    if not isinstance(names, list) or not names or not all(isinstance(name, str) and name for name in names):
+        errors.append(f"{LABELER_WORKFLOW}: workflow_run.workflows must list workflow names")
+        return errors
+    by_name: Dict[str, List[Tuple[str, Dict[str, object]]]] = {}
+    for relative, data in documents.items():
+        named = data.get("name") if isinstance(data, dict) else None
+        by_name.setdefault(named if isinstance(named, str) else relative, []).append(
+            (relative, workflow_triggers(data))
+        )
+    for name in names:
+        sources = by_name.get(name, [])
+        if not sources:
+            errors.append(
+                f"{LABELER_WORKFLOW}: workflow_run names {name!r}, but no workflow in "
+                ".github/workflows has that name, so the labeler never runs"
+            )
+        elif not any("pull_request" in events for _, events in sources):
+            errors.append(
+                f"{LABELER_WORKFLOW}: workflow_run names {name!r} "
+                f"({', '.join(relative for relative, _ in sources)}), which has no pull_request trigger"
+            )
+    return errors
 
 
 # --------------------------------------------------------------------------- check / sync
@@ -1021,7 +1172,8 @@ def check(repo_root: Path, files: Sequence[str], *, strict: bool = False) -> Rep
 
     Errors: stale generated files, invalid schema or glob, negation misuse,
     label collisions, labels over the length limit, labels relied on elsewhere
-    that no rule or policy defines. Warnings (errors with ``strict``): curated
+    that no rule or policy defines, a labeler workflow that would never run
+    (``workflow_wiring_errors``). Warnings (errors with ``strict``): curated
     globs that match no repository file.
     """
     errors: List[str] = []
@@ -1069,12 +1221,14 @@ def check(repo_root: Path, files: Sequence[str], *, strict: bool = False) -> Rep
         if len(label) > policy.max_label_length:
             errors.append(f"title label {label!r} is longer than {policy.max_label_length}")
     vocabulary = module_labels | title_labels | set(curated) | set(policy.manual_labels)
-    for label, places in sorted(referenced_labels(repo_root).items()):
+    workflows = load_workflows(repo_root)
+    for label, places in sorted(referenced_labels(repo_root, workflows).items()):
         if label not in vocabulary:
             errors.append(
                 f"label {label!r} used by {', '.join(sorted(set(places)))} is defined "
                 "by no labeler rule and not listed in manual_labels"
             )
+    errors.extend(workflow_wiring_errors(repo_root, workflows))
     counts = {
         "module_labels": len(rules),
         "title_labels": len(title_labels),

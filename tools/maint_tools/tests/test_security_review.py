@@ -139,6 +139,15 @@ class TestChecks:
     def test_code_patterns_skip_documentation(self):
         assert _hits(_diff("guide.md", ["run subprocess.run(cmd) here"])) == []
 
+    @pytest.mark.parametrize("path", [".github/scripts/a.cjs", "tools/b.mjs", "c.js"])
+    def test_javascript_that_runs_processes(self, path):
+        for line in (
+            "const run = require('node:child_process').spawnSync;",
+            'import {execFileSync} from "child_process";',
+        ):
+            assert [(h.check, h.kind) for h in _hits(_diff(path, [line]), "S3")] == [("S3", "code")]
+        assert _hits(_diff(path, ["const child = processes[0];"]), "S3") == []
+
     def test_dependencies(self):
         hits = _hits(_diff("requirements/core.txt", ["numpy==2.1.0", "scipy>=1.10"]), "S2")
         kinds = sorted(h.kind for h in hits)
@@ -163,6 +172,21 @@ class TestChecks:
         }
         pinned = _hits(_diff(".github/workflows/ci.yml", [lines[1]]), "S7")
         assert [h.kind for h in pinned] == ["modified"]
+
+    def test_workflow_run_trigger(self):
+        trigger = [
+            "  workflow_run:  # zizmor: ignore[dangerous-triggers]",
+            "on: [workflow_run, push]",
+        ]
+        data = [
+            "## workflow_run runs from the default branch",
+            "  group: ${{ github.event.workflow_run.head_sha }}",
+            "  numbers: ${{ steps.find.outputs.workflow_run_ids }}",
+        ]
+        hits = _hits(_diff(".github/workflows/ci.yml", trigger + data, start=1), "S7")
+        found = sorted(h.line for h in hits if h.kind == "workflow_run")
+        assert found == [1, 2]
+        assert _hits(_diff("docs/ci.md", trigger), "S7") == []
 
     def test_build_and_tool_paths(self):
         for path in ("tools/x.py", "scikitplot/_build_utils/y.py", "meson.build", "sub/meson.build"):

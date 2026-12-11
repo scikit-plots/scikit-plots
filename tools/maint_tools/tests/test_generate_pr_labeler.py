@@ -572,6 +572,115 @@ class SyncCheckTests(unittest.TestCase):
         with self.assertRaises(MODULE.LabelerError):
             MODULE.sync(self.root, self.files, apply=False)
 
+    def test_labeler_workflow_wiring_is_checked(self):
+        MODULE.sync(self.root, self.files, apply=True)
+        workflows = self.root / ".github" / "workflows"
+        workflows.mkdir(parents=True)
+        (workflows / "pr_labeler.yml").write_text(
+            "name: L\non:\n  pull_request_target:\n    types: [opened]\njobs: {}\n", encoding="utf-8"
+        )
+        report = MODULE.check(self.root, self.files)
+        self.assertFalse(report.ok)
+        self.assertTrue(any("pull_request_target is blocked" in e for e in report.errors), report.errors)
+
+
+# --------------------------------------------------------------------------- workflow wiring
+
+LABELER_OK = (
+    'name: "Labeler"\n'
+    "on:\n"
+    "  workflow_run:\n"
+    '    workflows: ["Labeler (trigger)"]\n'
+    "    types: [requested]\n"
+    "jobs: {}\n"
+)
+TRIGGER_OK = 'name: "Labeler (trigger)"\non:\n  pull_request:\n    types: [opened]\njobs: {}\n'
+
+
+@unittest.skipUnless(HAVE_YAML, "PyYAML is not installed")
+class WorkflowWiringTests(unittest.TestCase):
+    """``workflow_wiring_errors``: the labeler must run after a pull_request workflow."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.folder = self.root / ".github" / "workflows"
+        self.folder.mkdir(parents=True)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, name, text):
+        (self.folder / name).write_text(text, encoding="utf-8")
+
+    def errors(self):
+        return MODULE.workflow_wiring_errors(self.root)
+
+    def test_triggers_in_every_form(self):
+        triggers = MODULE.workflow_triggers
+        self.assertEqual(triggers({"on": "push"}), {"push": None})
+        self.assertEqual(triggers({True: ["push", "pull_request"]}), {"push": None, "pull_request": None})
+        self.assertEqual(triggers({"on": {"workflow_run": {"workflows": ["x"]}}}), {"workflow_run": {"workflows": ["x"]}})
+        for data in (None, [], "on", {"name": "x"}, {"on": 3}):
+            self.assertEqual(triggers(data), {})
+
+    def test_no_labeler_workflow_is_not_checked(self):
+        self.assertEqual(self.errors(), [])
+        self.write("other.yml", TRIGGER_OK)
+        self.assertEqual(self.errors(), [])
+
+    def test_sound_wiring(self):
+        self.write("pr_labeler.yml", LABELER_OK)
+        self.write("pr_labeler_trigger.yml", TRIGGER_OK)
+        self.assertEqual(self.errors(), [])
+
+    def test_trigger_named_by_its_path_in_any_form(self):
+        self.write("pr_labeler.yml", LABELER_OK.replace('"Labeler (trigger)"', '".github/workflows/t.yaml"'))
+        for text in ("on: [push, pull_request]\njobs: {}\n", "on: pull_request\njobs: {}\n"):
+            self.write("t.yaml", text)
+            self.assertEqual(self.errors(), [], text)
+
+    def test_pull_request_target_is_refused(self):
+        self.write("pr_labeler.yml", 'name: "Labeler"\non:\n  pull_request_target:\n    types: [opened]\njobs: {}\n')
+        errors = self.errors()
+        self.assertEqual(len(errors), 2, errors)
+        self.assertIn("pull_request_target is blocked", errors[0])
+        self.assertIn("no workflow_run trigger", errors[1])
+        self.write("pr_labeler.yml", LABELER_OK.replace("  workflow_run:", "  pull_request_target:\n  workflow_run:"))
+        self.write("pr_labeler_trigger.yml", TRIGGER_OK)
+        [error] = self.errors()
+        self.assertIn("pull_request_target is blocked", error)
+
+    def test_a_name_no_workflow_has(self):
+        self.write("pr_labeler.yml", LABELER_OK)
+        self.write("pr_labeler_trigger.yml", TRIGGER_OK.replace("Labeler (trigger)", "Labeler trigger"))
+        [error] = self.errors()
+        self.assertIn("'Labeler (trigger)'", error)
+        self.assertIn("never runs", error)
+
+    def test_a_named_workflow_without_pull_request(self):
+        self.write("pr_labeler.yml", LABELER_OK)
+        self.write("pr_labeler_trigger.yml", TRIGGER_OK.replace("pull_request:", "push:"))
+        [error] = self.errors()
+        self.assertIn("no pull_request trigger", error)
+        self.assertIn(".github/workflows/pr_labeler_trigger.yml", error)
+
+    def test_workflows_must_list_names(self):
+        self.write("pr_labeler_trigger.yml", TRIGGER_OK)
+        for value in ("[]", '""', "[1]", '["Labeler (trigger)", ""]'):
+            self.write("pr_labeler.yml", LABELER_OK.replace('["Labeler (trigger)"]', value))
+            [error] = self.errors()
+            self.assertIn("must list workflow names", error, value)
+        self.write("pr_labeler.yml", 'name: "Labeler"\non:\n  workflow_run:\njobs: {}\n')
+        [error] = self.errors()
+        self.assertIn("must list workflow names", error)
+
+    def test_preloaded_workflows_are_used(self):
+        documents = [(".github/workflows/pr_labeler.yml", {"on": {"pull_request_target": None}})]
+        [first, second] = MODULE.workflow_wiring_errors(self.root, documents)
+        self.assertIn("pull_request_target", first)
+        self.assertIn("no workflow_run", second)
+
 
 # --------------------------------------------------------------------------- repository gate
 
@@ -584,6 +693,13 @@ class RepositoryGateTests(unittest.TestCase):
         payload = json.loads(stdout.getvalue())
         self.assertEqual(status, 0, payload["errors"] or stderr.getvalue())
         self.assertEqual(payload["stale"], [])
+
+    def test_labeler_workflow_runs_after_a_pull_request_workflow(self):
+        self.assertEqual(MODULE.workflow_wiring_errors(REPO), [])
+        documents = dict(MODULE.load_workflows(REPO))
+        labeler = MODULE.workflow_triggers(documents[MODULE.LABELER_WORKFLOW])
+        self.assertEqual(sorted(labeler), ["workflow_run"])
+        self.assertEqual(labeler["workflow_run"]["types"], ["requested"])
 
     def test_explain_samples(self):
         policy = MODULE.load_policy(MODULE._load_pyproject(REPO))

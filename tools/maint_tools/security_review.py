@@ -15,7 +15,8 @@ S4  network access in code
 S5  file system writes and archive extraction (path handling to check)
 S6  untrusted-input parsers (XML, archives, YAML, pickle-like formats)
 S7  CI, release and build files; unpinned actions, write permissions,
-    ``pull_request_target``, ``${{ github.event... }}`` in a workflow
+    ``pull_request_target`` and ``workflow_run`` triggers,
+    ``${{ github.event... }}`` in a workflow
 S8  weakened tests: test files deleted, test functions removed, skip/xfail
 
 A hit is a place to look, not a verdict: the table says where, the
@@ -57,7 +58,7 @@ CHECKS = (
 )
 
 _DOC = re.compile(r"\.(md|rst|txt)$|(^|/)(docs?|LICENSES?)/", re.IGNORECASE)
-_CODE = re.compile(r"\.(py|pyx|pxd|pyi|sh|bash|js|ts|c|cc|cpp|h|hpp)$")
+_CODE = re.compile(r"\.(py|pyx|pxd|pyi|sh|bash|js|cjs|mjs|ts|c|cc|cpp|h|hpp)$")
 _TEST = re.compile(r"(^|/)(tests?/|test_[^/]*\.py$|[^/]*_test\.py$|conftest\.py$)")
 _WORKFLOW = re.compile(r"^\.github/workflows/[^/]+\.ya?ml$")
 _CI_PATHS = re.compile(
@@ -97,7 +98,7 @@ _PATTERNS = {
     "S3": re.compile(
         r"\b(?:subprocess\.|os\.(?:system|popen|exec\w*|spawn\w*)\(|eval\(|exec\(|"
         r"pickle\.loads?\(|marshal\.loads?\(|__import__\(|importlib\.import_module\(|"
-        r"shell\s*=\s*True)"
+        r"shell\s*=\s*True|child_process\b)"
     ),
     "S4": re.compile(
         r"\b(?:urllib\.request|urlopen\(|requests\.\w+\(|httpx\.|aiohttp\.|"
@@ -121,6 +122,10 @@ _WEAKER_TEST = re.compile(
 _TEST_DEF = re.compile(r"^\s*(?:async\s+)?def\s+(test_\w+)")
 _HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 _FULL_SHA = re.compile(r"@[0-9a-f]{40}\b")
+#: A ``workflow_run`` trigger, not the ``github.event.workflow_run`` data: like
+#: ``pull_request_target`` it runs the default branch's code with the base
+#: repository's token after an event a pull request can cause.
+_WORKFLOW_RUN = re.compile(r"(?<![\w.])workflow_run(?![\w.])")
 
 
 @dataclass(frozen=True, order=True)
@@ -258,6 +263,8 @@ def review(files: Iterable[FileChange]) -> list[Hit]:
                     hits.add(Hit("S7", path, number, "write permission", _short(line)))
                 if "pull_request_target" in stripped:
                     hits.add(Hit("S7", path, number, "pull_request_target", _short(line)))
+                if not stripped.startswith("#") and _WORKFLOW_RUN.search(stripped):
+                    hits.add(Hit("S7", path, number, "workflow_run", _short(line)))
                 if "${{" in stripped and "github.event." in stripped:
                     hits.add(Hit("S7", path, number, "event data in an expression", _short(line)))
             if label == "test" and _WEAKER_TEST.search(line):

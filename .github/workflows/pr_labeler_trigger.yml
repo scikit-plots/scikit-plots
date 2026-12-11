@@ -1,0 +1,48 @@
+# Pull-request event for the labeler
+#
+# GitHub has blocked pull_request_target by default in public repositories
+# since 2026-12-02 (https://gh.io/securely-using-pull_request_target), so
+# labeling runs in two workflows:
+#   1. this one, on pull_request: no token permissions, no checkout, nothing to
+#      reuse. It only records that a pull request was opened, pushed to,
+#      edited, reopened or marked ready for review;
+#   2. .github/workflows/pr_labeler.yml, on workflow_run of this workflow: runs
+#      from the default branch with a token that can write labels and comments,
+#      and finds the pull request through the API.
+# pr_labeler.yml names this workflow under workflow_run.workflows: keep `name:`
+# below the same. `python tools/maint_tools/generate_pr_labeler.py check`
+# fails when they differ.
+---
+name: "PRs 🤖 Labeler/Notifier (trigger)"
+
+on:
+  pull_request:
+    ## edited: a changed title is labelled again.
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+## One run per pull request at a time. Keyed by the pull-request number, not
+## the head branch: two forks can both open a pull request from "main".
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+## Nothing here uses the token.
+permissions: {}
+
+jobs:
+  trigger:
+    name: "Hand the pull request to the labeler"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    # To enable this workflow on a fork, comment out:
+    if: github.repository == 'scikit-plots/scikit-plots'
+
+    steps:
+      - name: "Pull-request event"
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+        run: |
+          echo "Pull request #${NUMBER} (${ACTION})."
+          echo "The labeler (.github/workflows/pr_labeler.yml) runs next, from the default branch."
