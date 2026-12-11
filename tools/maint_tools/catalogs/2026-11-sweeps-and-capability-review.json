@@ -1303,35 +1303,6 @@
    "release": "not-required"
   },
   {
-   "path": "tools/ci/maintenance-tool-tests-not-run-by-ci.md",
-   "title": "Maintenance tool tests run only by hand",
-   "kind": "reliability",
-   "area": "tools",
-   "summary": "`maintenances/*/_maintenance/tests/` (reader snapshot, reader benchmark, contract) and the records checker tests run in no automatic workflow: `pr_check_records.yml` is `workflow_dispatch` only.",
-   "why": "A change to a tool or a record can break the tools the next session relies on, and nobody sees it until a person runs them.",
-   "evidence": [
-    "`.github/workflows/pr_check_records.yml`: `on: workflow_dispatch` (pull_request and push commented out).",
-    "`grep -rn 'maintenances/corpus/_maintenance/tests' .github/workflows` finds nothing.",
-    "`maintenances/corpus/MAINTAINING.md` says to run the tool tests by hand."
-   ],
-   "cause": "The workflow was made manual; no other job runs these tests.",
-   "expected": "A pull-request job (path-filtered to `maintenances/**`, `tools/**`, `plugins/**`) runs the records check and every `_maintenance/tests` suite with the standard library only.",
-   "affected": [
-    "`.github/workflows/pr_check_records.yml`"
-   ],
-   "constraints": "Fast (under a minute), no build, pinned actions (zizmor and action-validator clean).",
-   "edges": [
-    "A fork without the repository condition"
-   ],
-   "direction": "Re-enable `pull_request` with path filters and add the tool test commands.",
-   "accept": [
-    "A PR touching `maintenances/corpus/_maintenance/tools/` runs `test_reader_snapshot.py` and `test_reader_benchmark.py`"
-   ],
-   "discovered": "@probe",
-   "probes": [],
-   "release": "not-required"
-  },
-  {
    "path": "scikitplot/corpus/historical-orthography-normalisation.md",
    "title": "corpus: historical spellings are not normalised for search (long s, old ligatures)",
    "kind": "other",
