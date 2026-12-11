@@ -195,15 +195,15 @@ class TestCheck(unittest.TestCase):
         self.assertEqual(sum("'py_version' options" in e for e in errors), 2)
         self.assertEqual(sum("default '3.10'" in e for e in errors), 2)
 
-    def test_lock_committed_outside_main_fails_template_does_not(self):
+    def test_any_folder_outside_main_fails_templates_included(self):
         _tree(self.tmp, POLICY)
         folder = self.tmp / "docker" / "env_pipenv" / "py39"
         folder.mkdir()
         (folder / "Pipfile.template").write_text("x", encoding="utf-8")
-        self.assertTrue(MODULE.check(self.tmp)["ok"])
-        (folder / "Pipfile.lock").write_text("x", encoding="utf-8")
         errors = MODULE.check(self.tmp)["errors"]
-        self.assertTrue(any("py39: Pipfile.lock committed" in e for e in errors), errors)
+        self.assertTrue(any("py39: 3.9 is not in 'main'" in e for e in errors), errors)
+        (folder / "Pipfile.lock").write_text("x", encoding="utf-8")
+        self.assertFalse(MODULE.check(self.tmp)["ok"])
 
     def test_unknown_folder_fails_missing_main_folder_is_pending(self):
         _tree(self.tmp, POLICY)

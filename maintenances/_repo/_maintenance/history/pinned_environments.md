@@ -79,3 +79,16 @@ verify`, `pipenv sync` (runtime) and an import. Verified locally: 3.13
 committed lock's; 3.8 (Pipenv 2024.4.1, uv floors) 24 + 251, no re-lock
 workaround needed. 3.15 cannot run Pipenv here (it does not parse
 `3.15.0b4`); its evidence is the CI run.
+
+## 2026-12-11: `main` keeps Python 3.11 to 3.15
+
+Maintainer decision: `main` keeps 3.11 to 3.15 for uv and Pipenv,
+`scikit-plots-envs` all of 3.8 to 3.15. `docker/environments.json` `main` drops
+3.10 and `docker/env_{uv,pipenv}/py310` are removed in the same change
+(`env_policy.py check` requires both). 3.10 stays in `all`: `py_version=full`
+or `3.10` still locks it, as an artifact, and the backup repository keeps it.
+`docker/env_pipenv/py315` comes from the workflow (PR 1136 made it lockable).
+Also removed, at the maintainer's request: `docker/env_pipenv/py38` and `py39`
+(template-only folders kept for Dependabot reasons); `main` has no folder for
+any version outside `main` now, and `env_policy.py check` fails on one,
+templates included (it had rejected only lock files).

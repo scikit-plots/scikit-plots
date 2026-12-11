@@ -174,10 +174,16 @@ schedule for the `maintained` versions.
   backtracks into 2019-2020 releases that no longer build. Verified: uv
   3.8-3.15 lock and `uv lock --check`; 3.8 and 3.9 install and import;
   Pipenv 3.8 and 3.9 lock, verify, install and import.
-- Remaining: the regeneration workflow, seed locks and `MANIFEST.json` in
-  `scikit-plots-envs` (it reuses the generator here at a recorded commit);
-  conda per version; then the migration step (remove what `main` no longer
-  keeps, point the docs to the separate repository).
+- `scikit-plots-envs` (PR 1 there): seed locks, per-cell `MANIFEST.json`, a
+  monthly regeneration workflow that runs this repository's generator at a
+  recorded commit; its first full run locked 15 of 16 cells. Pipenv 3.15
+  failed on installing the development set; PR 1136 here and PR 3 there lock
+  without installing it (a dry run locked every Pipenv cell, 3.8 to 3.15).
+- Maintainer decision (2026-12-11): `main` keeps 3.11 to 3.15, both tools;
+  `scikit-plots-envs` keeps 3.8 to 3.15, both tools. `py310` leaves `main`
+  in the same change as the policy (3.10 reached end of life in October 2026).
+- Remaining: conda per version; Docker images built from these locks; point
+  the documentation to `scikit-plots-envs` for 3.8 to 3.10.
 
 ## Verification / acceptance criteria
 
