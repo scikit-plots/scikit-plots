@@ -4,8 +4,8 @@
 Scikit-plots Enhancement Proposals
 ######################################################################
 
-Scikit-plots Enhancement Proposals (SPEP), inspired
-Matplotilb `MEP's <https://matplotlib.org/devdocs/devel/MEP/index.html>`__
+Scikit-plots Enhancement Proposals (SPEP), inspired by
+Matplotlib `MEP's <https://matplotlib.org/devdocs/devel/MEP/index.html>`__
 and cpython's `PEP's <https://www.python.org/dev/peps/>`__ but less formal,
 are design documents for large or controversial changes to scikit-plots.
 These documents should provide a discussion of both why and how the changes

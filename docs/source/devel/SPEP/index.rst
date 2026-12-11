@@ -25,27 +25,10 @@
 .. toctree::
    :maxdepth: 1
    :caption: Accepted
-   :glob:
 
    spep000/proposal
 
-.. toctree::
-   :maxdepth: 1
-   :caption: Under review
-   :glob:
-
-   spep000/proposal
-
-.. toctree::
-   :maxdepth: 1
-   :caption: Delayed review
-   :glob:
-
-   spep000/proposal
-
-.. toctree::
-   :maxdepth: 1
-   :caption: Rejected
-   :glob:
-
-   spep000/proposal
+A proposal's status (``Accepted``, ``Under review``, ``Delayed`` or
+``Rejected``) is the ``:Status:`` field at its top; list it under the
+matching caption here when it is added. There are no proposals under
+review, delayed or rejected.
