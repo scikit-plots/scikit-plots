@@ -529,7 +529,7 @@ class TestDriver:
             assert "\r" not in content, relative
 
     def test_outputs_are_the_expected_set(self):
-        expected = {"libs/README.md", "libs/.gitignore"}
+        expected = {"libs/README.md", "libs/.gitignore", generate.WORKFLOW}
         for name in PACKAGES:
             directory = registry.directory_of(name)
             expected |= {
@@ -566,6 +566,64 @@ class TestDriver:
         assert generate.generate(ROOT) == []
         after = {path: (ROOT / path).stat().st_mtime_ns for path in before}
         assert after == before
+
+
+class TestWorkflowPaths:
+    """The partial-distribution workflow's path filter follows the ownership map."""
+
+    BEGIN, END = generate.WORKFLOW_BEGIN, generate.WORKFLOW_END
+
+    def _workflow(self, middle="", indent="      "):
+        return (
+            "on:\n  pull_request:\n    paths:\n"
+            f"{indent}# hand-written note\n{indent}{self.BEGIN}\n{middle}{indent}{self.END}\n"
+            "  push:\n    branches: [main]\n"
+        )
+
+    def test_every_owned_tree_and_file_is_covered(self):
+        paths = generate.workflow_paths(MAP)
+        assert paths[: len(generate.WORKFLOW_FIXED_PATHS)] == list(generate.WORKFLOW_FIXED_PATHS)
+        for dist in MAP.DISTRIBUTIONS:
+            for tree in dist.trees:
+                assert f"scikitplot/{tree}/**" in paths, tree
+            for path in dist.files:
+                assert f"scikitplot/{path}" in paths, path
+        owned = paths[len(generate.WORKFLOW_FIXED_PATHS):]
+        assert owned == sorted(set(owned))
+
+    def test_only_the_block_is_replaced(self):
+        out = generate.render_workflow_paths(self._workflow('      - "stale"\n'), ["a/**", "b.py"])
+        assert out == self._workflow('      - "a/**"\n      - "b.py"\n')
+        assert generate.render_workflow_paths(out, ["a/**", "b.py"]) == out
+
+    def test_the_block_takes_the_marker_indent(self):
+        out = generate.render_workflow_paths(self._workflow(indent="    "), ["x"])
+        assert '\n    - "x"\n' in out
+
+    @pytest.mark.parametrize("broken", ["no-begin", "no-end", "two-begin", "reversed"])
+    def test_broken_markers_are_refused(self, broken):
+        text = self._workflow()
+        if broken == "no-begin":
+            text = text.replace(self.BEGIN, "# gone")
+        elif broken == "no-end":
+            text = text.replace(self.END, "# gone")
+        elif broken == "two-begin":
+            text = text.replace(self.END, f"{self.BEGIN}\n      {self.END}")
+        else:
+            text = text.replace(self.BEGIN, "TMP").replace(self.END, self.BEGIN).replace("TMP", self.END)
+        with pytest.raises(ValueError, match="pull_request paths"):
+            generate.render_workflow_paths(text, ["x"])
+
+    def test_the_real_workflow_covers_the_real_map(self):
+        distributions = staging.load_distributions(ROOT)
+        text = (ROOT / generate.WORKFLOW).read_text(encoding="utf-8")
+        for path in generate.workflow_paths(distributions):
+            assert f'- "{path}"' in text, path
+
+    def test_a_hand_edit_inside_the_block_is_stale(self, monkeypatch):
+        real = generate.workflow_paths
+        monkeypatch.setattr(generate, "workflow_paths", lambda d: real(d)[:-1])
+        assert generate.check(ROOT) == [generate.WORKFLOW]
 
 
 class TestClassifiersFollowThePythonFloor:

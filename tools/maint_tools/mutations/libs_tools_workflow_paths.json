@@ -1,0 +1,67 @@
+{
+  "tests": [
+    "libs/_tools/tests/test_generate.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-k",
+    "WorkflowPaths or Driver"
+  ],
+  "mutations": [
+    {
+      "label": "trees not covered",
+      "file": "libs/_tools/generate.py",
+      "old": "owned.update(f\"{staging.PACKAGE_NAME}/{tree}/**\" for tree in dist.trees)",
+      "new": "pass"
+    },
+    {
+      "label": "files not covered",
+      "file": "libs/_tools/generate.py",
+      "old": "owned.update(f\"{staging.PACKAGE_NAME}/{path}\" for path in dist.files)",
+      "new": "pass"
+    },
+    {
+      "label": "owned unsorted",
+      "file": "libs/_tools/generate.py",
+      "old": "return list(WORKFLOW_FIXED_PATHS) + sorted(owned)",
+      "new": "return list(WORKFLOW_FIXED_PATHS) + list(owned)"
+    },
+    {
+      "label": "fixed paths dropped",
+      "file": "libs/_tools/generate.py",
+      "old": "return list(WORKFLOW_FIXED_PATHS) + sorted(owned)",
+      "new": "return sorted(owned)"
+    },
+    {
+      "label": "marker order unchecked",
+      "file": "libs/_tools/generate.py",
+      "old": "if len(begin) != 1 or len(end) != 1 or end[0] < begin[0]:",
+      "new": "if len(begin) != 1 or len(end) != 1:"
+    },
+    {
+      "label": "repeated marker accepted",
+      "file": "libs/_tools/generate.py",
+      "old": "if len(begin) != 1 or len(end) != 1 or end[0] < begin[0]:",
+      "new": "if not begin or not end or end[0] < begin[0]:"
+    },
+    {
+      "label": "indent ignored",
+      "file": "libs/_tools/generate.py",
+      "old": "    block = [f'{indent}- \"{path}\"\\n' for path in paths]",
+      "new": "    block = [f'      - \"{path}\"\\n' for path in paths]"
+    },
+    {
+      "label": "old block kept",
+      "file": "libs/_tools/generate.py",
+      "old": "return \"\".join(lines[: begin[0] + 1] + block + lines[end[0] :])",
+      "new": "return \"\".join(lines[: end[0]] + block + lines[end[0] :])"
+    },
+    {
+      "label": "workflow not generated",
+      "file": "libs/_tools/generate.py",
+      "old": "    if workflow.is_file():\n        files[WORKFLOW]",
+      "new": "    if False:\n        files[WORKFLOW]"
+    }
+  ]
+}
