@@ -127,6 +127,10 @@ same files:
 4. Generated files (API listing, skill mirrors) and release-note fragments
    are shared. Regenerate them after a rebase and number the fragment from
    the opened pull request.
+5. Name the note with `Closes note: <path>` (or `Narrows note: <path>`) in
+   the draft's description: the same line claims it (step 2) and, on every
+   push, `check_note_links.py` checks that the change deletes (or edits)
+   it, so a fix cannot merge with its note still open.
 
 ## Verification rules
 

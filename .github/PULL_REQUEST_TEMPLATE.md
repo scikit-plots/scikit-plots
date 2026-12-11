@@ -39,6 +39,7 @@ Why is this change required?/What problem does it solve?
 -->
 
 - [ ] Include "closes #<Issue Number>" in the PR description to [link the related issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/linking-a-pull-request-to-an-issue).
+- [ ] For each ledger note under `upcoming_changes/` this PR fixes, add a line `Closes note: <path>` (the PR deletes the note) or `Narrows note: <path>` (the PR edits it); CI checks it.
 - [ ] Ensure new or modified code is [tested](https://scikit-plots.github.io/dev/devel/testing.html).
 - [ ] If your PR includes *plotting-related* features, demonstrate them in an [example](https://scikit-plots.github.io/dev/devel/document.html#write-examples-and-tutorials).
 - [ ] For any *New Features* and *API Changes* are noted with a [directive and release note](https://scikit-plots.github.io/dev/devel/api_changes.html#announce-changes-deprecations-and-new-features).

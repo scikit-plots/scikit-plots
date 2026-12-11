@@ -191,7 +191,10 @@ one line.
   ledger matching the notes directory, decisions waiting), `VERIFICATION.md`
   (one lane), `EVIDENCE.json` (one lane), the round's evidence log (append).
 - A fixed note under `upcoming_changes/` is deleted; a partly fixed note is
-  narrowed and stays open.
+  narrowed and stays open. The pull request description names each one on a
+  line of its own, `Closes note: <path>` (deleted) or `Narrows note: <path>`
+  (edited); `check_note_links.py` fails a pull request whose change does not
+  match, or that deletes a note without a `Closes note` line.
 - Strip trailing whitespace and extra blank lines at the end of every file.
 - After runtime edits, refresh the evidence fingerprint with the
   submodule's
@@ -283,7 +286,8 @@ Run every gate in section 5, list the fragments for the PR number, list the
 findings closed and the notes still open (deferred or waiting on me), name any
 pre-existing gate failure and any suite that could not run here, and draft
 the pull-request title and description ending with the AI-assistance line.
-The description has an "Effect on scikit-plots/skills" section: what the
-merge publishes there (from the build comparison in section 5), whether the
-usage skills were regenerated, and any open directory finding (the tasks of
+The description names every note it closes or narrows (section 4) and has
+an "Effect on scikit-plots/skills" section: what the merge publishes there
+(from the build comparison in section 5), whether the usage skills were
+regenerated, and any open directory finding (the tasks of
 `maintenances/_plugins/todo/todo.md`).
