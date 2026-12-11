@@ -1,0 +1,3 @@
+- The enhancement-proposal pages (SPEP) no longer include 22 unused copies of
+  another project's proposals, and SPEP000 is listed under its one status
+  (Accepted) instead of all four.
