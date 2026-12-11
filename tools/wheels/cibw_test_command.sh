@@ -47,3 +47,17 @@ fi
 # python -c "import sys; import scikitplot; sys.exit(not scikitplot.test(label='full', extra_argv=['-n=auto']))"
 python -c "import sys; import scikitplot;"
 python "$PROJECT_DIR/tools/wheels/check_license.py"
+
+# CPU baseline gate (tools/maint_tools/check_cpu_isa.py). The installed
+# extensions must not use an instruction above the baseline that meson_cpu
+# compiles for (-Dcpu-baseline=min, x86-64-v2 on x86_64), except in the
+# functions the policy names as dispatched at run time. A wheel that breaks
+# this ends `import` with SIGILL on an older CPU. objdump comes with the
+# compilers in the manylinux and musllinux images; its absence is an error.
+if [[ "$(uname -s)" == "Linux" && "$(uname -m)" == "x86_64" ]]; then
+    if ! command -v objdump >/dev/null 2>&1; then
+        echo "check_cpu_isa: objdump not found in the test image (install binutils)" >&2
+        exit 1
+    fi
+    python "$PROJECT_DIR/tools/maint_tools/check_cpu_isa.py" binary --package scikitplot
+fi

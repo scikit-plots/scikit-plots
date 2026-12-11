@@ -4,6 +4,8 @@
 # lanes, locks, measurements, ratchets). Their tests need no build and no
 # import of scikitplot, so they run here with only pytest and ruff installed,
 # on the Python floor the helpers claim (3.8) and on a current Python.
+# Some tests are repository gates, e.g. test_check_cpu_isa.py refuses a
+# host-only CPU flag (-march=native ...) in any build recipe.
 #
 # Job "areas": every live maintenance area's checker (maintenances/<area>/
 # _maintenance/check_trackers.py; 22 areas) must report maintenance=PASS, so an
