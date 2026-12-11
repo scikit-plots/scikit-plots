@@ -54,7 +54,9 @@ FAKE_GH = textwrap.dedent(
 class NodeSuiteTests(unittest.TestCase):
     def test_suite_passes(self):
         result = subprocess.run(  # noqa: S603
-            [NODE, "--test", str(SUITE)],
+            # TAP output is the same on every Node version; the default
+            # reporter depends on the version and on whether stdout is a tty.
+            [NODE, "--test", "--test-reporter=tap", str(SUITE)],
             capture_output=True,
             text=True,
             timeout=300,

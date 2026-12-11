@@ -273,7 +273,9 @@ test('the comment texts are as before and the markers are distinct', () => {
   assert.ok(DRAFT_HINT.text.includes(DRAFT_HINT.legacy));
   assert.notEqual(CHECKLIST.marker, DRAFT_HINT.marker);
   for (const {marker} of [CHECKLIST, DRAFT_HINT]) {
-    assert.match(marker, /^<!-- [^\n]* -->$/);
+    // One line, an HTML comment: invisible in the rendered comment.
+    assert.ok(marker.startsWith('<!-- ') && marker.endsWith(' -->'), marker);
+    assert.ok(!marker.includes('\n'), marker);
   }
 });
 
