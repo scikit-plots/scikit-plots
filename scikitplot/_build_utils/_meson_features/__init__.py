@@ -6,23 +6,24 @@
 # mypy: ignore-errors
 # type: ignore
 #
-# Copyright (c) 2023, NumPy Developers.
+# Vendored from numpy/meson, mesonbuild/modules/features (see vendor.lock.json);
+# regenerate with `make mf` in tools/. scikit-plots' changes are the patches in
+# tools/submodules/patches/meson_features/ (this header, comment typos, and the
+# import guard in __init__.py).
 #
-# from __future__ import annotations: makes annotations lazy (PEP 563/749).
-# Safe here: no runtime annotation evaluation in this file.
-# https://github.com/numpy/meson
-from __future__ import annotations
+# Copyright (c) 2023, NumPy Developers.
 
 from typing import TYPE_CHECKING
 
-
-_ENABLED = (__package__ or "").startswith("meson")
-if _ENABLED:
+# Only inside Meson (installed as mesonbuild/modules/features by
+# scikitplot/_build_utils/install_meson_features.py): the relative imports
+# below reach into mesonbuild, so importing this folder as part of scikitplot
+# must do nothing.
+if (__package__ or "").startswith("mesonbuild."):
     from .module import Module
 
     if TYPE_CHECKING:
-        from ...interpreter import Interpreter  # type: ignore[]
+        from ...interpreter import Interpreter
 
-
-    def initialize(interpreter: "Interpreter") -> Module:
+    def initialize(interpreter: 'Interpreter') -> Module:
         return Module()

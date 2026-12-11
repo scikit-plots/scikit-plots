@@ -1,0 +1,28 @@
+--- a/feature.py
++++ b/feature.py
+@@ -1,3 +1,16 @@
++# fmt: off
++# ruff: noqa
++# ruff: noqa: PGH004
++# flake8: noqa
++# pylint: skip-file
++# mypy: ignore-errors
++# type: ignore
++#
++# Vendored from numpy/meson, mesonbuild/modules/features (see vendor.lock.json);
++# regenerate with `make mf` in tools/. scikit-plots' changes are the patches in
++# tools/submodules/patches/meson_features/ (this header, comment typos, and the
++# import guard in __init__.py).
++#
+ # Copyright (c) 2023, NumPy Developers.
+ # All rights reserved.
+ import re
+@@ -306,7 +319,7 @@
+             # multiple features
+             rank = max(f.interest for f in prevalent_features)
+             # FIXME: that's not a safe way to increase the rank for
+-            # multi features this why this function isn't considerd
++            # multi features this why this function isn't considered
+             # accurate.
+             rank += len(prevalent_features) - 1
+             return rank

@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/numpy/numpy.git",
+  "version": "adce933a83f0e6520d1f10769c18a921361063c1",
+  "commit_hash": "adce933a83f0e6520d1f10769c18a921361063c1",
+  "tree_mode": "sha256-tree-v1",
+  "tree_hash": "b3bd7ef5e31db760d2974b3196eceb93928c7ac88b722e00be939c152311a38d",
+  "readme": "VENDOR.md",
+  "generated_utc": "2026-12-11T02:18:22Z"
+}

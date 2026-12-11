@@ -35,7 +35,7 @@ stable tag (no ``rc``, ``dev``, ``a``/``b`` or ``alpha``/``beta``) and its
 default branch head. ``repro`` checks out ``HEAD`` into a temporary git
 worktree, runs ``make TARGET`` in its ``--make-dir``, and lists what
 changed: noise (line endings, trailing whitespace, a final newline, file
-modes, ``vendor.lock.json`` and ``README.md``) apart from content changes,
+modes, ``vendor.lock.json`` and ``README.md`` or ``VENDOR.md``) apart from content changes,
 deletions and additions. Exit 1 when a content change, deletion or
 addition remains. ``floor`` parses every ``.py`` file under ``DIR`` with
 ``ast.parse(..., feature_version=X.Y)`` and, for each ``--import``, imports
@@ -106,7 +106,9 @@ import tempfile
 from pathlib import Path
 
 #: Files a vendoring run always rewrites: never reported as a hand edit.
-GENERATED = ("vendor.lock.json", "README.md")
+#: Files the vendoring writes: the lock and its provenance README (``VENDOR.md``
+#: where the folder keeps its own README.md, named in the lock as ``"readme"``).
+GENERATED = ("vendor.lock.json", "README.md", "VENDOR.md")
 #: Name of the tree hash algorithm written into ``vendor.lock.json``.
 TREE_MODE = "sha256-tree-v1"
 #: Never part of a vendored tree's hash: written by the vendoring itself, or

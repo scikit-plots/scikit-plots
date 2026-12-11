@@ -5,7 +5,7 @@
 -r core.txt
 build
 twine
-meson>=1.5.0
+meson>=1.10.0
 ninja>=1.11.0
 meson-python>=0.16.0
 cython>=3.0.8

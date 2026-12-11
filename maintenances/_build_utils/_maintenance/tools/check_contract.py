@@ -287,5 +287,8 @@ def main(argv=None):
     except ContractError as x: out={'maintenance_status':'FAIL','runtime_status':'UNKNOWN','release_status':'BLOCKED','maintenance_errors':[str(x)],'runtime_errors':[]}
     else: out=check(root)
     print(json.dumps(out,indent=2,sort_keys=True) if a.json else f"maintenance={out['maintenance_status']} runtime={out['runtime_status']} release={out['release_status']}\n"+'\n'.join(['M: '+x for x in out.get('maintenance_errors',[])]+['R: '+x for x in out.get('runtime_errors',[])]))
-    return 0 if out.get('maintenance_status')=='PASS' else 2
+    # Runtime drift (a missing or unexpected runtime file, a lost symbol) fails
+    # too: CI's `areas` job compares exit statuses only, and passed this area
+    # while its own runtime contract failed (2026-12-11, _meson_features).
+    return 0 if out.get('maintenance_status')=='PASS' and out.get('runtime_status')=='PASS' else 2
 if __name__=='__main__': raise SystemExit(main())

@@ -67,6 +67,12 @@ def test_shallow_skill_fails_maintenance(tmp_path):
 def test_missing_runtime_file_is_runtime_failure(tmp_path):
     r=clone(tmp_path); (r/'scikitplot/_build_utils/tempita.py').unlink(); out=C.check(r); assert out['maintenance_status']=='PASS'; assert any('missing required runtime file' in x for x in out['runtime_errors'])
 
+def test_runtime_failure_fails_the_command(tmp_path):
+    # The areas job reads only the exit status: runtime drift must not exit 0.
+    r=clone(tmp_path); (r/'scikitplot/_build_utils/new_tool.py').write_text('x=1\n')
+    done=subprocess.run([sys.executable,str(CHECK),'--repo',str(r)],text=True,capture_output=True)
+    assert done.returncode==2 and 'runtime=FAIL' in done.stdout
+
 def test_inventory_drift_is_runtime_failure(tmp_path):
     r=clone(tmp_path); (r/'scikitplot/_build_utils/new_tool.py').write_text('x=1\n'); assert any('inventory changed' in x or 'tracked_files changed' in x for x in C.check(r)['runtime_errors'])
 

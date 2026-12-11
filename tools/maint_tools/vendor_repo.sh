@@ -136,7 +136,7 @@ while [[ $# -gt 0 ]]; do
                 SRC_SUBDIRS+=("${parts[@]}")
             done
             ;;
-        --readme-name) README_NAME="$2"; shift 2 ;;
+        --readme-name) README_NAME="$2"; README_NAME_GIVEN=true; shift 2 ;;
         --check) MODE="check"; shift ;;
         --update-hash) MODE="update_hash"; shift ;;
         --ensure-init-py|-i) ENSURE_INIT_PY="true"; shift ;;
@@ -155,6 +155,12 @@ done
 [[ -z "$TARGET_DIR" ]] && { echo "❌ --target-dir required."; exit 1; }
 TARGET_DIR=$(realpath "$TARGET_DIR")
 LOCK_FILE="$TARGET_DIR/vendor.lock.json"
+# A lock may name its provenance file (a folder whose README.md is its own
+# documentation uses another name): --update-hash and --check then use it.
+if [[ "${README_NAME_GIVEN:-false}" != "true" && -f "$LOCK_FILE" ]]; then
+    LOCK_README="$(python -c 'import json,sys; print(json.load(open(sys.argv[1])).get("readme", ""))' "$LOCK_FILE")"
+    [[ -n "$LOCK_README" ]] && README_NAME="$LOCK_README"
+fi
 README_FILE="$TARGET_DIR/$README_NAME"
 # Determine which path to reference in README instructions
 FINAL_TARGET="$TARGET_DIR"  # after possible move
@@ -809,6 +815,9 @@ fi
 read -r TREE_MODE TREE_HASH <<<"$(compute_tree_hash "$FINAL_TARGET")"
 
 # --- Step 5: Save-Write metadata lockfile ---
+# "readme" only when it is not README.md, so existing locks keep their bytes.
+README_LINE=""
+[[ "$README_NAME" != "README.md" ]] && README_LINE="  \"readme\": \"$README_NAME\","
 cat <<EOF > "$LOCK_FILE"
 {
   "repository": "$REPO_URL",
@@ -816,7 +825,8 @@ cat <<EOF > "$LOCK_FILE"
   "commit_hash": "$HASH",
   "tree_mode": "$TREE_MODE",
   "tree_hash": "$TREE_HASH",
-  "generated_utc": "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+${README_LINE:+$README_LINE
+}  "generated_utc": "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
 }
 EOF
 

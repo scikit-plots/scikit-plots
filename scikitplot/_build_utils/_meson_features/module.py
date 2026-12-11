@@ -6,96 +6,22 @@
 # mypy: ignore-errors
 # type: ignore
 #
+# Vendored from numpy/meson, mesonbuild/modules/features (see vendor.lock.json);
+# regenerate with `make mf` in tools/. scikit-plots' changes are the patches in
+# tools/submodules/patches/meson_features/ (this header, comment typos, and the
+# import guard in __init__.py).
+#
 # Copyright (c) 2023, NumPy Developers.
-#
-# ============================================================================
-# COMPATIBILITY NOTICE — stock mesonbuild vs. numpy/meson fork
-# ============================================================================
-#
-# Origin
-# ------
-# This file originates from the NumPy project's vendored Meson fork:
-#   https://github.com/numpy/meson/tree/main-numpymeson/mesonbuild/modules/features
-#
-# That fork predates several breaking API changes that were later merged into
-# upstream (stock) mesonbuild.  When this package uses stock pip-installed
-# meson (>= ~1.5.0) instead of NumPy's vendored binary, two internal compiler
-# API call sites in this file and in utils.py need adjustment.
-#
-# Stock meson resolves  import('features')  via:
-#   importlib.import_module('mesonbuild.modules.features')
-# There is no plugin path or MESON_MODULE_PATH env-var.  The only correct
-# deployment is to copy this package into <mesonbuild.modules location>/features/
-# which is what install_meson_features.py does at configure time.
-#
-# Breaking API changes fixed in this file
-# ----------------------------------------
-# 1. CLikeCompiler.has_multi_arguments(args)                 [module.py L403]
-#    Old numpy/meson fork signature : has_multi_arguments(args, env)
-#    Stock meson >= ~1.5 signature  : has_multi_arguments(args)
-#    Reason for upstream change     : The compiler object now holds a
-#    reference to its own Environment internally (self.environment is set
-#    during compiler detection in environment.py).  Passing env explicitly
-#    became redundant and was removed from the public signature.
-#    Fix: drop the  state.environment  positional argument.
-#
-# 2. Compiler.cached_compile(code, *, extra_args)            [utils.py L29]
-#    Old numpy/meson fork signature : cached_compile(code, coredata, extra_args=...)
-#    Stock meson >= ~1.5 signature  : cached_compile(code, *, extra_args=..., mode=..., temp_dir=...)
-#    Reason for upstream change     : coredata is accessed via  self.environment.coredata
-#    inside the compiler object.  Accepting it as an external positional arg
-#    was an early design that was superseded when compilers gained a stable
-#    self.environment reference.  Removing it also made the API keyword-only
-#    after the first positional (code), preventing future accidental
-#    positional mis-ordering.
-#    Fix: drop the  state.environment.coredata  positional argument in utils.py.
-#
-# API calls confirmed stable in stock meson 1.10.1 (no changes needed)
-# ----------------------------------------------------------------------
-#   state._interpreter.func_static_lib(node, args, kwargs) — unchanged
-#   state.environment.coredata                              — unchanged (instance attr)
-#   state.environment.build_dir / state.subdir             — unchanged
-#   CompileResult.cached / .returncode / .stderr           — unchanged
-#   MachineChoice.HOST                                      — unchanged
-#   coredata.compilers[for_machine]                        — unchanged
-#   All relative imports (mesonlib, interpreterbase, etc.) — unchanged
-#
-# How to verify after a meson upgrade
-# ------------------------------------
-# Run the following and compare against the call sites above:
-#   python -c "
-#   import inspect
-#   from mesonbuild.compilers.mixins.clike import CLikeCompiler
-#   from mesonbuild.compilers.compilers import Compiler
-#   print(inspect.signature(CLikeCompiler.has_multi_arguments))
-#   print(inspect.signature(Compiler.cached_compile))
-#   "
-# If either signature changes again, update the corresponding call site
-# and add a note to this header.
-# ============================================================================
-#
-# ============================================================================
-# PYTHON VERSION COMPATIBILITY
-# ============================================================================
-#
-# from __future__ import annotations  [Python 3.8 – 3.15+]
-# Makes all annotations strings at runtime (PEP 563 / 749).
-# The meson decorator system (@typed_kwargs, @typed_pos_args) uses
-# KwargInfo runtime objects for type enforcement — not Python annotations
-# — so making annotations lazy has no effect on meson's type checking.
-# ============================================================================
-from __future__ import annotations
-
 import os
 from typing import (
     Dict, Set, Tuple, List, Callable, Optional,
     Union, Any, cast, TYPE_CHECKING
 )
-from ... import mlog, build # type: ignore[]
-from ...compilers import Compiler # type: ignore[]
-from ...mesonlib import File, MesonException # type: ignore[]
-from ...interpreter.type_checking import NoneType # type: ignore[]
-from ...interpreterbase.decorators import ( # type: ignore[]
+from ... import mlog, build
+from ...compilers import Compiler
+from ...mesonlib import File, MesonException
+from ...interpreter.type_checking import NoneType
+from ...interpreterbase.decorators import (
     noKwargs, KwargInfo, typed_kwargs, typed_pos_args,
     ContainerTypeInfo
 )
@@ -103,72 +29,9 @@ from .. import ModuleInfo, NewExtensionModule, ModuleObject
 from .feature import FeatureObject, ConflictAttr
 from .utils import test_code, get_compiler, generate_hash
 
-try:
-    # TODO: Deprecated mesonbuild/meson 1.11.2 to 1.12.0rc1
-    from ...interpreterbase.decorators import permittedKwargs # type: ignore[]
-except:
-    # permittedKwargs compat new from 1.12.0rc1 patch
-    from .decorators import permittedKwargs
-
-    from ...compilers import (
-        all_languages,
-    )
-    buildtarget_kwargs = {
-        'build_by_default',
-        'build_rpath',
-        'build_subdir',
-        'dependencies',
-        'extra_files',
-        'gui_app',
-        'link_with',
-        'link_whole',
-        'link_args',
-        'link_early_args',
-        'link_depends',
-        'implicit_include_directories',
-        'include_directories',
-        'install',
-        'install_rpath',
-        'install_dir',
-        'install_mode',
-        'install_tag',
-        'name_prefix',
-        'name_suffix',
-        'native',
-        'objects',
-        'override_options',
-        'sources',
-        'gnu_symbol_visibility',
-        'link_language',
-        'win_subsystem',
-    }
-    lang_arg_kwargs = {f'{lang}_args' for lang in all_languages}
-    lang_arg_kwargs |= {
-        'd_import_dirs',
-        'd_unittest',
-        'd_module_versions',
-        'd_debug',
-    }
-    pch_kwargs = {'c_pch', 'cpp_pch'}
-    vala_kwargs = {'vala_header', 'vala_gir', 'vala_vapi', 'install_vala_header', 'install_vala_gir', 'install_vala_vapi'}
-    rust_kwargs = {'rust_crate_type', 'rust_dependency_map'}
-    cs_kwargs = {'resources', 'cs_args'}
-    swift_kwargs = {'swift_interoperability_mode', 'swift_module_name'}
-    known_build_target_kwargs = (
-        buildtarget_kwargs |
-        lang_arg_kwargs |
-        pch_kwargs |
-        vala_kwargs |
-        rust_kwargs |
-        cs_kwargs |
-        swift_kwargs)
-    # TODO: build.known_stlib_kwargs compat new from 1.12.0rc1 patch
-    known_stlib_kwargs = known_build_target_kwargs | {'pic', 'prelink', 'rust_abi'}
-    setattr(build, 'known_stlib_kwargs', known_stlib_kwargs)
-
 if TYPE_CHECKING:
     from typing import TypedDict
-    from ...interpreterbase import TYPE_var, TYPE_kwargs # type: ignore[]
+    from ...interpreterbase import TYPE_var, TYPE_kwargs
     from .. import ModuleState
 
     class TestKwArgs(TypedDict):
@@ -233,7 +96,7 @@ class TargetsObject(ModuleObject):
         link_whole = [] + self._baseline
         tcast = Union[FeatureObject, Tuple[FeatureObject, ...]]
         for features in FeatureObject.sorted_multi(self._targets.keys()):
-            link_whole += self._targets[cast(tcast, features)] # type: ignore[]
+            link_whole += self._targets[cast(tcast, features)]
         if not link_whole:
             return []
         static_lib = state._interpreter.func_static_lib(
@@ -253,7 +116,7 @@ class TargetsObject(ModuleObject):
             else tuple(sorted(features))
         )
         targets: List[build.StaticLibrary] = self._targets.setdefault(
-            tfeatures, cast(List[build.StaticLibrary], []))  # type: ignore
+            tfeatures, [])
         targets.append(target)
 
 class Module(NewExtensionModule):
@@ -481,7 +344,7 @@ class Module(NewExtensionModule):
                     True
                 )
 
-        # since we allows features to imply each wither
+        # since we allows features to imply each other
         # items of `features` may part of `implied_features`
         if _caller is None:
             _caller = set()
@@ -550,27 +413,6 @@ class Module(NewExtensionModule):
         test_args = compiler.has_multi_arguments
         args = test_result['args']
         if args:
-            # ----------------------------------------------------------------
-            # COMPAT FIX [stock meson >= ~1.5.0]
-            #
-            # numpy/meson fork (original call):
-            #   supported_args, test_cached = test_args(args, state.environment)
-            #
-            # The numpy/meson fork of CLikeCompiler.has_multi_arguments
-            # accepted an explicit Environment object as its second positional
-            # argument so it could look up coredata for cached results.
-            #
-            # Stock meson refactored the compiler class hierarchy so that every
-            # Compiler instance holds a stable self.environment reference set
-            # during compiler detection (environment.py:detect_compiler_for).
-            # Accepting env externally became redundant.
-            #
-            # Stock meson >= ~1.5.0 signature:
-            #   has_multi_arguments(self, args: List[str]) -> Tuple[bool, bool]
-            #
-            # Return value (bool, bool) = (is_supported, was_cached) is
-            # unchanged.  Dropping the second positional arg is the only fix.
-            # ----------------------------------------------------------------
             supported_args, test_cached = test_args(args)
             if not supported_args:
                 return fail_result(
@@ -596,9 +438,6 @@ class Module(NewExtensionModule):
                 test_result[k].append(extra_name)  # type: ignore
         return test_result
 
-    @permittedKwargs(build.known_stlib_kwargs | {
-        'dispatch', 'baseline', 'prefix', 'cached', 'keep_sort'
-    })
     @typed_pos_args('features.multi_targets', str, min_varargs=1, varargs=(
         str, File, build.CustomTarget, build.CustomTargetIndex,
         build.GeneratedList, build.StructuredSources, build.ExtractedObjects,

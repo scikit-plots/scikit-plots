@@ -97,15 +97,17 @@ def _vendor_check():
     return module
 
 
-def compute_tree_hash(directory: Path) -> Tuple[str, str]:
+def compute_tree_hash(directory: Path, readme: str = "README.md") -> Tuple[str, str]:
     """
     Return ``(mode, hash)`` of a vendored folder.
 
     The one algorithm is ``vendor_check.tree_hash`` (mode ``sha256-tree-v1``):
     it does not depend on the folder's path, the locale or the platform.
+    ``readme`` is the provenance file left out of the hash: the lock's
+    ``"readme"`` when it names one (``meson_cpu/`` keeps its own README.md).
     """
     check = _vendor_check()
-    return check.TREE_MODE, check.tree_hash(Path(directory))
+    return check.TREE_MODE, check.tree_hash(Path(directory), readme)
 
 
 def verify_commit(directory: Path, expected_commit: str) -> Tuple[bool, str]:
@@ -134,7 +136,7 @@ def verify_vendor_lock(lock_path: Path) -> Tuple[bool, Dict[str, Any]]:
     # ok_commit, actual_commit = verify_commit(repo_dir, expected_commit)
 
     expected_hash = lock_data.get("tree_hash")
-    actual_mode, actual_hash = compute_tree_hash(repo_dir)
+    actual_mode, actual_hash = compute_tree_hash(repo_dir, lock_data.get("readme", "README.md"))
     # A lock written by an older algorithm cannot match: say so, so the fix
     # (`vendor_repo.sh --target-dir DIR --update-hash`) is obvious.
     mode_ok = lock_data.get("tree_mode") == actual_mode

@@ -257,6 +257,69 @@ ast: astropy
 # gallery_directive
 # v0.21.0 a52f5c9ebacdfc198cbe111e59dabd7cf83fc6f7
 # main    9e7ca857cd7c06ca71b202d08fc733b9312386a3
+# NumPy's Meson module `import('features')` (CPU feature detection and
+# multi-target dispatch), main-numpymeson-1.11 at 136c5f5 (2026-09-29). It works
+# with stock Meson >= 1.10 (maintenances/_build_utils/_maintenance/tools/
+# meson_features_sweep.py); meson.build and pyproject.toml require that.
+# Its imports stay relative: install_meson_features.py copies the folder into
+# mesonbuild/modules/features at configure time, where they resolve. So no
+# import rewriter; only scikit-plots' patches (header, typos, import guard)
+# and the license (override folder: the nested move keeps only the module).
+meson_features:
+	@bash ./maint_tools/vendor_repo.sh \
+		--repo-url "https://github.com/numpy/meson.git" \
+		--repo-ref "136c5f59983210f763f7fd37415b1c12c3be3e8f" \
+		--target-dir "../third_party/numpy_meson" \
+		--move-to "../scikitplot/_build_utils/_meson_features" \
+		--nested-folder "mesonbuild/modules/features" \
+		--src-subdir "mesonbuild/modules/features" \
+		--readme-name "README.md"
+	@python ../scikitplot/_build_utils/copyfiles.py './submodules/vendored_meson_features/' '../scikitplot/_build_utils/_meson_features' -r --progress
+	@python ./maint_tools/vendor_check.py patch ../scikitplot/_build_utils/_meson_features ./submodules/patches/meson_features
+	@python ./maint_tools/vendor_check.py tidy ../scikitplot/_build_utils/_meson_features
+	@bash ./maint_tools/vendor_repo.sh \
+		--target-dir "../scikitplot/_build_utils/_meson_features" \
+		--update-hash
+	@python ./maint_tools/verify_vendor.py "../scikitplot/_build_utils/_meson_features"
+
+mf: meson_features
+
+# NumPy's CPU feature definitions for import('features') (meson_cpu/) and the
+# feature-test C sources they compile (scikitplot/_core/src/_simd/checks),
+# from one numpy commit (main, 2026-12-11). Tidy runs before the patches, so
+# they hold only scikit-plots' changes: paths (numpy/_core -> scikitplot/_core),
+# a typo, and installing main_config.h into scikitplot/config. meson_cpu/
+# keeps its own README.md (override); the provenance file is VENDOR.md.
+NUMPY_CPU_REF := adce933a83f0e6520d1f10769c18a921361063c1
+meson_cpu:
+	@bash ./maint_tools/vendor_repo.sh \
+		--repo-url "https://github.com/numpy/numpy.git" \
+		--repo-ref "$(NUMPY_CPU_REF)" \
+		--target-dir "../third_party/numpy_meson_cpu" \
+		--move-to "../meson_cpu" \
+		--nested-folder "meson_cpu" \
+		--src-subdir "meson_cpu" \
+		--readme-name "VENDOR.md"
+	@python ./maint_tools/vendor_check.py tidy ../meson_cpu
+	@python ../scikitplot/_build_utils/copyfiles.py './submodules/vendored_meson_cpu/' '../meson_cpu' -r --progress
+	@python ./maint_tools/vendor_check.py patch ../meson_cpu ./submodules/patches/meson_cpu
+	@bash ./maint_tools/vendor_repo.sh --target-dir "../meson_cpu" --update-hash
+	@python ./maint_tools/verify_vendor.py "../meson_cpu"
+	@bash ./maint_tools/vendor_repo.sh \
+		--repo-url "https://github.com/numpy/numpy.git" \
+		--repo-ref "$(NUMPY_CPU_REF)" \
+		--target-dir "../third_party/numpy_simd_checks" \
+		--move-to "../scikitplot/_core/src/_simd/checks" \
+		--nested-folder "numpy/_core/src/_simd/checks" \
+		--src-subdir "numpy/_core/src/_simd/checks" \
+		--readme-name "VENDOR.md"
+	@rm -rf ../third_party/numpy_meson_cpu ../third_party/numpy_simd_checks
+	@python ./maint_tools/vendor_check.py tidy ../scikitplot/_core/src/_simd/checks
+	@bash ./maint_tools/vendor_repo.sh --target-dir "../scikitplot/_core/src/_simd/checks" --update-hash
+	@python ./maint_tools/verify_vendor.py "../scikitplot/_core/src/_simd/checks"
+
+cpu: meson_cpu
+
 pydata_sphinx:
 	@bash ./maint_tools/vendor_repo.sh \
 		--repo-url "https://github.com/pydata/pydata-sphinx-theme.git" \

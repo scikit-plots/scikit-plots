@@ -1,0 +1,4 @@
+- Building scikit-plots from source needs Meson 1.10 or newer (it declared
+  1.5): the CPU-feature module behind ``import('features')``, now vendored
+  from NumPy's Meson at a recorded commit, fails on Meson 1.5 to 1.9. Meson
+  now stops with its own version error instead of a ``TypeError``.
