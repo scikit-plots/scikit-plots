@@ -1,0 +1,43 @@
+{
+  "tests": [
+    "maintenances/_build_utils/_maintenance/tests/test_contract.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-k",
+    "module_imports or narrow_clone or reintroduced"
+  ],
+  "mutations": [
+    {
+      "label": "cache keyed by path",
+      "file": "maintenances/_build_utils/_maintenance/tools/check_contract.py",
+      "old": "    hit=_IMPORTS.get(text)\n    if hit is None:\n        try: body=ast.parse(text,filename=str(path)).body\n        except SyntaxError as exc: raise ContractError(f\"cannot parse {path}: {exc}\") from exc\n        out=[]\n        for n in body:\n            if isinstance(n,ast.Import): out += [(n.lineno,a.name) for a in n.names]\n            elif isinstance(n,ast.ImportFrom): out.append((n.lineno,\".\"*n.level+(n.module or \"\")))\n        hit=tuple(out)\n        if len(_IMPORTS)>=_IMPORTS_MAX: _IMPORTS.clear()\n        _IMPORTS[text]=hit\n",
+      "new": "    hit=_IMPORTS.get(str(path))\n    if hit is None:\n        try: body=ast.parse(text,filename=str(path)).body\n        except SyntaxError as exc: raise ContractError(f\"cannot parse {path}: {exc}\") from exc\n        out=[]\n        for n in body:\n            if isinstance(n,ast.Import): out += [(n.lineno,a.name) for a in n.names]\n            elif isinstance(n,ast.ImportFrom): out.append((n.lineno,\".\"*n.level+(n.module or \"\")))\n        hit=tuple(out)\n        if len(_IMPORTS)>=_IMPORTS_MAX: _IMPORTS.clear()\n        _IMPORTS[str(path)]=hit\n"
+    },
+    {
+      "label": "never cleared",
+      "file": "maintenances/_build_utils/_maintenance/tools/check_contract.py",
+      "old": "if len(_IMPORTS)>=_IMPORTS_MAX: _IMPORTS.clear()",
+      "new": "pass"
+    },
+    {
+      "label": "relative level lost",
+      "file": "maintenances/_build_utils/_maintenance/tools/check_contract.py",
+      "old": "\".\"*n.level+(n.module or \"\")",
+      "new": "(n.module or \"\")"
+    },
+    {
+      "label": "only first alias",
+      "file": "maintenances/_build_utils/_maintenance/tools/check_contract.py",
+      "old": "out += [(n.lineno,a.name) for a in n.names]",
+      "new": "out += [(n.lineno,n.names[0].name)]"
+    },
+    {
+      "label": "syntax error not wrapped",
+      "file": "maintenances/_build_utils/_maintenance/tools/check_contract.py",
+      "old": "except SyntaxError as exc: raise ContractError",
+      "new": "except ZeroDivisionError as exc: raise ContractError"
+    }
+  ]
+}

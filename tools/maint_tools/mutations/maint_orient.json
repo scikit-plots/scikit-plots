@@ -1,0 +1,109 @@
+{
+  "tests": [
+    "maintenances/_repo/_maintenance/tests/test_orient_deliver.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-k",
+    "OpenPull or reads_only or pr_checks"
+  ],
+  "mutations": [
+    {
+      "label": "open numbers ignored in derive",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "known = numbers + ([highest]",
+      "new": "known = [] + ([highest]"
+    },
+    {
+      "label": "highest ignored",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "+ ([highest] if highest is not None else [])",
+      "new": "+ []"
+    },
+    {
+      "label": "checkout numbers ignored with open prs",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "known += [int(derived) - 1] if derived is not None else []",
+      "new": "pass"
+    },
+    {
+      "label": "off-by-one derive",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "derived = str(max(known) + 1) if known else None",
+      "new": "derived = str(max(known)) if known else None"
+    },
+    {
+      "label": "open fixed number still warns",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "and int(pr) not in open_numbers:",
+      "new": ":"
+    },
+    {
+      "label": "claims not attached",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "note[\"claimed_by\"] = planned[\"claimed\"].get(note[\"path\"], [])",
+      "new": "note[\"claimed_by\"] = []"
+    },
+    {
+      "label": "busy not attached",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "note[\"busy_with\"] = planned[\"busy\"].get(note[\"path\"], [])",
+      "new": "note[\"busy_with\"] = []"
+    },
+    {
+      "label": "deferred not passed to plan",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "open_prs, count=1, deferred=deferred",
+      "new": "open_prs, count=1, deferred=()"
+    },
+    {
+      "label": "open list not rendered",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "lines.append(f\"open pull requests: {listed}\")",
+      "new": "pass"
+    },
+    {
+      "label": "number type unchecked",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "type(number) is int",
+      "new": "number is not None"
+    },
+    {
+      "label": "negative number accepted",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "and number > 0\n",
+      "new": "\n"
+    },
+    {
+      "label": "files unchecked",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "and isinstance(files, list)\n",
+      "new": "\n"
+    },
+    {
+      "label": "non-list file accepted",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "if not isinstance(data, list):\n        raise",
+      "new": "if False:\n        raise"
+    },
+    {
+      "label": "paginate the issue walk",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "[gh, \"api\", endpoint]",
+      "new": "[gh, \"api\", \"--paginate\", endpoint]"
+    },
+    {
+      "label": "errors not caught in main",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "except (OSError, ValueError, RuntimeError, KeyError) as error:",
+      "new": "except ZeroDivisionError as error:"
+    },
+    {
+      "label": "default report gains fields",
+      "file": "maintenances/_repo/_maintenance/tools/orient.py",
+      "old": "if open_prs is not None:\n        challenges",
+      "new": "if True:\n        open_prs = open_prs or []\n        challenges"
+    }
+  ]
+}

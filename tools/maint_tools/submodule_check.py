@@ -71,6 +71,26 @@ exactly once, so a spec that no longer matches the source fails loudly
 instead of testing nothing. ``with``, ``pytest_args``, ``memory_mib`` and
 ``warnings_as_errors`` are optional; ``--memory-mib`` overrides the spec's value.
 
+A maintenance tool is not a package: its tests find it by relative path and
+often find the checkout by its ``scikitplot/``, ``maintenances/`` and
+``plugins/`` folders. For one, give ``tests`` instead of ``package``::
+
+    {
+      "tests": ["maintenances/_repo/_maintenance/tests/test_orient_deliver.py"],
+      "pytest_args": ["-x", "-q"],
+      "mutations": [
+        {"label": "...", "file": "maintenances/_repo/_maintenance/tools/orient.py",
+         "old": "...", "new": "..."}
+      ]
+    }
+
+Then ``tests`` and ``file`` are relative to the checkout root. The checkout
+is copied once (:func:`copy_checkout`: the files ``git ls-files`` lists,
+tracked and untracked but not ignored), each mutation edits one file of the
+copy and puts it back, and pytest runs without the root ``pytest.ini``
+(``-c`` the null device) and without writing bytecode. ``with`` and
+``warnings_as_errors`` apply to packages only.
+
 Notes
 -----
 **User notes.** Committed specs live in ``tools/maint_tools/mutations/``;
@@ -93,6 +113,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -463,7 +484,7 @@ def _limit(memory_mib):
     return apply
 
 
-def run_tests(dest: Path, package: str, *, python: str, args=(), memory_mib=None):
+def run_tests(dest: Path, package, *, python: str, args=(), memory_mib=None, targets=None):
     """
     Run ``package``'s tests in the stand-in at ``dest``.
 
@@ -479,6 +500,10 @@ def run_tests(dest: Path, package: str, *, python: str, args=(), memory_mib=None
         Extra pytest arguments.
     memory_mib : int or None, optional
         Address-space cap per run (POSIX).
+    targets : sequence of str, optional
+        Test paths relative to ``dest`` to run instead of ``package``'s
+        folder (a checkout copy, :func:`copy_checkout`). The root
+        ``pytest.ini`` is then not read and no bytecode is written.
 
     Returns
     -------
@@ -488,10 +513,17 @@ def run_tests(dest: Path, package: str, *, python: str, args=(), memory_mib=None
         printed nothing, as for a collection error), and, when it failed, its
         last :data:`_TAIL_LINES` lines of output.
     """
-    command = [
-        python, "-I", "-m", "pytest", "-p", "no:cacheprovider",
-        f"--rootdir={dest}", f"scikitplot/{package}/tests", *args,
-    ]  # fmt: skip
+    if targets is None:
+        command = [
+            python, "-I", "-m", "pytest", "-p", "no:cacheprovider",
+            f"--rootdir={dest}", f"scikitplot/{package}/tests", *args,
+        ]  # fmt: skip
+    else:
+        # -B, not PYTHONDONTWRITEBYTECODE: -I ignores PYTHON* variables.
+        command = [
+            python, "-I", "-B", "-m", "pytest", "-p", "no:cacheprovider",
+            "-c", os.devnull, f"--rootdir={dest}", *targets, *args,
+        ]  # fmt: skip
     done = subprocess.run(
         command,
         cwd=str(dest),
@@ -508,6 +540,78 @@ def run_tests(dest: Path, package: str, *, python: str, args=(), memory_mib=None
     summary = lines[-1] if lines else (flagged or errors or [""])[-1]
     tail = (lines + errors)[-_TAIL_LINES:] if done.returncode else []
     return {"status": done.returncode, "summary": summary, "tail": tail}
+
+
+def _relative(value, what: str) -> str:
+    """Return ``value`` if it is a plain relative POSIX path, else raise."""
+    parts = value.split("/") if isinstance(value, str) else []
+    if not value or value.startswith("/") or "\\" in value or any(
+        part in ("", ".", "..") for part in parts
+    ):
+        raise ValueError(f"{what} must be a relative path inside the checkout: {value!r}")
+    return value
+
+
+def copy_checkout(root: Path, dest: Path) -> Path:
+    """
+    Copy the checkout's working files to ``dest``, rebuilding it.
+
+    Parameters
+    ----------
+    root : Path
+        Checkout root (a git work tree).
+    dest : Path
+        Target: absent, empty, or an earlier copy (carrying :data:`MARKER`).
+
+    Returns
+    -------
+    Path
+        ``dest``.
+
+    Raises
+    ------
+    ValueError
+        If git is missing or fails, or ``dest`` holds files this tool did not
+        write.
+
+    Notes
+    -----
+    **Developer notes.** The files are those ``git ls-files -z -c -o
+    --exclude-standard`` lists: tracked and untracked, without ignored build
+    output, ``__pycache__`` or ``.git``, so the copy is the working state a
+    test sees, uncommitted edits included. A tracked file deleted from the
+    work tree is skipped; symbolic links are copied as links.
+    """
+    git = shutil.which("git")
+    if git is None:
+        raise ValueError("a 'tests' spec needs git to list the checkout's files")
+    done = subprocess.run(  # noqa: S603 - fixed arguments, no shell
+        [git, "-C", str(root), "ls-files", "-z", "-c", "-o", "--exclude-standard"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if done.returncode:
+        raise ValueError(f"git ls-files failed in {root}: {done.stderr.strip()}")
+    dest = Path(dest)
+    if dest.exists():
+        if not dest.is_dir():
+            raise ValueError(f"{dest} exists and is not a directory")
+        if any(dest.iterdir()) and not (dest / MARKER).is_file():
+            raise ValueError(
+                f"{dest} is not empty and was not created by this tool "
+                f"(no {MARKER}); refusing to delete it"
+            )
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    (dest / MARKER).write_text("checkout copy; safe to delete\n", encoding="utf-8")
+    for rel in sorted(set(filter(None, done.stdout.split("\0")))):
+        source = Path(root) / rel
+        if not (source.is_file() or source.is_symlink()):
+            continue
+        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, dest / rel, follow_symlinks=False)
+    return dest
 
 
 def load_spec(path: Path) -> dict:
@@ -534,8 +638,18 @@ def load_spec(path: Path) -> dict:
         spec = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"cannot read spec {path}: {exc}") from None
-    if not isinstance(spec, dict) or not isinstance(spec.get("package"), str):
+    if not isinstance(spec, dict) or ("package" in spec) == ("tests" in spec):
+        raise ValueError("spec needs exactly one of 'package' (a string) or 'tests'")
+    if "package" in spec and not isinstance(spec["package"], str):
         raise ValueError("spec needs a string 'package'")
+    if "tests" in spec:
+        tests = spec["tests"]
+        if not isinstance(tests, list) or not tests:
+            raise ValueError("'tests' must be a non-empty list of paths")
+        for one in tests:
+            _relative(one, "each of 'tests'")
+        if spec.get("with") or spec.get("warnings_as_errors"):
+            raise ValueError("'with' and 'warnings_as_errors' apply to a 'package' spec only")
     spec.setdefault("with", [])
     spec.setdefault("pytest_args", ["-x", "-q"])
     spec.setdefault("memory_mib", None)
@@ -555,6 +669,8 @@ def load_spec(path: Path) -> dict:
             raise ValueError(f"each mutation needs string {keys}: {item!r}")
         if item["label"] in labels:
             raise ValueError(f"mutation label repeats: {item['label']!r}")
+        if "tests" in spec:
+            _relative(item["file"], f"mutation {item['label']!r} 'file'")
         labels.add(item["label"])
     return spec
 
@@ -587,6 +703,9 @@ def mutate(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=Non
         If the baseline fails, or a mutation's ``old`` does not occur exactly
         once in its file.
     """
+    if "tests" in spec:
+        return _mutate_tool(spec, root=root, python=python, workdir=workdir,
+                            memory_mib=memory_mib)
     package = spec["package"]
     dest = Path(workdir) / "standin"
     build(
@@ -619,6 +738,41 @@ def mutate(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=Non
             )
         target.write_text(text.replace(item["old"], item["new"]), encoding="utf-8")
         run = run_tests(dest, package, python=python, args=args, memory_mib=memory_mib)
+        results.append(
+            {"label": item["label"], "killed": run["status"] != 0, "summary": run["summary"]}
+        )
+    return {"baseline": baseline, "results": results}
+
+
+def _mutate_tool(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=None):
+    """Run a ``tests`` spec in one checkout copy (see :func:`mutate`)."""
+    dest = copy_checkout(root, Path(workdir) / "checkout")
+    targets, args = spec["tests"], spec["pytest_args"]
+    texts = {}
+    for item in spec["mutations"]:
+        target = dest / item["file"]
+        if not target.is_file():
+            raise ValueError(f"mutation {item['label']!r}: no file {item['file']}")
+        text = texts.setdefault(item["file"], target.read_text(encoding="utf-8"))
+        count = text.count(item["old"])
+        if count != 1:
+            raise ValueError(
+                f"mutation {item['label']!r}: 'old' occurs {count} times in "
+                f"{item['file']}; it must occur exactly once"
+            )
+    baseline = run_tests(dest, None, python=python, args=args, memory_mib=memory_mib,
+                         targets=targets)
+    if baseline["status"] != 0:
+        raise ValueError(f"the unmutated suite does not pass: {baseline['summary']}")
+    results = []
+    for item in spec["mutations"]:
+        target, text = dest / item["file"], texts[item["file"]]
+        target.write_text(text.replace(item["old"], item["new"]), encoding="utf-8")
+        try:
+            run = run_tests(dest, None, python=python, args=args, memory_mib=memory_mib,
+                            targets=targets)
+        finally:
+            target.write_text(text, encoding="utf-8")
         results.append(
             {"label": item["label"], "killed": run["status"] != 0, "summary": run["summary"]}
         )
