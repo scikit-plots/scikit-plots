@@ -75,8 +75,13 @@ At run time, without rebuilding (same variables as NumPy):
 
 .. code-block:: bash
 
-   NPY_DISABLE_CPU_FEATURES="AVX512F AVX512_SKX" python -c "import scikitplot; scikitplot.show_runtime()"
-   NPY_ENABLE_CPU_FEATURES="..."   # enable only these dispatched features
+   NPY_DISABLE_CPU_FEATURES="X86_V4" python -c "import scikitplot; scikitplot.show_runtime()"   # never AVX-512
+   NPY_DISABLE_CPU_FEATURES="X86_V4 X86_V3" python ...   # the baseline kernels everywhere
+   NPY_ENABLE_CPU_FEATURES="X86_V3" python ...           # only these dispatch targets
+
+The names are NumPy's dispatch targets (``X86_V3``, ``X86_V4``,
+``AVX512_ICL``, ``AVX512_SPR`` on x86_64), not single instructions: NumPy
+refuses ``AVX512F`` or ``AVX2`` here.
 
 .. warning::
 

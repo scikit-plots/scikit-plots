@@ -1,0 +1,9 @@
+- The enhancement-proposal pages (SPEP) now hold twelve real proposals written
+  from the project's own records, each with a real case: CPU baseline and
+  dispatch for every compiled submodule (SPEP001), partial distributions,
+  labeling, vendored copies, pinned environments, NumPy-floor lanes, Python
+  floor names, typing-only imports, Annoy element types, Annoy's C++ module
+  (open for discussion), page feedback, and maintenance records. 22 unused
+  copies of another project's proposals are gone, each proposal is listed
+  under its one status, and the CPU guide's ``NPY_DISABLE_CPU_FEATURES``
+  examples use the names NumPy accepts (``X86_V4``, ``X86_V3``).
