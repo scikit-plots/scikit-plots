@@ -22,7 +22,9 @@ it. It lists, from the files in this checkout and nothing else:
 * the release-note fragments already filed for the pull request;
 * per maintenance area, how many findings ``REVIEW.json`` holds and the next
   free id of each id series, and the first lines of ``RESUME.md``'s
-  ``Next action`` section where that file exists.
+  ``Next action`` section where that file exists. A series an area declares
+  in ``MAINTENANCE.json`` is also counted in its Markdown records
+  (:func:`declared_series`).
 
 The pull request number and the deferred notes come from the ``FILL IN``
 block of ``.claude/new-chat-template.md``, so they are written in one place;
@@ -96,6 +98,8 @@ _STATUS = re.compile(r"^status:\s*([A-Za-z_-]+)\s*$", re.MULTILINE)
 _ACTIVE = ("open", "planned", "in-progress", "blocked")
 _TITLE = re.compile(r"^title:\s*\"?(.*?)\"?\s*$", re.MULTILINE)
 _ID = re.compile(r"^(?P<prefix>.*?)(?P<number>\d+)$")
+#: A declared id series: capitalised words, each ending in ``-`` (``LOG-FMT-``).
+_SERIES = re.compile(r"^(?:[A-Z][A-Z0-9]*-)+$")
 _SKIP_NOTES = frozenset({"README.md", "TEMPLATE.md"})
 
 
@@ -405,19 +409,138 @@ def next_ids(ids: list[str]) -> dict[str, str]:
     }
 
 
-def areas(root: Path, problems: list[str]) -> list[dict]:
-    """Return each maintenance area's findings count, next ids and next action."""
-    out = []
-    for review in sorted((root / "maintenances").glob("*/REVIEW.json")):
-        area = review.parent.name
+def declared_series(root: Path, problems: list[str]) -> dict[str, list[str]]:
+    """
+    Return the id series each area declares in its ``MAINTENANCE.json``.
+
+    Parameters
+    ----------
+    root : Path
+        The checkout root.
+    problems : list of str
+        Receives a message for an unreadable manifest, a malformed
+        ``finding_id_series`` and a series declared by more than one area.
+
+    Returns
+    -------
+    dict of str to list of str
+        Area to its prefixes, sorted; a series declared twice belongs to none.
+
+    Notes
+    -----
+    **User notes.** An area keeping its ids outside ``REVIEW.json`` declares
+    ``"finding_id_series": ["CX-"]``.
+
+    **Developer notes.** Only declared prefixes are scanned: records also
+    hold same-shaped tokens that are not ids (``UTF-8``, round labels).
+    """
+    owners: dict[str, list[str]] = {}
+    for manifest in sorted((root / "maintenances").glob("*/MAINTENANCE.json")):
+        where = manifest.relative_to(root).as_posix()
         try:
-            document = json.loads(review.read_text(encoding="utf-8"))
-        except ValueError as error:
-            problems.append(f"{review.relative_to(root)}: {error}")
+            document = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            problems.append(f"{where}: {error}")
             continue
-        findings = document.get("findings", [])
+        if not isinstance(document, dict) or "finding_id_series" not in document:
+            continue
+        value = document["finding_id_series"]
+        if not (
+            isinstance(value, list)
+            and value
+            and all(isinstance(one, str) and _SERIES.match(one) for one in value)
+        ):
+            problems.append(
+                f"{where}: finding_id_series must be a non-empty list of id "
+                f'prefixes such as "CX-", not {value!r}'
+            )
+            continue
+        for prefix in sorted(set(value)):
+            owners.setdefault(prefix, []).append(manifest.parent.name)
+    out: dict[str, list[str]] = {}
+    for prefix, names in sorted(owners.items()):
+        if len(names) > 1:
+            problems.append(
+                f"id series {prefix} is declared by {', '.join(names)}: declare it once"
+            )
+            continue
+        out.setdefault(names[0], []).append(prefix)
+    return out
+
+
+def recorded_ids(root: Path, prefixes: list[str]) -> list[str]:
+    """
+    Return every id of the given series written in a Markdown record.
+
+    Parameters
+    ----------
+    root : Path
+        The checkout root.
+    prefixes : list of str
+        Declared series (:func:`declared_series`).
+
+    Returns
+    -------
+    list of str
+        Ids as written (padding kept), from the sorted ``*.md`` files under
+        ``maintenances/`` and ``upcoming_changes/``.
+
+    Notes
+    -----
+    **Developer notes.** Whole tokens only (not ``XD-50``, ``R6-CX-5`` or
+    ``CX-51x``). Each word of a series starts with a letter, so ``CX-``
+    never matches inside ``CX-AUD-007``, whatever the alternation order.
+    """
+    if not prefixes:
+        return []
+    alternatives = "|".join(map(re.escape, sorted(set(prefixes))))
+    pattern = re.compile(rf"(?<![\w-])(?:{alternatives})\d+(?!\w)", re.ASCII)
+    found: list[str] = []
+    for top in ("maintenances", "upcoming_changes"):
+        for path in sorted((root / top).rglob("*.md")):
+            text = path.read_text(encoding="utf-8", errors="replace")
+            found.extend(pattern.findall(text))
+    return found
+
+
+def areas(root: Path, problems: list[str]) -> list[dict]:
+    """
+    Return each maintenance area's findings count, next ids and next action.
+
+    Parameters
+    ----------
+    root : Path
+        The checkout root.
+    problems : list of str
+        Receives a message for each record that cannot be read.
+
+    Returns
+    -------
+    list of dict
+        ``area``, ``findings`` (entries in ``REVIEW.json``), ``next_ids``
+        (``REVIEW.json`` ids and :func:`recorded_ids` of the declared
+        series; the highest wins) and ``next_action``, sorted by area.
+    """
+    series = declared_series(root, problems)
+    base = root / "maintenances"
+    names = {review.parent.name for review in base.glob("*/REVIEW.json")}
+    recorded = recorded_ids(root, [p for ps in series.values() for p in ps])
+    out = []
+    for area in sorted(names | set(series)):
+        review = base / area / "REVIEW.json"
+        findings: list = []
+        if review.is_file():
+            try:
+                document = json.loads(review.read_text(encoding="utf-8"))
+            except ValueError as error:
+                problems.append(f"{review.relative_to(root)}: {error}")
+                continue
+            findings = document.get("findings", [])
         ids = [f.get("id", "") for f in findings if isinstance(f, dict)]
-        resume = review.parent / "_maintenance" / "RESUME.md"
+        count = len(ids)
+        own = series.get(area, [])
+        ids += [one for one in recorded if _ID.match(one).group("prefix") in own]
+        resume = base / area / "_maintenance" / "RESUME.md"
         action = ""
         if resume.is_file():
             text = resume.read_text(encoding="utf-8")
@@ -428,7 +551,7 @@ def areas(root: Path, problems: list[str]) -> list[dict]:
         out.append(
             {
                 "area": area,
-                "findings": len(ids),
+                "findings": count,
                 "next_ids": next_ids(ids),
                 "next_action": action,
             }
@@ -564,10 +687,11 @@ def render(report: dict) -> str:
     lines += [f"  {one}" for one in report["fragments"]] or ["  (none)"]
     lines += ["", "areas with findings:"]
     for area in report["areas"]:
-        if not area["findings"] and not area["next_action"]:
+        if not (area["findings"] or area["next_ids"] or area["next_action"]):
             continue
         ids = ", ".join(area["next_ids"].values())
-        lines.append(f"  {area['area']}: {area['findings']} findings; next {ids}")
+        count = f"{area['findings']} findings; " if area["findings"] else ""
+        lines.append(f"  {area['area']}: {count}next {ids}")
         if area["next_action"]:
             lines.append(f"    next action: {area['next_action'][:200]}")
     for key in ("warnings", "problems"):

@@ -3,6 +3,9 @@
   "subsystem": "scikitplot.corpus",
   "runtime_root": "scikitplot/corpus",
   "maintenance_root": "maintenances/corpus",
+  "finding_id_series": [
+    "CX-"
+  ],
   "skill": "plugins/scikitplot-dev/skills/scikitplot-corpus-dev/SKILL.md",
   "ownership": {
     "owns": "Protocol-neutral corpus ingestion/transformation, evidence identity, retrieval outcome contracts, local retrieval abstractions, graph/agent budgets, configuration UX, and corpus-specific tests/examples.",

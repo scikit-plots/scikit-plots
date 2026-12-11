@@ -279,6 +279,76 @@ class TestOrient:
         assert check("42", None, []) == ([], [])
 
 
+def _declare(checkout, area, series, history=None):
+    import json
+
+    folder = checkout / "maintenances" / area
+    (folder / "_maintenance").mkdir(parents=True, exist_ok=True)
+    (folder / "MAINTENANCE.json").write_text(
+        json.dumps({"finding_id_series": series}), encoding="utf-8"
+    )
+    if history is not None:
+        (folder / "_maintenance/HISTORY.md").write_text(history, encoding="utf-8")
+
+
+class TestDeclaredSeries:
+    """Ids of a series declared in MAINTENANCE.json, wherever recorded."""
+
+    @pytest.mark.parametrize(
+        ("series", "history", "expected"),
+        [
+            (["D-"], "- (D-020) fixed; see D-3 and D-019.\n", "D-021"),
+            (["D-"], "- D-010\n", "D-013"),  # REVIEW.json's maximum wins
+            (["D-"], "XD-50 D-51x D-52_ R6-D-53 UTF-8 Q-99 D-x99\n", "D-013"),
+            ([], "D-040\n", "D-013"),  # undeclared: not scanned
+        ],
+    )
+    def test_next_id(self, checkout, series, history, expected):
+        _declare(checkout, "demo", series or ["Z-"], history)
+        (checkout / "maintenances/demo/_maintenance/run.log").write_text("D-90\n")
+        (area,) = orient["state"](checkout)["areas"]
+        assert (area["findings"], area["next_ids"]["D-"]) == (2, expected)
+
+    def test_an_area_with_only_a_declaration_is_listed(self, checkout):
+        _declare(checkout, "corp", ["CX-", "CX-AUD-"], "CX-01 CX-54 CX-AUD-007\n")
+        (checkout / "upcoming_changes/a/now.md").write_text("Closes CX-55.\n")
+        report = orient["state"](checkout)
+        assert report["areas"][0] == {
+            "area": "corp",
+            "findings": 0,
+            "next_ids": {"CX-": "CX-56", "CX-AUD-": "CX-AUD-008"},
+            "next_action": "",
+        }
+        assert "\n  corp: next CX-56, CX-AUD-008\n" in orient["render"](report)
+        assert report["problems"] == []
+
+    def test_a_series_declared_twice_is_a_problem(self, checkout):
+        _declare(checkout, "demo", ["D-"], "D-040\n")
+        _declare(checkout, "other", ["D-"])
+        report = orient["state"](checkout)
+        assert "id series D- is declared by demo, other: declare it once" in (
+            report["problems"]
+        )
+        assert report["areas"][0]["next_ids"] == {"D-": "D-013"}
+
+    @pytest.mark.parametrize(
+        "series", ["D-", [], ["D"], ["d-"], [1], ["D--"], ["-D-"], {"D-": 1}]
+    )
+    def test_a_malformed_declaration_is_a_problem(self, checkout, series):
+        _declare(checkout, "demo", series, "D-040\n")
+        report = orient["state"](checkout)
+        assert any(
+            p.startswith("maintenances/demo/MAINTENANCE.json: finding_id_series")
+            for p in report["problems"]
+        )
+        assert report["areas"][0]["next_ids"] == {"D-": "D-013"}
+
+    @pytest.mark.parametrize(("text", "clean"), [("{", False), ("{}", True)])
+    def test_a_manifest_is_read_or_reported(self, checkout, text, clean):
+        (checkout / "maintenances/demo/MAINTENANCE.json").write_text(text)
+        assert (orient["state"](checkout)["problems"] == []) is clean
+
+
 def _trees(tmp_path):
     old, new = tmp_path / "old", tmp_path / "new"
     for root in (old, new):
