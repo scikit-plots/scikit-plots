@@ -39,7 +39,8 @@ Usage
 ::
 
     python flatten_reqs.py \\
-        <runtime_in> <dev_in> <runtime_out> <dev_out> <python_version>
+        <runtime_in> <dev_in> <runtime_out> <dev_out> <python_version> \\
+        [--env-markers docker/environments.json]
 
 Arguments
 ---------
@@ -55,6 +56,14 @@ python_version : str
     Target Python version string used to evaluate environment markers
     (e.g. ``"3.11"``, ``"3.12"``, ``"3.13t"``).  Free-threaded suffix
     ``t`` is stripped before version comparison.
+--env-markers : path, optional
+    The environment policy (``docker/environments.json``). Its
+    ``env_markers`` map a requirement name to a PEP 508 marker; a line for
+    that requirement is dropped where the marker is false and written
+    unchanged where it is true (the package's extras are not changed). Example: the MCP SDK needs Python
+    3.10, so ``mcp`` carries ``python_version >= "3.10"`` here and the 3.8
+    and 3.9 environments resolve without it, while ``pip install
+    scikit-plots[mcp]`` on 3.9 still fails on purpose.
 
 Exit codes
 ----------
@@ -62,13 +71,15 @@ Exit codes
     Success — both output files written; all lines valid.
 1
     One or more invalid requirement specifiers found (all reported to stderr
-    before exit), or wrong number of CLI arguments.
+    before exit), wrong CLI arguments, an invalid ``--env-markers`` file, or
+    ``--env-markers`` given while ``packaging`` is unavailable.
 2
     A referenced requirements file does not exist (reported to stderr).
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
@@ -88,6 +99,114 @@ RE_INCLUDE = re.compile(r"^\s*(-r|-c)\s+(\S+)")
 # Valid compatible-release syntax (``~=X.Y.*``) is NOT matched because the
 # ``*`` is preceded by a version number and a dot.
 RE_INVALID_BARE_GLOB = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\*")
+
+
+# Leading PEP 508 name of a requirement line (extras, specifiers, markers follow).
+RE_REQ_NAME = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+
+
+# ── Environment-only markers ──────────────────────────────────────────────────
+
+
+def canonical_name(name: str) -> str:
+    """Return the PEP 503 normalized form of a distribution name."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def load_env_markers(policy_path: str) -> dict[str, str]:
+    """
+    Read ``env_markers`` from the environment policy.
+
+    Parameters
+    ----------
+    policy_path : str
+        JSON file with an ``env_markers`` object: requirement name to
+        ``{"marker": <PEP 508 marker>, "reason": <text>}``.
+
+    Returns
+    -------
+    dict of str to str
+        Canonical requirement name to marker.
+
+    Raises
+    ------
+    ValueError
+        If the file is not that shape, a name repeats after normalization,
+        a reason is missing, or a marker does not parse (when ``packaging``
+        is available).
+    """
+    with open(policy_path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    raw = data.get("env_markers", {}) if isinstance(data, dict) else None
+    if not isinstance(raw, dict):
+        # A malformed policy is a configuration error; main() reports every
+        # ValueError the same way, so not TypeError.
+        msg = f"{policy_path}: 'env_markers' must be an object"
+        raise ValueError(msg)  # noqa: TRY004
+    markers: dict[str, str] = {}
+    for name, entry in raw.items():
+        if not isinstance(entry, dict) or not isinstance(entry.get("marker"), str):
+            raise ValueError(  # noqa: TRY004
+                f"{policy_path}: env_markers[{name!r}] needs a 'marker' string"
+            )
+        if not str(entry.get("reason", "")).strip():
+            raise ValueError(f"{policy_path}: env_markers[{name!r}] needs a 'reason'")
+        key = canonical_name(name)
+        if key in markers:
+            raise ValueError(f"{policy_path}: env_markers names {name!r} twice")
+        marker = entry["marker"].strip()
+        _parse_marker(marker)  # raises ValueError on a bad marker
+        markers[key] = marker
+    return markers
+
+
+def _parse_marker(marker: str) -> object | None:
+    """Return a ``packaging`` Marker, ``None`` without packaging; ValueError if invalid."""
+    try:
+        from packaging.markers import InvalidMarker, Marker  # noqa: PLC0415
+    except ImportError:
+        try:
+            from pip._vendor.packaging.markers import (  # type: ignore[no-redef]  # noqa: PLC0415, TID251
+                InvalidMarker,
+                Marker,
+            )
+        except ImportError:
+            return None
+    try:
+        return Marker(marker)
+    except InvalidMarker as exc:
+        raise ValueError(f"invalid marker {marker!r}: {exc}") from exc
+
+
+def env_marker_for(line: str, markers: dict[str, str]) -> str | None:
+    """
+    Return the environment-only marker that governs *line*, if any.
+
+    Parameters
+    ----------
+    line : str
+        One requirement line (extras, specifiers, own marker and inline
+        comment allowed).
+    markers : dict of str to str
+        From :func:`load_env_markers`.
+
+    Returns
+    -------
+    str or None
+        The marker for the line's requirement name, or ``None``.
+
+    Notes
+    -----
+    Developer note
+        The marker only decides whether the line is kept; it is never written
+        into the output. Where it is true the flat file is byte-identical to a
+        run without ``--env-markers``, so locks for versions the marker does
+        not affect never change because of the policy.
+    """
+    match = RE_REQ_NAME.match(line)
+    if not match or not markers:
+        return None
+    return markers.get(canonical_name(match.group(1)))
 
 
 # ── Marker evaluation ─────────────────────────────────────────────────────────
@@ -337,6 +456,7 @@ def validate_and_write(
     output_file: str,
     label: str,
     marker_env: dict[str, str] | None,
+    env_markers: dict[str, str] | None = None,
 ) -> list[str]:
     """
     Flatten *input_file*, filter by environment markers, validate each
@@ -359,6 +479,9 @@ def validate_and_write(
     marker_env : dict of str to str or None
         Marker environment for :func:`marker_applies`.  ``None`` disables
         marker filtering (all lines pass through).
+    env_markers : dict of str to str or None, default=None
+        Environment-only markers (:func:`load_env_markers`). A line whose
+        marker is false for *marker_env* is dropped; others are unchanged.
 
     Returns
     -------
@@ -382,6 +505,17 @@ def validate_and_write(
     skipped = 0
 
     for source, lineno, line in entries:
+        # ── Filter: environment-only marker from the policy ───────────────
+        env_marker = env_marker_for(line, env_markers or {})
+        if env_marker is not None and not marker_applies(
+            f"_; {env_marker}", marker_env
+        ):
+            skipped += 1
+            print(  # noqa: T201
+                f"  [{label}] skipped (env marker {env_marker!r} false): "
+                f"{os.path.basename(source)}:{lineno}: {line!r}"
+            )
+            continue
         # ── Filter: drop requirements inapplicable to target Python ───────
         if not marker_applies(line, marker_env):
             skipped += 1
@@ -433,15 +567,29 @@ def main() -> None:
     2
         A referenced requirements file does not exist.
     """  # noqa: D205
-    if len(sys.argv) != 6:  # noqa: PLR2004
+    args = sys.argv[1:]
+    policy_path = None
+    if len(args) == 7 and args[5] == "--env-markers":  # noqa: PLR2004
+        policy_path = args[6]
+        args = args[:5]
+    if len(args) != 5:  # noqa: PLR2004
         print(  # noqa: T201
             "Usage: flatten_reqs.py "
-            "<runtime_in> <dev_in> <runtime_out> <dev_out> <python_version>",
+            "<runtime_in> <dev_in> <runtime_out> <dev_out> <python_version> "
+            "[--env-markers POLICY.json]",
             file=sys.stderr,
         )
         sys.exit(1)
 
-    runtime_in, dev_in, runtime_out, dev_out, python_version_raw = sys.argv[1:]
+    runtime_in, dev_in, runtime_out, dev_out, python_version_raw = args
+
+    env_markers: dict[str, str] | None = None
+    if policy_path is not None:
+        try:
+            env_markers = load_env_markers(policy_path)
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: --env-markers: {exc}", file=sys.stderr)  # noqa: T201
+            sys.exit(1)
 
     # ── Normalise and validate the Python version argument ─────────────────
     try:
@@ -452,6 +600,14 @@ def main() -> None:
 
     # ── Build the marker evaluation environment ────────────────────────────
     marker_env = _build_marker_env(python_version_mm)
+    if marker_env is None and env_markers:
+        # Keeping an environment-only requirement unfiltered would only move
+        # the failure to the resolver; stop with the cause instead.
+        print(  # noqa: T201
+            "ERROR: --env-markers needs 'packaging' to evaluate markers.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     if marker_env is None:
         print(  # noqa: T201
             "WARNING: 'packaging' is not available; environment markers will "
@@ -467,9 +623,11 @@ def main() -> None:
     # ── Flatten, filter, validate, and write both files ───────────────────
     all_errors: list[str] = []
     all_errors.extend(
-        validate_and_write(runtime_in, runtime_out, "runtime", marker_env)
+        validate_and_write(runtime_in, runtime_out, "runtime", marker_env, env_markers)
     )
-    all_errors.extend(validate_and_write(dev_in, dev_out, "dev", marker_env))
+    all_errors.extend(
+        validate_and_write(dev_in, dev_out, "dev", marker_env, env_markers)
+    )
 
     if all_errors:
         print(  # noqa: T201
