@@ -59,6 +59,20 @@
       {
         "pattern": "/arch:(?:AVX\\w*|IA32)\\b",
         "reason": "MSVC baseline switch; the baseline belongs to meson_cpu."
+      },
+      {
+        "pattern": "(?<![\\w-])-Dcpu-baseline=(?!min(?![\\w+,-]))",
+        "reason": "A published build keeps meson_cpu's default baseline (min); native/max/a feature list belong to local builds."
+      }
+    ],
+    "options": [
+      {
+        "file": "meson.options",
+        "name": "cpu-baseline",
+        "allowed": [
+          "min"
+        ],
+        "reason": "The default baseline of every build (wheels included) must be meson_cpu's min, the floor of NumPy's wheels."
       }
     ]
   },

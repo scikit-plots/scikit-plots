@@ -20,8 +20,10 @@ This helper keeps it so:
     Reads the build recipes (``meson.build``, ``meson.options``,
     ``setup.py``, ``pyproject.toml``) and refuses a flag that raises the
     instruction set of a whole target (``-march=``, ``-mcpu=``, ``-mavx2``,
-    ``-xHost``, ``/arch:AVX2`` ...) outside the files that own the baseline.
-    Needs nothing installed; runs in a second.
+    ``-xHost``, ``/arch:AVX2``, ``-Dcpu-baseline=native`` ...) outside the
+    files that own the baseline, and a default of ``cpu-baseline`` other
+    than ``min`` in ``meson.options``. Needs nothing installed; runs in a
+    second.
 ``binary``
     Disassembles built x86-64 ELF extensions (``.so`` files, a directory or
     a ``.whl``) with ``objdump`` and refuses an instruction above the
@@ -68,7 +70,8 @@ and ``0x62`` only an EVEX prefix):
 * ``xop``: AMD XOP/FMA4/TBM (``0x8F`` with a map number of 8 or more).
 * ``ext``: these legacy-encoded mnemonics, listed explicitly:
   ``EXT_MNEMONICS`` (MOVBE, LZCNT, ADX, AES-NI, PCLMULQDQ, SHA, RDRAND,
-  RDSEED, GFNI, CLFLUSHOPT, CLWB).
+  RDSEED, GFNI, CLFLUSHOPT, CLWB, AMD SSE4a and CLZERO, MOVDIRI,
+  MOVDIR64B, RDPID, SERIALIZE).
 
 ``tzcnt`` is not counted: GCC emits ``rep bsf`` for generic x86-64 on
 purpose (equal to ``bsf`` for a non-zero input on older CPUs), and objdump
@@ -153,6 +156,15 @@ EXT_MNEMONICS = frozenset(
         "gf2p8affineinvqb",
         "clflushopt",
         "clwb",
+        "clzero",
+        "extrq",
+        "insertq",
+        "movntsd",
+        "movntss",
+        "movdiri",
+        "movdir64b",
+        "rdpid",
+        "serialize",
     }
 )
 
@@ -166,8 +178,8 @@ _MNEMONIC_PREFIXES = frozenset(
      "data16", "data32", "addr16", "addr32", "cs", "ds", "es", "fs", "gs",
      "ss", "rex", "rex.w", "{vex}", "{vex3}", "{evex}", "xacquire", "xrelease"}
 )
-_INSN_RE = re.compile(r"^\s*([0-9a-f]+):\t([0-9a-f]{2}(?: [0-9a-f]{2})*)\s*\t(.*)$")
-_SYMBOL_RE = re.compile(r"^[0-9a-f]+ <(.*)>:$")
+_INSN_RE = re.compile(r"^\s*([0-9a-f]+):\t([0-9a-f]{2}(?: [0-9a-f]{2})*)\s*\t(.*?)\s*$")
+_SYMBOL_RE = re.compile(r"^[0-9a-f]+ <(.*)>:\s*$")
 _EM_X86_64 = 62
 _SIGILL_CODES = frozenset({-signal.SIGILL, 128 + signal.SIGILL})
 SAMPLES_PER_FILE = 5
@@ -209,7 +221,8 @@ def load_policy(path: Path = DEFAULT_POLICY) -> Dict[str, Any]:
         raise CheckError(f"{path}: expected an object with \"schema\": 1")
     try:
         source, binary = policy["source"], policy["binary"]
-        groups = (source["exclude"], source["refused"], binary["dispatched_symbols"])
+        groups = (source["exclude"], source["refused"], source["options"],
+                  binary["dispatched_symbols"])
         for group in groups:
             for entry in group:
                 if not str(entry.get("reason", "")).strip():
@@ -219,6 +232,10 @@ def load_policy(path: Path = DEFAULT_POLICY) -> Dict[str, Any]:
         for key in ("prune_dirs",):
             if not all(isinstance(x, str) for x in source[key]):
                 raise CheckError(f"{path}: source.{key} must be a list of names")
+        for rule in source["options"]:
+            if not (isinstance(rule["file"], str) and isinstance(rule["name"], str)
+                    and rule["allowed"] and all(isinstance(x, str) for x in rule["allowed"])):
+                raise CheckError(f"{path}: malformed source.options entry {rule}")
         if not all(isinstance(x, str) for x in binary["skip_dir_suffixes"]):
             raise CheckError(f"{path}: binary.skip_dir_suffixes must be strings")
     except (KeyError, TypeError, AttributeError) as exc:
@@ -243,15 +260,17 @@ def _python_strings(text: str) -> Iterator[Tuple[int, str]]:
         raise CheckError(f"cannot tokenize: {exc}") from exc
 
 
-def _quoted_strings(
+def _scan(
     text: str, quotes: Sequence[Tuple[str, bool]]
-) -> Iterator[Tuple[int, str]]:
+) -> Iterator[Tuple[str, int, int, int]]:
     """
-    Yield ``(line, literal)`` for the string literals of Meson or TOML text.
+    Yield ``(kind, line, start, end)`` for each string literal and comment.
 
-    ``quotes`` lists each delimiter with whether a backslash escapes inside
-    it, longest first. ``#`` outside a string starts a comment to the end of
-    the line. An unterminated string is an error, never a silent pass.
+    ``kind`` is ``"string"`` or ``"comment"``; ``text[start:end]`` is the
+    token. ``quotes`` lists each delimiter with whether a backslash escapes
+    inside it, longest first. ``#`` outside a string starts a comment to the
+    end of the line (Meson and TOML). An unterminated string is an error,
+    never a silent pass.
     """
     i, line, n = 0, 1, len(text)
     while i < n:
@@ -262,7 +281,9 @@ def _quoted_strings(
             continue
         if ch == "#":
             end = text.find("\n", i)
-            i = n if end < 0 else end
+            end = n if end < 0 else end
+            yield "comment", line, i, end
+            i = end
             continue
         for delim, escapes in quotes:
             if text.startswith(delim, i):
@@ -276,18 +297,75 @@ def _quoted_strings(
                     if text.startswith(delim, j):
                         break
                     j += 1
-                literal = text[i : j + len(delim)]
-                yield start_line, literal
-                line += literal.count("\n")
-                i = j + len(delim)
+                end = j + len(delim)
+                yield "string", start_line, i, end
+                line += text.count("\n", i, end)
+                i = end
                 break
         else:
             i += 1
 
 
+def _quoted_strings(
+    text: str, quotes: Sequence[Tuple[str, bool]]
+) -> Iterator[Tuple[int, str]]:
+    """Yield ``(line, literal)`` for the string literals of Meson or TOML text."""
+    for kind, line, start, end in _scan(text, quotes):
+        if kind == "string":
+            yield line, text[start:end]
+
+
+_MESON_QUOTES = (("'''", False), ("'", True))
+
+
+def meson_code(text: str) -> str:
+    """
+    Return Meson source with every comment blanked out, strings kept.
+
+    Parameters
+    ----------
+    text : str
+        Meson source.
+
+    Returns
+    -------
+    str
+        Same length and line structure; comment characters become spaces.
+    """
+    out = list(text)
+    for kind, _, start, end in _scan(text, _MESON_QUOTES):
+        if kind == "comment":
+            out[start:end] = " " * (end - start)
+    return "".join(out)
+
+
+def option_default(text: str, name: str) -> Optional[str]:
+    """
+    Return the ``value:`` of ``option('NAME', ...)`` in Meson options text.
+
+    Parameters
+    ----------
+    text : str
+        A ``meson.options`` file.
+    name : str
+        The option name.
+
+    Returns
+    -------
+    str or None
+        The default, or ``None`` when the option or a plain string ``value``
+        is not found (the caller reports that; it is never a pass).
+    """
+    pattern = re.compile(
+        r"\boption\(\s*'" + re.escape(name) + r"'\s*,[^()]*?\bvalue\s*:\s*'([^'\\]*)'"
+    )
+    found = pattern.findall(meson_code(text))
+    return found[0] if len(found) == 1 else None
+
+
 _LEXERS = {
     "python": _python_strings,
-    "meson": lambda t: _quoted_strings(t, (("'''", False), ("'", True))),
+    "meson": lambda t: _quoted_strings(t, _MESON_QUOTES),
     "toml": lambda t: _quoted_strings(
         t, (('"""', True), ("'''", False), ('"', True), ("'", False))
     ),
@@ -348,6 +426,23 @@ def check_source(root: Path, policy: Dict[str, Any]) -> Dict[str, Any]:
                     break
     if scanned == 0 and not errors:
         errors.append(f"no build recipe found under {root}")
+    for rule in policy["source"]["options"]:
+        path = root / rule["file"]
+        try:
+            text = path.read_text(encoding="utf-8")
+            value = option_default(text, rule["name"])
+        except (OSError, UnicodeDecodeError, CheckError) as exc:
+            errors.append(f"{rule['file']}: {exc}")
+            continue
+        if value is None:
+            errors.append(f"{rule['file']}: no single option({rule['name']!r}, ..., "
+                          "value: '...') found")
+        elif value not in rule["allowed"]:
+            line = meson_code(text).count("\n", 0, meson_code(text).find(
+                "'" + rule["name"] + "'")) + 1
+            violations.append({"path": rule["file"], "line": line,
+                               "literal": f"{rule['name']} default {value!r}",
+                               "reason": rule["reason"]})
     return {"ok": not violations and not errors, "scanned": scanned,
             "violations": violations, "errors": errors}
 
@@ -446,34 +541,44 @@ def scan_object(path: Path, policy: Dict[str, Any], objdump: str) -> Dict[str, A
     CheckError
         objdump failed on the file.
     """
-    proc = subprocess.run(
-        [objdump, "-d", "-w", "-C", str(path)],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=False,
-    )
-    if proc.returncode != 0:
-        raise CheckError(f"objdump failed on {path}: {proc.stderr.strip()[:300]}")
     rules = policy["binary"]["dispatched_symbols"]
     counts: Dict[str, int] = {}
     dispatched: Dict[str, int] = {}
     samples: List[Dict[str, str]] = []
     symbol, allowed = "", False
-    for line in proc.stdout.splitlines():
-        sym = _SYMBOL_RE.match(line)
-        if sym:
-            symbol = sym.group(1)
-            allowed = any(rule["regex"].search(symbol) for rule in rules)
-            continue
-        insn = _INSN_RE.match(line)
-        if not insn:
-            continue
-        kind = classify(bytes.fromhex(insn.group(2).replace(" ", "")), insn.group(3))
-        if kind is None:
-            continue
-        bucket = dispatched if allowed else counts
-        bucket[kind] = bucket.get(kind, 0) + 1
-        if not allowed and len(samples) < SAMPLES_PER_FILE:
-            samples.append({"symbol": symbol, "address": insn.group(1),
-                            "bytes": insn.group(2), "text": insn.group(3).strip()})
+    # Streamed line by line: the disassembly of a large extension is hundreds
+    # of megabytes of text, never held in memory. stderr goes to a file, so a
+    # chatty objdump cannot fill a pipe and stall.
+    with tempfile.TemporaryFile() as err:
+        proc = subprocess.Popen(
+            [objdump, "-d", "-w", "-C", str(path)],
+            stdout=subprocess.PIPE, stderr=err, text=True, errors="replace",
+        )
+        assert proc.stdout is not None
+        with proc.stdout:
+            for line in proc.stdout:
+                sym = _SYMBOL_RE.match(line)
+                if sym:
+                    symbol = sym.group(1)
+                    allowed = any(rule["regex"].search(symbol) for rule in rules)
+                    continue
+                insn = _INSN_RE.match(line)
+                if not insn:
+                    continue
+                raw = bytes.fromhex(insn.group(2).replace(" ", ""))
+                kind = classify(raw, insn.group(3))
+                if kind is None:
+                    continue
+                bucket = dispatched if allowed else counts
+                bucket[kind] = bucket.get(kind, 0) + 1
+                if not allowed and len(samples) < SAMPLES_PER_FILE:
+                    samples.append({"symbol": symbol, "address": insn.group(1),
+                                    "bytes": insn.group(2),
+                                    "text": insn.group(3).strip()})
+        if proc.wait() != 0:
+            err.seek(0)
+            detail = err.read().decode("utf-8", "replace").strip()[:300]
+            raise CheckError(f"objdump failed on {path}: {detail}")
     return {"ok": not counts, "counts": counts, "dispatched": dispatched,
             "samples": samples}
 
@@ -550,7 +655,14 @@ def check_binary(paths: Sequence[Path], policy: Dict[str, Any]) -> Dict[str, Any
 # --------------------------------------------------------------------------
 
 
-def package_dir(name: str) -> Path:
+_FIND_SPEC = (
+    "import importlib.util, sys; s = importlib.util.find_spec(sys.argv[1]); "
+    "print(list(s.submodule_search_locations)[0] "
+    "if s is not None and s.submodule_search_locations else '')"
+)
+
+
+def package_dir(name: str, python: Optional[str] = None) -> Path:
     """
     Locate an installed package without importing it.
 
@@ -558,6 +670,10 @@ def package_dir(name: str) -> Path:
     ----------
     name : str
         Top-level package name.
+    python : str, optional
+        Ask this interpreter (from an empty working directory) instead of
+        the running one. ``smoke`` imports with ``--python``, so its module
+        list must come from the same installation.
 
     Returns
     -------
@@ -566,12 +682,26 @@ def package_dir(name: str) -> Path:
     Raises
     ------
     CheckError
-        The package is not installed.
+        The package is not installed (for that interpreter).
     """
-    spec = importlib.util.find_spec(name)
-    if spec is None or not spec.submodule_search_locations:
-        raise CheckError(f"package {name!r} is not installed")
-    return Path(list(spec.submodule_search_locations)[0])
+    if python is None:
+        spec = importlib.util.find_spec(name)
+        found = list(spec.submodule_search_locations or []) if spec else []
+        location = found[0] if found else ""
+    else:
+        with tempfile.TemporaryDirectory(prefix="cpu_isa_spec_") as cwd:
+            proc = subprocess.run(
+                [python, "-c", _FIND_SPEC, name], stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, text=True, cwd=cwd, check=False,
+            )
+        if proc.returncode != 0:
+            raise CheckError(f"{python} could not look up {name!r}: "
+                             f"{proc.stderr.strip()[-300:]}")
+        location = proc.stdout.strip()
+    if not location:
+        where = f" for {python}" if python else ""
+        raise CheckError(f"package {name!r} is not installed{where}")
+    return Path(location)
 
 
 def extension_modules(pkg: Path, policy: Dict[str, Any]) -> List[str]:
@@ -779,7 +909,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             report = check_binary(paths, policy)
         else:
             modules = [m for p in args.package
-                       for m in extension_modules(package_dir(p), policy)]
+                       for m in extension_modules(package_dir(p, args.python), policy)]
             env = {}
             for item in args.emulator_env:
                 key, sep, value = item.partition("=")

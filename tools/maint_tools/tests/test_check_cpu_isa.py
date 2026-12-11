@@ -152,12 +152,17 @@ class TestLexers(unittest.TestCase):
                          [(2, "'-O3'"), (2, '"-mavx2"')])
 
 
+OPTIONS_MIN = "option('cpu-baseline', type: 'string', value: 'min',\n  description: 'x')\n"
+
+
 class TestSource(unittest.TestCase):
     def run_source(self, files):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            files = {"meson.options": OPTIONS_MIN, **files}
             for rel, text in files.items():
-                _write(root / rel, text)
+                if text is not None:
+                    _write(root / rel, text)
             return MODULE.check_source(root, _policy())
 
     def test_refused_flags_are_found(self):
@@ -172,7 +177,32 @@ class TestSource(unittest.TestCase):
         self.assertEqual(sorted(v["path"] for v in report["violations"]),
                          ["a/meson.build", "b/setup.py", "c/pyproject.toml",
                           "d/meson.options"])
-        self.assertEqual(report["scanned"], 5)
+        self.assertEqual(report["scanned"], 6)
+
+    def test_a_published_baseline_other_than_min_is_refused(self):
+        report = self.run_source({
+            "a/pyproject.toml": 'setup-args = ["-Dcpu-baseline=native"]\n',
+            "b/pyproject.toml": 'setup-args = ["-Dcpu-baseline=min+avx2"]\n',
+            "c/pyproject.toml": 'setup-args = ["-Dcpu-baseline=min", "-Dcpu-baseline-detect=auto"]\n',
+        })
+        self.assertEqual(sorted(v["path"] for v in report["violations"]),
+                         ["a/pyproject.toml", "b/pyproject.toml"])
+
+    def test_the_option_default_is_min(self):
+        native = "# value: 'min'\noption('cpu-baseline', type: 'string', value: 'native')\n"
+        report = self.run_source({"meson.options": native})
+        self.assertEqual([(v["path"], v["line"]) for v in report["violations"]],
+                         [("meson.options", 2)])
+        missing = self.run_source({"meson.options": None, "x/meson.build": "a = '-O3'\n"})
+        self.assertIn("meson.options", missing["errors"][0])
+        twice = self.run_source({"meson.options": OPTIONS_MIN * 2})
+        self.assertIn("no single option", twice["errors"][0])
+
+    def test_option_default_reads_code_not_comments(self):
+        text = ("# option('cpu-baseline', value: 'native')\n"
+                "option('cpu-baseline', type: 'string', value: 'min', description: 'a # b')\n")
+        self.assertEqual(MODULE.option_default(text, "cpu-baseline"), "min")
+        self.assertIsNone(MODULE.option_default(text, "cpu-dispatch"))
 
     def test_owners_pruned_dirs_and_comments_pass(self):
         report = self.run_source({
@@ -182,12 +212,12 @@ class TestSource(unittest.TestCase):
             "scikitplot/meson.build": "# -march=native\na = '-O3'\n",
         })
         self.assertTrue(report["ok"], report)
-        self.assertEqual(report["scanned"], 1)
+        self.assertEqual(report["scanned"], 2)
 
     def test_unreadable_recipe_and_empty_tree_are_errors(self):
         self.assertEqual(self.run_source({"meson.build": "x = 'open\n"})["errors"][0][:11],
                          "meson.build")
-        self.assertTrue(self.run_source({"README.md": "x"})["errors"])
+        self.assertTrue(self.run_source({"meson.options": None, "README.md": "x"})["errors"])
 
     def test_repository_recipes_pass(self):
         report = MODULE.check_source(REPO, _policy())
@@ -240,6 +270,14 @@ class TestBinary(unittest.TestCase):
         self.assertEqual([s["symbol"] for s in result["samples"]],
                          ["plain(int)", "other", "other"])
         self.assertFalse(result["ok"])
+
+    def test_an_objdump_failure_is_an_error_not_a_pass(self):
+        exe = self.root / "objdump_fails"
+        exe.write_text(f"#!{sys.executable}\nimport sys\n"
+                       "sys.stderr.write('not recognised')\nsys.exit(1)\n", encoding="utf-8")
+        exe.chmod(0o755)
+        with self.assertRaisesRegex(MODULE.CheckError, "not recognised"):
+            MODULE.scan_object(Path("x.so"), _policy(), str(exe))
 
     def test_elf_machine(self):
         self.assertEqual(MODULE.elf_machine(_write_bytes(self.root / "a.so", ELF_X86_64)), 62)
@@ -390,6 +428,7 @@ class TestMain(unittest.TestCase):
 
     def test_source_violation_and_error_codes(self):
         with tempfile.TemporaryDirectory() as tmp:
+            _write(Path(tmp) / "meson.options", OPTIONS_MIN)
             _write(Path(tmp) / "meson.build", "x = '-march=native'\n")
             self.assertEqual(self.run_main(["source", "--root", tmp])[0], 1)
             _write(Path(tmp) / "meson.build", "x = 'open\n")
@@ -399,6 +438,12 @@ class TestMain(unittest.TestCase):
         code, _, err = self.run_main(["binary"])
         self.assertEqual(code, 2)
         self.assertIn("give a PATH", err)
+
+    def test_package_dir_asks_the_given_interpreter(self):
+        here = MODULE.package_dir("json")
+        self.assertEqual(MODULE.package_dir("json", sys.executable), here)
+        with self.assertRaisesRegex(MODULE.CheckError, "not installed for"):
+            MODULE.package_dir("no_such_pkg_xyz", sys.executable)
 
     def test_missing_package_is_an_error(self):
         code, _, err = self.run_main(["binary", "--package", "no_such_pkg_xyz"])

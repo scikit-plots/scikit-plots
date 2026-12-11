@@ -290,6 +290,13 @@ jobs:
             threads = threads_info()['compiled'];
             assert threads is (${{ env.ANNOY_THREADS }} == 1), threads"
 
+      # No instruction above the CPU baseline (x86-64-v2) in the built
+      # extension, outside the functions it selects at run time
+      # (tools/maint_tools/check_cpu_isa.py; objdump runs on the host here).
+      - name: "🧮 CPU baseline of the Linux x86_64 wheels"
+        if: ${{ runner.os == 'Linux' && matrix.buildplat[2] == 'x86_64' }}
+        run: python3 tools/maint_tools/check_cpu_isa.py binary wheelhouse/*.whl
+
       - name: "📤 Keep the wheels for the upload job"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
