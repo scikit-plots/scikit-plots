@@ -32,6 +32,7 @@ from textwrap import dedent
 import pytest
 
 from ..fix_submodule_import_v2 import (
+    FLOOR_TYPING_NAMES,
     ImportTransformer,
     TransformConfig,
     TransformMode,
@@ -39,6 +40,7 @@ from ..fix_submodule_import_v2 import (
     UnsafeImportError,
     calculate_relative_level,
     convert_types_to_strings,
+    guard_typing_imports,
     inject_future_annotations,
     process_directory,
     TokenImportTransformer,
@@ -176,8 +178,12 @@ TEST_CASES = {
         "description": "Preserve inline comments",
     },
     "strings_and_docstrings_untouched": {
-        "input": '"""import seaborn and from seaborn import x"""\nx = "from seaborn import y"\nfrom seaborn import z',
-        "expected": '"""import seaborn and from seaborn import x"""\nx = "from seaborn import y"\nfrom . import z',
+        "input": (
+            '"""import seaborn and from seaborn import x"""\nx = "from seaborn import y"\nfrom seaborn import z'
+        ),
+        "expected": (
+            '"""import seaborn and from seaborn import x"""\nx = "from seaborn import y"\nfrom . import z'
+        ),
         "description": "Only real import statements change",
     },
     "multibyte_text_before_import": {
@@ -216,17 +222,23 @@ FUTURE_IMPORT_TESTS = {
     },
     "with_shebang": {
         "input": "#!/usr/bin/env python\nimport os\n",
-        "expected": "#!/usr/bin/env python\nfrom __future__ import annotations\n\nimport os\n",
+        "expected": (
+            "#!/usr/bin/env python\nfrom __future__ import annotations\n\nimport os\n"
+        ),
         "should_add": True,
     },
     "with_encoding": {
         "input": "# -*- coding: utf-8 -*-\nimport os\n",
-        "expected": "# -*- coding: utf-8 -*-\nfrom __future__ import annotations\n\nimport os\n",
+        "expected": (
+            "# -*- coding: utf-8 -*-\nfrom __future__ import annotations\n\nimport os\n"
+        ),
         "should_add": True,
     },
     "with_docstring": {
         "input": '"""Module docstring."""\nimport os\n',
-        "expected": '"""Module docstring."""\n\nfrom __future__ import annotations\n\nimport os\n',
+        "expected": (
+            '"""Module docstring."""\n\nfrom __future__ import annotations\n\nimport os\n'
+        ),
         "should_add": True,
     },
     "already_present": {
@@ -327,7 +339,6 @@ PATH_CALCULATION_TESTS = [
 ]
 
 
-
 ######################################################################
 ## Helpers
 ######################################################################
@@ -338,7 +349,9 @@ def _rewrite(source, level=1, skip_type_checking=False):
 
     transformer = ImportTransformer("seaborn", level, skip_type_checking)
     transformer.visit(ast.parse(source))
-    return splice_import_edits(source, transformer.edits) if transformer.edits else source
+    return (
+        splice_import_edits(source, transformer.edits) if transformer.edits else source
+    )
 
 
 ######################################################################
@@ -356,7 +369,9 @@ def test_basic_transformations(name):
         assert _rewrite(case["input"]) == case["expected"], case["description"]
 
 
-@pytest.mark.parametrize(("skip", "key"), [(True, "expected_skip"), (False, "expected_keep")])
+@pytest.mark.parametrize(
+    ("skip", "key"), [(True, "expected_skip"), (False, "expected_keep")]
+)
 def test_type_checking_block(skip, key):
     got = _rewrite(TYPE_CHECKING_CASE["input"], skip_type_checking=skip)
     assert got == TYPE_CHECKING_CASE[key]
@@ -394,14 +409,18 @@ def test_edge_cases():
     with tempfile.TemporaryDirectory() as tmp:
         bad = Path(tmp) / "bad.py"
         bad.write_text("def foo(:\n")
-        cfg = TransformConfig(target_module="seaborn", root_dir=Path(tmp), mode=TransformMode.AST)
+        cfg = TransformConfig(
+            target_module="seaborn", root_dir=Path(tmp), mode=TransformMode.AST
+        )
         code, modified, error = process_file(bad, cfg)
         assert code is None and modified is False and "Syntax error" in error
 
         unsafe = Path(tmp) / "unsafe.py"
         unsafe.write_text("import seaborn\n")
         code, modified, error = process_file(unsafe, cfg)
-        assert code is None and modified is False and "imports the package itself" in error
+        assert (
+            code is None and modified is False and "imports the package itself" in error
+        )
 
 
 def test_splice_rejects_foreign_positions():
@@ -446,9 +465,9 @@ def test_full_workflow():
         stats = process_directory(cfg)
         after = module.read_text()
         assert stats["errors"] == 0 and stats["modified"] == 1
-        assert after == before.replace("from seaborn import utils", "from .. import utils").replace(
-            "from seaborn.utils import (", "from ..utils import ("
-        )
+        assert after == before.replace(
+            "from seaborn import utils", "from .. import utils"
+        ).replace("from seaborn.utils import (", "from ..utils import (")
         # A second run changes nothing.
         stats = process_directory(cfg)
         assert stats["modified"] == 0 and module.read_text() == after
@@ -487,7 +506,9 @@ def test_token_path_rewrites_cython_like_the_ast_path():
     assert got == (
         CYTHON_SOURCE.replace("from astropy.utils cimport", "from ..utils cimport")
         .replace("from astropy import units", "from .. import units")
-        .replace("cimport astropy.stats._stats as st", "from ..stats cimport _stats as st")
+        .replace(
+            "cimport astropy.stats._stats as st", "from ..stats cimport _stats as st"
+        )
         .replace("try: from astropy.a import b", "try: from ..a import b")
     )
     # Strings, the docstring and ``yield from`` are untouched.
@@ -536,10 +557,15 @@ def test_auto_mode_falls_back_to_tokens_on_syntax_error():
         root.mkdir()
         bad = root / "mod.py"
         bad.write_text("from pkg.a import b\ncdef int x\n")
-        ast_cfg = TransformConfig(target_module="pkg", root_dir=root, type_hint_mode=TypeHintMode.NONE)
+        ast_cfg = TransformConfig(
+            target_module="pkg", root_dir=root, type_hint_mode=TypeHintMode.NONE
+        )
         assert process_file(bad, ast_cfg)[2].startswith("Syntax error")
         auto_cfg = TransformConfig(
-            target_module="pkg", root_dir=root, mode=TransformMode.AUTO, type_hint_mode=TypeHintMode.NONE
+            target_module="pkg",
+            root_dir=root,
+            mode=TransformMode.AUTO,
+            type_hint_mode=TypeHintMode.NONE,
         )
         new, modified, error = process_file(bad, auto_cfg)
     # Nothing to validate against: the input itself did not parse.
@@ -549,14 +575,31 @@ def test_auto_mode_falls_back_to_tokens_on_syntax_error():
 @pytest.mark.parametrize(
     ("source", "expected"),
     [
-        ('# L\n"""Doc."""\n\nimport os\n', '# L\n"""Doc."""\n\nfrom __future__ import annotations\n\nimport os\n'),
-        ('"""Doc."""\nx = 1\n', '"""Doc."""\n\nfrom __future__ import annotations\n\nx = 1\n'),
-        ("#!/usr/bin/env python\nimport os\n", "#!/usr/bin/env python\nfrom __future__ import annotations\n\nimport os\n"),
-        ("# c\n@dec\ndef f(): pass\n", "# c\nfrom __future__ import annotations\n\n@dec\ndef f(): pass\n"),
+        (
+            '# L\n"""Doc."""\n\nimport os\n',
+            '# L\n"""Doc."""\n\nfrom __future__ import annotations\n\nimport os\n',
+        ),
+        (
+            '"""Doc."""\nx = 1\n',
+            '"""Doc."""\n\nfrom __future__ import annotations\n\nx = 1\n',
+        ),
+        (
+            "#!/usr/bin/env python\nimport os\n",
+            "#!/usr/bin/env python\nfrom __future__ import annotations\n\nimport os\n",
+        ),
+        (
+            "# c\n@dec\ndef f(): pass\n",
+            "# c\nfrom __future__ import annotations\n\n@dec\ndef f(): pass\n",
+        ),
         ('"""D."""', '"""D."""\n\nfrom __future__ import annotations\n'),
-        ('"""D."""\r\nimport os\r\n', '"""D."""\r\n\r\nfrom __future__ import annotations\r\n\r\nimport os\r\n'),
-        ("# from __future__ import annotations\nx = 1\n",
-         "# from __future__ import annotations\nfrom __future__ import annotations\n\nx = 1\n"),
+        (
+            '"""D."""\r\nimport os\r\n',
+            '"""D."""\r\n\r\nfrom __future__ import annotations\r\n\r\nimport os\r\n',
+        ),
+        (
+            "# from __future__ import annotations\nx = 1\n",
+            "# from __future__ import annotations\nfrom __future__ import annotations\n\nx = 1\n",
+        ),
     ],
 )
 def test_future_import_keeps_the_docstring(source, expected):
@@ -569,7 +612,10 @@ def test_future_import_keeps_the_docstring(source, expected):
 
 
 def test_type_checking_imports_are_rewritten_by_default():
-    assert TransformConfig(target_module="x", root_dir=Path(".")).skip_type_checking is False
+    assert (
+        TransformConfig(target_module="x", root_dir=Path(".")).skip_type_checking
+        is False
+    )
     assert ImportTransformer("seaborn", 1).skip_type_checking is False
 
 
@@ -578,7 +624,10 @@ def test_cli_skip_type_checking_flag(monkeypatch, tmp_path):
     root.mkdir()
     mod = root / "m.py"
     source = "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from seaborn.a import b\n"
-    for flag, expected in ((None, "from .a import b"), ("--skip-type-checking", "from seaborn.a import b")):
+    for flag, expected in (
+        (None, "from .a import b"),
+        ("--skip-type-checking", "from seaborn.a import b"),
+    ):
         mod.write_text(source)
         argv = ["fix", "-m", "seaborn", "-r", str(root), "--type-mode", "none"]
         monkeypatch.setattr("sys.argv", argv + ([flag] if flag else []))
@@ -587,3 +636,109 @@ def test_cli_skip_type_checking_flag(monkeypatch, tmp_path):
         except SystemExit as exc:
             assert not exc.code
         assert expected in mod.read_text()
+
+
+# --- guard_typing_imports: typing names newer than the floor -----------------
+
+FUTURE = "from __future__ import annotations\n"
+
+
+def test_guard_moves_annotation_only_names_and_keeps_the_rest():
+    src = (
+        FUTURE
+        + "from numpy.typing import ArrayLike, NDArray\n\ndef f(x: NDArray) -> ArrayLike: ...\n"
+    )
+    out, changed = guard_typing_imports(src)
+    assert changed
+    assert "from numpy.typing import ArrayLike\n" in out
+    assert "if TYPE_CHECKING:\n    from numpy.typing import NDArray\n" in out
+    assert out.count("from typing import TYPE_CHECKING") == 1
+    assert guard_typing_imports(out) == (out, False)  # idempotent
+
+
+@pytest.mark.parametrize(
+    "src",
+    [
+        # No postponed evaluation: annotations are evaluated, the import is needed.
+        "from typing import Self\ndef f(self) -> Self: ...\n",
+        # Runtime use.
+        FUTURE + "from numpy.typing import NDArray\nT = NDArray\n",
+        FUTURE
+        + "from typing import TypeVar\nfrom numpy.typing import NDArray\nT = TypeVar('T', bound=NDArray)\n",
+        # Re-exported.
+        FUTURE + "from typing import Self\n__all__ = ['Self']\ndef f() -> Self: ...\n",
+        # Not module level.
+        FUTURE
+        + "try:\n    from typing import Self\nexcept ImportError:\n    Self = object\ndef f() -> Self: ...\n",
+        # Shares its line with other code.
+        FUTURE + "import os; from typing import Self\ndef f() -> Self: ...\n",
+        # Not in the table, or already guarded.
+        FUTURE + "from typing import Literal\ndef f() -> Literal[1]: ...\n",
+        FUTURE
+        + "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from typing import Self\ndef f() -> Self: ...\n",
+        # Does not parse.
+        FUTURE + "def f(:\n",
+    ],
+)
+def test_guard_leaves_unsafe_or_unneeded_cases_alone(src):
+    assert guard_typing_imports(src) == (src, False)
+
+
+def test_guard_alias_comment_multiline_crlf_and_existing_flag():
+    src = (
+        "from __future__ import annotations\r\n"
+        + "from typing import TYPE_CHECKING, TypeVar\r\n"
+        + "from typing import (\r\n    Self as S,\r\n    TypeVar as TV,\r\n)  # upstream\r\n"
+        + "class A:\r\n    x: S\r\n    def m(self) -> S: ...\r\nT = TV('T')\r\n"
+    )
+    out, changed = guard_typing_imports(src)
+    assert changed
+    assert out.count("TYPE_CHECKING") == 2  # flag not imported twice
+    assert "from typing import TypeVar as TV  # upstream\r\n" in out
+    assert "if TYPE_CHECKING:\r\n    from typing import Self as S\r\n" in out
+    assert "\n" not in out.replace("\r\n", "")  # line endings kept
+
+
+def test_guard_table_names_their_first_release():
+    assert FLOOR_TYPING_NAMES["typing.Self"] == "Python 3.11"
+    assert FLOOR_TYPING_NAMES["numpy.typing.NDArray"] == "NumPy 1.21"
+    assert all(k.split(".")[-1].isidentifier() for k in FLOOR_TYPING_NAMES)
+
+
+def test_process_file_guards_only_when_asked(tmp_path):
+    root = tmp_path / "astropy"
+    root.mkdir()
+    (root / "__init__.py").write_text("")
+    mod = root / "m.py"
+    mod.write_text(
+        FUTURE + "from typing import Self\n\ndef f() -> Self: ...\n", encoding="utf-8"
+    )
+    off = TransformConfig(
+        target_module="astropy", root_dir=root, type_hint_mode=TypeHintMode.NONE
+    )
+    assert process_file(mod, off)[1] is False
+    on = TransformConfig(
+        target_module="astropy",
+        root_dir=root,
+        type_hint_mode=TypeHintMode.NONE,
+        guard_typing=True,
+    )
+    new, modified, error = process_file(mod, on)
+    assert error is None and modified and "if TYPE_CHECKING:" in new
+
+
+def test_guard_above_an_existing_flag_imports_its_own():
+    # A second run with a larger table guards a name above the first run's block.
+    src = (
+        FUTURE
+        + "from types import EllipsisType\n"
+        + "from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    from typing import Self\n"
+        + "def f(x: EllipsisType) -> Self: ...\n"
+    )
+    out, changed = guard_typing_imports(src)
+    assert changed
+    first_use = out.index("if TYPE_CHECKING:")
+    assert out.index("from typing import TYPE_CHECKING") < first_use
+    namespace = {}
+    exec(compile(out, "m", "exec"), namespace)  # binds TYPE_CHECKING before use
+    assert guard_typing_imports(out) == (out, False)

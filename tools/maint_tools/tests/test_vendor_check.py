@@ -288,6 +288,35 @@ class FloorTests(unittest.TestCase):
             if sys.version_info >= (3, 10):  # feature_version only lowers the grammar
                 self.assertEqual(MODULE.parse_floor(root, (3, 10)), [])
 
+    def test_floor_typing_names_come_from_the_rewriter(self) -> None:
+        names = MODULE.floor_typing_names()
+        self.assertEqual(names["typing.Self"], "Python 3.11")
+        self.assertEqual(names["numpy.typing.NDArray"], "NumPy 1.21")
+
+    def test_typing_floor_reports_runtime_imports_only(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "a.py").write_text("from typing import Self, Literal\n", encoding="utf-8")
+            (root / "b.py").write_text(
+                "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from typing import Self\n"
+                "try:\n    from typing import TypeAlias\nexcept ImportError:\n    TypeAlias = object\n",
+                encoding="utf-8",
+            )
+            (root / "c.py").write_text("from .x import Self\nfrom numpy.typing import NDArray\n", encoding="utf-8")
+            (root / "bad.py").write_text("def f(:\n", encoding="utf-8")
+            found = MODULE.typing_floor(root)
+        self.assertEqual(
+            found,
+            ["a.py:1 typing.Self (needs Python 3.11)", "c.py:2 numpy.typing.NDArray (needs NumPy 1.21)"],
+        )
+
+    def test_bundled_astropy_has_no_runtime_typing_import_above_the_floor(self) -> None:
+        # scikitplot.stats re-exports this copy; a 3.10+ runtime import there
+        # removed its functions on Python 3.8-3.10 without a word.
+        copy = Path(__file__).resolve().parents[3] / "scikitplot" / "cexternals" / "_astropy"
+        self.assertEqual(MODULE.typing_floor(copy), [])
+        self.assertEqual(MODULE.parse_floor(copy, (3, 8)), [])
+
     def test_import_floor_reports_the_last_error_line(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "good.py").write_text("x = 1\n")
@@ -302,8 +331,13 @@ class FloorTests(unittest.TestCase):
             out = io.StringIO()
             with redirect_stdout(out):
                 self.assertEqual(MODULE.main(["floor", tmp, "--json"]), 0)
-            self.assertEqual(json.loads(out.getvalue()), {"imports": {}, "parse_failures": []})
+            self.assertEqual(
+                json.loads(out.getvalue()), {"imports": {}, "parse_failures": [], "typing_floor": []}
+            )
             (Path(tmp) / "b.py").write_text("match 1:\n    case 1:\n        pass\n")
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(MODULE.main(["floor", tmp]), 1)
+            (Path(tmp) / "b.py").write_text("from typing import Self\n")  # parses on 3.8
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(MODULE.main(["floor", tmp]), 1)
 

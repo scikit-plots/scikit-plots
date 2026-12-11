@@ -233,11 +233,14 @@ ast: astropy
 	@# AST-based (v2): "astropy" imports become package-relative; only the
 	@# import heads change. "from __future__ import annotations" keeps
 	@# annotations such as "NDArray | Quantity" lazy (Cython files: imports
-	@# only). Then scikit-plots' patches (tools/submodules/patches/astropy).
+	@# only). --guard-typing: annotation-only imports newer than Python 3.8 /
+	@# NumPy 1.20 (typing.Self, numpy.typing.NDArray) go under TYPE_CHECKING,
+	@# so the copy imports on the floor. Then scikit-plots' patches
+	@# (tools/submodules/patches/astropy).
 	@python ../scikitplot/_build_utils/fix_submodule_import_v2.py \
 		-m 'astropy' \
 		-r '../scikitplot/cexternals/_astropy' \
-		--mode ast --type-mode future
+		--mode ast --type-mode future --guard-typing
 	@python ./maint_tools/vendor_check.py patch ../scikitplot/cexternals/_astropy ./submodules/patches/astropy
 	@python ./maint_tools/vendor_check.py tidy ../scikitplot/cexternals/_astropy
 	@bash ./maint_tools/vendor_repo.sh \
@@ -245,6 +248,7 @@ ast: astropy
 		--update-hash
 	@python ./maint_tools/verify_vendor.py "../scikitplot/cexternals/_astropy"
 	@python ./maint_tools/vendor_check.py selfimports --root ../scikitplot/cexternals/_astropy
+	@python ./maint_tools/vendor_check.py floor ../scikitplot/cexternals/_astropy
 
 ######################################################################
 ## complex submodule: (c)externals

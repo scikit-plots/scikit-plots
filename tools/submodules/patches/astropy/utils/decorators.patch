@@ -1,0 +1,11 @@
+--- a/utils/decorators.py
++++ b/utils/decorators.py
+@@ -626,7 +626,7 @@
+     return decorator
+ 
+ 
+-def future_keyword_only(names: list[str], *, since=list[str]) -> FunctionType:
++def future_keyword_only(names: list[str], *, since: list[str]) -> FunctionType:
+     """Decorator to mark one or more function parameter(s) as future keyword-only.
+ 
+     Parameters

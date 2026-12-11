@@ -8,11 +8,19 @@ import numbers
 from collections.abc import Sequence
 from itertools import zip_longest
 from math import prod
-from types import EllipsisType
-from typing import Self, TypeVar
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from types import EllipsisType
+from typing import TypeVar
+
+if TYPE_CHECKING:
+    from typing import Self
 
 import numpy as np
-from numpy.typing import NDArray
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 from ..utils.compat import NUMPY_LT_2_0
 from ..utils.decorators import deprecated

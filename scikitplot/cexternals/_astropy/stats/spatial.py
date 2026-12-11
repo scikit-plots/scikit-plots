@@ -6,10 +6,16 @@ This module implements functions and classes for spatial statistics.
 from __future__ import annotations
 
 import math
-from typing import Literal, TypeAlias
+from typing import Literal
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing import TypeAlias
 
 import numpy as np
-from numpy.typing import NDArray
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 __all__ = ["RipleysKEstimator"]
 

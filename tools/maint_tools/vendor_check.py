@@ -308,6 +308,76 @@ def parse_floor(directory: Path, feature=(3, 8)) -> list:
     return bad
 
 
+#: Where the table of typing names newer than the floor lives (one source).
+REWRITER = Path(__file__).resolve().parents[2] / "scikitplot" / "_build_utils" / "fix_submodule_import_v2.py"
+
+
+def floor_typing_names() -> dict:
+    """
+    Return ``FLOOR_TYPING_NAMES`` from the import rewriter, read without importing it.
+
+    The table is a literal dict in the rewriter's source, so it is read with
+    :func:`ast.literal_eval`; neither the rewriter nor ``scikitplot`` is
+    imported.
+    """
+    tree = ast.parse(REWRITER.read_text(encoding="utf-8"))
+    for node in tree.body:
+        target = node.target if isinstance(node, ast.AnnAssign) else (
+            node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else None
+        )
+        if isinstance(target, ast.Name) and target.id == "FLOOR_TYPING_NAMES":
+            return ast.literal_eval(node.value)
+    raise ValueError(f"{REWRITER}: no FLOOR_TYPING_NAMES literal")
+
+
+def typing_floor(directory: Path, names=None) -> list:
+    """
+    Module-level imports of typing names newer than the floor, made at runtime.
+
+    Parameters
+    ----------
+    directory : Path
+        A vendored copy.
+    names : dict, optional
+        Qualified name -> first release (default :func:`floor_typing_names`).
+
+    Returns
+    -------
+    list of str
+        ``"relative/path.py:LINE module.name (needs RELEASE)"``, sorted. An
+        import inside ``if TYPE_CHECKING:`` or ``try:`` is not reported: the
+        first never runs, the second has a fallback.
+
+    Notes
+    -----
+    Developer note
+        The parse check accepts ``from typing import Self`` on 3.8 (it is
+        grammar, not a name lookup), so a copy could pass ``floor`` and still
+        fail to import there. This check closes that gap without an old
+        interpreter; ``import_rewriter --guard-typing`` fixes what it finds
+        when the name is annotation-only.
+    """
+    names = floor_typing_names() if names is None else names
+    found = []
+    for path in sorted(directory.rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        try:
+            tree = ast.parse(path.read_bytes(), filename=str(path))
+        except SyntaxError:
+            continue  # reported by parse_floor
+        for node in tree.body:  # module level only: if/try bodies are not walked
+            if isinstance(node, ast.ImportFrom) and node.module and not node.level:
+                for alias in node.names:
+                    qualified = f"{node.module}.{alias.name}"
+                    if qualified in names:
+                        found.append(
+                            f"{path.relative_to(directory).as_posix()}:{node.lineno} "
+                            f"{qualified} (needs {names[qualified]})"
+                        )
+    return found
+
+
 def import_floor(python: str, path: str, modules) -> dict:
     """Import each module in ``python`` with ``path`` first on ``sys.path``: ``module -> error or None``."""
     out = {}
@@ -792,7 +862,11 @@ def main(argv=None) -> int:
                 print(f"  {rel}")
         return 0
     feature = tuple(int(n) for n in args.feature.split("."))
-    result = {"parse_failures": parse_floor(args.directory, feature), "imports": {}}
+    result = {
+        "parse_failures": parse_floor(args.directory, feature),
+        "typing_floor": typing_floor(args.directory),
+        "imports": {},
+    }
     if args.imports:
         if not args.python:
             raise SystemExit("vendor_check floor: --import needs --python")
@@ -803,9 +877,13 @@ def main(argv=None) -> int:
         print(f"parse {args.feature}: {len(result['parse_failures'])} failures")
         for line in result["parse_failures"]:
             print("  " + line)
+        print(f"typing names newer than the floor, imported at runtime: {len(result['typing_floor'])}")
+        for line in result["typing_floor"]:
+            print("  " + line)
         for module, error in sorted(result["imports"].items()):
             print(f"import {module}: {'ok' if error is None else error}")
-    return 1 if result["parse_failures"] or any(result["imports"].values()) else 0
+    failed = result["parse_failures"] or result["typing_floor"] or any(result["imports"].values())
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

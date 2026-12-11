@@ -58,6 +58,6 @@ __all__ = [f"HAS_{pkg}" for pkg in _deps]
 
 def __getattr__(name):
     if name in __all__:
-        return find_spec(_deps[name.removeprefix("HAS_")]) is not None
+        return find_spec(_deps[name[len("HAS_"):]]) is not None  # every name in __all__ starts with HAS_
 
     raise AttributeError(f"Module {__name__!r} has no attribute {name!r}.")
