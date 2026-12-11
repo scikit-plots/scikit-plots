@@ -348,6 +348,22 @@ pytest's `prepend` mode does (dotted package path when the directory has
 a file is renamed, delete the old one, or this check fails on the clash.
 
 
+## Enhancement-proposal index (`check_spep_index.py`)
+
+`docs/source/devel/SPEP/index.rst` lists each proposal under a toctree whose
+caption is a status; each `spepNNN/proposal.rst` states its own `:Status:`.
+
+```bash
+python tools/maint_tools/check_spep_index.py          # exit 1 on a mismatch
+python tools/maint_tools/check_spep_index.py --json
+```
+
+It fails when a proposal is not listed, is listed twice (issue #38 listed
+SPEP000 under four statuses), sits under a caption other than its status,
+has a status the template does not define, or when the folder number, the
+title (`SPEPNNN: ...`) and the label (`.. _spep_NNN:`) disagree. Its test
+module checks the real index, so `pr_check_maint_tools.yml` holds it.
+
 ## Refused requirements (`check_refused_requirements.py`)
 
 Some distributions must never be required, because they cannot be installed

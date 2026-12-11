@@ -17,6 +17,11 @@ initial PR only a rough description is required and it should be
 merged quickly. Further detailed discussion can happen in follow on
 PRs.
 
+Each proposal states its status in a ``:Status:`` field and is listed once in
+``index.rst``, under the caption of that status. When the status changes,
+change both in the same pull request;
+``python tools/maint_tools/check_spep_index.py`` checks them.
+
 .. seealso::
 
    * PEP's  : https://www.python.org/dev/peps/
