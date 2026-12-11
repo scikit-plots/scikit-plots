@@ -205,7 +205,6 @@ updates:
     #   - "/.binder"
     #   # /docker/env_pipenv          ← OMITTED: listing the parent expands subtree,
     #   #                               adds py38 + py39 (EOL) to job directories.
-    #   - "/docker/env_pipenv/py310"
     #   - "/docker/env_pipenv/py311"
     #   - "/docker/env_pipenv/py312"
     #   # /docker/env_pipenv/py38 ← OMITTED: py38 EOL Oct 2024; Dependabot pip requires 3.10+

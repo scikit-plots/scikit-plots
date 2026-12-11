@@ -2,7 +2,7 @@
 
 A reproducible Python project using [**Pipenv**](https://pipenv.pypa.io).
 
-`py310/` ... `py314/` hold `Pipfile` + `Pipfile.lock` per Python version;
+`py311/` ... `py315/` hold `Pipfile` + `Pipfile.lock` per Python version;
 the root `Pipfile{,.lock}` is a copy of the default version (3.11). The
 versions are set in `../environments.json`: `main` is kept here, `all`
 (3.8 to 3.15) is kept in
@@ -12,7 +12,7 @@ cannot read a Pipfile for an end-of-life Python.
 
 Regenerate with the workflow **CI 📦 Pipenv Artifacts Update**
 (`.github/workflows/ci_pipenv_artifact.yml`): `py_version=all` opens one
-pull request per version kept here, `full` also builds 3.8 and 3.9 and
+pull request per version kept here, `full` also builds 3.8, 3.9 and 3.10 and
 uploads them as artifacts. On 3.8 and 3.9 each requirement first gets a
 lower bound from a uv lock of the same requirements (`pipenv_uv_floors` in
 the policy), because pip's resolver otherwise backtracks into old releases

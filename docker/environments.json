@@ -3,7 +3,7 @@
   "description": "Pinned environment policy: which Python versions have uv and Pipenv locks, which of them live in this repository, and environment-only requirement markers. Read by .github/workflows/ci_uv_artifact.yml, ci_pipenv_artifact.yml and .github/scripts/flatten_reqs.py; checked by tools/maint_tools/env_policy.py check.",
   "default": "3.11",
   "all": ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"],
-  "main": ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"],
+  "main": ["3.11", "3.12", "3.13", "3.14", "3.15"],
   "pipenv_uv_floors": {
     "versions": ["3.8", "3.9"],
     "reason": "pip's resolver (used by Pipenv) backtracks through unbounded documentation packages down to 2019-2020 releases whose setup.py no longer builds, and the lock fails. On these versions each direct requirement gets >= the version uv resolved for the same inputs (.github/scripts/floors_from_uv_lock.py): lower bounds only, never == pins."

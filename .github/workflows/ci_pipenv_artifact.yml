@@ -83,7 +83,7 @@ on:
         required: false
         default: "3.11"
         type: choice
-        options: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+        options: ["3.11", "3.12", "3.13", "3.14", "3.15"]
   schedule:
     ## Automatically built and released every night (or at a regular interval, often nightly)
     ## Cron schedule for automated runs
