@@ -495,18 +495,70 @@ python -m pip install --no-build-isolation --no-cache-dir . -v
 # Editable:
 pip install --no-build-isolation --no-cache-dir -e . -v 2>&1 | tee build.log.txt
 
-# ─────────────────────────────────────────────────────────────────────────
-# CPU baseline
-#
-#     Wheels and source builds compile for the baseline NumPy uses
-#     (x86-64-v2 on x86_64, ASIMD on aarch64), so a build runs on any CPU
-#     NumPy runs on. For the fastest code on the building machine only:
-#
-#       pip install . -Csetup-args=-Dcpu-baseline=native
-#
-#     Such a build fails elsewhere with: Illegal instruction (core dumped)
-# ─────────────────────────────────────────────────────────────────────────
 # pip install scikit-plots</code></pre>
+
+<h4>🧮 CPU baseline: portable by default, native on request</h4>
+
+<p>
+Wheels and source builds compile for the baseline NumPy uses (x86-64-v2 on
+x86_64: SSE4.2 and POPCNT; ASIMD on aarch64; VSX2 on ppc64le), so a build runs
+on any CPU NumPy runs on. A faster build is one option away; it then runs only
+on CPUs that have everything the building machine has.
+</p>
+
+<pre><code class="language-sh"># ─────────────────────────────────────────────────────────────────────────
+# 1. Portable (default): the same baseline as NumPy's wheels
+# ─────────────────────────────────────────────────────────────────────────
+pip install .
+pip install . -Csetup-args=-Dcpu-baseline=min      # the same, spelled out
+
+# ─────────────────────────────────────────────────────────────────────────
+# 2. Native: every feature of THIS machine (fastest; do not copy elsewhere)
+# ─────────────────────────────────────────────────────────────────────────
+# NumPy's option: the features this CPU and compiler support (AVX2, AVX-512 ...)
+pip install . -Csetup-args=-Dcpu-baseline=native
+# The exact -march=native of GCC and Clang (also its tuning); pass both,
+# C and C++, since most extensions are C++. Detected and reported as the
+# baseline (cpu-baseline-detect=auto).
+pip install . -Csetup-args=-Dc_args=-march=native -Csetup-args=-Dcpp_args=-march=native
+
+# ─────────────────────────────────────────────────────────────────────────
+# 3. A known fleet: a fixed level every target machine has
+# ─────────────────────────────────────────────────────────────────────────
+# x86-64-v3 (AVX2, FMA, BMI2): Intel Haswell (2013) / AMD Zen and newer
+pip install . -Csetup-args=-Dcpu-baseline=x86_v3
+
+# ─────────────────────────────────────────────────────────────────────────
+# 4. No CPU flags at all (compiler default; for debugging a build)
+# ─────────────────────────────────────────────────────────────────────────
+pip install . -Csetup-args=-Ddisable-optimization=true
+
+# ─────────────────────────────────────────────────────────────────────────
+# The same options elsewhere
+# ─────────────────────────────────────────────────────────────────────────
+# From a Git ref:
+pip install "git+https://github.com/scikit-plots/scikit-plots.git@main" \
+  -Csetup-args=-Dcpu-baseline=native -v
+# Editable development install:
+pip install --no-build-isolation -e . -Csetup-args=-Dcpu-baseline=native -v
+# uv:
+uv pip install . -C setup-args=-Dcpu-baseline=native
+# Meson directly:
+meson setup build -Dcpu-baseline=native
+
+# ─────────────────────────────────────────────────────────────────────────
+# Check what a build used
+# ─────────────────────────────────────────────────────────────────────────
+# The build log (-v) prints the requested and enabled baseline:
+pip install . -v -Csetup-args=-Dcpu-baseline=native 2>&1 | grep -A6 "CPU Optimization Options"
+# Linux x86_64, from a clone, for a regular (non-editable) install; needs
+# objdump. Any instruction above x86-64-v2 in the installed extensions?
+# A native or fleet build is expected to FAIL here; the default must PASS.
+python tools/maint_tools/check_cpu_isa.py binary --package scikitplot
+
+# ⚠️ A native or fleet build fails on a CPU without those features with:
+#      Illegal instruction (core dumped)
+#    Typical case: a Docker image built on one machine and run on another.</code></pre>
 <!--
   # Source distribution (raw source code archive)
   # Think of -march as a strict requirement and -mtune as a strong suggestion.

@@ -37,6 +37,11 @@ What each build needs:
       # or, for the exact -march=native of GCC and Clang:
       pip install . -Csetup-args=-Dc_args=-march=native -Csetup-args=-Dcpp_args=-march=native
 
+* **A known fleet** of machines can share a fixed level, for example
+  x86-64-v3 (AVX2, FMA; Intel Haswell, AMD Zen and newer)::
+
+      pip install . -Csetup-args=-Dcpu-baseline=x86_v3
+
 The build log prints the result as ``CPU Optimization Options`` (the
 baseline requested and the features enabled).
 
