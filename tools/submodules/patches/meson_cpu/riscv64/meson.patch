@@ -1,0 +1,10 @@
+--- a/riscv64/meson.build
++++ b/riscv64/meson.build
+@@ -3,6 +3,6 @@
+ 
+ RVV = mod_features.new(
+   'RVV', 1, args: ['-march=rv64gcv'],
+-  test_code: files(source_root + '/numpy/_core/src/_simd/checks/cpu_rvv.c')[0],
++  test_code: files(source_root + '/scikitplot/_core/src/_simd/checks/cpu_rvv.c')[0],
+ )
+ RV64_FEATURES = {'RVV': RVV}

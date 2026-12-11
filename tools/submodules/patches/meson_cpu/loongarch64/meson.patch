@@ -1,0 +1,10 @@
+--- a/loongarch64/meson.build
++++ b/loongarch64/meson.build
+@@ -3,6 +3,6 @@
+ 
+ LSX = mod_features.new(
+   'LSX', 1, args: ['-mlsx'],
+-  test_code: files(source_root + '/numpy/_core/src/_simd/checks/cpu_lsx.c')[0]
++  test_code: files(source_root + '/scikitplot/_core/src/_simd/checks/cpu_lsx.c')[0]
+ )
+ LOONGARCH64_FEATURES = {'LSX': LSX}

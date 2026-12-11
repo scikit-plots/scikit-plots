@@ -227,6 +227,8 @@ class PatchTests(unittest.TestCase):
             "seaborn": repo / "scikitplot" / "externals" / "_seaborn",
             "astropy": repo / "scikitplot" / "cexternals" / "_astropy",
             "sphinx_llm": repo / "scikitplot" / "_externals" / "_sphinx_ext" / "_sphinx_llm" / "sphinx_llm",
+            "meson_features": repo / "scikitplot" / "_build_utils" / "_meson_features",
+            "meson_cpu": repo / "meson_cpu",
         }
         for folder in sorted(p for p in root.iterdir() if p.is_dir()):
             self.assertIn(folder.name, targets, f"no vendored folder known for {folder.name}")

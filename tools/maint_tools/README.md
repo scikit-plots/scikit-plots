@@ -511,6 +511,10 @@ in `fix_submodule_import_v2.py`): the parse check accepts them, but they fail
 at import. `fix_submodule_import_v2.py --guard-typing` moves the
 annotation-only ones under `TYPE_CHECKING`; anything else needs a patch.
 
+A folder that keeps its own `README.md` (`meson_cpu/`) vendors with
+`--readme-name VENDOR.md`: the lock records `"readme": "VENDOR.md"`, and
+`--update-hash`, `verify_vendor.py` and `repro` use that name.
+
 After `make TARGET`, run the whitespace hooks on the new files and
 `vendor_repo.sh --target-dir DIR --update-hash`, so the lock matches the
 committed tree and `verify_vendor.py` passes. Tests (no network, no build):
