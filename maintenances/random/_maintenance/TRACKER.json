@@ -2,12 +2,12 @@
   "schema_version": 2,
   "subsystem": "scikitplot.random",
   "runtime_root": "scikitplot/random",
-  "runtime_fingerprint": "fb8757e495c8de96ef5bb06925c18e194ad2a64d218cd87dbf7e6ea0b7de1805",
+  "runtime_fingerprint": "f8f3133de497b2468296b4de7d6fdad888ce0936e29eb684a2a45367d46ffbdf",
   "inventory": {
     "runtime_files": 13,
-    "runtime_bytes": 214627,
+    "runtime_bytes": 215256,
     "source_files": 6,
-    "source_loc": 5284,
+    "source_loc": 5294,
     "test_files": 5,
     "test_loc": 1603
   },

@@ -1,0 +1,31 @@
+# _annoy consumers with NumPy's run-time CPU dispatch, 2026-12-11 (branch build/cpu-baseline-dispatch)
+# Host: Intel Xeon with AVX-512, g++ 13.3.0, CPython 3.13, numpy 2.5.5, meson 1.12.1; QEMU 8.2.2 user mode.
+
+$ meson setup BUILD .   # defaults: -Dcpu-baseline=min, -Dcpu-dispatch=max
+Generating multi-targets for "annoy_kernels.dispatch.h"   Enabled targets: X86_V4, X86_V3, baseline
+$ ninja   # 100/100, all extensions
+$ python tools/maint_tools/check_cpu_isa.py binary INSTALLED/scikitplot
+17 objects PASS; annoylib (cexternals) dispatched={'vex': 97, 'evex': 13}, annoylib (annoy) dispatched={'vex': 102, 'evex': 13}: only in the _X86_V3/_X86_V4 kernels
+$ check_cpu_isa.py smoke --emulator "qemu-x86_64 -cpu Nehalem" --control numpy   # 17 extensions
+PASS
+$ python -c "from scikitplot.cexternals._annoy import annoylib as a; print(a.__cpu_targets_info__)"
+dot/euclidean/manhattan f32: current X86_V4, available "X86_V4 X86_V3 baseline(X86_V2)"
+NPY_DISABLE_CPU_FEATURES="X86_V4" -> X86_V3; "X86_V4 X86_V3" -> baseline(X86_V2); NPY_ENABLE_CPU_FEATURES="X86_V3" -> X86_V3
+qemu -cpu Nehalem -> baseline(X86_V2); -cpu Haswell -> X86_V3; -cpu Skylake-Server -> X86_V3 (QEMU TCG has no AVX-512)
+$ pytest scikitplot/cexternals/_annoy scikitplot/annoy   # installed build
+17 passed, 17 warnings in 1.15s
+804 passed, 5 skipped, 1 xfailed, 809 warnings in 121.83s (0:02:01)
+$ pytest scikitplot/random scikitplot/memmap scikitplot/nc scikitplot/cexternals/_editdistance scikitplot/cexperimental
+459 passed, 23 skipped
+
+# -Dcpu-baseline=native build (dispatch: baseline only, all features in it), annoylib imported on qemu -cpu Nehalem:
+RuntimeError: scikit-plots was built with baseline optimizations: (X86_V2 X86_V3 X86_V4 AVX512_ICL AVX512_SPR) but your machine doesn't support: (X86_V3 X86_V4 AVX512_ICL AVX512_SPR).
+# (before: SIGILL, the process ended)
+
+# End-to-end timing, build(10 trees) and 2000 queries (search_k 2000), best of 3, seconds:
+# f=128, n=20000           angular        euclidean      manhattan      dot
+# main, -march=native      0.140 0.435    0.116 0.429    0.111 0.423    0.131 0.310
+# dispatch (X86_V4)        0.158 0.343    0.100 0.306    0.101 0.307    0.143 0.342
+# dispatch, X86_V3         0.171 0.420    0.136 0.432    0.105 0.318    0.140 0.303
+# dispatch, baseline       0.180 0.357    0.128 0.354    0.119 0.350    0.173 0.328
+# Tree traversal and the Python loop dominate at these sizes: the variants are within noise of each other.

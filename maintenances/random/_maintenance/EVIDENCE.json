@@ -1,25 +1,25 @@
 {
   "schema_version": 1,
   "subsystem": "scikitplot.random",
-  "runtime_fingerprint": "fb8757e495c8de96ef5bb06925c18e194ad2a64d218cd87dbf7e6ea0b7de1805",
+  "runtime_fingerprint": "f8f3133de497b2468296b4de7d6fdad888ce0936e29eb684a2a45367d46ffbdf",
   "gates": {
     "maintenance_contract": {
       "status": "GREEN",
       "detail": "Maintenance contract regression suite and structural checker passed on the supplied workspace.",
       "log": "maintenances/random/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "09c00e7577bcc32aa5d7c885a6fa7cc411860ad218848beb1e4f88400c7f0c22"
+      "sha256": "177659db35700ee2f9d80978c4599c1c40829cb89c8437853b9946b806bddfea"
     },
     "native_build": {
       "status": "GREEN",
-      "detail": "Editable Meson builds on CPython 3.12 (GIL) and CPython 3.13.14 free-threaded; the extension imports on both.",
+      "detail": "Meson build with skplt_cpu_module_init() at import (NumPy's baseline check, __cpu_*__ report); binary and emulated-Nehalem import checks pass.",
       "log": "maintenances/random/_maintenance/evidence/native-build.log",
-      "sha256": "184b58dd420417f2bbeae9d18ce557be4c81a84f0ce31f6d11694591b9defcc4"
+      "sha256": "d9d83af57c9841da02379e2d38fe84c91681e8e1439f6c0d1e73c1c510606b3c"
     },
     "module_tests": {
       "status": "GREEN",
-      "detail": "scikitplot.random suite: 170 passed on CPython 3.12; 170 passed on CPython 3.13.14 free-threaded with the GIL disabled, five runs; the GIL stays disabled after import.",
+      "detail": "170 passed, 170 warnings on the installed build.",
       "log": "maintenances/random/_maintenance/evidence/module-tests.log",
-      "sha256": "52ed002bd60ccbbefe7c9ee099fa16472703d11a482dca6625a58a5efcf4a994"
+      "sha256": "f151f4ed51fd0c6fcbb47f3d81403801e5d232ab0af82aabe61fab3fa723b8ae"
     },
     "cross_platform": {
       "status": "UNAVAILABLE",

@@ -1,13 +1,13 @@
 {
  "schema_version": 1,
  "subsystem": "scikitplot.cexternals._annoy",
- "input_digest": "32a77c0e8378f704e717991678cb034fca07b4f31d0c48e3b0f1199417b897f6",
+ "input_digest": "091b6976c3bd524e26e58393836dce6c59258d90aae1424750ae4518dcb12c2a",
  "gates": {
   "consumer_build": {
    "status": "PASS",
-   "detail": "Meson build of all 18 extensions at meson_cpu's baseline (no -march=native, X86_V2 on this host); annoy, _annoy, random and memmap tests pass natively (480 passed) and on qemu -cpu Nehalem (480 passed); check_cpu_isa.py binary and smoke PASS for all 18.",
-   "log": "maintenances/cexternals/_annoy/_maintenance/evidence/consumer-build-cpu-baseline.log",
-   "sha256": "97d9a3e1cb36b1a0606576dcc3933b3a0f348250a02cdc646b935ec74dfa7e93"
+   "detail": "Meson build with NumPy's run-time dispatch: kernels for X86_V4, X86_V3 and the baseline; the right one picked natively and on emulated Nehalem/Haswell; annoy and _annoy tests pass; a native build on an older CPU raises NumPy's RuntimeError instead of SIGILL.",
+   "log": "maintenances/cexternals/_annoy/_maintenance/evidence/consumer-build-dispatch.log",
+   "sha256": "0e9e0052cc5696fe35f6578a9bbce7da12e030a1adf6fc1f7ada119f7262eaa1"
   },
   "downstream_runtime": {
    "status": "PASS",
@@ -17,9 +17,9 @@
   },
   "maintenance_tests": {
    "status": "PASS",
-   "detail": "34 isolated maintenance behavior tests pass (inputs after scikitplot/meson.build stopped adding -march=native/-mcpu=native).",
+   "detail": "34 isolated maintenance behavior tests pass (inputs after the run-time dispatch kernels were added).",
    "log": "maintenances/cexternals/_annoy/_maintenance/evidence/maintenance-tests.log",
-   "sha256": "3c3268cc32d073f196f1e66337f1de60266f2f2fca2d8fb9f47bf06573f1bd14"
+   "sha256": "f02e5b325777c6327ee84cfd45b73c6775fffb3c081ec37a11dad2a10277abb6"
   },
   "native_cpp": {
    "status": "UNAVAILABLE",

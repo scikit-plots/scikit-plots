@@ -1,12 +1,11 @@
-# scikitplot.annoy and scikitplot.cexternals._annoy tests, on main 54772f3d
+# scikitplot.annoy and scikitplot.cexternals._annoy tests, 2026-12-11, branch build/cpu-baseline-dispatch
+# CPython 3.13 (GIL), g++ 13.3, meson 1.12.1, numpy 2.5.5; installed Meson build (defaults: baseline min, dispatch max)
+# Intel Xeon with AVX-512: the float32 kernels dispatch to X86_V4 (annoylib.__cpu_targets_info__)
 
-$ python -m pytest -q -p no:cacheprovider --pyargs scikitplot.annoy   # CPython 3.12.3, GIL, editable Meson build
-804 passed, 2 skipped, 1 xfailed, 807 warnings in 132.93s (0:02:12)
-$ python -m pytest -q -p no:cacheprovider --pyargs scikitplot.cexternals._annoy
-13 passed, 15 warnings in 2.82s
+$ python -m pytest -q -p no:cacheprovider scikitplot/annoy
+804 passed, 5 skipped, 1 xfailed, 809 warnings in 121.83s (0:02:01)
+$ python -m pytest -q -p no:cacheprovider scikitplot/cexternals/_annoy   # includes test_cpu_dispatch.py: X86_V4, X86_V3 and the baseline pinned in turn
+17 passed, 17 warnings in 1.15s
 
-$ python3.13t -X gil=0 -m pytest -q -p no:cacheprovider --pyargs scikitplot.annoy   # CPython 3.13.14 free-threaded, GIL disabled, numpy 2.4.6
-804 passed, 2 skipped, 1 xfailed, 807 warnings in 166.35s (0:02:46)
-$ python3.13t -X gil=0 -m pytest -q -p no:cacheprovider --pyargs scikitplot.cexternals._annoy
-13 passed, 15 warnings in 4.65s
-GIL enabled after import: False
+# Not re-run in this pass: the free-threaded (3.13t, -X gil=0) runs recorded before
+# (804 passed on main 54772f3d); the dispatch adds no shared mutable state after import.

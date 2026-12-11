@@ -1,12 +1,5 @@
-# scikitplot.memmap module tests, on main e8a72e57 (runtime fingerprint 33d5135d4310f60c057613465681320182364c9fd8eca5b26d8e2a312f020f3c)
+# memmap module tests, 2026-12-11
+# CPython 3.13, g++ 13.3, meson 1.12.1, Intel Xeon with AVX-512; branch build/cpu-baseline-dispatch (NumPy-style dispatch, skplt_cpu_module_init at import)
 
-$ python -m pytest -q -p no:cacheprovider --pyargs scikitplot.memmap   # CPython 3.12, GIL build, editable Meson build
-65 passed, 1 skipped in 5.79s
-
-$ python3.13t -X gil=0 -m pytest -q -p no:cacheprovider --pyargs scikitplot.memmap   # CPython 3.13.14 free-threaded, GIL disabled, run 5 times
-66 passed in 7.19s
-66 passed in 7.11s
-66 passed in 6.96s
-66 passed in 7.38s
-66 passed in 7.61s
-GIL enabled after import: False
+$ pytest scikitplot/memmap   # installed Meson build
+65 passed, 1 skipped, 65 warnings in 3.36s

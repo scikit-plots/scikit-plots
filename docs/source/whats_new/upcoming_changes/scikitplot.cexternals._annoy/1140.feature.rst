@@ -1,0 +1,6 @@
+- Annoy's float32 distance kernels (dot, Euclidean, Manhattan) are compiled
+  for the CPU baseline and again for AVX2/FMA (``X86_V3``) and AVX-512
+  (``X86_V4``), and the fastest one the running CPU supports is picked at
+  import with NumPy's dispatcher, so wheels stay portable and still use the
+  wide vector units. ``NPY_DISABLE_CPU_FEATURES`` / ``NPY_ENABLE_CPU_FEATURES``
+  pin the choice; ``annoylib.__cpu_targets_info__`` reports it.

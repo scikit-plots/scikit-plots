@@ -2,12 +2,12 @@
   "schema_version": 2,
   "subsystem": "scikitplot.memmap",
   "runtime_root": "scikitplot/memmap",
-  "runtime_fingerprint": "33d5135d4310f60c057613465681320182364c9fd8eca5b26d8e2a312f020f3c",
+  "runtime_fingerprint": "8c1dda40e7419bff396827abb404f951e02e499f5b409522d453f5a9c18cdad7",
   "inventory": {
     "runtime_files": 11,
-    "runtime_bytes": 131290,
+    "runtime_bytes": 131919,
     "source_files": 6,
-    "source_loc": 2758,
+    "source_loc": 2768,
     "test_files": 3,
     "test_loc": 1323
   },
