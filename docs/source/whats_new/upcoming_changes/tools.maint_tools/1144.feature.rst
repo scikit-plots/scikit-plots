@@ -1,0 +1,4 @@
+- ``tools/maint_tools/check_spep_index.py`` checks that every enhancement
+  proposal (SPEP) is listed once in ``docs/source/devel/SPEP/index.rst``,
+  under the caption of its own ``:Status:``, and that its number, title and
+  reference label agree. Its test checks the real index in CI.
