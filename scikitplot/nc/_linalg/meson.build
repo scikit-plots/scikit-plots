@@ -45,8 +45,6 @@ _linalg_extension_metadata = {
       'src/module_linalg.cpp',
     ],
     'include_directories': [                      # Include dirs for compilation
-      # ⚠️ May Conflict develop first!
-      # inc_dir_numcpp_develop,                   # develop first
       inc_dir_numcpp,                             # then the stable include folder
       inc_dir_nc,
       inc_dir_linalg,
@@ -66,7 +64,6 @@ _linalg_extension_metadata = {
     'cython_args': cython_cpp_args,
     'c_args': cython_c_flags,                     # Additional C/C++ arguments
     'cpp_args': [                                 # Additional C/C++ arguments
-      # '-include', 'develop/NdArray/NdArrayCore.hpp',  # optional force include
       cython_cpp_flags,
       extra_compile_args,
     ],

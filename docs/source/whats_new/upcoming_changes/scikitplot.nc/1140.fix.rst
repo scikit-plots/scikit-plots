@@ -1,2 +1,3 @@
-- ``scikitplot.nc._nc`` and ``scikitplot.nc._nc_develop`` can be imported:
-  they exported an init function under the wrong name.
+- ``scikitplot.nc._nc`` can be imported: it exported its init function under
+  the wrong name. The unused, empty ``scikitplot.nc._nc_develop`` extension
+  is no longer built.

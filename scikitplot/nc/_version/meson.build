@@ -48,8 +48,6 @@ _version_extension_metadata = {
       '_version.pyx'
     ],
     'include_directories': [                      # Include dirs for compilation
-      # ⚠️ May Conflict develop first!
-      # inc_dir_numcpp_develop,                   # develop first
       inc_dir_numcpp,                             # then the stable include folder
       inc_dir_version,
     ],
@@ -66,7 +64,6 @@ _version_extension_metadata = {
     'cython_args': cython_cpp_args,
     'c_args': cython_c_flags,                     # Additional C/C++ arguments
     'cpp_args': [                                 # Additional C/C++ arguments
-      # '-include', 'develop/NdArray/NdArrayCore.hpp',  # optional force include
       cython_cpp_flags,
       extra_compile_args,
     ],
@@ -81,8 +78,6 @@ _version_extension_metadata = {
       'src/module_version.cpp',
     ],
     'include_directories': [                      # Include dirs for compilation
-      # ⚠️ May Conflict develop first!
-      # inc_dir_numcpp_develop,                   # develop first
       inc_dir_numcpp,                             # then the stable include folder
       inc_dir_version,
     ],
@@ -101,7 +96,6 @@ _version_extension_metadata = {
     'cython_args': cython_cpp_args,
     'c_args': cython_c_flags,                     # Additional C/C++ arguments
     'cpp_args': [                                 # Additional C/C++ arguments
-      # '-include', 'develop/NdArray/NdArrayCore.hpp',  # optional force include
       cython_cpp_flags,
       extra_compile_args,
     ],
