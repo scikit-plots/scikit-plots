@@ -1,7 +1,7 @@
 ---
-title: "Maintenance tool tests run only by hand"
+title: "Two maintenance test folders take over a minute each in CI"
 status: open
-kind: "reliability"
+kind: "performance"
 area: "tools"
 discovered_during: "Real-life probe on main cba9383 (2026-11-24)"
 release_note: "not-required"
@@ -10,49 +10,65 @@ towncrier_type: "unknown"
 towncrier_fragment: ""
 ---
 
-# Maintenance tool tests run only by hand
+# Two maintenance test folders take over a minute each in CI
 
 ## Summary
 
-`maintenances/*/_maintenance/tests/` (reader snapshot, reader benchmark, contract) and the records checker tests run in no automatic workflow: `pr_check_records.yml` is `workflow_dispatch` only.
+Every `maintenances/**/_maintenance/tests` folder now runs on each pull
+request and push to `main`, one matrix job per folder
+(`.github/workflows/pr_check_records.yml`, job `area-tests`). The part of
+this note still open is speed: the note asked for under a minute, and two
+folders take about two minutes each, so the job's wall time is set by them.
 
 ## Why it matters
 
-A change to a tool or a record can break the tools the next session relies on, and nobody sees it until a person runs them.
+The matrix finishes when its slowest job does; every pull request waits
+about two and a half minutes for maintenance checks that are otherwise done
+in under a minute.
 
 ## Current evidence
 
-- `.github/workflows/pr_check_records.yml`: `on: workflow_dispatch` (pull_request and push commented out).
-- `grep -rn 'maintenances/corpus/_maintenance/tests' .github/workflows` finds nothing.
-- `maintenances/corpus/MAINTAINING.md` says to run the tool tests by hand.
+Python 3.13, only pytest installed, `-c /dev/null`, no bytecode, two folders
+at a time on a two-core machine:
+
+- `maintenances/cleanprompt/_maintenance/tests`: 105 tests, 142 s
+- `maintenances/_build_utils/_maintenance/tests`: 51 tests, 105 s
+- next: `_repo` 53 s, `datasets` 50 s, `visualkeras` 42 s, `cython` 38 s;
+  the other 15 folders take under 35 s each.
 
 ## Root cause / current understanding
 
-The workflow was made manual; no other job runs these tests.
+Not measured yet. Find the slowest tests of each folder with
+`--durations=10` and see whether they rerun a subprocess, a whole-tree scan
+or a build-free import of a large module that a fixture could share.
 
 ## Expected behavior
 
-A pull-request job (path-filtered to `maintenances/**`, `tools/**`, `plugins/**`) runs the records check and every `_maintenance/tests` suite with the standard library only.
+Every maintenance test folder finishes in under a minute in CI, with the same
+tests and the same coverage.
 
 ## Affected paths and ownership
 
-- `.github/workflows/pr_check_records.yml`
+- `maintenances/cleanprompt/_maintenance/tests`
+- `maintenances/_build_utils/_maintenance/tests`
 
 ## Constraints and non-goals
 
-Fast (under a minute), no build, pinned actions (zizmor and action-validator clean).
+No test is deleted or skipped to gain time; shared setup moves into a fixture
+of wider scope, or a repeated whole-tree scan is done once.
 
 ## Edge cases to cover
 
-- A fork without the repository condition
+- A test that is slow only on the first run (a cache it fills)
 
 ## Proposed direction
 
-Re-enable `pull_request` with path filters and add the tool test commands.
+Profile with `--durations=10`, then share the slow setup.
 
 ## Verification / acceptance criteria
 
-- A PR touching `maintenances/corpus/_maintenance/tools/` runs `test_reader_snapshot.py` and `test_reader_benchmark.py`
+- Both folders under 60 s on Python 3.13 with only pytest installed, the same
+  number of tests passing.
 
 ## Documentation impact
 

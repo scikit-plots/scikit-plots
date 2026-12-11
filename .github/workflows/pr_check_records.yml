@@ -8,14 +8,28 @@
 # archived history, the links between the records, the skills (Agent Skills
 # names, one folder each, package mirror, shared copies; Rule 164) and the
 # marketplace against the plugins.
+#
+# Job "area-tests": every maintenance test folder
+# (maintenances/**/_maintenance/tests, found at run time, so a new area needs
+# no edit here) runs in its own matrix job, with only pytest installed and no
+# build. It runs on every pull request, not only on changes under
+# maintenances/: an area's contract check fingerprints its runtime code, so a
+# change to scikitplot/<area> alone can break it. The root pytest.ini is not
+# read (-c /dev/null; its plugins and warning filters need Sphinx and scipy),
+# and no bytecode is written: the area checkers report __pycache__ under
+# maintenances/ as residue.
+#
+# Locally, one folder:
+#   PYTHONDONTWRITEBYTECODE=1 python -m pytest -q -p no:cacheprovider \
+#     -c /dev/null --rootdir . maintenances/corpus/_maintenance/tests
 ---
 name: "PRs 🗂️ Work Records"
 on:
   workflow_dispatch:
-  # pull_request:
-  # push:
-  #   branches:
-  #     - main
+  pull_request:
+  push:
+    branches:
+      - main
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref || github.run_id }}
@@ -30,6 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     # To enable this workflow on a fork, comment out:
     if: github.repository == 'scikit-plots/scikit-plots'
+    timeout-minutes: 10
     steps:
       - name: "⬇️ Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,8 +59,63 @@ jobs:
       - name: "🔎 Records are where the router says"
         run: python -B maintenances/_repo/_maintenance/tools/check_records.py
 
-      - name: "🧪 Checker tests"
+  # The checker's own tests run in area-tests (maintenances/_repo).
+  list-areas:
+    name: "List maintenance test folders"
+    runs-on: ubuntu-latest
+    # To enable this workflow on a fork, comment out:
+    if: github.repository == 'scikit-plots/scikit-plots'
+    timeout-minutes: 5
+    outputs:
+      folders: ${{ steps.list.outputs.folders }}
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "📋 Folders"
+        id: list
         run: |
-          python -m pip install pytest
-          python -B maintenances/_repo/_maintenance/tests/test_records.py
-          python -B maintenances/_repo/_maintenance/tests/test_workflow_skill_scripts.py
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+
+          folders = sorted(
+              p.as_posix()
+              for p in Path("maintenances").glob("**/_maintenance/tests")
+              if p.is_dir() and "history" not in p.parts
+          )
+          print("folders=" + json.dumps(folders))
+          PY
+
+  area-tests:
+    name: "${{ matrix.folder }}"
+    needs: list-areas
+    if: needs.list-areas.outputs.folders != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: ${{ fromJSON(needs.list-areas.outputs.folders) }}
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "🐍 Set up Python"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: "📦 pytest"
+        run: python -m pip install "pytest>=7.1.2"
+
+      - name: "🧪 Tests"
+        env:
+          FOLDER: ${{ matrix.folder }}
+        run: python -m pytest -q -p no:cacheprovider -c /dev/null --rootdir . "$FOLDER"
