@@ -1,0 +1,53 @@
+# A pull request closes or narrows the ledger notes it says it does.
+#
+# Its description names each note it fixes, one line per note:
+#   Closes note: upcoming_changes/<section>/<note>.md   (the PR deletes it)
+#   Narrows note: upcoming_changes/<section>/<note>.md  (the PR edits it)
+# and a note the PR deletes must have a "Closes note" line. A note left
+# open after its fix (PR 1146) or closed with no trace fails here.
+#
+# The description is read from the event file by the checker, never placed
+# in a shell command. In a pull_request checkout HEAD is the merge commit and
+# HEAD^1 the base, so fetch-depth 2 holds exactly the pull request's change.
+# "edited" reruns the check when only the description changes.
+#
+# Locally:
+#   python -B maintenances/_repo/_maintenance/tools/check_note_links.py \
+#     --body-file BODY.md --git-diff origin/main
+---
+name: "PRs 🔗 Ledger note links"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  note-links:
+    name: "Notes closed or narrowed as declared"
+    runs-on: ubuntu-latest
+    # To enable this workflow on a fork, comment out:
+    if: github.repository == 'scikit-plots/scikit-plots'
+    timeout-minutes: 5
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: "🐍 Set up Python"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: "🔗 Check the description against the change"
+        run: >-
+          python -B maintenances/_repo/_maintenance/tools/check_note_links.py
+          --event "$GITHUB_EVENT_PATH" --git-diff HEAD^1

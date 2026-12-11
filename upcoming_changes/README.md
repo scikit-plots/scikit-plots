@@ -99,7 +99,10 @@ After a fix is implemented and verified:
    `docs/source/whats_new/upcoming_changes/` and record its path in the note;
 3. mark the note `promoted` while the change is being reviewed if useful;
 4. remove the root planning note once the implementation/release-note handoff
-   no longer needs it.
+   no longer needs it, in the pull request whose description says
+   `Closes note: <path>` (a narrowed note: `Narrows note: <path>`).
+   `.github/workflows/pr_check_note_links.yml` fails a pull request whose
+   change does not match its lines, or that deletes a note without one.
 
 The release fragment, PR and released changelog become the durable history.
 
