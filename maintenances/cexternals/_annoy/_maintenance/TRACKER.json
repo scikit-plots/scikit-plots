@@ -1,6 +1,6 @@
 {
   "physical": {
-    "digest": "2fdaef29c26e0d54264507a38a4496f2788061cdda1db47470edf3a34cb0d82e",
+    "digest": "c04d4a603f00f4f396e663c3c4f110d77d89d205d0d4fe4649a8c149cea68806",
     "files": [
       {
         "kind": "asset",
@@ -149,8 +149,8 @@
       {
         "kind": "source",
         "path": "scikitplot/cexternals/_annoy/src/annoylib.h",
-        "sha256": "3ce6aa71eda7929c73470bc7538b776d19f8b34b5558a9f88307179037c39bde",
-        "size": 217067
+        "sha256": "b07a657a62a90f55cf35eef6da4f0667211a10b4eb5b27876b6121b1294e474c",
+        "size": 219950
       },
       {
         "kind": "source",
@@ -161,8 +161,8 @@
       {
         "kind": "source",
         "path": "scikitplot/cexternals/_annoy/src/annoymodule.cc",
-        "sha256": "e89f027b78b156779905c2288d2c3e68f3c22e67524c423633b5f2f1db3b775d",
-        "size": 402856
+        "sha256": "5aa87eec4ce705c418cf9845bd55a5691e1c5a5d5c8befe517c33dc853236162",
+        "size": 402865
       },
       {
         "kind": "source",
@@ -215,8 +215,8 @@
       {
         "kind": "test",
         "path": "scikitplot/cexternals/_annoy/tests/test_cpu_dispatch.py",
-        "sha256": "c7f6882d4376ba1fab970e0f972c010056e342bacb8223e26a8fed973a31bc13",
-        "size": 6393
+        "sha256": "cc8f42fa288933e00134efbca3597d442ce52fb7a6cdb1222f27a9d6047ea947",
+        "size": 6402
       },
       {
         "kind": "test",

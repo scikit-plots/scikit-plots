@@ -95,7 +95,7 @@ def _check_distances(result):
 
 
 def test_the_backend_is_reported():
-    assert A.SIMD_BACKEND in ("dispatch", "avx512", "avx", "scalar")
+    assert A.SIMD_BACKEND in ("dispatch", "avx512", "avx", "lanes", "scalar")
 
 
 def test_distances_in_process_on_any_platform():

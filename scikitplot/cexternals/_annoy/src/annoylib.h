@@ -622,7 +622,10 @@ typedef double float64_t;
  * - AVX is enabled for any compiler advertising the required feature macros
  * - AVX requires AVX + SSE[1-3]
  * - Exactly one SIMD path may be active
- * - Scalar fallback otherwise
+ * - Otherwise "lanes": portable C with independent accumulators, which the
+ *   compiler vectorizes for its default target (SSE2 on x86_64, NEON on
+ *   aarch64) with no CPU flag, so it runs on every CPU of the platform
+ * - Scalar (upstream's plain loops) only with NO_MANUAL_VECTORIZATION
  */
 #if defined(__clang__)
   #define ANNOYLIB_COMPILER_CLANG 1
@@ -647,8 +650,9 @@ typedef double float64_t;
   #elif defined(__AVX__) && defined(__SSE__) && defined(__SSE2__) && defined(__SSE3__)
     #define ANNOYLIB_USE_AVX 1
   #else
-    /* Scalar fallback: hardware lacks AVX, or compiler does not expose it */
-    #define ANNOYLIB_SIMD_SCALAR 1
+    /* No CPU flag and no dispatch (e.g. libs/annoy's setuptools build):
+     * float kernels with independent lanes, vectorized by the compiler. */
+    #define ANNOYLIB_SIMD_LANES 1
   #endif
 #else
   /* NO_MANUAL_VECTORIZATION is defined: force scalar path unconditionally.
@@ -660,8 +664,8 @@ typedef double float64_t;
 #if defined(ANNOYLIB_USE_AVX512) && defined(ANNOYLIB_USE_AVX)
   #error "Invalid SIMD state: both ANNOYLIB_USE_AVX512 and ANNOYLIB_USE_AVX are defined"
 #endif
-#if (defined(ANNOYLIB_USE_AVX512) + defined(ANNOYLIB_USE_AVX) + defined(ANNOYLIB_SIMD_SCALAR) + defined(ANNOYLIB_SIMD_DISPATCH)) != 1
-  #error "Exactly one SIMD backend must be active (DISPATCH, AVX512, AVX, or SCALAR)"
+#if (defined(ANNOYLIB_USE_AVX512) + defined(ANNOYLIB_USE_AVX) + defined(ANNOYLIB_SIMD_SCALAR) + defined(ANNOYLIB_SIMD_DISPATCH) + defined(ANNOYLIB_SIMD_LANES)) != 1
+  #error "Exactly one SIMD backend must be active (DISPATCH, AVX512, AVX, LANES, or SCALAR)"
 #endif
 /* The active backend, by name (reported by the bindings as SIMD_BACKEND). */
 #if defined(ANNOYLIB_SIMD_DISPATCH)
@@ -671,6 +675,8 @@ typedef double float64_t;
   #define ANNOYLIB_SIMD_BACKEND "avx512"
 #elif defined(ANNOYLIB_USE_AVX)
   #define ANNOYLIB_SIMD_BACKEND "avx"
+#elif defined(ANNOYLIB_SIMD_LANES)
+  #define ANNOYLIB_SIMD_BACKEND "lanes"
 #else
   #define ANNOYLIB_SIMD_BACKEND "scalar"
 #endif
@@ -1818,6 +1824,78 @@ inline float euclidean_distance<float>(const float* x, const float* y, int f) {
     y++;
   }
   return result;
+}
+#endif
+
+#ifdef ANNOYLIB_SIMD_LANES
+/* Float kernels for a build with neither CPU flags nor run-time dispatch.
+ *
+ * A float sum is not vectorized by the compiler on its own: that would
+ * change the order of the additions. Sixteen independent accumulators give
+ * it that order explicitly (lane j sums elements j, j+16, j+32, ...), so at
+ * -O2/-O3 it emits packed instructions for its default target (SSE2 on
+ * x86_64, NEON on aarch64) and the result is the same on every CPU of the
+ * platform. Measured on x86_64 at 1024 floats: 499 -> 67 ns per dot product
+ * (bench_kernels.py --reference portable). Vectors shorter than two blocks
+ * keep the plain loop, which is faster there. */
+static const int ANNOYLIB_LANES = 16;
+
+template<>
+inline float dot<float>(const float* x, const float* y, int f) {
+  float s = 0.0f;
+  if (f < 2 * ANNOYLIB_LANES) {
+    for (int i = 0; i < f; ++i) s += x[i] * y[i];
+    return s;
+  }
+  float acc[ANNOYLIB_LANES] = {0.0f};
+  int i = 0;
+  for (; i + ANNOYLIB_LANES <= f; i += ANNOYLIB_LANES)
+    for (int j = 0; j < ANNOYLIB_LANES; ++j) acc[j] += x[i + j] * y[i + j];
+  for (int j = 0; j < ANNOYLIB_LANES; ++j) s += acc[j];
+  for (; i < f; ++i) s += x[i] * y[i];
+  return s;
+}
+
+template<>
+inline float manhattan_distance<float>(const float* x, const float* y, int f) {
+  float s = 0.0f;
+  if (f < 2 * ANNOYLIB_LANES) {
+    for (int i = 0; i < f; ++i) s += std::fabs(x[i] - y[i]);
+    return s;
+  }
+  float acc[ANNOYLIB_LANES] = {0.0f};
+  int i = 0;
+  for (; i + ANNOYLIB_LANES <= f; i += ANNOYLIB_LANES)
+    for (int j = 0; j < ANNOYLIB_LANES; ++j) acc[j] += std::fabs(x[i + j] - y[i + j]);
+  for (int j = 0; j < ANNOYLIB_LANES; ++j) s += acc[j];
+  for (; i < f; ++i) s += std::fabs(x[i] - y[i]);
+  return s;
+}
+
+template<>
+inline float euclidean_distance<float>(const float* x, const float* y, int f) {
+  // Squared distance from differences, as the scalar kernel (#314).
+  float s = 0.0f;
+  if (f < 2 * ANNOYLIB_LANES) {
+    for (int i = 0; i < f; ++i) {
+      const float d = x[i] - y[i];
+      s += d * d;
+    }
+    return s;
+  }
+  float acc[ANNOYLIB_LANES] = {0.0f};
+  int i = 0;
+  for (; i + ANNOYLIB_LANES <= f; i += ANNOYLIB_LANES)
+    for (int j = 0; j < ANNOYLIB_LANES; ++j) {
+      const float d = x[i + j] - y[i + j];
+      acc[j] += d * d;
+    }
+  for (int j = 0; j < ANNOYLIB_LANES; ++j) s += acc[j];
+  for (; i < f; ++i) {
+    const float d = x[i] - y[i];
+    s += d * d;
+  }
+  return s;
 }
 #endif
 

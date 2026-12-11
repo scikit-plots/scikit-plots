@@ -1,13 +1,13 @@
 {
  "schema_version": 1,
  "subsystem": "scikitplot.cexternals._annoy",
- "input_digest": "e52e52e63fbac1f38f3951aec1005d57850068ddf37011176806597d1b170eda",
+ "input_digest": "c139e563c212f807572705f01b4fc12a9b9c3770265b317074fc297b256cf490",
  "gates": {
   "consumer_build": {
    "status": "PASS",
-   "detail": "Meson build with NumPy's run-time dispatch: kernels for X86_V4, X86_V3 and the baseline, four accumulators; the right one picked natively and on emulated Nehalem/Haswell; annoy and _annoy tests pass; kernel timings (bench_kernels.py) at or below the old -march=native build; a native build on an older CPU raises NumPy's RuntimeError instead of SIGILL.",
+   "detail": "Meson build with NumPy's run-time dispatch: kernels for X86_V4, X86_V3 and the baseline, four accumulators; the right one picked natively and on emulated Nehalem/Haswell; annoy and _annoy tests pass; kernel timings (bench_kernels.py) at or below the old -march=native build; a native build on an older CPU raises NumPy's RuntimeError instead of SIGILL. The setuptools build (scikit-plots-annoy) now takes the 'lanes' float kernels: 6-7x faster than its plain loops at 128-1024 floats, close to the dispatched baseline; that wheel passes 819 annoy tests and the CPU binary gate.",
    "log": "maintenances/cexternals/_annoy/_maintenance/evidence/consumer-build-dispatch.log",
-   "sha256": "879c45560a93777031cafa71810a183c0d401ce0681b3ce9f7befaf31f6087fd"
+   "sha256": "8c3a1cace45be9271bdbeb73e392b229c2177b31f1929a4ab71296333d9d61a9"
   },
   "downstream_runtime": {
    "status": "PASS",
@@ -17,9 +17,9 @@
   },
   "maintenance_tests": {
    "status": "PASS",
-   "detail": "39 isolated maintenance behavior tests pass (contract and bench_kernels.py, no build).",
+   "detail": "40 isolated maintenance behavior tests pass (contract and bench_kernels.py, no build).",
    "log": "maintenances/cexternals/_annoy/_maintenance/evidence/maintenance-tests.log",
-   "sha256": "eef2071d523d7733c8191e82655aee02313d676596b21a18df3a76c2993ee2a7"
+   "sha256": "8600665a3b9d1a8be5dbefa0d7e5f6974f55e60af43bf22ddd29f06e2695492c"
   },
   "native_cpp": {
    "status": "UNAVAILABLE",
