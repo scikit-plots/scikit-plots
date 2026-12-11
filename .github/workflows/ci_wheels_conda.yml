@@ -951,9 +951,14 @@ jobs:
           set -euo pipefail
           # Outside the source tree, so the installed package is imported.
           (cd dist && python -c "import scikitplot; scikitplot.show_runtime()")
-          # No instruction above the baseline outside dispatched functions
-          # (the same gate every Linux x86_64 wheel passes).
-          python tools/maint_tools/check_cpu_isa.py binary --package scikitplot
+          # The baseline this build declares: X86_V2 where the compiler
+          # defaults to x86-64, X86_V3 on ubuntu-latest, whose GCC 15 defaults
+          # to x86-64-v3 (meson.options: cpu-baseline-detect=enabled).
+          level=$(cd dist && python -c "import scikitplot; b = set(scikitplot.show_runtime(mode='dict')['baseline']); print(next(l for l in ('X86_V4', 'X86_V3', 'X86_V2') if l in b))")
+          echo "declared baseline: $level"
+          # No instruction above that baseline outside dispatched functions
+          # (wheels are checked at X86_V2 by cibw_test_command.sh).
+          python tools/maint_tools/check_cpu_isa.py binary --package scikitplot --baseline "$level"
 
       - name: "🧪 PyPI Check README rendering"
         run: |

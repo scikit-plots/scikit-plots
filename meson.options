@@ -48,8 +48,16 @@ option('disable-intel-sort', type: 'boolean', value: false,
        description: 'Disable SIMD-optimized operations related to Intel x86-simd-sort')
 option('cpu-baseline', type: 'string', value: 'min',
        description: 'Minimal set of required CPU features')
-option('cpu-baseline-detect', type: 'feature', value: 'auto',
-       description: 'Detect CPU baseline from the compiler flags')
+# 'enabled', not NumPy's default 'auto': 'auto' detects only a -march/-mcpu
+# in c_args, not a compiler whose own default is above the baseline (GCC 15 on
+# Ubuntu 26.04 is configured --with-arch-64=x86-64-v3). Then every object is
+# compiled for x86-64-v3 while the build declares X86_V2, and a v2-only CPU
+# crashes with SIGILL instead of the import check's RuntimeError. 'enabled'
+# adds what the compiler enables by default to the baseline: unchanged where
+# it defaults to x86-64 (manylinux, macOS, MSVC), honest where it does not.
+# check_cpu_isa.py source keeps this default.
+option('cpu-baseline-detect', type: 'feature', value: 'enabled',
+       description: 'Add the CPU features the compiler enables by default (or through -march in c_args) to the baseline')
 option('cpu-dispatch', type: 'string', value: 'max',
        description: 'Additional CPU features to dispatch to (beyond baseline)')
 

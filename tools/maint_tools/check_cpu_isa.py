@@ -73,6 +73,18 @@ and ``0x62`` only an EVEX prefix):
   RDSEED, GFNI, CLFLUSHOPT, CLWB, AMD SSE4a and CLZERO, MOVDIRI,
   MOVDIR64B, RDPID, SERIALIZE).
 
+**A declared baseline above x86-64-v2.** ``binary --baseline X86_V3``
+(or ``X86_V4``) checks a build against the baseline it declares
+(``scikitplot.show_runtime(mode="dict")["baseline"]``), not against the
+wheels' x86-64-v2: a source build on a toolchain whose compiler defaults to
+x86-64-v3 (GCC 15 on Ubuntu 26.04, configured ``--with-arch-64=x86-64-v3``)
+declares X86_V3 with ``meson.options``' ``cpu-baseline-detect=enabled``.
+:data:`BASELINE_ALLOWS` lists what each level adds. The classes are by
+encoding, so the check is coarser above x86-64-v2: at X86_V3 any VEX
+instruction passes, also the VEX form of a later extension (VAES, AVX-VNNI);
+at X86_V4 any EVEX instruction, also AVX512_ICL's. Wheels are always checked
+at X86_V2, the default.
+
 ``tzcnt`` is not counted: GCC emits ``rep bsf`` for generic x86-64 on
 purpose (equal to ``bsf`` for a non-zero input on older CPUs), and objdump
 prints those bytes as ``tzcnt``. ``xgetbv`` and ``cpuid`` are not counted:
@@ -167,6 +179,49 @@ EXT_MNEMONICS = frozenset(
         "serialize",
     }
 )
+
+#: What a declared baseline (meson_cpu's group names) allows above
+#: x86-64-v2: instruction classes, and ``ext`` mnemonics of that level.
+#: XOP is AMD-only and in no level.
+BASELINE_ALLOWS: Dict[str, Dict[str, frozenset]] = {
+    "X86_V2": {"classes": frozenset(), "ext": frozenset()},
+    "X86_V3": {"classes": frozenset({"vex"}), "ext": frozenset({"movbe", "lzcnt"})},
+    "X86_V4": {"classes": frozenset({"vex", "evex"}),
+               "ext": frozenset({"movbe", "lzcnt"})},
+}
+
+
+def within_baseline(kind: str, text: str, baseline: str = "X86_V2") -> bool:
+    """
+    Return whether an instruction above x86-64-v2 is part of ``baseline``.
+
+    Parameters
+    ----------
+    kind : str
+        :func:`classify`'s class.
+    text : str
+        Mnemonic and operands, as objdump prints them.
+    baseline : str, optional
+        A key of :data:`BASELINE_ALLOWS`.
+
+    Returns
+    -------
+    bool
+
+    Raises
+    ------
+    CheckError
+        ``baseline`` is not a key of :data:`BASELINE_ALLOWS`.
+    """
+    if baseline not in BASELINE_ALLOWS:
+        raise CheckError(f"unknown baseline {baseline!r}; one of "
+                         f"{', '.join(sorted(BASELINE_ALLOWS))}")
+    allows = BASELINE_ALLOWS[baseline]
+    if kind == "ext":
+        words = [w for w in text.split() if w not in _MNEMONIC_PREFIXES]
+        return bool(words) and words[0].split(".")[0] in allows["ext"]
+    return kind in allows["classes"]
+
 
 #: Bytes that may come before the opcode or the VEX/EVEX/XOP prefix.
 _LEGACY_PREFIXES = frozenset(
@@ -517,7 +572,9 @@ def _objdump() -> str:
     return exe
 
 
-def scan_object(path: Path, policy: Dict[str, Any], objdump: str) -> Dict[str, Any]:
+def scan_object(
+    path: Path, policy: Dict[str, Any], objdump: str, baseline: str = "X86_V2"
+) -> Dict[str, Any]:
     """
     Count the instructions above the baseline in one x86-64 ELF file.
 
@@ -544,6 +601,7 @@ def scan_object(path: Path, policy: Dict[str, Any], objdump: str) -> Dict[str, A
     rules = policy["binary"]["dispatched_symbols"]
     counts: Dict[str, int] = {}
     dispatched: Dict[str, int] = {}
+    within: Dict[str, int] = {}
     samples: List[Dict[str, str]] = []
     symbol, allowed = "", False
     # Streamed line by line: the disassembly of a large extension is hundreds
@@ -569,6 +627,9 @@ def scan_object(path: Path, policy: Dict[str, Any], objdump: str) -> Dict[str, A
                 kind = classify(raw, insn.group(3))
                 if kind is None:
                     continue
+                if not allowed and within_baseline(kind, insn.group(3), baseline):
+                    within[kind] = within.get(kind, 0) + 1
+                    continue
                 bucket = dispatched if allowed else counts
                 bucket[kind] = bucket.get(kind, 0) + 1
                 if not allowed and len(samples) < SAMPLES_PER_FILE:
@@ -579,8 +640,11 @@ def scan_object(path: Path, policy: Dict[str, Any], objdump: str) -> Dict[str, A
             err.seek(0)
             detail = err.read().decode("utf-8", "replace").strip()[:300]
             raise CheckError(f"objdump failed on {path}: {detail}")
-    return {"ok": not counts, "counts": counts, "dispatched": dispatched,
-            "samples": samples}
+    result = {"ok": not counts, "counts": counts, "dispatched": dispatched,
+              "samples": samples}
+    if baseline != "X86_V2":
+        result["within_baseline"] = within
+    return result
 
 
 def _skipped_dir(rel: Path, policy: Dict[str, Any]) -> bool:
@@ -594,7 +658,9 @@ def _shared_objects(root: Path) -> List[Path]:
     return sorted(p for p in root.rglob("*") if p.is_file() and ".so" in p.name)
 
 
-def check_binary(paths: Sequence[Path], policy: Dict[str, Any]) -> Dict[str, Any]:
+def check_binary(
+    paths: Sequence[Path], policy: Dict[str, Any], baseline: str = "X86_V2"
+) -> Dict[str, Any]:
     """
     Scan files, directories and wheels for instructions above the baseline.
 
@@ -604,12 +670,16 @@ def check_binary(paths: Sequence[Path], policy: Dict[str, Any]) -> Dict[str, Any
         ``.so`` files, directories (searched recursively) or ``.whl`` files.
     policy : dict
         From :func:`load_policy`.
+    baseline : str, optional
+        The build's declared baseline (:data:`BASELINE_ALLOWS`); wheels are
+        checked at the default, X86_V2.
 
     Returns
     -------
     dict
         ``ok``, ``files`` (one entry per candidate: ``status`` ``pass``,
-        ``fail`` or ``skipped`` with a ``reason``) and ``scanned``.
+        ``fail`` or ``skipped`` with a ``reason``), ``scanned``, and
+        ``declared_baseline`` when it is not X86_V2.
 
     Raises
     ------
@@ -617,6 +687,7 @@ def check_binary(paths: Sequence[Path], policy: Dict[str, Any]) -> Dict[str, Any
         objdump is missing or failed, a path does not exist, or no x86-64
         ELF file was found at all.
     """
+    within_baseline("vex", "", baseline)  # refuse an unknown level before any work
     objdump = _objdump()
     files: List[Dict[str, Any]] = []
     with tempfile.TemporaryDirectory(prefix="cpu_isa_") as tmp:
@@ -640,14 +711,17 @@ def check_binary(paths: Sequence[Path], policy: Dict[str, Any]) -> Dict[str, Any
                     files.append({"path": shown, "status": "skipped",
                                   "reason": "not an x86-64 ELF object"})
                     continue
-                result = scan_object(path, policy, objdump)
+                result = scan_object(path, policy, objdump, baseline)
                 files.append({"path": shown,
                               "status": "pass" if result["ok"] else "fail", **result})
     scanned = sum(1 for f in files if f["status"] != "skipped")
     if scanned == 0:
         raise CheckError("no x86-64 ELF extension found; nothing was checked")
-    return {"ok": all(f["status"] != "fail" for f in files),
-            "baseline": policy["baseline"], "scanned": scanned, "files": files}
+    report = {"ok": all(f["status"] != "fail" for f in files),
+              "baseline": policy["baseline"], "scanned": scanned, "files": files}
+    if baseline != "X86_V2":
+        report["declared_baseline"] = baseline
+    return report
 
 
 # --------------------------------------------------------------------------
@@ -854,6 +928,11 @@ def _parser() -> argparse.ArgumentParser:
     binp.add_argument("paths", nargs="*", type=Path)
     binp.add_argument("--package", action="append", default=[],
                       help="also scan an installed package (not imported)")
+    binp.add_argument(
+        "--baseline", choices=sorted(BASELINE_ALLOWS), default="X86_V2",
+        help="the build's declared baseline (show_runtime's 'baseline'); "
+             "wheels: X86_V2, the default",
+    )
     binp.add_argument("--json", action="store_true")
     smk = sub.add_parser("smoke", help="import every extension under an emulated CPU")
     smk.add_argument("--package", action="append", default=[], required=True)
@@ -886,7 +965,8 @@ def _print_text(command: str, report: Dict[str, Any]) -> None:
             print(f"{f['status'].upper()} {f['path']} {f['counts'] or ''}{extra}")  # noqa: T201
             for s in f["samples"]:
                 print(f"    {s['symbol']} @{s['address']}: {s['bytes']}  {s['text']}")  # noqa: T201
-        print(f"baseline {report['baseline']}; objects scanned: {report['scanned']}")  # noqa: T201
+        shown = report.get("declared_baseline", report["baseline"])
+        print(f"baseline {shown}; objects scanned: {report['scanned']}")  # noqa: T201
     else:
         for m in report["modules"]:
             detail = m.get("emulated", m.get("native", {})).get("error", "")
@@ -906,7 +986,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             paths = list(args.paths) + [package_dir(p) for p in args.package]
             if not paths:
                 raise CheckError("give a PATH or --package")
-            report = check_binary(paths, policy)
+            report = check_binary(paths, policy, args.baseline)
         else:
             modules = [m for p in args.package
                        for m in extension_modules(package_dir(p, args.python), policy)]

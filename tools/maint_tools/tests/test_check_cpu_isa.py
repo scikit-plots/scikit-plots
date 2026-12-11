@@ -152,7 +152,10 @@ class TestLexers(unittest.TestCase):
                          [(2, "'-O3'"), (2, '"-mavx2"')])
 
 
-OPTIONS_MIN = "option('cpu-baseline', type: 'string', value: 'min',\n  description: 'x')\n"
+OPTIONS_MIN = (
+    "option('cpu-baseline', type: 'string', value: 'min',\n  description: 'x')\n"
+    "option('cpu-baseline-detect', type: 'feature', value: 'enabled',\n  description: 'y')\n"
+)
 
 
 class TestSource(unittest.TestCase):
@@ -198,6 +201,13 @@ class TestSource(unittest.TestCase):
         twice = self.run_source({"meson.options": OPTIONS_MIN * 2})
         self.assertIn("no single option", twice["errors"][0])
 
+    def test_baseline_detection_stays_enabled(self):
+        auto = OPTIONS_MIN.replace("value: 'enabled'", "value: 'auto'")
+        report = self.run_source({"meson.options": auto})
+        self.assertEqual([(v["path"], v["literal"]) for v in report["violations"]],
+                         [("meson.options", "cpu-baseline-detect default 'auto'")])
+        self.assertTrue(self.run_source({})["ok"])
+
     def test_option_default_reads_code_not_comments(self):
         text = ("# option('cpu-baseline', value: 'native')\n"
                 "option('cpu-baseline', type: 'string', value: 'min', description: 'a # b')\n")
@@ -224,6 +234,31 @@ class TestSource(unittest.TestCase):
         self.assertEqual(report["violations"], [])
         self.assertEqual(report["errors"], [])
         self.assertGreater(report["scanned"], 10)
+
+
+class TestWithinBaseline(unittest.TestCase):
+    CASES = [
+        ("vex", "vaddps %ymm0,%ymm1,%ymm2", {"X86_V2": False, "X86_V3": True, "X86_V4": True}),
+        ("evex", "vmovups (%rax),%zmm0", {"X86_V2": False, "X86_V3": False, "X86_V4": True}),
+        ("xop", "vpcmov %xmm0,%xmm1,%xmm2,%xmm3", {"X86_V2": False, "X86_V3": False, "X86_V4": False}),
+        ("ext", "movbe  (%rdi),%eax", {"X86_V2": False, "X86_V3": True, "X86_V4": True}),
+        ("ext", "lzcnt  %eax,%eax", {"X86_V2": False, "X86_V3": True, "X86_V4": True}),
+        ("ext", "lock movbe (%rdi),%eax", {"X86_V2": False, "X86_V3": True, "X86_V4": True}),
+        ("ext", "aesenc %xmm1,%xmm0", {"X86_V2": False, "X86_V3": False, "X86_V4": False}),
+        ("ext", "sha256rnds2 %xmm0,%xmm1", {"X86_V2": False, "X86_V3": False, "X86_V4": False}),
+        ("ext", "", {"X86_V2": False, "X86_V3": False, "X86_V4": False}),
+    ]
+
+    def test_cases(self):
+        for kind, text, expected in self.CASES:
+            for level, allowed in expected.items():
+                with self.subTest(kind=kind, text=text, level=level):
+                    self.assertIs(MODULE.within_baseline(kind, text, level), allowed)
+
+    def test_every_level_is_known_and_an_unknown_one_refused(self):
+        self.assertEqual(sorted(MODULE.BASELINE_ALLOWS), ["X86_V2", "X86_V3", "X86_V4"])
+        with self.assertRaisesRegex(MODULE.CheckError, "unknown baseline 'native'"):
+            MODULE.within_baseline("vex", "x", "native")
 
 
 class TestClassify(unittest.TestCase):
@@ -289,6 +324,30 @@ class TestBinary(unittest.TestCase):
         self.assertEqual(result["dispatched"], {"evex": 1, "vex": 1})
         self.assertEqual(result["counts"], {"vex": 1})
         self.assertEqual(result["samples"][0]["symbol"], "annoy_simd_dot_f32")
+
+    def test_a_declared_baseline_allows_its_own_instructions(self):
+        exe = MODULE._objdump()
+        v3 = MODULE.scan_object(Path("x.so"), _policy(), exe, "X86_V3")
+        self.assertEqual(v3["counts"], {"evex": 1})
+        self.assertEqual(v3["within_baseline"], {"vex": 1, "ext": 1})
+        self.assertFalse(v3["ok"])
+        v4 = MODULE.scan_object(Path("x.so"), _policy(), exe, "X86_V4")
+        self.assertEqual((v4["counts"], v4["ok"]), ({}, True))
+        self.assertEqual(v4["within_baseline"], {"evex": 1, "vex": 1, "ext": 1})
+        # The default is the wheels' x86-64-v2, and its report has no extra key.
+        v2 = MODULE.scan_object(Path("x.so"), _policy(), exe)
+        self.assertNotIn("within_baseline", v2)
+
+    def test_check_binary_reports_the_declared_baseline(self):
+        so = self.root / "pkg" / "m.so"
+        so.parent.mkdir()
+        so.write_bytes(ELF_X86_64)
+        report = MODULE.check_binary([so.parent], _policy(), "X86_V4")
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["declared_baseline"], "X86_V4")
+        self.assertNotIn("declared_baseline", MODULE.check_binary([so.parent], _policy()))
+        with self.assertRaisesRegex(MODULE.CheckError, "unknown baseline"):
+            MODULE.check_binary([so.parent], _policy(), "X86_V9")
 
     def test_an_objdump_failure_is_an_error_not_a_pass(self):
         exe = self.root / "objdump_fails"

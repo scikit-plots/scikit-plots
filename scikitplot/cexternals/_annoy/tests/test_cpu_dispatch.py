@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import textwrap
@@ -37,6 +38,16 @@ KERNELS = ("dot", "euclidean", "manhattan")
 METRICS = ("angular", "euclidean", "manhattan")
 #: Lengths around every vector width (4, 8, 16 lanes) and their tails.
 LENGTHS = (1, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 64, 100, 129)
+
+
+def _targets(available):
+    """Split NumPy's ``available`` string into targets.
+
+    The baseline is one group that can hold several features, such as
+    ``baseline(X86_V2 X86_V3)`` when the compiler's default is above the
+    requested minimum, so it is kept whole instead of split on spaces.
+    """
+    return re.findall(r"baseline\([^)]*\)|\S+", available)
 
 _CHILD = textwrap.dedent(
     """
@@ -94,6 +105,20 @@ def _check_distances(result):
             assert abs(got[metric] - want[metric]) <= tol, (f, metric, got[metric], want[metric])
 
 
+@pytest.mark.parametrize(
+    ("available", "expected"),
+    [
+        ("baseline(X86_V2)", ["baseline(X86_V2)"]),
+        ("X86_V4 X86_V3 baseline(X86_V2)", ["X86_V4", "X86_V3", "baseline(X86_V2)"]),
+        ("X86_V4 baseline(X86_V2 X86_V3)", ["X86_V4", "baseline(X86_V2 X86_V3)"]),
+        ("ASIMDHP baseline(NEON NEON_FP16 NEON_VFPV4 ASIMD)", ["ASIMDHP", "baseline(NEON NEON_FP16 NEON_VFPV4 ASIMD)"]),
+        ("baseline()", ["baseline()"]),
+    ],
+)
+def test_targets_keep_a_multi_feature_baseline_whole(available, expected):
+    assert _targets(available) == expected
+
+
 def test_the_backend_is_reported():
     assert A.SIMD_BACKEND in ("dispatch", "avx512", "avx", "lanes", "scalar")
 
@@ -126,8 +151,9 @@ def test_numpys_report_is_published():
     assert isinstance(A.__cpu_features__, dict)
     for name in KERNELS:
         entry = A.__cpu_targets_info__[name]["f32"]
-        available = entry["available"].split()
-        assert available[-1].startswith("baseline(")
+        available = _targets(entry["available"])
+        assert available[-1].startswith("baseline("), entry
+        assert sum(t.startswith("baseline(") for t in available) == 1, entry
         current = entry["current"]
         assert current in available or current == available[-1], entry
         if not current.startswith("baseline("):
@@ -144,7 +170,7 @@ def test_the_chosen_kernels_compute_annoys_distances():
 @needs_subprocess
 def test_every_target_this_cpu_runs_computes_the_same_distances():
     """Each available target, pinned in turn with NumPy's variable."""
-    available = A.__cpu_targets_info__["dot"]["f32"]["available"].split()
+    available = _targets(A.__cpu_targets_info__["dot"]["f32"]["available"])
     # Highest interest first, as multi_targets() orders them.
     targets = [t for t in available if not t.startswith("baseline(") and A.__cpu_features__.get(t)]
     seen = []
