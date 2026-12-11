@@ -1,5 +1,5 @@
 ---
-title: "orient.py reports a stale pull request number and no next id for corpus findings"
+title: "orient.py reports no next id for corpus findings"
 status: open
 kind: "reliability"
 area: "tools/maint_tools"
@@ -10,46 +10,41 @@ towncrier_type: "unknown"
 towncrier_fragment: ""
 ---
 
-# orient.py reports a stale pull request number and no next id for corpus findings
+# orient.py reports no next id for corpus findings
 
 ## Summary
 
-On `main` at 13b457d, `python -B maintenances/_repo/_maintenance/tools/orient.py`
-prints `pull request: 938` (the next pull request is 955) and lists no
+`python -B maintenances/_repo/_maintenance/tools/orient.py` lists no
 `corpus` area under "areas with findings", although corpus findings run to
-CX-45.
+CX-55. The stale pull request number this note also covered is fixed: the
+template line reads `auto`, and a fixed number is checked against the
+merged commit subjects and the highest known number (`pr_checks`).
 
 ## Why it matters
 
 `.claude/init` tells every session to start from `orient.py`. A session
-that trusts it files fragments under the wrong pull request number and has
-to search the ledger by hand for the next CX id (risk of reusing one).
+has to search the ledger by hand for the next CX id (risk of reusing one).
 
 ## Current evidence
 
-- `.claude/new-chat-template.md` FILL IN: `Pull request number for new
-  fragments: 938` (last changed 2026-11-15). `orient.py` takes the number
-  from there and derives the next one only when the line is missing or
-  reads `auto`.
 - `maintenances/corpus/REVIEW.json` has no `findings` key (keys:
   `schema_version`, `subsystem`, `lanes`, `release_gates`); CX ids exist
-  only in `maintenances/corpus/todo/todo.md` and `upcoming_changes/` notes.
-  `orient.py` counts ids from `REVIEW.json` only.
-
-## Root cause / current understanding
-
-Verified: the template's fixed number is not updated after each merge; the
-corpus area records its findings outside the file `orient.py` reads.
+  only in `maintenances/corpus/todo/todo.md`, its history and
+  `upcoming_changes/` notes. `orient.py` counts ids from `REVIEW.json` only.
+- A free scan for `WORD-NN` tokens is not an option: the records also hold
+  `UTF-8`, `SHA-256`, round labels (`R6-`) and lesson ids of other areas.
+- The corpus contract check rejects nothing extra in `MAINTENANCE.json`,
+  and its fingerprint covers only `scikitplot/corpus`.
 
 ## Expected behavior
 
-`orient.py` reports the next pull request number by default and the next
-free id for every series, wherever the area records it.
+`orient.py` reports the next free id for every series, wherever the area
+records it.
 
 ## Affected paths and ownership
 
-`.claude/new-chat-template.md`, `maintenances/_repo/_maintenance/tools/orient.py`,
-`maintenances/corpus/REVIEW.json`. Owner: `maintenances/_repo`.
+`maintenances/_repo/_maintenance/tools/orient.py`,
+`maintenances/corpus/MAINTENANCE.json`. Owner: `maintenances/_repo`.
 
 ## Constraints and non-goals
 
@@ -57,25 +52,24 @@ Generators must not import the installed package (lesson CI-12).
 
 ## Edge cases to cover
 
-Template line `auto`, missing, or a number lower than the highest fragment
-number (warn); ids found in both `REVIEW.json` and notes (take the maximum).
+Ids found in both `REVIEW.json` and notes (take the maximum); a series
+declared by two areas; a malformed declaration; padding kept as written.
 
 ## Proposed direction
 
-Set the FILL IN line to `auto`, and make `orient.py` warn when a fixed
-number is not above the highest number in fragment names and recent commit
-subjects. Either record CX findings in `corpus/REVIEW.json`, or let
-`next_ids` also scan `(CX-NN)` tokens in the area's notes and ledger.
+An area declares its id series in `MAINTENANCE.json`
+(`"finding_id_series": ["CX-"]`); `orient.py` counts those prefixes only,
+in every Markdown record under `maintenances/` and `upcoming_changes/`.
 
 ## Verification / acceptance criteria
 
-`orient.py` prints `955 (derived ...)` at 13b457d and `corpus: ... next
-CX-54` once this note's findings CX-46 to CX-53 are recorded; tests for the
-warning.
+`orient.py` prints for `corpus` the id after the highest one recorded
+(the highest on `main` at eace4b2 is CX-55); tests for each edge case.
+Write no future id in a record: a declared series counts it as used.
 
 ## Documentation impact
 
-`.claude/init` step 2 if the output format changes.
+None beyond `orient.py`'s docstring.
 
 ## Release-note promotion
 

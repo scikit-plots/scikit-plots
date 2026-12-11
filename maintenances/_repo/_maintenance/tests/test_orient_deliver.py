@@ -218,6 +218,66 @@ class TestOrient:
         (checkout / ".claude/new-chat-template.md").unlink()
         assert orient["state"](checkout)["pr"] == "121"
 
+    @needs_git
+    def test_a_merged_number_is_a_problem(self, checkout):
+        import subprocess
+
+        subprocess.run(
+            ["git", "-C", str(checkout), "init", "-q"], check=True, capture_output=True
+        )
+        subprocess.run(
+            ["git", "-C", str(checkout), "-c", "user.name=t", "-c", "user.email=t@t",
+             "commit", "-q", "--allow-empty", "-m", "fix: the template PR (#42)"],
+            check=True,
+            capture_output=True,
+        )
+        report = orient["state"](checkout)
+        assert any("pull request 42 is already merged" in p for p in report["problems"])
+        assert report["warnings"] == []
+
+    def test_own_fragments_never_warn(self, checkout):
+        # Template says 42 and 42.fix.rst is filed: the normal case.
+        report = orient["state"](checkout)
+        assert (report["problems"], report["warnings"]) == ([], [])
+        assert "warnings:" not in orient["render"](report)
+
+    def test_a_lower_fixed_number_warns_but_does_not_fail(self, checkout):
+        report = orient["state"](checkout, "41")
+        assert report["problems"] == []
+        assert report["warnings"] == [
+            "pull request 41 is below the highest known number 42 (next derived:"
+            " 43): stale unless it is still open; prefer `auto` in the template"
+        ]
+        assert "\nwarnings:\n  pull request 41" in orient["render"](report)
+        assert orient["main"](["--pr", "41", "--root", str(checkout)]) == 0
+
+    @pytest.mark.parametrize("value", ["#42", "", "042", "0", "forty"])
+    def test_a_malformed_template_line_is_reported(self, checkout, value):
+        template = checkout / ".claude/new-chat-template.md"
+        template.write_text(
+            template.read_text(encoding="utf-8").replace("`42`", f"`{value}`"),
+            encoding="utf-8",
+        )
+        report = orient["state"](checkout)
+        assert any("write a number or `auto`" in p for p in report["problems"])
+        assert (report["pr"], report["pr_source"]) == ("43", "derived")
+
+    def test_a_malformed_pr_argument_is_refused(self, checkout, capsys):
+        with pytest.raises(SystemExit) as raised:
+            orient["main"](["--pr", "4x2", "--root", str(checkout)])
+        assert raised.value.code == 2
+        assert "--pr must be a number or 'auto'" in capsys.readouterr().err
+        problems = orient["state"](checkout, "4x2")["problems"]
+        assert "pull request number `4x2` is not a number" in problems
+
+    def test_pr_checks_cases(self):
+        check = orient["pr_checks"]
+        assert check("43", "44", [40]) == ([], [])
+        assert check("44", "44", []) == ([], [])
+        assert check("40", "44", [40])[0] != []
+        assert check("42", "44", [])[1] != []
+        assert check("42", None, []) == ([], [])
+
 
 def _trees(tmp_path):
     old, new = tmp_path / "old", tmp_path / "new"

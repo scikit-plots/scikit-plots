@@ -31,14 +31,16 @@ line is missing, or reads ``auto``), the next one is derived: one more than
 the highest pull request number found in the release-note fragment names
 and in the ``(#N)`` of the checkout's merge commit subjects
 (:func:`next_pr`). The report says where the number came from
-(``pr_source``).
+(``pr_source``). A fixed number is checked (:func:`pr_checks`): one that is
+already merged is a problem, one below the derived number a warning.
 
 **Developer notes.** Read-only and deterministic: every list is sorted and
 nothing is written, so running it twice gives the same output. It uses the
 standard library only and never imports ``scikitplot``, so it runs on a tree
 whose compiled extensions are not built. A malformed record is reported in
 ``problems`` rather than raised, because the point is to see the whole state
-at once; the exit code is 1 when there is any problem.
+at once; the exit code is 1 when there is any problem. ``warnings`` are
+facts to check that may be legitimate and never change the exit code.
 """
 
 from __future__ import annotations
@@ -76,9 +78,13 @@ _TOP = re.compile(
 #: A file at the checkout root, named bare (``AGENTS.md``).
 _ROOT_FILE = re.compile(r"^[A-Z][A-Z_]*\.md$")
 
+#: The FILL IN line; the value is checked separately so a malformed one is
+#: reported instead of silently read as missing.
 _PR_LINE = re.compile(
-    r"^- Pull request number for new fragments:\s*`(\d+|auto)`", re.MULTILINE
+    r"^- Pull request number for new fragments:\s*`([^`\n]*)`", re.MULTILINE
 )
+#: A valid pull request value: a number, or ``auto``.
+_PR_VALUE = re.compile(r"^(?:[1-9]\d*|auto)$")
 #: The ``(#N)`` a squash merge adds to a commit subject.
 _MERGED = re.compile(r"\(#(\d+)\)\s*$")
 #: Commit subjects read from the checkout for :func:`next_pr`.
@@ -122,7 +128,9 @@ def repository_root(start: Path) -> Path:
     raise SystemExit(msg)
 
 
-def template_settings(root: Path) -> tuple[str | None, list[str]]:
+def template_settings(
+    root: Path, problems: list[str] | None = None
+) -> tuple[str | None, list[str]]:
     """
     Return the pull request number and deferred notes from the start template.
 
@@ -130,12 +138,15 @@ def template_settings(root: Path) -> tuple[str | None, list[str]]:
     ----------
     root : Path
         The checkout root.
+    problems : list of str, optional
+        Receives a message when the pull request line holds neither a number
+        nor ``auto``.
 
     Returns
     -------
     pr : str or None
-        The number in the FILL IN block, or ``None`` when absent or
-        ``auto``.
+        The number in the FILL IN block, or ``None`` when absent, ``auto``
+        or malformed.
     deferred : list of str
         Note paths listed under "Notes I am deferring", sorted.
     """
@@ -149,7 +160,14 @@ def template_settings(root: Path) -> tuple[str | None, list[str]]:
     if "Notes I am deferring" in block:
         part = block.split("Notes I am deferring", 1)[1].split("\n- ", 1)[0]
         deferred = sorted(set(_PATH.findall(part)))
-    number = match.group(1) if match else None
+    number = match.group(1).strip() if match else None
+    if number is not None and not _PR_VALUE.match(number):
+        if problems is not None:
+            problems.append(
+                f"{TEMPLATE}: pull request line reads `{number}`; "
+                "write a number or `auto`"
+            )
+        number = None
     return (None if number == "auto" else number), deferred
 
 
@@ -185,7 +203,7 @@ def merged_numbers(root: Path) -> list[int]:
     return [int(m.group(1)) for m in map(_MERGED.search, out.splitlines()) if m]
 
 
-def next_pr(root: Path) -> str | None:
+def next_pr(root: Path, merged: list[int] | None = None) -> str | None:
     """
     Return the next pull request number: one more than the highest known.
 
@@ -193,6 +211,9 @@ def next_pr(root: Path) -> str | None:
     ----------
     root : Path
         The checkout root.
+    merged : list of int, optional
+        :func:`merged_numbers`, when the caller already has them (git is
+        then not run a second time).
 
     Returns
     -------
@@ -213,8 +234,60 @@ def next_pr(root: Path) -> str | None:
         for path in base.glob("*/*.rst")
         if path.name.split(".", 1)[0].isdigit()
     ]
-    known += merged_numbers(root)
+    known += merged_numbers(root) if merged is None else merged
     return str(max(known) + 1) if known else None
+
+
+def pr_checks(pr: str, derived: str | None, merged: list[int]) -> tuple[list, list]:
+    """
+    Check a fixed pull request number against what the checkout knows.
+
+    Parameters
+    ----------
+    pr : str
+        The number from the template or ``--pr``.
+    derived : str or None
+        :func:`next_pr`.
+    merged : list of int
+        :func:`merged_numbers`.
+
+    Returns
+    -------
+    problems : list of str
+        Certain errors: ``pr`` is not a number, or a commit subject on
+        ``HEAD`` ends in ``(#pr)``, so that pull request is merged.
+    warnings : list of str
+        A higher number than ``pr`` is known (``derived`` minus one): stale
+        unless ``pr`` is a pull request still open beside newer merged ones.
+        ``pr``'s own fragments never trigger it.
+
+    Notes
+    -----
+    **User notes.** The template line is meant to read ``auto``; a fixed
+    number is not updated after a merge and goes stale silently (it read 938
+    while the next pull request was 1145).
+
+    **Developer notes.** Only a merged ``(#pr)`` is certain, so only that is
+    a problem (exit 1). A number below the derived one is legitimate when two
+    pull requests are open at once and the later one merged first; it is
+    reported, not failed. A shallow clone sees few commits, so the warning
+    is what catches most stale numbers.
+    """
+    if not _PR_VALUE.match(pr) or pr == "auto":
+        return [f"pull request number `{pr}` is not a number"], []
+    if int(pr) in merged:
+        return [
+            f"pull request {pr} is already merged (a commit subject ends in "
+            f"(#{pr})): set the template line to `auto` or pass --pr"
+        ], []
+    highest = int(derived) - 1 if derived is not None else None
+    if highest is not None and int(pr) < highest:
+        return [], [
+            f"pull request {pr} is below the highest known number {highest} "
+            f"(next derived: {derived}): stale unless it is still open; "
+            "prefer `auto` in the template"
+        ]
+    return [], []
 
 
 def open_notes(root: Path, deferred: list[str]) -> list[dict]:
@@ -429,18 +502,27 @@ def state(root: Path, pr: str | None = None) -> dict:
     -------
     dict
         ``pr``, ``pr_source`` (``"--pr"``, ``"template"`` or ``"derived"``),
-        ``open_notes``, ``fragments``, ``areas`` and ``problems``.
+        ``open_notes``, ``fragments``, ``areas``, ``problems`` and
+        ``warnings`` (facts to check that do not fail the run; see
+        :func:`pr_checks`).
     """
     problems: list[str] = []
-    template_pr, deferred = template_settings(root)
+    warnings: list[str] = []
+    template_pr, deferred = template_settings(root, problems)
+    merged = merged_numbers(root)
+    derived = next_pr(root, merged)
     if pr == "auto":
         # Asked for explicitly: derive even when the template has a number.
-        source, pr = "derived", next_pr(root)
+        source, pr = "derived", derived
     else:
         source = "--pr" if pr else "template" if template_pr else "derived"
-        pr = pr or template_pr or next_pr(root)
+        pr = pr or template_pr or derived
     if pr is None:
         problems.append(f"no pull request number: fill in {TEMPLATE} or pass --pr")
+    elif source != "derived":
+        found, warned = pr_checks(pr, derived, merged)
+        problems.extend(found)
+        warnings.extend(warned)
     missing = [p for p in deferred if not (root / p).is_file()]
     problems.extend(f"deferred note not found: {p}" for p in missing)
     problems.extend(f"dead path in {entry}" for entry in dead_paths(root))
@@ -459,6 +541,7 @@ def state(root: Path, pr: str | None = None) -> dict:
         "fragments": filed,
         "areas": areas(root, problems),
         "problems": problems,
+        "warnings": warnings,
     }
 
 
@@ -487,8 +570,9 @@ def render(report: dict) -> str:
         lines.append(f"  {area['area']}: {area['findings']} findings; next {ids}")
         if area["next_action"]:
             lines.append(f"    next action: {area['next_action'][:200]}")
-    if report["problems"]:
-        lines += ["", "problems:"] + [f"  {p}" for p in report["problems"]]
+    for key in ("warnings", "problems"):
+        if report.get(key):
+            lines += ["", f"{key}:"] + [f"  {p}" for p in report[key]]
     return "\n".join(lines) + "\n"
 
 
@@ -503,6 +587,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="print JSON")
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="checkout")
     args = parser.parse_args(argv)
+    if args.pr is not None and not _PR_VALUE.match(args.pr):
+        parser.error(f"--pr must be a number or 'auto', not {args.pr!r}")
     report = state(repository_root(args.root.resolve()), args.pr)
     if args.json:
         sys.stdout.write(json.dumps(report, indent=2, sort_keys=True) + "\n")
