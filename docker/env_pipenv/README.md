@@ -7,8 +7,8 @@ the root `Pipfile{,.lock}` is a copy of the default version (3.11). The
 versions are set in `../environments.json`: `main` is kept here, `all`
 (3.8 to 3.15) is kept in
 [scikit-plots/scikit-plots-envs](https://github.com/scikit-plots/scikit-plots-envs).
-`py38/` and `py39/` hold only `.template` files here, because Dependabot
-cannot read a Pipfile for an end-of-life Python.
+Python 3.8, 3.9 and 3.10 have no folder here: Dependabot cannot read a
+Pipfile for them, and `scikit-plots-envs` keeps them.
 
 Regenerate with the workflow **CI 📦 Pipenv Artifacts Update**
 (`.github/workflows/ci_pipenv_artifact.yml`): `py_version=all` opens one

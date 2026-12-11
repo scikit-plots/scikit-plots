@@ -45,8 +45,8 @@ Usage
         [--event NAME] [--root VERSION] [--json]
 
 ``check`` exits 1 when the policy is malformed, a workflow dropdown or
-default differs from it, or lock files for a version outside ``main`` are
-committed; a ``main`` version whose folder is not generated yet is reported
+default differs from it, or a store has a folder for a version outside
+``main`` (templates included); a ``main`` version whose folder is not generated yet is reported
 as pending and does not fail. ``matrix`` prints ``matrix=`` and
 ``root_py_version=`` lines for ``$GITHUB_OUTPUT``; ``VALUE`` is ``all``
 (the ``main`` versions, also used on a schedule), ``full`` (every version)
@@ -56,7 +56,7 @@ Notes
 -----
 User note
     To move a version out of this repository, remove it from ``main`` and
-    delete its committed lock files in the same change; ``check`` fails
+    delete its store folders in the same change; ``check`` fails
     until both are done. It can still be regenerated with
     ``py_version=<version>`` (or ``full``) in either workflow.
 
@@ -320,12 +320,11 @@ def check(repo: Path) -> dict:
             if version is None:
                 errors.append(f"{store}/{child.name}: not a version in 'all'")
             elif version not in policy["main"]:
-                committed = [f for f in lock_files if (child / f).exists()]
-                if committed:
-                    errors.append(
-                        f"{store}/{child.name}: {', '.join(committed)} committed for "
-                        f"{version}, which is not in 'main'"
-                    )
+                # No folder at all (templates included): scikit-plots-envs keeps it.
+                errors.append(
+                    f"{store}/{child.name}: {version} is not in 'main'; its "
+                    "environments live in scikit-plots-envs, not here"
+                )
         for version in policy["main"]:
             missing = [f for f in lock_files if not (store_dir / folder_name(version) / f).exists()]
             if missing:

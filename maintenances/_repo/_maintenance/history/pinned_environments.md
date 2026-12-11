@@ -88,3 +88,7 @@ Maintainer decision: `main` keeps 3.11 to 3.15 for uv and Pipenv,
 (`env_policy.py check` requires both). 3.10 stays in `all`: `py_version=full`
 or `3.10` still locks it, as an artifact, and the backup repository keeps it.
 `docker/env_pipenv/py315` comes from the workflow (PR 1136 made it lockable).
+Also removed, at the maintainer's request: `docker/env_pipenv/py38` and `py39`
+(template-only folders kept for Dependabot reasons); `main` has no folder for
+any version outside `main` now, and `env_policy.py check` fails on one,
+templates included (it had rejected only lock files).
