@@ -18,6 +18,12 @@ lower bound from a uv lock of the same requirements (`pipenv_uv_floors` in
 the policy), because pip's resolver otherwise backtracks into old releases
 that no longer build.
 
+The workflow writes each Pipfile from the flat requirements
+(`.github/scripts/pipfile_from_reqs.py`, the same text `pipenv install -r`
+writes), runs `pipenv lock`, and installs only the runtime set as a check
+(`pipenv sync`). It does not install the development set, so a new Python
+whose development packages have no wheels yet (3.15) still gets its lock.
+
 See Also:
 - https://pipenv.pypa.io/en/latest/faq.html#how-do-i-use-pipenv-with-vs-code
 - https://pipenv.pypa.io/en/latest/faq.html#where-does-pipenv-store-virtual-environments
