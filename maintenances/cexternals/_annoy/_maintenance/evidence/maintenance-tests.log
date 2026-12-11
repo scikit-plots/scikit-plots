@@ -36,6 +36,6 @@ test_no_shell_and_failed_probe (test_contract.NativeToolTests.test_no_shell_and_
 test_timeout_is_failure (test_contract.NativeToolTests.test_timeout_is_failure) ... ok
 
 ----------------------------------------------------------------------
-Ran 34 tests in 1.735s
+Ran 34 tests in 1.826s
 
 OK

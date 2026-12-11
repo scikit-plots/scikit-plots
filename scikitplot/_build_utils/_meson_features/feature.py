@@ -6,69 +6,31 @@
 # mypy: ignore-errors
 # type: ignore
 #
+# Vendored from numpy/meson, mesonbuild/modules/features (see vendor.lock.json);
+# regenerate with `make mf` in tools/. scikit-plots' changes are the patches in
+# tools/submodules/patches/meson_features/ (this header, comment typos, and the
+# import guard in __init__.py).
+#
 # Copyright (c) 2023, NumPy Developers.
 # All rights reserved.
-#
-# ============================================================================
-# PYTHON VERSION COMPATIBILITY
-# ============================================================================
-#
-# from __future__ import annotations  [Python 3.8 – 3.15+]
-# ----------------------------------------------------------------------
-# Makes ALL annotations in this file strings at runtime (PEP 563 / 749).
-# Required because:
-#
-#   1. Python 3.8 / 3.9 do not support the built-in generic aliases
-#      (list[str], dict[str,str], set[...]) or X|Y union syntax in
-#      annotations — those are 3.9+ / 3.10+ respectively.  The typing
-#      module forms (List, Dict, Set, Union, Optional) are used here for
-#      the same reason, and remain legal through Python 3.13+.  They are
-#      soft-deprecated (PEP 585) but not removed.
-#
-#   2. Python 3.14+ will make lazy annotation evaluation the default
-#      (PEP 749).  Having this import in place now means behaviour is
-#      identical on 3.8–3.13 and 3.14+.
-#
-#   3. The meson decorator system (@typed_kwargs, @typed_pos_args) does
-#      NOT use Python annotations for runtime type checking.  It uses the
-#      explicit KwargInfo runtime objects.  Making annotations lazy is
-#      therefore safe for all meson decorator call sites.
-# ============================================================================
-from __future__ import annotations
-
 import re
-import sys
 from typing import (
     Dict, Set, Tuple, List, Callable, Optional,
     Union, Any, Iterable, TYPE_CHECKING
 )
 from dataclasses import dataclass, field
-from ...mesonlib import File, MesonException # type: ignore[]
-from ...interpreter.type_checking import NoneType # type: ignore[]
-from ...interpreterbase.decorators import ( # type: ignore[]
+from ...mesonlib import File, MesonException
+from ...interpreter.type_checking import NoneType
+from ...interpreterbase.decorators import (
     noKwargs, noPosargs, KwargInfo, typed_kwargs, typed_pos_args,
     ContainerTypeInfo
 )
-from .. import ModuleObject # type: ignore[]
+from .. import ModuleObject
 
 if TYPE_CHECKING:
     from typing import TypedDict
-    # NotRequired was added to the standard typing module in Python 3.11
-    # (PEP 655).  On 3.8–3.10 we fall back to typing_extensions which
-    # provides an identical backport.  This block is only evaluated by
-    # static type checkers (mypy, pyright) — never at runtime — so the
-    # conditional import does not affect any Python version at run time.
-    if sys.version_info >= (3, 11):
-        from typing import NotRequired
-    else:
-        try:
-            from typing_extensions import NotRequired
-        except ImportError as exc:
-            # raise ImportError(
-            #     "NotRequired on Python < 3.11 requires typing_extensions"
-            # ) from exc
-            NotRequired = object
-    from ...interpreterbase import TYPE_var, TYPE_kwargs # type: ignore[]
+    from typing_extensions import NotRequired
+    from ...interpreterbase import TYPE_var, TYPE_kwargs
     from .. import ModuleState
 
 @dataclass(unsafe_hash=True, order=True)
@@ -123,7 +85,7 @@ class KwargConfilctAttr(KwargInfo):
         )
         super().__init__(
             opt_name, types,
-            convertor = lambda values: self.convert(  # codespell:ignore
+            convertor = lambda values: self.convert(
                 func_name, opt_name, values
             ),
             default = default
@@ -182,34 +144,19 @@ if TYPE_CHECKING:
         ]
     ]
 
-    if sys.version_info >= (3, 11):
-        class FeatureKwArgs(TypedDict):
-            #implies: Optional[List['FeatureObject']]
-            implies: NotRequired[List[Any]]
-            group: NotRequired[List[str]]
-            detect: NotRequired[List[ConflictAttr]]
-            args: NotRequired[List[ConflictAttr]]
-            test_code: NotRequired[Union[str, File]]
-            extra_tests: NotRequired[Dict[str, Union[str, File]]]
-            disable: NotRequired[str]
+    class FeatureKwArgs(TypedDict):
+        #implies: Optional[List['FeatureObject']]
+        implies: NotRequired[List[Any]]
+        group: NotRequired[List[str]]
+        detect: NotRequired[List[ConflictAttr]]
+        args: NotRequired[List[ConflictAttr]]
+        test_code: NotRequired[Union[str, File]]
+        extra_tests: NotRequired[Dict[str, Union[str, File]]]
+        disable: NotRequired[str]
 
-        class FeatureUpdateKwArgs(FeatureKwArgs):
-            name: NotRequired[str]
-            interest: NotRequired[int]
-
-    else:
-        class FeatureKwArgs(TypedDict, total=False):
-            implies: List[Any]
-            group: List[str]
-            detect: List[ConflictAttr]
-            args: List[ConflictAttr]
-            test_code: Union[str, File]
-            extra_tests: Dict[str, Union[str, File]]
-            disable: str
-
-        class FeatureUpdateKwArgs(FeatureKwArgs, total=False):
-            name: str
-            interest: int
+    class FeatureUpdateKwArgs(FeatureKwArgs):
+        name: NotRequired[str]
+        interest: NotRequired[int]
 
 class FeatureObject(ModuleObject):
     name: str
@@ -260,7 +207,7 @@ class FeatureObject(ModuleObject):
             self.args = kwargs['args']
             self.test_code = kwargs['test_code']
             self.extra_tests = kwargs['extra_tests']
-            self.disable: str = kwargs['disable'] # type: ignore[]
+            self.disable: str = kwargs['disable']
             if not self.detect:
                 if self.group:
                     self.detect = [ConflictAttr(val=f) for f in self.group]
@@ -335,13 +282,10 @@ class FeatureObject(ModuleObject):
         val = getattr(self, args[0])
         return cfunc(val)
 
-    def get_implicit(self, _caller: Optional[Set[FeatureObject]] = None
-                     ) -> Set[FeatureObject]:
-        # Recursion guard: features can imply each other, so we track
-        # which features are already on the call stack.  _caller starts
-        # as None (not an empty set) so callers never have to pass it.
-        # With `from __future__ import annotations` the forward reference
-        # quotes around 'FeatureObject' are no longer needed.
+    def get_implicit(self, _caller: Set['FeatureObject'] = None
+                     ) -> Set['FeatureObject']:
+        # infinity recursive guard since
+        # features can imply each other
         _caller = {self, } if not _caller else _caller.union({self, })
         implies = self.implies.difference(_caller)
         ret = self.implies

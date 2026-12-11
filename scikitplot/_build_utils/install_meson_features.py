@@ -75,7 +75,8 @@ Two Windows-specific problems are handled explicitly:
 
 References
 ----------
-- https://github.com/numpy/meson/tree/main-numpymeson/mesonbuild/modules/features
+- https://github.com/numpy/meson/tree/main-numpymeson-1.11/mesonbuild/modules/features
+  (vendored at the commit in ``_meson_features/vendor.lock.json``; ``make mf``)
 - https://github.com/mesonbuild/meson/blob/1.5.0/mesonbuild/interpreter/interpreter.py
 
 Examples

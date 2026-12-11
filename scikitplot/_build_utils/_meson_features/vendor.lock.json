@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/numpy/meson.git",
+  "version": "136c5f59983210f763f7fd37415b1c12c3be3e8f",
+  "commit_hash": "136c5f59983210f763f7fd37415b1c12c3be3e8f",
+  "tree_mode": "sha256-tree-v1",
+  "tree_hash": "be3637af2ad3ab3b1b659166b6439c9b365176bb7e8f227cbc9810d806d2ec3c",
+  "generated_utc": "2026-12-11T01:51:05Z"
+}

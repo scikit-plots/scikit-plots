@@ -65,7 +65,7 @@ build-backend = "mesonpy"                   # Specifies the Python backend to us
 ## Purpose: Specifies the build dependencies needed to create the package or run the build process.
 requires = [
   ## Building an env isolated one that build system information (how to package the project).
-  "meson>=1.5.0",                           # The Meson build system itself to coordinate the compilation of code.
+  "meson>=1.10.0",                          # The Meson build system; import('features') needs 1.10 (maintenances/_build_utils).
   "ninja>=1.11.0",                          # The Ninja build system used to compile code ';sys_platform != "emscripten"'
   "meson-python>=0.16.0",                   # A PEP 517 backend for building Python packages with Meson.
 
@@ -380,7 +380,7 @@ build = [
 
   ## ⚠️ DO NOT EDIT Copy "requires" section
   ## Building an env isolated one that build system information (how to package the project).
-  "meson>=1.5.0",                           # The Meson build system itself to coordinate the compilation of code.
+  "meson>=1.10.0",                          # The Meson build system; import('features') needs 1.10 (maintenances/_build_utils).
   "ninja>=1.11.0",                          # The Ninja build system used to compile code ';sys_platform != "emscripten"'
   "meson-python>=0.16.0",                   # A PEP 517 backend for building Python packages with Meson.
 

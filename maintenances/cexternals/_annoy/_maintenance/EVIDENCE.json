@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "subsystem": "scikitplot.cexternals._annoy",
- "input_digest": "1e70ab00e2a5df6fa856b5affbde246270d6ce75b06797fa016c723dc09c7b8f",
+ "input_digest": "b19cd02acde0db9907451c5dc7a497dac8eda9a9607b9f7cd9743a4a21a93c20",
  "gates": {
   "consumer_build": {
    "status": "UNAVAILABLE",
@@ -17,9 +17,9 @@
   },
   "maintenance_tests": {
    "status": "PASS",
-   "detail": "34 isolated maintenance behavior tests pass on Python 3.8 and 3.13 (inputs after PR 1130; index consumers bound by their edges).",
+   "detail": "34 isolated maintenance behavior tests pass (inputs after the Meson floor moved to 1.10 in meson.build and pyproject.toml).",
    "log": "maintenances/cexternals/_annoy/_maintenance/evidence/maintenance-tests.log",
-   "sha256": "57ce6708aa9faeaa73f7cbe4e9076f83bf70c7b5cc6ce3ca31bc50adc296fb39"
+   "sha256": "ecec4e1a777d35becd3b599be1a14d4b1662bc4d12acde8b219aad5403acedeb"
   },
   "native_cpp": {
    "status": "UNAVAILABLE",

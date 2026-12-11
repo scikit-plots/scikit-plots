@@ -1,0 +1,57 @@
+--- a/module.py
++++ b/module.py
+@@ -1,3 +1,16 @@
++# fmt: off
++# ruff: noqa
++# ruff: noqa: PGH004
++# flake8: noqa
++# pylint: skip-file
++# mypy: ignore-errors
++# type: ignore
++#
++# Vendored from numpy/meson, mesonbuild/modules/features (see vendor.lock.json);
++# regenerate with `make mf` in tools/. scikit-plots' changes are the patches in
++# tools/submodules/patches/meson_features/ (this header, comment typos, and the
++# import guard in __init__.py).
++#
+ # Copyright (c) 2023, NumPy Developers.
+ import os
+ from typing import (
+@@ -238,7 +251,7 @@
+                  compiler: 'Compiler',
+                  force_args: Optional[List[str]],
+                  cached: bool,
+-                 # dummy no need for recrusive guard
++                 # dummy no need for recursive guard
+                  _caller: Optional[Set[FeatureObject]] = None,
+                  ) -> 'TestResultKwArgs':
+ 
+@@ -285,8 +298,8 @@
+         all_features = sorted(implied_features.union(features))
+         # For multiple features, it important to erase any features
+         # implied by another to avoid duplicate testing since
+-        # implied features already tested also we use this set to genrate
+-        # unque target name that can be used for multiple targets
++        # implied features already tested also we use this set to generate
++        # unique target name that can be used for multiple targets
+         # build.
+         prevalent_features = sorted(features.difference(implied_features))
+         if len(prevalent_features) == 0:
+@@ -381,7 +394,7 @@
+                         if not (conflict.match and conflict.match.match(acc)):
+                             new_acc.append(acc)
+                             continue
+-                        # no filter so we totaly escape it
++                        # no filter so we totally escape it
+                         if not conflict.mfilter:
+                             continue
+                         filter_val = conflict.mfilter.findall(acc)
+@@ -390,7 +403,7 @@
+                             if isinstance(val, tuple) else val
+                             for val in filter_val if val
+                         ]
+-                        # no filter match so we totaly escape it
++                        # no filter match so we totally escape it
+                         if not filter_val:
+                             continue
+                         conflict_vals.append(conflict.mjoin.join(filter_val))

@@ -23,7 +23,7 @@ project(
     ['scikitplot/_build_utils/gitversion.py'],
     check: true,
   ).stdout().strip(),
-  meson_version: '>= 1.5.0',
+  meson_version: '>= 1.10.0',  # import('features') (_build_utils/_meson_features) needs 1.10
   # https://spdx.org/licenses/
   license: 'BSD-3-Clause',                      # Valid SPDX license expression: 'MIT', 'Apache-2.0', 'GPL-3.0-or-later'
   # license-files: ['LICENSE.txt', 'LICEN[CS]E*/*'],  # list[file] COPYING, COPYRIGHT
