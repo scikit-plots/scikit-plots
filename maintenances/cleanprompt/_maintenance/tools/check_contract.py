@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import functools
 import hashlib
 import json
 import re
@@ -231,9 +232,32 @@ def tree_fingerprint(root: Path):
 # ---------------------------------------------------------------------------
 
 
+#: Parsed trees by source text, shared by every check of a run and by later
+#: runs in the same process (the mutation tests). Cleared, not evicted one by
+#: one, when it reaches ``_TREES_MAX``.
+_TREES: Dict[str, ast.Module] = {}
+_TREES_MAX = 512
+
+
 def parse(path: Path) -> ast.Module:
-    """Parse one source file."""
-    return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    """Parse one source file.
+
+    Notes
+    -----
+    **Developer notes.** Several checks read the same files, and the
+    mutation tests run the checker on many copies that differ in one file,
+    so trees are cached by source text, not by path. A syntax error is
+    never cached, so it always names the file that has it. The checks only
+    read trees; one that modified a tree would corrupt the cache.
+    """
+    text = path.read_text(encoding="utf-8")
+    tree = _TREES.get(text)
+    if tree is None:
+        tree = ast.parse(text, filename=str(path))
+        if len(_TREES) >= _TREES_MAX:
+            _TREES.clear()
+        _TREES[text] = tree
+    return tree
 
 
 def read_json(path: Path) -> Any:
@@ -241,14 +265,22 @@ def read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def absolute_imports(tree: ast.Module):
-    """Yield ``(node, module_name)`` for every absolute import."""
+@functools.lru_cache(maxsize=_TREES_MAX)
+def absolute_imports(tree: ast.Module) -> tuple:
+    """Return ``(node, module_name)`` for every absolute import, in walk order.
+
+    Notes
+    -----
+    **Developer notes.** Cached per tree (trees hash by identity; see
+    :func:`parse`), because several checks ask for the same file's imports.
+    """
+    found = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            for alias in node.names:
-                yield node, alias.name
+            found.extend((node, alias.name) for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
-            yield node, node.module or ""
+            found.append((node, node.module or ""))
+    return tuple(found)
 
 
 def symbols(tree: ast.Module) -> set:
@@ -260,14 +292,27 @@ def symbols(tree: ast.Module) -> set:
     }
 
 
-def nodes_inside_functions(tree: ast.Module):
-    """Return the ids of every node nested inside a function definition."""
+@functools.lru_cache(maxsize=_TREES_MAX)
+def nodes_inside_functions(tree: ast.Module) -> frozenset:
+    """Return the ids of every node nested inside a function definition.
+
+    Notes
+    -----
+    **Developer notes.** The outermost function's subtree is walked once and
+    not descended into again, so nested functions cost nothing extra: linear
+    in the tree, where walking each function's subtree was quadratic in the
+    nesting depth. The set includes the function nodes themselves. Cached
+    per tree, like :func:`absolute_imports`.
+    """
     inside = set()
-    for node in ast.walk(tree):
+    stack = [tree]
+    while stack:
+        node = stack.pop()
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            for inner in ast.walk(node):
-                inside.add(id(inner))
-    return inside
+            inside.update(id(inner) for inner in ast.walk(node))
+        else:
+            stack.extend(ast.iter_child_nodes(node))
+    return frozenset(inside)
 
 
 def _literal_strings(node: ast.AST):
