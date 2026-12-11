@@ -33,8 +33,28 @@
    :caption: Completed
 
    spep001/proposal
+   spep002/proposal
+   spep003/proposal
+   spep004/proposal
+   spep005/proposal
+   spep006/proposal
+   spep007/proposal
+   spep008/proposal
+   spep011/proposal
+   spep012/proposal
 
-A proposal's status is the ``:Status:`` field at its top (see the
-template); list it under the matching caption here when it is added or its
-status changes. There are no proposals under discussion, superseded or
-rejected.
+.. toctree::
+   :maxdepth: 1
+   :caption: Progress
+
+   spep009/proposal
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Discussion
+
+   spep010/proposal
+
+A proposal's status is the ``:Status:`` field at its top (see the template);
+list it under the matching caption here when it is added or its status
+changes. There are no superseded or rejected proposals.
