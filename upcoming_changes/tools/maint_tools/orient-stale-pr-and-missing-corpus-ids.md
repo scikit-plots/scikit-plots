@@ -63,8 +63,9 @@ in every Markdown record under `maintenances/` and `upcoming_changes/`.
 
 ## Verification / acceptance criteria
 
-`orient.py` prints `corpus: ... next CX-56` on `main` at eace4b2; tests
-for each edge case.
+`orient.py` prints for `corpus` the id after the highest one recorded
+(the highest on `main` at eace4b2 is CX-55); tests for each edge case.
+Write no future id in a record: a declared series counts it as used.
 
 ## Documentation impact
 
