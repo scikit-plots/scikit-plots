@@ -6,15 +6,20 @@
 # project's requirements/*.txt sources — for ONE Python version, or for every
 # SUPPORTED version IN PARALLEL — then open (or update) a Pull Request per
 # version. The uv counterpart of ci_pipenv_artifact.yml; same inputs, same
-# matrix, same branch-per-version PRs.
+# matrix, same branch-per-version PRs. A version kept outside this repository
+# (in docker/environments.json "all" but not "main") is locked the same way
+# and uploaded as an artifact instead.
 #
 # DESIGN
 # ------
-# 1. `setup` expands `py_version` into a JSON matrix. SUPPORTED there is the
-#    only list of Python versions (3.8 and 3.9 do not resolve: several
-#    requirements need Python 3.10).
+# 1. `setup` expands `py_version` into a JSON matrix with
+#    tools/maint_tools/env_policy.py, which reads the only list of Python
+#    versions, docker/environments.json. The dropdowns below must match it
+#    (`env_policy.py check` fails otherwise, in CI).
 # 2. Each matrix job flattens the requirements for its Python
-#    (.github/scripts/flatten_reqs.py, shared with the Pipenv workflow),
+#    (.github/scripts/flatten_reqs.py, shared with the Pipenv workflow; its
+#    --env-markers drop what a version cannot install, e.g. the MCP SDK
+#    below Python 3.10),
 #    writes a standalone, non-package uv project
 #    (.github/scripts/uv_project_from_reqs.py) and runs `uv lock` there.
 #    Nothing is built: the repository's own pyproject.toml is not locked,
@@ -35,11 +40,11 @@ on:
   workflow_dispatch:
     inputs:
       py_version:
-        description: "Python version to lock, or 'all' for every supported version in parallel"
+        description: "'all' = versions kept here (PRs), 'full' = also versions kept outside (artifacts), or one version"
         required: false
         default: "all"
         type: choice
-        options: ["all", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+        options: ["all", "full", "3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
       update_root:
         description: "Copy the root version's files to docker/env_uv/"
         required: false
@@ -70,6 +75,15 @@ jobs:
       update_root:     ${{ steps.resolve.outputs.update_root }}
       root_py_version: ${{ steps.resolve.outputs.root_py_version }}
     steps:
+      - name: "⬇️ Checkout the environment policy"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docker/environments.json
+            tools/maint_tools/env_policy.py
+          sparse-checkout-cone-mode: false
+
       - name: "🧮 Expand input into a JSON Python-version matrix"
         id: resolve
         shell: bash
@@ -79,37 +93,31 @@ jobs:
           ROOT_PY_VERSION:   ${{ inputs.root_py_version }}
         run: |
           set -Eeuo pipefail
-          # Single source of truth for the supported Python versions.
-          SUPPORTED=(3.10 3.11 3.12 3.13 3.14 3.15)
-          ROOT_PY_VERSION="${ROOT_PY_VERSION:-3.11}"
-          REQUESTED="${PY_VERSION_INPUT}"
-          if [[ "${GITHUB_EVENT_NAME}" == "schedule" || -z "${REQUESTED}" || "${REQUESTED}" == "all" ]]; then
-            VERSIONS=("${SUPPORTED[@]}")
-          else
-            # The REST API does not enforce `type: choice`; check here.
-            [[ " ${SUPPORTED[*]} " == *" ${REQUESTED} "* ]] || {
-              echo "::error::Unsupported py_version '${REQUESTED}'. Supported: ${SUPPORTED[*]} or 'all'."
-              exit 1
-            }
-            VERSIONS=("${REQUESTED}")
-          fi
-          JSON=$(printf '"%s",' "${VERSIONS[@]}")
-          UPDATE_ROOT="${UPDATE_ROOT_INPUT:-true}"
+          # The versions come from docker/environments.json only: "all" is the
+          # versions kept in this repository, "full" adds the ones kept outside
+          # it (built and uploaded as an artifact, never committed here). The
+          # helper also refuses a version or root that the policy does not have
+          # (the REST API does not enforce `type: choice`).
+          python3 -B tools/maint_tools/env_policy.py matrix \
+            --input "${PY_VERSION_INPUT}" --event "${GITHUB_EVENT_NAME}" \
+            --root "${ROOT_PY_VERSION}" > "${RUNNER_TEMP}/matrix.env"
+          UPDATE_ROOT="${UPDATE_ROOT_INPUT:-true}"   # empty on schedule
+          ROOT="$(sed -n 's/^root_py_version=//p' "${RUNNER_TEMP}/matrix.env")"
           {
-            echo "matrix={\"py_version\":[${JSON%,}]}"
+            cat "${RUNNER_TEMP}/matrix.env"
             echo "update_root=${UPDATE_ROOT}"
-            echo "root_py_version=${ROOT_PY_VERSION}"
           } >> "$GITHUB_OUTPUT"
-          echo "Matrix: ${VERSIONS[*]}  root: ${ROOT_PY_VERSION} (update_root=${UPDATE_ROOT})"
-          if [[ "${UPDATE_ROOT}" == "true" && " ${VERSIONS[*]} " != *" ${ROOT_PY_VERSION} "* ]]; then
-            echo "::warning::ROOT_PY_VERSION=${ROOT_PY_VERSION} is not in this run; docker/env_uv/ root files are not touched."
+          cat "${RUNNER_TEMP}/matrix.env"
+          echo "update_root=${UPDATE_ROOT}"
+          if [[ "${UPDATE_ROOT}" == "true" ]] && ! grep -q "\"py_version\":\"${ROOT}\"" "${RUNNER_TEMP}/matrix.env"; then
+            echo "::warning::root_py_version=${ROOT} is not in this run; the store root files are not touched."
           fi
 
   update-uv:
     needs: setup
     name: >-
       Update uv Lock Artifacts (py${{ matrix.py_version }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}  # docker/environments.json "runners"
     permissions:
       contents: write
       pull-requests: write
@@ -163,7 +171,8 @@ jobs:
           mkdir -p "${FLAT_DIR}"
           python .github/scripts/flatten_reqs.py \
             "${REQUIREMENTS_DIR}/default.txt" "${REQUIREMENTS_DIR}/all.txt" \
-            "${FLAT_DIR}/runtime.txt" "${FLAT_DIR}/dev.txt" "${PY_VERSION}"
+            "${FLAT_DIR}/runtime.txt" "${FLAT_DIR}/dev.txt" "${PY_VERSION}" \
+            --env-markers docker/environments.json
           rm -f "${VERSIONED_DIR}/pyproject.toml" "${VERSIONED_DIR}/uv.lock"
           python .github/scripts/uv_project_from_reqs.py \
             "${FLAT_DIR}/runtime.txt" "${FLAT_DIR}/dev.txt" "${VERSIONED_DIR}" "${PY_VERSION}"
@@ -188,8 +197,20 @@ jobs:
           cp "${VERSIONED_DIR}/pyproject.toml" "${UV_STORE_DIR}/pyproject.toml"
           cp "${VERSIONED_DIR}/uv.lock"        "${UV_STORE_DIR}/uv.lock"
 
+      - name: "📤 Upload the lock files (version kept outside this repository)"
+        if: ${{ !matrix.in_main }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: uv-lock-py${{ matrix.py_version }}
+          path: |
+            ${{ env.VERSIONED_DIR }}/pyproject.toml
+            ${{ env.VERSIONED_DIR }}/uv.lock
+          if-no-files-found: error
+          retention-days: 90
+
       - name: "🔀 Open or update Pull Request"
         id: cpr
+        if: ${{ matrix.in_main }}
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}

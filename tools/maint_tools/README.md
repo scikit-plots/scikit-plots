@@ -610,6 +610,25 @@ itself; `--pythonpath DIR` puts a tree before the installed one. Tests:
 `tests/test_sweep_static.py`, `tests/test_sweep_runtime.py`. Keep such
 helpers here, with tests, rather than in a scratch folder (Rule 173).
 
+## Pinned environment policy (`env_policy.py`)
+
+`docker/environments.json` is the only list of Python versions that have
+pinned uv and Pipenv environments: `all` (3.8 to 3.15), `main` (the ones
+committed under `docker/env_uv/` and `docker/env_pipenv/`), `default` (the
+root copy), `runners` (the runner image per version), `env_markers`
+(requirements left out of some environments) and `pipenv_uv_floors`. Both lock workflows build their matrix with it.
+
+```bash
+python -B tools/maint_tools/env_policy.py check              # policy vs dropdowns vs stores
+python -B tools/maint_tools/env_policy.py versions --scope all
+python -B tools/maint_tools/env_policy.py matrix --input full --json
+```
+
+`check` exits 1 on drift and lists versions in `main` whose files are not
+generated yet as pending. To move a version out of this repository, remove
+it from `main` and its committed lock files in the same change. Tests:
+`tests/test_env_policy.py` (the last class checks the repository itself).
+
 ## Ledger notes from a probed catalog (`ledger_notes.py`)
 
 When a sweep, a benchmark or a capability review yields many findings, write

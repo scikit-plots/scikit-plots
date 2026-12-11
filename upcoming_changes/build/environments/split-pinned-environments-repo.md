@@ -1,6 +1,6 @@
 ---
 title: "Move the full Python 3.8-3.15 pinned environments to a separate repository; keep main to current versions"
-status: planned
+status: in-progress
 kind: "build"
 area: "build/environments"
 discovered_during: "Maintainer request after PR 1128 (2026-12-06); inventory of docker/env_conda, docker/env_pipenv, docker/env_uv and requirements/ on main 5ffc178a"
@@ -152,10 +152,32 @@ commented uv lock check), `README.md`,
    `SUPPORTED` to the non-end-of-life versions in both workflows, and
    simplify `.github/dependabot.yml` and `.pre-commit-config.yaml`.
 
-Open decisions for the maintainer: the repository name; whether `main` follows
-"non-end-of-life" automatically or a fixed list; how 3.8 and 3.9 are resolved
-(old commit or date-capped resolution); whether conda gets per-version files;
-refresh schedule for the `maintained` versions.
+Open decisions for the maintainer: whether `main` follows "non-end-of-life"
+automatically or a fixed list; whether conda gets per-version files; refresh
+schedule for the `maintained` versions.
+
+## Progress
+
+- Repository name: decided. The maintainer created
+  `scikit-plots/scikit-plots-envs` (2026-12-06).
+- PR 1133 (main side): `docker/environments.json` is the single list (`all`
+  3.8-3.15, `main` 3.10-3.15, `default`, `runners`, `env_markers`,
+  `pipenv_uv_floors`). Both lock workflows read it through
+  `tools/maint_tools/env_policy.py` (same versions; `full` builds 3.8 and 3.9
+  and uploads them as artifacts, never committed here), and `env_policy.py
+  check` fails on drift.
+- How 3.8 and 3.9 are resolved: decided, neither old commit nor date cap.
+  uv needed one change: the MCP SDK (Python 3.10+) is left out of the
+  environments by `env_markers` (the `[mcp]` extra itself is unchanged).
+  Pipenv also needs lower bounds from uv's lock of the same requirements
+  (`.github/scripts/floors_from_uv_lock.py`), because pip's resolver otherwise
+  backtracks into 2019-2020 releases that no longer build. Verified: uv
+  3.8-3.15 lock and `uv lock --check`; 3.8 and 3.9 install and import;
+  Pipenv 3.8 and 3.9 lock, verify, install and import.
+- Remaining: the regeneration workflow, seed locks and `MANIFEST.json` in
+  `scikit-plots-envs` (it reuses the generator here at a recorded commit);
+  conda per version; then the migration step (remove what `main` no longer
+  keeps, point the docs to the separate repository).
 
 ## Verification / acceptance criteria
 

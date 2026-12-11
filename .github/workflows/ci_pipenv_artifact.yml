@@ -10,9 +10,12 @@
 #
 # DESIGN (read this before editing)
 # ----------------------------------
-# 1. `setup` expands the requested `py_version` input into a JSON matrix.
-#    It is the ONLY place the canonical list of supported Python versions
-#    lives (SUPPORTED array). Add/remove a version there only.
+# 1. `setup` expands the requested `py_version` input into a JSON matrix
+#    with tools/maint_tools/env_policy.py. The only list of Python versions
+#    is docker/environments.json: "main" versions open a PR here, the other
+#    "all" versions (3.8, 3.9) are locked the same way and uploaded as an
+#    artifact (never committed: see the Dependabot note below). The
+#    dropdowns must match the policy; `env_policy.py check` fails otherwise.
 # 2. `update-pipenv` fans out via `strategy.matrix: fromJSON(needs.setup
 #    .outputs.matrix)` — one fully isolated runner per Python version,
 #    each writing its own docker/env_pipenv/py<XYZ>/{Pipfile,Pipfile.lock}
@@ -42,16 +45,18 @@
 # (not required here).
 #
 # OPERATIONAL NOTE: with the default input ("all"), a single trigger opens
-# up to 7 parallel PRs (one per Python version). If your branch-protection
+# one parallel PR per "main" Python version. If your branch-protection
 # rules pin required status checks to a literal job-name string, remember
 # that matrix expansion produces one check per version
 # (e.g. "Update Pipenv Artifacts (py3.11)") — update those rules accordingly,
 # or scope required checks to the workflow rather than individual matrix
 # names.
 #
-# TODO: dependabot.yml The graph pipeline performs its own manifest discovery.
+# Dependabot: the graph pipeline performs its own manifest discovery.
 # It discovers the legacy py38/py39 Pipfiles.
 # Their python_version = "3.8" / "3.9" declarations cause an immediate hard failure because Dependabot only supports Python 3.10+ for graph generation.
+# So those versions are never committed here (they are only .template files);
+# this workflow uploads them as artifacts.
 # ──────────────────────────────────────────────────────────────────────────────
 
 name: CI 📦 Pipenv Artifacts Update
@@ -60,20 +65,11 @@ on:
   workflow_dispatch: # Allows manual triggering of the workflow
     inputs:
       py_version:
-        description: "Python version to update, or 'all' to update every supported version in parallel"
+        description: "'all' = versions kept here (PRs), 'full' = also versions kept outside (artifacts), or one version"
         required: false
         default: "all"
         type: choice
-        options:
-          - "all"
-          - "3.8"
-          - "3.9"
-          - "3.10"
-          - "3.11"
-          - "3.12"
-          - "3.13"
-          - "3.14"
-          - "3.15"
+        options: ["all", "full", "3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
       update_root_pipenv:
         description: "Mirror the canonical version's Pipfile{,.lock} to the root docker/env_pipenv/ store"
         required: false
@@ -87,15 +83,7 @@ on:
         required: false
         default: "3.11"
         type: choice
-        options:
-          - "3.8"
-          - "3.9"
-          - "3.10"
-          - "3.11"
-          - "3.12"
-          - "3.13"
-          - "3.14"
-          - "3.15"
+        options: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
   schedule:
     ## Automatically built and released every night (or at a regular interval, often nightly)
     ## Cron schedule for automated runs
@@ -131,7 +119,7 @@ jobs:
 
   # ────────────────────────────────────────────────────────────────────────
   # SETUP — turns the single `py_version` input into a JSON matrix consumed
-  # by `update-pipenv`. No checkout needed; this job only computes outputs.
+  # by `update-pipenv`. Checks out only the policy and its reader.
   # ────────────────────────────────────────────────────────────────────────
   setup:
     name: 🧮 Resolve Python version matrix
@@ -148,6 +136,15 @@ jobs:
       root_py_version:  ${{ steps.resolve.outputs.root_py_version }}
 
     steps:
+      - name: "⬇️ Checkout the environment policy"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docker/environments.json
+            tools/maint_tools/env_policy.py
+          sparse-checkout-cone-mode: false
+
       - name: "🧮 Expand input into a JSON Python-version matrix"
         id: resolve
         shell: bash
@@ -162,73 +159,24 @@ jobs:
           ROOT_PY_VERSION:  ${{ inputs.root_py_version }}
         run: |
           set -Eeuo pipefail
-
-          # ── Canonical list of supported Python versions ────────────────
-          # This is the SINGLE SOURCE OF TRUTH. Add or remove a version
-          # here only — the dropdown above, the docker/env_pipenv/<pyXYZ>
-          # directories, and every downstream step derive from this list.
-          # SUPPORTED=(3.8 3.9 3.10 3.11 3.12 3.13 3.14 3.15)
-          SUPPORTED=(3.10 3.11 3.12 3.13 3.14 3.15)
-
-          # The ONE Python version mirrored to docker/env_pipenv/Pipfile{,.lock}.
-          # Single source of truth: defined here and propagated to update-pipenv
-          # via job output — no second literal anywhere else in this file.
-          ROOT_PY_VERSION="${ROOT_PY_VERSION:-3.11}"
-          : "${ROOT_PY_VERSION:?ROOT_PY_VERSION not set by build harness}"
-
-          REQUESTED="${PY_VERSION_INPUT}"
-          EVENT="${GITHUB_EVENT_NAME}"
-
-          # • schedule                               → full matrix
-          # • workflow_dispatch, empty or "all"      → full matrix
-          # • workflow_dispatch, a specific version  → that version only
-          if [[ "${EVENT}" == "schedule" || -z "${REQUESTED}" || "${REQUESTED}" == "all" ]]; then
-            VERSIONS=("${SUPPORTED[@]}")
-          else
-            FOUND=0
-            for v in "${SUPPORTED[@]}"; do
-              [[ "${v}" == "${REQUESTED}" ]] && FOUND=1
-            done
-            # Defensive check: the web UI dropdown (type: choice) already
-            # restricts valid values, but the workflow_dispatch REST API
-            # does NOT enforce `type: choice` — only the web UI does — so
-            # an API-triggered run could still send an arbitrary string.
-            if [[ "${FOUND}" -ne 1 ]]; then
-              echo "::error::Unsupported py_version '${REQUESTED}'. Supported: ${SUPPORTED[*]} or 'all'."
-              exit 1
-            fi
-            VERSIONS=("${REQUESTED}")
-          fi
-
-          # ── Build a JSON array of strings: ["3.8","3.9", ...] ───────────
-          JSON_VERSIONS=$(printf '"%s",' "${VERSIONS[@]}")
-          JSON_VERSIONS="[${JSON_VERSIONS%,}]"
-          MATRIX_JSON="{\"py_version\":${JSON_VERSIONS}}"
-
-          UPDATE_ROOT="${UPDATE_ROOT_INPUT}"
-          [[ -z "${UPDATE_ROOT}" ]] && UPDATE_ROOT="true"   # schedule default
-
+          # The versions come from docker/environments.json only: "all" is the
+          # versions kept in this repository, "full" adds the ones kept outside
+          # it (built and uploaded as an artifact, never committed here). The
+          # helper also refuses a version or root that the policy does not have
+          # (the REST API does not enforce `type: choice`).
+          python3 -B tools/maint_tools/env_policy.py matrix \
+            --input "${PY_VERSION_INPUT}" --event "${GITHUB_EVENT_NAME}" \
+            --root "${ROOT_PY_VERSION}" > "${RUNNER_TEMP}/matrix.env"
+          UPDATE_ROOT="${UPDATE_ROOT_INPUT:-true}"   # empty on schedule
+          ROOT="$(sed -n 's/^root_py_version=//p' "${RUNNER_TEMP}/matrix.env")"
           {
-            echo "matrix=${MATRIX_JSON}"
+            cat "${RUNNER_TEMP}/matrix.env"
             echo "update_root=${UPDATE_ROOT}"
-            echo "root_py_version=${ROOT_PY_VERSION}"
           } >> "$GITHUB_OUTPUT"
-
-          echo "Triggered by    : ${EVENT}"
-          echo "Requested input : ${REQUESTED:-<none>}"
-          echo "Resolved matrix : ${MATRIX_JSON}"
-          echo "Update root     : ${UPDATE_ROOT}"
-
-          # Early warning (not a failure) if root mirroring was requested
-          # but this run's matrix won't include the designated root version.
-          if [[ "${UPDATE_ROOT}" == "true" ]]; then
-            ROOT_IN_MATRIX=0
-            for v in "${VERSIONS[@]}"; do
-              [[ "${v}" == "${ROOT_PY_VERSION}" ]] && ROOT_IN_MATRIX=1
-            done
-            if [[ "${ROOT_IN_MATRIX}" -ne 1 ]]; then
-              echo "::warning::update_root_pipenv=true but ROOT_PY_VERSION=${ROOT_PY_VERSION} is not in the resolved matrix (${VERSIONS[*]}); docker/env_pipenv/Pipfile{,.lock} will NOT be touched this run."
-            fi
+          cat "${RUNNER_TEMP}/matrix.env"
+          echo "update_root=${UPDATE_ROOT}"
+          if [[ "${UPDATE_ROOT}" == "true" ]] && ! grep -q "\"py_version\":\"${ROOT}\"" "${RUNNER_TEMP}/matrix.env"; then
+            echo "::warning::root_py_version=${ROOT} is not in this run; the store root files are not touched."
           fi
 
   # ────────────────────────────────────────────────────────────────────────
@@ -241,7 +189,7 @@ jobs:
     needs: setup
     name: >-
       Update Pipenv Artifacts (py${{ matrix.py_version }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}  # docker/environments.json "runners"
 
     permissions:
       contents: write        # push the lock-update branch
@@ -405,7 +353,8 @@ jobs:
             "${REQ_DEV}" \
             "${FLAT_DIR}/runtime.txt" \
             "${FLAT_DIR}/dev.txt" \
-            "${PY_VERSION}"
+            "${PY_VERSION}" \
+            --env-markers "${GITHUB_WORKSPACE}/docker/environments.json"
 
           # Expose the flat file paths to subsequent steps.
           echo "REQ_RUNTIME_FLAT=${FLAT_DIR}/runtime.txt" >> "$GITHUB_ENV"
@@ -417,6 +366,34 @@ jobs:
           echo ""
           echo "── Flattened dev requirements ──────────────────────────────"
           cat "${FLAT_DIR}/dev.txt"
+
+      # ── 6b. uv floors (policy: pipenv_uv_floors) ──────────────────────────
+      # On these versions pip's resolver backtracks into releases that no
+      # longer build. uv resolves the same flat requirements first; each
+      # requirement then gets ">= uv's version" (a lower bound, not a pin).
+      - name: "⚡ Install uv (uv floors)"
+        if: ${{ matrix.uv_floors }}
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: "🪜 Add lower bounds from a uv lock of the same requirements"
+        if: ${{ matrix.uv_floors }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          UV_DIR="${FLAT_DIR}/uv"
+          python3 .github/scripts/uv_project_from_reqs.py \
+            "${REQ_RUNTIME_FLAT}" "${REQ_DEV_FLAT}" "${UV_DIR}" "${PY_VERSION}"
+          uv lock --directory "${UV_DIR}" --python "${PY_VERSION}"
+          for kind in runtime dev; do
+            python3 .github/scripts/floors_from_uv_lock.py \
+              "${FLAT_DIR}/${kind}.txt" "${UV_DIR}/uv.lock" "${FLAT_DIR}/${kind}.floors.txt"
+          done
+          {
+            echo "REQ_RUNTIME_FLAT=${FLAT_DIR}/runtime.floors.txt"
+            echo "REQ_DEV_FLAT=${FLAT_DIR}/dev.floors.txt"
+          } >> "$GITHUB_ENV"
 
       # ── 7. Generate Pipfile and Pipfile.lock ──────────────────────────────
       # ROOT-CAUSE NOTE (pipenv 2026.6.1 guard):
@@ -462,6 +439,15 @@ jobs:
           echo ""
           echo "── pipenv install --dev -r dev.txt ─────────────────────────"
           pipenv install --dev -r "${REQ_DEV_FLAT}"
+
+          # 4. Older Pipenv (2024.x, the newest that installs on Python 3.8)
+          #    writes the lock before it imports `-r`, leaving [dev-packages]
+          #    out of Pipfile.lock. Re-lock only when the lock is stale.
+          if ! pipenv verify; then
+            echo "── Pipfile.lock is stale: pipenv lock ──────────────────────"
+            pipenv lock
+            pipenv verify
+          fi
 
           echo ""
           echo "✅ Generation complete."
@@ -549,6 +535,18 @@ jobs:
           echo "Staged to: ${ROOT_STORE}/"
           ls -lh "${ROOT_STORE}/Pipfile" "${ROOT_STORE}/Pipfile.lock"
 
+      # ── 10b. Versions kept outside this repository: upload, no PR ────────
+      - name: "📤 Upload the lock files (version kept outside this repository)"
+        if: ${{ !matrix.in_main }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pipenv-lock-py${{ matrix.py_version }}
+          path: |
+            ${{ env.VERSIONED_DIR }}/Pipfile
+            ${{ env.VERSIONED_DIR }}/Pipfile.lock
+          if-no-files-found: error
+          retention-days: 90
+
       # ── 11. Open / update Pull Request ────────────────────────────────────
       #
       # https://github.com/peter-evans/create-pull-request
@@ -565,6 +563,7 @@ jobs:
       #     single PR.
       - name: "🔀 Open or update Pull Request with updated lock files"
         id: cpr
+        if: ${{ matrix.in_main }}
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
