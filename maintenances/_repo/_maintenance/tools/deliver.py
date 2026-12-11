@@ -181,7 +181,7 @@ def build_patch(
     _git(repo, "init", "-q")
     _git(repo, "add", "-A", "-f")
     _git(repo, "commit", "-q", "--allow-empty", "-m", "old")
-    for child in repo.iterdir():
+    for child in sorted(repo.iterdir()):
         if child.name != ".git":
             if child.is_dir() and not child.is_symlink():
                 shutil.rmtree(child)

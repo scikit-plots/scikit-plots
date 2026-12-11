@@ -251,7 +251,7 @@ def next_pr(root: Path, merged: list[int] | None = None) -> str | None:
     base = root / "docs/source/whats_new/upcoming_changes"
     known = [
         int(path.name.split(".", 1)[0])
-        for path in base.glob("*/*.rst")
+        for path in sorted(base.glob("*/*.rst"))
         if path.name.split(".", 1)[0].isdigit()
     ]
     known += merged_numbers(root) if merged is None else merged
@@ -388,7 +388,7 @@ def other_fragment_numbers(root: Path, pr: str | None) -> dict[str, int]:
     """
     base = root / "docs/source/whats_new/upcoming_changes"
     counts: dict[str, int] = {}
-    for path in base.glob("*/*.rst"):
+    for path in sorted(base.glob("*/*.rst")):
         number = path.name.split(".", 1)[0]
         if number.isdigit() and number != pr:
             counts[number] = counts.get(number, 0) + 1
@@ -497,7 +497,7 @@ def record_texts(root: Path) -> list[str]:
         once, in path order.
     """
     paths = sorted(
-        {*(root / "maintenances").rglob("*.md"), *(root / "upcoming_changes").rglob("*.md")}
+        {*sorted((root / "maintenances").rglob("*.md")), *sorted((root / "upcoming_changes").rglob("*.md"))}
     )
     return [path.read_text(encoding="utf-8", errors="replace") for path in paths]
 

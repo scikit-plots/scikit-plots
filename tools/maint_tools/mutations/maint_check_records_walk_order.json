@@ -1,0 +1,85 @@
+{
+  "tests": [
+    "maintenances/_repo/_maintenance/tests/test_records.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-k",
+    "WalkOrder"
+  ],
+  "mutations": [
+    {
+      "label": "iterdir not a walk",
+      "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+      "old": "_WALK_METHODS = frozenset({\"rglob\", \"glob\", \"iglob\", \"iterdir\"})",
+      "new": "_WALK_METHODS = frozenset({\"rglob\", \"glob\", \"iglob\"})"
+    },
+    {
+      "label": "listdir not a walk",
+      "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+      "old": "_WALK_OS = frozenset({\"listdir\", \"scandir\"})",
+      "new": "_WALK_OS = frozenset({\"scandir\"})"
+    },
+    {
+      "label": "min not order-free",
+      "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+      "old": "{\"sorted\", \"set\", \"frozenset\", \"any\", \"all\", \"len\", \"sum\", \"min\", \"max\", \"Counter\"}",
+      "new": "{\"sorted\", \"set\", \"frozenset\", \"any\", \"all\", \"len\", \"sum\", \"max\", \"Counter\"}"
+    },
+    {
+      "label": "list not order-keeping",
+      "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+      "old": "_ORDER_KEEPING = frozenset({\"list\", \"tuple\", \"filter\", \"map\"})",
+      "new": "_ORDER_KEEPING = frozenset({\"tuple\", \"filter\", \"map\"})"
+    },
+    {
+      "label": "set comprehension not order-free",
+      "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+      "old": "                if isinstance(comp, ast.SetComp):\n                    ordered = False\n                    break",
+      "new": "                if False:\n                    ordered = False\n                    break"
+    },
+    {
+      "label": "only the iterated walk counts",
+      "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+      "old": "if isinstance(parent, ast.comprehension) and current is parent.iter:",
+      "new": "if isinstance(parent, ast.comprehension):"
+    },
+    {
+      "label": "os.walk needs one sort",
+      "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+      "old": "if wanted is None or set(first) != wanted:",
+      "new": "if wanted is None or not set(first) & wanted:"
+    },
+    {
+      "label": "os.walk sorts anywhere",
+      "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+      "old": "for stmt in getattr(loop, \"body\", [])[:2]",
+      "new": "for stmt in getattr(loop, \"body\", [])"
+    },
+    {
+      "label": "module glob ignored",
+      "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+      "old": "if not (name in _WALK_METHODS and isinstance(node.func, ast.Attribute)) and not (",
+      "new": "if not (name in _WALK_METHODS and isinstance(node.func, ast.Attribute) and getattr(node.func.value, 'id', None) != 'glob') and not ("
+    },
+    {
+      "label": "pending entry outlives the fix",
+      "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+      "old": "            if not findings:\n                errors.append(",
+      "new": "            if False:\n                errors.append("
+    },
+    {
+      "label": "missing pending file ignored",
+      "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+      "old": "        if not (root / rel).is_file():\n            errors.append(f\"{rel}: listed in _WALK_ORDER_PENDING but missing",
+      "new": "        if False:\n            errors.append(f\"{rel}: listed in _WALK_ORDER_PENDING but missing"
+    },
+    {
+      "label": "archives checked",
+      "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+      "old": "if is_archive(rel) or \"__pycache__\" in path.parts:\n            continue\n        try:\n            tree = ast.parse(path.read_text(encoding=\"utf-8\"), filename=rel)",
+      "new": "if \"__pycache__\" in path.parts:\n            continue\n        try:\n            tree = ast.parse(path.read_text(encoding=\"utf-8\"), filename=rel)"
+    }
+  ]
+}

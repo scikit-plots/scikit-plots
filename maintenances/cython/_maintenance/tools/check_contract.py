@@ -166,7 +166,7 @@ def runtime_presence_checks(root: Path, m: dict, inv: dict) -> list[str]:
     tests = root / safe_rel(m["runtime_contract"]["tests_root"])
     if not tests.is_dir() or len(list(tests.glob("test__*.py"))) < 35: errors.append("Cython runtime regression suite is unexpectedly small/missing")
     tr = root / safe_rel(m["runtime_contract"]["templates_root"])
-    families = [p for p in tr.iterdir() if p.is_dir()] if tr.is_dir() else []
+    families = [p for p in sorted(tr.iterdir()) if p.is_dir()] if tr.is_dir() else []
     if len(families) < 20: errors.append("template/probe family surface is unexpectedly small/missing")
     if inv["template_sources"] < 80 or inv["template_metadata"] < 80: errors.append("template source/metadata corpus is unexpectedly small")
     return errors
@@ -303,8 +303,8 @@ def hygiene_checks(root: Path, m: dict) -> list[str]:
     rr=root/m["runtime_root"]; errors=[]
     tracked=_git_tracked(root, m["runtime_root"])
     if tracked is None:
-        caches=[p for p in rr.rglob('__pycache__') if p.is_dir()]
-        pycs=[p for p in rr.rglob('*.pyc') if p.is_file()]
+        caches=[p for p in sorted(rr.rglob('__pycache__')) if p.is_dir()]
+        pycs=[p for p in sorted(rr.rglob('*.pyc')) if p.is_file()]
     else:
         caches=[root/p for p in tracked if "__pycache__" in p.parts]
         pycs=[root/p for p in tracked if p.suffix==".pyc"]

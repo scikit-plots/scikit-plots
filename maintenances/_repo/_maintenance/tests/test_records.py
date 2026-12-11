@@ -19,6 +19,7 @@ test does not need) or with pytest.
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 import runpy
@@ -53,12 +54,12 @@ COPIED = (
 def template(tmp_path_factory) -> Path:
     """One copy of the records, with the rest of the checkout symlinked."""
     base = tmp_path_factory.mktemp("records")
-    for entry in ROOT.iterdir():
+    for entry in sorted(ROOT.iterdir()):
         if entry.name in (".git", "docs") or entry.name in COPIED:
             continue
         (base / entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
     (base / "docs").mkdir()
-    for entry in (ROOT / "docs").iterdir():
+    for entry in sorted((ROOT / "docs").iterdir()):
         if f"docs/{entry.name}" not in COPIED:
             (base / "docs" / entry.name).symlink_to(
                 entry, target_is_directory=entry.is_dir()
@@ -448,7 +449,7 @@ class TestCatalogs:
         (folder / "t.json").write_text(body, encoding="utf-8")
 
     def test_a_note_on_disk_passes(self, tree):
-        present = next((tree / "upcoming_changes").rglob("*.md")).relative_to(
+        present = min((tree / "upcoming_changes").rglob("*.md")).relative_to(
             tree / "upcoming_changes"
         )
         self._catalog(tree, json.dumps({"notes": [{"path": present.as_posix()}]}))
@@ -475,6 +476,85 @@ class TestCatalogs:
     def test_an_unusable_catalog_fails(self, tree, body, message):
         self._catalog(tree, body)
         assert message in _failing(tree)["catalogs"][0]
+
+
+class TestWalkOrder:
+    """No maintenance script depends on the file system's listing order."""
+
+    findings = staticmethod(lambda code: records["walk_order_findings"](ast.parse(code)))
+
+    @pytest.mark.parametrize("code", [
+        "for p in root.rglob('*'): out.append(p)",
+        "names = [p.name for p in base.glob('*.py')]",
+        "first = next(base.rglob('*.md'))",
+        "x = list(base.iterdir())",
+        "x = list(filter(None, base.rglob('*')))",
+        "for e in os.listdir(d): out.append(e)",
+        "x = [e.name for e in os.scandir(d)]",
+        "d = {p: 1 for p in base.rglob('*')}",
+        "x = [q for p in sorted(base.rglob('*')) for q in p.iterdir()]",
+        "x = glob.glob('*')",
+        "x = list(glob.iglob('*'))",
+        "for i, p in enumerate(base.glob('*')): pass",
+        "for top, dirs, files in os.walk(d): pass",
+        "for top, dirs, files in os.walk(d):\n    dirs.sort()\n    out.extend(files)",
+        "for top, dirs, files in os.walk(d):\n    x = 1\n    dirs.sort()\n    files.sort()",
+        "for top, dirs, files in os.walk(d):\n    dirs.sort()\n    names.sort()",
+        "walks = os.walk(d)",
+        "s = {p for p in sorted(xs) if p.rglob('*')}",  # only the iterated walk is free
+    ])
+    def test_an_order_dependent_walk_is_found(self, code):
+        assert len(self.findings(code)) == 1
+
+    @pytest.mark.parametrize("code", [
+        "for p in sorted(root.rglob('*')): out.append(p)",
+        "names = sorted(p.name for p in base.glob('*.py'))",
+        "first = min(base.rglob('*.md'))",
+        "x = sorted(base.iterdir())",
+        "ok = any(base.rglob('*.pyc'))",
+        "n = len(list(base.rglob('*')))",
+        "s = {p.name for p in base.rglob('*')}",
+        "s = set(map(str, base.glob('*')))",
+        "c = Counter(p.suffix for p in base.rglob('*'))",
+        "x = sorted(os.listdir(d))",
+        "x = sorted((e.name for e in os.scandir(d)))",
+        "for top, dirs, files in os.walk(d):\n    dirs.sort()\n    files.sort()",
+        "for top, ds, fs in os.walk(d):\n    fs.sort()\n    ds.sort()\n    out.extend(fs)",
+        "x = sorted(glob.glob('*'))",
+        "x = sorted(re.findall('a', t))",
+    ])
+    def test_an_order_free_walk_passes(self, code):
+        assert self.findings(code) == []
+
+    def test_the_check_names_file_and_line(self, tree):
+        bad = tree / "maintenances/_docs/_maintenance/tools/walker.py"
+        bad.parent.mkdir(parents=True, exist_ok=True)
+        bad.write_text("import os\n\nfor p in os.listdir('.'):\n    print(p)\n", encoding="utf-8")
+        assert _failing(tree)["walk-order"] == [
+            "maintenances/_docs/_maintenance/tools/walker.py:3: listdir() result used in "
+            "file-system order; wrap it in sorted(...)"
+        ]
+
+    def test_a_pending_file_must_still_need_the_fix(self, tree):
+        pending = sorted(records["_WALK_ORDER_PENDING"])
+        assert pending  # the entries this test guards
+        target = tree / pending[0]
+        if target.is_symlink():  # the test tree links some folders to the checkout
+            pytest.skip("pending file is not copied into the test tree")
+        target.write_text("x = 1\n", encoding="utf-8")
+        assert _failing(tree)["walk-order"] == [
+            f"{pending[0]}: listed in _WALK_ORDER_PENDING but has no finding; remove the entry"
+        ]
+        target.unlink()
+        assert _failing(tree)["walk-order"] == [
+            f"{pending[0]}: listed in _WALK_ORDER_PENDING but missing; remove the entry"
+        ]
+
+    def test_archives_are_not_checked(self, tree):
+        old = tree / "maintenances/_docs/_maintenance/history/old.py"
+        old.parent.mkdir(parents=True, exist_ok=True)
+        old.write_text("import os\nx = list(os.listdir('.'))\n", encoding="utf-8")
+        assert "walk-order" not in _failing(tree)
 
 
 class TestSecondReview:
@@ -794,7 +874,7 @@ class TestSharedSkills:
     def test_every_plugin_carries_an_identical_copy(self):
         name = self._name(ROOT)
         for target in records["SHARED_TARGETS"]:
-            for path in (ROOT / SHARED / name).rglob("*"):
+            for path in sorted((ROOT / SHARED / name).rglob("*")):
                 if path.is_file():
                     rel = path.relative_to(ROOT / SHARED).as_posix()
                     assert (ROOT / target / rel).read_bytes() == path.read_bytes(), rel

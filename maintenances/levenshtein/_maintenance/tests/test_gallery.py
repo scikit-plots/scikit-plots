@@ -17,6 +17,6 @@ def test_gallery_scripts_parse() -> None:
 
 def test_gallery_has_no_network_calls() -> None:
     forbidden = ("requests.", "urllib.request", "httpx.", "socket.", "urlopen(")
-    for script in GALLERY.glob("plot_levenshtein_*_script.py"):
+    for script in sorted(GALLERY.glob("plot_levenshtein_*_script.py")):
         source = script.read_text(encoding="utf-8")
         assert not any(token in source for token in forbidden), script.name

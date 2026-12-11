@@ -207,14 +207,14 @@ def test_matrix(root, m):
 
 def plane_checks(root, m):
     me = []; re = []; rr = root / m['runtime_root']
-    for p in rr.rglob('*.py'):
+    for p in sorted(rr.rglob('*.py')):
         if '__pycache__' in p.parts: continue
         for line, name in imports(p):
             normalized = name.lstrip('.')
             if normalized.startswith('maintenances') or normalized.startswith('skills'):
                 re.append(f'runtime plane violation: {p.relative_to(root)}:{line} imports {name}')
     mr = root / m['maintenance_root']
-    for p in mr.rglob('*.py'):
+    for p in sorted(mr.rglob('*.py')):
         if '__pycache__' in p.parts: continue
         for line, name in imports(p):
             normalized = name.lstrip('.')

@@ -59,7 +59,7 @@ def _leakage_imports(package_root: Path) -> list[str]:
     import ast
 
     leaks: list[str] = []
-    for path in package_root.rglob("*.py"):
+    for path in sorted(package_root.rglob("*.py")):
         if "tests" in path.parts or "__pycache__" in path.parts:
             continue
         try:
@@ -196,7 +196,7 @@ def check_subsystem(manifest_path: str | Path) -> list[str]:
             else ()
         ):
             matches = (
-                list(checkpoint_dir.glob(f"{checkpoint_id}_*.md"))
+                sorted(checkpoint_dir.glob(f"{checkpoint_id}_*.md"))
                 if checkpoint_dir is not None and checkpoint_dir.is_dir()
                 else []
             )

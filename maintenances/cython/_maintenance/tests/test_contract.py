@@ -28,9 +28,9 @@ def make_repo(tmp_path: Path, *, clean_runtime: bool = True) -> Path:
     shutil.copytree(REPO / "maintenances/cython", root / "maintenances/cython")
     shutil.copytree(REPO / "plugins/scikitplot-dev/skills/scikitplot-cython-dev", root / "plugins/scikitplot-dev/skills/scikitplot-cython-dev")
     if clean_runtime:
-        for p in list((root / "scikitplot/cython").rglob("__pycache__")):
+        for p in sorted((root / "scikitplot/cython").rglob("__pycache__")):
             shutil.rmtree(p)
-        for p in list((root / "scikitplot/cython").rglob("*.pyc")):
+        for p in sorted((root / "scikitplot/cython").rglob("*.pyc")):
             p.unlink()
     # Evidence logs belong to the source checkout; a synthetic contract fixture
     # uses PENDING fingerprint and no executable evidence claims.
@@ -127,7 +127,7 @@ def test_lock_exclusivity_marker_drift_is_detected(tmp_path: Path):
 
 def test_orphan_template_metadata_is_detected(tmp_path: Path):
     root = make_repo(tmp_path)
-    src = next((root / "scikitplot/cython/_templates/basic_python").glob("*.meta.json"))
+    src = min((root / "scikitplot/cython/_templates/basic_python").glob("*.meta.json"))
     orphan = src.with_name("orphan.py.meta.json")
     orphan.write_bytes(src.read_bytes())
     _, runtime = errors(root)

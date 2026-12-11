@@ -85,7 +85,7 @@ def dependency_checks(root,m):
         if not hits: errors.append(f'{site}: missing active extern for {h["name"]}')
         elif not any(path == expected for _,path in hits): errors.append(f'{site}: {h["name"]} extern must use {expected!r}; found {[path for _,path in hits]}')
     runtime=safe_path(root,m['runtime_root'])
-    duplicates=[p.relative_to(root).as_posix() for p in runtime.rglob(h['name']) if p.is_file()]
+    duplicates=[p.relative_to(root).as_posix() for p in sorted(runtime.rglob(h['name'])) if p.is_file()]
     if duplicates: errors.append(f'runtime vendors upstream header {h["name"]}: {duplicates}')
     if not header.is_file(): errors.append(f'upstream header is not a file: {h["path"]}')
     return errors
@@ -112,7 +112,7 @@ def build_checks(root,m):
 def plane_checks(root,m):
     errors=[]; runtime=safe_path(root,m['runtime_root'])
     forbidden=('maintenances','skills','plugins')
-    for p in runtime.rglob('*'):
+    for p in sorted(runtime.rglob('*')):
         if not p.is_file() or p.suffix not in {'.py','.pyx','.pxd','.pxi','.pyi'}: continue
         text=p.read_text(encoding='utf-8',errors='replace')
         for i,line in enumerate(text.splitlines(),1):
@@ -136,7 +136,7 @@ def hygiene_checks(root,m):
     errors=[]
     for rel in (m['maintenance_root'],str(PurePosixPath(m['skill']).parent)):
         base=safe_path(root,rel)
-        bad=[p.relative_to(root).as_posix() for p in base.rglob('*') if p.is_file() and ('__pycache__' in p.parts or p.suffix in {'.pyc','.pyo'})]
+        bad=[p.relative_to(root).as_posix() for p in sorted(base.rglob('*')) if p.is_file() and ('__pycache__' in p.parts or p.suffix in {'.pyc','.pyo'})]
         if bad: errors.append(f'tooling residue under {rel}: {bad}')
     skill=safe_path(root,m['skill']); text=skill.read_text(encoding='utf-8',errors='replace')
     if not text.startswith('---\n') or '\nname:' not in text or '\ndescription:' not in text: errors.append('skill must have YAML frontmatter with name and description')

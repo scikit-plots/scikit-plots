@@ -92,7 +92,7 @@ def dependency_checks(root,m):
             sp=safe_path(root,site); hits=active_extern_paths(sp.read_text(encoding='utf-8',errors='replace'),h['name'])
             if not hits: errors.append(f'{site}: missing active cdef extern for {h["name"]}')
             elif not any(v==expected for _,v in hits): errors.append(f'{site}: {h["name"]} extern must use {expected!r}; found {[v for _,v in hits]}')
-        dup=[p.relative_to(root).as_posix() for p in runtime.rglob(h['name']) if p.is_file()]
+        dup=[p.relative_to(root).as_posix() for p in sorted(runtime.rglob(h['name'])) if p.is_file()]
         if dup: errors.append(f'annoy runtime vendors upstream header {h["name"]}: {dup}')
     # Separate Python native-backend dependency.
     init=safe_path(root,m['public_contract']['entrypoint']).read_text(encoding='utf-8',errors='replace')
@@ -150,7 +150,7 @@ def build_checks(root,m):
 
 def plane_checks(root,m):
     errors=[]; runtime=safe_path(root,m['runtime_root'])
-    for p in runtime.rglob('*'):
+    for p in sorted(runtime.rglob('*')):
         if not p.is_file() or p.suffix not in {'.py','.pyx','.pxd','.pxi','.pyi','.in'}: continue
         for i,line in enumerate(p.read_text(encoding='utf-8',errors='replace').splitlines(),1):
             s=line.strip()
@@ -172,7 +172,7 @@ def hygiene_checks(root,m):
     errors=[]
     for rel in (m['maintenance_root'],str(PurePosixPath(m['skill']).parent)):
         base=safe_path(root,rel)
-        bad=[p.relative_to(root).as_posix() for p in base.rglob('*') if p.is_file() and ('__pycache__' in p.parts or p.suffix in {'.pyc','.pyo'})]
+        bad=[p.relative_to(root).as_posix() for p in sorted(base.rglob('*')) if p.is_file() and ('__pycache__' in p.parts or p.suffix in {'.pyc','.pyo'})]
         if bad: errors.append(f'tooling residue under {rel}: {bad}')
     skill=safe_path(root,m['skill']); text=skill.read_text(encoding='utf-8',errors='replace')
     if not text.startswith('---\n') or '\nname:' not in text or '\ndescription:' not in text or len(text.splitlines())<30: errors.append('skill must be a substantive SKILL.md with YAML frontmatter')

@@ -413,7 +413,7 @@ def plane_checks(root: Path, m: dict) -> list[str]:
             if plain == "maintenances" or plain.startswith("maintenances.") or plain == "skills" or plain.startswith("skills."):
                 errors.append(f"runtime plane imports maintenance/skill at {path.relative_to(rr)}:{line}: {module}")
     maint = root / m["maintenance_root"]
-    for path in maint.rglob("*.py"):
+    for path in sorted(maint.rglob("*.py")):
         if "history" in path.parts:
             continue
         for line, module in module_scope_imports(path):
