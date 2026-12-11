@@ -51,12 +51,29 @@ def top_symbols(path):
                 if isinstance(t,ast.Name): out.add(t.id)
     return out
 
+# module_imports results by source text: the boundary check parses every
+# scikitplot module, and the mutation tests run it on many copies that differ
+# in one file, so an unchanged file is never parsed twice in one process. Only
+# the small (line, name) lists are kept, never trees. A file that does not
+# parse is never cached, so its error always names it. Cleared when full.
+_IMPORTS={}
+_IMPORTS_MAX=8192
+
 def module_imports(path):
-    out=[]
-    for n in parse(path).body:
-        if isinstance(n,ast.Import): out += [(n.lineno,a.name) for a in n.names]
-        elif isinstance(n,ast.ImportFrom): out.append((n.lineno,"."*n.level+(n.module or "")))
-    return out
+    try: text=Path(path).read_text(encoding="utf-8")
+    except OSError as exc: raise ContractError(f"cannot parse {path}: {exc}") from exc
+    hit=_IMPORTS.get(text)
+    if hit is None:
+        try: body=ast.parse(text,filename=str(path)).body
+        except SyntaxError as exc: raise ContractError(f"cannot parse {path}: {exc}") from exc
+        out=[]
+        for n in body:
+            if isinstance(n,ast.Import): out += [(n.lineno,a.name) for a in n.names]
+            elif isinstance(n,ast.ImportFrom): out.append((n.lineno,"."*n.level+(n.module or "")))
+        hit=tuple(out)
+        if len(_IMPORTS)>=_IMPORTS_MAX: _IMPORTS.clear()
+        _IMPORTS[text]=hit
+    return list(hit)
 
 def tracked(root,rr):
     base=root/rr

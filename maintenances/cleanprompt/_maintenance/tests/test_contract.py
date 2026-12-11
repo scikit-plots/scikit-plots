@@ -34,18 +34,31 @@ def repo():
     return discover_repo(Path(__file__).resolve().parent)
 
 
-@pytest.fixture()
-def sandbox(tmp_path, repo):
-    """Return a writable copy of the checkout."""
-    target = tmp_path / "repo"
-    target.mkdir()
-    for name in ("scikitplot", "maintenances", "plugins"):
+#: What the checker reads, and so what each sandbox copies. Traced over the
+#: whole suite (every read inside a sandbox, mutated trees included): nothing
+#: outside these folders. ``TestSandbox`` proves the narrow copy and a copy of
+#: all of ``scikitplot``, ``maintenances`` and ``plugins`` give the same payload.
+SANDBOX_PARTS = (
+    "scikitplot/cleanprompt",
+    "maintenances/cleanprompt",
+    "plugins/scikitplot-dev/skills/scikitplot-cleanprompt-dev",
+)
+
+
+def _copy(repo, target, parts):
+    for name in parts:
         shutil.copytree(
             repo / name,
             target / name,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
         )
     return target
+
+
+@pytest.fixture()
+def sandbox(tmp_path, repo):
+    """Return a writable copy of what the checker reads (``SANDBOX_PARTS``)."""
+    return _copy(repo, tmp_path / "repo", SANDBOX_PARTS)
 
 
 def runtime(sandbox):
@@ -558,6 +571,82 @@ class TestMaintenanceMutations:
             "{not json", encoding="utf-8"
         )
         assert has(errors_of(sandbox), "not valid JSON")
+
+
+class TestParseHelpers:
+    """The shared parse cache and the per-tree helpers."""
+
+    def test_a_changed_file_is_parsed_again(self, tmp_path):
+        parse = check_contract["parse"]
+        path = tmp_path / "m.py"
+        path.write_text("import os\n", encoding="utf-8")
+        first = parse(path)
+        assert parse(path) is first
+        path.write_text("import sys\n", encoding="utf-8")
+        assert [m for _, m in check_contract["absolute_imports"](parse(path))] == ["sys"]
+
+    def test_same_text_elsewhere_shares_the_tree(self, tmp_path):
+        parse = check_contract["parse"]
+        (tmp_path / "a.py").write_text("x = 1  # shared\n", encoding="utf-8")
+        (tmp_path / "b.py").write_text("x = 1  # shared\n", encoding="utf-8")
+        assert parse(tmp_path / "a.py") is parse(tmp_path / "b.py")
+
+    def test_a_syntax_error_names_its_file_and_is_not_cached(self, tmp_path):
+        parse = check_contract["parse"]
+        bad = tmp_path / "bad.py"
+        bad.write_text("def (:\n", encoding="utf-8")
+        with pytest.raises(SyntaxError) as raised:
+            parse(bad)
+        assert raised.value.filename == str(bad)
+        assert "def (:\n" not in parse.__globals__["_TREES"]
+
+    def test_the_cache_is_bounded(self, tmp_path, monkeypatch):
+        parse = check_contract["parse"]
+        monkeypatch.setitem(parse.__globals__, "_TREES_MAX", 3)
+        monkeypatch.setitem(parse.__globals__, "_TREES", {})
+        for index in range(7):
+            path = tmp_path / f"m{index}.py"
+            path.write_text(f"x = {index}\n", encoding="utf-8")
+            parse(path)
+            assert len(parse.__globals__["_TREES"]) <= 3
+
+    def test_nodes_inside_nested_functions(self):
+        import ast
+
+        tree = ast.parse(
+            "import a, f\n"
+            "from . import rel\n"
+            "from .. import up\n"
+            "def outer():\n"
+            "    import b\n"
+            "    def inner():\n"
+            "        import c\n"
+            "class K:\n"
+            "    async def m(self):\n"
+            "        import d\n"
+            "    import e\n"
+        )
+        inside = check_contract["nodes_inside_functions"](tree)
+        names = {
+            module: id(node) in inside
+            for node, module in check_contract["absolute_imports"](tree)
+        }
+        assert names == {
+            "a": False, "f": False, "b": True, "c": True, "d": True, "e": False
+        }  # relative imports are not absolute: absent
+        functions = [n for n in ast.walk(tree)
+                     if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        assert all(id(n) in inside for n in functions)
+        assert id(tree) not in inside
+
+
+class TestSandbox:
+    """The narrow sandbox sees what a wide copy of the checkout sees."""
+
+    def test_narrow_and_wide_copies_give_the_same_payload(self, tmp_path, repo):
+        narrow = _copy(repo, tmp_path / "narrow", SANDBOX_PARTS)
+        wide = _copy(repo, tmp_path / "wide", ("scikitplot", "maintenances", "plugins"))
+        assert payload(narrow) == payload(wide)
 
 
 class TestDiscovery:

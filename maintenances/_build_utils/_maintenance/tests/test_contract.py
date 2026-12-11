@@ -8,8 +8,37 @@ CHECK=HERE.parent/'tools/check_contract.py'
 spec=importlib.util.spec_from_file_location('buildutils_contract',CHECK); C=importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
 SOURCE=C.discover_repo(HERE)
 
-def clone(tmp_path):
-    dst=tmp_path/'repo'; shutil.copytree(SOURCE,dst,ignore=shutil.ignore_patterns('__pycache__','.pytest_cache')); return dst
+# What check() reads, and so what each clone copies: all of scikitplot/ (the
+# build-only boundary scans every module), this area's records and its skill.
+# Traced over the whole suite, mutated trees included: nothing else is read.
+# The whole checkout (.git included) was copied before. test_narrow_clone_*
+# proves a narrow clone and a full copy give the same result.
+CLONE_PARTS=('scikitplot','maintenances/_build_utils','plugins/scikitplot-dev/skills/scikitplot-build-utils-dev')
+
+def clone(tmp_path,parts=CLONE_PARTS,name='repo'):
+    dst=tmp_path/name
+    for part in parts: shutil.copytree(SOURCE/part,dst/part,ignore=shutil.ignore_patterns('__pycache__','.pytest_cache'))
+    return dst
+
+def test_narrow_clone_checks_like_the_full_checkout(tmp_path):
+    full=tmp_path/'full'; shutil.copytree(SOURCE,full,ignore=shutil.ignore_patterns('__pycache__','.pytest_cache','.git'))
+    assert C.check(clone(tmp_path))==C.check(full)
+
+def test_module_imports_cache_follows_the_text(tmp_path):
+    p=tmp_path/'m.py'; p.write_text('import os\nfrom . import x\n',encoding='utf-8')
+    assert C.module_imports(p)==[(1,'os'),(2,'.')]
+    p.write_text('import sys, json\n',encoding='utf-8')
+    assert C.module_imports(p)==[(1,'sys'),(1,'json')]
+    q=tmp_path/'bad.py'; q.write_text('def (:\n',encoding='utf-8')
+    with pytest.raises(C.ContractError,match='bad.py'): C.module_imports(q)
+    assert 'def (:\n' not in C._IMPORTS
+    r=C.module_imports(p); r.append((9,'mutated')); assert C.module_imports(p)==[(1,'sys'),(1,'json')]
+
+def test_module_imports_cache_is_bounded(tmp_path,monkeypatch):
+    monkeypatch.setattr(C,'_IMPORTS_MAX',3); monkeypatch.setattr(C,'_IMPORTS',{})
+    for i in range(7):
+        p=tmp_path/f'm{i}.py'; p.write_text(f'import m{i}\n',encoding='utf-8'); C.module_imports(p)
+        assert len(C._IMPORTS)<=3
 
 def write_json(p,obj): p.write_text(json.dumps(obj,indent=2)+'\n',encoding='utf-8')
 
