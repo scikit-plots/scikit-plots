@@ -777,6 +777,25 @@ class TestShippedConfiguration(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.planner.plan("auto", changed=[path])["mode"], "all")
 
+    def test_the_shared_cpu_library_triggers_a_full_run(self):
+        # scikitplot/_core builds npy_cpu_lib (NumPy's CPU detection and the
+        # baseline check), linked into every compiled module: a change there
+        # is not tested by scikitplot/_core/tests alone.
+        for path in (
+            "scikitplot/_core/meson.build",
+            "scikitplot/_core/include/scikitplot/npy_cpu.h",
+            "scikitplot/_core/src/common/npy_cpu_features.c",
+            "scikitplot/_core/src/skplt_cpu/skplt_cpu.c",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self.planner.plan("auto", changed=[path])["mode"], "all")
+
+    def test_a_python_change_in_core_selects_core_only(self):
+        plan = self.planner.plan("auto", changed=["scikitplot/_core/__init__.py"])
+        self.assertNotEqual(plan["mode"], "all")
+        paths = sorted(p for s in plan["shards"] for p in s["paths"])
+        self.assertIn("scikitplot/_core", paths)
+
     def test_documentation_only_changes_run_nothing(self):
         plan = self.planner.plan("auto", changed=["README.md", "docs/source/index.rst", "galleries/examples/a.py", "maintenances/x.md"])
         self.assertFalse(plan["run"])
