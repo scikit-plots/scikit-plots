@@ -1,0 +1,61 @@
+{
+  "tests": [
+    "maintenances/cleanprompt/_maintenance/tests/test_contract.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-k",
+    "ParseHelpers"
+  ],
+  "mutations": [
+    {
+      "label": "cache keyed by path",
+      "file": "maintenances/cleanprompt/_maintenance/tools/check_contract.py",
+      "old": "tree = _TREES.get(text)",
+      "new": "tree = _TREES.get(str(path))"
+    },
+    {
+      "label": "never cleared",
+      "file": "maintenances/cleanprompt/_maintenance/tools/check_contract.py",
+      "old": "if len(_TREES) >= _TREES_MAX:\n            _TREES.clear()",
+      "new": "if False:\n            _TREES.clear()"
+    },
+    {
+      "label": "filename dropped",
+      "file": "maintenances/cleanprompt/_maintenance/tools/check_contract.py",
+      "old": "tree = ast.parse(text, filename=str(path))",
+      "new": "tree = ast.parse(text)"
+    },
+    {
+      "label": "nested functions skipped",
+      "file": "maintenances/cleanprompt/_maintenance/tools/check_contract.py",
+      "old": "inside.update(id(inner) for inner in ast.walk(node))",
+      "new": "inside.update(id(inner) for inner in ast.iter_child_nodes(node))"
+    },
+    {
+      "label": "class bodies treated as functions",
+      "file": "maintenances/cleanprompt/_maintenance/tools/check_contract.py",
+      "old": "isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):\n            inside",
+      "new": "isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):\n            inside"
+    },
+    {
+      "label": "async functions ignored",
+      "file": "maintenances/cleanprompt/_maintenance/tools/check_contract.py",
+      "old": "isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):\n            inside",
+      "new": "isinstance(node, ast.FunctionDef):\n            inside"
+    },
+    {
+      "label": "relative imports counted",
+      "file": "maintenances/cleanprompt/_maintenance/tools/check_contract.py",
+      "old": "elif isinstance(node, ast.ImportFrom) and node.level == 0:",
+      "new": "elif isinstance(node, ast.ImportFrom):"
+    },
+    {
+      "label": "only first alias",
+      "file": "maintenances/cleanprompt/_maintenance/tools/check_contract.py",
+      "old": "found.extend((node, alias.name) for alias in node.names)",
+      "new": "found.append((node, node.names[0].name))"
+    }
+  ]
+}

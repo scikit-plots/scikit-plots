@@ -209,6 +209,8 @@ one line.
   with and without optional tiers.
 - A mutation spec under `tools/maint_tools/mutations/` for the code the fix
   adds, run with `submodule_check.py mutate SPEC`: every mutation killed.
+  For a maintenance tool, the spec names its `tests` instead of a `package`
+  (the checkout is copied once; `maint_*.json` are examples).
 - The submodule's probes under `_maintenance/evidence/`, and a check that
   default output is byte-identical when the change is opt-in.
 - A change to a corpus reader or filter: snapshot a real folder of files

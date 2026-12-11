@@ -1,0 +1,137 @@
+{
+  "tests": [
+    "maintenances/_repo/_maintenance/tests/test_check_note_links.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "README counted as note",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "path.rsplit(\"/\", 1)[-1] not in _NOT_NOTES",
+      "new": "True"
+    },
+    {
+      "label": "case-sensitive keyword",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "re.IGNORECASE | re.MULTILINE",
+      "new": "re.MULTILINE"
+    },
+    {
+      "label": "no bullet allowed",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "(?:[-*][ \\t]+)?",
+      "new": ""
+    },
+    {
+      "label": "backticks kept",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": ".strip(\"`\").strip()",
+      "new": ".strip()"
+    },
+    {
+      "label": "closed+narrowed silent",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "if links.get(path, verb) != verb:",
+      "new": "if False:"
+    },
+    {
+      "label": "rename old path kept",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "changes[paths[0]], changes[paths[1]] = \"D\", \"A\"",
+      "new": "changes[paths[1]] = \"A\""
+    },
+    {
+      "label": "copy not mapped",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "{\"C\": \"A\", \"T\": \"M\"}.get(kind, kind)",
+      "new": "kind"
+    },
+    {
+      "label": "bad status accepted",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "kind in tuple(\"ACDMRT\")",
+      "new": "True"
+    },
+    {
+      "label": "bad score accepted",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "(score == \"\" or score.isdigit())",
+      "new": "True"
+    },
+    {
+      "label": "width ignored",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "if not valid or len(paths) != width:",
+      "new": "if not valid:"
+    },
+    {
+      "label": "closes accepts any touch",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "if verb == \"closes\" and status != \"D\":",
+      "new": "if verb == \"closes\" and status is None:"
+    },
+    {
+      "label": "narrows accepts deletion",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "status != \"M\" or not (root / path).is_file()",
+      "new": "status is None"
+    },
+    {
+      "label": "orphan deletion allowed",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "if status == \"D\" and is_note(path) and links.get(path) != \"closes\":",
+      "new": "if False:"
+    },
+    {
+      "label": "orphan check counts non-notes",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "status == \"D\" and is_note(path)",
+      "new": "status == \"D\""
+    },
+    {
+      "label": "missing narrowed not named",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "if status is None and not (root / path).is_file():",
+      "new": "if False:"
+    },
+    {
+      "label": "exit 0 on problems",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "return 1 if problems else 0",
+      "new": "return 0"
+    },
+    {
+      "label": "event body None crashes",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "return body if isinstance(body, str) else \"\"",
+      "new": "return body"
+    },
+    {
+      "label": "push event accepted",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "if not isinstance(pull, dict):",
+      "new": "if False:"
+    },
+    {
+      "label": "git errors ignored",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "if done.returncode:\n        raise RuntimeError(f\"git diff",
+      "new": "if False:\n        raise RuntimeError(f\"git diff"
+    },
+    {
+      "label": "diff wrong direction",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "rev, \"HEAD\"]",
+      "new": "\"HEAD\", rev]"
+    },
+    {
+      "label": "CRLF kept",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "body.replace(\"\\r\\n\", \"\\n\")",
+      "new": "body"
+    }
+  ]
+}

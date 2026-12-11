@@ -7,6 +7,8 @@ import importlib.util
 import io
 import json
 import runpy
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -239,6 +241,41 @@ class ImportScanTests(unittest.TestCase):
         self.assertEqual(MODULE.needed_with(repo, names["PACKAGE"], names["WITH"]), [])
 
 
+TOOL = "def double(x):\n    return 2 * x\n"
+TOOL_TEST = (
+    "import runpy\nfrom pathlib import Path\n\n"
+    "tool = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'tools' / 't.py'))\n\n\n"
+    "def test_double():\n    assert tool['double'](3) == 6\n"
+)
+TOOL_FILE = "maint/_maintenance/tools/t.py"
+TOOL_TESTS = "maint/_maintenance/tests/test_t.py"
+HAS_GIT = shutil.which("git") is not None
+
+
+def _git_checkout(root: Path) -> Path:
+    """A git checkout holding one maintenance tool, its test, and noise."""
+    (root / "maint/_maintenance/tools").mkdir(parents=True)
+    (root / "maint/_maintenance/tests").mkdir(parents=True)
+    (root / TOOL_FILE).write_text(TOOL)
+    (root / TOOL_TESTS).write_text(TOOL_TEST)
+    # A root config that breaks any run that reads it.
+    (root / "pytest.ini").write_text("[pytest]\naddopts = -p no_such_plugin_here\n")
+    (root / ".gitignore").write_text("build/\n")
+    (root / "build").mkdir()
+    (root / "build/ignored.txt").write_text("ignored\n")
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "base"]):
+        subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t",
+                        *args], check=True, capture_output=True)
+    (root / "untracked.txt").write_text("kept\n")
+    return root
+
+
+def _tool_spec(tmp: Path, mutations, **extra) -> Path:
+    path = tmp / "tool-spec.json"
+    path.write_text(json.dumps({"tests": [TOOL_TESTS], "mutations": mutations, **extra}))
+    return path
+
+
 class SpecTests(unittest.TestCase):
     def test_invalid_specs_are_refused(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -252,6 +289,16 @@ class SpecTests(unittest.TestCase):
                 {"package": "fakepkg", "mutations": [good], "memory_mib": 0},
                 {"package": "fakepkg", "mutations": [good], "memory_mib": True},
                 {"package": "fakepkg", "mutations": [good], "warnings_as_errors": 1},
+                {"package": "fakepkg", "tests": ["t.py"], "mutations": [good]},
+                {"package": 1, "mutations": [good]},
+                {"tests": [], "mutations": [good]},
+                {"tests": "t.py", "mutations": [good]},
+                {"tests": ["/abs/t.py"], "mutations": [good]},
+                {"tests": ["a/../t.py"], "mutations": [good]},
+                {"tests": ["a//t.py"], "mutations": [good]},
+                {"tests": ["t.py"], "mutations": [{**good, "file": "../x.py"}]},
+                {"tests": ["t.py"], "mutations": [good], "with": ["helper"]},
+                {"tests": ["t.py"], "mutations": [good], "warnings_as_errors": True},
             ):
                 path = tmp / "spec.json"
                 path.write_text(json.dumps(bad))
@@ -262,9 +309,12 @@ class SpecTests(unittest.TestCase):
         for path in sorted((SCRIPT.parent / "mutations").glob("*.json")):
             with self.subTest(spec=path.name):
                 spec = MODULE.load_spec(path)
-                package = SCRIPT.parents[2] / "scikitplot" / spec["package"]
+                checkout = SCRIPT.parents[2]
+                base = checkout if "tests" in spec else checkout / "scikitplot" / spec["package"]
+                for one in spec.get("tests", []):
+                    self.assertTrue((checkout / one).is_file(), one)
                 for item in spec["mutations"]:
-                    text = (package / item["file"]).read_text(encoding="utf-8")
+                    text = (base / item["file"]).read_text(encoding="utf-8")
                     self.assertEqual(text.count(item["old"]), 1, item["label"])
 
 
@@ -363,6 +413,90 @@ class RunTests(unittest.TestCase):
                     self.assertEqual(MODULE.main(["mutate", str(bad)]), 2)
         finally:
             MODULE.repo_root = original
+
+
+@unittest.skipUnless(HAS_PYTEST and HAS_GIT, "the runs need pytest and git")
+class ToolMutationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.root = _git_checkout(self.tmp / "repo")
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_copy_holds_the_working_files_only(self) -> None:
+        (self.root / TOOL_FILE).write_text(TOOL + "# edited, not committed\n")
+        dest = MODULE.copy_checkout(self.root, self.tmp / "copy")
+        files = sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file())
+        self.assertEqual(files, sorted([MODULE.MARKER, ".gitignore", "pytest.ini",
+                                        TOOL_FILE, TOOL_TESTS, "untracked.txt"]))
+        self.assertIn("# edited", (dest / TOOL_FILE).read_text())
+        # Rebuilt in place on a second run; a foreign folder is refused.
+        (dest / "stray.txt").write_text("x")
+        MODULE.copy_checkout(self.root, dest)
+        self.assertFalse((dest / "stray.txt").exists())
+        foreign = self.tmp / "foreign"
+        foreign.mkdir()
+        (foreign / "keep.txt").write_text("mine")
+        with self.assertRaises(ValueError):
+            MODULE.copy_checkout(self.root, foreign)
+        self.assertTrue((foreign / "keep.txt").exists())
+
+    def test_a_behaviour_change_is_killed_and_a_no_op_survives(self) -> None:
+        spec = MODULE.load_spec(_tool_spec(self.tmp, [
+            {"label": "triple", "file": TOOL_FILE, "old": "2 * x", "new": "3 * x"},
+            {"label": "commute", "file": TOOL_FILE, "old": "2 * x", "new": "x * 2"},
+            {"label": "zero", "file": TOOL_FILE, "old": "2 * x", "new": "0"},
+        ]))
+        work = self.tmp / "w"
+        report = MODULE.mutate(spec, root=self.root, python=PY, workdir=work)
+        killed = {r["label"]: r["killed"] for r in report["results"]}
+        # Each mutation starts from the original text, not the previous one.
+        self.assertEqual(killed, {"triple": True, "commute": False, "zero": True})
+        self.assertEqual((self.root / TOOL_FILE).read_text(), TOOL)
+        self.assertEqual((work / "checkout" / TOOL_FILE).read_text(), TOOL)
+        self.assertEqual(list((work / "checkout").rglob("__pycache__")), [])
+        self.assertIn("1 passed", report["baseline"]["summary"])
+
+    def test_unusable_specs_are_errors(self) -> None:
+        cases = (
+            [{"label": "x", "file": TOOL_FILE, "old": "absent", "new": ""}],
+            [{"label": "x", "file": "maint/missing.py", "old": "a", "new": "b"}],
+        )
+        for mutations in cases:
+            with self.subTest(mutations=mutations), self.assertRaises(ValueError):
+                spec = MODULE.load_spec(_tool_spec(self.tmp, mutations))
+                MODULE.mutate(spec, root=self.root, python=PY, workdir=self.tmp / "w")
+        (self.root / TOOL_FILE).write_text(TOOL.replace("2 *", "5 *"))
+        spec = MODULE.load_spec(_tool_spec(
+            self.tmp, [{"label": "x", "file": TOOL_FILE, "old": "5 * x", "new": "x"}]))
+        with self.assertRaisesRegex(ValueError, "unmutated suite does not pass"):
+            MODULE.mutate(spec, root=self.root, python=PY, workdir=self.tmp / "w")
+
+    def test_main_runs_a_tool_spec(self) -> None:
+        spec = _tool_spec(
+            self.tmp, [{"label": "commute", "file": TOOL_FILE, "old": "2 * x", "new": "x * 2"}]
+        )
+        original = MODULE.repo_root
+        MODULE.repo_root = lambda start=None: self.root
+        try:
+            out = io.StringIO()
+            with redirect_stdout(out):
+                status = MODULE.main(["mutate", str(spec), "--json"])
+        finally:
+            MODULE.repo_root = original
+        self.assertEqual(status, 1)
+        self.assertEqual(json.loads(out.getvalue())["survived"], ["commute"])
+
+    def test_without_git_a_tool_spec_is_refused(self) -> None:
+        original = MODULE.shutil.which
+        MODULE.shutil.which = lambda name: None
+        try:
+            with self.assertRaisesRegex(ValueError, "needs git"):
+                MODULE.copy_checkout(self.root, self.tmp / "copy")
+        finally:
+            MODULE.shutil.which = original
 
 
 LANE_FILE = SCRIPT.parent / "numpy_floor_lanes.json"
