@@ -560,8 +560,12 @@ pip install . -Csetup-args=-Dcpu-dispatch=none           # baseline kernels only
 # At run time, NumPy's variables apply to scikit-plots too:
 NPY_DISABLE_CPU_FEATURES="X86_V4" python ...   # never pick the AVX-512 kernels
 NPY_ENABLE_CPU_FEATURES="X86_V3" python ...    # allow nothing above AVX2
-# Which kernel was picked, in NumPy's format:
-python -c "from scikitplot.cexternals._annoy import annoylib as a; print(a.__cpu_targets_info__)"
+# What this machine has and which kernel each module picked (as numpy.show_runtime):
+python -c "import scikitplot; scikitplot.show_runtime()"
+#   CPU baseline (required): X86_V2
+#   Dispatch targets found:  X86_V3 X86_V4 AVX512_ICL AVX512_SPR
+#   Dispatch targets not found: none
+#   scikitplot.cexternals._annoy.annoylib: dot[f32] -> X86_V4   ...
 
 # ─────────────────────────────────────────────────────────────────────────
 # Check what a build used

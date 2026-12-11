@@ -169,3 +169,18 @@ npy_cpu_lib = static_library(
   gnu_symbol_visibility: 'hidden',
   install: false,
 )
+
+# scikitplot._core._cpu: imported first by `import scikitplot`, as NumPy
+# imports _multiarray_umath first. NumPy's baseline check for the whole
+# package (vendored modules that do not call skplt_cpu_module_init
+# themselves included) and the build's __cpu_*__ report for
+# scikitplot.show_runtime().
+py.extension_module(
+  '_cpu',
+  'src/skplt_cpu/_cpu_module.c',
+  include_directories: [npy_cpu_inc],
+  dependencies: [dep_py, dep_np],
+  link_with: [npy_cpu_lib],
+  install: true,
+  subdir: 'scikitplot/_core',
+)

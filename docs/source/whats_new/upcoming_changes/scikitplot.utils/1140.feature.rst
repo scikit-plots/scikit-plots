@@ -1,0 +1,5 @@
+- :func:`scikitplot.show_runtime` reports, like :func:`numpy.show_runtime`, the
+  CPU baseline of the build, the dispatch targets this machine has and lacks,
+  NumPy's two environment variables and the kernel each module chose.
+  ``import scikitplot`` runs the CPU check first (``scikitplot._core._cpu``),
+  so even the vendored compiled modules are covered.

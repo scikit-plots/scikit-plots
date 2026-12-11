@@ -72,8 +72,14 @@ try:
     # a general issue with the install, such that extension modules are missing
     # or cannot be imported, this is where we'll get a failure - so give an
     # informative error message.
+    # NumPy's CPU check first, as `import numpy` imports _multiarray_umath
+    # first: a CPU without the build's baseline gets NumPy's RuntimeError
+    # (not caught here) naming the missing features, before any other
+    # compiled module could end the process with SIGILL.
+    from ._core import _cpu as _cpu  # noqa: F401
     from ._lib._ccallback import LowLevelCallable
     from .config import *
+    from .utils._show_runtime import show_runtime
     from .utils._show_versions import show_versions
     from .version import (  # type: ignore[reportMissingModuleSource]
         # If a version with git hash was stored,
@@ -182,6 +188,7 @@ _submodules = sorted(
         "get_logger",
         "logger",
         "online_help",
+        "show_runtime",
         "show_versions",
         "test",
     }

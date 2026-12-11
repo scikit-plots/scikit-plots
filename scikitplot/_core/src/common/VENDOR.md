@@ -22,6 +22,11 @@ Every file was also tidied as the repository's text hooks require (no
 trailing whitespace, one final newline); the hashes above are of the
 upstream bytes.
 
+`vendor.lock.json` pins the folder as it is here (`sha256-tree-v1` of every
+file but this one, after the changes above): `tools/maint_tools/verify_vendor.py`
+fails on any edit that does not also update the lock, as for every other
+vendored folder.
+
 ## How scikit-plots uses them
 
 The same way NumPy does, for every native extension that dispatches:
@@ -46,6 +51,7 @@ First user: `scikitplot/cexternals/_annoy/src/annoy_kernels*.c`.
 
 Take these files from the commit that `make cpu` (`tools/Makefile`,
 `NUMPY_CPU_REF`) vendors `meson_cpu/` from, re-apply the changes in the
-table, update the commit and hashes, and rebuild: a feature name that one
+table, update the commit and hashes, rewrite `vendor.lock.json` (its `tree_hash`
+from `verify_vendor.compute_tree_hash`), and rebuild: a feature name that one
 side knows and the other does not fails to compile
 (`'X86_V2' undeclared`), which is how a mismatch shows.

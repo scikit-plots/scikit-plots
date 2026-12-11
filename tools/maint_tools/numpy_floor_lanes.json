@@ -126,6 +126,7 @@
   "left_out": {
     "_build_utils": "build tooling: needs scikitplot/compilers and the build tree",
     "_cli": "runs the scikitplot command line, which needs the generated scikitplot.config",
+    "_core": "needs the compiled extension _cpu (NumPy's CPU check)",
     "_env": "uses fixtures of scikitplot/conftest.py, which a stand-in does not copy",
     "_factory_api": "imports six, which is not a declared dependency",
     "_ipymagic": "uses fixtures of scikitplot/conftest.py, which a stand-in does not copy",
