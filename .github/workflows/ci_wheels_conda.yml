@@ -1075,7 +1075,11 @@ jobs:
         # uses: pypa/cibuildwheel@8d2b08b68458a16aeb24b64e68a09ab1c8e82084  # v3.4.1
         # uses: pypa/cibuildwheel@294735312765b09d24a2fbec22660ce817587d55  # v4.1.0
         uses: pypa/cibuildwheel@adba99c781d3746d38b3a09b1cf797965bcb7fe6 # v4.3.0
-        continue-on-error: true
+        # A gate, not advisory: with continue-on-error the job reported
+        # success while the Pyodide build failed (wasm-ld duplicate symbol),
+        # and the test (tools/wheels/wasm_smoke.py: every compiled module,
+        # show_runtime, Annoy's kernels, in one process) never ran.
+        continue-on-error: false
         env:  # Step level environment NAME: '', $NAME, ${{ env.NAME }}
           CIBW_PLATFORM: pyodide
           # https://www.npmjs.com/package/pyodide?activeTab=versions

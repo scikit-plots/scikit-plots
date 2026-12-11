@@ -27,12 +27,15 @@
  * - annoy_kernels.c (baseline only) resolves them with NPY_CPU_DISPATCH_CALL
  *   after npy_cpu_init(); until then, and in any build without the dispatch
  *   machinery, the baseline kernels run.
- * - The kernels keep Annoy's summation order: a vector accumulator over full
- *   blocks of the register width, one horizontal sum, then the tail in
- *   scalar order. The block width depends on the target, so results may
- *   differ between CPUs in the last bits, as with NumPy's own reductions.
- *   For bit-identical results across machines, pin the target with
- *   NPY_DISABLE_CPU_FEATURES.
+ * - Summation order, fixed per target: four vector accumulators over
+ *   blocks of four register widths (a single accumulator waits on each
+ *   multiply-add's latency: 1.4-2x slower at 512-1024 floats), combined as
+ *   (a0 + a1) + (a2 + a3); the remaining full vectors; one horizontal sum;
+ *   the tail in scalar order. The register width depends on the target, so
+ *   results may differ between CPUs in the last bits, as with NumPy's own
+ *   reductions. For bit-identical results across machines, pin the target
+ *   with NPY_DISABLE_CPU_FEATURES. Timings:
+ *   maintenances/cexternals/_annoy/_maintenance/tools/bench_kernels.py.
  * - C, not C++: a dispatch source must not emit weak (inline/template)
  *   symbols, or the linker may give the baseline code a copy compiled for
  *   a higher target (see TargetsObject.static_lib_method).

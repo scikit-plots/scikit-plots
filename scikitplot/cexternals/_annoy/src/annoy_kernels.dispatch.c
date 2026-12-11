@@ -21,6 +21,58 @@
 
 #if NPY_SIMD && NPY_SIMD_F32
     #define SKPLT_ANNOY_VSTEP npyv_nlanes_f32
+    /*
+     * Four independent accumulators: one accumulator makes each vector
+     * multiply-add wait for the previous one (a 4-cycle latency chain), so a
+     * long vector runs at a quarter of the unit's throughput. Measured with
+     * maintenances/cexternals/_annoy/_maintenance/tools/bench_kernels.py.
+     * The order is fixed (a0..a3 combined as (a0 + a1) + (a2 + a3), the
+     * leftover full vectors added to that, one horizontal sum, then the
+     * scalar tail), so a target always returns the same bits for the same
+     * input.
+     */
+    #define SKPLT_ANNOY_VBLOCK (4 * SKPLT_ANNOY_VSTEP)
+#endif
+
+/* One vector step of each kernel: acc + term(x[i..], y[i..]). */
+#define SKPLT_DOT_STEP(acc, i) \
+    npyv_muladd_f32(npyv_load_f32(x + (i)), npyv_load_f32(y + (i)), (acc))
+#define SKPLT_SQE_STEP(acc, i) \
+    skplt_sqe_step((acc), npyv_sub_f32(npyv_load_f32(x + (i)), npyv_load_f32(y + (i))))
+#define SKPLT_MAN_STEP(acc, i) \
+    npyv_add_f32((acc), npyv_abs_f32(npyv_sub_f32(npyv_load_f32(x + (i)), npyv_load_f32(y + (i)))))
+
+#ifdef SKPLT_ANNOY_VSTEP
+NPY_FINLINE npyv_f32
+skplt_sqe_step(npyv_f32 acc, npyv_f32 diff)
+{
+    return npyv_muladd_f32(diff, diff, acc);
+}
+
+/* Sum one kernel's terms over the full vectors of x and y; `done` gets the
+ * number of elements covered (a multiple of the vector width). Short
+ * vectors (under four widths) take the single-accumulator path only, so
+ * they pay nothing for the unrolled one. */
+#define SKPLT_VECTOR_SUM(STEP, n, done, out)                                  \
+    do {                                                                       \
+        int i_ = 0;                                                            \
+        npyv_f32 a0 = npyv_zero_f32();                                         \
+        if ((n) >= SKPLT_ANNOY_VBLOCK) {                                       \
+            npyv_f32 a1 = a0, a2 = a0, a3 = a0;                                \
+            for (; i_ + SKPLT_ANNOY_VBLOCK <= (n); i_ += SKPLT_ANNOY_VBLOCK) { \
+                a0 = STEP(a0, i_);                                             \
+                a1 = STEP(a1, i_ + SKPLT_ANNOY_VSTEP);                         \
+                a2 = STEP(a2, i_ + 2 * SKPLT_ANNOY_VSTEP);                     \
+                a3 = STEP(a3, i_ + 3 * SKPLT_ANNOY_VSTEP);                     \
+            }                                                                  \
+            a0 = npyv_add_f32(npyv_add_f32(a0, a1), npyv_add_f32(a2, a3));     \
+        }                                                                      \
+        for (; i_ + SKPLT_ANNOY_VSTEP <= (n); i_ += SKPLT_ANNOY_VSTEP) {       \
+            a0 = STEP(a0, i_);                                                 \
+        }                                                                      \
+        (out) = npyv_sum_f32(a0);                                              \
+        (done) = i_;                                                           \
+    } while (0)
 #endif
 
 float
@@ -30,11 +82,7 @@ NPY_CPU_DISPATCH_CURFX(annoy_simd_dot_f32)(const float *x, const float *y, int n
     int i = 0;
 #ifdef SKPLT_ANNOY_VSTEP
     if (n >= SKPLT_ANNOY_VSTEP) {
-        npyv_f32 acc = npyv_zero_f32();
-        for (; i + SKPLT_ANNOY_VSTEP <= n; i += SKPLT_ANNOY_VSTEP) {
-            acc = npyv_muladd_f32(npyv_load_f32(x + i), npyv_load_f32(y + i), acc);
-        }
-        result = npyv_sum_f32(acc);
+        SKPLT_VECTOR_SUM(SKPLT_DOT_STEP, n, i, result);
     }
 #endif
     for (; i < n; ++i) {
@@ -51,12 +99,7 @@ NPY_CPU_DISPATCH_CURFX(annoy_simd_sqeuclidean_f32)(const float *x, const float *
     int i = 0;
 #ifdef SKPLT_ANNOY_VSTEP
     if (n >= SKPLT_ANNOY_VSTEP) {
-        npyv_f32 acc = npyv_zero_f32();
-        for (; i + SKPLT_ANNOY_VSTEP <= n; i += SKPLT_ANNOY_VSTEP) {
-            const npyv_f32 diff = npyv_sub_f32(npyv_load_f32(x + i), npyv_load_f32(y + i));
-            acc = npyv_muladd_f32(diff, diff, acc);
-        }
-        result = npyv_sum_f32(acc);
+        SKPLT_VECTOR_SUM(SKPLT_SQE_STEP, n, i, result);
     }
 #endif
     for (; i < n; ++i) {
@@ -73,12 +116,7 @@ NPY_CPU_DISPATCH_CURFX(annoy_simd_manhattan_f32)(const float *x, const float *y,
     int i = 0;
 #ifdef SKPLT_ANNOY_VSTEP
     if (n >= SKPLT_ANNOY_VSTEP) {
-        npyv_f32 acc = npyv_zero_f32();
-        for (; i + SKPLT_ANNOY_VSTEP <= n; i += SKPLT_ANNOY_VSTEP) {
-            const npyv_f32 diff = npyv_sub_f32(npyv_load_f32(x + i), npyv_load_f32(y + i));
-            acc = npyv_add_f32(acc, npyv_abs_f32(diff));
-        }
-        result = npyv_sum_f32(acc);
+        SKPLT_VECTOR_SUM(SKPLT_MAN_STEP, n, i, result);
     }
 #endif
     for (; i < n; ++i) {

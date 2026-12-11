@@ -1557,7 +1557,9 @@ build-dir = "build"
 before-test = "pip install -r {project}/requirements/emscripten_test.txt"
 # Pyodide ensures that the wheels are already repaired by auditwheel-emscripten
 repair-wheel-command = ""
-test-command = "python -c 'import scikitplot; print(scikitplot.__version__)'"
+# One process (no subprocess in Pyodide): the package, every compiled module,
+# show_runtime() and Annoy's kernels (tools/wheels/wasm_smoke.py).
+test-command = "python {project}/tools/wheels/wasm_smoke.py"
 
 [tool.cibuildwheel.pyodide.config-settings]
 build-dir = "build"

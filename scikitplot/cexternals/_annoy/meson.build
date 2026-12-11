@@ -208,6 +208,9 @@ annoy_core_sources = [
 ]
 
 # Linking static target scikitplot/cexternals/_annoy/libannoycore.a
+# Installed for C++ consumers; self-contained, so it keeps the compile-time
+# kernel choice (no ANNOYLIB_RUNTIME_DISPATCH, which would need the
+# uninstalled kernels library). Not linked into the Python extension.
 # https://github.com/numpy/numpy/blob/27b26e9e3f95e8af3611891ccd0ff53f3169cde2/numpy/random/meson.build#L11
 annoy_static_lib = static_library(
   'annoycore',
@@ -248,9 +251,12 @@ annoy_extension_metadata = {
       inc_dir_py,
     ],
     'dependencies': dep_list + annoy_threads_deps,  # External libraries and dependencies
-    'link_with': [                                # Link with the created static library
-      # version_link_args
-      annoy_static_lib,
+    'link_with': [
+      # Not annoy_static_lib: it is a second build of this module's own
+      # source (src/annoymodule.cc, for C++ consumers of lib/), compiled
+      # without ANNOYLIB_RUNTIME_DISPATCH. Linked here it is an ODR hazard,
+      # and wasm-ld (Pyodide) pulls its object in: "duplicate symbol:
+      # PyInit_annoylib". Every symbol the module needs is in its own object.
       annoy_kernels_lib,                          # run-time dispatched kernels
     ],
     'override_options': [

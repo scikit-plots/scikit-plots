@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import scikitplot
-from scikitplot._core import _cpu
+from scikitplot._core import CPU_CHECK_EXEMPT, _cpu
 from scikitplot.utils._show_runtime import DISPATCHING_MODULES, show_runtime
 
 #: Compiled modules that run skplt_cpu_module_init() themselves.
@@ -32,16 +32,8 @@ CHECKED = (
     "scikitplot.nc._version._version",
     "scikitplot.random._kiss.kiss_random",
 )
-#: Vendored copies left as their upstream wrote them; `import scikitplot`
-#: runs the package-level check (scikitplot._core._cpu) before them.
-EXEMPT = (
-    "scikitplot._lib._ccallback_c",
-    "scikitplot._lib._test_ccallback",
-    "scikitplot._lib._test_deprecation_call",
-    "scikitplot._lib._test_deprecation_def",
-    "scikitplot.cexternals._astropy.stats._fast_sigma_clip",
-    "scikitplot.cexternals._astropy.stats._stats",
-)
+#: Vendored copies that rely on the package-level check (scikitplot._core).
+EXEMPT = CPU_CHECK_EXEMPT
 
 
 def _installed_extensions():
@@ -71,6 +63,10 @@ def test_each_compiled_module_runs_the_check(name):
     assert module.__cpu_baseline__ == _cpu.__cpu_baseline__
     assert module.__cpu_dispatch__ == _cpu.__cpu_dispatch__
     assert isinstance(module.__cpu_targets_info__, dict)
+
+
+def test_exempt_and_checked_do_not_overlap():
+    assert not set(CHECKED) & set(EXEMPT)
 
 
 def test_no_compiled_module_is_unaccounted_for():

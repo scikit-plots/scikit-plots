@@ -26,6 +26,10 @@ from scikitplot.cexternals._annoy import annoylib as A
 
 DISPATCH = getattr(A, "SIMD_BACKEND", None) == "dispatch"
 needs_dispatch = pytest.mark.skipif(not DISPATCH, reason="kernels fixed at compile time in this build")
+#: Pyodide/JupyterLite (emscripten) and WASI run one process: no subprocess.
+needs_subprocess = pytest.mark.skipif(
+    sys.platform in ("emscripten", "wasi"), reason="no subprocess on this platform"
+)
 KERNELS = ("dot", "euclidean", "manhattan")
 #: The metric whose distance each kernel computes. Annoy's "dot" metric
 #: reports a transformed distance (an extra dimension), so the dot kernel is
@@ -94,6 +98,27 @@ def test_the_backend_is_reported():
     assert A.SIMD_BACKEND in ("dispatch", "avx512", "avx", "scalar")
 
 
+def test_distances_in_process_on_any_platform():
+    """The kernels this process picked (any build, WASM included), no subprocess."""
+    rng = np.random.default_rng(3)
+    for f in LENGTHS:
+        x, y = rng.standard_normal((2, f)).astype(np.float32)
+        x64, y64 = x.astype(np.float64), y.astype(np.float64)
+        cos = float(x64 @ y64) / float(np.sqrt((x64 @ x64) * (y64 @ y64)))
+        want = {
+            "angular": float(np.sqrt(max(2.0 - 2.0 * cos, 0.0))),
+            "euclidean": float(np.sqrt(((x64 - y64) ** 2).sum())),
+            "manhattan": float(np.abs(x64 - y64).sum()),
+        }
+        for metric in METRICS:
+            idx = A.Annoy(f, metric)
+            idx.add_item(0, x.tolist())
+            idx.add_item(1, y.tolist())
+            got = idx.get_distance(0, 1)
+            tol = 4 * np.finfo(np.float32).eps * max(f, 1) * max(1.0, abs(want[metric]))
+            assert abs(got - want[metric]) <= tol, (f, metric, got, want[metric])
+
+
 @needs_dispatch
 def test_numpys_report_is_published():
     assert isinstance(A.__cpu_baseline__, list)
@@ -110,11 +135,13 @@ def test_numpys_report_is_published():
 
 
 @needs_dispatch
+@needs_subprocess
 def test_the_chosen_kernels_compute_annoys_distances():
     _check_distances(_run({}))
 
 
 @needs_dispatch
+@needs_subprocess
 def test_every_target_this_cpu_runs_computes_the_same_distances():
     """Each available target, pinned in turn with NumPy's variable."""
     available = A.__cpu_targets_info__["dot"]["f32"]["available"].split()
