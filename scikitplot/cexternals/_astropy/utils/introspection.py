@@ -7,7 +7,6 @@ import inspect
 import os
 import sys
 from importlib import import_module, metadata
-from importlib.metadata import packages_distributions
 from types import FrameType, ModuleType
 from typing import Literal
 
@@ -136,6 +135,8 @@ def minversion(module: ModuleType | str, version: str, inclusive: bool = True) -
             # Calling packages_distributions is costly so we do it only
             # if necessary, as only a few packages don't have the same
             # distribution name.
+            from importlib.metadata import packages_distributions  # Python 3.10+
+
             dist_names = packages_distributions()
             module_version = metadata.version(dist_names[module_name][0])
 

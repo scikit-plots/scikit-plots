@@ -1,0 +1,6 @@
+- On Python 3.8, 3.9 and 3.10, ``scikitplot.stats`` lacked the bundled
+  astropy statistics (``sigma_clip``, ``sigma_clipped_stats``,
+  ``bayesian_blocks``, ``biweight_location`` and the rest): the bundled copy
+  needed Python 3.11 and NumPy 1.21 to import, and the failure was hidden.
+  It now imports on every supported Python, and a bundled backend that fails
+  to import logs a warning with the cause.

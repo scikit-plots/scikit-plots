@@ -7,7 +7,11 @@ from collections.abc import Callable
 from typing import Literal
 
 import numpy as np
-from numpy.typing import ArrayLike, NDArray
+from numpy.typing import ArrayLike
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 from ..stats._fast_sigma_clip import _sigma_clip_fast
 from ..stats.biweight import biweight_location, biweight_scale

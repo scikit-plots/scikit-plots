@@ -18,7 +18,6 @@ from __future__ import annotations
 
 # import hashlib
 import logging as _logging
-from contextlib import suppress
 
 from ..exceptions import ScikitplotException as _ScikitplotException
 
@@ -29,11 +28,17 @@ logger = _logging.getLogger(__name__)
 # ``import *`` no longer leaks ``logger``, ``suppress`` or ``annotations``).
 __all__: list[str] = []
 
+# Both backends are bundled, so an ImportError here is a defect (it hid the
+# astropy functions on Python 3.8-3.10 until PR 1134): log its cause.
 try:
-    with suppress(ImportError):
+    try:
         from ..cexternals._astropy import stats as _astropy_stats
         from ..cexternals._astropy.stats import *  # noqa: F401,F403
-
+    except ImportError as _exc:
+        logger.warning(
+            "scikitplot.stats: the bundled astropy statistics are unavailable: %s", _exc
+        )
+    else:
         __all__ += _astropy_stats.__all__
 except _ScikitplotException:
     logger.warning(
@@ -41,10 +46,15 @@ except _ScikitplotException:
     )
 
 try:
-    with suppress(ImportError):
+    try:
         from ..externals import _tweedie
         from ..externals._tweedie import *  # noqa: F401,F403
-
+    except ImportError as _exc:
+        logger.warning(
+            "scikitplot.stats: the bundled tweedie distribution is unavailable: %s",
+            _exc,
+        )
+    else:
         __all__ += _tweedie.__all__
 except _ScikitplotException:
     logger.warning(

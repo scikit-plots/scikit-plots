@@ -19,7 +19,9 @@ _astropy_cython_tree = [
 
 # Read file
 _file = meson.current_source_dir() / 'vendor.lock.json'
-_file_content = fs.read(_file).strip().split('"')[7]
+# Keyed, not positional: the 8th quoted token was the version only while
+# "version" was the second key (otherwise the URL became the version).
+_file_content = fs.read(_file).split('"version": "')[1].split('"')[0]
 
 # configure_file
 conf_ast = configuration_data()
