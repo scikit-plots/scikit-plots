@@ -55,7 +55,7 @@ class TestStandin:
         (dest / "stale.txt").write_text("old", encoding="utf-8")
         standin["build"](dest)
         assert not (dest / "stale.txt").exists()
-        assert not list(dest.rglob("__pycache__"))
+        assert not any(dest.rglob("__pycache__"))
 
     def test_refuses_a_directory_it_did_not_build(self, tmp_path):
         (tmp_path / "keep.txt").write_text("mine", encoding="utf-8")

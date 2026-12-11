@@ -41,7 +41,7 @@ def main(docs: str) -> int:
 
     for mode in ("semantic", "hybrid", "keyword"):
         with tempfile.TemporaryDirectory() as tmp:
-            for p in Path(docs).glob("*.md"):
+            for p in sorted(Path(docs).glob("*.md")):
                 (Path(tmp) / p.name).write_text(p.read_text())
             r = CorpusAnnoyRetriever.from_corpus_annoy(
                 tmp, embedder=corpus.HashEmbedder(dimension=64), mode=mode, n_trees=5
@@ -55,7 +55,7 @@ def main(docs: str) -> int:
     print("== embedder failure at query time (strict=False)")
     for mode in ("semantic", "hybrid"):
         with tempfile.TemporaryDirectory() as tmp:
-            for p in Path(docs).glob("*.md"):
+            for p in sorted(Path(docs).glob("*.md")):
                 (Path(tmp) / p.name).write_text(p.read_text())
             emb = _Broken(corpus.HashEmbedder(dimension=64))
             r = CorpusAnnoyRetriever.from_corpus_annoy(tmp, embedder=emb, mode=mode, n_trees=5)

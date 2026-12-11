@@ -86,7 +86,7 @@ def _pss_available(proc: str = "/proc") -> bool:
 def _parents(proc: str = "/proc") -> dict[int, int]:
     """Return every process's parent: ``{pid: ppid}``, read from ``/proc/*/stat``."""
     parents = {}
-    for entry in os.listdir(proc):
+    for entry in sorted(os.listdir(proc)):
         if not entry.isdigit():
             continue
         try:

@@ -46,7 +46,7 @@ def _residue(paths: list[Path]) -> list[str]:
     for root in paths:
         if not root.is_dir():
             continue
-        for path in root.rglob("*"):
+        for path in sorted(root.rglob("*")):
             if path in seen:
                 continue
             seen.add(path)

@@ -125,7 +125,7 @@ def api_surface(root,m):
 
 def build_only_boundary(root,m):
     e=[]; own=(root/m["runtime_root"]).resolve()
-    for p in (root/'scikitplot').rglob('*.py'):
+    for p in sorted((root/'scikitplot').rglob('*.py')):
         if own in p.resolve().parents or p.resolve()==own: continue
         if '__pycache__' in p.parts: continue
         try: imports=module_imports(p)
@@ -242,12 +242,12 @@ def test_fidelity(root,m):
 
 def planes(root,m):
     me=[]; re=[]
-    for p in (root/m['runtime_root']).rglob('*.py'):
+    for p in sorted((root/m['runtime_root']).rglob('*.py')):
         if '__pycache__' in p.parts: continue
         for line,name in module_imports(p):
             n=name.lstrip('.')
             if n.startswith('maintenances') or n.startswith('skills'): re.append(f"runtime plane violation: {p.relative_to(root)}:{line} imports {name}")
-    for p in (root/m['maintenance_root']).rglob('*.py'):
+    for p in sorted((root/m['maintenance_root']).rglob('*.py')):
         if '__pycache__' in p.parts: continue
         for line,name in module_imports(p):
             n=name.lstrip('.')

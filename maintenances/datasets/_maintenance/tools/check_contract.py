@@ -213,7 +213,7 @@ def loader_test_coverage(root,m):
 def plane_checks(root,m):
     maint=[]; runtime=[]
     base=root/m['runtime_root']
-    for p in base.rglob('*.py'):
+    for p in sorted(base.rglob('*.py')):
         if '__pycache__' in p.parts: continue
         try: tree=parse_python(p)
         except ContractError as x:

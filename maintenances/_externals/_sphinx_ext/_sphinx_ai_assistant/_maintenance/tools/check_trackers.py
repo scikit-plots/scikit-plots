@@ -144,7 +144,7 @@ def main() -> int:  # ruff: ignore[too-many-branches, undocumented-public-functi
         if sha and not re.fullmatch(r"[0-9a-f]{64}", sha):
             errors.append("STATE.json source sha256 is not 64 lowercase hex chars")
         for checkpoint_id in state.get("checkpoints", {}):
-            matches = list((MAINTENANCE_DIR / "checkpoints").glob(f"{checkpoint_id}_*.md"))
+            matches = sorted((MAINTENANCE_DIR / "checkpoints").glob(f"{checkpoint_id}_*.md"))
             if len(matches) != 1:
                 errors.append(
                     f"checkpoint {checkpoint_id} must map to exactly one file; found {len(matches)}"
@@ -178,7 +178,7 @@ def main() -> int:  # ruff: ignore[too-many-branches, undocumented-public-functi
         if tests_root.is_dir():
             allowed_cross = {"_architecture", "_integration"}
             historical = re.compile(r"^test_run\d+", re.IGNORECASE)
-            for path in tests_root.rglob("test_*.py"):
+            for path in sorted(tests_root.rglob("test_*.py")):
                 rel = path.relative_to(tests_root)
                 if rel.parts[0] in allowed_cross or rel.parts[:2] == ("_static", "ai_assistant"):
                     continue
@@ -187,14 +187,14 @@ def main() -> int:  # ruff: ignore[too-many-branches, undocumented-public-functi
                     continue
                 owner_dir = runtime_root.joinpath(*rel.parts[:-1])
                 matches = 0
-                for source in owner_dir.glob("*.py"):
+                for source in sorted(owner_dir.glob("*.py")):
                     expected = "test___init__.py" if source.name == "__init__.py" else f"test_{source.stem}.py"
                     if path.name == expected:
                         matches += 1
                 if matches != 1:
                     errors.append(f"non-canonical Python test owner: {rel}")
-            for case_root in tests_root.rglob("_cases"):
-                for fragment in case_root.rglob("test_*.py"):
+            for case_root in sorted(tests_root.rglob("_cases")):
+                for fragment in sorted(case_root.rglob("test_*.py")):
                     errors.append(
                         f"case fragment is directly collectable: {fragment.relative_to(tests_root)}"
                     )
@@ -202,7 +202,7 @@ def main() -> int:  # ruff: ignore[too-many-branches, undocumented-public-functi
         # Enforce the frozen reverse-dependency boundary if the producer exists.
         producer = runtime_root.parent / "_sphinx_llm"
         if producer.exists():
-            for path in producer.rglob("*.py"):
+            for path in sorted(producer.rglob("*.py")):
                 if "tests" in path.parts:
                     continue
                 text = path.read_text(encoding="utf-8", errors="ignore")
@@ -218,7 +218,7 @@ def main() -> int:  # ruff: ignore[too-many-branches, undocumented-public-functi
 
         # Historical backups are maintenance-only. Runtime code must never
         # refer to them.
-        for path in runtime_root.rglob("*.py"):
+        for path in sorted(runtime_root.rglob("*.py")):
             if "tests" in path.parts:
                 continue
             text = path.read_text(encoding="utf-8", errors="ignore")

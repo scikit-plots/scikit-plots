@@ -95,7 +95,7 @@ def contract_checks(root,m):
 
 def plane_checks(root,m):
     errors=[]; runtime=safe_path(root,m['runtime_root'])
-    for p in runtime.rglob('*'):
+    for p in sorted(runtime.rglob('*')):
         if not p.is_file() or p.suffix not in {'.py','.pyx','.pxd','.pxi','.pyi'}: continue
         for i,line in enumerate(p.read_text(encoding='utf-8',errors='replace').splitlines(),1):
             s=line.strip()
@@ -117,7 +117,7 @@ def hygiene_checks(root,m):
     errors=[]
     for rel in (m['maintenance_root'],str(PurePosixPath(m['skill']).parent)):
         base=safe_path(root,rel)
-        bad=[p.relative_to(root).as_posix() for p in base.rglob('*') if p.is_file() and ('__pycache__' in p.parts or p.suffix in {'.pyc','.pyo'})]
+        bad=[p.relative_to(root).as_posix() for p in sorted(base.rglob('*')) if p.is_file() and ('__pycache__' in p.parts or p.suffix in {'.pyc','.pyo'})]
         if bad: errors.append(f'tooling residue under {rel}: {bad}')
     skill=safe_path(root,m['skill']); text=skill.read_text(encoding='utf-8',errors='replace')
     if not text.startswith('---\n') or '\nname:' not in text or '\ndescription:' not in text or len(text.splitlines())<20: errors.append('skill must be a substantive SKILL.md with YAML frontmatter')

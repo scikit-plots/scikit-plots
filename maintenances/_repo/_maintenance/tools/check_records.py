@@ -57,6 +57,7 @@ repository root, so a test can run them on a copy with one file broken.
 from __future__ import annotations
 
 import argparse
+import ast
 import datetime as _dt
 import hashlib
 import json
@@ -387,7 +388,7 @@ def areas(root: Path) -> tuple[frozenset[str], dict[str, str]]:
     base = root / "scikitplot"
     found = set()
     if base.is_dir():
-        for init in base.rglob("__init__.py"):
+        for init in sorted(base.rglob("__init__.py")):
             rel = init.parent.relative_to(base).as_posix()
             if rel != "." and not set(rel.split("/")) & set(_NOT_AREAS):
                 found.add(rel)
@@ -600,7 +601,7 @@ def check_links(root: Path) -> list[str]:
     for pattern in LINKED:
         files.update(
             p
-            for p in root.glob(pattern)
+            for p in sorted(root.glob(pattern))
             if p.is_file() and not is_archive(p.relative_to(root).as_posix())
         )
     # Lexical normalisation, not resolve(): a symlinked folder of the checkout
@@ -858,6 +859,8 @@ def mirror_keys(root: Path) -> set[str]:
     keys: set[str] = set()
     package = root / "scikitplot"
     for folder, names, files in os.walk(package):
+        names.sort()
+        files.sort()
         names[:] = [
             n for n in names if n not in _NOT_AREAS and not n.startswith((".", "__"))
         ]
@@ -867,7 +870,7 @@ def mirror_keys(root: Path) -> set[str]:
     if maintenances.is_dir():
         keys.update(
             p.name
-            for p in maintenances.iterdir()
+            for p in sorted(maintenances.iterdir())
             if p.is_dir() and not p.name.startswith((".", "__"))
         )
     return keys
@@ -1226,7 +1229,7 @@ def maintenance_areas(root: Path) -> list[str]:
     base = root / "maintenances"
     found = set()
     for marker in ("MAINTAINING.md", "todo", "_maintenance"):
-        for path in base.rglob(marker):
+        for path in sorted(base.rglob(marker)):
             rel = path.parent.relative_to(base).as_posix()
             if rel != "." and not is_archive(f"maintenances/{rel}/x") and "/_maintenance" not in f"/{rel}":
                 found.add(rel)
@@ -1678,7 +1681,7 @@ def _agent_files(root: Path) -> set[str]:
     for base in (AGENTS_DIR, USAGE_AGENTS_DIR):
         folder = root / base
         if folder.is_dir():
-            found.update(p.relative_to(root).as_posix() for p in folder.rglob("*") if p.is_file())
+            found.update(p.relative_to(root).as_posix() for p in sorted(folder.rglob("*")) if p.is_file())
     return found
 
 
@@ -2109,6 +2112,162 @@ def check_catalogs(root: Path) -> list[str]:
     return errors
 
 
+#: Directory walks that return entries in the file system's order.
+_WALK_METHODS = frozenset({"rglob", "glob", "iglob", "iterdir"})
+_WALK_OS = frozenset({"listdir", "scandir"})
+#: Consumers whose result does not depend on the order of their input.
+_ORDER_FREE = frozenset(
+    {"sorted", "set", "frozenset", "any", "all", "len", "sum", "min", "max", "Counter"}
+)
+#: Files whose walks may not be sorted yet, each with its reason. An entry
+#: whose file has no finding left is itself an error, so it cannot outlive
+#: the fix.
+_WALK_ORDER_PENDING = {
+    path: "native evidence must be re-recorded with the edit "
+    "(upcoming_changes/tools/maint_tools/annoy-maintenance-walk-order.md)"
+    for path in (
+        "maintenances/cexternals/_annoy/_maintenance/maintenance.py",
+        "maintenances/cexternals/_annoy/_maintenance/tests/test_contract.py",
+        "maintenances/cexternals/_annoy/_maintenance/tools/bench_kernels.py",
+    )
+}
+#: Calls that pass their input's order on unchanged.
+_ORDER_KEEPING = frozenset({"list", "tuple", "filter", "map"})
+
+
+def _call_name(node: ast.AST) -> str | None:
+    if not isinstance(node, ast.Call):
+        return None
+    func = node.func
+    return func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
+
+
+def _is_os(node: ast.Call) -> bool:
+    func = node.func
+    return isinstance(func, ast.Attribute) and getattr(func.value, "id", None) == "os"
+
+
+def walk_order_findings(tree: ast.AST) -> list[tuple[int, str]]:
+    """
+    Return ``(line, message)`` for each directory walk whose order can leak.
+
+    Parameters
+    ----------
+    tree : ast.AST
+        A parsed module.
+
+    Returns
+    -------
+    list of tuple
+        Sorted by line.
+
+    Notes
+    -----
+    **User notes.** ``Path.rglob``, ``Path.glob``, ``Path.iterdir``,
+    ``glob.glob``, ``glob.iglob``, ``os.listdir`` and ``os.scandir`` return
+    entries in whatever order the
+    file system keeps them, which differs between machines and copies. A
+    walk must be wrapped in ``sorted(...)`` or feed only an order-free
+    consumer (:data:`_ORDER_FREE`, or a set comprehension), possibly through
+    ``list``, ``tuple``, ``filter``, ``map`` or another comprehension. An
+    ``os.walk`` loop must start by sorting both lists in place
+    (``dirs.sort()`` and ``files.sort()``, in either order).
+
+    **Developer notes.** Purely syntactic, so it decides the same way on
+    every tree: a walk whose order is harmless today (a loop filling a set)
+    is still flagged, because sorting it costs nothing and keeps the rule
+    free of judgement calls.
+    """
+    parents = {}
+    for parent in ast.walk(tree):
+        for child in ast.iter_child_nodes(parent):
+            parents[child] = parent
+    found = []
+    for node in ast.walk(tree):
+        name = _call_name(node)
+        if name == "walk" and _is_os(node):
+            loop = parents.get(node)
+            target = getattr(loop, "target", None)
+            names = getattr(target, "elts", None)
+            first = [
+                _call_name(stmt.value) == "sort"
+                and getattr(stmt.value.func.value, "id", None)
+                for stmt in getattr(loop, "body", [])[:2]
+                if isinstance(stmt, ast.Expr)
+            ]
+            wanted = (
+                {getattr(names[1], "id", None), getattr(names[2], "id", None)}
+                if isinstance(loop, ast.For) and loop.iter is node and names and len(names) == 3
+                else None
+            )
+            if wanted is None or set(first) != wanted:
+                found.append((node.lineno, "os.walk loop must start with dirs.sort() and files.sort()"))
+            continue
+        if not (name in _WALK_METHODS and isinstance(node.func, ast.Attribute)) and not (
+            name in _WALK_OS and _is_os(node)
+        ):
+            continue
+        current, ordered = node, True
+        while True:
+            parent = parents.get(current)
+            if isinstance(parent, ast.comprehension) and current is parent.iter:
+                comp = parents[parent]
+                if isinstance(comp, ast.SetComp):
+                    ordered = False
+                    break
+                current = comp
+                continue
+            consumer = _call_name(parent)
+            if consumer and current in parent.args:
+                if consumer in _ORDER_FREE:
+                    ordered = False
+                elif consumer in _ORDER_KEEPING:
+                    current = parent
+                    continue
+            break
+        if ordered:
+            found.append((node.lineno, f"{name}() result used in file-system order; wrap it in sorted(...)"))
+    return sorted(found)
+
+
+def check_walk_order(root: Path) -> list[str]:
+    """Check that no maintenance script depends on the file system's listing order.
+
+    Notes
+    -----
+    A checker that walks a folder unsorted reports its findings, picks its
+    "first" file or builds its lists in an order that differs between
+    machines, so the same tree can give different output (a residue list
+    printed in directory order, a test that picks another file elsewhere).
+    Every ``*.py`` under ``maintenances/`` outside archives is checked with
+    :func:`walk_order_findings`, except the files of
+    :data:`_WALK_ORDER_PENDING`, which must still have a finding.
+    """
+    errors = []
+    for path in sorted((root / "maintenances").rglob("*.py")):
+        rel = path.relative_to(root).as_posix()
+        if is_archive(rel) or "__pycache__" in path.parts:
+            continue
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+        except (SyntaxError, UnicodeDecodeError) as exc:
+            errors.append(f"{rel}: cannot parse ({exc})")
+            continue
+        findings = walk_order_findings(tree)
+        if rel in _WALK_ORDER_PENDING:
+            if not findings:
+                errors.append(
+                    f"{rel}: listed in _WALK_ORDER_PENDING but has no finding; "
+                    "remove the entry"
+                )
+            continue
+        errors.extend(f"{rel}:{line}: {message}" for line, message in findings)
+    for rel in sorted(_WALK_ORDER_PENDING):
+        if not (root / rel).is_file():
+            errors.append(f"{rel}: listed in _WALK_ORDER_PENDING but missing; remove the entry")
+    return errors
+
+
 CHECKS = {
     "router": check_router,
     "rules": check_rules,
@@ -2119,6 +2278,7 @@ CHECKS = {
     "skills": check_skills,
     "plugins": check_plugins,
     "catalogs": check_catalogs,
+    "walk-order": check_walk_order,
 }
 
 

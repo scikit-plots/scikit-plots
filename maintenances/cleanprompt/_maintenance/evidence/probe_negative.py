@@ -40,7 +40,7 @@ check("CP-006", "placeholders survive re-detection", "[EMAIL-1]" in once.text an
 
 import pathlib, ast
 pkg = pathlib.Path("scikitplot/cleanprompt")
-bad = [p.name for p in pkg.rglob("*.py") if "tests" not in p.parts
+bad = [p.name for p in sorted(pkg.rglob("*.py")) if "tests" not in p.parts
        and any(x in p.read_text() for x in ("eval(", "exec(", "pickle.loads"))]
 check("CP-007", "no eval/exec/pickle.loads in runtime code", bad == [], str(bad))
 

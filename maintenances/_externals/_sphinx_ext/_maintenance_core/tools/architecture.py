@@ -69,7 +69,7 @@ def runtime_imports(package_root: Path, runtime_family: Path) -> set[str]:
     """Return direct sibling imports found by AST, without importing runtime code."""
     deps: set[str] = set()
     siblings = runtime_packages(runtime_family)
-    for path in package_root.rglob("*.py"):
+    for path in sorted(package_root.rglob("*.py")):
         if "tests" in path.parts or "__pycache__" in path.parts:
             continue
         try:
@@ -112,7 +112,7 @@ def runtime_source_references(package_root: Path, token: str) -> bool:
     Comments are intentionally ignored so a prose note cannot satisfy a declared
     dynamic-runtime edge.  Imports are handled separately by :func:`runtime_imports`.
     """
-    for path in package_root.rglob("*.py"):
+    for path in sorted(package_root.rglob("*.py")):
         if "tests" in path.parts or "__pycache__" in path.parts:
             continue
         try:
