@@ -1,0 +1,38 @@
+# TEMPORARY diagnostic (draft PR, to be closed unmerged): which compiler
+# defaults raise the x86-64 baseline on the GitHub runners.
+---
+name: "zz diag runner CPU default"
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/zz_diag_runner_cpu_default.yml"
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: "probe ${{ matrix.os }}"
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04]
+    steps:
+      - name: "🐍 Python 3.10 (as the sdist job)"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+      - name: "🔎 Probe"
+        run: |
+          set -x
+          cat /etc/os-release | head -3
+          dpkg --print-architecture || true
+          dpkg-query -W -f='${Package} ${Architecture} ${Version}\n' gcc gcc-14 gcc-15 cpp 2>/dev/null || true
+          /lib64/ld-linux-x86-64.so.2 --help | tail -5 || true
+          echo "CFLAGS=${CFLAGS:-<unset>} CXXFLAGS=${CXXFLAGS:-<unset>} CPPFLAGS=${CPPFLAGS:-<unset>}"
+          gcc --version | head -1
+          gcc -Q --help=target 2>/dev/null | grep -E '^\s+-march=|^\s+-mtune=|^\s+-mavx2 |^\s+-mavx |^\s+-mfma '
+          gcc -v 2>&1 | grep -o -- '--with-arch[^ ]*\|--with-tune[^ ]*' || echo "no --with-arch"
+          python -c "import sysconfig as s; print('PY CFLAGS:', s.get_config_var('CFLAGS')); print('PY CC:', s.get_config_var('CC'))"
+          printf 'void f(float *a, float *b, int n){for(int i=0;i<n;i++) a[i]+=b[i];}\n' > t.c
+          gcc -O3 -c t.c -o t.o && echo "plain gcc -O3 VEX instructions: $(objdump -d t.o | grep -cE '\sv[a-z]+')"
+          gcc -O3 -march=x86-64 -c t.c -o t2.o && echo "with -march=x86-64 VEX: $(objdump -d t2.o | grep -cE '\sv[a-z]+')"
