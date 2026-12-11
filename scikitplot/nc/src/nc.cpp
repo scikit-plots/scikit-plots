@@ -9,7 +9,10 @@ static struct PyModuleDef _nc = {
     nullptr, // no methods PyMethodDef
 };
 
-// Module initialization
-PyMODINIT_FUNC PyInit_nc(void) {
+// Module initialization. CPython looks for PyInit_<last name component>;
+// the extension is built as _nc (meson.build), so the hook is PyInit__nc.
+// It was PyInit_nc, and `import scikitplot.nc._nc` failed with
+// "dynamic module does not define module export function".
+PyMODINIT_FUNC PyInit__nc(void) {
     return PyModule_Create(&_nc);
 }
