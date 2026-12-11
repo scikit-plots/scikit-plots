@@ -5,72 +5,111 @@
 #   .github/labeler.yml            curated cross-cutting file rules
 #   .github/labeler-by-module.yml  generated module/library file rules
 #   .github/labeler-issue.yml      generated title rules ("BUG: ...", "[Bug]: ...")
+# and posts the reviewer checklist once (and, on a draft, the "[skip ci]" hint).
 # Issues are labelled by .github/workflows/issue_labeler.yml with the same title
 # rules; this workflow handles pull requests only.
 #
-# Try a change locally before pushing:
+# How it runs. GitHub has blocked pull_request_target by default in public
+# repositories since 2026-12-02 (https://gh.io/securely-using-pull_request_target):
+#   1. .github/workflows/pr_labeler_trigger.yml runs on pull_request with no
+#      permissions and does nothing else;
+#   2. this workflow runs on workflow_run when that run is requested, always
+#      from the default branch, with a token that can write labels and
+#      comments. .github/scripts/pr_labeler.cjs finds the open pull request
+#      whose head repository, branch and commit are the triggering run's; the
+#      labelers read it through the API. Nothing from the pull request is
+#      checked out, downloaded or run.
+# A workflow_run workflow runs only once it is on the default branch. Preview a
+# change before merging it (read-only, needs the GitHub CLI):
+#   node .github/scripts/pr_labeler.cjs <pull-request number>
+#
+# Try a configuration change locally before pushing:
 #   python tools/maint_tools/generate_pr_labeler.py explain --title "BUG: ..." <paths>
+#
+# Known limit: github/issue-labeler v3.5 stops before reading the title when a
+# pull request has no description (a null body) and the event carries no pull
+# request, so that pull request gets no title label; the run logs a warning.
+# The pull-request template gives every pull request a description.
 ---
 name: "PRs 🤖 Labeler/Notifier"
 
 on:
-  ## pull_request_target runs with the base repository's code and token, so it
-  ## can label pull requests from forks. It is dangerous only together with a
-  ## checkout of the pull request's code, which this workflow never does: every
-  ## configuration is read through the API at the base commit. See
-  ## https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/
-  pull_request_target:  # zizmor: ignore[dangerous-triggers]
-    ## edited: a changed title is labelled again.
-    types: [opened, reopened, synchronize, edited, ready_for_review]
+  ## Privileged on purpose: the default branch's code runs with the base
+  ## repository's token; the pull request is only data read through the API
+  ## (see the header).
+  workflow_run:  # zizmor: ignore[dangerous-triggers]
+    workflows: ["PRs 🤖 Labeler/Notifier (trigger)"]
+    ## requested, not completed: nothing here waits for the trigger's result,
+    ## and a first-time contributor's run that waits for approval is reported
+    ## as requested at once, so that pull request is labelled at once, as
+    ## before.
+    types: [requested]
 
-## One run per pull request at a time; a newer push cancels the older run.
-## Keyed by the pull-request number, not the head branch: two forks can both
-## open a pull request from a branch called "main".
+## One run per head commit: when a title is edited twice, the newer run
+## replaces the older one. A new push is a new head commit.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha }}
   cancel-in-progress: true
 
-## https://docs.github.com/en/actions/security-guides/automatic-token-authentication
-permissions:
-  contents: read  # read the configuration files through the API
-  pull-requests: write  # add labels and comments to pull requests
-  issues: write   # create a label that does not exist yet
+permissions: {}
 
 jobs:
-  labeler:
-    name: "PRs Labeler/Notifier Automatically"
+  find:
+    name: "Find the pull request"
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
-    # To enable this workflow on a fork, comment out:
-    if: github.repository == 'scikit-plots/scikit-plots'
+    # To enable this workflow on a fork, comment out the first line:
+    if: >-
+      github.repository == 'scikit-plots/scikit-plots' &&
+      github.event.workflow_run.event == 'pull_request'
+
+    permissions:
+      contents: read  # check out .github/scripts at the default branch
+      pull-requests: read  # list pull requests by head
+
+    outputs:
+      ## JSON list of pull-request numbers, "[]" when there is nothing to label.
+      numbers: ${{ steps.find.outputs.result }}
 
     steps:
-      - name: 'Reviewer Checklist'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
-        if: github.event.action == 'opened'
+      - name: "Check out the labeler script (default branch)"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: "Find the open pull request of the triggering run"
+        id: find
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
+        with:
           script: |
-            await github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: `Thank you for your contribution to scikit-plots👋!
+            const {findPullRequests} = require('./.github/scripts/pr_labeler.cjs');
+            return await findPullRequests({github, context, core});
 
-              ✍️ This checklist is meant to remind the package maintainers who will review this pull request of some common things to look for.
+  label:
+    name: "Label #${{ matrix.number }}"
+    needs: find
+    if: needs.find.outputs.numbers != '' && needs.find.outputs.numbers != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
 
-              ## Maintainer's Pull Request Review Checklist
+    permissions:
+      contents: read  # check out .github at the default branch
+      pull-requests: write  # add labels and comments to pull requests
+      issues: write   # create a label that does not exist yet
 
-              - [ ] Do the proposed changes actually accomplish desired goals?
-              - [ ] Do the proposed changes follow the [scikit-plots coding guidelines](https://scikit-plots.github.io/dev/devel/index.html)?
-              - [ ] Are tests added/updated as required? If so, do they follow the [scikit-plots testing guidelines](https://scikit-plots.github.io/dev/devel/index.html)?
-              - [ ] Are docs added/updated as required? If so, do they follow the [scikit-plots documentation guidelines](https://scikit-plots.github.io/dev/devel/index.html)?
-              - [ ] Is rebase and/or squash necessary? If so, please provide the author with appropriate instructions. Also see instructions for [rebase](https://scikit-plots.github.io/dev/devel/index.html) and [squash](https://scikit-plots.github.io/dev/devel/index.html).
-              - [ ] Did the CI pass? If no, are the failures related? Codestyle issues can be fixed by the [bot](https://scikit-plots.github.io/dev/devel/index.html).
-              - [ ] Is a change log needed? If yes, did the change log check pass? If no, add the "no-changelog-entry-needed" label. If this is a manual backport, use the "skip-changelog-checks" label unless special changelog handling is necessary.
-              - [ ] Is this a big PR that makes a "What's new?" entry worthwhile and if so, is (1) a "what's new" entry included in this PR and (2) the "whats_new-needed" label applied?
-              - [ ] At the time of adding the milestone, if the milestone set requires a backport to release branch(es), apply the appropriate "backport-X.Y.x" label(s) *before* merge.`
-            })
+    strategy:
+      fail-fast: false
+      matrix:
+        number: ${{ fromJSON(needs.find.outputs.numbers) }}
+
+    steps:
+      - name: "Check out the labeler configuration (default branch)"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
 
       # Curated cross-cutting rules (CI, documentation, languages, tests, ...).
       - name: label based on changed files
@@ -78,6 +117,7 @@ jobs:
         continue-on-error: true
         with:
           repo-token: "${{ secrets.GITHUB_TOKEN }}"
+          pr-number: ${{ matrix.number }}
           sync-labels: false
           dot: true
           configuration-path: ".github/labeler.yml"
@@ -88,34 +128,33 @@ jobs:
         continue-on-error: true
         with:
           repo-token: "${{ secrets.GITHUB_TOKEN }}"
+          pr-number: ${{ matrix.number }}
           sync-labels: false
           dot: true
           configuration-path: ".github/labeler-by-module.yml"
 
       # Generated title rules: prefixes ("BUG:", "[Bug]:", "BUG, TST:") and
       # keywords. One prefix gives one label; "36 - Build" and "14 - Release"
-      # are read by .github/workflows/ci_wheels_conda.yml.
+      # are read by .github/workflows/ci_wheels_conda.yml. The title is read
+      # through the API (issue-number).
       - name: label based on PR title
         uses: github/issue-labeler@ccca1e16fcb66762200e616fc29b57b940c1cb67 # v3.5
         continue-on-error: true
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
+          issue-number: ${{ matrix.number }}
           enable-versioned-regex: 0
           include-body: 0
           include-title: 1
           configuration-path: ".github/labeler-issue.yml"
 
-      - name: 'Comment Draft PR'
+      # Last, so a failed comment never costs a label. Posts each comment at
+      # most once per pull request (see .github/scripts/pr_labeler.cjs).
+      - name: "Reviewer checklist and draft hint (once each)"
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
-        # Once, when a draft is opened; not again on every push to it.
-        if: github.event.action == 'opened' && github.event.pull_request.draft == true
+        env:
+          PR_NUMBER: ${{ matrix.number }}
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            await github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: `👋 Thank you for your draft pull request!
-              Do you know that you can use \`[ci skip]\` or \`[skip ci]\` in your commit messages to skip running continuous integration tests until you are ready?`
-            })
+            const {notify} = require('./.github/scripts/pr_labeler.cjs');
+            await notify({github, context, core, number: Number(process.env.PR_NUMBER)});

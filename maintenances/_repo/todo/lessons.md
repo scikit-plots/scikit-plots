@@ -215,3 +215,23 @@
   local overlay, and broke the docs build on main. PR 985's header test
   passed on 3.13, whose `tarfile` reads long headers in chunks, and failed
   on CI's 3.9–3.12 (fixed in #987).
+
+### Rule REPO-L17: A workflow that writes to pull requests runs on workflow_run, not pull_request_target
+- **When:** a workflow labels, comments on or otherwise writes to pull
+  requests, forks included.
+- **Then:** split it. A `pull_request` workflow with `permissions: {}`
+  only marks the event; a `workflow_run` workflow (default branch, write
+  token) finds the pull request through the REST API from the run's head
+  repository, branch and commit, and never checks out, downloads or runs
+  anything from it. Such a workflow cannot run before its merge: test its
+  script with stand-ins, then preview it on a real pull request.
+- **Verified by:** `generate_pr_labeler.py check` (refuses
+  `pull_request_target` in the labeler and a trigger name that matches no
+  `pull_request` workflow), `security_review.py` S7 (flags both triggers),
+  and `node .github/scripts/pr_labeler.cjs <number>`.
+- **Added:** 2026-12-11. Root cause: GitHub has blocked
+  `pull_request_target` by default in public repositories since
+  2026-12-02. `pr_labeler.yml` relied on it, and every run ended in
+  `startup_failure` (run 48785940908), which shows nowhere on the pull
+  request: nine days without labels, including the title labels that start
+  wheel builds, and without the reviewer checklist.
