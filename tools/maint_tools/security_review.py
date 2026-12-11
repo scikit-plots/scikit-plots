@@ -58,7 +58,7 @@ CHECKS = (
 )
 
 _DOC = re.compile(r"\.(md|rst|txt)$|(^|/)(docs?|LICENSES?)/", re.IGNORECASE)
-_CODE = re.compile(r"\.(py|pyx|pxd|pyi|sh|bash|js|ts|c|cc|cpp|h|hpp)$")
+_CODE = re.compile(r"\.(py|pyx|pxd|pyi|sh|bash|js|cjs|mjs|ts|c|cc|cpp|h|hpp)$")
 _TEST = re.compile(r"(^|/)(tests?/|test_[^/]*\.py$|[^/]*_test\.py$|conftest\.py$)")
 _WORKFLOW = re.compile(r"^\.github/workflows/[^/]+\.ya?ml$")
 _CI_PATHS = re.compile(
@@ -98,7 +98,7 @@ _PATTERNS = {
     "S3": re.compile(
         r"\b(?:subprocess\.|os\.(?:system|popen|exec\w*|spawn\w*)\(|eval\(|exec\(|"
         r"pickle\.loads?\(|marshal\.loads?\(|__import__\(|importlib\.import_module\(|"
-        r"shell\s*=\s*True)"
+        r"shell\s*=\s*True|child_process\b)"
     ),
     "S4": re.compile(
         r"\b(?:urllib\.request|urlopen\(|requests\.\w+\(|httpx\.|aiohttp\.|"

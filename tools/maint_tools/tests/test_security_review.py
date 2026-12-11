@@ -139,6 +139,15 @@ class TestChecks:
     def test_code_patterns_skip_documentation(self):
         assert _hits(_diff("guide.md", ["run subprocess.run(cmd) here"])) == []
 
+    @pytest.mark.parametrize("path", [".github/scripts/a.cjs", "tools/b.mjs", "c.js"])
+    def test_javascript_that_runs_processes(self, path):
+        for line in (
+            "const run = require('node:child_process').spawnSync;",
+            'import {execFileSync} from "child_process";',
+        ):
+            assert [(h.check, h.kind) for h in _hits(_diff(path, [line]), "S3")] == [("S3", "code")]
+        assert _hits(_diff(path, ["const child = processes[0];"]), "S3") == []
+
     def test_dependencies(self):
         hits = _hits(_diff("requirements/core.txt", ["numpy==2.1.0", "scipy>=1.10"]), "S2")
         kinds = sorted(h.kind for h in hits)
