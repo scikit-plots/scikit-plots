@@ -396,59 +396,38 @@ jobs:
           } >> "$GITHUB_ENV"
 
       # ── 7. Generate Pipfile and Pipfile.lock ──────────────────────────────
-      # ROOT-CAUSE NOTE (pipenv 2026.6.1 guard):
-      #   pipenv 2026.6.1 validates PIPENV_PIPFILE at startup
-      #   (Project.__init__ → Setting.__init__) and raises
-      #   RuntimeError("Given PIPENV_PIPFILE is not found!") when the path
-      #   does not yet exist on disk. We therefore write the Pipfile manually
-      #   with `printf` BEFORE invoking any pipenv command, producing exactly
-      #   the same content that `pipenv --python` would have created.
+      # The Pipfile is written from the flat requirements by
+      # .github/scripts/pipfile_from_reqs.py (the same text `pipenv install -r`
+      # wrote; its test checks every committed Pipfile byte for byte), then
+      # only LOCKED. `pipenv install -r` also installed the development set
+      # (about 260 packages): on a new Python (3.15 in beta) packages without
+      # wheels (catboost, h5py) failed to build, so no lock was written although
+      # it resolves; Pipenv 2024.x (3.8) also locked before importing `-r`.
+      # Only the runtime set is installed, as a check (`pipenv sync`), the way
+      # the uv store runs `uv sync --no-dev`. Writing the Pipfile first also
+      # meets pipenv 2026.x, which requires PIPENV_PIPFILE to exist at startup.
       - name: "🛠️ Generate Pipfile and Pipfile.lock"
         working-directory: ${{ env.ABS_VERSIONED_DIR }}
         shell: bash
         run: |
           set -Eeuo pipefail
-
           echo "▶ Working directory    : $(pwd)"
           echo "▶ PIPENV_PIPFILE       : ${PIPENV_PIPFILE}"
           echo "▶ Python version       : ${PY_VERSION}"
           echo "▶ Runtime deps (flat)  : ${REQ_RUNTIME_FLAT}"
           echo "▶ Dev deps (flat)      : ${REQ_DEV_FLAT}"
           echo ""
-
-          # 1. Bootstrap a minimal Pipfile pinned to the requested Python version.
-          echo "── Write Pipfile for Python ${PY_VERSION} ────────────────────"
-          printf '%s\n' \
-            '[[source]]' \
-            'url = "https://pypi.org/simple"' \
-            'verify_ssl = true' \
-            'name = "pypi"' \
-            '' \
-            '[requires]' \
-            "python_version = \"${PY_VERSION}\"" \
-            > "${PIPENV_PIPFILE}"
-          echo "✅ Pipfile bootstrapped at ${PIPENV_PIPFILE}"
+          python "${GITHUB_WORKSPACE}/.github/scripts/pipfile_from_reqs.py" \
+            "${REQ_RUNTIME_FLAT}" "${REQ_DEV_FLAT}" "$(pwd)" "${PY_VERSION}"
           cat "${PIPENV_PIPFILE}"
           echo ""
-
-          # 2. Import runtime (non-dev) dependencies.
-          echo "── pipenv install -r runtime.txt ───────────────────────────"
-          pipenv install -r "${REQ_RUNTIME_FLAT}"
-
-          # 3. Import dev / CI dependencies.
+          echo "── pipenv lock ──────────────────────────────────────────────"
+          pipenv lock
+          pipenv verify
           echo ""
-          echo "── pipenv install --dev -r dev.txt ─────────────────────────"
-          pipenv install --dev -r "${REQ_DEV_FLAT}"
-
-          # 4. Older Pipenv (2024.x, the newest that installs on Python 3.8)
-          #    writes the lock before it imports `-r`, leaving [dev-packages]
-          #    out of Pipfile.lock. Re-lock only when the lock is stale.
-          if ! pipenv verify; then
-            echo "── Pipfile.lock is stale: pipenv lock ──────────────────────"
-            pipenv lock
-            pipenv verify
-          fi
-
+          echo "── pipenv sync (runtime set only) and import ───────────────"
+          pipenv sync
+          pipenv run python -c "import numpy, scipy, pandas, matplotlib, sklearn; print('imports ok')"
           echo ""
           echo "✅ Generation complete."
           echo "   Pipfile      : $(wc -l < Pipfile) lines"

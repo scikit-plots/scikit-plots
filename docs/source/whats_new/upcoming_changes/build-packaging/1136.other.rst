@@ -1,0 +1,4 @@
+- The pinned Pipenv environments are locked without installing the
+  development set: the Pipfile is written from the requirements and only the
+  runtime set is installed as a check, so a new Python whose development
+  packages have no wheels yet (3.15) still gets its lock.

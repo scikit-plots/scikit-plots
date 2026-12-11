@@ -61,3 +61,21 @@
   `runners` gives 3.8 and 3.9 `ubuntu-24.04`; both update jobs run on
   `matrix.runner`, and `check` fails if a workflow stops using it. The first
   `full` run of each workflow is the evidence that the runner image works.
+
+## 2026-12-11 (PR 1136): Pipenv locks without installing the development set
+
+The first full run of `scikit-plots-envs`' regeneration locked 15 of 16 cells;
+Pipenv 3.15 failed because `pipenv install --dev -r` installs the development
+set, and on the 3.15 beta `catboost` and `h5py` have no wheels and do not
+build from source (`yarn`, HDF5). The lock is the deliverable, not the
+installation (the uv store already locks and installs the runtime set only).
+`.github/scripts/pipfile_from_reqs.py` writes the Pipfile as `pipenv install
+-r` did, byte for byte for the committed py310-py314 (a test checks it); a
+name required twice is merged by meaning (one marker: specifiers intersect,
+`pydantic` and `pydantic>=2,<3`; one unmarked: unmarked, `tomli-w`), the
+order Pipenv used, other combinations raise. Then `pipenv lock`, `pipenv
+verify`, `pipenv sync` (runtime) and an import. Verified locally: 3.13
+(Pipenv 2026.12.6) 18 + 253 packages in 82 s, the Pipfile hash equal to the
+committed lock's; 3.8 (Pipenv 2024.4.1, uv floors) 24 + 251, no re-lock
+workaround needed. 3.15 cannot run Pipenv here (it does not parse
+`3.15.0b4`); its evidence is the CI run.
