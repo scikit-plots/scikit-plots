@@ -454,24 +454,24 @@ docker run -it -v "$( (pwd -W >/dev/null 2>&1 && pwd -W) || pwd ):/work" -p 8891
     </a>
   </li>
    <li>
-     🖥️ <strong>Wheel built for a different CPU — <code>Illegal instruction (core dumped)</code>:</strong>
-     If pip downloads a pre-built wheel that was compiled with <code>-march=native</code>,
-     that binary is optimised for the specific CPU it was built on and will crash
-     immediately on any other CPU model. The fix is to build from source so the compiler
-     targets <em>your</em> machine directly:
-    <blockquote style="border-left: 4px solid #f0a500; padding-left: 12px; color: #555;">
+     🖥️ <strong><code>Illegal instruction (core dumped)</code> on import:</strong>
+     the compiled code was built for a newer CPU than the one running it. Wheels
+     need what NumPy's own wheels need (x86-64-v2 on x86_64: SSE4.2 and POPCNT);
+     releases built before this baseline used <code>-march=native</code> and could
+     need the build machine's AVX-512. Upgrade, or build from source (below).
+     For the fastest build for <em>this</em> machine only:
+     <pre><code>pip install . -Csetup-args=-Dcpu-baseline=native</code></pre>
+     <blockquote style="border-left: 4px solid #f0a500; padding-left: 12px; color: #555;">
       <strong>⚠️ Important Note</strong><br>
-      <code>-march=native</code> creates binaries optimized for the <em>current machine only</em>.<br>
-      Builds produced this way <strong>may not run on different CPUs</strong> and can fail with errors such as:
-      <pre><code>Illegal instruction (core dumped)</code></pre>
-    </blockquote>
-     <pre><code>pip install "git+https://github.com/scikit-plots/scikit-plots.git@main" -v</code></pre>
-     The <code>-v</code> flag shows the build steps so you can confirm a local compile is
-     happening rather than a cached wheel being unpacked.
+      A <code>native</code> build targets the CPU that compiled it and
+      <strong>may not run on a different CPU</strong> (a Docker image built on one
+      machine and run on another), failing with
+      <code>Illegal instruction (core dumped)</code>.
+     </blockquote>
    </li>
  </ul>
 
-<h4>🛠️ Build from Source — Safer Than Wheels — Avoid Prebuilt Wheel Pitfalls</h4>
+<h4>🛠️ Build from Source</h4>
 
 <pre><code class="language-sh"># ⚠️ Install all required build and runtime dependencies before proceeding.
 
@@ -496,16 +496,15 @@ python -m pip install --no-build-isolation --no-cache-dir . -v
 pip install --no-build-isolation --no-cache-dir -e . -v 2>&1 | tee build.log.txt
 
 # ─────────────────────────────────────────────────────────────────────────
-# ⚠️ Why not simply `pip install scikit-plots`?
+# CPU baseline
 #
-#     PyPI wheels may be compiled with -march=native — a compiler flag that
-#     generates CPU-specific instructions optimised for the build machine only.
-#     Running those binaries on a different CPU model crashes immediately with:
+#     Wheels and source builds compile for the baseline NumPy uses
+#     (x86-64-v2 on x86_64, ASIMD on aarch64), so a build runs on any CPU
+#     NumPy runs on. For the fastest code on the building machine only:
 #
-#       Illegal instruction (core dumped)
+#       pip install . -Csetup-args=-Dcpu-baseline=native
 #
-#     Building from source (Option A or B above) compiles the extension
-#     modules against YOUR machine's instruction set, which is always safe.
+#     Such a build fails elsewhere with: Illegal instruction (core dumped)
 # ─────────────────────────────────────────────────────────────────────────
 # pip install scikit-plots</code></pre>
 <!--
