@@ -1,0 +1,2 @@
+- ``scikitplot.nc._nc`` and ``scikitplot.nc._nc_develop`` can be imported:
+  they exported an init function under the wrong name.

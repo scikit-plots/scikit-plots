@@ -1,0 +1,5 @@
+- Wheels no longer crash with ``Illegal instruction`` (SIGILL) on CPUs older
+  than the machine that built them: the extensions were compiled with
+  ``-march=native``, and now use the same CPU baseline as NumPy's wheels
+  (x86-64-v2 on x86_64). For the fastest build that runs only on the building
+  machine, use ``pip install . -Csetup-args=-Dcpu-baseline=native``.
