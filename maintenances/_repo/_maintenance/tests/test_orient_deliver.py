@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import runpy
 import shutil
+import sys
 import zipfile
 from pathlib import Path
 
@@ -357,6 +359,132 @@ class TestDeclaredIdSeries:
         (corpus,) = [a for a in orient["areas"](root, problems) if a["area"] == "corpus"]
         assert problems == []
         assert int(corpus["next_ids"]["CX-"][3:]) > 55
+
+
+def _open_prs(checkout, prs):
+    import json
+
+    path = checkout / "open-prs.json"
+    path.write_text(json.dumps(prs), encoding="utf-8")
+    return path
+
+
+def _busy_note(checkout):
+    (checkout / "upcoming_changes/b").mkdir(parents=True)
+    (checkout / "upcoming_changes/b/busy.md").write_text(
+        '---\ntitle: "Busy"\nstatus: open\narea: "src/x"\n---\n\nbody\n',
+        encoding="utf-8",
+    )
+
+
+_PRS = [
+    {"number": 50, "title": "fix", "body": "Closes `upcoming_changes/a/now.md`.",
+     "files": []},
+    {"number": 51, "title": "other", "body": "", "files": ["src/x/y.py"]},
+    {"number": 52, "title": "deferred work", "body": "upcoming_changes/a/later.md",
+     "files": []},
+]
+
+
+class TestOpenPullRequests:
+    """--open-prs FILE / --github: numbers in use and notes being worked on."""
+
+    def test_default_output_has_no_pull_request_fields(self, checkout):
+        report = orient["state"](checkout)
+        assert all(set(n) == {"path", "title", "status", "deferred"}
+                   for n in report["open_notes"])
+        assert "open_prs" not in report
+
+    def test_open_numbers_raise_the_derived_number(self, checkout):
+        report = orient["state"](checkout, "auto", open_prs=_PRS)
+        assert (report["pr"], report["pr_source"]) == ("53", "derived")
+        assert report["open_prs"] == [50, 51, 52]
+
+    def test_the_highest_used_number_wins(self, checkout):
+        report = orient["state"](checkout, "auto", open_prs=[], highest=70)
+        assert report["pr"] == "71"
+        low = orient["state"](checkout, "auto", open_prs=[], highest=5)
+        assert low["pr"] == "43"  # fragments 41, 42 still count
+
+    def test_claimed_and_busy_notes_are_marked(self, checkout):
+        _busy_note(checkout)
+        report = orient["state"](checkout, "auto", open_prs=_PRS)
+        notes = {n["path"]: n for n in report["open_notes"]}
+        assert notes["upcoming_changes/a/now.md"]["claimed_by"] == [50]
+        assert notes["upcoming_changes/b/busy.md"]["busy_with"] == [51]
+        # A deferred note is not offered, so it is not marked either.
+        assert notes["upcoming_changes/a/later.md"]["claimed_by"] == []
+        text = orient["render"](report)
+        assert "  upcoming_changes/a/now.md (claimed #50)\n" in text
+        assert "  upcoming_changes/b/busy.md (busy #51)\n" in text
+        assert "  upcoming_changes/a/later.md (deferred)\n" in text
+        assert "open pull requests: #50, #51, #52\n" in text
+
+    def test_an_open_fixed_number_does_not_warn(self, checkout):
+        report = orient["state"](checkout, "41", open_prs=[{**_PRS[0], "number": 41},
+                                                           _PRS[1]])
+        assert report["warnings"] == []
+        stale = orient["state"](checkout, "40", open_prs=_PRS[1:2])
+        assert any("pull request 40 is below" in w for w in stale["warnings"])
+
+    def test_main_reads_an_open_prs_file(self, checkout, capsys):
+        path = _open_prs(checkout, _PRS)
+        assert orient["main"](["--pr", "auto", "--open-prs", str(path),
+                               "--root", str(checkout), "--json"]) == 0
+        import json
+
+        assert json.loads(capsys.readouterr().out)["pr"] == "53"
+
+    @pytest.mark.parametrize("text", ["{", '{"number": 1}', '[{"title": "x"}]',
+                                      '[{"number": "7", "title": "", "body": "",'
+                                      ' "files": []}]', "5",
+                                      '[{"number": -3}]',
+                                      '[{"number": 7, "files": "a.py"}]'])
+    def test_a_malformed_open_prs_file_is_refused(self, checkout, capsys, text):
+        path = checkout / "open-prs.json"
+        path.write_text(text, encoding="utf-8")
+        assert orient["main"](["--open-prs", str(path), "--root", str(checkout)]) == 2
+        assert "orient: --open-prs" in capsys.readouterr().err
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="POSIX fake gh script")
+    def test_github_uses_gh_and_the_highest_used_number(
+        self, checkout, tmp_path_factory, monkeypatch, capsys
+    ):
+        import json
+
+        bin_dir = tmp_path_factory.mktemp("bin")
+        log = bin_dir / "calls.log"
+        answers = {
+            "issues?": [{"number": 60}],
+            "pulls?state=open": [[{"number": 55, "title": "t",
+                                   "body": "upcoming_changes/a/now.md"}]],
+            "/files": [[{"filename": "a.py"}]],
+        }
+        script = bin_dir / "gh"
+        script.write_text(
+            f"#!{sys.executable}\nimport json, sys\n"
+            f"open({str(log)!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"
+            f"answers = {answers!r}\n"
+            "end = sys.argv[-1]\n"
+            "print(json.dumps(next(v for k, v in answers.items() if k in end)))\n",
+            encoding="utf-8",
+        )
+        script.chmod(0o755)
+        monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+        code = orient["main"](["--pr", "auto", "--github", "--repo", "o/r",
+                               "--root", str(checkout), "--json"])
+        assert code == 0
+        report = json.loads(capsys.readouterr().out)
+        assert (report["pr"], report["open_prs"]) == ("61", [55])
+        calls = log.read_text(encoding="utf-8").splitlines()
+        assert calls[0] == ("api repos/o/r/issues?state=all&sort=created"
+                            "&direction=desc&per_page=1")
+        assert "--paginate" not in calls[0]
+
+    def test_github_without_gh_is_refused(self, checkout, monkeypatch, capsys):
+        monkeypatch.setenv("PATH", "")
+        assert orient["main"](["--github", "--root", str(checkout)]) == 2
+        assert "needs the gh command" in capsys.readouterr().err
 
 
 def _trees(tmp_path):

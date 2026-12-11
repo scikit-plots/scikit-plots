@@ -102,6 +102,10 @@ The same fix delivered twice gives the same change, in either mode:
   never push to a pull request after I say I will merge it or after it is
   merged (a squash merge drops later commits, as PR 916 did); a follow-up is
   a new pull request from the new `main`; describe it as section 8 says.
+  After every push, check that the pull request's head is your commit
+  (`gh api repos/scikit-plots/scikit-plots/pulls/N --jq .head.sha`) before
+  calling it ready: a push the pull request did not pick up is not in the
+  merge (PR 1146 merged without its second commit).
 - Patch mode: OLD stays an untouched copy of the attached tree; each delivery
   is against your previous NEW; `deliver.py` proves the patch and the zip
   each turn OLD into NEW and are byte-identical on a rerun.
@@ -113,11 +117,15 @@ The same fix delivered twice gives the same change, in either mode:
 Facts in a chat go stale; the tree's own records do not. Before the first
 change, run
 
-    python -B maintenances/_repo/_maintenance/tools/orient.py
+    python -B maintenances/_repo/_maintenance/tools/orient.py --github
 
 which prints the pull request number, the open ledger (deferred notes
 marked), the fragments already filed, and per area the next free finding id
-and the next action, and exits 1 if a record cannot be read. Summarise it in
+and the next action, and exits 1 if a record cannot be read. `--github`
+also lists the open pull requests, derives the number from the highest one
+the repository has used, and marks each note an open pull request claims
+or touches: never start a note marked `claimed`. Without `gh`, drop the
+flag (the number may then repeat an open pull request's). Summarise it in
 a few lines.
 
 When the task is "continue with the next challenge" and others may be
