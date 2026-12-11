@@ -632,7 +632,7 @@ python -B tools/maint_tools/env_policy.py matrix --input full --json
 
 `check` exits 1 on drift and lists versions in `main` whose files are not
 generated yet as pending. To move a version out of this repository, remove
-it from `main` and its committed lock files in the same change. Tests:
+it from `main` and its store folders in the same change. Tests:
 `tests/test_env_policy.py` (the last class checks the repository itself).
 
 ## Ledger notes from a probed catalog (`ledger_notes.py`)

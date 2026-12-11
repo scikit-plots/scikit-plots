@@ -180,6 +180,10 @@ updates:
     #   /docker/env_pipenv/py39  → Python 3.9 is EOL (since Oct 2025);
     #
     directory: /  # /requirements  # Not affect graph pipeline performs
+    # 2026-12-11: docker/env_pipenv/py38 and py39 are gone from this repository
+    # (main keeps Python 3.11 to 3.15; 3.8 to 3.10 live in scikit-plots-envs), so
+    # nothing below docker/ declares a Python that Dependabot cannot read. The
+    # notes below record why they had been a problem.
     # TODO: dependabot.yml The graph pipeline performs its own manifest discovery.
     # It discovers the legacy py38/py39 Pipfiles.
     # Their python_version = "3.8" / "3.9" declarations cause an immediate hard failure because Dependabot only supports Python 3.10+ for graph generation.
@@ -205,7 +209,6 @@ updates:
     #   - "/.binder"
     #   # /docker/env_pipenv          ← OMITTED: listing the parent expands subtree,
     #   #                               adds py38 + py39 (EOL) to job directories.
-    #   - "/docker/env_pipenv/py310"
     #   - "/docker/env_pipenv/py311"
     #   - "/docker/env_pipenv/py312"
     #   # /docker/env_pipenv/py38 ← OMITTED: py38 EOL Oct 2024; Dependabot pip requires 3.10+
