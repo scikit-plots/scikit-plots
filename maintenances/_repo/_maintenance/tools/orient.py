@@ -22,7 +22,11 @@ it. It lists, from the files in this checkout and nothing else:
 * the release-note fragments already filed for the pull request;
 * per maintenance area, how many findings ``REVIEW.json`` holds and the next
   free id of each id series, and the first lines of ``RESUME.md``'s
-  ``Next action`` section where that file exists.
+  ``Next action`` section where that file exists. An area that keeps its
+  findings in notes and ledgers declares the series in ``MAINTENANCE.json``
+  (``"finding_id_series": ["CX-"]``); those ids are counted wherever a
+  Markdown record under ``maintenances/`` or ``upcoming_changes/`` names
+  them (:func:`record_ids`).
 
 The pull request number and the deferred notes come from the ``FILL IN``
 block of ``.claude/new-chat-template.md``, so they are written in one place;
@@ -97,6 +101,12 @@ _ACTIVE = ("open", "planned", "in-progress", "blocked")
 _TITLE = re.compile(r"^title:\s*\"?(.*?)\"?\s*$", re.MULTILINE)
 _ID = re.compile(r"^(?P<prefix>.*?)(?P<number>\d+)$")
 _SKIP_NOTES = frozenset({"README.md", "TEMPLATE.md"})
+#: An id series an area declares in ``MAINTENANCE.json``
+#: (``finding_id_series``): capitals and digits, dash-separated, ending in a
+#: dash, such as ``CX-`` or ``LOG-FMT-``.
+_SERIES = re.compile(r"^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-$")
+#: The manifest key holding an area's id series written outside REVIEW.json.
+SERIES_KEY = "finding_id_series"
 
 
 def repository_root(start: Path) -> Path:
@@ -405,19 +415,173 @@ def next_ids(ids: list[str]) -> dict[str, str]:
     }
 
 
+def declared_series(folder: Path, root: Path, problems: list[str]) -> list[str]:
+    """
+    Return the id series an area declares in its ``MAINTENANCE.json``.
+
+    Parameters
+    ----------
+    folder : Path
+        The area folder, ``maintenances/<area>``.
+    root : Path
+        The checkout root, for messages.
+    problems : list of str
+        Receives a message for an unreadable manifest or a malformed
+        declaration.
+
+    Returns
+    -------
+    list of str
+        The sorted prefixes of :data:`SERIES_KEY`; empty when the area has no
+        manifest or declares none.
+
+    Notes
+    -----
+    **User notes.** An area whose findings live in its ledger rather than in
+    ``REVIEW.json`` declares the series once, for example
+    ``"finding_id_series": ["CX-"]``; :func:`record_ids` then finds them.
+
+    **Developer notes.** Declared, never guessed: scanning for any
+    ``WORD-NN`` would count ``UTF-8``, ``SHA-256`` and round labels as ids.
+    """
+    manifest = folder / "MAINTENANCE.json"
+    if not manifest.is_file():
+        return []
+    try:
+        document = json.loads(manifest.read_text(encoding="utf-8"))
+    except ValueError as error:
+        problems.append(f"{manifest.relative_to(root).as_posix()}: {error}")
+        return []
+    value = document.get(SERIES_KEY, []) if isinstance(document, dict) else []
+    if not isinstance(value, list) or not all(
+        isinstance(one, str) and _SERIES.match(one) for one in value
+    ):
+        problems.append(
+            f"{manifest.relative_to(root).as_posix()}: {SERIES_KEY} must be a "
+            "list of prefixes such as 'CX-'"
+        )
+        return []
+    return sorted(set(value))
+
+
+def record_texts(root: Path) -> list[str]:
+    """
+    Return the text of every Markdown record that may name a finding id.
+
+    Parameters
+    ----------
+    root : Path
+        The checkout root.
+
+    Returns
+    -------
+    list of str
+        Every ``*.md`` under ``maintenances/`` and ``upcoming_changes/``, read
+        once, in path order.
+    """
+    paths = sorted(
+        {*(root / "maintenances").rglob("*.md"), *(root / "upcoming_changes").rglob("*.md")}
+    )
+    return [path.read_text(encoding="utf-8", errors="replace") for path in paths]
+
+
+def record_ids(texts: list[str], prefix: str) -> list[str]:
+    """
+    Return every id of one series written in the records.
+
+    Parameters
+    ----------
+    texts : list of str
+        :func:`record_texts`.
+    prefix : str
+        A declared series, such as ``CX-``.
+
+    Returns
+    -------
+    list of str
+        Distinct ids, sorted, with their padding as written.
+
+    Examples
+    --------
+    >>> record_ids(["CX-05 and CX-46 to CX-53; XCX-99, CX-7b"], "CX-")
+    ['CX-05', 'CX-46', 'CX-53']
+    """
+    token = re.compile(
+        r"(?<![A-Za-z0-9_-])" + re.escape(prefix) + r"(\d+)(?![A-Za-z0-9_])"
+    )
+    found = {
+        prefix + digits
+        for text in texts
+        if prefix in text
+        for digits in token.findall(text)
+    }
+    return sorted(found)
+
+
+def _id_key(one: str) -> tuple:
+    """Return ``(prefix, number)`` of an id, or the id itself when unnumbered."""
+    match = _ID.match(one)
+    return (match.group("prefix"), int(match.group("number"))) if match else (one,)
+
+
 def areas(root: Path, problems: list[str]) -> list[dict]:
-    """Return each maintenance area's findings count, next ids and next action."""
+    """
+    Return each maintenance area's findings, next ids and next action.
+
+    Parameters
+    ----------
+    root : Path
+        The checkout root.
+    problems : list of str
+        Receives unreadable records and series declared twice.
+
+    Returns
+    -------
+    list of dict
+        Per area with a ``REVIEW.json`` or a ``MAINTENANCE.json``: ``area``,
+        ``findings`` (entries in ``REVIEW.json``), ``ledger_ids`` (ids of its
+        declared series found only in the Markdown records), ``next_ids``
+        (over both, the maximum of each series) and ``next_action``.
+    """
     out = []
-    for review in sorted((root / "maintenances").glob("*/REVIEW.json")):
-        area = review.parent.name
-        try:
-            document = json.loads(review.read_text(encoding="utf-8"))
-        except ValueError as error:
-            problems.append(f"{review.relative_to(root)}: {error}")
-            continue
-        findings = document.get("findings", [])
-        ids = [f.get("id", "") for f in findings if isinstance(f, dict)]
-        resume = review.parent / "_maintenance" / "RESUME.md"
+    folders = sorted(
+        {
+            path.parent
+            for name in ("REVIEW.json", "MAINTENANCE.json")
+            for path in (root / "maintenances").glob(f"*/{name}")
+        }
+    )
+    owners: dict[str, str] = {}
+    texts: list[str] | None = None
+    for folder in folders:
+        area = folder.name
+        ids: list[str] = []
+        review = folder / "REVIEW.json"
+        if review.is_file():
+            try:
+                document = json.loads(review.read_text(encoding="utf-8"))
+            except ValueError as error:
+                problems.append(f"{review.relative_to(root)}: {error}")
+                continue
+            findings = document.get("findings", []) if isinstance(document, dict) else []
+            ids = [f.get("id", "") for f in findings if isinstance(f, dict)]
+        extra: set[str] = set()
+        for prefix in declared_series(folder, root, problems):
+            if prefix in owners:
+                problems.append(
+                    f"id series {prefix} is declared by both {owners[prefix]} "
+                    f"and {area}"
+                )
+                continue
+            owners[prefix] = area
+            if texts is None:
+                texts = record_texts(root)
+            extra.update(record_ids(texts, prefix))
+        # The same finding may be written with other padding (X-4, X-04):
+        # count and compare by series and number, not by spelling.
+        known = {_id_key(one) for one in ids}
+        extra_keys = {_id_key(one) for one in extra} - known
+        resume = folder / "_maintenance" / "RESUME.md"
         action = ""
         if resume.is_file():
             text = resume.read_text(encoding="utf-8")
@@ -429,7 +593,8 @@ def areas(root: Path, problems: list[str]) -> list[dict]:
             {
                 "area": area,
                 "findings": len(ids),
-                "next_ids": next_ids(ids),
+                "ledger_ids": len(extra_keys),
+                "next_ids": next_ids(ids + sorted(extra)),
                 "next_action": action,
             }
         )
@@ -564,10 +729,13 @@ def render(report: dict) -> str:
     lines += [f"  {one}" for one in report["fragments"]] or ["  (none)"]
     lines += ["", "areas with findings:"]
     for area in report["areas"]:
-        if not area["findings"] and not area["next_action"]:
+        if not (area["findings"] or area["next_ids"] or area["next_action"]):
             continue
-        ids = ", ".join(area["next_ids"].values())
-        lines.append(f"  {area['area']}: {area['findings']} findings; next {ids}")
+        ids = ", ".join(area["next_ids"].values()) or "(no ids)"
+        counted = f"{area['findings']} findings"
+        if area.get("ledger_ids"):
+            counted += f" + {area['ledger_ids']} ids in notes and ledgers"
+        lines.append(f"  {area['area']}: {counted}; next {ids}")
         if area["next_action"]:
             lines.append(f"    next action: {area['next_action'][:200]}")
     for key in ("warnings", "problems"):
