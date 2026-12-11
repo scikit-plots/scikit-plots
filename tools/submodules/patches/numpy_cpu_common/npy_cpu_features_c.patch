@@ -1,0 +1,41 @@
+--- a/npy_cpu_features.c
++++ b/npy_cpu_features.c
+@@ -3,6 +3,17 @@
+ #include "numpy/npy_common.h"
+ #include "numpy/npy_cpu.h" // To guarantee the CPU definitions are in scope.
+ 
++/*
++ * scikit-plots: the package named in the import-time errors below. NumPy's
++ * text says "NumPy"; an extension of another project that links this file
++ * defines NPY_CPU_PROJECT_NAME (scikit-plots: "scikit-plots"), so the user
++ * is told which package was built for which CPU. The only change to this
++ * file; see VENDOR.md.
++ */
++#ifndef NPY_CPU_PROJECT_NAME
++    #define NPY_CPU_PROJECT_NAME "NumPy"
++#endif
++
+ #include <stdlib.h>
+ #include <string.h>
+ 
+@@ -250,7 +261,7 @@ npy__cpu_validate_baseline(void)
+     if (fptr > baseline_failure) {
+         *(fptr-1) = '\0'; // trim the last space
+         PyErr_Format(PyExc_RuntimeError,
+-            "NumPy was built with baseline optimizations: \n"
++            NPY_CPU_PROJECT_NAME " was built with baseline optimizations: \n"
+             "(" NPY_WITH_CPU_BASELINE ") but your machine "
+             "doesn't support:\n(%s).",
+             baseline_failure
+@@ -375,9 +386,9 @@ npy__cpu_check_env(int disable, const char *env) {
+             "%s"
+             "You cannot use environment variable '%s', since "
+         #ifdef NPY_DISABLE_OPTIMIZATION
+-            "the NumPy library was compiled with optimization disabled.",
++            "the " NPY_CPU_PROJECT_NAME " library was compiled with optimization disabled.",
+         #else
+-            "the NumPy library was compiled without any dispatched optimizations.",
++            "the " NPY_CPU_PROJECT_NAME " library was compiled without any dispatched optimizations.",
+         #endif
+         err_head, env_name, act_name
+     ) < 0) {

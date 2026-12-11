@@ -49,9 +49,26 @@ First user: `scikitplot/cexternals/_annoy/src/annoy_kernels*.c`.
 
 ## Upgrading
 
-Take these files from the commit that `make cpu` (`tools/Makefile`,
-`NUMPY_CPU_REF`) vendors `meson_cpu/` from, re-apply the changes in the
-table, update the commit and hashes, rewrite `vendor.lock.json` (its `tree_hash`
-from `verify_vendor.compute_tree_hash`), and rebuild: a feature name that one
-side knows and the other does not fails to compile
-(`'X86_V2' undeclared`), which is how a mismatch shows.
+`make cpu` (`tools/Makefile`) vendors this folder from the same NumPy commit
+as `meson_cpu/` and `scikitplot/_core/src/_simd/checks/` (`NUMPY_CPU_REF`).
+Its `numpy_cpu_common` part takes only the files in the table, tidies them,
+applies the three changes from `tools/submodules/patches/numpy_cpu_common/`
+and rewrites `vendor.lock.json`; this file and the lock are not upstream's.
+
+```sh
+cd tools
+# set NUMPY_CPU_REF to the new commit, then:
+make cpu
+python maint_tools/vendor_check.py repro cpu    # make gives back the tree
+python maint_tools/verify_vendor.py
+```
+
+Then update the commit and the upstream hashes in the table above, and
+rebuild: a feature name that one side knows and the other does not fails to
+compile (`'X86_V2' undeclared`), which is how a mismatch shows. A patch that
+no longer applies stops `make`: redo the change on the new file and
+regenerate the patch (`git diff --no-index` of the tidied upstream file and
+the changed one). Never edit these files without a patch, or the next
+`make cpu` drops the change.
+
+Developer guide: `docs/source/devel/guide_cpu_dispatch.rst`.

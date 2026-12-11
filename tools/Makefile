@@ -318,7 +318,32 @@ meson_cpu:
 	@bash ./maint_tools/vendor_repo.sh --target-dir "../scikitplot/_core/src/_simd/checks" --update-hash
 	@python ./maint_tools/verify_vendor.py "../scikitplot/_core/src/_simd/checks"
 
-cpu: meson_cpu
+# NumPy's run-time CPU detection and universal intrinsics
+# (scikitplot/_core/src/common, see its VENDOR.md), from the same commit, so
+# the feature names the build defines are the names the run-time detection
+# knows. Only these files are taken; VENDOR.md and vendor.lock.json in the
+# folder are scikit-plots' own. The three changes are patches.
+NUMPY_CPU_COMMON_FILES := npy_cpu_features.c npy_cpu_features.h npy_cpu_dispatch.c \
+	npy_cpu_dispatch.h npy_cpuinfo_parser.h simd
+NUMPY_CPU_COMMON := ../scikitplot/_core/src/common
+numpy_cpu_common:
+	@rm -rf ../third_party/numpy_cpu_common ../third_party/numpy_cpu_common_flat
+	@bash ./maint_tools/vendor_repo.sh \
+		--repo-url "https://github.com/numpy/numpy.git" \
+		--repo-ref "$(NUMPY_CPU_REF)" \
+		--target-dir "../third_party/numpy_cpu_common" \
+		--move-to "../third_party/numpy_cpu_common_flat" \
+		--nested-folder "numpy/_core/src/common" \
+		--src-subdirs $(addprefix numpy/_core/src/common/,$(NUMPY_CPU_COMMON_FILES))
+	@python ./maint_tools/vendor_check.py tidy ../third_party/numpy_cpu_common_flat
+	@python ./maint_tools/vendor_check.py patch ../third_party/numpy_cpu_common_flat ./submodules/patches/numpy_cpu_common
+	@rm -rf $(addprefix $(NUMPY_CPU_COMMON)/,$(NUMPY_CPU_COMMON_FILES))
+	@cd ../third_party/numpy_cpu_common_flat && cp -a $(NUMPY_CPU_COMMON_FILES) ../$(NUMPY_CPU_COMMON)/
+	@rm -rf ../third_party/numpy_cpu_common ../third_party/numpy_cpu_common_flat
+	@bash ./maint_tools/vendor_repo.sh --target-dir "$(NUMPY_CPU_COMMON)" --update-hash
+	@python ./maint_tools/verify_vendor.py "$(NUMPY_CPU_COMMON)"
+
+cpu: meson_cpu numpy_cpu_common
 
 pydata_sphinx:
 	@bash ./maint_tools/vendor_repo.sh \
