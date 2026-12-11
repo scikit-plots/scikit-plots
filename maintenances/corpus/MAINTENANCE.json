@@ -4,6 +4,9 @@
   "runtime_root": "scikitplot/corpus",
   "maintenance_root": "maintenances/corpus",
   "skill": "plugins/scikitplot-dev/skills/scikitplot-corpus-dev/SKILL.md",
+  "finding_id_series": [
+    "CX-"
+  ],
   "ownership": {
     "owns": "Protocol-neutral corpus ingestion/transformation, evidence identity, retrieval outcome contracts, local retrieval abstractions, graph/agent budgets, configuration UX, and corpus-specific tests/examples.",
     "does_not_own": "MCP wire protocol/adapters, Annoy native index mechanics, CLI presentation policy, or maintenance/skill runtime behavior."

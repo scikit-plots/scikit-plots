@@ -110,6 +110,7 @@ class TestOrient:
             {
                 "area": "demo",
                 "findings": 2,
+                "ledger_ids": 0,
                 "next_ids": {"D-": "D-013"},
                 "next_action": "Do the thing.",
             }
@@ -277,6 +278,84 @@ class TestOrient:
         assert check("40", "44", [40])[0] != []
         assert check("42", "44", [])[1] != []
         assert check("42", None, []) == ([], [])
+
+
+class TestDeclaredIdSeries:
+    @staticmethod
+    def _declare(checkout, area, value):
+        folder = checkout / "maintenances" / area
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "MAINTENANCE.json").write_text(value, encoding="utf-8")
+
+    def test_record_ids_match_whole_tokens_and_keep_padding(self):
+        text = "CX-05, CX-46 to CX-53 (CX-16 (a)); XCX-99 CX-7b UTF-8 CX-"
+        assert orient["record_ids"]([text, "no ids"], "CX-") == [
+            "CX-05",
+            "CX-16",
+            "CX-46",
+            "CX-53",
+        ]
+
+    def test_a_declared_series_is_counted_from_notes_and_ledgers(self, checkout):
+        self._declare(checkout, "demo", '{"finding_id_series": ["D-", "X-"]}')
+        (checkout / "maintenances/demo/todo").mkdir()
+        (checkout / "maintenances/demo/todo/todo.md").write_text(
+            "D-012 again, D-019 open, X-3, UTF-8, SHA-256\n", encoding="utf-8"
+        )
+        _note(checkout / "upcoming_changes/a/x.md", "open", "X-4 (X-04)")
+        report = orient["state"](checkout)
+        (demo,) = report["areas"]
+        # D-012 is also in REVIEW.json: counted once; the maximum wins.
+        assert (demo["findings"], demo["ledger_ids"]) == (2, 3)
+        assert demo["next_ids"] == {"D-": "D-020", "X-": "X-05"}
+        assert "demo: 2 findings + 3 ids in notes and ledgers; next D-020, X-05" in (
+            orient["render"](report)
+        )
+        assert report["problems"] == []
+
+    def test_an_area_with_only_a_manifest_is_listed(self, checkout):
+        self._declare(checkout, "ledger", '{"finding_id_series": ["LG-"]}')
+        _note(checkout / "upcoming_changes/a/lg.md", "open", "LG-7")
+        report = orient["state"](checkout)
+        (ledger,) = [a for a in report["areas"] if a["area"] == "ledger"]
+        assert (ledger["findings"], ledger["ledger_ids"]) == (0, 1)
+        assert ledger["next_ids"] == {"LG-": "LG-8"}
+        rendered = orient["render"](report)
+        assert "  ledger: 0 findings + 1 ids in notes and ledgers; next LG-8\n" in rendered
+
+    def test_undeclared_tokens_are_not_ids(self, checkout):
+        (checkout / "maintenances/demo/notes.md").write_text(
+            "UTF-8 CX-99\n", encoding="utf-8"
+        )
+        (demo,) = orient["state"](checkout)["areas"]
+        assert demo["next_ids"] == {"D-": "D-013"}
+
+    def test_a_series_declared_twice_is_a_problem(self, checkout):
+        self._declare(checkout, "demo", '{"finding_id_series": ["D-"]}')
+        self._declare(checkout, "other", '{"finding_id_series": ["D-"]}')
+        problems = orient["state"](checkout)["problems"]
+        assert "id series D- is declared by both demo and other" in problems
+
+    @pytest.mark.parametrize(
+        "value", ['{"finding_id_series": "D-"}', '{"finding_id_series": ["d-"]}',
+                  '{"finding_id_series": ["D"]}', '{"finding_id_series": [1]}']
+    )
+    def test_a_malformed_declaration_is_a_problem(self, checkout, value):
+        self._declare(checkout, "demo", value)
+        problems = orient["state"](checkout)["problems"]
+        assert any("finding_id_series must be a list" in p for p in problems)
+
+    def test_an_unreadable_manifest_is_a_problem(self, checkout):
+        self._declare(checkout, "demo", "{")
+        problems = orient["state"](checkout)["problems"]
+        assert any(p.startswith("maintenances/demo/MAINTENANCE.json:") for p in problems)
+
+    def test_the_real_corpus_series_is_found(self):
+        root = orient["repository_root"](Path(__file__).resolve())
+        problems = []
+        (corpus,) = [a for a in orient["areas"](root, problems) if a["area"] == "corpus"]
+        assert problems == []
+        assert int(corpus["next_ids"]["CX-"][3:]) > 55
 
 
 def _trees(tmp_path):
