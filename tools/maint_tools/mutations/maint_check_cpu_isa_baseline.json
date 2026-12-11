@@ -1,0 +1,59 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_check_cpu_isa.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "v3 allows evex",
+      "file": "tools/maint_tools/check_cpu_isa.py",
+      "old": "\"X86_V3\": {\"classes\": frozenset({\"vex\"}), \"ext\": frozenset({\"movbe\", \"lzcnt\"})},",
+      "new": "\"X86_V3\": {\"classes\": frozenset({\"vex\", \"evex\"}), \"ext\": frozenset({\"movbe\", \"lzcnt\"})},"
+    },
+    {
+      "label": "v3 refuses vex",
+      "file": "tools/maint_tools/check_cpu_isa.py",
+      "old": "\"X86_V3\": {\"classes\": frozenset({\"vex\"}), \"ext\": frozenset({\"movbe\", \"lzcnt\"})},",
+      "new": "\"X86_V3\": {\"classes\": frozenset(), \"ext\": frozenset({\"movbe\", \"lzcnt\"})},"
+    },
+    {
+      "label": "v3 allows every ext",
+      "file": "tools/maint_tools/check_cpu_isa.py",
+      "old": "return bool(words) and words[0].split(\".\")[0] in allows[\"ext\"]",
+      "new": "return bool(words)"
+    },
+    {
+      "label": "prefix not skipped",
+      "file": "tools/maint_tools/check_cpu_isa.py",
+      "old": "words = [w for w in text.split() if w not in _MNEMONIC_PREFIXES]\n        return bool(words)",
+      "new": "words = text.split()\n        return bool(words)"
+    },
+    {
+      "label": "unknown level allowed",
+      "file": "tools/maint_tools/check_cpu_isa.py",
+      "old": "if baseline not in BASELINE_ALLOWS:\n        raise CheckError",
+      "new": "if False:\n        raise CheckError"
+    },
+    {
+      "label": "dispatched counted as within",
+      "file": "tools/maint_tools/check_cpu_isa.py",
+      "old": "if not allowed and within_baseline(kind, insn.group(3), baseline):",
+      "new": "if within_baseline(kind, insn.group(3), baseline):"
+    },
+    {
+      "label": "baseline not passed down",
+      "file": "tools/maint_tools/check_cpu_isa.py",
+      "old": "result = scan_object(path, policy, objdump, baseline)",
+      "new": "result = scan_object(path, policy, objdump)"
+    },
+    {
+      "label": "declared level not reported",
+      "file": "tools/maint_tools/check_cpu_isa.py",
+      "old": "        report[\"declared_baseline\"] = baseline\n",
+      "new": "        pass\n"
+    }
+  ]
+}

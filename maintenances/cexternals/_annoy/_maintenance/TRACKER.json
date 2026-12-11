@@ -1,6 +1,6 @@
 {
   "physical": {
-    "digest": "c04d4a603f00f4f396e663c3c4f110d77d89d205d0d4fe4649a8c149cea68806",
+    "digest": "419f582fb9fb67dc47a151b6fd60e814e9e1d02daa700d18963ae4872aa11c92",
     "files": [
       {
         "kind": "asset",
@@ -215,8 +215,8 @@
       {
         "kind": "test",
         "path": "scikitplot/cexternals/_annoy/tests/test_cpu_dispatch.py",
-        "sha256": "cc8f42fa288933e00134efbca3597d442ce52fb7a6cdb1222f27a9d6047ea947",
-        "size": 6402
+        "sha256": "cb5cc972ff1c79e8923fea79b802facd96f0a1ae009401e428d34d87b85d0d5d",
+        "size": 7439
       },
       {
         "kind": "test",

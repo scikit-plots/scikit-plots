@@ -73,6 +73,14 @@
           "min"
         ],
         "reason": "The default baseline of every build (wheels included) must be meson_cpu's min, the floor of NumPy's wheels."
+      },
+      {
+        "file": "meson.options",
+        "name": "cpu-baseline-detect",
+        "allowed": [
+          "enabled"
+        ],
+        "reason": "'auto' misses a compiler whose own default is above the baseline (GCC 15 on Ubuntu 26.04 defaults to x86-64-v3): the build would declare X86_V2 while compiling for x86-64-v3. 'enabled' declares what the compiler really enables."
       }
     ]
   },

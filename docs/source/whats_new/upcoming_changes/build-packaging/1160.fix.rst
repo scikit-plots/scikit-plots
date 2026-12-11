@@ -1,0 +1,8 @@
+- A build with a compiler whose default target is above x86-64-v2 (GCC 15 on
+  Ubuntu 26.04 and RHEL 10 default to x86-64-v3) now declares that level in
+  its CPU baseline (``cpu-baseline-detect=enabled``), so a CPU without it gets
+  NumPy's ``RuntimeError`` at import instead of an illegal-instruction crash.
+  Default compilers and the published wheels keep the x86-64-v2 baseline; pass
+  ``-Csetup-args=-Dc_args=-march=x86-64-v2`` (and ``cpp_args``) for a portable
+  build with such a compiler. ``check_cpu_isa.py binary --baseline`` checks a
+  build against its declared level.

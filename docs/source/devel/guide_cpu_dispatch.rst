@@ -71,6 +71,31 @@ Build options
    pip install . -Csetup-args=-Dcpu-dispatch=none        # baseline only, no dispatch copies
    pip install . -Csetup-args=-Ddisable-optimization=true  # no CPU flags at all (debugging)
 
+Compilers whose default is above the baseline
+----------------------------------------------
+
+Some toolchains already target more than x86-64-v2 with no flag at all: GCC
+15 on Ubuntu 26.04 (GitHub's ``ubuntu-latest``) is configured
+``--with-arch-64=x86-64-v3``, and RHEL 10 builds for x86-64-v3. Every object
+a source build compiles there uses AVX2 and FMA, whatever ``cpu-baseline``
+asks for. ``meson.options`` sets ``cpu-baseline-detect=enabled`` (NumPy's own
+option; NumPy's default ``auto`` reacts only to a ``-march`` in
+``c_args``), so such a build **declares** what it really requires:
+
+.. code-block:: text
+
+   CPU Optimization Options
+     baseline:
+       Requested : min+detect
+       Enabled   : X86_V2 X86_V3
+
+The import check then refuses an older CPU with NumPy's ``RuntimeError``
+instead of crashing with ``SIGILL``, and ``show_runtime()`` reports the true
+baseline. Where the compiler defaults to plain x86-64 (the manylinux images,
+macOS, MSVC), detection adds nothing: wheels keep the X86_V2 baseline. To
+build portable binaries on such a host anyway, lower the compiler's target:
+``-Csetup-args=-Dc_args=-march=x86-64-v2 -Csetup-args=-Dcpp_args=-march=x86-64-v2``.
+
 At run time, without rebuilding (same variables as NumPy):
 
 .. code-block:: bash
@@ -213,6 +238,10 @@ Checks
    * - ``python tools/maint_tools/check_cpu_isa.py binary --package scikitplot``
      - no instruction above the baseline outside dispatched functions
        (disassembly; runs on every Linux x86_64 wheel)
+   * - ``... binary --package scikitplot --baseline X86_V3``
+     - the same, against the baseline a source build declares
+       (``show_runtime(mode="dict")["baseline"]``); the sdist job of
+       ``ci_wheels_conda.yml`` passes it
    * - ``python tools/maint_tools/check_cpu_isa.py smoke --emulator "qemu-x86_64 -cpu Nehalem" ...``
      - every extension imports on an x86-64-v2 CPU (QEMU user mode)
    * - ``NPY_DISABLE_CPU_FEATURES=... pytest scikitplot/cexternals/_annoy/tests/test_cpu_dispatch.py``

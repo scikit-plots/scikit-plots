@@ -923,7 +923,30 @@ jobs:
 
           # meson setup builddir && meson dist -C builddir
           # meson setup builddir && meson dist -C builddir --allow-dirty --no-tests --formats gztar
+          # The -D options below only apply to the configure step that
+          # `meson dist` needs (no CPU feature probes, so it is faster). They
+          # are not stored in the sdist: a user's build from it gets
+          # meson.options' defaults (cpu-baseline=min, cpu-baseline-detect=
+          # enabled, cpu-dispatch=max); the next step checks that.
           python -m build --sdist -Csetup-args=-Dallow-noblas=true -Csetup-args=-Dcpu-baseline=none -Csetup-args=-Dcpu-dispatch=none
+
+      - name: "🧮 The sdist builds with the default CPU options and no host CPU flags"
+        run: |
+          set -euo pipefail
+          # Exactly one sdist, unpacked outside the source tree.
+          shopt -s nullglob
+          sdists=(dist/*.tar.gz)
+          if [ "${#sdists[@]}" -ne 1 ]; then
+            echo "::error::expected one sdist in dist/, found ${#sdists[@]}: ${sdists[*]:-none}"
+            exit 1
+          fi
+          unpacked="$RUNNER_TEMP/sdist-unpacked"
+          rm -rf "$unpacked" && mkdir -p "$unpacked"
+          tar -xzf "${sdists[0]}" -C "$unpacked"
+          root=$(find "$unpacked" -mindepth 1 -maxdepth 1 -type d)
+          # Same policy as the source tree: meson.options defaults
+          # (cpu_isa_policy.json) and no -march/-mcpu/-mavx* in build recipes.
+          python tools/maint_tools/check_cpu_isa.py source --root "$root"
 
       - name: Test the sdist
         run: |
@@ -951,9 +974,14 @@ jobs:
           set -euo pipefail
           # Outside the source tree, so the installed package is imported.
           (cd dist && python -c "import scikitplot; scikitplot.show_runtime()")
-          # No instruction above the baseline outside dispatched functions
-          # (the same gate every Linux x86_64 wheel passes).
-          python tools/maint_tools/check_cpu_isa.py binary --package scikitplot
+          # The baseline this build declares: X86_V2 where the compiler
+          # defaults to x86-64, X86_V3 on ubuntu-latest, whose GCC 15 defaults
+          # to x86-64-v3 (meson.options: cpu-baseline-detect=enabled).
+          level=$(cd dist && python -c "import scikitplot; b = set(scikitplot.show_runtime(mode='dict')['baseline']); print(next(l for l in ('X86_V4', 'X86_V3', 'X86_V2') if l in b))")
+          echo "declared baseline: $level"
+          # No instruction above that baseline outside dispatched functions
+          # (wheels are checked at X86_V2 by cibw_test_command.sh).
+          python tools/maint_tools/check_cpu_isa.py binary --package scikitplot --baseline "$level"
 
       - name: "🧪 PyPI Check README rendering"
         run: |
