@@ -248,7 +248,12 @@ CI and wheels
   ``binary`` gate; one manylinux wheel also runs the QEMU ``smoke`` on
   x86-64-v2 (``ci_wheels_conda.yml``).
 - ``scikit-plots-annoy`` wheels: the same ``binary`` gate
-  (``ci_wheels_conda_libs.yml``).
+  (``ci_wheels_conda_libs.yml``). They are built by setuptools
+  (``libs/annoy/setup.py``), without run-time dispatch and without CPU
+  flags: Annoy's float kernels there are the ``lanes`` backend, plain C with
+  sixteen independent accumulators that the compiler vectorizes for its
+  default target (``SIMD_BACKEND == "lanes"``); time them with
+  ``bench_kernels.py --reference portable``.
 - Pyodide (WebAssembly) wheels: no SIMD dispatch, one process, no
   ``subprocess``; ``wasm_smoke.py`` is the test command. The build step is a
   gate: it must not have ``continue-on-error``.

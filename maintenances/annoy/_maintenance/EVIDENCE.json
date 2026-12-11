@@ -1,13 +1,13 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.annoy",
-  "runtime_fingerprint": "f596d928a4184348c5a319b3f46b4ddfa078af837373f6970e1ab62a13a89cb5",
+  "runtime_fingerprint": "d1e24e469b065c1a8e49b010efa00f3a1c7301b20c62beb181b532f213d3b937",
   "recorded_on": "2026-12-11",
   "gates": {
     "maintenance_tests": {
       "status": "GREEN",
       "log": "maintenances/annoy/_maintenance/evidence/maintenance-tests.log",
-      "sha256": "fd1ce83da04aded25f77142e5eecd309d6bcd1280417d2d28dc248be11fae65f",
+      "sha256": "bb7233721d0ac9fbd21ae1dabebc7d022afb4861632e39dc9cceb2544ecfe689",
       "note": "18 contract regression tests pass."
     },
     "template_generation": {

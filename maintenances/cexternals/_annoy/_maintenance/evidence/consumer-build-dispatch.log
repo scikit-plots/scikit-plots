@@ -58,3 +58,37 @@ RuntimeError: scikit-plots was built with baseline optimizations: (X86_V2 X86_V3
 # pointer call (the run-time path) vs direct call of the same kernel: within noise (pointer.baseline column).
 # Size: npy_cpu_lib 8.4 KB (text+data+bss) per extension; kernels 1.1/1.2/1.4 KB (baseline/X86_V3/X86_V4) + dispatcher 1.4 KB.
 # Import: scikitplot._core._cpu 18 us (python -X importtime); its .so is 60 KB.
+
+# --- 2026-12-11: libs/annoy (setuptools, no dispatch) float kernels with independent lanes ---
+# annoylib.h without ANNOYLIB_RUNTIME_DISPATCH and without CPU flags took upstream's plain loops: GCC does
+# not vectorize a float sum (it would reorder it). Backend 'lanes' (16 independent accumulators, plain C;
+# vectors under 32 floats keep the plain loop) is vectorized at -O3 for the default target (SSE2 on x86_64).
+# Command: python maintenances/cexternals/_annoy/_maintenance/tools/bench_kernels.py --build-dir BUILD
+#          --sizes 8,16,31,32,64,128,1024 --repeat 3 --reference portable   (best of 2 runs; GCC 13.3, 2 cores)
+# 'portable' = annoylib.h compiled -O3 with the compiler's defaults, as libs/annoy/setup.py compiles it.
+# kernel          f   before    lanes   dispatched baseline (X86_V2)
+# dot             8        -     2.12     2.09
+# dot            16     6.02     3.83     2.69
+# dot            31        -     7.86     7.07
+# dot            32        -     6.54     5.84
+# dot            64        -     6.89     5.91
+# dot           128    53.32    10.54    14.79
+# dot          1024   513.91    70.89    64.16
+# sqeuclidean     8        -     2.26     2.21
+# sqeuclidean    16     6.44     4.43     3.26
+# sqeuclidean    31        -     9.43     6.47
+# sqeuclidean    32        -     6.53     6.52
+# sqeuclidean    64        -     8.96     6.75
+# sqeuclidean   128    55.06    13.03    12.04
+# sqeuclidean  1024   507.06    78.12    79.26
+# manhattan       8        -     2.69     2.30
+# manhattan      16     6.00     4.55     2.99
+# manhattan      31        -    11.04     6.18
+# manhattan      32        -     6.41     4.12
+# manhattan      64        -    10.82     6.17
+# manhattan     128    42.87    13.24    18.98
+# manhattan    1024   514.94    81.03    77.03
+# scikit-plots-annoy wheel (python -m libs._tools build, cp313 linux_x86_64): both modules report SIMD_BACKEND 'lanes';
+# distances vs float64 for f in 1..1024 (block edges 15,16,31,32,33,47): worst relative error 1.0e-07;
+# pytest --pyargs scikitplot.cexternals._annoy scikitplot.annoy against the installed wheel: 819 passed, 5 skipped, 1 xfailed;
+# check_cpu_isa.py binary on the wheel: PASS. Full Meson build: compiles; SIMD_BACKEND 'dispatch'; test_cpu_dispatch.py 5 passed.

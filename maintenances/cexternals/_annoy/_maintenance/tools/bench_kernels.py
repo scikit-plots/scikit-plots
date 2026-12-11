@@ -13,14 +13,20 @@ static libraries that ``mod_features.multi_targets()`` leaves in a Meson
 build directory (one per target: baseline, X86_V3, X86_V4, ...), calls each
 kernel directly and through the function pointer the module uses at run
 time, and optionally against annoylib.h's own compile-time kernels built
-with ``-march=native`` (the build before run-time dispatch).
+with fixed flags (``--reference``): ``native`` is ``-march=native`` (the
+full build before run-time dispatch), ``portable`` is the compiler's own
+defaults (what the setuptools build of ``scikit-plots-annoy`` compiles,
+``libs/annoy/setup.py``, which has no dispatch).
 
 Usage
 -----
 ::
 
     python bench_kernels.py --build-dir BUILD [--sizes 16,64,128,512,1024]
-                            [--native-reference] [--json]
+                            [--reference native] [--reference portable]
+                            [--json]
+
+``--native-reference`` is ``--reference native``.
 
 Exit status: 0 with a report, 2 when it cannot run (no build directory, no
 kernel library, no C compiler, the harness failed).
@@ -36,7 +42,9 @@ are timed; the others are listed as skipped.
 
 Developer notes: a stand-alone script of this maintenance area (Rule 173):
 standard library only, nothing of scikit-plots is imported, the harness is
-generated text (``harness_source``) so it is tested without a build, and the
+generated text (``harness_source``, ``reference_source``) so it is tested
+without a build; each reference is its own C++ file, compiled with its own
+flags, so several references can be timed in one run; and the
 output of the harness is one ``RESULT`` line per measurement
 (``parse_results``).
 """
@@ -64,6 +72,13 @@ TARGET_CHECK = {
     "baseline": "1",
 }
 KERNEL_DIR = Path("scikitplot/cexternals/_annoy")
+#: annoylib.h kernels timed as references: name -> extra compiler flags.
+REFERENCES = {
+    "native": ("-march=native",),
+    "portable": (),
+}
+_REFERENCE_KERNELS = (("dot", "dot"), ("sqeuclidean", "euclidean_distance"),
+                      ("manhattan", "manhattan_distance"))
 _LIB = re.compile(r"^libannoy_kernels\.dispatch\.h_(\w+)\.a$")
 _RESULT = re.compile(
     r"^RESULT (?P<kernel>\w+) (?P<variant>[\w.]+) (?P<f>\d+) (?P<calls>\d+) (?P<ns>[0-9.]+) (?P<check>\S+)$"
@@ -116,9 +131,34 @@ def kernel_libraries(build_dir: Path) -> dict:
     return {t: found[t] for t in TARGET_ORDER if t in found}
 
 
-def harness_source(targets, sizes, min_elements: int, repeat: int, native: bool) -> str:
+def reference_source(name: str) -> str:
     """
-    Return the C (or, with ``native``, C++) source of the timing harness.
+    Return the C++ source of one reference: annoylib.h's float kernels.
+
+    Parameters
+    ----------
+    name : str
+        A key of :data:`REFERENCES`; the functions are ``ref_<name>_<kernel>``.
+
+    Returns
+    -------
+    str
+    """
+    if name not in REFERENCES:
+        raise BenchError(f"unknown reference {name!r}; known: {sorted(REFERENCES)}")
+    lines = ['#include "annoylib.h"', 'extern "C" {']
+    for kernel, annoy_name in _REFERENCE_KERNELS:
+        lines.append(
+            f"float ref_{name}_{kernel}(const float *x, const float *y, int f) "
+            f"{{ return Annoy::{annoy_name}<float>(x, y, f); }}"
+        )
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def harness_source(targets, sizes, min_elements: int, repeat: int, references=()) -> str:
+    """
+    Return the C source of the timing harness.
 
     Parameters
     ----------
@@ -130,8 +170,9 @@ def harness_source(targets, sizes, min_elements: int, repeat: int, native: bool)
         Elements processed per timing, at least (sets the call count).
     repeat : int
         Timings per measurement; the best is reported.
-    native : bool
-        Also time annoylib.h's compile-time kernels (C++ source then).
+    references : sequence of str, optional
+        Keys of :data:`REFERENCES` to time too (linked from
+        :func:`reference_source` objects).
 
     Returns
     -------
@@ -142,15 +183,13 @@ def harness_source(targets, sizes, min_elements: int, repeat: int, native: bool)
         "#include <stdlib.h>",
         "#include <time.h>",
     ]
-    if native:
-        lines.append('#include "annoylib.h"')
-        lines.append('extern "C" {')
     for target in targets:
         suffix = "" if target == "baseline" else "_" + target
         for kernel in KERNELS:
             lines.append(f"float annoy_simd_{kernel}_f32{suffix}(const float *, const float *, int);")
-    if native:
-        lines.append("}")
+    for name in references:
+        for kernel in KERNELS:
+            lines.append(f"float ref_{name}_{kernel}(const float *, const float *, int);")
     lines += [
         "typedef float (*kernel_fn)(const float *, const float *, int);",
         "static double now_ns(void) {",
@@ -169,15 +208,6 @@ def harness_source(targets, sizes, min_elements: int, repeat: int, native: bool)
         "    sink = acc;",
         '    printf("RESULT %s %s %d %ld %.4f %.6g\\n", kernel, variant, f, calls, best / (double)calls, (double)fn(x, y, f));',
         "}",
-    ]
-    if native:
-        for kernel, name in (("dot", "dot"), ("sqeuclidean", "euclidean_distance"),
-                             ("manhattan", "manhattan_distance")):
-            lines.append(
-                f"static float native_{kernel}(const float *x, const float *y, int f) "
-                f"{{ return Annoy::{name}<float>(x, y, f); }}"
-            )
-    lines += [
         "int main(void) {",
         f"    const int sizes[] = {{{', '.join(str(int(s)) for s in sizes)}}};",
         f"    for (unsigned k = 0; k < {len(sizes)}; ++k) {{",
@@ -207,9 +237,9 @@ def harness_source(targets, sizes, min_elements: int, repeat: int, native: bool)
                 f"        {{ kernel_fn volatile p = annoy_simd_{kernel}_f32; "
                 f'time_fn("{kernel}", "pointer.baseline", p, x, y, f, calls); }}'
             )
-    if native:
+    for name in references:
         for kernel in KERNELS:
-            lines.append(f'        time_fn("{kernel}", "native", native_{kernel}, x, y, f, calls);')
+            lines.append(f'        time_fn("{kernel}", "{name}", ref_{name}_{kernel}, x, y, f, calls);')
     lines += [
         "        free(x); free(y);",
         "    }",
@@ -248,31 +278,46 @@ def parse_results(text: str) -> list:
     return rows
 
 
-def run(build_dir: Path, sizes, min_elements: int, repeat: int, native: bool) -> dict:
+def run(build_dir: Path, sizes, min_elements: int, repeat: int, references=()) -> dict:
     """Build and run the harness; return the report."""
     libraries = kernel_libraries(build_dir)
-    compiler = shutil.which("g++" if native else "cc") or shutil.which("gcc")
-    if compiler is None:
-        raise BenchError("no C compiler (cc/gcc/g++) on PATH")
+    references = list(dict.fromkeys(references))
+    for name in references:
+        reference_source(name)  # refuses an unknown name before compiling
+    cc = shutil.which("cc") or shutil.which("gcc")
+    cxx = shutil.which("g++") or shutil.which("c++")
+    if cc is None or (references and cxx is None):
+        raise BenchError("no C compiler (cc/gcc), or no C++ compiler (g++/c++) for --reference")
     src_dir = repo_root() / "scikitplot/cexternals/_annoy/src"
     with tempfile.TemporaryDirectory(prefix="annoy_bench_") as tmp:
-        source = Path(tmp) / ("bench.cpp" if native else "bench.c")
-        source.write_text(harness_source(list(libraries), sizes, min_elements, repeat, native))
-        exe = Path(tmp) / "bench"
-        cmd = [compiler, "-O2", str(source), "-o", str(exe), *map(str, libraries.values())]
-        if native:
-            cmd[1:1] = ["-std=c++17", "-march=native", "-I", str(src_dir)]
-        proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
-        if proc.returncode != 0:
-            raise BenchError(f"harness did not compile: {proc.stderr.strip()[-800:]}")
+        work = Path(tmp)
+        objects = []
+        harness = work / "bench.c"
+        harness.write_text(harness_source(list(libraries), sizes, min_elements, repeat, references))
+        steps = [[cc, "-O2", "-c", str(harness), "-o", str(work / "bench.o")]]
+        objects.append(work / "bench.o")
+        for name in references:
+            source = work / f"ref_{name}.cpp"
+            source.write_text(reference_source(name))
+            # -O3, as libs/annoy/setup.py and a Meson release build compile.
+            steps.append([cxx, "-std=c++17", "-O3", *REFERENCES[name], "-I", str(src_dir),
+                          "-c", str(source), "-o", str(work / f"ref_{name}.o")])
+            objects.append(work / f"ref_{name}.o")
+        exe = work / "bench"
+        steps.append([cxx if references else cc, *map(str, objects), *map(str, libraries.values()),
+                      "-o", str(exe)])
+        for cmd in steps:
+            proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+            if proc.returncode != 0:
+                raise BenchError(f"harness did not compile: {proc.stderr.strip()[-800:]}")
         proc = subprocess.run([str(exe)], capture_output=True, text=True, check=False, timeout=900)
         if proc.returncode != 0:
             raise BenchError(f"harness failed (rc={proc.returncode}): {proc.stderr.strip()[-400:]}")
     rows = parse_results(proc.stdout)
     timed = {row["variant"] for row in rows}
     return {
-        "build_dir": str(build_dir), "compiler": compiler, "sizes": list(sizes),
-        "targets": list(libraries),
+        "build_dir": str(build_dir), "compiler": cc, "sizes": list(sizes),
+        "targets": list(libraries), "references": references,
         "skipped": [t for t in libraries if t not in timed],
         "results": rows,
     }
@@ -304,16 +349,19 @@ def main(argv=None) -> int:
     parser.add_argument("--sizes", default="16,64,128,512,1024")
     parser.add_argument("--min-elements", type=int, default=20_000_000)
     parser.add_argument("--repeat", type=int, default=5)
+    parser.add_argument("--reference", action="append", default=[], choices=sorted(REFERENCES),
+                        help="also time annoylib.h's kernels built this way (repeatable): "
+                             "native = -march=native, portable = compiler defaults")
     parser.add_argument("--native-reference", action="store_true",
-                        help="also time annoylib.h's kernels built with -march=native")
+                        help="the same as --reference native")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
         sizes = [int(s) for s in args.sizes.split(",") if s.strip()]
         if not sizes or min(sizes) < 1 or args.repeat < 1 or args.min_elements < 1:
             raise BenchError("sizes, --repeat and --min-elements must be positive")
-        report = run(args.build_dir.resolve(), sizes, args.min_elements, args.repeat,
-                     args.native_reference)
+        references = args.reference + (["native"] if args.native_reference else [])
+        report = run(args.build_dir.resolve(), sizes, args.min_elements, args.repeat, references)
     except (BenchError, ValueError, OSError, subprocess.TimeoutExpired) as exc:
         print(f"bench_kernels.py: error: {exc}", file=sys.stderr)  # noqa: T201
         return 2

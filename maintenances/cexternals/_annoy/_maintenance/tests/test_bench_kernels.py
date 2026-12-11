@@ -22,7 +22,7 @@ SPEC.loader.exec_module(MODULE)
 
 class HarnessTests(unittest.TestCase):
     def test_declares_and_times_each_target_kernel(self):
-        src = MODULE.harness_source(["X86_V4", "baseline"], [16, 100], 1000, 3, native=False)
+        src = MODULE.harness_source(["X86_V4", "baseline"], [16, 100], 1000, 3)
         for kernel in MODULE.KERNELS:
             self.assertIn(f"float annoy_simd_{kernel}_f32_X86_V4(", src)
             self.assertIn(f"float annoy_simd_{kernel}_f32(", src)
@@ -31,11 +31,24 @@ class HarnessTests(unittest.TestCase):
         self.assertIn('__builtin_cpu_supports("x86-64-v4")', src)
         self.assertNotIn("annoylib.h", src)
 
-    def test_native_reference_is_cpp_with_annoylibs_kernels(self):
-        src = MODULE.harness_source(["baseline"], [8], 1000, 1, native=True)
+    def test_references_are_timed_from_their_own_objects(self):
+        src = MODULE.harness_source(["baseline"], [8], 1000, 1, ["native", "portable"])
+        self.assertNotIn("annoylib.h", src)  # the harness stays C
+        for name in ("native", "portable"):
+            for kernel in MODULE.KERNELS:
+                self.assertIn(f"float ref_{name}_{kernel}(const float *, const float *, int);", src)
+                self.assertIn(f'time_fn("{kernel}", "{name}", ref_{name}_{kernel}', src)
+
+    def test_reference_source_wraps_annoylibs_kernels(self):
+        src = MODULE.reference_source("portable")
         self.assertIn('#include "annoylib.h"', src)
         self.assertIn('extern "C" {', src)
+        self.assertIn("float ref_portable_sqeuclidean(", src)
         self.assertIn("Annoy::euclidean_distance<float>", src)
+        self.assertEqual(MODULE.REFERENCES["portable"], ())
+        self.assertEqual(MODULE.REFERENCES["native"], ("-march=native",))
+        with self.assertRaisesRegex(MODULE.BenchError, "unknown reference"):
+            MODULE.reference_source("fastest")
 
 
 class ParseTests(unittest.TestCase):
@@ -67,6 +80,11 @@ class ErrorTests(unittest.TestCase):
         with contextlib.redirect_stderr(err):
             self.assertEqual(MODULE.main(["--build-dir", "/nonexistent/build"]), 2)
             self.assertEqual(MODULE.main(["--build-dir", "/x", "--sizes", "0"]), 2)
+            # Both spellings reach run() and fail on the missing build, not on parsing.
+            self.assertEqual(MODULE.main(["--build-dir", "/x", "--reference", "portable",
+                                          "--native-reference"]), 2)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            MODULE.main(["--build-dir", "/x", "--reference", "fastest"])
         self.assertIn("error:", err.getvalue())
 
 

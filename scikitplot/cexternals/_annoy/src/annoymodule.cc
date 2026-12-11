@@ -11519,7 +11519,7 @@ static PyObject* create_module(void) {
   AddVersionConstants(m);
 #endif
   // SIMD_BACKEND: "dispatch" (run-time, NumPy's dispatcher), or the kernels
-  // fixed at compile time ("avx512", "avx", "scalar"). With "dispatch" the
+  // fixed at compile time ("avx512", "avx", "lanes", "scalar"). With "dispatch" the
   // module also carries NumPy's __cpu_baseline__, __cpu_dispatch__,
   // __cpu_features__ and __cpu_targets_info__ (the kernel chosen per CPU).
   if (PyModule_AddStringConstant(m, "SIMD_BACKEND", ANNOYLIB_SIMD_BACKEND) < 0 ||

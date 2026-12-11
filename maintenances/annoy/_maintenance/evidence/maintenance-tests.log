@@ -1,7 +1,7 @@
 $ python -B maintenances/annoy/_maintenance/tests/test_contract.py
 ..................
 ----------------------------------------------------------------------
-Ran 18 tests in 0.676s
+Ran 18 tests in 0.821s
 
 OK
 
@@ -11,12 +11,12 @@ $ python -B maintenances/annoy/_maintenance/check_trackers.py --json
   "maintenance_status": "PASS",
   "runtime_status": "PASS",
   "release_status": "BLOCKED",
-  "runtime_fingerprint": "f596d928a4184348c5a319b3f46b4ddfa078af837373f6970e1ab62a13a89cb5",
+  "runtime_fingerprint": "d1e24e469b065c1a8e49b010efa00f3a1c7301b20c62beb181b532f213d3b937",
   "inventory": {
     "runtime_files": 84,
-    "runtime_bytes": 749401,
+    "runtime_bytes": 749481,
     "source_files": 25,
-    "source_loc": 11079,
+    "source_loc": 11080,
     "test_files": 52,
     "test_loc": 7809
   },

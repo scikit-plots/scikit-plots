@@ -303,7 +303,8 @@ cdef extern from "../../cexternals/_annoy/src/annoylib.h":
 annoylib_cpu_dispatch_init()
 annoylib_cpu_dispatch_report(<void*>sys.modules[__name__])
 #: "dispatch" (chosen at import; see ``__cpu_targets_info__``), or the
-#: kernels fixed at compile time: "avx512", "avx" or "scalar".
+#: kernels fixed at compile time: "avx512", "avx", "lanes" (portable C
+#: the compiler vectorizes; libs/annoy's setuptools build) or "scalar".
 SIMD_BACKEND = (<bytes>ANNOYLIB_SIMD_BACKEND).decode("ascii")
 
 __all__ = [
