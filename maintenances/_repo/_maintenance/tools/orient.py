@@ -9,6 +9,7 @@ Print where the work stands, read from the checkout's own records.
 Usage::
 
     python -B maintenances/_repo/_maintenance/tools/orient.py [--pr N] [--json]
+        [--open-prs FILE | --github [--repo OWNER/NAME]]
 
 Notes
 -----
@@ -38,6 +39,14 @@ and in the ``(#N)`` of the checkout's merge commit subjects
 (``pr_source``). A fixed number is checked (:func:`pr_checks`): one that is
 already merged is a problem, one below the derived number a warning.
 
+The checkout knows merged pull requests only. ``--github`` (or
+``--open-prs FILE``, offline) adds what is live: the derived number becomes
+one more than the highest number the repository has used, issues and
+closed pull requests included (:func:`highest_number`); the open pull
+requests are listed; and each startable note is marked ``claimed #N`` or
+``busy #N`` by the rules of ``next_challenges.py`` (:func:`state`). Without
+either flag the output is unchanged; a bad file or a failing ``gh`` exits 2.
+
 **Developer notes.** Read-only and deterministic: every list is sorted and
 nothing is written, so running it twice gives the same output. It uses the
 standard library only and never imports ``scikitplot``, so it runs on a tree
@@ -50,6 +59,7 @@ facts to check that may be legitimate and never change the exit code.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 import shutil
@@ -248,7 +258,9 @@ def next_pr(root: Path, merged: list[int] | None = None) -> str | None:
     return str(max(known) + 1) if known else None
 
 
-def pr_checks(pr: str, derived: str | None, merged: list[int]) -> tuple[list, list]:
+def pr_checks(
+    pr: str, derived: str | None, merged: list[int], open_numbers: tuple = ()
+) -> tuple[list, list]:
     """
     Check a fixed pull request number against what the checkout knows.
 
@@ -260,6 +272,9 @@ def pr_checks(pr: str, derived: str | None, merged: list[int]) -> tuple[list, li
         :func:`next_pr`.
     merged : list of int
         :func:`merged_numbers`.
+    open_numbers : tuple of int, optional
+        Open pull requests (``--open-prs`` or ``--github``); a ``pr`` among
+        them is known to be live and never warned about.
 
     Returns
     -------
@@ -291,7 +306,7 @@ def pr_checks(pr: str, derived: str | None, merged: list[int]) -> tuple[list, li
             f"(#{pr})): set the template line to `auto` or pass --pr"
         ], []
     highest = int(derived) - 1 if derived is not None else None
-    if highest is not None and int(pr) < highest:
+    if highest is not None and int(pr) < highest and int(pr) not in open_numbers:
         return [], [
             f"pull request {pr} is below the highest known number {highest} "
             f"(next derived: {derived}): stale unless it is still open; "
@@ -654,7 +669,109 @@ def dead_paths(root: Path) -> list[str]:
     return out
 
 
-def state(root: Path, pr: str | None = None) -> dict:
+def _next_challenges():
+    """Load the sibling ``next_challenges.py``: one claim rule for both tools."""
+    path = Path(__file__).resolve().with_name("next_challenges.py")
+    spec = importlib.util.spec_from_file_location("_orient_next_challenges", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def read_open_prs(path: Path) -> list[dict]:
+    """
+    Read and check an ``--open-prs`` file.
+
+    Parameters
+    ----------
+    path : Path
+        A JSON list of ``{"number", "title", "body", "files"}``, the format
+        ``next_challenges.py --open-prs`` reads.
+
+    Returns
+    -------
+    list of dict
+        One entry per pull request; ``title`` and ``body`` default to ``""``
+        and ``files`` to ``[]``.
+
+    Raises
+    ------
+    ValueError
+        If the file cannot be read or an entry is malformed; the message
+        names the file and the first bad entry.
+    """
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ValueError(f"--open-prs {path}: {error}") from None
+    if not isinstance(data, list):
+        raise ValueError(f"--open-prs {path}: expected a JSON list")
+    prs = []
+    for index, item in enumerate(data):
+        number = item.get("number") if isinstance(item, dict) else None
+        fields = (item.get("title", ""), item.get("body", "")) if number else ()
+        files = item.get("files", []) if number else None
+        if not (
+            type(number) is int
+            and number > 0
+            and all(isinstance(one, str) for one in fields)
+            and isinstance(files, list)
+            and all(isinstance(one, str) for one in files)
+        ):
+            raise ValueError(
+                f"--open-prs {path}: entry {index} needs a positive integer "
+                "number, string title and body, and a list of file paths"
+            )
+        prs.append({"number": number, "title": fields[0], "body": fields[1],
+                    "files": files})
+    return prs
+
+
+def highest_number(repo: str) -> int | None:
+    """
+    Return the highest issue or pull request number ``repo`` has used, via ``gh``.
+
+    Parameters
+    ----------
+    repo : str
+        ``OWNER/NAME``.
+
+    Returns
+    -------
+    int or None
+        ``None`` for a repository with no issues or pull requests.
+
+    Raises
+    ------
+    RuntimeError
+        If ``gh`` is missing or the call fails.
+
+    Notes
+    -----
+    **Developer notes.** Issues and pull requests share one number
+    sequence, and closed or unmerged ones use numbers too, so only the
+    newest created item gives the next number. One request, no
+    ``--paginate`` (that would walk every issue).
+    """
+    gh = shutil.which("gh")
+    if gh is None:
+        raise RuntimeError("--github needs the gh command; pass --open-prs FILE instead")
+    endpoint = f"repos/{repo}/issues?state=all&sort=created&direction=desc&per_page=1"
+    done = subprocess.run(  # noqa: S603 - fixed arguments, no shell
+        [gh, "api", endpoint], capture_output=True, text=True, timeout=120, check=False
+    )
+    if done.returncode:
+        raise RuntimeError(f"gh api {endpoint} failed: {done.stderr.strip()}")
+    items = json.loads(done.stdout)
+    return int(items[0]["number"]) if items else None
+
+
+def state(
+    root: Path,
+    pr: str | None = None,
+    open_prs: list[dict] | None = None,
+    highest: int | None = None,
+) -> dict:
     """
     Return the whole state as one mapping.
 
@@ -664,6 +781,11 @@ def state(root: Path, pr: str | None = None) -> dict:
         The checkout root.
     pr : str, optional
         Pull request number; defaults to the start template's.
+    open_prs : list of dict, optional
+        Open pull requests (:func:`read_open_prs`). ``None`` (the default)
+        keeps the report offline and unchanged.
+    highest : int, optional
+        :func:`highest_number`, the highest number the repository has used.
 
     Returns
     -------
@@ -671,13 +793,28 @@ def state(root: Path, pr: str | None = None) -> dict:
         ``pr``, ``pr_source`` (``"--pr"``, ``"template"`` or ``"derived"``),
         ``open_notes``, ``fragments``, ``areas``, ``problems`` and
         ``warnings`` (facts to check that do not fail the run; see
-        :func:`pr_checks`).
+        :func:`pr_checks`). With ``open_prs``, also ``open_prs`` (their
+        numbers) and, per note, ``claimed_by`` and ``busy_with``.
+
+    Notes
+    -----
+    **User notes.** Without open pull requests the derived number only
+    sees merged ones, so it can repeat the number of one still open.
+
+    **Developer notes.** Claims and overlaps come from
+    ``next_challenges.plan``, so both tools agree. It marks startable notes
+    only (``planned``, ``open``), never a deferred one.
     """
     problems: list[str] = []
     warnings: list[str] = []
     template_pr, deferred = template_settings(root, problems)
     merged = merged_numbers(root)
     derived = next_pr(root, merged)
+    numbers = sorted({one["number"] for one in open_prs or []})
+    if open_prs is not None:
+        known = numbers + ([highest] if highest is not None else [])
+        known += [int(derived) - 1] if derived is not None else []
+        derived = str(max(known) + 1) if known else None
     if pr == "auto":
         # Asked for explicitly: derive even when the template has a number.
         source, pr = "derived", derived
@@ -687,7 +824,7 @@ def state(root: Path, pr: str | None = None) -> dict:
     if pr is None:
         problems.append(f"no pull request number: fill in {TEMPLATE} or pass --pr")
     elif source != "derived":
-        found, warned = pr_checks(pr, derived, merged)
+        found, warned = pr_checks(pr, derived, merged, tuple(numbers))
         problems.extend(found)
         warnings.extend(warned)
     missing = [p for p in deferred if not (root / p).is_file()]
@@ -701,15 +838,26 @@ def state(root: Path, pr: str | None = None) -> dict:
             f"no fragments are filed under {pr}, but some are under {found}: "
             "rename them, or fix the number in the template"
         )
-    return {
+    notes = open_notes(root, deferred)
+    report = {
         "pr": pr,
         "pr_source": source,
-        "open_notes": open_notes(root, deferred),
+        "open_notes": notes,
         "fragments": filed,
         "areas": areas(root, problems),
         "problems": problems,
         "warnings": warnings,
     }
+    if open_prs is not None:
+        challenges = _next_challenges()
+        planned = challenges.plan(
+            challenges.read_notes(root), open_prs, count=1, deferred=deferred
+        )
+        for note in notes:
+            note["claimed_by"] = planned["claimed"].get(note["path"], [])
+            note["busy_with"] = planned["busy"].get(note["path"], [])
+        report["open_prs"] = numbers
+    return report
 
 
 def render(report: dict) -> str:
@@ -718,13 +866,18 @@ def render(report: dict) -> str:
     shown = f"{report['pr']} (derived: next after the highest known)"
     lines = [
         f"pull request: {shown if source == 'derived' else report['pr']}",
-        "",
-        "open ledger:",
     ]
+    if "open_prs" in report:
+        listed = ", ".join(f"#{n}" for n in report["open_prs"]) or "(none)"
+        lines.append(f"open pull requests: {listed}")
+    lines += ["", "open ledger:"]
     for note in report["open_notes"]:
         marks = ([] if note["status"] == "open" else [note["status"]]) + (
             ["deferred"] if note["deferred"] else []
         )
+        for key, word in (("claimed_by", "claimed"), ("busy_with", "busy")):
+            if note.get(key):
+                marks.append(f"{word} " + ", ".join(f"#{n}" for n in note[key]))
         mark = f" ({', '.join(marks)})" if marks else ""
         lines.append(f"  {note['path']}{mark}")
     lines += ["", f"fragments for {report['pr']}:"]
@@ -747,7 +900,7 @@ def render(report: dict) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Print the state; exit 1 when any record could not be read."""
+    """Print the state; exit 1 when any record could not be read, 2 on bad input."""
     parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     parser.add_argument(
         "--pr",
@@ -756,10 +909,30 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--json", action="store_true", help="print JSON")
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="checkout")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
+        "--open-prs", type=Path, metavar="FILE",
+        help="JSON list of open pull requests (next_challenges.py format)",
+    )
+    source.add_argument(
+        "--github", action="store_true",
+        help="read open pull requests and the highest used number with gh",
+    )
+    parser.add_argument("--repo", default="scikit-plots/scikit-plots")
     args = parser.parse_args(argv)
     if args.pr is not None and not _PR_VALUE.match(args.pr):
         parser.error(f"--pr must be a number or 'auto', not {args.pr!r}")
-    report = state(repository_root(args.root.resolve()), args.pr)
+    open_prs, highest = None, None
+    try:
+        if args.open_prs is not None:
+            open_prs = read_open_prs(args.open_prs)
+        elif args.github:
+            highest = highest_number(args.repo)
+            open_prs = _next_challenges().fetch_open_prs(args.repo)
+    except (OSError, ValueError, RuntimeError, KeyError) as error:
+        sys.stderr.write(f"orient: {error}\n")
+        return 2
+    report = state(repository_root(args.root.resolve()), args.pr, open_prs, highest)
     if args.json:
         sys.stdout.write(json.dumps(report, indent=2, sort_keys=True) + "\n")
     else:
