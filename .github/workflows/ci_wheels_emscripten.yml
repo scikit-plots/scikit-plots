@@ -56,6 +56,9 @@
 #   and matches the cp313 rows.
 #
 # NOTE — "cp312 × Pyodide 314.0.0 (CIBW v4)" — kept, marked allow_failure:
+#   (Observed with cibuildwheel 4.1.0; the v4 rows now use 4.3.0, the release
+#   of the [wheel build] gate. The row stays allow_failure until a run shows
+#   it green.)
 #   cibuildwheel 4.1.0 DOES define EnableGroup.PyodideEoL = "pyodide-eol", with
 #   an explicit gate in selector.py:
 #     if EnableGroup.PyodideEoL not in enable and fnmatch(build_id, "cp312-pyodide_*"):
@@ -137,7 +140,7 @@ on:
       target_python:
         description: >-
           Run only the matrix row(s) for this CPython tag. Use 'all' to run
-          the full 7-row matrix (default — same behavior as before this
+          the full matrix (default — same behavior as before this
           input existed). Lets you debug one version's log without scrolling
           past 6 unrelated jobs.
         required: false
@@ -557,7 +560,7 @@ jobs:
       #
       - name: "🔨 Build wheel · CIBW v3 · ${{ matrix.python }} × Pyodide v${{ matrix.pyodide_version }}"
         id: build-cibw-v3
-        if: matrix.cibw_series == 'v3'
+        if: env.ROW_SELECTED == 'true' && matrix.cibw_series == 'v3'
         uses: pypa/cibuildwheel@8d2b08b68458a16aeb24b64e68a09ab1c8e82084  # v3.4.1
         env:
           CIBW_PLATFORM: pyodide
@@ -580,8 +583,9 @@ jobs:
       #
       - name: "🔨 Build wheel · CIBW v4 · ${{ matrix.python }} × Pyodide v${{ matrix.pyodide_version }}"
         id: build-cibw-v4
-        if: matrix.cibw_series == 'v4'
-        uses: pypa/cibuildwheel@294735312765b09d24a2fbec22660ce817587d55  # v4.1.0
+        if: env.ROW_SELECTED == 'true' && matrix.cibw_series == 'v4'
+        # The same release as the [wheel build] Pyodide gate (ci_wheels_conda.yml).
+        uses: pypa/cibuildwheel@adba99c781d3746d38b3a09b1cf797965bcb7fe6  # v4.3.0
         env:
           CIBW_PLATFORM: pyodide
           CIBW_BUILD:   "${{ matrix.python }}-*"
@@ -612,6 +616,11 @@ jobs:
           OUT_CIBW_V4:    ${{ steps.build-cibw-v4.outcome }}
           MX_CIBW_SERIES: ${{ matrix.cibw_series }}
         run: |
+          if [[ "$ROW_SELECTED" != "true" ]]; then
+            # Not selected by the target_python dispatch input: nothing ran, by design.
+            echo "BUILD_OK=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [[ "$OUT_CIBW_V3" == "skipped" && "$OUT_CIBW_V4" == "skipped" ]]; then
             echo "::error::No build step ran for cibw_series='$MX_CIBW_SERIES'. Expected 'v3' or 'v4' — check this matrix row for a typo."
             exit 1
@@ -629,6 +638,24 @@ jobs:
       # are surfaced explicitly in the step summary rather than silently
       # failing at the upload step.
       #
+      # The wheel carries the tag this row promises (matrix.whl_tag), and is the
+      # only wheel: a cibuildwheel or Pyodide change that moves a build to
+      # another platform tag must fail here, not reach the upload.
+      - name: "🏷️ The wheel has the expected tag"
+        if: env.BUILD_OK == 'true'
+        env:
+          WHL_TAG: ${{ matrix.whl_tag }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          all=(./wheelhouse/*.whl)
+          tagged=(./wheelhouse/*-"$WHL_TAG".whl)
+          if [[ ${#tagged[@]} -ne 1 || ${#all[@]} -ne 1 ]]; then
+            echo "::error::expected exactly one wheel, tagged $WHL_TAG; found ${#all[@]} wheel(s), ${#tagged[@]} with that tag: ${all[*]:-none}"
+            exit 1
+          fi
+          echo "✅ ${tagged[0]##*/}"
+
       - name: "🔍 Inspect wheelhouse"
         if: always()
         run: |
@@ -756,7 +783,9 @@ jobs:
             echo "| Miniconda setup        | \`$OUT_MINICONDA\` |"
             echo "| Anaconda.org upload    | \`$OUT_ANACONDA\` |"
             echo ""
-            if [[ "$OUT_CIBW_V3" == "failure" || "$OUT_CIBW_V4" == "failure" ]]; then
+            if [[ "$ROW_SELECTED" != "true" ]]; then
+              echo "⏭️ **Row not selected** by the \`target_python\` dispatch input."
+            elif [[ "$OUT_CIBW_V3" == "failure" || "$OUT_CIBW_V4" == "failure" ]]; then
               echo "❌ **Build failed.** Check the build step log above for details."
             elif [[ "$OUT_CIBW_V3" == "skipped" && "$OUT_CIBW_V4" == "skipped" ]]; then
               echo "⚠️ **Both build steps skipped** — check matrix.cibw_series value."
