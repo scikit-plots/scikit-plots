@@ -42,12 +42,12 @@ from sklearn.metrics.tests.test_score_objects import EstimatorWithFit
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.random_projection import _sparse_random_matrix
 from sklearn.svm import SVR
+# The functions under test come from scikit-plots (``..validation`` below),
+# not scikit-learn: importing scikit-learn's ``check_array`` here tested its
+# behaviour, which changed in 1.10 (pandas 3 frames are copied instead of
+# having their read-only view made writeable).
 from sklearn.utils import (
     _safe_indexing,
-    as_float_array,
-    check_array,
-    check_symmetric,
-    check_X_y,
     deprecated,
 )
 from .._array_api import (
@@ -81,6 +81,10 @@ from .._fixes import (
 )
 from ..validation import (
     FLOAT_DTYPES,
+    as_float_array,
+    check_array,
+    check_symmetric,
+    check_X_y,
     _allclose_dense_sparse,
     _check_feature_names_in,
     _check_method_params,
