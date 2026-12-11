@@ -84,10 +84,12 @@ cexperimental_extension_metadata = {
       dep_np,
     ],                                            # External libraries and dependencies
     'include_directories': [
+      npy_cpu_inc,                                # NumPy's CPU checks (_core/src/skplt_cpu)
       inc_dir_cexperimental,
       inc_dir_np,
     ],                                            # Include dirs for compilation
     'link_with': [                                # Link with the created static library
+      npy_cpu_lib,                                # skplt_cpu_module_init() at import
       # version_link_args
     ],
     'override_options': [
@@ -109,10 +111,12 @@ cexperimental_extension_metadata = {
       dep_np,
     ],                                            # External libraries and dependencies
     'include_directories': [
+      npy_cpu_inc,                                # NumPy's CPU checks (_core/src/skplt_cpu)
       inc_dir_cexperimental,
       inc_dir_np,
     ],                                            # Include dirs for compilation
     'link_with': [                                # Link with the created static library
+      npy_cpu_lib,                                # skplt_cpu_module_init() at import
       # version_link_args
     ],
     'override_options': [

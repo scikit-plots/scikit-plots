@@ -45,12 +45,14 @@ _linalg_extension_metadata = {
       'src/module_linalg.cpp',
     ],
     'include_directories': [                      # Include dirs for compilation
+      npy_cpu_inc,                                # NumPy's CPU checks (_core/src/skplt_cpu)
       inc_dir_numcpp,                             # then the stable include folder
       inc_dir_nc,
       inc_dir_linalg,
     ],
     'dependencies': dep_list,                     # External libraries and dependencies
     'link_with': [                                # Link with the created static library
+      npy_cpu_lib,                                # skplt_cpu_module_init() at import
       # version_link_args
     ],
     'link_args': [                                # 👈 add this
