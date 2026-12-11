@@ -452,13 +452,15 @@ def declared_series(folder: Path, root: Path, problems: list[str]) -> list[str]:
     except ValueError as error:
         problems.append(f"{manifest.relative_to(root).as_posix()}: {error}")
         return []
-    value = document.get(SERIES_KEY, []) if isinstance(document, dict) else []
-    if not isinstance(value, list) or not all(
+    if not isinstance(document, dict) or SERIES_KEY not in document:
+        return []
+    value = document[SERIES_KEY]
+    if not (isinstance(value, list) and value) or not all(
         isinstance(one, str) and _SERIES.match(one) for one in value
     ):
         problems.append(
             f"{manifest.relative_to(root).as_posix()}: {SERIES_KEY} must be a "
-            "list of prefixes such as 'CX-'"
+            "non-empty list of prefixes such as 'CX-'"
         )
         return []
     return sorted(set(value))
