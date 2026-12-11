@@ -81,6 +81,9 @@ on:
     paths:
       - ".github/workflows/ci_wheels_conda_libs.yml"
       - "libs/**"
+      # scikit-plots-annoy compiles these sources (libs/annoy/setup.py).
+      - "scikitplot/cexternals/_annoy/**"
+      - "scikitplot/annoy/**"
   push:
     branches:
       - main

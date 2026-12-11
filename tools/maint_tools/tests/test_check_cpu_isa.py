@@ -271,6 +271,25 @@ class TestBinary(unittest.TestCase):
                          ["plain(int)", "other", "other"])
         self.assertFalse(result["ok"])
 
+    def test_multi_targets_functions_are_dispatched_the_baseline_is_not(self):
+        output = textwrap.dedent(
+            """\
+            0000000000001000 <annoy_simd_dot_f32_X86_V4>:
+                1000:\t62 f1 7c 48 10 00    \tvmovups (%rax),%zmm0
+            0000000000001010 <annoy_simd_dot_f32_X86_V3.part.0>:
+                1010:\tc5 f8 77             \tvzeroupper
+            0000000000001020 <annoy_simd_dot_f32>:
+                1020:\tc5 f8 77             \tvzeroupper
+            """
+        )
+        sub = self.root / "sub"
+        sub.mkdir()
+        exe = _fake_objdump(sub, output)
+        result = MODULE.scan_object(Path("x.so"), _policy(), exe)
+        self.assertEqual(result["dispatched"], {"evex": 1, "vex": 1})
+        self.assertEqual(result["counts"], {"vex": 1})
+        self.assertEqual(result["samples"][0]["symbol"], "annoy_simd_dot_f32")
+
     def test_an_objdump_failure_is_an_error_not_a_pass(self):
         exe = self.root / "objdump_fails"
         exe.write_text(f"#!{sys.executable}\nimport sys\n"

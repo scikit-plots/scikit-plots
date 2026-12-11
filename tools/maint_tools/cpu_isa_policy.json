@@ -84,6 +84,10 @@
     "skip_note": "Libraries that auditwheel/delocate copy next to the package (OpenBLAS, libgfortran) select their kernels at run time themselves.",
     "dispatched_symbols": [
       {
+        "pattern": "_(?:X86_V3|X86_V4|AVX512_ICL|AVX512_SPR)\\b",
+        "reason": "A function of a mod_features.multi_targets() target (NPY_CPU_DISPATCH_CURFX appends the target name), called only through NPY_CPU_DISPATCH_CALL after NumPy's run-time CPU check."
+      },
+      {
         "pattern": "\\bf32_to_f16_hw\\b",
         "reason": "Annoy F16C converter, __attribute__((target(\"f16c\"))), called only after a CPUID check (annoylib.h)."
       },

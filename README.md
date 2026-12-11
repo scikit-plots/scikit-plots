@@ -500,10 +500,14 @@ pip install --no-build-isolation --no-cache-dir -e . -v 2>&1 | tee build.log.txt
 <h4>🧮 CPU baseline: portable by default, native on request</h4>
 
 <p>
-Wheels and source builds compile for the baseline NumPy uses (x86-64-v2 on
-x86_64: SSE4.2 and POPCNT; ASIMD on aarch64; VSX2 on ppc64le), so a build runs
-on any CPU NumPy runs on. A faster build is one option away; it then runs only
-on CPUs that have everything the building machine has.
+The same model as NumPy. Every build compiles its code for a <b>baseline</b>
+(x86-64-v2 on x86_64: SSE4.2 and POPCNT; ASIMD on aarch64; VSX2 on ppc64le),
+so it runs on any CPU NumPy runs on, and compiles its hot kernels once more for
+every <b>dispatch</b> target (X86_V3 = AVX2/FMA and X86_V4 = AVX-512 on x86_64;
+VSX3/VSX4, VX/VXE/VXE2 elsewhere). At import each module picks the fastest
+kernel the running CPU supports, so a wheel is portable <em>and</em> uses AVX2
+or AVX-512 where they exist. A native build (below) raises the baseline itself;
+it then runs only on CPUs that have everything the building machine has.
 </p>
 
 <pre><code class="language-sh"># ─────────────────────────────────────────────────────────────────────────
@@ -547,17 +551,32 @@ uv pip install . -C setup-args=-Dcpu-baseline=native
 meson setup build -Dcpu-baseline=native
 
 # ─────────────────────────────────────────────────────────────────────────
+# Dispatch targets (compiled in addition to the baseline; chosen at import)
+# ─────────────────────────────────────────────────────────────────────────
+pip install . -Csetup-args=-Dcpu-dispatch=max            # default: every target
+pip install . -Csetup-args=-Dcpu-dispatch="max -x86_v4"  # all but AVX-512
+pip install . -Csetup-args=-Dcpu-dispatch=none           # baseline kernels only
+
+# At run time, NumPy's variables apply to scikit-plots too:
+NPY_DISABLE_CPU_FEATURES="X86_V4" python ...   # never pick the AVX-512 kernels
+NPY_ENABLE_CPU_FEATURES="X86_V3" python ...    # allow nothing above AVX2
+# Which kernel was picked, in NumPy's format:
+python -c "from scikitplot.cexternals._annoy import annoylib as a; print(a.__cpu_targets_info__)"
+
+# ─────────────────────────────────────────────────────────────────────────
 # Check what a build used
 # ─────────────────────────────────────────────────────────────────────────
 # The build log (-v) prints the requested and enabled baseline:
 pip install . -v -Csetup-args=-Dcpu-baseline=native 2>&1 | grep -A6 "CPU Optimization Options"
 # Linux x86_64, from a clone, for a regular (non-editable) install; needs
-# objdump. Any instruction above x86-64-v2 in the installed extensions?
+# objdump. Any instruction above x86-64-v2 outside the dispatched kernels?
 # A native or fleet build is expected to FAIL here; the default must PASS.
 python tools/maint_tools/check_cpu_isa.py binary --package scikitplot
 
-# ⚠️ A native or fleet build fails on a CPU without those features with:
-#      Illegal instruction (core dumped)
+# ⚠️ A native or fleet build on a CPU without those features stops at import
+#    with NumPy's message, for example:
+#      RuntimeError: scikit-plots was built with baseline optimizations:
+#      (X86_V2 X86_V3) but your machine doesn't support: (X86_V3).
 #    Typical case: a Docker image built on one machine and run on another.</code></pre>
 <!--
   # Source distribution (raw source code archive)
