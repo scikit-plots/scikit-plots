@@ -614,8 +614,8 @@ jobs:
       # │────────────│──────────────│────────────────────────────────────────────│
       # │ cp38       │ v3.4.1       │ cpython-prerelease (freethreading harmless) │
       # │ cp313t     │ v3.4.1       │ cpython-freethreading cpython-prerelease    │
-      # │ cp39+      │ v4.1.0       │ cpython-prerelease                          │
-      # │ cp314t     │ v4.1.0       │ cpython-prerelease (native support)         │
+      # │ cp39+      │ v4.3.0       │ cpython-prerelease                          │
+      # │ cp314t     │ v4.3.0       │ cpython-prerelease (native support)         │
       # ────────────────────────────────────────────────────────────────────────────
 
       # ── cp38 | cp313t → cibuildwheel v3.4.1 ────────────────────────────────
@@ -657,11 +657,11 @@ jobs:
           # PATH: ${{ github.workspace }}/.openblas/bin;${{ github.workspace }}/.openblas/lib;$PATH
           # PKG_CONFIG_PATH="$(pwd)/.openblas"
 
-      # ── cp39+ (excluding cp313t) → cibuildwheel v4.1.0 ─────────────────────
+      # ── cp39+ (excluding cp313t) → cibuildwheel v4.3.0 ─────────────────────
       # Covers: cp39, cp310, cp311, cp312, cp313, cp314, cp314t
-      # cp314t is supported natively in v4.1.0 without a separate freethreading flag.
+      # cp314t is supported natively in v4.3.0 without a separate freethreading flag.
       # https://github.com/scipy/scipy/blob/main/.github/workflows/wheels.yml#L153
-      - name: "📦 Build Wheels Packages (cp39+ → cibuildwheel v4.1.0)"
+      - name: "📦 Build Wheels Packages (cp39+ → cibuildwheel v4.3.0)"
         if: ${{ matrix.python[0] != 'cp38' && matrix.python[0] != 'cp313t' }}
         # uses: pypa/cibuildwheel@8d2b08b68458a16aeb24b64e68a09ab1c8e82084  # v3.4.1
         # uses: pypa/cibuildwheel@294735312765b09d24a2fbec22660ce817587d55  # v4.1.0
@@ -671,7 +671,7 @@ jobs:
           CIBW_BUILD: ${{ matrix.python[0] }}-${{ matrix.buildplat[1] }}*
           CIBW_ARCHS: ${{ matrix.buildplat[2] }}
           ## cpython-prerelease enables cp314, cp314t selectors
-          ## cpython-freethreading NOT needed here: v4.1.0 handles 314t natively
+          ## cpython-freethreading NOT needed here: v4.3.0 handles 314t natively
           CIBW_ENABLE: cpython-prerelease
           # https://cibuildwheel.pypa.io/en/stable/options/#build-skip-examples
           # CIBW_SKIP: >-  # "cp313t-macosx_arm64 cp313t-win_amd64 cp313t-win_arm64"
@@ -936,12 +936,24 @@ jobs:
           python -m pip cache purge
           # python -m pip install . -v -Csetup-args=-Dallow-noblas=true -Csetup-args=-Dcpu-baseline=none -Csetup-args=-Dcpu-dispatch=none
           # python -m pip install --no-build-isolation --no-cache-dir -e. -v -Csetup-args=-Dcpu-baseline=none -Csetup-args=-Dcpu-dispatch=none
-          python -m pip install -v dist/*.gz -Csetup-args=-Dallow-noblas=true -Csetup-args=-Dcpu-baseline=none -Csetup-args=-Dcpu-dispatch=none
+          # The CPU options a user's `pip install scikit-plots-<v>.tar.gz` gets
+          # (meson.options: cpu-baseline=min, cpu-dispatch=max), so the dispatch
+          # kernels and the run-time check of this build path are compiled here.
+          python -m pip install -v dist/*.gz -Csetup-args=-Dallow-noblas=true
 
           ## Can't import "scikitplot" within "scikitplot" src directory
           cd dist
           ## python -c "import scikitplot, sys; print(scikitplot.__version__); sys.exit(numpy.test() is False)"
           python -c "import scikitplot, sys; print(scikitplot.__version__);"
+
+      - name: "🧮 CPU baseline and dispatch of the sdist build"
+        run: |
+          set -euo pipefail
+          # Outside the source tree, so the installed package is imported.
+          (cd dist && python -c "import scikitplot; scikitplot.show_runtime()")
+          # No instruction above the baseline outside dispatched functions
+          # (the same gate every Linux x86_64 wheel passes).
+          python tools/maint_tools/check_cpu_isa.py binary --package scikitplot
 
       - name: "🧪 PyPI Check README rendering"
         run: |
