@@ -553,9 +553,11 @@ sides gave no change.
 
 **The on-demand workflow** (`.github/workflows/ci_performance.yml`) runs only
 when started by hand. With `test_paths` it installs the requirement files you
-name, records those tests (no coverage) and publishes `test-perf-on-demand`;
-`test_gc` and `profile_tests` work as in section 3. With `benchmarks` it builds
-`base_ref` and this branch into separate virtual environments (installed, not
+name in `requirements` and no others (the default names `all`, `cleanprompt`,
+`cpu`, `corpus`, `mcp` and `mlflow`), records those tests (no coverage) and
+publishes `test-perf-on-demand`; `test_gc` and `profile_tests` work as in
+section 3. With `benchmarks` it builds the base (`base`: the merge-base with
+the default branch, or its tip) and this branch into separate virtual environments (installed, not
 editable, so an import measures the installed package), runs them
 alternately on the one runner and publishes `benchmarks-on-demand` with
 `compare.md` in the run summary.
