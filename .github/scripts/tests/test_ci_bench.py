@@ -178,6 +178,9 @@ class TestDiscoverAndRun(_Tmp):
             b["bench_a.Broken.timeraw_import"]["results"][0]["median"], 0
         )
         self.assertEqual(result["environment"]["python"].count("."), 2)
+        # None without scikit-plots in the environment, else its code paths.
+        cpu = result["environment"]["cpu"]
+        self.assertTrue(cpu is None or set(cpu) <= {"baseline", "dispatch", "unavailable"}, cpu)
         # Written and read back unchanged.
         path = self.root / "r.json"
         bench._write_json(path, result)
@@ -428,6 +431,56 @@ class TestCompare(unittest.TestCase):
         head["machine"] = {"m": 2}
         self.assertIn(
             "differ in machine", bench.render_compare(bench.compare(base, head))
+        )
+
+    def test_builds_on_different_cpu_code_paths_are_flagged(self):
+        base, head = _doc({"a": _entry(1)}), _doc({"a": _entry(1)})
+        base["environment"]["cpu"] = {"baseline": ["X86_V2"], "dispatch": ["X86_V3", "X86_V4"]}
+        head["environment"]["cpu"] = {"baseline": ["X86_V2", "X86_V3"], "dispatch": ["X86_V4"]}
+        result = bench.compare(base, head)
+        self.assertFalse(result["same"]["cpu"])
+        self.assertEqual(
+            result["cpu"],
+            ["baseline X86_V2; dispatch X86_V3 X86_V4", "baseline X86_V2 X86_V3; dispatch X86_V4"],
+        )
+        text = bench.render_compare(result)
+        self.assertIn("different CPU code paths", text)
+        self.assertNotIn("differ in machine", text)
+
+    def test_the_same_cpu_code_paths_are_not_flagged(self):
+        base, head = _doc({"a": _entry(1)}), _doc({"a": _entry(1)})
+        for doc in (base, head):
+            doc["environment"]["cpu"] = {"baseline": ["X86_V2"], "dispatch": ["X86_V3"]}
+        result = bench.compare(base, head)
+        self.assertTrue(result["same"]["cpu"])
+        self.assertNotIn("CPU code paths", bench.render_compare(result))
+
+    def test_results_from_before_the_field_compare_as_before(self):
+        result = bench.compare(_doc({"a": _entry(1)}), _doc({"a": _entry(1)}))
+        self.assertEqual(result["cpu"], ["not recorded", "not recorded"])
+        self.assertTrue(result["same"]["cpu"])
+
+    def test_one_side_without_cpu_code_paths_is_flagged(self):
+        base, head = _doc({"a": _entry(1)}), _doc({"a": _entry(1)})
+        head["environment"]["cpu"] = {"unavailable": "RuntimeError: no baseline"}
+        result = bench.compare(base, head)
+        self.assertEqual(result["cpu"][1], "unavailable: RuntimeError: no baseline")
+        self.assertIn("different CPU code paths", bench.render_compare(result))
+
+    def test_cpu_text_from_result_files_cannot_add_markdown(self):
+        base, head = _doc({"a": _entry(1)}), _doc({"a": _entry(1)})
+        head["environment"]["cpu"] = {"baseline": ["X86_V2\n# injected | `x`"], "dispatch": "not a list"}
+        text = bench.render_compare(bench.compare(base, head))
+        self.assertNotIn("\n# injected", text)
+        self.assertIn("dispatch none", text)
+
+    def test_cpu_summary_of_malformed_environments(self):
+        for env in (None, [], {"cpu": [1]}, {"cpu": "x"}, {}):
+            with self.subTest(env=env):
+                self.assertEqual(bench._cpu_summary(env), "not recorded")
+        self.assertEqual(
+            bench._cpu_summary({"cpu": {"baseline": [], "dispatch": None}}),
+            "baseline none; dispatch none",
         )
 
     def test_the_factor_must_be_above_one(self):
