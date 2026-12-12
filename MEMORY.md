@@ -63,6 +63,19 @@ is never copied into this repository.
   root logger, so `caplog` misses records; use `captured_logger`. Source:
   lesson REPO-L4 in `maintenances/_repo/todo/lessons.md`. Checked
   2026-11-24.
+- Windows wheels build without `-Duse-ilp64=true`: the
+  `[tool.cibuildwheel.windows]` config-settings replace the top-level ones,
+  as in NumPy's own `pyproject.toml`. No compiled scikit-plots code calls
+  BLAS/LAPACK, so LP64 vs ILP64 changes nothing today; re-check when
+  syncing cibuildwheel settings with NumPy or when code starts calling
+  BLAS. Source: `pyproject.toml`, NumPy `pyproject.toml`, PR 1170
+  discussion. Checked 2026-12-12.
+- Any edit to `pyproject.toml`, `meson.build`, `meson.options` (comments
+  included) or `_annoy`'s runtime and tests makes `cexternals/_annoy`'s
+  evidence stale; refresh it in the same pull request with
+  `tools/maint_tools/area_evidence.py refresh cexternals/_annoy`. Source:
+  `maintenances/cexternals/_annoy/_maintenance/maintenance.py`
+  (`input_digest`), PR 1160, PR 1164. Checked 2026-12-12.
 - Plugin versions follow the library version (`0.4.0.post11` becomes
   `0.4.0+post.11`; dev builds add a commit stamp). Source:
   `build_skills_repo.py`, PR 944. Checked 2026-11-16.
