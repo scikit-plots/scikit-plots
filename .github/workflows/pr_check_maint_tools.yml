@@ -69,6 +69,11 @@ jobs:
       - name: "🧪 tools/maint_tools tests"
         run: python -m pytest -q -c /dev/null --rootdir . tools/maint_tools/tests
 
+      # No two install rules put the same file at one place in the wheel
+      # (meson-python would write it twice: "Duplicate name").
+      - name: "📦 No file is installed twice"
+        run: python -B tools/maint_tools/check_install_overlap.py check
+
   areas:
     name: "Maintenance areas (check_trackers.py)"
     runs-on: ubuntu-latest

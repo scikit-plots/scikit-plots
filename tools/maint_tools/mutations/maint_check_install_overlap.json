@@ -1,0 +1,86 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_check_install_overlap.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "comments kept",
+      "file": "tools/maint_tools/check_install_overlap.py",
+      "old": "            elif ch == \"#\" and not quoted:",
+      "new": "            elif False:"
+    },
+    {
+      "label": "hash in string is a comment",
+      "file": "tools/maint_tools/check_install_overlap.py",
+      "old": "            elif ch == \"#\" and not quoted:",
+      "new": "            elif ch == \"#\":"
+    },
+    {
+      "label": "subdir not followed",
+      "file": "tools/maint_tools/check_install_overlap.py",
+      "old": "                stack.append(child)",
+      "new": "                pass"
+    },
+    {
+      "label": "outside checkout followed",
+      "file": "tools/maint_tools/check_install_overlap.py",
+      "old": "            if child.is_file() and root.resolve() in child.parents:",
+      "new": "            if child.is_file():"
+    },
+    {
+      "label": "directory exclusions ignored",
+      "file": "tools/maint_tools/check_install_overlap.py",
+      "old": "        if inner == excluded or inner.startswith(excluded.rstrip(\"/\") + \"/\"):\n            return False",
+      "new": "        if False:\n            return False"
+    },
+    {
+      "label": "file exclusions ignored",
+      "file": "tools/maint_tools/check_install_overlap.py",
+      "old": "    return inner not in tree[\"exclude_files\"]",
+      "new": "    return True"
+    },
+    {
+      "label": "destination not compared",
+      "file": "tools/maint_tools/check_install_overlap.py",
+      "old": "if rel is not None and rel == dest and _in_tree(rel, tree):",
+      "new": "if rel is not None and _in_tree(rel, tree):"
+    },
+    {
+      "label": "unread destination fails",
+      "file": "tools/maint_tools/check_install_overlap.py",
+      "old": "                unchecked.append({k: rule[k] for k in (\"file\", \"line\", \"call\")})\n                continue",
+      "new": "                unchecked.append({k: rule[k] for k in (\"file\", \"line\", \"call\")})\n                overlaps.append({\"file\": rule[\"file\"]})\n                continue"
+    },
+    {
+      "label": "install_dir prefix ignored",
+      "file": "tools/maint_tools/check_install_overlap.py",
+      "old": "    match = re.fullmatch(r\"py\\.get_install_dir\\(\\)\\s*/\\s*'([^']+)'\", value)",
+      "new": "    match = re.search(r\"'([^']+)'\", value)"
+    },
+    {
+      "label": "install_sources subdir ignored",
+      "file": "tools/maint_tools/check_install_overlap.py",
+      "old": "                if sub is None:\n                    dest = \"\"",
+      "new": "                dest = \"\""
+    },
+    {
+      "label": "line number off",
+      "file": "tools/maint_tools/check_install_overlap.py",
+      "old": "        yield text.count(\"\\n\", 0, match.start()) + 1, text[match.end() : i - 1]",
+      "new": "        yield text.count(\"\\n\", 0, match.start()), text[match.end() : i - 1]"
+    },
+    {
+      "label": "no tree still checked",
+      "file": "tools/maint_tools/check_install_overlap.py",
+      "old": "            if tree is None:\n                continue",
+      "new": "            if tree is None:\n                tree = {\"exclude_directories\": [], \"exclude_files\": []}"
+    }
+  ]
+}
