@@ -1,0 +1,74 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_area_evidence.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "layout status list ignored",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "if status not in layout[\"statuses\"]:",
+      "new": "if status not in STATUSES + (\"PASS\", \"FAIL\"):"
+    },
+    {
+      "label": "failed log always RED",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "recorded[maintenance][\"status\"] = layout[\"failed\"]",
+      "new": "recorded[maintenance][\"status\"] = \"RED\""
+    },
+    {
+      "label": "both keys accepted",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "if not isinstance(evidence.get(\"gates\"), dict) or len(keys) != 1:",
+      "new": "if not isinstance(evidence.get(\"gates\"), dict) or not keys:"
+    },
+    {
+      "label": "checker key not required",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "    if key not in before:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "indent not kept",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "text = json.dumps(data, indent=_indent(path), ensure_ascii=False)",
+      "new": "text = json.dumps(data, indent=2, ensure_ascii=False)"
+    },
+    {
+      "label": "empty area part accepted",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "any(p in (\"\", \".\", \"..\") or p.startswith(\"~\") for p in parts)",
+      "new": "any(p in (\".\", \"..\") for p in parts)"
+    },
+    {
+      "label": "unittest -s not required",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "    if not seen_start:\n        raise UsageError",
+      "new": "    if False:\n        raise UsageError"
+    },
+    {
+      "label": "unittest dir outside area",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "elif not (root / value).is_dir() or not _inside(root / value, area_dir):",
+      "new": "elif not (root / value).is_dir():"
+    },
+    {
+      "label": "unittest pattern with slash",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "if \"/\" in value or \"\\\\\" in value or value.startswith(\"-\"):",
+      "new": "if value.startswith(\"-\"):"
+    },
+    {
+      "label": "unknown unittest option",
+      "file": "tools/maint_tools/area_evidence.py",
+      "old": "        raise UsageError(f\"unittest discover option not accepted: {arg!r} in {text!r}\")",
+      "new": "        out.append(arg)\n        i += 1"
+    }
+  ]
+}

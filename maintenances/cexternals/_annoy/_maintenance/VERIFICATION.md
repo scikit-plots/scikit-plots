@@ -19,7 +19,19 @@ python -B maintenances/cexternals/_annoy/_maintenance/check_trackers.py --update
 This refreshes derived metadata, not test results. Record real evidence in
 [EVIDENCE.json](EVIDENCE.json) with the review's current `input_digest`, a concise
 scope statement, and the SHA-256 of the captured log. Result logs belong under
-`_maintenance/evidence/`. Missing tools are UNAVAILABLE; failed assertions or
+`_maintenance/evidence/`. Do it with the repository tool, which takes the
+digest from this area's checker, hashes the logs you name and captures the
+maintenance log again (never type a digest or a hash):
+
+```sh
+python -B tools/maint_tools/area_evidence.py refresh cexternals/_annoy \
+  --gate consumer_build PASS maintenances/cexternals/_annoy/_maintenance/evidence/consumer-build-dispatch.log "what was built and run" \
+  --command "python -B -m unittest discover -s maintenances/cexternals/_annoy/_maintenance/tests -v"
+```
+
+Any change to an input of the digest (this area's runtime and tests, the
+root `meson.build`, `meson.options` and `pyproject.toml` among them) makes the
+evidence stale; record it in the same pull request, before merge. Missing tools are UNAVAILABLE; failed assertions or
 compilation are FAIL. Never record a skipped platform branch as platform PASS.
 
 ```sh

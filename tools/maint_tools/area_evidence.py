@@ -59,7 +59,8 @@ gate that was not named.
 is unless a ``--gate`` or ``--command`` is given: a test log records its run
 time, so capturing it again would change it every time.
 
-**A failing maintenance log is RED.** When a command recorded in the
+**A failing maintenance log is RED** (FAIL in the ``input_digest``
+layout). When a command recorded in the
 maintenance log exits non-zero, that gate is set to RED whatever status it
 had or was given, and the refresh reports ``maintenance=FAIL`` (exit 1), even
 if the area's checker passes. Some checkers do not run the area's own
@@ -73,9 +74,20 @@ repository root, and with ``PYTHONDONTWRITEBYTECODE=1``. ``--command``
 replaces the recorded commands, and the log then carries them as ``$``
 lines, so the next refresh needs no ``--command``.
 
-**Layouts.** Only the layout whose ``EVIDENCE.json`` holds a ``gates``
-object (``runtime_fingerprint`` plus per-gate ``log`` and ``sha256``) is
-handled. An area that keeps a ``lanes`` list is refused with exit 2.
+**Layouts.** An ``EVIDENCE.json`` with a ``gates`` object (per-gate
+``status``, ``log`` and ``sha256``) is handled, in either form the areas use
+(:data:`LAYOUTS`): ``runtime_fingerprint`` with GREEN/RED statuses, or
+``input_digest`` with PASS/FAIL statuses (``cexternals/_annoy``, whose digest
+also binds its build inputs, ``meson.options`` among them). The fingerprint is
+always the one the area's own checker computes; this tool never computes or
+types one. An area that keeps a ``lanes`` list, or names both keys, is
+refused with exit 2. ``AREA`` is the path under ``maintenances/``, nested
+ones included (``cexternals/_annoy``).
+
+**Commands of the maintenance log.** ``python -B SCRIPT ...`` with a script
+in the area, ``python -B -m pytest PATH ...`` with paths in the area, or
+``python -B -m unittest discover -s DIR [-t DIR] [-p PATTERN] [-v]`` with
+directories in the area.
 
 **Developer notes.** Standard library only; no import of ``scikitplot``.
 Python 3.8 and newer. The JSON is written with two-space indentation and
@@ -99,8 +111,16 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 #: Version of the ``--json`` report.
 FORMAT = 1
 
-#: Statuses a gate may be given; the areas' checkers accept these.
+#: Statuses a gate may be given in the ``runtime_fingerprint`` layout.
 STATUSES = ("GREEN", "RED", "UNAVAILABLE", "BLOCKED")
+
+#: The ``EVIDENCE.json`` layouts with a ``gates`` object, by the key holding
+#: the fingerprint: the statuses a gate may take, and the one a maintenance
+#: log whose commands failed gets.
+LAYOUTS = {
+    "runtime_fingerprint": {"statuses": STATUSES, "failed": "RED"},
+    "input_digest": {"statuses": ("PASS", "FAIL", "UNAVAILABLE"), "failed": "FAIL"},
+}
 
 #: Name of the maintenance log, which this tool captures itself.
 MAINTENANCE_LOG = "maintenance-tests.log"
@@ -132,10 +152,13 @@ def _repo_root(start: Path) -> Path:
 
 
 def _area_dir(root: Path, area: str) -> Path:
-    """Return ``maintenances/AREA/_maintenance`` for a plain area name."""
-    if not area or "/" in area or "\\" in area or area in (".", ".."):
-        raise UsageError(f"area must be a plain folder name, got {area!r}")
-    path = root / "maintenances" / area / "_maintenance"
+    """Return ``maintenances/AREA/_maintenance``; ``AREA`` may be nested (``cexternals/_annoy``)."""
+    parts = area.split("/") if area else []
+    if not parts or "\\" in area or any(p in ("", ".", "..") or p.startswith("~") for p in parts):
+        raise UsageError(f"area must be a folder path under maintenances/, got {area!r}")
+    path = root / "maintenances" / Path(*parts) / "_maintenance"
+    if not _inside(path, root / "maintenances"):
+        raise UsageError(f"area is not under maintenances/: {area!r}")
     if not (path / "check_trackers.py").is_file():
         raise UsageError(f"{path.relative_to(root)} has no check_trackers.py")
     return path
@@ -179,10 +202,34 @@ def _load(path: Path) -> Dict[str, Any]:
     return data
 
 
+def _indent(path: Path) -> int:
+    """Return the indentation ``path`` is written with (2 when it cannot tell)."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return 2
+    if len(lines) > 1:
+        width = len(lines[1]) - len(lines[1].lstrip(" "))
+        if width > 0:
+            return width
+    return 2
+
+
 def _dump(path: Path, data: Dict[str, Any]) -> None:
-    """Write ``data`` as the areas write it: indent 2, non-ASCII kept, LF."""
-    text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    """Write ``data`` as the area wrote it: its indentation, non-ASCII kept, LF."""
+    text = json.dumps(data, indent=_indent(path), ensure_ascii=False) + "\n"
     path.write_bytes(text.encode("utf-8"))
+
+
+def _layout(evidence: Dict[str, Any], where: str) -> str:
+    """Return the fingerprint key of ``evidence`` (a :data:`LAYOUTS` key)."""
+    keys = [key for key in LAYOUTS if key in evidence]
+    if not isinstance(evidence.get("gates"), dict) or len(keys) != 1:
+        raise UsageError(
+            f"{where}: EVIDENCE.json needs a gates object and exactly one of "
+            f"{', '.join(LAYOUTS)}; this layout is not handled"
+        )
+    return keys[0]
 
 
 def _inside(path: Path, parent: Path) -> bool:
@@ -247,12 +294,48 @@ def parse_command(text: str, root: Path, area_dir: Path) -> List[str]:
             if not (root / arg).exists() or not _inside(root / arg, area_dir):
                 raise UsageError(f"pytest path is not in {area_dir.relative_to(root)}: {arg}")
         return [sys.executable, "-B", "-m", "pytest", *args]
+    if rest[:3] == ["-m", "unittest", "discover"]:
+        return [sys.executable, "-B", "-m", "unittest", "discover",
+                *_unittest_args(rest[3:], text, root, area_dir)]
     if not rest or rest[0].startswith("-"):
         raise UsageError(f"expected a script after python: {text!r}")
     script = root / rest[0]
     if not script.is_file() or not _inside(script, area_dir):
         raise UsageError(f"script is not a file in {area_dir.relative_to(root)}: {rest[0]}")
     return [sys.executable, "-B", str(script), *rest[1:]]
+
+
+#: ``unittest discover`` options taking a directory, a pattern, or nothing.
+_UNITTEST_DIRS = ("-s", "-t")
+_UNITTEST_FLAGS = ("-v", "-q", "-f", "-b", "-c")
+
+
+def _unittest_args(args: Sequence[str], text: str, root: Path, area_dir: Path) -> List[str]:
+    """Check ``unittest discover`` options: ``-s`` given, directories in the area."""
+    out: List[str] = []
+    seen_start = False
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg in _UNITTEST_FLAGS:
+            out.append(arg)
+            i += 1
+            continue
+        if arg in _UNITTEST_DIRS + ("-p",) and i + 1 < len(args):
+            value = args[i + 1]
+            if arg == "-p":
+                if "/" in value or "\\" in value or value.startswith("-"):
+                    raise UsageError(f"unittest -p takes a file name pattern: {text!r}")
+            elif not (root / value).is_dir() or not _inside(root / value, area_dir):
+                raise UsageError(f"unittest {arg} is not a directory in {area_dir.relative_to(root)}: {value}")
+            seen_start = seen_start or arg == "-s"
+            out += [arg, value]
+            i += 2
+            continue
+        raise UsageError(f"unittest discover option not accepted: {arg!r} in {text!r}")
+    if not seen_start:
+        raise UsageError(f"unittest discover needs -s DIR in the area: {text!r}")
+    return out
 
 
 def recorded_commands(log: Path) -> List[str]:
@@ -311,8 +394,8 @@ def check(area_dir: Path, root: Path, *args: str) -> Dict[str, Any]:
             "check_trackers.py printed no JSON report:\n"
             + done.stderr.decode("utf-8", errors="replace")
         ) from None
-    if not isinstance(report, dict) or "runtime_fingerprint" not in report:
-        raise CheckerError("check_trackers.py report has no runtime_fingerprint")
+    if not isinstance(report, dict) or not any(key in report for key in LAYOUTS):
+        raise CheckerError(f"check_trackers.py report has none of {', '.join(LAYOUTS)}")
     return report
 
 
@@ -387,12 +470,14 @@ def refresh(
     area_dir = _area_dir(root, area)
     evidence_path = area_dir / "EVIDENCE.json"
     evidence = _load(evidence_path)
-    recorded = evidence.get("gates")
-    if not isinstance(recorded, dict) or "runtime_fingerprint" not in evidence:
-        raise UsageError(f"{area}: EVIDENCE.json has no gates object; this layout is not handled")
+    key = _layout(evidence, area)
+    layout = LAYOUTS[key]
+    recorded = evidence["gates"]
     for name, status, log, _detail in gates:
-        if status not in STATUSES:
-            raise UsageError(f"gate {name}: status must be one of {STATUSES}, got {status!r}")
+        if status not in layout["statuses"]:
+            raise UsageError(
+                f"gate {name}: status must be one of {layout['statuses']}, got {status!r}"
+            )
     checked = [(n, s, _gate_log(log, root, area_dir), d) for n, s, log, d in gates]
     when = date or _dt.datetime.now(_dt.timezone.utc).date().isoformat()
     _dt.date.fromisoformat(when)  # raises ValueError for a malformed date
@@ -406,6 +491,8 @@ def refresh(
         parse_command(text, root, area_dir)
 
     before = check(area_dir, root)
+    if key not in before:
+        raise CheckerError(f"check_trackers.py reports no {key}, the key its EVIDENCE.json holds")
     if before.get("maintenance_status") == "PASS" and not checked and not commands:
         return _report(area, before, [], changed=False)
 
@@ -426,7 +513,8 @@ def refresh(
     # --update may rewrite EVIDENCE.json itself (cython writes the fingerprint).
     evidence = _load(evidence_path)
     recorded = evidence["gates"]
-    evidence["runtime_fingerprint"] = check(area_dir, root)["runtime_fingerprint"]
+    # The fingerprint the area's own checker computes, never one typed here.
+    evidence[key] = check(area_dir, root)[key]
     for key in _DATE_KEYS:
         if key in evidence:
             evidence[key] = when
@@ -442,8 +530,8 @@ def refresh(
         normalize_log(log_path)
         recorded[maintenance]["sha256"] = _sha256(log_path)
         if failed:
-            # The log records a failure, so it cannot back a GREEN gate.
-            recorded[maintenance]["status"] = "RED"
+            # The log records a failure, so it cannot back a passing gate.
+            recorded[maintenance]["status"] = layout["failed"]
         _dump(evidence_path, evidence)
 
     names = [name for name, *_ in checked] + ([maintenance] if maintenance else [])
@@ -465,7 +553,7 @@ def _report(
         "format": FORMAT,
         "area": area,
         "changed": changed,
-        "runtime_fingerprint": report["runtime_fingerprint"],
+        "runtime_fingerprint": next(report[k] for k in LAYOUTS if k in report),
         "maintenance_status": "FAIL" if failed else report.get("maintenance_status"),
         "release_status": report.get("release_status"),
         "gates": gates,
@@ -577,7 +665,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="action", required=True)
     ref = sub.add_parser("refresh", help="update TRACKER.json, EVIDENCE.json and the maintenance log")
-    ref.add_argument("area", help="folder name under maintenances/")
+    ref.add_argument("area", help="folder path under maintenances/ (e.g. annoy, cexternals/_annoy)")
     ref.add_argument(
         "--gate",
         nargs=4,
