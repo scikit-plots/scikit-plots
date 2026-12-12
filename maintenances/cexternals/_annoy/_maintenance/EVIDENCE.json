@@ -1,11 +1,11 @@
 {
  "schema_version": 1,
  "subsystem": "scikitplot.cexternals._annoy",
- "input_digest": "c139e563c212f807572705f01b4fc12a9b9c3770265b317074fc297b256cf490",
+ "input_digest": "2cb5e0dcb2ac29eb72912db9a82237ea47b587f4bce04a4164763a917ae6d05a",
  "gates": {
   "consumer_build": {
    "status": "PASS",
-   "detail": "Meson build with NumPy's run-time dispatch: kernels for X86_V4, X86_V3 and the baseline, four accumulators; the right one picked natively and on emulated Nehalem/Haswell; annoy and _annoy tests pass; kernel timings (bench_kernels.py) at or below the old -march=native build; a native build on an older CPU raises NumPy's RuntimeError instead of SIGILL. The setuptools build (scikit-plots-annoy) now takes the 'lanes' float kernels: 6-7x faster than its plain loops at 128-1024 floats, close to the dispatched baseline; that wheel passes 819 annoy tests and the CPU binary gate.",
+   "detail": "<what was built and run>",
    "log": "maintenances/cexternals/_annoy/_maintenance/evidence/consumer-build-dispatch.log",
    "sha256": "8c3a1cace45be9271bdbeb73e392b229c2177b31f1929a4ab71296333d9d61a9"
   },
@@ -19,7 +19,7 @@
    "status": "PASS",
    "detail": "40 isolated maintenance behavior tests pass (contract and bench_kernels.py, no build).",
    "log": "maintenances/cexternals/_annoy/_maintenance/evidence/maintenance-tests.log",
-   "sha256": "8600665a3b9d1a8be5dbefa0d7e5f6974f55e60af43bf22ddd29f06e2695492c"
+   "sha256": "fc0e2d41cd19240994f5997958d674dda6e6c4ef8b1a9affebe269899264b13e"
   },
   "native_cpp": {
    "status": "UNAVAILABLE",
