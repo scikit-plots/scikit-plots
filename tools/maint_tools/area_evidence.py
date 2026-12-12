@@ -27,14 +27,20 @@ Usage
     python -B tools/maint_tools/area_evidence.py refresh AREA
         [--gate NAME STATUS LOG DETAIL ...] [--command "python -B PATH ..."]
         [--date YYYY-MM-DD] [--repo ROOT] [--json]
-    python -B tools/maint_tools/area_evidence.py check
+    python -B tools/maint_tools/area_evidence.py check [--base BASE_CHECKOUT]
         [--timeout SECONDS] [--repo ROOT] [--json]
 
 ``check`` runs the checker of every live area (a folder under
 ``maintenances/`` with a ``MAINTENANCE.json``, outside any ``history/``
 folder; its checker is ``_maintenance/check_trackers.py`` or
 ``_maintenance/tools/check_trackers.py``) and exits 1 when one exits
-non-zero, times out, or is missing. Every checker reports
+non-zero, times out, or is missing. With ``--base DIR``, a checkout of the
+branch the change goes into, each area that does not pass is run there too
+and its ``origin`` is reported: ``this change`` (it passes on the base, so
+the change being checked made it fail: refresh it in the same change),
+``base`` (it fails there too: inherited, fix it on the base branch), or
+``new`` (no such area on the base). The exit status does not depend on it:
+an inherited failure still fails. Every checker reports
 ``maintenance=PASS`` with exit status 0 whatever its release status; their
 JSON reports differ in shape, so the exit status is what is compared. CI
 runs it on every pull request: an area whose runtime changed without its
@@ -598,7 +604,11 @@ def area_checker(area: Path) -> Optional[Path]:
     return None
 
 
-def check_all(root: Path, timeout: float = CHECK_TIMEOUT) -> Dict[str, Any]:
+def check_all(
+    root: Path,
+    timeout: float = CHECK_TIMEOUT,
+    only: Optional[Sequence[str]] = None,
+) -> Dict[str, Any]:
     """
     Run every live area's checker; return one row per area.
 
@@ -608,6 +618,8 @@ def check_all(root: Path, timeout: float = CHECK_TIMEOUT) -> Dict[str, Any]:
         Checkout root.
     timeout : float, default=CHECK_TIMEOUT
         Seconds per checker; a checker past it fails.
+    only : sequence of str or None, default=None
+        Area names (as reported) to run; None runs every live area.
 
     Returns
     -------
@@ -625,8 +637,11 @@ def check_all(root: Path, timeout: float = CHECK_TIMEOUT) -> Dict[str, Any]:
     their own folder.
     """
     rows = []
+    wanted = None if only is None else set(only)
     for area in live_areas(root):
         name = area.relative_to(root / "maintenances").as_posix()
+        if wanted is not None and name not in wanted:
+            continue
         checker = area_checker(area)
         if checker is None:
             rows.append({"area": name, "checker": None, "status": "MISSING", "exit": None,
@@ -658,6 +673,63 @@ def check_all(root: Path, timeout: float = CHECK_TIMEOUT) -> Dict[str, Any]:
     }
 
 
+#: ``origin`` of an area that does not pass, given a base checkout.
+ORIGINS = {
+    "this change": "passes on the base: this change made it fail; refresh it here "
+    "(tools/maint_tools/area_evidence.py refresh {area})",
+    "base": "fails on the base too: inherited; fix it on the base branch",
+    "new": "not an area on the base",
+}
+
+
+def attribute(result: Dict[str, Any], base: Path, timeout: float = CHECK_TIMEOUT) -> Dict[str, Any]:
+    """
+    Tell, for each area that does not pass, whether the base fails it too.
+
+    Parameters
+    ----------
+    result : dict
+        :func:`check_all`'s result for the checkout being checked.
+    base : Path
+        Root of a checkout of the branch the change goes into.
+    timeout : float, default=CHECK_TIMEOUT
+        Seconds per checker.
+
+    Returns
+    -------
+    dict
+        ``result``, with ``origin`` (an :data:`ORIGINS` key) on each row that
+        does not pass and ``base`` (the base root) at the top. Passing rows
+        and the ``failed`` list are unchanged.
+
+    Notes
+    -----
+    Only the failing areas run on the base, so a clean result costs nothing.
+    The base's own checkers judge the base: the comparison is "does the
+    branch this change goes into fail this area already", not a guess from
+    the files the change touched.
+    """
+    failed = list(result["failed"])
+    out = dict(result, base=str(base))
+    if not failed:
+        return out
+    there = {row["area"]: row for row in check_all(base, timeout, only=failed)["areas"]}
+    rows = []
+    for row in result["areas"]:
+        if row["status"] != "PASS":
+            other = there.get(row["area"])
+            if other is None:
+                origin = "new"
+            elif other["status"] == "PASS":
+                origin = "this change"
+            else:
+                origin = "base"
+            row = dict(row, origin=origin)
+        rows.append(row)
+    out["areas"] = rows
+    return out
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="area_evidence.py",
@@ -685,6 +757,11 @@ def _parser() -> argparse.ArgumentParser:
     ref.add_argument("--json", action="store_true", help="print the report as JSON")
     chk = sub.add_parser("check", help="run every live area's checker (exit 1 when one fails)")
     chk.add_argument("--timeout", type=float, default=CHECK_TIMEOUT, help="seconds per checker")
+    chk.add_argument(
+        "--base",
+        default=None,
+        help="checkout of the branch the change goes into; reports whether each failure is inherited",
+    )
     chk.add_argument("--repo", default=None, help="checkout root (default: found above this file)")
     chk.add_argument("--json", action="store_true", help="print the report as JSON")
     return parser
@@ -703,6 +780,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             sys.stderr.write("area_evidence.py: --timeout must be positive\n")
             return 2
         result = check_all(root, args.timeout)
+        if args.base is not None:
+            try:
+                base = _repo_root(Path(args.base).resolve())
+            except UsageError as exc:
+                sys.stderr.write(f"area_evidence.py: --base: {exc}\n")
+                return 2
+            if base == root:
+                sys.stderr.write("area_evidence.py: --base is the checkout being checked\n")
+                return 2
+            result = attribute(result, base, args.timeout)
         if args.json:
             sys.stdout.write(json.dumps(result, indent=2) + "\n")
         else:
@@ -711,6 +798,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 if row["status"] != "PASS":
                     for line in str(row["tail"]).splitlines():
                         sys.stdout.write(f"         {line}\n")
+                    if "origin" in row:
+                        why = ORIGINS[row["origin"]].format(area=row["area"])
+                        sys.stdout.write(f"         origin: {row['origin']} ({why})\n")
             sys.stdout.write(
                 f"{len(result['areas'])} areas, {len(result['failed'])} not passing\n"
             )

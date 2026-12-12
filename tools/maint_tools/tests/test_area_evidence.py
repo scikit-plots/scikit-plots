@@ -478,6 +478,66 @@ class CheckAllTests(unittest.TestCase):
             self.assertEqual({r["area"]: r["status"] for r in got["areas"]},
                              {"empty": "MISSING", "slow": "TIMEOUT"})
 
+    def test_base_tells_inherited_from_new_failures(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as tmp2:
+            head = self._root(tmp)
+            self._area(head, "broke", "raise SystemExit(1)\n")
+            self._area(head, "added", "raise SystemExit(1)\n")
+            base = Path(tmp2)
+            (base / "tools").mkdir()
+            self._area(base, "bad", "raise SystemExit(1)\n")  # failing there too
+            self._area(base, "broke", "pass\n")  # passing there
+            self._area(base, "ok", "raise SystemExit(1)\n")  # passes in head: not run
+            got = MODULE.attribute(MODULE.check_all(head), base)
+            origins = {r["area"]: r.get("origin") for r in got["areas"]}
+            self.assertEqual(
+                origins,
+                {"added": "new", "bad": "base", "broke": "this change", "nested/deep": None, "ok": None},
+            )
+            self.assertEqual(got["failed"], ["added", "bad", "broke"])
+            self.assertEqual(got["base"], str(base))
+
+    def test_base_runs_nothing_when_all_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            head = Path(tmp)
+            (head / "tools").mkdir()
+            self._area(head, "ok", "pass\n")
+            # The base is never run when everything passes: its checker
+            # would leave a marker file.
+            base = Path(tmp) / "base"
+            (base / "tools").mkdir(parents=True)
+            marker = Path(tmp) / "ran"
+            self._area(base, "ok", f"open({str(marker)!r}, 'w').close()\n")
+            got = MODULE.attribute(MODULE.check_all(head), base)
+            self.assertEqual([r.get("origin") for r in got["areas"]], [None])
+            self.assertFalse(marker.exists())
+
+    def test_only_limits_the_areas_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            got = MODULE.check_all(root, only=["ok", "nope"])
+            self.assertEqual([r["area"] for r in got["areas"]], ["ok"])
+
+    def test_cli_base_keeps_the_exit_status(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as tmp2:
+            head = self._root(tmp)
+            base = self._root(tmp2)
+            out = StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(MODULE.main(["check", "--repo", str(head), "--base", str(base)]), 1)
+            self.assertIn("origin: base (fails on the base too", out.getvalue())
+            (base / "maintenances" / "bad" / "_maintenance" / "check_trackers.py").write_text("pass\n")
+            out = StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(MODULE.main(["check", "--repo", str(head), "--base", str(base)]), 1)
+            self.assertIn("origin: this change", out.getvalue())
+            self.assertIn("area_evidence.py refresh bad", out.getvalue())
+            with redirect_stderr(StringIO()) as err:
+                self.assertEqual(MODULE.main(["check", "--repo", str(head), "--base", str(head)]), 2)
+            self.assertIn("checkout being checked", err.getvalue())
+            with redirect_stderr(StringIO()):
+                self.assertEqual(MODULE.main(["check", "--repo", str(head), "--base", "/nonexistent/x"]), 2)
+
     def test_cli_exit_status_and_json(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = self._root(tmp)
