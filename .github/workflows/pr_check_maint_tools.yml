@@ -86,8 +86,32 @@ jobs:
         with:
           python-version: "3.13"
 
+      # A pull request also checks out the branch it goes into, so each
+      # failing area says whether this change made it fail ("this change":
+      # refresh it in this PR) or it fails there already ("base": inherited).
+      # The base is moved out of the workspace so nothing scans it twice.
+      - name: "⬇️ Checkout the base branch"
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.base_ref }}
+          path: .area-evidence-base
+          persist-credentials: false
+
       # On failure, refresh the area's records after reviewing its runtime
       # change: tools/maint_tools/area_evidence.py refresh AREA (or the
       # area's check_trackers.py --update), never by hand-editing hashes.
+      # An inherited failure still fails: --base only names its origin.
       - name: "🗂️ Every live area's checker passes"
-        run: python -B tools/maint_tools/area_evidence.py check
+        env:
+          IS_PR: ${{ github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          if [[ "$IS_PR" == "true" ]]; then
+            base="$RUNNER_TEMP/area-evidence-base"
+            rm -rf "$base"
+            mv .area-evidence-base "$base"
+            python -B tools/maint_tools/area_evidence.py check --base "$base"
+          else
+            python -B tools/maint_tools/area_evidence.py check
+          fi
