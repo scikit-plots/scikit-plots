@@ -182,7 +182,8 @@ jobs:
           - [ubuntu-24.04-arm, manylinux, aarch64]
           - [ubuntu-22.04, musllinux, x86_64]
           - [ubuntu-24.04-arm, musllinux, aarch64]
-          # macos-15-intel, Depr macos-13 https://github.com/actions/runner-images/issues/13046
+          # macos-15-intel replaced macos-13 https://github.com/actions/runner-images/issues/13046
+          # (the test-rename of 14.0 x86_64 wheels is keyed on the runner's macOS version, see "macOS Setup")
           # macosx Numcpp: C/C++ error: 'path' is unavailable: Use introduced in macOS 10.15
           # MACOSX_DEPLOYMENT_TARGET Needed for full C++17 support on macOS >= macOS 10.14
           - [macos-15-intel, macosx, x86_64, openblas, "10.15"]
@@ -548,10 +549,49 @@ jobs:
             delocate-listdeps -d {dest_dir}/*.whl && echo "-----------" &&\
             $POSTFIX"
 
-          ## Rename x86 Accelerate wheel to test on macOS 13 runner
-          if [[ ${{ matrix.buildplat[0] }} == 'macos-13' && ${{ matrix.buildplat[4] }} == '14.0' ]]; then
+          ## A wheel whose deployment target is newer than the runner's macOS
+          ## cannot be installed there for its tests (pip refuses the tag).
+          ## It is renamed to the runner's version for testing and renamed
+          ## back by "macOS Wheels Packages Rename". This used to be keyed on
+          ## the runner label (macos-13 with a 14.0 target, x86_64 Accelerate),
+          ## so the move to macos-15-intel left it dead code. It is now keyed
+          ## on the versions themselves, read from the runner:
+          ## macos-15/macos-15-intel (macOS 15) with targets 10.15, 12.3 and
+          ## 14.0 need no rename; an older runner, or a newer target, does.
+          ##
+          ## Legacy (kept for reference; replaced in PR 1166). The macos-13
+          ## runner (macOS 13) built x86_64 Accelerate wheels for target 14.0
+          ## and renamed them to 13_0 for testing; it matched on the label,
+          ## so it stopped running silently when the row became macos-15-intel:
+          ##   if [[ ${{ matrix.buildplat[0] }} == 'macos-13' && ${{ matrix.buildplat[4] }} == '14.0' ]]; then
+          ##     CIBW+=" && mv {dest_dir}/\$(basename {wheel}) \
+          ##       {dest_dir}/\$(echo \$(basename {wheel}) | sed 's/14_0/13_0/')"
+          ##   fi
+          ## The strategy itself (test a newer-target wheel on an older runner
+          ## under the runner's tag, publish it under the target's tag) is what
+          ## the version check below still does, for any runner and target.
+          TARGET='${{ matrix.buildplat[4] }}'
+          TARGET_MAJOR=${TARGET%%.*}
+          RUNNER_MAJOR=$(sw_vers -productVersion | cut -d. -f1)
+          echo "macOS runner $(sw_vers -productVersion), wheel target $TARGET"
+          if ! [[ "$TARGET_MAJOR" =~ ^[0-9]+$ && "$RUNNER_MAJOR" =~ ^[0-9]+$ ]]; then
+            echo "::error::cannot compare macOS versions: runner '$RUNNER_MAJOR', target '$TARGET'"
+            exit 1
+          fi
+          if (( RUNNER_MAJOR < TARGET_MAJOR )); then
+            if (( TARGET_MAJOR < 11 || RUNNER_MAJOR < 11 )); then
+              # 10.x tags carry the minor version; not handled by a major rename.
+              echo "::error::runner macOS $RUNNER_MAJOR is older than target $TARGET and below 11"
+              exit 1
+            fi
+            FROM="macosx_${TARGET_MAJOR}_0_"
+            TO="macosx_${RUNNER_MAJOR}_0_"
             CIBW+=" && mv {dest_dir}/\$(basename {wheel}) \
-              {dest_dir}/\$(echo \$(basename {wheel}) | sed 's/14_0/13_0/')"
+              {dest_dir}/\$(basename {wheel} | sed 's/${FROM}/${TO}/')"
+            # The rename-back step reads these; unset means no rename.
+            echo "MACOS_TEST_TAG_FROM=$TO" >> "$GITHUB_ENV"
+            echo "MACOS_TEST_TAG_TO=$FROM" >> "$GITHUB_ENV"
+            echo "Wheel renamed $FROM -> $TO for tests on this runner"
           fi
 
           ## macos-arm64-openblas wheels that target macos-12 need a
@@ -698,11 +738,48 @@ jobs:
       - name: "🛠️ macOS Wheels Packages Rename"
         if: startsWith( matrix.buildplat[0], 'macos-' )
         run: |
-          ## macos-x86_64-accelerate wheels targeting macos-14 were renamed to 13
-          ## so they could be tested. Shift wheel name back to targeting 14.
-          if [[ ${{ matrix.buildplat[0] }} == 'macos-13' && ${{ matrix.buildplat[4] }} == '14.0' ]]; then
-            mv ./wheelhouse/*.whl $(find ./wheelhouse -type f -name '*.whl' | sed 's/13_0/14_0/')
+          ## Legacy (kept for reference; replaced in PR 1166), the rename back
+          ## for the macos-13 runner. Keyed on the label, and one `mv` for all
+          ## wheels, so it handled a single wheel only:
+          ##   if [[ ${{ matrix.buildplat[0] }} == 'macos-13' && ${{ matrix.buildplat[4] }} == '14.0' ]]; then
+          ##     mv ./wheelhouse/*.whl $(find ./wheelhouse -type f -name '*.whl' | sed 's/13_0/14_0/')
+          ##   fi
+          ##
+          ## Wheels renamed to the runner's macOS version so they could be
+          ## tested (see "macOS Setup") get their target version back. Each
+          ## wheel is renamed on its own, so more than one wheel is handled.
+          set -euo pipefail
+          shopt -s nullglob
+          if [[ -n "${MACOS_TEST_TAG_FROM:-}" ]]; then
+            for whl in ./wheelhouse/*.whl; do
+              name=$(basename "$whl")
+              renamed=${name/"$MACOS_TEST_TAG_FROM"/"$MACOS_TEST_TAG_TO"}
+              if [[ "$renamed" != "$name" ]]; then
+                mv -- "$whl" "./wheelhouse/$renamed"
+                echo "$name -> $renamed"
+              fi
+            done
           fi
+
+          ## Every wheel names the deployment target of its matrix row, so a
+          ## rename that was skipped (or done twice) fails here, not in users'
+          ## pip. 12.3 is published as 12_0 (the arm64 OpenBLAS rename in
+          ## "macOS Setup").
+          expected=$(echo '${{ matrix.buildplat[4] }}' | tr . _)
+          [[ "$expected" == "12_3" ]] && expected="12_0"
+          expected="macosx_${expected}_${{ matrix.buildplat[2] }}"
+          wheels=(./wheelhouse/*.whl)
+          if [[ ${#wheels[@]} -eq 0 ]]; then
+            echo "::error::no wheel in ./wheelhouse"
+            exit 1
+          fi
+          for whl in "${wheels[@]}"; do
+            if [[ "$(basename "$whl" .whl)" != *"-$expected" ]]; then
+              echo "::error::$(basename "$whl") does not end in $expected"
+              exit 1
+            fi
+          done
+          echo "All ${#wheels[@]} wheel(s) are tagged $expected"
 
       # --- RUNNER_OS ---
 
