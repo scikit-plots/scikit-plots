@@ -20,9 +20,17 @@
 #
 # RETRY DESIGN CONSTRAINTS
 # ─────────────────────────
-# • Retry ONLY on 503 / Service Unavailable / high-load patterns.
-#   Auth (401/403), bad-request (400/422), and local I/O errors are permanent
-#   and must surface immediately — they must never be masked by retrying.
+# • Retry ONLY on transient server/gateway failures (see
+#   _upload_error_is_transient): 408, 425, 429, 502, 503, 504 and the Cloudflare
+#   520-524 range in an HTTP status position, or the matching phrases
+#   (Service Unavailable, high load, Bad Gateway, Gateway Timeout, Too Many
+#   Requests, connection reset/aborted, timed out). Anaconda.org sits behind
+#   Cloudflare: a 524 ("origin timed out") failed a win_arm64 upload on
+#   2026-12-12 as "non-retryable" when only 503 was recognised.
+#   Auth (401/403), bad-request (400/422), 500 and local I/O errors are
+#   permanent and must surface immediately — never masked by retrying.
+#   `upload --force` replaces a file the server may have stored before it
+#   timed out, so a retry is idempotent.
 # • Per-artifact retry budget: one slow file cannot starve the rest.
 # • Each artifact is uploaded independently; a 503 on one never aborts others.
 # • find + NUL delimiters for safe enumeration (handles spaces in filenames,
@@ -141,10 +149,40 @@ set_upload_vars() {
     fi
 }
 
-# ── anaconda_upload_with_retry ───────────────────────────────────────────────
-# Upload a single artifact with exponential-backoff retry on HTTP 503 only.
+# ── _upload_error_is_transient ──────────────────────────────────────────────
+# Decide, from anaconda-client's output, whether a failed upload may succeed
+# when retried. Deterministic: a fixed list of HTTP statuses, matched only
+# where the client prints a status ("-> 524", ", 524)", "HTTP 503",
+# "status 502"), so a number inside a file name or hash never matches; plus a
+# fixed list of phrases. A bare "503" anywhere still counts, as it did before.
 #
-# All other failure codes (401, 403, 400/422, local I/O) are surfaced
+# Parameters
+# ----------
+# $1 : the client's combined stdout and stderr
+#
+# Returns
+# -------
+# 0 when the failure is transient (retry), 1 otherwise.
+_UPLOAD_TRANSIENT_STATUS='408|425|429|502|503|504|520|521|522|523|524'
+_upload_error_is_transient() {
+    local text="$1"
+    local codes="$_UPLOAD_TRANSIENT_STATUS"
+    if printf '%s\n' "$text" | grep -qE \
+        "(-> |, |HTTP(/[0-9.]+)? |[Ss]tatus( code)?[ :=]+)(${codes})([^0-9]|\$)"; then
+        return 0
+    fi
+    if printf '%s\n' "$text" | grep -qiE \
+        'service.unavailable|high.load|bad.gateway|gateway.time-?out|too.many.requests|connection (reset|aborted)|timed.out|(^|[^0-9])503([^0-9]|$)'; then
+        return 0
+    fi
+    return 1
+}
+
+# ── anaconda_upload_with_retry ───────────────────────────────────────────────
+# Upload a single artifact with exponential-backoff retry on transient
+# server/gateway failures (_upload_error_is_transient).
+#
+# All other failure codes (401, 403, 400/422, 500, local I/O) are surfaced
 # immediately: retrying them can never succeed and would only delay the error.
 #
 # Parameters
@@ -215,10 +253,10 @@ anaconda_upload_with_retry() {
         fi
 
         # ── Permanent failure — surface immediately ───────────────────────────
-        # Only 503 / Service Unavailable / high-load is transient and worth
-        # retrying.  Auth (401/403) and request errors (400/422) will never
-        # succeed on retry and must not be silently swallowed.
-        if ! echo "$out" | grep -qE "503|Service.Unavailable|high.load"; then
+        # Only a transient server/gateway failure is worth retrying (see
+        # _upload_error_is_transient). Auth (401/403) and request errors
+        # (400/422) will never succeed on retry and must not be swallowed.
+        if ! _upload_error_is_transient "$out"; then
             echo "❌  Non-retryable failure for ${basename_f} (exit ${rc})"
             return $rc
         fi
@@ -226,7 +264,7 @@ anaconda_upload_with_retry() {
         # ── Retry budget exhausted ────────────────────────────────────────────
         if (( attempt >= max_attempts )); then
             echo "❌  Giving up after ${max_attempts} attempt(s)" \
-                 "(503 persists): ${basename_f}"
+                 "(transient server error persists): ${basename_f}"
             return $rc
         fi
 
@@ -235,7 +273,7 @@ anaconda_upload_with_retry() {
         # set -e.  It also avoids the separate `local` + assignment pattern
         # because next_delay is already declared above.
         next_delay=$(( delay * 2 < max_delay ? delay * 2 : max_delay ))
-        echo "⚠️   Anaconda.org 503 — retrying in ${delay}s" \
+        echo "⚠️   Anaconda.org transient server error — retrying in ${delay}s" \
              "(attempt ${attempt}/${max_attempts}; next back-off ${next_delay}s)"
         sleep "$delay"
         delay=$next_delay
