@@ -852,7 +852,14 @@ commands:
           no_output_timeout: 59.9m
           command: |
             set -Eeuo pipefail
-            export PYTHONPATH="$PWD/build-install/lib/python3.12/site-packages"
+            # Legacy, kept for reference: the docs once imported a
+            # `spin build`/`meson install --destdir build-install` tree. The
+            # package is now installed into the job's environment by
+            # "pip install --no-build-isolation --no-cache-dir . -v" above, and
+            # no build-install/ is created, so this pointed at a missing folder
+            # (pinned to python3.12 as well). Restore it only together with a
+            # step that builds into build-install/ for the image's Python.
+            # export PYTHONPATH="$PWD/build-install/lib/python3.12/site-packages"
             export SCIKITPLOT_CORPUS_ALLOW_DOWNLOADS=1
             export SCIKITPLOT_GALLERY_RUN_ASR=1
             export SCIKITPLOT_GALLERY_RUN_NETWORK=1
@@ -891,7 +898,8 @@ commands:
             export PY_COLORS=0
             export RICH_NO_COLOR=1
 
-            export PYTHONPATH="$PWD/build-install/lib/python3.12/site-packages"
+            # Legacy (see the HTML step): no build-install/ exists.
+            # export PYTHONPATH="$PWD/build-install/lib/python3.12/site-packages"
             export SCIKITPLOT_CORPUS_ALLOW_DOWNLOADS=1
             cd docs
             # run_latex_pdf gate: skip the LaTeX .tex emit entirely unless the
