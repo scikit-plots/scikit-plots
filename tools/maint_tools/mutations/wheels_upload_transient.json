@@ -1,0 +1,56 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_wheels_upload_retry.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "524 not transient",
+      "file": "tools/wheels/upload_wheels.sh",
+      "old": "502|503|504|520|521|522|523|524'",
+      "new": "502|503|504|520|521|522|523'"
+    },
+    {
+      "label": "status digits matched anywhere",
+      "file": "tools/wheels/upload_wheels.sh",
+      "old": "\"(-> |, |HTTP(/[0-9.]+)? |[Ss]tatus( code)?[ :=]+)(${codes})([^0-9]|\\$)\"",
+      "new": "\"(${codes})\""
+    },
+    {
+      "label": "longer numbers accepted",
+      "file": "tools/wheels/upload_wheels.sh",
+      "old": "(${codes})([^0-9]|\\$)\"",
+      "new": "(${codes})\""
+    },
+    {
+      "label": "phrases ignored",
+      "file": "tools/wheels/upload_wheels.sh",
+      "old": "    if printf '%s\\n' \"$text\" | grep -qiE \\\n",
+      "new": "    if false && printf '%s\\n' \"$text\" | grep -qiE \\\n"
+    },
+    {
+      "label": "everything transient",
+      "file": "tools/wheels/upload_wheels.sh",
+      "old": "    return 1\n}\n\n# ── anaconda_upload_with_retry",
+      "new": "    return 0\n}\n\n# ── anaconda_upload_with_retry"
+    },
+    {
+      "label": "500 transient",
+      "file": "tools/wheels/upload_wheels.sh",
+      "old": "_UPLOAD_TRANSIENT_STATUS='408|425|429|502",
+      "new": "_UPLOAD_TRANSIENT_STATUS='408|425|429|500|502"
+    },
+    {
+      "label": "classifier not used",
+      "file": "tools/wheels/upload_wheels.sh",
+      "old": "        if ! _upload_error_is_transient \"$out\"; then",
+      "new": "        if ! echo \"$out\" | grep -qE \"503|Service.Unavailable|high.load\"; then"
+    }
+  ]
+}
