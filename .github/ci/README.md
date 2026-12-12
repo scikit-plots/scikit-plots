@@ -549,7 +549,11 @@ process) of one side to be slower than every round of the other (`x` when
 the ratio is reached without it), and `pair` alternates the two environments (base, head, head, base) so
 that a machine slowing down during the run does not show as a change.
 Measured here: the whole suite run against the same environment on both
-sides gave no change.
+sides gave no change. Each result also records the CPU code paths of its
+scikit-plots build (the declared baseline and the dispatch targets this CPU
+runs, from `show_runtime()`), and `compare` flags two builds whose paths
+differ: a compiler with a higher default target, or another CPU, changes
+which kernels run without any change to the code.
 
 **The on-demand workflow** (`.github/workflows/ci_performance.yml`) runs only
 when started by hand. With `test_paths` it installs the requirement files you

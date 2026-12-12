@@ -1,0 +1,62 @@
+{
+  "tests": [
+    ".github/scripts/tests/test_ci_bench.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "cpu always same",
+      "file": ".github/scripts/ci_bench.py",
+      "old": "\"cpu\": cpu[0] == cpu[1],",
+      "new": "\"cpu\": True,"
+    },
+    {
+      "label": "cpu flag ignored in render",
+      "file": ".github/scripts/ci_bench.py",
+      "old": "if not same.get(\"cpu\", True):",
+      "new": "if False:"
+    },
+    {
+      "label": "cpu difference reported as machine",
+      "file": ".github/scripts/ci_bench.py",
+      "old": "if not (same[\"machine\"] and same[\"python\"]):",
+      "new": "if not all(same.values()):"
+    },
+    {
+      "label": "cpu values not escaped",
+      "file": ".github/scripts/ci_bench.py",
+      "old": "base_cpu, head_cpu = (_code(c) for c in result[\"cpu\"])",
+      "new": "base_cpu, head_cpu = result[\"cpu\"]"
+    },
+    {
+      "label": "unavailable not reported",
+      "file": ".github/scripts/ci_bench.py",
+      "old": "    if \"unavailable\" in cpu:\n        return f\"unavailable: {cpu['unavailable']}\"\n",
+      "new": ""
+    },
+    {
+      "label": "non-list dispatch trusted",
+      "file": ".github/scripts/ci_bench.py",
+      "old": "if isinstance(value, list) and value",
+      "new": "if value"
+    },
+    {
+      "label": "non-dict cpu trusted",
+      "file": ".github/scripts/ci_bench.py",
+      "old": "    if not isinstance(cpu, dict):\n        return \"not recorded\"",
+      "new": "    if cpu is None:\n        return \"not recorded\""
+    },
+    {
+      "label": "cpu not recorded",
+      "file": ".github/scripts/ci_bench.py",
+      "old": "'packages': versions, 'cpu': cpu}",
+      "new": "'packages': versions}"
+    }
+  ]
+}

@@ -495,9 +495,19 @@ def _environment(python):
         "        versions[n] = metadata.version(n)\n"
         "    except Exception:\n"
         "        versions[n] = None\n"
+        "import importlib.util\n"
+        "cpu = None\n"
+        "if importlib.util.find_spec('scikitplot') is not None:\n"
+        "    try:\n"
+        "        import scikitplot\n"
+        "        r = scikitplot.show_runtime(mode='dict')\n"
+        "        cpu = {'baseline': [str(f) for f in r.get('baseline') or []],\n"
+        "               'dispatch': [str(f) for f in r.get('found') or []]}\n"
+        "    except Exception as exc:\n"
+        "        cpu = {'unavailable': (type(exc).__name__ + ': ' + str(exc))[:200]}\n"
         "print(json.dumps({'python': platform.python_version(),\n"
         "  'implementation': platform.python_implementation(),\n"
-        "  'executable': sys.executable, 'packages': versions}))\n"
+        "  'executable': sys.executable, 'packages': versions, 'cpu': cpu}))\n"
     )
     with tempfile.TemporaryDirectory() as empty:
         done = subprocess.run(  # noqa: S603 - the chosen interpreter, fixed code
@@ -513,6 +523,49 @@ def _environment(python):
     info = json.loads(done.stdout)
     info["executable"] = Path(info["executable"]).name
     return info
+
+
+def _cpu_summary(environment):
+    """
+    Describe the CPU code paths a result's scikit-plots build used, in one line.
+
+    Parameters
+    ----------
+    environment : dict or None
+        A result's ``environment``; its ``cpu`` (written by
+        :func:`_environment`) holds ``baseline``, the features the build
+        requires, and ``dispatch``, the dispatch targets this CPU runs, or
+        ``unavailable`` with the reason. Untrusted: read from a result file.
+
+    Returns
+    -------
+    str
+        ``"baseline X86_V2; dispatch X86_V3 X86_V4"``, or ``"not recorded"``
+        (scikit-plots absent, or a result from before this field), or
+        ``"unavailable: <reason>"``.
+
+    Notes
+    -----
+    Two builds of the same code can run different kernels: a compiler whose
+    default target is above x86-64-v2 raises the declared baseline
+    (``cpu-baseline-detect``), and the CPU decides which dispatched kernel
+    runs. A timing difference between such builds may come from that.
+    """
+    cpu = environment.get("cpu") if isinstance(environment, dict) else None
+    if not isinstance(cpu, dict):
+        return "not recorded"
+    if "unavailable" in cpu:
+        return f"unavailable: {cpu['unavailable']}"
+
+    def names(key):
+        value = cpu.get(key)
+        return (
+            " ".join(str(v) for v in value)
+            if isinstance(value, list) and value
+            else "none"
+        )
+
+    return f"baseline {names('baseline')}; dispatch {names('dispatch')}"
 
 
 def _machine():
@@ -919,8 +972,10 @@ def compare(base, head, *, factor=DEFAULT_FACTOR):
         ``+`` slower, ``-`` faster, ``~`` unchanged, ``x`` a ratio that
         reached the factor without enough evidence (see :func:`_mark`),
         ``!`` failed or skipped on a side, ``?`` on one side only; the
-        counts, ``new_failures`` (failing in head, measured in base), and
-        whether the two runs used the same machine and Python.
+        counts, ``new_failures`` (failing in head, measured in base),
+        whether the two runs used the same machine, Python and CPU code paths
+        (``same``), and each side's CPU code paths (``cpu``, see
+        :func:`_cpu_summary`).
 
     Raises
     ------
@@ -962,12 +1017,14 @@ def compare(base, head, *, factor=DEFAULT_FACTOR):
     counts = {}
     for row in rows:
         counts[row[0]] = counts.get(row[0], 0) + 1
+    cpu = [_cpu_summary(base.get("environment")), _cpu_summary(head.get("environment"))]
     same = {
         "machine": base.get("machine") == head.get("machine"),
         "python": (
             (base.get("environment") or {}).get("python")
             == (head.get("environment") or {}).get("python")
         ),
+        "cpu": cpu[0] == cpu[1],
     }
     return {
         "schema": RESULT_SCHEMA + "-compare",
@@ -978,6 +1035,7 @@ def compare(base, head, *, factor=DEFAULT_FACTOR):
         "fewest_rounds": fewest,
         "labels": [base.get("label"), head.get("label")],
         "same": same,
+        "cpu": cpu,
         "counts": dict(sorted(counts.items())),
         "new_failures": new_failures,
         "rows": sorted(rows, key=lambda r: (_MARK_ORDER[r[0]], r[1], r[2])),
@@ -1054,10 +1112,17 @@ def render_compare(result):
             f"{result['min_rounds']} a side are needed to mark a change, so what reached "
             "the factor is `x`."
         )
-    if not all(result["same"].values()):
+    same = result["same"]
+    if not (same["machine"] and same["python"]):
         lines.append(
             "- **The runs differ in machine or Python**: a difference may come from that, "
             "not from the code. Compare runs made on one machine."
+        )
+    if not same.get("cpu", True):
+        base_cpu, head_cpu = (_code(c) for c in result["cpu"])
+        lines.append(
+            f"- **The builds run different CPU code paths** (base {base_cpu}, head "
+            f"{head_cpu}): a kernel difference, not the code, may explain a change."
         )
     lines += [
         "",
