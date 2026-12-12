@@ -1,5 +1,5 @@
 """
-Canonical encoding: the one rule that turns a value into identity bytes.
+Canonical encoding, the one rule that turns a value into identity bytes.
 
 Every durable identifier in this package — a plan fingerprint, an embedding
 generation, a build generation, a document digest — is a hash of some value.

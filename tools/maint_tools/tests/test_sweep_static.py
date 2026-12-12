@@ -698,6 +698,47 @@ class LazyPackageInitTests(unittest.TestCase):
         self.assertIn("scikitplot/mcp/__init__.py", policy)
 
 
+class EncodingLookalikeTests(unittest.TestCase):
+    """``encoding-lookalike``: a first or second line a loose PEP 263 match misreads."""
+
+    def _found(self, files: dict) -> list:
+        repo = _Repo(dict({"scikitplot/__init__.py": ""}, **files))
+        self.addCleanup(repo.close)
+        return [
+            (f["file"], f["line"], f["detail"])
+            for f in MODULE.sweep(repo.root)
+            if f["category"] == "encoding-lookalike"
+        ]
+
+    def test_prose_naming_no_codec_is_reported(self) -> None:
+        # The case the CodeQL extractor refused: its encoding became 'the'.
+        found = self._found({
+            "scikitplot/a.py": '"""\nCanonical encoding: the one rule.\n"""\n',
+            "scikitplot/b.py": "# encoding=thing\nx = 1\n",
+            "scikitplot/c.py": "x = 1\n# coding: nonsense-codec\n",
+        })
+        self.assertEqual(
+            [(f, n) for f, n, _ in found],
+            [("scikitplot/a.py", 2), ("scikitplot/b.py", 1), ("scikitplot/c.py", 2)],
+        )
+        self.assertIn("'the'", found[0][2])
+
+    def test_real_codecs_and_later_lines_are_not_reported(self) -> None:
+        found = self._found({
+            "scikitplot/a.py": "# -*- coding: utf-8 -*-\nx = 1\n",
+            "scikitplot/b.py": '"""Text encoding: utf-8 is assumed."""\n',
+            "scikitplot/c.py": "#!/usr/bin/env python\n# vim: set fileencoding=latin-1 :\n",
+            "scikitplot/d.py": '"""\nDoc.\n\nCanonical encoding: the rule.\n"""\n',
+            "scikitplot/e.py": '"""\nCanonical encoding, the one rule.\n"""\n',
+        })
+        self.assertEqual(found, [])
+
+    def test_the_repository_has_none(self) -> None:
+        root = SCRIPT.resolve().parents[2]
+        found = [f for f in MODULE.sweep(root) if f["category"] == "encoding-lookalike"]
+        self.assertEqual(found, [])
+
+
 class CommandLineTests(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = _Repo({"scikitplot/__init__.py": "", "scikitplot/alpha/mod.py": RISKY})

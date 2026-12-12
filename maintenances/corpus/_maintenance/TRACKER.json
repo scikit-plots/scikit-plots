@@ -2,7 +2,7 @@
   "schema_version": 2,
   "subsystem": "scikitplot.corpus",
   "runtime_root": "scikitplot/corpus",
-  "runtime_fingerprint": "5eaf427391a0e42436db4a2d11f15d95e693cc79c2300b0ebc47f6915fa5ab22",
+  "runtime_fingerprint": "373d235da8f10f7c5862c61dacc81774757167fd53184b697d8cd4f4935d24d4",
   "inventory": {
     "runtime_files": 322,
     "runtime_bytes": 6310259,

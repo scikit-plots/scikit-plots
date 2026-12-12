@@ -1,0 +1,52 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_sweep_static.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-k",
+    "EncodingLookalike",
+    "-c",
+    "/dev/null",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "codec validity ignored",
+      "file": "tools/maint_tools/sweep_static.py",
+      "old": "        try:\n            codecs.lookup(match.group(1))\n        except LookupError:\n            found.append((number, match.group(1)))",
+      "new": "        found.append((number, match.group(1)))"
+    },
+    {
+      "label": "only line 1",
+      "file": "tools/maint_tools/sweep_static.py",
+      "old": "    for number, line in enumerate(lines[:2], start=1):",
+      "new": "    for number, line in enumerate(lines[:1], start=1):"
+    },
+    {
+      "label": "every line",
+      "file": "tools/maint_tools/sweep_static.py",
+      "old": "    for number, line in enumerate(lines[:2], start=1):",
+      "new": "    for number, line in enumerate(lines, start=1):"
+    },
+    {
+      "label": "comment required",
+      "file": "tools/maint_tools/sweep_static.py",
+      "old": "_CODING = re.compile(r\"coding[:=][ \\t]*([-\\w.]+)\")",
+      "new": "_CODING = re.compile(r\"^[ \\t\\f]*#.*?coding[:=][ \\t]*([-\\w.]+)\")"
+    },
+    {
+      "label": "line number off",
+      "file": "tools/maint_tools/sweep_static.py",
+      "old": "    for number, line in enumerate(lines[:2], start=1):",
+      "new": "    for number, line in enumerate(lines[:2], start=0):"
+    },
+    {
+      "label": "not emitted",
+      "file": "tools/maint_tools/sweep_static.py",
+      "old": "            emit(\"encoding-lookalike\", _Line(number), f\"read as encoding {line!r} by a loose PEP 263 match\")",
+      "new": "            pass"
+    }
+  ]
+}

@@ -68,6 +68,7 @@ jobs:
           --fail-on urlopen-without-timeout
           --fail-on requests-without-timeout
           --fail-on regex-unbounded-scan
+          --fail-on encoding-lookalike
 
       - name: "🧹 No newer standard-library name at import time (Python 3.10 floor)"
         run: >-
