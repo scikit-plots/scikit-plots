@@ -558,6 +558,18 @@ jobs:
           ## on the versions themselves, read from the runner:
           ## macos-15/macos-15-intel (macOS 15) with targets 10.15, 12.3 and
           ## 14.0 need no rename; an older runner, or a newer target, does.
+          ##
+          ## Legacy (kept for reference; replaced in PR 1166). The macos-13
+          ## runner (macOS 13) built x86_64 Accelerate wheels for target 14.0
+          ## and renamed them to 13_0 for testing; it matched on the label,
+          ## so it stopped running silently when the row became macos-15-intel:
+          ##   if [[ ${{ matrix.buildplat[0] }} == 'macos-13' && ${{ matrix.buildplat[4] }} == '14.0' ]]; then
+          ##     CIBW+=" && mv {dest_dir}/\$(basename {wheel}) \
+          ##       {dest_dir}/\$(echo \$(basename {wheel}) | sed 's/14_0/13_0/')"
+          ##   fi
+          ## The strategy itself (test a newer-target wheel on an older runner
+          ## under the runner's tag, publish it under the target's tag) is what
+          ## the version check below still does, for any runner and target.
           TARGET='${{ matrix.buildplat[4] }}'
           TARGET_MAJOR=${TARGET%%.*}
           RUNNER_MAJOR=$(sw_vers -productVersion | cut -d. -f1)
@@ -726,6 +738,13 @@ jobs:
       - name: "🛠️ macOS Wheels Packages Rename"
         if: startsWith( matrix.buildplat[0], 'macos-' )
         run: |
+          ## Legacy (kept for reference; replaced in PR 1166), the rename back
+          ## for the macos-13 runner. Keyed on the label, and one `mv` for all
+          ## wheels, so it handled a single wheel only:
+          ##   if [[ ${{ matrix.buildplat[0] }} == 'macos-13' && ${{ matrix.buildplat[4] }} == '14.0' ]]; then
+          ##     mv ./wheelhouse/*.whl $(find ./wheelhouse -type f -name '*.whl' | sed 's/13_0/14_0/')
+          ##   fi
+          ##
           ## Wheels renamed to the runner's macOS version so they could be
           ## tested (see "macOS Setup") get their target version back. Each
           ## wheel is renamed on its own, so more than one wheel is handled.
