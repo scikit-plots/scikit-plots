@@ -33,7 +33,7 @@ CHECKER = '''\
 import argparse, hashlib, json, sys
 from pathlib import Path
 here = Path(__file__).resolve().parent
-root = here.parents[2]
+root = next(p for p in here.parents if (p / "tools").is_dir())  # nested areas too
 ap = argparse.ArgumentParser(); ap.add_argument("--json", action="store_true")
 ap.add_argument("--update", action="store_true"); a = ap.parse_args()
 fp = hashlib.sha256((root / "runtime.txt").read_bytes()).hexdigest()
@@ -76,35 +76,46 @@ def _sha(path: Path) -> str:
 class Checkout:
     """A temporary checkout holding one area with a stale record set."""
 
-    def __init__(self, log_header: bool = True) -> None:
+    def __init__(
+        self,
+        log_header: bool = True,
+        key: str = "runtime_fingerprint",
+        area: str = AREA,
+        passing: str = "GREEN",
+        indent: int = 2,
+    ) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.root = Path(self._tmp.name)
+        self.name, self.indent = area, indent
+        maint = f"maintenances/{area}/_maintenance"
         (self.root / "tools").mkdir()
-        self.area = self.root / MAINT
+        self.area = self.root / maint
         (self.area / "evidence").mkdir(parents=True)
         (self.area / "tests").mkdir()
-        (self.area / "check_trackers.py").write_text(CHECKER)
+        # The fake checker fingerprints under the layout's key, as the real
+        # ones do (cexternals/_annoy reports input_digest).
+        (self.area / "check_trackers.py").write_text(CHECKER.replace("runtime_fingerprint", key))
         (self.area / "tests" / "test_contract.py").write_text(CONTRACT)
         (self.root / "runtime.txt").write_text("version 1\n")
         log = self.area / "evidence" / "maintenance-tests.log"
-        header = f"$ python -B {MAINT}/tests/test_contract.py\n" if log_header else ""
+        header = f"$ python -B {maint}/tests/test_contract.py\n" if log_header else ""
         log.write_text(header + "contract OK\n")
         (self.area / "evidence" / "other.log").write_text("old other\n")
-        (self.area / "TRACKER.json").write_text(json.dumps({"runtime_fingerprint": "old"}))
+        (self.area / "TRACKER.json").write_text(json.dumps({key: "old"}))
         self.evidence = {
             "schema_version": 2,
-            "runtime_fingerprint": "old",
+            key: "old",
             "recorded_on": "2026-01-01",
             "gates": {
                 "maintenance_tests": {
-                    "status": "GREEN",
-                    "log": f"{MAINT}/evidence/maintenance-tests.log",
+                    "status": passing,
+                    "log": f"{maint}/evidence/maintenance-tests.log",
                     "sha256": _sha(log),
                     "note": "contract tests pass",
                 },
                 "other": {
-                    "status": "GREEN",
-                    "log": f"{MAINT}/evidence/other.log",
+                    "status": passing,
+                    "log": f"{maint}/evidence/other.log",
                     "sha256": _sha(self.area / "evidence" / "other.log"),
                 },
                 "module_tests": {"status": "UNAVAILABLE", "log": None, "sha256": None},
@@ -113,7 +124,7 @@ class Checkout:
         self.write_evidence()
 
     def write_evidence(self) -> None:
-        (self.area / "EVIDENCE.json").write_text(json.dumps(self.evidence, indent=2) + "\n")
+        (self.area / "EVIDENCE.json").write_text(json.dumps(self.evidence, indent=self.indent) + "\n")
 
     def read_evidence(self) -> dict:
         return json.loads((self.area / "EVIDENCE.json").read_text())
@@ -284,6 +295,76 @@ class CheckerRefusalTests(unittest.TestCase):
         self.assertEqual((self.co.area / "EVIDENCE.json").read_bytes(), before)
 
 
+class InputDigestLayoutTests(unittest.TestCase):
+    """The ``input_digest`` layout (cexternals/_annoy): PASS/FAIL, nested area, its indent."""
+
+    def setUp(self) -> None:
+        self.co = Checkout(key="input_digest", area="cexternals/_demo", passing="PASS", indent=1)
+        self.addCleanup(self.co.close)
+        self.maint = "maintenances/cexternals/_demo/_maintenance"
+
+    def test_stale_area_passes_after_refresh(self) -> None:
+        (self.co.area / "evidence" / "build.log").write_text("built\n")
+        report = MODULE.refresh(
+            "cexternals/_demo",
+            self.co.root,
+            gates=[("other", "PASS", f"{self.maint}/evidence/build.log", "built here")],
+            date="2026-12-12",
+        )
+        self.assertEqual(report["maintenance_status"], "PASS", report)
+        ev = self.co.read_evidence()
+        fp = _sha(self.co.root / "runtime.txt")
+        self.assertEqual(ev["input_digest"], fp)
+        self.assertNotIn("runtime_fingerprint", ev)
+        self.assertEqual(report["runtime_fingerprint"], fp)
+        self.assertEqual(ev["gates"]["other"]["status"], "PASS")
+        self.assertEqual(ev["gates"]["maintenance_tests"]["status"], "PASS")
+        # Written with the indentation the area uses.
+        text = (self.co.area / "EVIDENCE.json").read_text()
+        self.assertTrue(text.startswith('{\n "schema_version"'), text[:40])
+        # Idempotent: a second refresh with nothing named writes nothing.
+        before = (self.co.area / "EVIDENCE.json").read_bytes()
+        self.assertFalse(MODULE.refresh("cexternals/_demo", self.co.root)["changed"])
+        self.assertEqual((self.co.area / "EVIDENCE.json").read_bytes(), before)
+
+    def test_green_is_not_a_status_of_this_layout(self) -> None:
+        with self.assertRaisesRegex(MODULE.UsageError, "PASS"):
+            MODULE.refresh(
+                "cexternals/_demo",
+                self.co.root,
+                gates=[("other", "GREEN", f"{self.maint}/evidence/other.log", "d")],
+            )
+
+    def test_failing_maintenance_log_is_fail(self) -> None:
+        (self.co.area / "tests" / "test_contract.py").write_text("raise SystemExit(3)\n")
+        report = MODULE.refresh("cexternals/_demo", self.co.root, date="2026-12-12", commands=[
+            f"python -B {self.maint}/tests/test_contract.py"])
+        self.assertEqual(report["maintenance_status"], "FAIL")
+        self.assertEqual(self.co.read_evidence()["gates"]["maintenance_tests"]["status"], "FAIL")
+
+    def test_unittest_discover_log_is_captured(self) -> None:
+        (self.co.area / "tests" / "test_ok.py").write_text(
+            "import unittest\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n"
+        )
+        command = f"python -B -m unittest discover -s {self.maint}/tests -p test_ok.py -v"
+        report = MODULE.refresh("cexternals/_demo", self.co.root, date="2026-12-12", commands=[command])
+        self.assertEqual(report["maintenance_status"], "PASS", report)
+        log = (self.co.area / "evidence" / "maintenance-tests.log").read_text()
+        self.assertTrue(log.startswith(f"$ {command}\n"), log[:120])
+        self.assertIn("OK", log)
+        self.assertEqual(MODULE.recorded_commands(self.co.area / "evidence" / "maintenance-tests.log"), [command])
+
+    def test_a_checker_reporting_the_other_key_is_refused(self) -> None:
+        (self.co.area / "check_trackers.py").write_text(
+            "import json\nprint(json.dumps({'runtime_fingerprint': 'x', 'maintenance_status': 'FAIL'}))\n"
+        )
+        before = (self.co.area / "EVIDENCE.json").read_bytes()
+        with self.assertRaisesRegex(MODULE.CheckerError, "reports no input_digest"):
+            MODULE.refresh("cexternals/_demo", self.co.root, commands=[
+                f"python -B {self.maint}/tests/test_contract.py"])
+        self.assertEqual((self.co.area / "EVIDENCE.json").read_bytes(), before)
+
+
 class RefusalTests(unittest.TestCase):
     """Every refusal happens before anything is written."""
 
@@ -301,7 +382,9 @@ class RefusalTests(unittest.TestCase):
             MODULE.refresh(kwargs.pop("area", AREA), self.co.root, date="2026-11-29", **kwargs)
 
     def test_bad_area_name(self) -> None:
-        self._refused("plain folder name", area="../x")
+        self._refused("folder path under maintenances", area="../x")
+        self._refused("folder path under maintenances", area="a//b")
+        self._refused("folder path under maintenances", area="")
         self._refused("no check_trackers.py", area="missing")
 
     def test_bad_status(self) -> None:
@@ -327,11 +410,26 @@ class RefusalTests(unittest.TestCase):
         self.before = {p: p.read_bytes() for p in self.co.root.rglob("*") if p.is_file()}
         self._refused("layout is not handled")
 
+    def test_both_fingerprint_keys_refused(self) -> None:
+        evidence = dict(self.co.evidence, input_digest="old")
+        (self.co.area / "EVIDENCE.json").write_text(json.dumps(evidence))
+        self.before = {p: p.read_bytes() for p in self.co.root.rglob("*") if p.is_file()}
+        self._refused("exactly one of")
+
+    def test_unittest_discover_is_checked(self) -> None:
+        start = f"{MAINT}/tests"
+        self._refused("needs -s DIR", commands=["python -B -m unittest discover -v"])
+        self._refused("not a directory in", commands=["python -B -m unittest discover -s tools"])
+        self._refused("not a directory in", commands=[f"python -B -m unittest discover -s {start} -t /"])
+        self._refused("file name pattern", commands=[f"python -B -m unittest discover -s {start} -p a/b.py"])
+        self._refused("option not accepted", commands=[f"python -B -m unittest discover -s {start} --locals"])
+        self._refused("option not accepted", commands=[f"python -B -m unittest discover -s {start} -p"])
+
     def test_cli_usage_error_exit_2(self) -> None:
         with redirect_stderr(StringIO()) as err:
             status = MODULE.main(["refresh", "../x", "--repo", str(self.co.root)])
         self.assertEqual(status, 2)
-        self.assertIn("plain folder name", err.getvalue())
+        self.assertIn("folder path under maintenances", err.getvalue())
 
 
 if __name__ == "__main__":
