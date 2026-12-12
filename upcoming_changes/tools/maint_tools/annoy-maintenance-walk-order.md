@@ -67,6 +67,12 @@ Never edit `EVIDENCE.json`'s digest by hand: re-record the gates.
 ## Proposed direction
 
 Do it with the next change that re-records the area's native evidence.
+Since PR 1164, `tools/maint_tools/area_evidence.py refresh cexternals/_annoy`
+re-records this area's evidence (its `input_digest` layout) without typing a
+digest, so the remaining blocker is only that a maintainer runs it. Two other
+notes wait for the same refresh and can share it:
+`upcoming_changes/build/release/sdist-version-py-installed-twice.md` and
+`upcoming_changes/build/release/wheel-before-test-hides-install-failures.md`.
 
 ## Verification / acceptance criteria
 
