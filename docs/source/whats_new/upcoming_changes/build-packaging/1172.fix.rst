@@ -1,0 +1,6 @@
+- The files of ``scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static``
+  are written once to the wheel instead of twice: a second ``install_subdir``
+  rule repeated what the root ``install_subdir('scikitplot')`` already
+  installs, and meson-python printed ``Duplicate name`` for each of the 49
+  files. ``tools/maint_tools/check_install_overlap.py check`` now fails on an
+  install rule that overlaps the package tree.
