@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import codecs
 import fnmatch
 import json
 import re
@@ -72,6 +73,7 @@ VENDORED = ("scikitplot/externals/", "scikitplot/cexternals/")
 #: acknowledge it, what it is).
 CATEGORIES: Dict[str, Tuple[Any, Tuple[str, ...], str]] = {
     "floor-syntax": (None, (), "a file the floor's parser refuses"),
+    "encoding-lookalike": (None, (), "line 1 or 2 matches PEP 263's coding[:=]NAME with a NAME that is no codec; Python reads only comments there, but tools applying the pattern to any line (the CodeQL Python extractor) take NAME as the file's encoding and cannot parse it"),
     "floor-annotation": (None, (), "an annotation evaluated at definition time using list[...] (3.9) or X | Y (3.10), without `from __future__ import annotations`"),
     "floor-isinstance-union": ((3, 10), (), "isinstance/issubclass with an X | Y type (3.10)"),
     "floor-zip-strict": ((3, 10), (), "zip(..., strict=...) (3.10)"),
@@ -1010,6 +1012,9 @@ def sweep(
                 }
             )
 
+        for number, line in _encoding_lookalikes(lines):
+            emit("encoding-lookalike", _Line(number), f"read as encoding {line!r} by a loose PEP 263 match")
+
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             try:
@@ -1051,6 +1056,49 @@ def sweep(
         )
     findings.sort(key=lambda f: (f["file"], f["line"], f["category"]))
     return findings
+
+
+#: PEP 263's pattern without its "comment line" condition, as some tools apply it.
+_CODING = re.compile(r"coding[:=][ \t]*([-\w.]+)")
+
+
+class _Line:
+    """A position for :func:`sweep`'s ``emit`` where there is no AST node."""
+
+    def __init__(self, lineno: int) -> None:
+        self.lineno = lineno
+
+
+def _encoding_lookalikes(lines: Sequence[str]) -> List[Tuple[int, str]]:
+    """
+    Return ``(line, name)`` for each false encoding declaration in lines 1-2.
+
+    Parameters
+    ----------
+    lines : sequence of str
+        The file's lines.
+
+    Returns
+    -------
+    list of tuple of (int, str)
+        Lines whose ``coding[:=]NAME`` names no codec. Python reads a
+        declaration only from a comment, so a docstring such as ``Canonical
+        encoding: the rule ...`` is harmless to it; the CodeQL Python
+        extractor applies the pattern to the line anyway, takes ``the`` as
+        the encoding and reports the file as unparsable. A real codec name
+        (``# -*- coding: utf-8 -*-``, or ``encoding: utf-8`` in prose) is
+        not reported.
+    """
+    found = []
+    for number, line in enumerate(lines[:2], start=1):
+        match = _CODING.search(line)
+        if match is None:
+            continue
+        try:
+            codecs.lookup(match.group(1))
+        except LookupError:
+            found.append((number, match.group(1)))
+    return found
 
 
 def _is_type_checking(test: Any) -> bool:
