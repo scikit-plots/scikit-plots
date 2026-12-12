@@ -395,8 +395,11 @@ docker run -it -v "$( (pwd -W >/dev/null 2>&1 && pwd -W) || pwd ):/work" -p 8891
     rel="noopener noreferrer">
     anaconda.org
     </a> may carries the latest development</strong> (branch
-    <code>main</code>). Use <code>pip install -i https://pypi.anaconda.org/scikit-plots-wheels-staging-nightly/simple scikit-plots</code> if you need the most
-    recent bug fixes or features.
+    <code>main</code>). If you need the most
+    recent bug fixes or features. Use:
+    <pre><code># !pip install --no-cache-dir "https://pypi.anaconda.org/scikit-plots-wheels-staging-nightly/simple/scikit-plots/0.5.dev0/scikit_plots-0.5.dev0.tar.gz"
+# !pip install --no-cache-dir -i https://pypi.anaconda.org/scikit-plots-wheels-staging-nightly/simple scikit-plots
+pip install --no-cache-dir "git+https://github.com/scikit-plots/scikit-plots.git@main"</code></pre>
     <a href="https://anaconda.org/channels/scikit-plots-wheels-staging-nightly" target="_blank"
     rel="noopener noreferrer">
     https://anaconda.org/channels/scikit-plots-wheels-staging-nightly
@@ -476,17 +479,17 @@ docker run -it -v "$( (pwd -W >/dev/null 2>&1 && pwd -W) || pwd ):/work" -p 8891
 <pre><code class="language-sh"># ⚠️ Install all required build and runtime dependencies before proceeding.
 
 # ─────────────────────────────────────────────────────────────────────────
-# Option A — Install directly from a remote Git ref (builds from source)
+# ⏱ Option A — Install directly from a remote Git ref (builds from source)
 # ─────────────────────────────────────────────────────────────────────────
 # Pin to a specific commit (for reproducible installs):
 # pip install "git+https://github.com/scikit-plots/scikit-plots.git@&lt;commit_sha&gt;" -vvv
 # Pin to a tagged release:
-# pip install "git+https://github.com/scikit-plots/scikit-plots.git@v0.4.0" -vv
+# pip install --no-cache-dir "git+https://github.com/scikit-plots/scikit-plots.git@v0.4.0" -vv
 # Latest development build (main branch):
-pip install --no-cache-dir "git+https://github.com/scikit-plots/scikit-plots.git@main" -v
+pip install --no-cache-dir "git+https://github.com/scikit-plots/scikit-plots.git@main"
 
 # ─────────────────────────────────────────────────────────────────────────
-# Option B — Clone locally, then install (useful for development or patching)
+# ⏱ Option B — Clone locally, then install (useful for development or patching)
 # ─────────────────────────────────────────────────────────────────────────
 git clone https://github.com/scikit-plots/scikit-plots.git
 cd scikit-plots
@@ -832,13 +835,14 @@ pip install -r default.txt
 ```
 ```sh
 ## Try After Ensure all "Runtime dependencies" installed
-pip install -U -i https://pypi.anaconda.org/scikit-plots-wheels-staging-nightly/simple scikit-plots
+# !pip install --no-cache-dir "https://pypi.anaconda.org/scikit-plots-wheels-staging-nightly/simple/scikit-plots/0.5.dev0/scikit_plots-0.5.dev0.tar.gz"
+pip install --no-cache-dir -U -i https://pypi.anaconda.org/scikit-plots-wheels-staging-nightly/simple scikit-plots
 
 ## Cause numpy>=2.0.0 but support old numpy
 # pip install numpy==1.26.4
 ```
 
-⚠️ ``scikit-plots-skinny`` as base required/dependency remaining ``scikit-plots-x``.
+🚨⚠️👉 ``scikit-plots-skinny`` as base required/dependency remaining ``scikit-plots-x``.
 
 ```bash
 ## Pure Python - https://anaconda.org/channels/scikit-plots-wheels-staging-nightly
@@ -1543,11 +1547,15 @@ or:
 
  𓀀 🕷 𐂂 𓃶 𓃡 𓃠 𓆝 𓆟 𓆞 𓆝 𓆟 𓅰 𓅬 𓅭 𓅮 𓅯 𓆝 𓆟 𓆞
 
- 🔄 ➡️ ↖️ ⬇️ ✏️ ✎ ☰ 🧾 📝 ⬜ ⃣ 🔍︎ 🔎 ⌕ ⌗ ⏱ 🏍 ⟳ 𓍝 ↳ ➥ ✐ᝰ. ➜] ↯  ⃢▸
+ 🔄 ➡️ ↖️ ⬇️ ▶️ ✏️ ✎ ☰ 🧾 📝 ⬜ ⃣ 🔍︎ 🔎 ⌕ ⌗ ⏱ 🏍 ⟳ 𓍝 ↳ ➥ ✐ᝰ. ➜] ↯  ⃢▸
 
 🔗 🤖 👾 ⚙️ 🇦🇮 🌐 ⚡ 🌻 🌄 🌅 🌞 ☀️ 🌤️ ⛅ ⭐ ✨ 🌟 💫 🪐 🧭 📍 🌍 ˙✧ 📷 ⋆｡˚
 
 🏷️ 🔖 🧮 💥 💣 ✷ ☄️ 🚀 🔎 🔍 💿 💽 📤 📥 ➜] ⬇️ ⬆️ 🗃️ ➡️ ⓘ 🇦🇮 ✨🦜
+
+🔝 🔜 🎁 🔐 ➤ ☑ 🎯 📍 📌 ⃠ 🚫 ⛔ 🛑 🔴 ⭕ 🟥 🆘 🔥 ⚡ 🚩 🇲 🔒 💖 💯 💥 👉 🌍 🛡️ 🌐
+
+🔚 🔙 🖌️ ⚪ 🚯 📶 ⏪ ⏹️ 🏽 🩸 ⏱ ⏲ ⌛️ ⌛︎ ⌛️ 🕥 🕣 🕝 🕛 🕰️ ⏱️⏰
 
 Core labels (most useful)
 
