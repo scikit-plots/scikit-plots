@@ -1274,35 +1274,6 @@
    "probes": []
   },
   {
-   "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests-need-a-source-checkout.md",
-   "title": "_sphinx_ai_assistant: tests shipped in the package fail collection outside a checkout",
-   "kind": "packaging",
-   "area": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant",
-   "summary": "`pytest --pyargs scikitplot` on an installed package reports 7 collection errors: `RuntimeError: AI-assistant tests require a repository/workspace root containing both 'scikitplot/' and 'maintenances/'` (raised by `tests/_paths.py`).",
-   "why": "The wheel ships tests that cannot run from it; downstream packagers and users running the installed test suite get errors instead of skips.",
-   "evidence": [
-    "Installed main (13b457d), `pytest --pyargs scikitplot -o addopts=''`: 7 collection errors with the message above."
-   ],
-   "cause": "Tests read repository files (maintenance records) and fail hard when they are absent.",
-   "expected": "Such tests skip with a reason when the checkout is absent, or are excluded from the wheel.",
-   "affected": [
-    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_paths.py`",
-    "wheel contents (`meson.build` install rules)"
-   ],
-   "constraints": "In a checkout the tests still run and fail loudly when files are missing.",
-   "edges": [
-    "Editable install inside a checkout",
-    "sdist build"
-   ],
-   "direction": "Turn the `RuntimeError` into `pytest.skip(..., allow_module_level=True)` when not in a checkout.",
-   "accept": [
-    "`pytest --pyargs scikitplot` on an installed wheel has no collection errors from this package"
-   ],
-   "discovered": "@probe",
-   "probes": [],
-   "release": "not-required"
-  },
-  {
    "path": "scikitplot/corpus/historical-orthography-normalisation.md",
    "title": "corpus: historical spellings are not normalised for search (long s, old ligatures)",
    "kind": "other",

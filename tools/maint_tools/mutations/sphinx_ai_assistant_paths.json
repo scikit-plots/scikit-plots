@@ -1,0 +1,45 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_paths_resolution.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "_paths: outside a checkout raises instead of skipping",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_paths.py",
+      "old": "    pytest.skip(NO_CHECKOUT_REASON, allow_module_level=True)",
+      "new": "    raise RuntimeError(NO_CHECKOUT_REASON)"
+    },
+    {
+      "label": "_paths: skip not allowed at module level",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_paths.py",
+      "old": "    pytest.skip(NO_CHECKOUT_REASON, allow_module_level=True)",
+      "new": "    pytest.skip(NO_CHECKOUT_REASON)"
+    },
+    {
+      "label": "_paths: either plane alone counts as a checkout",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_paths.py",
+      "old": "        if (candidate / \"scikitplot\").is_dir() and (candidate / \"maintenances\").is_dir():",
+      "new": "        if (candidate / \"scikitplot\").is_dir() or (candidate / \"maintenances\").is_dir():"
+    },
+    {
+      "label": "_paths: resolves one level above the checkout",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_paths.py",
+      "old": "            return candidate\n    pytest.skip(",
+      "new": "            return candidate.parent\n    pytest.skip("
+    },
+    {
+      "label": "_paths: skip reason no longer names the missing plane",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_paths.py",
+      "old": "    \"root containing both 'scikitplot/' and 'maintenances/'; none is an \"",
+      "new": "    \"root; none is an \""
+    }
+  ]
+}
