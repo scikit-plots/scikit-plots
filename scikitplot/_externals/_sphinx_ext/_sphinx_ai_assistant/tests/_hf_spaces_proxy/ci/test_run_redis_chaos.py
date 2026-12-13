@@ -3,11 +3,12 @@
 """Run 147 — reproducible live Redis standalone/cluster CI boundary."""
 from __future__ import annotations
 
-# Canonical absolute imports, on purpose. This module also runs as a script:
-# the live-cluster test starts two worker processes with ``python <this file>
-# --worker-reserve ...``. A script has no parent package, so a relative import
-# fails there, in the worker, long after collection has succeeded.
-from scikitplot._externals._sphinx_ext._sphinx_ai_assistant.tests._paths import REPOSITORY_ROOT, RUNTIME_ROOT
+# The live-cluster test also runs this module in two worker processes. They
+# start it by its package name (``python -m <this module> --worker-reserve``,
+# see ``_worker_command``), never as a file: run as a file it would have no
+# parent package, and these relative imports would fail in the worker, long
+# after collection has succeeded.
+from ..._paths import REPOSITORY_ROOT, RUNTIME_ROOT
 
 import asyncio
 import binascii
@@ -24,14 +25,14 @@ import time
 
 import pytest
 
-from scikitplot._externals._sphinx_ext._sphinx_ai_assistant._hf_spaces_proxy._utils._provider_artifact import (
+from ...._hf_spaces_proxy._utils._provider_artifact import (
     PROVIDER_ARTIFACT_CONTRACT,
     ProviderArtifactError,
     ProviderArtifactGeneratorSpec,
     build_provider_artifact_receipt_from_digest,
     parse_provider_artifact_request,
 )
-from scikitplot._externals._sphinx_ext._sphinx_ai_assistant._hf_spaces_proxy._utils._provider_artifact_lifecycle import (
+from ...._hf_spaces_proxy._utils._provider_artifact_lifecycle import (
     RedisProviderArtifactLifecycleRegistry,
 )
 
@@ -319,9 +320,12 @@ def _slot_owner(slots, target: int) -> int:
 
 
 def _worker_command(seed_port: int, lifecycle_id: str, sha: str, size: int) -> list[str]:
+    # By package name, so the worker keeps this module's package (and its
+    # relative imports); _worker_env puts the checkout on PYTHONPATH.
     return [
         sys.executable,
-        str(_THIS),
+        "-m",
+        __spec__.name,
         "--worker-reserve",
         str(seed_port),
         lifecycle_id,

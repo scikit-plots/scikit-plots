@@ -1,5 +1,5 @@
 ---
-title: "_sphinx_ext/_sphinx_ai_assistant: 122 import sites resolve modules by exception, sys.path or file path instead of by package name"
+title: "_sphinx_ext/_sphinx_ai_assistant: 110 import sites resolve modules by exception, sys.path or file path instead of by package name"
 status: open
 kind: "reliability"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant"
@@ -10,15 +10,17 @@ towncrier_type: "unknown"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ext/_sphinx_ai_assistant: 122 import sites resolve modules by exception, sys.path or file path instead of by package name
+# _sphinx_ext/_sphinx_ai_assistant: 110 import sites resolve modules by exception, sys.path or file path instead of by package name
 
 ## Summary
 
 The area is enforced in `tools/maint_tools/import_resolution_policy.json`.
 Every remaining site is listed there as a `ratchet` entry with its exact
-count: 44 `import-fallback-by-exception`, 35 `import-sys-path-edit`,
-31 `import-by-file-path`, 9 `import-module-absolute-string` and
-3 `import-absolute-self`, in 84 files.
+count: 44 `import-fallback-by-exception`, 35 `import-sys-path-edit` and
+31 `import-by-file-path`, in 77 files. `import-absolute-self` and
+`import-module-absolute-string` reached zero in PR 1178: the tests name
+their runtime packages relatively, and the Redis chaos test starts its
+workers with `python -m`, so no test module runs as a file.
 
 ## Why it matters
 
@@ -66,8 +68,7 @@ The maintainer chose a true package layout as the long-term direction
 2. `security/` and `ci/` become packages. Deciding how `python -I` release
    gates start them (`-I` drops the working directory) also needs the
    maintainer's approval first.
-3. The test-side `sys.path` edits, file-path loads, the 3 absolute imports
-   and the 9 `import_module("scikitplot....")` strings follow.
+3. The test-side `sys.path` edits and file-path loads follow.
 
 Each step lowers the policy's counts with
 `sweep_static.py --write-import-policy`. Replaced fallback code is kept

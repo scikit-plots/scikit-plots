@@ -1,0 +1,24 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_test_layout.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/ci/test_run_redis_chaos.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "keeps_its_package or live_cluster"
+  ],
+  "mutations": [
+    {
+      "label": "redis chaos worker started as a file again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/ci/test_run_redis_chaos.py",
+      "old": "        \"-m\",\n        __spec__.name,\n",
+      "new": "        str(_THIS),\n"
+    }
+  ]
+}
