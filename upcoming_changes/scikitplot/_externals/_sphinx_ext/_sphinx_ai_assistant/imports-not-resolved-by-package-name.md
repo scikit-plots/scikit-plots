@@ -1,6 +1,6 @@
 ---
-title: "_sphinx_ext/_sphinx_ai_assistant: 110 import sites resolve modules by exception, sys.path or file path instead of by package name"
-status: open
+title: "_sphinx_ext/_sphinx_ai_assistant: the HF Spaces apps resolve 34 imports by exception, sys.path or file path instead of by package name"
+status: blocked
 kind: "reliability"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant"
 discovered_during: "Import-resolution sweep, tools/maint_tools/sweep_static.py --import-areas all on main 9090988 (2026-12-13)"
@@ -10,17 +10,11 @@ towncrier_type: "unknown"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ext/_sphinx_ai_assistant: 110 import sites resolve modules by exception, sys.path or file path instead of by package name
+# _sphinx_ext/_sphinx_ai_assistant: the HF Spaces apps resolve 34 imports by exception, sys.path or file path instead of by package name
 
 ## Summary
 
-The area is enforced in `tools/maint_tools/import_resolution_policy.json`.
-Every remaining site is listed there as a `ratchet` entry with its exact
-count: 44 `import-fallback-by-exception`, 35 `import-sys-path-edit` and
-31 `import-by-file-path`, in 77 files. `import-absolute-self` and
-`import-module-absolute-string` reached zero in PR 1178: the tests name
-their runtime packages relatively, and the Redis chaos test starts its
-workers with `python -m`, so no test module runs as a file.
+This note covers the deployed runtime only: 34 sites in 16 files of `_hf_spaces_proxy/` (outside `security/` and `ci/`), `_hf_spaces_model/` and `dev_proxy.py`. That is 31 `import-fallback-by-exception`, 2 `import-by-file-path` and 1 `import-sys-path-edit`, each listed as a `ratchet` entry in `tools/maint_tools/import_resolution_policy.json`. The release scripts have their own note (`security-and-ci-scripts-load-siblings-by-file-path.md`), and so do the tests, which depend on this note (`tests-reach-the-proxy-through-sys-path.md`). Status `blocked`: it changes the deployed Docker images, so it needs the maintainer's approval and a way to build the image (Docker Hub is not reachable from the Claude sandbox; see Acceptance).
 
 ## Why it matters
 
@@ -57,26 +51,19 @@ left has kind `entry-point` or `isolation` and a reason in the policy.
 
 ## Direction
 
-The maintainer chose a true package layout as the long-term direction
-(2026-12-13), one root cause per pull request:
-
-1. The Docker image copies the proxy as a package and runs
-   `uvicorn <pkg>.app:app`; `app.py`, `_providers/` and
-   `deduplicate_dataset.py` import relative-only, and `app.py` always
-   imports `._page_feedback`. This changes the deployed image, so it needs
-   the maintainer's approval first.
-2. `security/` and `ci/` become packages. Deciding how `python -I` release
-   gates start them (`-I` drops the working directory) also needs the
-   maintainer's approval first.
-3. The test-side `sys.path` edits and file-path loads follow.
-
-Each step lowers the policy's counts with
-`sweep_static.py --write-import-policy`. Replaced fallback code is kept
-commented as legacy, with the reason and the condition for restoring it.
+The maintainer chose a true package layout as the long-term direction (2026-12-13).
+The Docker images copy each app as a package and run `uvicorn <pkg>.app:app`;
+`app.py`, `_providers/`, `_utils/` and `deduplicate_dataset.py` import
+relative-only, and `app.py` always imports `._page_feedback`. Replaced fallback
+code is kept commented as legacy, with the reason and the condition for
+restoring it. Lower the policy counts with
+`sweep_static.py --write-import-policy`.
 
 ## Acceptance
 
-- `sweep_static.py --fail-on import-*` passes with no `ratchet` entries left
-  for this area.
-- The Docker image starts and the proxy-app, Node architecture and release
-  gates pass in fresh processes.
+- `sweep_static.py --fail-on import-*` passes with no `ratchet` entry left in
+  the deployed runtime.
+- The images build and start, and their health checks pass: either in a
+  session that allows `registry-1.docker.io` and `auth.docker.io`, or by the
+  maintainer running `docker build` before merging.
+- The proxy-app, Node architecture and release gates pass in fresh processes.
