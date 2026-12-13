@@ -92,6 +92,19 @@ jobs:
       - name: "🧹 Package inits are simple unless a lazy one is recorded (Rule 176)"
         run: python -B tools/maint_tools/sweep_static.py --fail-on lazy-package-init
 
+      # tools/maint_tools/import_resolution_policy.json lists, per enforced
+      # area, every remaining import-resolution site with its exact count and
+      # reason; a new site or a count that no longer matches fails here.
+      # Counts only fall: `sweep_static.py --write-import-policy`.
+      - name: "🧹 Enforced areas resolve imports by package name"
+        run: >-
+          python -B tools/maint_tools/sweep_static.py
+          --fail-on import-absolute-self
+          --fail-on import-fallback-by-exception
+          --fail-on import-sys-path-edit
+          --fail-on import-by-file-path
+          --fail-on import-module-absolute-string
+
       # Rule 175: ruff (pre-commit) holds every file to TC001-TC003 and I002
       # except those listed in .ruff.toml's generated ratchet block; this
       # fails when the block lists a file that is fixed (run `write`), so it

@@ -11,7 +11,9 @@ each file once, and reports every match of a fixed set of checks
 (``CATEGORIES``): code a Python floor cannot run, files opened without an
 encoding, unsafe deserialisation and shell use, network calls without a
 time limit, archive extraction without a filter, silent exception handling,
-``print`` and ``assert`` in library code, mutable default arguments.
+``print`` and ``assert`` in library code, mutable default arguments, and
+how modules name each other in the areas whose import resolution is held
+(``IMPORT_CATEGORIES``).
 
 Usage
 -----
@@ -21,6 +23,9 @@ Usage
     python -B tools/maint_tools/sweep_static.py --list pickle-load
     python -B tools/maint_tools/sweep_static.py --json /tmp/sweep.json
     python -B tools/maint_tools/sweep_static.py --floor 3.9 --fail-on floor-isinstance-union
+
+    python -B tools/maint_tools/sweep_static.py --import-areas all
+    python -B tools/maint_tools/sweep_static.py --write-import-policy [--allow-new]
 
 ``--root DIR`` sweeps another checkout (default: this one). ``--floor X.Y``
 is the Python version the code must run on (default 3.8, the package's
@@ -43,6 +48,18 @@ reviewer, it does not judge them. ``floor-syntax`` uses ``ast.parse(...,
 feature_version=...)``, which Python documents as best effort: it refuses
 ``match``, ``except*`` and type parameters but accepts parenthesised
 context managers (3.10), so run the code on the floor too (Rule 137).
+
+**Import resolution.** The ``import-*`` categories run where
+``import_resolution_policy.json`` says (its ``enforced`` folders; every
+first-party file with ``--import-areas all``, as a report), and on test
+files there too. A site is acknowledged only when the policy lists its file
+and category with the exact count and a reason, never by ``# noqa``; a
+count that differs, or an entry with no site left, is a finding, so the
+policy and the code stay equal. ``--write-import-policy`` rewrites the
+counts from the sweep and refuses to add or raise one without
+``--allow-new``. A relative import decided by ``__package__`` is the form
+that is not a finding: catching an exception to choose the import mode
+replaces any error the module raises and can load it under two names.
 
 **Developer notes.** Standard library only; the package is never imported
 (lesson CI-12). Python 3.8 and newer (Rule 137). Output is sorted, so two
@@ -106,6 +123,11 @@ CATEGORIES: Dict[str, Tuple[Any, Tuple[str, ...], str]] = {
     "assert-in-library": (None, ("S101",), "assert outside tests: removed by python -O"),
     "mutable-default": (None, ("B006",), "a list/dict/set default argument (shared between calls)"),
     "regex-unbounded-scan": (None, (), "a regex whose scan from an unclosed opener runs to the end (<[^>]*>, (.*?)</): quadratic on text full of openers"),
+    "import-absolute-self": (None, (), "an absolute scikitplot import in a module that sits in an unbroken chain of packages: the relative form names the same module without depending on where the package is installed or copied"),
+    "import-fallback-by-exception": (None, (), "a relative import retried as an absolute one when an exception is raised: any error raised while the module runs is replaced by the fallback's, and the module can load twice under two names; decide by __package__ instead"),
+    "import-sys-path-edit": (None, (), "sys.path changed at run time: every later import in the process can resolve differently"),
+    "import-by-file-path": (None, (), "a module loaded from a file path (spec_from_file_location, SourceFileLoader, runpy.run_path): it gets a name the caller picks, not its package name"),
+    "import-module-absolute-string": (None, (), "import_module/__import__ of a 'scikitplot.' name from inside the package: a relative name with package=__package__ names the same module"),
 }
 
 #: Standard-library module -> name -> the Python that added it; the name
@@ -229,6 +251,214 @@ def load_lazy_inits(path: Path) -> Dict[str, Dict[str, str]]:
         if not isinstance(entry["why"], str) or not entry["why"].strip():
             raise ValueError(f"lazy-init policy {path}: {name}: 'why' must say why")
     return packages
+
+
+#: The import-resolution categories. They run on test files too (a test's
+#: imports decide which module identity it exercises), and only in the areas
+#: the import policy enforces, unless ``--import-areas all``.
+IMPORT_CATEGORIES = (
+    "import-absolute-self",
+    "import-fallback-by-exception",
+    "import-sys-path-edit",
+    "import-by-file-path",
+    "import-module-absolute-string",
+)
+
+#: Why a site may keep an import-resolution pattern.
+IMPORT_SITE_KINDS = frozenset({"ratchet", "entry-point", "isolation"})
+
+#: The reviewed import-resolution policy, relative to the checkout root.
+IMPORT_POLICY = "tools/maint_tools/import_resolution_policy.json"
+
+#: The ``why`` given to a site that ``--write-import-policy --allow-new`` adds.
+IMPORT_RATCHET_WHY = "present when the area was enforced; fix it, or record the kind and why"
+
+#: Calls that load a module from a file path rather than by its package name.
+_FILE_LOADERS = frozenset(
+    {"spec_from_file_location", "SourceFileLoader", "SourcelessFileLoader", "ExtensionFileLoader", "run_path", "load_source"}
+)
+
+
+def load_import_policy(path: Path) -> Dict[str, Any]:
+    """
+    Read the import-resolution policy.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        ``{"format": 1, "enforced": ["scikitplot/<area>/", ...], "sites":
+        {"scikitplot/<area>/x.py": {CATEGORY: {"kind": KIND, "count": N,
+        "why": "..."}}}}``. ``CATEGORY`` is one of :data:`IMPORT_CATEGORIES`,
+        ``KIND`` one of :data:`IMPORT_SITE_KINDS`, ``N`` a positive integer.
+
+    Returns
+    -------
+    dict
+        ``{"enforced": tuple of str, "sites": dict}``.
+
+    Raises
+    ------
+    ValueError
+        If the file cannot be read or is not that shape: an unknown key,
+        category or kind, a count that is not a positive integer, an empty
+        ``why``, an enforced prefix that is not a folder under
+        ``scikitplot/`` ending in ``/``, or a site outside every enforced
+        prefix (its count could never be checked).
+    """
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"import policy {path}: {exc}") from None
+    if not isinstance(data, dict) or set(data) - {"format", "about", "enforced", "sites"} or data.get("format") != 1:
+        raise ValueError(f"import policy {path}: expected {{'format': 1, 'enforced': [...], 'sites': {{...}}}}")
+    enforced = data.get("enforced", [])
+    if not isinstance(enforced, list) or not all(
+        isinstance(p, str) and p.startswith("scikitplot/") and p.endswith("/") for p in enforced
+    ):
+        raise ValueError(f"import policy {path}: 'enforced' must list folders such as 'scikitplot/<area>/'")
+    sites = data.get("sites", {})
+    if not isinstance(sites, dict):
+        raise ValueError(f"import policy {path}: 'sites' must be an object")
+    for name, entries in sites.items():
+        if not (isinstance(name, str) and name.endswith(".py") and name.startswith(tuple(enforced)) and enforced):
+            raise ValueError(f"import policy {path}: {name!r} is not a .py file inside an enforced area")
+        if not isinstance(entries, dict) or not entries:
+            raise ValueError(f"import policy {path}: {name}: needs at least one category")
+        for category, entry in entries.items():
+            where = f"import policy {path}: {name}: {category}"
+            if category not in IMPORT_CATEGORIES:
+                raise ValueError(f"{where}: category must be one of {list(IMPORT_CATEGORIES)}")
+            if not isinstance(entry, dict) or set(entry) != {"kind", "count", "why"}:
+                raise ValueError(f"{where}: needs exactly 'kind', 'count' and 'why'")
+            if entry["kind"] not in IMPORT_SITE_KINDS:
+                raise ValueError(f"{where}: kind must be one of {sorted(IMPORT_SITE_KINDS)}")
+            count = entry["count"]
+            if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+                raise ValueError(f"{where}: 'count' must be a positive integer")
+            if not isinstance(entry["why"], str) or not entry["why"].strip():
+                raise ValueError(f"{where}: 'why' must say why")
+    return {"enforced": tuple(enforced), "sites": sites}
+
+
+def _relative_possible(path: Path, package: Path) -> bool:
+    """Return whether every folder from ``package`` down to ``path`` is a package."""
+    folder = path.parent
+    while True:
+        if not (folder / "__init__.py").is_file():
+            return False
+        if folder == package:
+            return True
+        folder = folder.parent
+
+
+def _is_self(name: str) -> bool:
+    return name == "scikitplot" or name.startswith("scikitplot.")
+
+
+def _caught(node: Any) -> str:
+    """Name what an ``except`` clause catches (``ast.unparse`` needs Python 3.9)."""
+    if node is None:
+        return "everything"
+    if isinstance(node, ast.Tuple):
+        return "(" + ", ".join(_dotted(e) or "?" for e in node.elts) + ")"
+    return _dotted(node) or "?"
+
+
+def _is_sys_path(node: Any) -> bool:
+    return isinstance(node, ast.Attribute) and node.attr == "path" and _dotted(node.value) == "sys"
+
+
+def _import_resolution(tree: ast.AST, emit: Any, relative_possible: bool) -> None:
+    """
+    Emit the import-resolution findings of one parsed file.
+
+    Parameters
+    ----------
+    tree : ast.AST
+        The parsed module.
+    emit : callable
+        :func:`sweep`'s ``emit``.
+    relative_possible : bool
+        Whether the file sits in an unbroken chain of packages under
+        ``scikitplot/``; only then can an absolute self-import be relative.
+    """
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module and _is_self(node.module):
+            if relative_possible:
+                emit("import-absolute-self", node, f"from {node.module} import ...: use the relative form")
+        elif isinstance(node, ast.Import):
+            names = [a.name for a in node.names if _is_self(a.name)]
+            if names and relative_possible:
+                emit("import-absolute-self", node, f"import {', '.join(names)}: use the relative form")
+        elif isinstance(node, ast.Try):
+            relative = any(isinstance(s, ast.ImportFrom) and s.level > 0 for s in node.body)
+            for handler in node.handlers:
+                absolute = any(
+                    isinstance(s, ast.Import) or (isinstance(s, ast.ImportFrom) and s.level == 0) for s in handler.body
+                )
+                if relative and absolute:
+                    caught = _caught(handler.type)
+                    emit(
+                        "import-fallback-by-exception",
+                        handler,
+                        f"relative import retried absolute when {caught} is raised: decide by __package__; "
+                        "an error raised inside the module is replaced, and the module can load under two names",
+                    )
+        elif isinstance(node, ast.Call):
+            func = node.func
+            if isinstance(func, ast.Attribute) and _is_sys_path(func.value) and func.attr in {"insert", "append", "extend", "remove"}:
+                emit("import-sys-path-edit", node, f"sys.path.{func.attr}(...)")
+            name = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
+            if name in _FILE_LOADERS:
+                emit("import-by-file-path", node, f"{name}(...): the module gets a name of the caller's choosing")
+            elif (
+                name in {"import_module", "__import__"}
+                and relative_possible
+                and node.args
+                and isinstance(node.args[0], ast.Constant)
+                and isinstance(node.args[0].value, str)
+                and _is_self(node.args[0].value)
+            ):
+                emit("import-module-absolute-string", node, f"{name}({node.args[0].value!r}): a relative name with package=__package__")
+        elif isinstance(node, (ast.Assign, ast.AugAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for target in targets:
+                if _is_sys_path(target) or (isinstance(target, ast.Subscript) and _is_sys_path(target.value)):
+                    emit("import-sys-path-edit", node, "sys.path assigned")
+
+
+def _apply_import_policy(findings: List[Dict[str, Any]], policy: Dict[str, Any], exclude: Sequence[str]) -> None:
+    """
+    Acknowledge import findings the policy lists with the same count; report the rest.
+
+    A file and category the policy lists acknowledge their findings only when
+    the count matches the code exactly, so the policy can neither hide a new
+    site nor keep an entry for one that is gone. ``# noqa`` does not
+    acknowledge these categories: each kept site needs a recorded reason.
+    """
+    groups: Dict[Tuple[str, str], List[Dict[str, Any]]] = defaultdict(list)
+    for f in findings:
+        if f["category"] in IMPORT_CATEGORIES:
+            f["acknowledged"] = False
+            groups[(f["file"], f["category"])].append(f)
+    listed = {(file, category): entry for file, entries in policy["sites"].items() for category, entry in entries.items()}
+    for key, group in groups.items():
+        entry = listed.get(key)
+        if entry is None:
+            continue
+        if entry["count"] == len(group):
+            for f in group:
+                f["acknowledged"] = True
+        else:
+            for f in group:
+                f["detail"] += f" (the import policy lists {entry['count']} here, the code has {len(group)})"
+    for (file, category), entry in sorted(listed.items()):
+        if (file, category) not in groups and not any(fnmatch.fnmatchcase(file, p) for p in exclude):
+            findings.append(
+                {"category": category, "area": area_of(file), "file": file, "line": 0, "code": "",
+                 "detail": f"stale import-policy entry: the policy lists {entry['count']}, the code has none; remove it",
+                 "acknowledged": False}
+            )
 
 
 def load_numpy_names(path: Path) -> Tuple[Dict[str, Tuple[int, int]], Dict[str, Tuple[int, int]]]:
@@ -905,11 +1135,13 @@ def _xml_aliases(tree: ast.AST) -> frozenset:
     return frozenset(names)
 
 
-def _excluded(rel: str, exclude: Sequence[str]) -> bool:
+def _is_test(rel: str) -> bool:
     parts = rel.split("/")
-    if rel.startswith(VENDORED) or "tests" in parts[:-1]:
-        return True
-    if parts[-1].startswith("test_") or parts[-1] == "conftest.py":
+    return "tests" in parts[:-1] or parts[-1].startswith("test_") or parts[-1] == "conftest.py"
+
+
+def _excluded(rel: str, exclude: Sequence[str]) -> bool:
+    if rel.startswith(VENDORED) or _is_test(rel):
         return True
     return any(fnmatch.fnmatchcase(rel, pattern) for pattern in exclude)
 
@@ -934,6 +1166,8 @@ def sweep(
     numpy_floor: Tuple[int, int] = (1, 20),
     numpy_names: Tuple[Dict[str, Tuple[int, int]], Dict[str, Tuple[int, int]]] | None = None,
     lazy_inits: Dict[str, Dict[str, str]] | None = None,
+    import_policy: Dict[str, Any] | None = None,
+    import_areas: str = "policy",
 ) -> List[Dict[str, Any]]:
     """
     Return every finding under ``root/scikitplot``, sorted by file and line.
@@ -959,6 +1193,13 @@ def sweep(
     lazy_inits : dict, optional
         The lazy package-init policy (:func:`load_lazy_inits`); default: the
         checkout's :data:`LAZY_INIT_POLICY`, or none when it has no such file.
+    import_policy : dict, optional
+        The import-resolution policy (:func:`load_import_policy`); default:
+        the checkout's :data:`IMPORT_POLICY`, or none when it has no such file.
+    import_areas : {"policy", "all"}, optional
+        Where the :data:`IMPORT_CATEGORIES` run: the policy's enforced areas
+        (default), or every first-party file (a report; only the policy's
+        sites are acknowledged).
 
     Returns
     -------
@@ -970,11 +1211,23 @@ def sweep(
     Raises
     ------
     ValueError
-        If ``root/scikitplot`` is not a folder.
+        If ``root/scikitplot`` is not a folder, or ``import_areas`` is
+        neither ``"policy"`` nor ``"all"``.
+
+    Notes
+    -----
+    Test files are left out of every category except the
+    :data:`IMPORT_CATEGORIES`, which read test files inside the areas they run
+    in: there the import names which module identity a test exercises.
     """
     package = root / "scikitplot"
     if not package.is_dir():
         raise ValueError(f"sweep_static: {package} is not a folder.")
+    if import_areas not in {"policy", "all"}:
+        raise ValueError(f"sweep_static: import_areas must be 'policy' or 'all', not {import_areas!r}.")
+    if import_policy is None:
+        path = root / IMPORT_POLICY
+        import_policy = load_import_policy(path) if path.is_file() else {"enforced": (), "sites": {}}
     findings: List[Dict[str, Any]] = []
     if lazy_inits is None:
         policy = root / LAZY_INIT_POLICY
@@ -982,7 +1235,11 @@ def sweep(
     lazy_seen: set = set()
     for path in sorted(package.rglob("*.py"), key=lambda p: p.relative_to(root).as_posix()):
         rel = path.relative_to(root).as_posix()
-        if _excluded(rel, exclude):
+        imports_here = import_areas == "all" or rel.startswith(tuple(import_policy["enforced"]))
+        if rel.startswith(VENDORED) or any(fnmatch.fnmatchcase(rel, pattern) for pattern in exclude):
+            continue
+        test_file = _is_test(rel)
+        if test_file and not imports_here:
             continue
         source = path.read_text(encoding="utf-8", errors="replace")
         lines = source.splitlines()
@@ -1012,6 +1269,16 @@ def sweep(
                 }
             )
 
+        if test_file:
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    test_tree = ast.parse(source)
+            except SyntaxError:
+                continue
+            _import_resolution(test_tree, emit, _relative_possible(path, package))
+            continue
+
         for number, line in _encoding_lookalikes(lines):
             emit("encoding-lookalike", _Line(number), f"read as encoding {line!r} by a loose PEP 263 match")
 
@@ -1040,6 +1307,8 @@ def sweep(
         numpy = {"aliases": _numpy_aliases(tree), "since": since, "removed": removed, "floor": tuple(numpy_floor)}
         _Checker(emit, future, _xml_aliases(tree), _string_constants(tree), stdlib_since, numpy).visit(tree)
         _doctest_hidden_names(tree, emit)
+        if imports_here:
+            _import_resolution(tree, emit, _relative_possible(path, package))
         if path.name == "__init__.py":
             lazy = next((n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "__getattr__"), None)
             if lazy is not None:
@@ -1054,6 +1323,7 @@ def sweep(
              "detail": "stale policy entry: this package __init__.py defines no __getattr__ (or is gone); remove it",
              "acknowledged": False}
         )
+    _apply_import_policy(findings, import_policy, exclude)
     findings.sort(key=lambda f: (f["file"], f["line"], f["category"]))
     return findings
 
@@ -1181,6 +1451,59 @@ class _At:
         self.lineno = lineno
 
 
+def write_import_policy(
+    findings: Sequence[Dict[str, Any]], path: Path, *, allow_new: bool = False
+) -> Tuple[Dict[str, Any], List[str]]:
+    """
+    Rewrite the import policy's ``sites`` from a sweep; counts only fall.
+
+    Parameters
+    ----------
+    findings : sequence of dict
+        From :func:`sweep` with the policy at ``path`` (stale entries included).
+    path : pathlib.Path
+        The policy file; its ``format``, ``about`` and ``enforced`` are kept,
+        and so are each kept site's ``kind`` and ``why``.
+    allow_new : bool, optional
+        Allow a site to be added or its count to rise (starting the ratchet,
+        or a decision recorded in the commit). Default ``False``.
+
+    Returns
+    -------
+    data : dict
+        The policy as written.
+    grew : list of str
+        ``file: category`` entries that would be added or rise; when
+        ``allow_new`` is false and this is not empty, nothing is written.
+
+    Raises
+    ------
+    ValueError
+        If the policy at ``path`` is invalid (:func:`load_import_policy`).
+    """
+    current = load_import_policy(path)
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    counts: Counter = Counter(
+        (f["file"], f["category"]) for f in findings if f["category"] in IMPORT_CATEGORIES and f["line"] > 0
+    )
+    sites: Dict[str, Dict[str, Dict[str, Any]]] = {}
+    grew: List[str] = []
+    for (file, category), count in sorted(counts.items()):
+        if not file.startswith(current["enforced"]):
+            continue
+        old = current["sites"].get(file, {}).get(category)
+        if old is None or count > old["count"]:
+            grew.append(f"{file}: {category}")
+        entry = {"kind": old["kind"], "why": old["why"]} if old else {"kind": "ratchet", "why": IMPORT_RATCHET_WHY}
+        sites.setdefault(file, {})[category] = {"kind": entry["kind"], "count": count, "why": entry["why"]}
+    data = {key: raw[key] for key in ("format", "about", "enforced") if key in raw}
+    data["sites"] = sites
+    if grew and not allow_new:
+        return data, grew
+    Path(path).write_text(json.dumps(data, indent=2, sort_keys=False) + "\n", encoding="utf-8")
+    return data, grew
+
+
 def summary(findings: Sequence[Dict[str, Any]]) -> List[str]:
     """
     Return one line per category: new and acknowledged counts, top areas.
@@ -1242,7 +1565,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help=f"lazy package-init policy (Rule 176; default: {LAZY_INIT_POLICY})")
     parser.add_argument("--numpy-names", type=Path, default=None, metavar="FILE.json",
                         help="extend or override the numpy-floor-name / numpy-removed-name tables")
+    parser.add_argument("--import-policy", type=Path, default=None, metavar="FILE.json",
+                        help=f"import-resolution policy (default: {IMPORT_POLICY})")
+    parser.add_argument("--import-areas", choices=("policy", "all"), default="policy",
+                        help="run the import-* categories in the policy's enforced areas (default) or everywhere")
+    parser.add_argument("--write-import-policy", action="store_true",
+                        help="rewrite the import policy's sites from this sweep; counts only fall")
+    parser.add_argument("--allow-new", action="store_true",
+                        help="with --write-import-policy: allow a site to be added or rise")
     args = parser.parse_args(argv)
+    if args.allow_new and not args.write_import_policy:
+        parser.error("--allow-new needs --write-import-policy")
+    if args.write_import_policy and args.import_areas != "policy":
+        parser.error("--write-import-policy reads the enforced areas only; drop --import-areas all")
     if args.categories:
         for name in sorted(CATEGORIES):
             print(f"{name:32} {CATEGORIES[name][2]}")  # noqa: T201
@@ -1251,10 +1586,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         table = load_stdlib_since(args.stdlib_since) if args.stdlib_since else None
         names = load_numpy_names(args.numpy_names) if args.numpy_names else None
         lazy_inits = load_lazy_inits(args.lazy_inits) if args.lazy_inits else None
+        policy_path = args.import_policy or args.root / IMPORT_POLICY
+        import_policy = load_import_policy(policy_path) if args.import_policy or policy_path.is_file() else None
         findings = sweep(
             args.root, floor=args.floor, exclude=args.exclude, stdlib_since=table,
             numpy_floor=args.numpy_floor, numpy_names=names, lazy_inits=lazy_inits,
+            import_policy=import_policy, import_areas=args.import_areas,
         )
+        if args.write_import_policy:
+            if args.exclude:
+                parser.error("--write-import-policy needs the whole tree; drop --exclude")
+            _, grew = write_import_policy(findings, policy_path, allow_new=args.allow_new)
+            if grew and not args.allow_new:
+                for entry in grew:
+                    print(f"would add or raise: {entry}", file=sys.stderr)  # noqa: T201
+                print(f"{len(grew)} import-policy entr(y/ies) would grow; fix them, or pass --allow-new.", file=sys.stderr)  # noqa: T201
+                return 1
+            print(f"wrote {policy_path}")  # noqa: T201
+            return 0
     except ValueError as exc:
         parser.error(str(exc))
     if args.list:
