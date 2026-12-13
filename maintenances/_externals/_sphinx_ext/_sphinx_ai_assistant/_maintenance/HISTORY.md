@@ -751,3 +751,21 @@ the source that the stale tests had stopped reaching.
 - Result: 2830 passed, 2 skipped, 0 failed, the same totals as before; all
   2832 collected test ids match one to one once the renames are applied
   (CPython 3.13, the proxy's locked package versions).
+
+## 2026-12-13 — tests shipped in the wheel skip outside a checkout (PR 1176)
+
+- `pytest --pyargs scikitplot._externals._sphinx_ext._sphinx_ai_assistant`
+  on an installed wheel stopped with 8 collection errors (the ledger note
+  counted 7; an eighth module hid behind a missing optional dependency):
+  `from .._paths import MAINTENANCE_ROOT` resolves the lazy name at import,
+  and `_find_repository_root` raised `RuntimeError` when no ancestor holds both
+  `scikitplot/` and `maintenances/`.
+- `_paths.py` now ends that search with
+  `pytest.skip(NO_CHECKOUT_REASON, allow_module_level=True)`: the 8 modules
+  skip with the reason outside a checkout, and still run inside one (127
+  passed). An unpacked sdist carries `maintenances/` and runs them too.
+- `tests/_architecture/test_paths_resolution.py` (3 tests) needs only
+  `TESTS_ROOT`, so it runs from a wheel as well; mutation spec
+  `tools/maint_tools/mutations/sphinx_ai_assistant_paths.json`: 5 killed.
+- Not changed: `SKILL_ROOT` still names `skills/scikitplot-sphinx-ai-assistant-dev`,
+  a folder that no longer exists; nothing reads it.
