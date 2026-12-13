@@ -33,6 +33,7 @@ response it cannot trust.
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
@@ -48,6 +49,8 @@ from .._contracts import (
     repository_event_bytes,
     validate_request_hash,
 )
+
+logger = logging.getLogger(__name__)
 
 _MAX_RESPONSE = 256 * 1024
 _MAX_RESPONSE_CHUNKS = 1024
@@ -192,8 +195,12 @@ async def _bounded_json(  # ruff: ignore[too-many-branches]
         if response is not None:
             try:  # ruff: ignore[suppressible-exception]
                 await response.aclose()
-            except Exception:  # ruff: ignore[blind-except]
-                pass
+            except Exception as exc:  # ruff: ignore[blind-except]
+                # Best effort: the error being unwound, or the result, stands.
+                logger.debug(
+                    "closing a provider response failed during cleanup (%s)",
+                    type(exc).__name__,
+                )
 
 
 def event_path(feedback_path: str, event: dict[str, Any]) -> str:

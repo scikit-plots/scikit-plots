@@ -17,8 +17,9 @@ import asyncio
 import base64
 import binascii
 import json
+import logging
 import re
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Awaitable, Sequence
 from urllib.parse import quote, urlparse
 
 import httpx
@@ -36,6 +37,39 @@ try:
 except ImportError:  # standalone HF Space: _providers is top-level
     from _utils._chat_contract import ChatRequest, build_upstream_payload
     from _utils._resource_transport import ResourceUpload
+
+logger = logging.getLogger(__name__)
+
+
+async def _cleanup_best_effort(action: Awaitable[object], what: str) -> None:
+    """
+    Await a provider-side cleanup during error unwinding; log, never raise.
+
+    Parameters
+    ----------
+    action : awaitable
+        The cleanup call, such as a file or store deletion; shielded, so a
+        cancellation of the caller does not abandon it half-way.
+    what : str
+        What the cleanup does, for the log line.
+
+    Notes
+    -----
+    The error being unwound is the one the caller must see, so a failed
+    cleanup cannot replace it. It is logged at WARNING because the provider
+    may keep the user's file. The line carries the exception type only: an
+    HTTP error's message can hold the request URL, and nothing guarantees a
+    redacting handler outside the deployed app.
+    """
+    try:
+        await asyncio.shield(action)
+    except Exception as exc:  # ruff: ignore[blind-except]
+        logger.warning(
+            "%s after a failed upload failed (%s); it may remain on the provider",
+            what,
+            type(exc).__name__,
+        )
+
 
 _GEMINI_BASE = "https://generativelanguage.googleapis.com"
 _GEMINI_INTERACTIONS_URL = (
@@ -819,15 +853,14 @@ class GeminiResourceExecutor:
             return tuple(output[route.resource_id] for route, _upload in pairs)
         except BaseException:
             for handle in reversed(native_handles):
-                try:  # ruff: ignore[suppressible-exception]
-                    await asyncio.shield(self.release(handle))
-                except Exception:  # ruff: ignore[blind-except, try-except-in-loop]
-                    pass
+                await _cleanup_best_effort(
+                    self.release(handle), "releasing a Gemini file"
+                )
             if store_name:
-                try:  # ruff: ignore[suppressible-exception]
-                    await asyncio.shield(self._delete_store(store_name))
-                except Exception:  # ruff: ignore[blind-except]
-                    pass
+                await _cleanup_best_effort(
+                    self._delete_store(store_name),
+                    "deleting a Gemini file-search store",
+                )
             raise
 
     async def prepare(  # ruff: ignore[too-many-branches]
@@ -932,10 +965,9 @@ class GeminiResourceExecutor:
                 raise ResourceExecutionError("Gemini resource did not become active")
         except BaseException:
             if provider_name:
-                try:  # ruff: ignore[suppressible-exception]
-                    await asyncio.shield(self._delete_name(provider_name))
-                except Exception:  # ruff: ignore[blind-except]
-                    pass
+                await _cleanup_best_effort(
+                    self._delete_name(provider_name), "deleting a Gemini file"
+                )
             raise
 
         return ProviderPrivateResource(
