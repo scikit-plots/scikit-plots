@@ -1,5 +1,5 @@
 ---
-title: "_sphinx_ext/_sphinx_ai_assistant: broad exception handlers that do nothing (16 places)"
+title: "_sphinx_ext/_sphinx_ai_assistant: broad exception handlers that do nothing (5 places)"
 status: open
 kind: "reliability"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant"
@@ -10,11 +10,11 @@ towncrier_type: "unknown"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ext/_sphinx_ai_assistant: broad exception handlers that do nothing (16 places)
+# _sphinx_ext/_sphinx_ai_assistant: broad exception handlers that do nothing (5 places)
 
 ## Summary
 
-In the AI assistant proxy, 16 handlers catch `Exception` (or everything) and only `pass` or `continue`, with no log line and no `# noqa` recording a decision.
+In the AI assistant proxy, 5 handlers still catch `Exception` and only `pass`, with no log line and no `# noqa` recording a decision. The other 11 (best-effort cleanup while an error unwinds) log the exception type since PR 1179; `tests/_architecture/test_silent_exception_handlers.py` lists the 5 and fails on any new one.
 
 ## Why it matters
 
@@ -22,27 +22,16 @@ Every failure inside those blocks, including bugs (`TypeError`, `KeyError`) and 
 
 ## Current evidence
 
-- `python -B tools/maint_tools/sweep_static.py --list silent-broad-except` (main cba9383), unacknowledged findings:
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_page_feedback/_service/_forge.py:195`: `except Exception:  # ruff: ignore[blind-except]`
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/gemini.py:824`: `except Exception:  # ruff: ignore[blind-except, try-except-in-loop]`
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/gemini.py:829`: `except Exception:  # ruff: ignore[blind-except]`
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/gemini.py:937`: `except Exception:  # ruff: ignore[blind-except]`
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_resource_transport.py:245`: `except Exception:  # ruff: ignore[blind-except, try-except-in-loop]`
+- `python -B tools/maint_tools/sweep_static.py --list silent-broad-except` (main ac76198), unacknowledged findings (line numbers as of that commit):
 - `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_storage.py:2443`: `except Exception:  # ruff: ignore[blind-except]`
 - `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_storage.py:2544`: `except Exception:  # ruff: ignore[blind-except]`
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_zip_artifact.py:156`: `except Exception:  # ruff: ignore[blind-except, try-except-in-loop]`
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_zip_artifact.py:616`: `except Exception:  # ruff: ignore[blind-except, try-except-in-loop]`
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_zip_workspace.py:300`: `except Exception:  # ruff: ignore[blind-except]`
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_zip_workspace.py:801`: `except Exception:  # ruff: ignore[blind-except]`
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_zip_workspace.py:825`: `except Exception:  # ruff: ignore[blind-except, try-except-in-loop]`
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_zip_workspace.py:1164`: `except Exception:  # ruff: ignore[blind-except]`
 - `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/continue_recovered_trust.py:394`: `except Exception:  # ruff: ignore[blind-except]`
 - `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/probe_redis_authority.py:87`: `except Exception:  # ruff: ignore[blind-except]`
 - `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_native_status_provenance.py:342`: `except Exception:  # ruff: ignore[blind-except, try-except-in-loop]`
 
 ## Root cause / current understanding
 
-Best-effort clean-up and optional steps were written with the broadest handler.
+The 5 left are not cleanup: each catches every error around one expected failure and falls through to a fail-closed outcome. The two `_storage.py` read-backs expect a decode or shape error (the write error is raised after them anyway); `continue_recovered_trust.py` expects an unsupported key type, `probe_redis_authority.py` an ACL denial, and `verify_native_status_provenance.py` a signature mismatch on a candidate issuer. Catching `Exception` there also hides real faults, such as a broken `cryptography` install reported as an unsupported algorithm.
 
 ## Expected behavior
 
@@ -64,7 +53,7 @@ Keep best-effort clean-up best effort (it must not mask the original error); onl
 
 ## Proposed direction
 
-Narrow each handler (`OSError`, `ValueError`, ...), log at debug level, and acknowledge the remaining deliberate ones with a reason.
+Name the expected exception at each of the 5 sites (one pull request: a catch broader than its failure), and lower `_KEPT` in `tests/_architecture/test_silent_exception_handlers.py` to the `# noqa: BLE001` entries.
 
 ## Verification / acceptance criteria
 

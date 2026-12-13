@@ -9,6 +9,7 @@ from ..._paths import RUNTIME_ROOT
 import hashlib
 import io
 import json
+import logging
 import zipfile
 from pathlib import Path
 
@@ -336,3 +337,37 @@ def test_orchestrator_source_contains_no_provider_adapter_dependency() -> None:
     assert "_providers" not in source
     assert "ProviderExecutor" not in source
     assert "provider_id" not in source
+
+
+class _CloseFails:
+    def __init__(self) -> None:
+        self.attempts = 0
+
+    async def close(self) -> None:
+        self.attempts += 1
+        raise OSError("disk detail /private/path")
+
+
+class _Closes:
+    def __init__(self) -> None:
+        self.closed = False
+
+    async def close(self) -> None:
+        self.closed = True
+
+
+def test_closing_a_zip_request_closes_every_upload_and_logs_a_failure(caplog) -> None:
+    import asyncio
+
+    from ...._hf_spaces_proxy._utils import _zip_artifact
+    from ...._hf_spaces_proxy._utils._zip_artifact import ParsedZipEditRequest
+
+    failing, later = _CloseFails(), _Closes()
+    parsed = ParsedZipEditRequest(manifest=None, source=failing, replacements={"a.txt": later},
+                                  wire_body_bytes=0, wire_body_sha256="")
+    caplog.set_level(logging.DEBUG, logger=_zip_artifact.__name__)
+    asyncio.run(parsed.close())
+    assert failing.attempts == 1 and later.closed
+    logged = [r.getMessage() for r in caplog.records if r.name.endswith("_utils._zip_artifact")]
+    assert logged == ["closing a ZIP artifact upload failed (OSError)"]
+    assert all("/private/path" not in r.getMessage() for r in caplog.records)

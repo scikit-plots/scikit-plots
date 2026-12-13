@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 from dataclasses import dataclass
 from typing import Any, BinaryIO, Mapping
@@ -37,6 +38,8 @@ from ._zip_workspace import (
     rewrite_zip_workspace,
     validate_zip_workspace_file_path,
 )
+
+logger = logging.getLogger(__name__)
 
 ZIP_EDIT_CONTRACT = "scikitplot-zip-edit-v1"
 ZIP_EDIT_RECEIPT_CONTRACT = "scikitplot-zip-edit-receipt-v1"
@@ -153,8 +156,11 @@ class ParsedZipEditRequest:
         for upload in rows:
             try:  # ruff: ignore[suppressible-exception]
                 await upload.close()
-            except Exception:  # ruff: ignore[blind-except, try-except-in-loop]
-                pass
+            except Exception as exc:  # ruff: ignore[blind-except, try-except-in-loop]
+                # Best effort: the error being unwound, or the result, stands.
+                logger.debug(
+                    "closing a ZIP artifact upload failed (%s)", type(exc).__name__
+                )
 
 
 class _ZipEditMultiPartParser(MultiPartParser):
@@ -613,8 +619,12 @@ async def parse_zip_edit_request(  # ruff: ignore[too-many-branches]
         for upload in uploads_seen:
             try:  # ruff: ignore[suppressible-exception]
                 await upload.close()
-            except Exception:  # ruff: ignore[blind-except, try-except-in-loop]
-                pass
+            except Exception as exc:  # ruff: ignore[blind-except, try-except-in-loop]
+                # Best effort: the error being unwound, or the result, stands.
+                logger.debug(
+                    "closing an uploaded part after a rejected ZIP request failed (%s)",
+                    type(exc).__name__,
+                )
         raise
 
 

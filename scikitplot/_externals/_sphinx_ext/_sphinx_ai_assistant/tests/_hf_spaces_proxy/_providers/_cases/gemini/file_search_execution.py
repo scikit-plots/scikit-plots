@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import logging
 from dataclasses import replace
 
 import httpx
@@ -192,6 +193,48 @@ async def test_second_file_failure_rolls_back_shared_store() -> None:
         await client.aclose()
     assert finalize_count == 2
     assert deleted == 1
+
+
+@pytest.mark.asyncio
+async def test_a_failed_store_rollback_is_logged_by_type_and_the_upload_error_stands(caplog) -> None:
+    a = _upload("a", b"PK\x03\x04a", modality="archive", mime="application/zip", name="a.zip")
+    b = _upload("b", b"PK\x03\x04b", modality="archive", mime="application/zip", name="b.zip")
+    finalize_count = 0
+    canary = "https://generativelanguage.googleapis.com/v1beta/fileSearchStores/storeabc?key=canary-key-0001"
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal finalize_count
+        path = request.url.path
+        if request.method == "POST" and path == "/v1beta/fileSearchStores":
+            return httpx.Response(200, json={"name": "fileSearchStores/storeabc"})
+        if request.method == "POST" and path == "/upload/v1beta/fileSearchStores/storeabc:uploadToFileSearchStore" and request.headers.get("x-goog-upload-command") == "start":
+            return httpx.Response(200, headers={"x-goog-upload-url": "https://generativelanguage.googleapis.com/upload/v1beta/fileSearchStores/storeabc:uploadToFileSearchStore?upload_id=x"})
+        if request.method == "POST" and path == "/upload/v1beta/fileSearchStores/storeabc:uploadToFileSearchStore":
+            finalize_count += 1
+            if finalize_count == 2:
+                return httpx.Response(500, json={"error": "private details"})
+            return httpx.Response(200, json={"name": "fileSearchStores/storeabc/upload/operations/op1", "done": True})
+        if request.method == "DELETE" and path == "/v1beta/fileSearchStores/storeabc":
+            raise httpx.ConnectError(f"connection refused: {canary}", request=request)
+        raise AssertionError((request.method, str(request.url)))
+
+    caplog.set_level(logging.DEBUG)
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    ex = GeminiResourceExecutor(api_key="k", client=client)
+    try:
+        with pytest.raises(ResourceExecutionError, match="rejected"):
+            await ex.prepare_many(
+                model="gemini-3.8-flash",
+                routes=(ResourceRoute("a", "tool"), ResourceRoute("b", "tool")),
+                uploads=(a, b),
+            )
+    finally:
+        await client.aclose()
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING and r.name.endswith("_providers.gemini")]
+    assert [r.getMessage() for r in warnings] == [
+        "deleting a Gemini file-search store after a failed upload failed (ResourceExecutionError); it may remain on the provider"
+    ]
+    assert all("canary-key-0001" not in r.getMessage() and r.exc_info is None for r in caplog.records)
 
 
 def test_gemini_file_search_tool_handle_stays_private() -> None:

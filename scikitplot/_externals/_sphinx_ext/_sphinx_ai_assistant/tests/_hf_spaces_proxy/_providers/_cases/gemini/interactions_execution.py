@@ -4,6 +4,7 @@ import base64
 import hashlib
 import io
 import json
+import logging
 
 import httpx
 import pytest
@@ -166,6 +167,37 @@ async def test_hash_mismatch_rolls_back_provider_file() -> None:
     finally:
         await client.aclose()
     assert deleted
+
+
+@pytest.mark.asyncio
+async def test_a_failed_file_rollback_is_logged_by_type_and_the_upload_error_stands(caplog) -> None:
+    upload = _upload("pdf", b"%PDF-1.7\nhello", modality="document", mime="application/pdf", name="p.pdf")
+    canary = "https://generativelanguage.googleapis.com/v1beta/files/gem-test?key=canary-key-0002"
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/upload/v1beta/files" and request.headers.get("x-goog-upload-command") == "start":
+            return httpx.Response(200, headers={"x-goog-upload-url": "https://generativelanguage.googleapis.com/upload/v1beta/files?upload_id=x"})
+        if request.url.path == "/upload/v1beta/files":
+            bad = _gemini_meta(upload)
+            bad["file"]["sha256Hash"] = base64.b64encode(b"x" * 32).decode()
+            return httpx.Response(200, json=bad)
+        if request.method == "DELETE":
+            raise httpx.ReadTimeout(f"timed out: {canary}", request=request)
+        raise AssertionError(request.url)
+
+    caplog.set_level(logging.DEBUG)
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    ex = GeminiResourceExecutor(api_key="k", client=client)
+    try:
+        with pytest.raises(ResourceExecutionError, match="SHA-256"):
+            await ex.prepare(model="gemini-3.8-flash", route=ResourceRoute("pdf", "native"), upload=upload)
+    finally:
+        await client.aclose()
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING and r.name.endswith("_providers.gemini")]
+    assert [r.getMessage() for r in warnings] == [
+        "deleting a Gemini file after a failed upload failed (ResourceExecutionError); it may remain on the provider"
+    ]
+    assert all("canary-key-0002" not in r.getMessage() and r.exc_info is None for r in caplog.records)
 
 
 def test_interactions_payload_maps_media_and_hides_provider_capabilities() -> None:

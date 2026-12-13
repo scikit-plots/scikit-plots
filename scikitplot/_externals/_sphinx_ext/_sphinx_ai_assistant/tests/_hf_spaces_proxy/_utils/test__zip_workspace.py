@@ -5,6 +5,7 @@ from ..._paths import RUNTIME_ROOT
 
 import ast
 import hashlib
+import logging
 import io
 import os
 import pathlib
@@ -398,3 +399,20 @@ from ..._case_loader import export_case_tests as _export_case_tests
 
 _export_case_tests(globals(), package=__package__, case_package='_cases.zip_workspace', cases=('surgical',))
 del _export_case_tests
+
+
+class _FileCloseFails:
+    def close(self) -> None:
+        raise OSError("disk detail /private/path")
+
+
+def test_closing_replacements_continues_past_a_failure_and_logs_its_type(caplog) -> None:
+    failing = zw._Replacement(file=_FileCloseFails(), size=1, sha256="")
+    later_file = io.BytesIO(b"y")
+    later = zw._Replacement(file=later_file, size=1, sha256="")
+    caplog.set_level(logging.DEBUG, logger=zw.__name__)
+    zw._close_replacements({"a": failing, "b": later})
+    assert later_file.closed
+    logged = [r.getMessage() for r in caplog.records if r.name.endswith("_utils._zip_workspace")]
+    assert logged == ["closing a ZIP replacement failed (OSError)"]
+    assert all("/private/path" not in r.getMessage() for r in caplog.records)

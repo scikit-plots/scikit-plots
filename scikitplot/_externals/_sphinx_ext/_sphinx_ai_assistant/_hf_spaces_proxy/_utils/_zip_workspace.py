@@ -41,6 +41,7 @@ resource ceilings, corruption detection, and output verification boundary.
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 import re
 import stat
@@ -61,6 +62,8 @@ from typing import (  # ruff: ignore[unused-import]
     Iterator,
     Mapping,
 )
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     if sys.version_info >= (3, 11):
@@ -297,8 +300,12 @@ def _hash_source(
         finally:
             try:  # ruff: ignore[suppressible-exception]
                 fh.seek(0)
-            except Exception:  # ruff: ignore[blind-except]
-                pass
+            except Exception as exc:  # ruff: ignore[blind-except]
+                # Best effort: the error being unwound, or the result, stands.
+                logger.debug(
+                    "rewinding the ZIP source after hashing failed (%s)",
+                    type(exc).__name__,
+                )
     return digest.hexdigest(), total
 
 
@@ -798,8 +805,12 @@ def _snapshot_replacement_value(  # ruff: ignore[too-many-branches]
             finally:
                 try:  # ruff: ignore[suppressible-exception]
                     value.seek(0)
-                except Exception:  # ruff: ignore[blind-except]
-                    pass
+                except Exception as exc:  # ruff: ignore[blind-except]
+                    # Best effort: the error being unwound, or the result, stands.
+                    logger.debug(
+                        "rewinding a ZIP replacement after spooling failed (%s)",
+                        type(exc).__name__,
+                    )
         else:
             raise ZipWorkspaceError(
                 "ZIP replacement content must be bytes-like or a seekable binary file"
@@ -822,8 +833,9 @@ def _close_replacements(rows: Mapping[str, _Replacement]) -> None:
     for replacement in rows.values():
         try:  # ruff: ignore[suppressible-exception]
             replacement.close()
-        except Exception:  # ruff: ignore[blind-except, try-except-in-loop]
-            pass
+        except Exception as exc:  # ruff: ignore[blind-except, try-except-in-loop]
+            # Best effort: the error being unwound, or the result, stands.
+            logger.debug("closing a ZIP replacement failed (%s)", type(exc).__name__)
 
 
 def _coerce_replacements(  # ruff: ignore[too-many-branches]
@@ -1161,8 +1173,12 @@ def _compress_replacement(  # ruff: ignore[too-many-branches]
         spool.close()
         try:  # ruff: ignore[suppressible-exception]
             replacement.file.seek(0)
-        except Exception:  # ruff: ignore[blind-except]
-            pass
+        except Exception as exc:  # ruff: ignore[blind-except]
+            # Best effort: the error being unwound, or the result, stands.
+            logger.debug(
+                "rewinding a ZIP replacement after a failed rewrite failed (%s)",
+                type(exc).__name__,
+            )
         raise
 
 
