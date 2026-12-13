@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from ..._paths import RUNTIME_ROOT
 
-import importlib
 
 UTILS = RUNTIME_ROOT / "_hf_spaces_proxy" / "_utils"
 EXPECTED_HELPERS = {
@@ -40,9 +39,8 @@ EXPECTED_HELPERS = {
 
 
 def test_utils_init_is_import_light_and_exports_nothing_eagerly() -> None:
-    mod = importlib.import_module(
-        "scikitplot._externals._sphinx_ext._sphinx_ai_assistant._hf_spaces_proxy._utils"
-    )
+    from ...._hf_spaces_proxy import _utils as mod
+
     assert tuple(mod.__all__) == ()
 
 

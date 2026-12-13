@@ -3,7 +3,7 @@ from __future__ import annotations
 from .._paths import MAINTENANCE_ROOT, RUNTIME_ROOT
 
 import asyncio
-import importlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -41,9 +41,9 @@ class _SyncChunks(httpx.SyncByteStream):
 
 
 def _proxy_app():
-    return importlib.import_module(
-        "scikitplot._externals._sphinx_ext._sphinx_ai_assistant._hf_spaces_proxy.app"
-    )
+    from ..._hf_spaces_proxy import app
+
+    return app
 
 
 def _dev_proxy():

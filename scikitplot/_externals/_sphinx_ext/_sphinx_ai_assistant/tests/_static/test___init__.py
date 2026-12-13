@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import base64
-import importlib
 from pathlib import Path
 
 import pytest
@@ -16,9 +15,9 @@ class TestStaticSubpackage:
 
     @pytest.fixture(autouse=True)
     def _import_static(self):
-        self._static = importlib.import_module(
-            "scikitplot._externals._sphinx_ext._sphinx_ai_assistant._static"
-        )
+        from ... import _static
+
+        self._static = _static
 
     # --- SVG constants ---
 

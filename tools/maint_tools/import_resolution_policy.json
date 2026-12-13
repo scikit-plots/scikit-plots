@@ -357,20 +357,6 @@
         "why": "present when the area was enforced; fix it, or record the kind and why"
       }
     },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_cf_worker/test___init__.py": {
-      "import-module-absolute-string": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_model/test___init__.py": {
-      "import-module-absolute-string": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_cases/app/cors_origin.py": {
       "import-sys-path-edit": {
         "kind": "ratchet",
@@ -396,13 +382,6 @@
       "import-sys-path-edit": {
         "kind": "ratchet",
         "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_providers/test___init__.py": {
-      "import-module-absolute-string": {
-        "kind": "ratchet",
-        "count": 2,
         "why": "present when the area was enforced; fix it, or record the kind and why"
       }
     },
@@ -469,13 +448,6 @@
         "why": "present when the area was enforced; fix it, or record the kind and why"
       }
     },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test___init__.py": {
-      "import-module-absolute-string": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__rate_limit.py": {
       "import-sys-path-edit": {
         "kind": "ratchet",
@@ -512,11 +484,6 @@
       }
     },
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/ci/test_run_redis_chaos.py": {
-      "import-absolute-self": {
-        "kind": "ratchet",
-        "count": 3,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      },
       "import-by-file-path": {
         "kind": "ratchet",
         "count": 1,
@@ -525,13 +492,6 @@
     },
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_supply_chain.py": {
       "import-sys-path-edit": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test___init__.py": {
-      "import-module-absolute-string": {
         "kind": "ratchet",
         "count": 1,
         "why": "present when the area was enforced; fix it, or record the kind and why"
@@ -546,11 +506,6 @@
     },
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_bounded_remote_response.py": {
       "import-by-file-path": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      },
-      "import-module-absolute-string": {
         "kind": "ratchet",
         "count": 1,
         "why": "present when the area was enforced; fix it, or record the kind and why"
@@ -586,13 +541,6 @@
     },
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_feedback_contribution_privacy.py": {
       "import-sys-path-edit": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_hostile_parent_egress_closure.py": {
-      "import-module-absolute-string": {
         "kind": "ratchet",
         "count": 1,
         "why": "present when the area was enforced; fix it, or record the kind and why"
@@ -642,13 +590,6 @@
     },
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_stub_mirror_security_inspector.py": {
       "import-sys-path-edit": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_static/test___init__.py": {
-      "import-module-absolute-string": {
         "kind": "ratchet",
         "count": 1,
         "why": "present when the area was enforced; fix it, or record the kind and why"
