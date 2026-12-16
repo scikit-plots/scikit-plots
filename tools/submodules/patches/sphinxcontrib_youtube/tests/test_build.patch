@@ -1,0 +1,13 @@
+diff --git a/tests/test_build.py b/tests/test_build.py
+index e0ba3ae..8504c97 100644
+--- a/tests/test_build.py
++++ b/tests/test_build.py
+@@ -101,7 +101,7 @@ def test_peertube_epub(app, status, warning, file_regression):
+     file_regression.check(video, basename="peertube", extension=".xhtml")
+ 
+ 
+-# -- Unsuported builders -------------------------------------------------------
++# -- Unsupported builders -------------------------------------------------------
+ 
+ 
+ @pytest.mark.sphinx("text", testroot="video")

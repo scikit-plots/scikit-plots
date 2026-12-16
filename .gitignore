@@ -108,6 +108,9 @@
 
 # Sphinx documentation
 **build/
+# Vendored test fixtures (tools/Makefile: sphinxcontrib_youtube), not a build:
+# a fixture an upstream bump adds must not be dropped by the rule above.
+!scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/tests/test_build/
 **_contents/
 **_tags/
 **/apis/*.rst

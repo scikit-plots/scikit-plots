@@ -562,6 +562,13 @@ A folder that keeps its own `README.md` (`meson_cpu/`) vendors with
 `--readme-name VENDOR.md`: the lock records `"readme": "VENDOR.md"`, and
 `--update-hash`, `verify_vendor.py` and `repro` use that name.
 
+When the upstream import name is not the folder name without leading
+underscores (`_sphinxcontrib_youtube` is `sphinxcontrib.youtube`), vendor with
+`--import-name NAME`: the lock records `"import_name"`, and `selfimports`
+looks for that name. The provenance README names paths relative to the
+checkout, and an upstream `LICENCE` (British spelling) is copied like a
+`LICENSE`.
+
 After `make TARGET`, run the whitespace hooks on the new files and
 `vendor_repo.sh --target-dir DIR --update-hash`, so the lock matches the
 committed tree and `verify_vendor.py` passes. Tests (no network, no build):

@@ -399,6 +399,34 @@ sllm: sphinx_llm
 	@python ./maint_tools/verify_vendor.py "../scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm"
 	@python ./maint_tools/vendor_check.py selfimports --root ../scikitplot/_externals/_sphinx_ext/_sphinx_llm/sphinx_llm
 
+# sphinx-contrib/youtube v1.5.0 (5238c057730f953ed7c38316aad692a5231294f1, BSD-3-Clause).
+# The package folder sphinxcontrib/youtube becomes _sphinxcontrib_youtube (its
+# path is the extension name other extensions load); upstream's tests/ joins
+# it. Then scikit-plots' patches (one per upstream file, under
+# submodules/patches/sphinxcontrib_youtube), the repository's text rules and
+# the lock. Imports are relative upstream: no import rewrite.
+sphinxcontrib_youtube:
+	@bash ./maint_tools/vendor_repo.sh \
+		--repo-url "https://github.com/sphinx-contrib/youtube.git" \
+		--repo-ref "5238c057730f953ed7c38316aad692a5231294f1" \
+		--target-dir "../third_party/sphinxcontrib_youtube" \
+		--move-to "../scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube" \
+		--nested-folder "sphinxcontrib/youtube" \
+		--src-subdirs sphinxcontrib/youtube tests \
+		--import-name "sphinxcontrib.youtube" \
+		--readme-name "README.md"
+	@mv ../third_party/sphinxcontrib_youtube/tests ../scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/tests
+	@rm -rf ../third_party/sphinxcontrib_youtube
+	@python ./maint_tools/vendor_check.py patch ../scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube ./submodules/patches/sphinxcontrib_youtube
+	@python ./maint_tools/vendor_check.py tidy ../scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube
+	@bash ./maint_tools/vendor_repo.sh \
+		--target-dir "../scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube" \
+		--update-hash
+	@python ./maint_tools/verify_vendor.py "../scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube"
+	@python ./maint_tools/vendor_check.py selfimports --root ../scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube
+
+ytb: sphinxcontrib_youtube
+
 ######################################################################
 ## verify test
 ######################################################################

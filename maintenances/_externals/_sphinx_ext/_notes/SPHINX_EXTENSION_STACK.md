@@ -113,7 +113,10 @@ Do not add per-module `try installed / except local` fallbacks. Fallbacks at ind
 - `_sphinx_gallery_grid` — generic gallery grid directive.
 - `_sphinx_youtube_core` — YouTube provider grammar/options.
 - `_sphinx_youtube_gallery` — YouTube gallery adapter.
-- `_sphinxcontrib_youtube` — standalone media/player directives.
+- `_sphinxcontrib_youtube` — standalone media/player directives; vendored from
+  sphinx-contrib/youtube by `cd tools && make sphinxcontrib_youtube` (pinned
+  commit, patches in `tools/submodules/patches/sphinxcontrib_youtube/`, lock):
+  change it through a patch, never by hand.
 - `_sphinx_ai_assistant` — AI Assistant and service assets.
 - `_sphinx_feedback` — generic page feedback.
 - `_sphinx_ai_learn` — JSON-first Learn materializer/pages/publication.

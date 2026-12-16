@@ -1,0 +1,21 @@
+diff --git a/peertube.py b/peertube.py
+index 90e16ec..88da735 100644
+--- a/peertube.py
++++ b/peertube.py
+@@ -1,3 +1,16 @@
++# scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/peertube.py
++#
++# fmt: off
++# ruff: noqa
++# ruff: noqa: PGH004
++# flake8: noqa
++# pylint: skip-file
++# mypy: ignore-errors
++# type: ignore
++#
++# Authors: Dr David Ham, Chris Pickel and others
++# SPDX-License-Identifier: BSD-3-Clause
++
+ """Directive dedicated to the peertube platform."""
+ 
+ from typing import ClassVar

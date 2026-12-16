@@ -49,6 +49,7 @@ Usage:
     vendor_repo.sh --repo-url URL --repo-ref REF --target-dir PATH
                    [--src-subdir "SUBDIR ..."] [--src-subdirs SUBDIR [SUBDIR ...]]
                    [--move-to PATH] [--nested-folder NAME] [--readme-name NAME]
+                   [--import-name NAME]
                    [--ensure-init-py|-i] [--future-annotations|-A] [--lf-line-endings|-L]
                    [--scope-src-subdirs|-S] [--dry-run|-n]
 
@@ -60,6 +61,11 @@ Usage:
 
   Maintenance only on an already-vendored tree (no re-clone):
     vendor_repo.sh --target-dir PATH [--ensure-init-py|-i] [--future-annotations|-A] [--lf-line-endings|-L] [--dry-run|-n]
+
+--import-name NAME (full flow): the upstream import name, written to the lock
+as "import_name" when it differs from the folder name without leading
+underscores (sphinx-contrib/youtube is "sphinxcontrib.youtube"); the
+self-import check (vendor_check.py selfimports) looks for that name.
 
 Maintenance flags (usable in the full flow, --update-hash, or standalone):
   -i, --ensure-init-py       Create a missing __init__.py (empty) in every nested
@@ -98,6 +104,7 @@ TARGET_DIR="${TARGET_DIR:-""}"    # Directory to clone into
 SRC_SUBDIR="${SRC_SUBDIR:-"."}"   # legacy single subdir (for backward compatibility)
 SRC_SUBDIRS=()                    # list of subdirs/files (new, plural form)
 README_NAME="README.md"           # README.md
+IMPORT_NAME=""                    # --import-name: lock "import_name" (default: folder name)
 MOVE_TO=""                        # optional move, default: do not move
 # Optional nested folder name inside target to move
 # --nested-folder "astropy" means only move $TARGET_DIR/astropy → MOVE_TO
@@ -137,6 +144,7 @@ while [[ $# -gt 0 ]]; do
             done
             ;;
         --readme-name) README_NAME="$2"; README_NAME_GIVEN=true; shift 2 ;;
+        --import-name) IMPORT_NAME="$2"; shift 2 ;;
         --check) MODE="check"; shift ;;
         --update-hash) MODE="update_hash"; shift ;;
         --ensure-init-py|-i) ENSURE_INIT_PY="true"; shift ;;
@@ -153,6 +161,9 @@ done
 # VALIDATE INPUTS
 #######################################
 [[ -z "$TARGET_DIR" ]] && { echo "❌ --target-dir required."; exit 1; }
+if [[ -n "$IMPORT_NAME" && ! "$IMPORT_NAME" =~ ^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$ ]]; then
+    echo "❌  --import-name '$IMPORT_NAME' is not a dotted Python name." >&2; exit 1
+fi
 TARGET_DIR=$(realpath "$TARGET_DIR")
 LOCK_FILE="$TARGET_DIR/vendor.lock.json"
 # A lock may name its provenance file (a folder whose README.md is its own
@@ -759,13 +770,14 @@ else
     copy_src_paths "$TMP_DIR" "$TARGET_DIR"
 fi
 
-# Copy LICENSE files, under ifdef NESTED_FOLDER
+# Copy LICENSE files, under ifdef NESTED_FOLDER. LICEN[CS]E: some projects
+# (sphinx-contrib/youtube) use the British spelling, LICENCE.
 if [[ -n "$NESTED_FOLDER" ]]; then
     LICENSE_TARGET="$TARGET_DIR/$NESTED_FOLDER"
 else
     LICENSE_TARGET="$TARGET_DIR"
 fi
-cp -a --preserve=timestamps,mode "$TMP_DIR"/LICENSE* "$LICENSE_TARGET/" 2>/dev/null || true
+cp -a --preserve=timestamps,mode "$TMP_DIR"/LICEN[CS]E* "$LICENSE_TARGET/" 2>/dev/null || true
 rm -rf "$TMP_DIR"
 
 # --- Step 3b: Move if requested (with safety check) ---
@@ -818,6 +830,11 @@ read -r TREE_MODE TREE_HASH <<<"$(compute_tree_hash "$FINAL_TARGET")"
 # "readme" only when it is not README.md, so existing locks keep their bytes.
 README_LINE=""
 [[ "$README_NAME" != "README.md" ]] && README_LINE="  \"readme\": \"$README_NAME\","
+# "import_name" only when given, likewise (an identifier path: no quoting needed).
+if [[ -n "$IMPORT_NAME" ]]; then
+    README_LINE+="${README_LINE:+
+}  \"import_name\": \"$IMPORT_NAME\","
+fi
 cat <<EOF > "$LOCK_FILE"
 {
   "repository": "$REPO_URL",
@@ -849,14 +866,28 @@ EXTRA_FLAGS=""
 [[ "$LF_LINE_ENDINGS" == "true" ]] && EXTRA_FLAGS+=" --lf-line-endings"
 [[ "$SCOPE_SRC_SUBDIRS" == "true" ]] && EXTRA_FLAGS+=" --scope-src-subdirs"
 
+# Paths in the README are relative to the checkout (the commands run from its
+# top), so a committed README names no one's machine.
+REPO_TOP="$(git -C "$FINAL_TARGET" rev-parse --show-toplevel 2>/dev/null || true)"
+rel_path() {
+  if [[ -n "$REPO_TOP" && "$1" == "$REPO_TOP"/* ]]; then
+    printf './%s' "${1#"$REPO_TOP"/}"
+  else
+    printf '%s' "$1"
+  fi
+}
+SHOWN_TARGET="$(rel_path "$FINAL_TARGET")"
+
 REPRO_CMD="bash ./tools/maint_tools/vendor_repo.sh \\
   --repo-url $REPO_URL \\
   --repo-ref $REPO_REF \\
-  --target-dir $TARGET_DIR"
+  --target-dir $(rel_path "$TARGET_DIR")"
 [[ -n "$MOVE_TO" ]] && REPRO_CMD+=" \\
-  --move-to $MOVE_TO"
+  --move-to $(rel_path "$MOVE_TO")"
 [[ -n "$NESTED_FOLDER" ]] && REPRO_CMD+=" \\
   --nested-folder $NESTED_FOLDER"
+[[ -n "$IMPORT_NAME" ]] && REPRO_CMD+=" \\
+  --import-name $IMPORT_NAME"
 if [[ ${#SRC_SUBDIRS[@]} -gt 0 ]]; then
   REPRO_CMD+=" \\
   --src-subdirs ${SRC_SUBDIRS[*]}"
@@ -884,22 +915,22 @@ $(code_block_p "$REPRO_CMD")
 To update only the tree hash (no git clone):
 
 $(code_block_p "bash ./tools/maint_tools/vendor_repo.sh \\
-  --target-dir $FINAL_TARGET \\
+  --target-dir $SHOWN_TARGET \\
   --update-hash")
 
 To add missing __init__.py files and/or future-annotations imports without re-cloning:
 
 $(code_block_p "bash ./tools/maint_tools/vendor_repo.sh \\
-  --target-dir $FINAL_TARGET \\
+  --target-dir $SHOWN_TARGET \\
   --ensure-init-py \\
   --future-annotations")
 
 To verify in CI:
 
-$(code_block_p "bash ./tools/maint_tools/vendor_repo.sh --target-dir $FINAL_TARGET --check")
+$(code_block_p "bash ./tools/maint_tools/vendor_repo.sh --target-dir $SHOWN_TARGET --check")
 
 $(code_block_p "# python ./tools/maint_tools/verify_vendor.py "./scikitplot/"
-python ./tools/maint_tools/verify_vendor.py \"$FINAL_TARGET\"  # --json --pretty")
+python ./tools/maint_tools/verify_vendor.py \"$SHOWN_TARGET\"  # --json --pretty")
 EOF
 
 echo "✅  Vendoring complete (commit: $HASH)"
