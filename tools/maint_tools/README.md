@@ -657,6 +657,23 @@ reported, whether the mode is the built-in `open`'s second argument or
 `sweep_static.py` counts a finding as acknowledged when its line carries
 `# noqa` with the matching ruff code, so a decision already taken is not
 reported as new; `--fail-on CATEGORY` exits 1 on an unacknowledged one.
+
+The `import-*` categories (absolute self-imports, a relative import retried
+absolute when an exception is raised, `sys.path` edits, modules loaded from
+file paths, `import_module("scikitplot....")`) run on test files too, and
+only in the areas `import_resolution_policy.json` enforces. There a site is
+acknowledged only when the policy lists its file and category with the
+exact count, a kind (`ratchet`, `entry-point`, `isolation`) and why; `# noqa`
+does not count. Counts only fall:
+
+```bash
+python -B tools/maint_tools/sweep_static.py --import-areas all          # report every area
+python -B tools/maint_tools/sweep_static.py --write-import-policy        # lower counts after a fix
+python -B tools/maint_tools/sweep_static.py --write-import-policy --allow-new   # enforce a new area
+```
+
+To enforce another area, add its folder to `enforced`, run the last
+command, and fix sites down from there.
 `sweep_runtime.py` reports import errors (a dependency a base install
 lacks), import time, warnings and log records at import, heavy libraries
 pulled in, undocumented public callables, names in `__all__` whose access
@@ -710,7 +727,10 @@ a snapshot, so the same test without one runs with the records checks
 
 `render` writes nothing while a probe fails, creates missing notes, leaves
 identical ones alone and reports hand-edited ones (`--force` overwrites), so
-a rerun changes nothing. `check` exits 1 when a probe no longer holds: the
+a rerun changes nothing. An existing note keeps its `discovered_during`
+line (the commit and date the gap was found on): `--ref` and `--date` fill
+only new notes, so a later render of an unchanged catalog reports the notes
+unchanged rather than differing. `check` exits 1 when a probe no longer holds: the
 gap was closed or the code moved, and the note needs closing or updating.
 `snapshot` asks an installed interpreter (run from an empty directory, so the
 source tree is not imported) for the reader registry and the `api` listings
