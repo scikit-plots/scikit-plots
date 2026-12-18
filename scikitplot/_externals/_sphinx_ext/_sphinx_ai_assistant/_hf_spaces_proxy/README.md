@@ -1229,6 +1229,25 @@ authority but returns a bounded document artifact contract (Markdown, RST, or
 plain text); generation does not imply publication. Uploaded document resources
 in chat remain a separate input capability.
 
+### Generation catalog: one answer per modality
+
+`/` and `/health` also publish `capabilities.generation_catalog`
+(contract `scikitplot-generation-catalog-v1`). It is a view computed only from
+the capability sections above and the chat routes the router serves, so it adds
+no authority, URL or credential. Each modality (`text`, `document`, `image`,
+`audio`, `video`, `whiteboard`) gets one row:
+
+| Field | Meaning |
+| --- | --- |
+| `state` | `live` (a real backend serves it), `test` (only deterministic test backends: `stub/...` models, diagnostic renderers, the stub video backend) or `unavailable` |
+| `preferred` | the backend a studio uses: live before test, then by id |
+| `backends` | `{id, provider, model, execution}`; `provider` is the adapter the router resolves for the configured path, never a guess from the model name |
+| `depends_on` | `document` is chat-backed (`text`); `whiteboard` is rendered by the active `image` backend |
+| `reason` | why it is in that state, for example `no-image-renderer` or `routes-not-ready` (the HF provider path without `HF_TOKEN`) |
+
+Readers should decide availability from this catalog rather than from the
+individual sections, so every studio gives the same answer for the same deployment.
+
 ## Video generation lifecycle gateway
 
 Video generation is deliberately separate from chat and is **disabled by

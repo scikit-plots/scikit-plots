@@ -14,6 +14,7 @@ EXPECTED_HELPERS = {
     "_contribution_ledger.py",
     "_dataset_schema.py",
     "_document_generation.py",
+    "_generation_catalog.py",
     "_learn_publication.py",
     "_rate_limit.py",
     "_provider_artifact.py",
