@@ -122,24 +122,25 @@ def test_url_refuses_everything_else_without_echoing_it(value: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "value",
+    ("value", "needs_opt_in"),
     [
-        "http://localhost:8000/v1/images/generations",
-        "https://127.0.0.1:7861/v1/images/generations",
-        "http://10.0.0.5/v1/images/generations",
-        "http://192.168.1.20:8080/v1/images/generations",
-        "http://[::1]:8000/v1/images/generations",
-        "http://imagegen:8000/v1/images/generations",
-        "https://imagegen.corp.example/v1/images/generations",
+        ("http://localhost:8000/v1/images/generations", True),
+        ("https://127.0.0.1:7861/v1/images/generations", True),
+        ("http://10.0.0.5/v1/images/generations", True),
+        ("http://192.168.1.20:8080/v1/images/generations", True),
+        ("http://[::1]:8000/v1/images/generations", True),
+        ("http://imagegen:8000/v1/images/generations", True),
+        # A dotted name over https is not classified (no DNS lookup): allowed either way.
+        ("https://imagegen.corp.example/v1/images/generations", False),
     ],
 )
-def test_local_and_intranet_urls_need_the_explicit_opt_in(value: str) -> None:
+def test_local_and_intranet_urls_need_the_explicit_opt_in(value: str, needs_opt_in: bool) -> None:
     assert compatible_images_url(value, allow_private=True) == value
-    if value.startswith("https://imagegen.corp"):
-        assert compatible_images_url(value) == value  # public-looking name, https
-    else:
+    if needs_opt_in:
         with pytest.raises(ValueError):
             compatible_images_url(value)
+    else:
+        assert compatible_images_url(value) == value
 
 
 @pytest.mark.parametrize(
