@@ -1,0 +1,5 @@
+- The AI Learn whiteboard, audio, document and video studios share one
+  capability reader: one request per proxy for the whole page instead of one
+  per studio. The image and audio renderer, and the test state of audio and
+  video, follow the proxy's generation catalog, so every studio reports the
+  same availability for the same deployment.
