@@ -660,7 +660,9 @@ production.
 | Variable | Required? | Default | Description |
 |---|---|---|---|
 | `BACKEND_URL` | No | `""` | **Path 1** — Explicit upstream URL.  All requests forwarded here when set.  Use for Docker Model Runner, Ollama, or any custom backend. |
-| `BACKEND_RESOURCE_ADAPTER` | No | `custom` | Resource provider identity for **Path 1** only: `openai`, `anthropic`, `gemini`, `huggingface`, `self_hosted`, or `custom`. Required for provider-native resource execution and never inferred from the model id. Run 130 enables OpenAI only for the exact official Chat Completions URL with this value `openai`; Run 131 enables Anthropic only for the exact official Messages URL with this value `anthropic`; Run 133 enables Gemini only for the exact `https://generativelanguage.googleapis.com/v1beta/interactions` URL with this value `gemini`. |
+| `BACKEND_RESOURCE_ADAPTER` | No | `custom` | Resource provider identity for **Path 1** only: `openai`, `anthropic`, `gemini`, `huggingface`, `nebius`, `self_hosted`, or `custom`. Required for provider-native resource execution and never inferred from the model id. Run 130 enables OpenAI only for the exact official Chat Completions URL with this value `openai`; Run 131 enables Anthropic only for the exact official Messages URL with this value `anthropic`; Run 133 enables Gemini only for the exact `https://generativelanguage.googleapis.com/v1beta/interactions` URL with this value `gemini`. |
+| `BACKEND_MODEL_CATALOG` | No | `static` | Where Path 1's accepted models come from. `static`: `ALLOWED_MODELS`. `live`: the backend's own `GET .../v1/models` (derived from a `BACKEND_URL` ending in `/chat/completions`, read with `BACKEND_AUTH_TOKEN`), text models only, at most 256, refreshed every `BACKEND_MODEL_CATALOG_TTL`; an explicit `ALLOWED_MODELS` narrows it. A failed refresh keeps the last good list; before the first success no model is accepted. Any other `BACKEND_URL` refuses `live` at startup. |
+| `BACKEND_MODEL_CATALOG_TTL` | No | `600` | Seconds between live model-list refreshes (60 to 86400). |
 | `HF_SPACES_MODEL_URL` | No | — | **Path 2** — Custom ZeroGPU Space URL (e.g. `https://scikit-plots-ai-model.hf.space/v1/chat/completions`). Receives requests whose `model` matches `HF_SPACES_MODEL_NAMESPACES`. |
 | `HF_SPACES_MODEL_NAMESPACES` | No | `scikit-plots` | Comma-separated model owner prefixes routed to Path 2 (e.g. `scikit-plots,my-org`). |
 | `ALLOWED_MODELS` | No | `DEFAULT_MODEL` + bundled provider models | Exact model IDs accepted by the strict chat contract before routing. The bundled defaults include the configured `DEFAULT_MODEL` plus `Qwen/Qwen2.5-Coder-7B-Instruct`, `Qwen/Qwen2.5-Coder-32B-Instruct`, and `openai/gpt-oss-20b`; Path-2 namespaces remain an additional explicit admission rule. |
@@ -1126,6 +1128,29 @@ export BACKEND_URL=http://localhost:12434/engines/llama.cpp/v1/chat/completions
 # Optional dedicated credential for that exact backend only:
 export BACKEND_AUTH_TOKEN=<backend-specific-token>
 ```
+
+### Path 1 — Nebius Token Factory (text, live model list)
+
+Token Factory is OpenAI-compatible. The proxy posts to `BACKEND_URL` exactly,
+so it is the chat route, and the key is a Space **secret**:
+
+```bash
+BACKEND_URL=https://api.tokenfactory.nebius.com/v1/chat/completions
+BACKEND_AUTH_TOKEN=<Nebius API key>          # secret; never in a docs site
+BACKEND_RESOURCE_ADAPTER=nebius              # names the provider in /health
+BACKEND_MODEL_CATALOG=live                   # accept what the account lists now
+# Optional: ALLOWED_MODELS=<id>,<id>         # narrow the live list
+```
+
+With `live`, the proxy reads `.../v1/models?verbose=true` at startup and every
+`BACKEND_MODEL_CATALOG_TTL` seconds and keeps the text models (output modality
+`text`; embedding, rerank and image models are skipped). `/health` reports
+`capabilities.model_catalog` (state, count, age; no URL, key or ids) and the
+`generation_catalog` names `nebius` for text and document. A model retired
+since the last refresh fails at Nebius; after the next refresh it is refused
+locally with `PROXY_MODEL_NOT_ALLOWED`. Token Factory serves no images (its
+text-to-image API was disabled on 2026-04-13), so image and whiteboard need an
+image generator configured separately.
 
 ### Full production setup (all features enabled)
 

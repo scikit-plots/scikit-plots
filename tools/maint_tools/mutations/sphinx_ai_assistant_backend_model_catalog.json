@@ -1,0 +1,87 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__backend_model_catalog.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "models url accepts any suffix",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_backend_model_catalog.py",
+      "old": "    if \"?\" in url or \"#\" in url or not url.endswith(_CHAT_SUFFIX):\n",
+      "new": "    if \"?\" in url or \"#\" in url:\n"
+    },
+    {
+      "label": "non-text models kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_backend_model_catalog.py",
+      "old": "    return {part.strip().lower() for part in output.split(\"+\")} == {\"text\"}\n",
+      "new": "    return True\n"
+    },
+    {
+      "label": "mixed text+image output kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_backend_model_catalog.py",
+      "old": "    return {part.strip().lower() for part in output.split(\"+\")} == {\"text\"}\n",
+      "new": "    return \"text\" in output\n"
+    },
+    {
+      "label": "invalid ids kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_backend_model_catalog.py",
+      "old": "        if not isinstance(model, str) or not _MODEL_ID.fullmatch(model):\n",
+      "new": "        if not isinstance(model, str):\n"
+    },
+    {
+      "label": "no cap",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_backend_model_catalog.py",
+      "old": "        if len(seen) >= max_models:\n            break\n",
+      "new": ""
+    },
+    {
+      "label": "token not sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_backend_model_catalog.py",
+      "old": "                    headers[\"Authorization\"] = f\"Bearer {self._token}\"\n",
+      "new": "                    pass\n"
+    },
+    {
+      "label": "non-200 accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_backend_model_catalog.py",
+      "old": "                    if response.status_code != 200:  # noqa: PLR2004\n",
+      "new": "                    if response.status_code >= 400:  # noqa: PLR2004\n"
+    },
+    {
+      "label": "size ceiling dropped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_backend_model_catalog.py",
+      "old": "                        if size > MAX_RESPONSE_BYTES:\n",
+      "new": "                        if False:\n"
+    },
+    {
+      "label": "failure clears the list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_backend_model_catalog.py",
+      "old": "                self._failed_at = self._clock()\n                return False\n",
+      "new": "                self._failed_at = self._clock()\n                self._models = ()\n                return False\n"
+    },
+    {
+      "label": "restriction ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_backend_model_catalog.py",
+      "old": "            if self._restrict is not None:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "app ignores the live list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "    return _BACKEND_MODELS.models() if _BACKEND_MODELS is not None else ALLOWED_MODELS\n",
+      "new": "    return ALLOWED_MODELS\n"
+    },
+    {
+      "label": "app accepts a non-chat BACKEND_URL",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "if BACKEND_MODEL_CATALOG == \"live\" and not _BACKEND_MODELS_URL:\n",
+      "new": "if False:\n"
+    }
+  ]
+}

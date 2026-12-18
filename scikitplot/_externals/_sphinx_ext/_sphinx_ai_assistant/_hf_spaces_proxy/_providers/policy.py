@@ -79,6 +79,10 @@ _PROVIDER_DEFAULTS: dict[str, dict[str, tuple[str, ...]]] = {
     # safe default.
     "self_hosted": {"text": ("context",)},
     "custom": {"text": ("context",)},
+    # Nebius Token Factory (OpenAI-compatible, Path 1). Text only by default:
+    # its image-input models are a subset of the catalog, so they opt in through
+    # model overrides; its text-to-image API was disabled on 2026-04-13.
+    "nebius": {"text": ("context",)},
 }
 
 

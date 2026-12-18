@@ -12,6 +12,7 @@ from ...._hf_spaces_proxy._providers import (
     AnthropicAdapter,
     GeminiAdapter,
     HuggingFaceAdapter,
+    NebiusAdapter,
     OpenAIAdapter,
     ProviderRegistry,
     SelfHostedAdapter,
@@ -48,7 +49,7 @@ def _upload(modality: str, intent: str = "auto"):
 
 def test_registry_contains_all_declared_provider_families() -> None:
     assert set(provider_names()) == {
-        "openai", "anthropic", "gemini", "huggingface", "self_hosted", "custom"
+        "openai", "anthropic", "gemini", "huggingface", "self_hosted", "custom", "nebius"
     }
     registry = ProviderRegistry()
     assert isinstance(registry.get("openai"), type(registry.get("openai")))
@@ -57,6 +58,7 @@ def test_registry_contains_all_declared_provider_families() -> None:
     assert AnthropicAdapter().name == "anthropic"
     assert GeminiAdapter().name == "gemini"
     assert HuggingFaceAdapter().name == "huggingface"
+    assert NebiusAdapter().name == "nebius"
     assert SelfHostedAdapter().name == "self_hosted"
 
 

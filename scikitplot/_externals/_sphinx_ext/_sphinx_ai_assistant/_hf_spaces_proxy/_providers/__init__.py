@@ -24,6 +24,7 @@ from .executor import (
 )
 from .gemini import GeminiAdapter, GeminiResourceExecutor
 from .huggingface import HuggingFaceAdapter, HuggingFaceResourceExecutor
+from .nebius import NebiusAdapter
 from .openai import OpenAIAdapter, OpenAIResourceExecutor
 from .registry import ProviderRegistry, StaticProviderAdapter
 from .self_hosted import SelfHostedAdapter
@@ -37,6 +38,7 @@ __all__ = [
     "GeneratedProviderArtifact",
     "HuggingFaceAdapter",
     "HuggingFaceResourceExecutor",
+    "NebiusAdapter",
     "OpenAIAdapter",
     "OpenAIProviderArtifactOutputExecutor",
     "OpenAIResourceExecutor",

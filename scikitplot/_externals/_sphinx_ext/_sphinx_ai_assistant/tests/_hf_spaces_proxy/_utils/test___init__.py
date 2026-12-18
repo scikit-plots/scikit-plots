@@ -10,6 +10,7 @@ UTILS = RUNTIME_ROOT / "_hf_spaces_proxy" / "_utils"
 EXPECTED_HELPERS = {
     "__init__.py",
     "_audio_generation.py",
+    "_backend_model_catalog.py",
     "_chat_contract.py",
     "_contribution_ledger.py",
     "_dataset_schema.py",

@@ -41,45 +41,6 @@
      "public": false
     }
    ]
-  },
-  {
-   "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/nebius-text-has-no-named-provider.md",
-   "title": "_sphinx_ai_assistant: Nebius Token Factory can serve text only as an anonymous custom backend",
-   "kind": "other",
-   "area": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant",
-   "summary": "Nebius Token Factory is OpenAI-compatible (`https://api.tokenfactory.nebius.com/v1`, `NEBIUS_API_KEY`). The proxy can reach it today only as Path 1 (`BACKEND_URL`, `BACKEND_AUTH_TOKEN`), where it appears as the `custom` adapter with no model catalog of its own. Nebius's deprecation notice states that its Text-to-Image API and UI were disabled on 2026-04-13, so Token Factory can back text and document generation only; its model catalog has also changed several times in 2026.",
-   "why": "Operators get no Nebius preset, the catalog cannot name the provider, and a hard-coded model list would go stale.",
-   "evidence": [
-    "`BACKEND_RESOURCE_ADAPTER` accepts only the names in `provider_names()`; there is no `nebius` adapter.",
-    "Nebius Token Factory documentation, 'Model deprecation info: Mar 2026': Text-to-Image models disabled in API and UI on Apr 13, 2026."
-   ],
-   "cause": "Path 1 was designed for a generic custom backend.",
-   "expected": "A `nebius` text adapter (server-held key) whose model list is read live from `/v1/models` and bounded, shown in `generation_catalog` as provider `nebius` for text and document; no Nebius image backend is advertised.",
-   "affected": [
-    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/`",
-    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py`",
-    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/README.md`"
-   ],
-   "constraints": "Proxy-only credentials (maintainer decision 2026-12-18). Do not hard-code Nebius model ids; read them from the account's catalog.",
-   "edges": [
-    "The live catalog request fails at startup",
-    "A model retired between catalog read and request",
-    "A key with no Serverless models"
-   ],
-   "direction": "Add the adapter and a README recipe; cache the catalog with a TTL; reject models not in it with the existing `PROXY_MODEL_NOT_ALLOWED` code.",
-   "accept": [
-    "A mock-transport test reads a catalog, routes a chat request and maps a retired model to `PROXY_MODEL_NOT_ALLOWED`",
-    "`generation_catalog` shows `nebius` text backends"
-   ],
-   "discovered": "@gen",
-   "probes": [
-    {
-     "kind": "present",
-     "pattern": "BACKEND_RESOURCE_ADAPTER is not a supported resource adapter",
-     "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant",
-     "public": false
-    }
-   ]
   }
  ]
 }
