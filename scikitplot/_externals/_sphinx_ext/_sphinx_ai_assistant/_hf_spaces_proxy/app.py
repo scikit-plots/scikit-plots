@@ -58,6 +58,8 @@
 #   BACKEND_URL         Path 1 override (server-constructed requests go here).
 #   BACKEND_AUTH_TOKEN  Optional bearer token bound only to BACKEND_URL.
 #   PROVIDER_ARTIFACT_OPENAI_TOKEN Separate server-only OpenAI token for binary artifact output.
+#   PROVIDER_ARTIFACT_IMAGE_URL / _MODEL / _PROVIDER / _TOKEN / _SIZES  An operator-chosen
+#                       OpenAI-images-compatible endpoint (adapter 'compatible').
 #                       Never inferred/reused from BACKEND_AUTH_TOKEN; unset disables OpenAI output.
 #   HF_SPACES_AUTH_TOKEN Optional bearer token bound only to HF_SPACES_MODEL_URL.
 #   ALLOWED_MODELS      Comma-separated exact provider model IDs accepted by chat.
@@ -722,6 +724,7 @@ except Exception:  # noqa: BLE001
 try:
     from ._providers import (  # type: ignore[import]
         AnthropicResourceExecutor,
+        CompatibleImageArtifactOutputExecutor,
         GeminiResourceExecutor,
         HuggingFaceResourceExecutor,
         OpenAIProviderArtifactOutputExecutor,
@@ -735,6 +738,9 @@ try:
     )
     from ._providers.anthropic import (  # type: ignore[import]
         official_anthropic_messages_backend,
+    )
+    from ._providers.artifact_output import (  # type: ignore[import]
+        compatible_images_url,
     )
     from ._providers.gemini import (  # type: ignore[import]
         official_gemini_interactions_backend,
@@ -750,6 +756,7 @@ try:
 except Exception:  # noqa: BLE001
     from _providers import (  # type: ignore[import]
         AnthropicResourceExecutor,
+        CompatibleImageArtifactOutputExecutor,
         GeminiResourceExecutor,
         HuggingFaceResourceExecutor,
         OpenAIProviderArtifactOutputExecutor,
@@ -763,6 +770,9 @@ except Exception:  # noqa: BLE001
     )
     from _providers.anthropic import (  # type: ignore[import]
         official_anthropic_messages_backend,
+    )
+    from _providers.artifact_output import (  # type: ignore[import]
+        compatible_images_url,
     )
     from _providers.gemini import (  # type: ignore[import]
         official_gemini_interactions_backend,
@@ -1112,7 +1122,7 @@ _raw_provider_artifact_output_adapters = tuple(
 )
 _unsupported_provider_artifact_output_adapters = set(
     _raw_provider_artifact_output_adapters
-) - {"openai"}
+) - {"openai", "compatible"}
 if _unsupported_provider_artifact_output_adapters:
     raise RuntimeError(
         "PROVIDER_ARTIFACT_OUTPUT_ADAPTERS contains an unsupported output adapter"
@@ -1126,6 +1136,47 @@ BACKEND_AUTH_TOKEN: str = os.environ.get("BACKEND_AUTH_TOKEN", "").strip()
 PROVIDER_ARTIFACT_OPENAI_TOKEN: str = os.environ.get(
     "PROVIDER_ARTIFACT_OPENAI_TOKEN", ""
 ).strip()
+
+#: An operator-chosen OpenAI-images-compatible endpoint (output adapter
+#: ``compatible``): a hosted service or a model the operator deploys. The URL is
+#: the full ``.../images/generations`` route, https, never a private address; the
+#: token is a server-held secret. Validated here so a bad value stops startup.
+PROVIDER_ARTIFACT_IMAGE_URL: str = os.environ.get(
+    "PROVIDER_ARTIFACT_IMAGE_URL", ""
+).strip()
+PROVIDER_ARTIFACT_IMAGE_MODEL: str = os.environ.get(
+    "PROVIDER_ARTIFACT_IMAGE_MODEL", ""
+).strip()
+PROVIDER_ARTIFACT_IMAGE_PROVIDER: str = (
+    os.environ.get("PROVIDER_ARTIFACT_IMAGE_PROVIDER", "custom").strip().lower()
+    or "custom"
+)
+PROVIDER_ARTIFACT_IMAGE_TOKEN: str = os.environ.get(
+    "PROVIDER_ARTIFACT_IMAGE_TOKEN", ""
+).strip()
+PROVIDER_ARTIFACT_IMAGE_SIZES: tuple[str, ...] = tuple(
+    s.strip()
+    for s in os.environ.get("PROVIDER_ARTIFACT_IMAGE_SIZES", "1024x1024").split(",")
+    if s.strip()
+)
+#: Explicit opt-in for a local or intranet image endpoint (localhost, private
+#: addresses, plain http to those or to single-label intranet names). Link-local
+#: and reserved addresses stay refused.
+PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE: bool = os.environ.get(
+    "PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE", "false"
+).strip().lower() in ("true", "1", "yes")
+if "compatible" in PROVIDER_ARTIFACT_OUTPUT_ADAPTERS:
+    try:
+        compatible_images_url(
+            PROVIDER_ARTIFACT_IMAGE_URL,
+            allow_private=PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE,
+        )
+    except ValueError as exc:
+        raise RuntimeError(f"PROVIDER_ARTIFACT_IMAGE_URL: {exc}") from None
+    if not PROVIDER_ARTIFACT_IMAGE_MODEL:
+        raise RuntimeError(
+            "PROVIDER_ARTIFACT_IMAGE_MODEL is required for the compatible image adapter"
+        )
 
 PROVIDER_ARTIFACT_LIFECYCLE_BACKEND: str = (
     os.environ.get("PROVIDER_ARTIFACT_LIFECYCLE_BACKEND", "memory").strip().lower()
@@ -1151,7 +1202,7 @@ PROVIDER_ARTIFACT_LIFECYCLE_REDIS_TIMEOUT_SECONDS: float = max(
 )
 PROVIDER_ARTIFACT_LIFECYCLE_REQUIRE_SHARED: bool = os.environ.get(
     "PROVIDER_ARTIFACT_LIFECYCLE_REQUIRE_SHARED", "false"
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 PROVIDER_ARTIFACT_LIFECYCLE_REDIS_TOPOLOGY: str = (
     os.environ.get("PROVIDER_ARTIFACT_LIFECYCLE_REDIS_TOPOLOGY", "standalone")
     .strip()
@@ -1653,6 +1704,19 @@ def _configure_provider_artifact_outputs(client: httpx.AsyncClient) -> None:
                 timeout_seconds=_proxy_timeout_secs,
             )
         )
+    if "compatible" in PROVIDER_ARTIFACT_OUTPUT_ADAPTERS:
+        _PROVIDER_ARTIFACT_OUTPUT_REGISTRY.register(
+            CompatibleImageArtifactOutputExecutor(
+                url=PROVIDER_ARTIFACT_IMAGE_URL,
+                model=PROVIDER_ARTIFACT_IMAGE_MODEL,
+                provider=PROVIDER_ARTIFACT_IMAGE_PROVIDER,
+                api_key=PROVIDER_ARTIFACT_IMAGE_TOKEN,
+                sizes=PROVIDER_ARTIFACT_IMAGE_SIZES,
+                client=client,
+                timeout_seconds=_proxy_timeout_secs,
+                allow_private=PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE,
+            )
+        )
 
 
 def _resource_adapter_name_for_model(model: str) -> str:
@@ -1846,10 +1910,10 @@ _DEPLOYMENT_PROFILE_VALID: bool = DEPLOYMENT_PROFILE in {"compat", "strict"}
 DEPLOYMENT_STRICT: bool = DEPLOYMENT_PROFILE == "strict"
 REDIS_REQUIRE_TLS: bool = DEPLOYMENT_STRICT or os.environ.get(
     "REDIS_REQUIRE_TLS", "false"
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 REQUIRE_NON_ROOT: bool = DEPLOYMENT_STRICT or os.environ.get(
     "REQUIRE_NON_ROOT", "false"
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 
 #: Optional deployment-level write gate for creating new Global Shares.  This
 #: secret must live only on the server.  Static Sphinx builds intentionally do
@@ -1888,13 +1952,13 @@ SHARE_STORE_REDIS_TIMEOUT_SECONDS: float = max(
 )
 SHARE_REDIS_DURABILITY_CONFIRMED: bool = os.environ.get(
     "SHARE_REDIS_DURABILITY_CONFIRMED", "false"
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 SHARE_REQUIRE_DURABLE: bool = os.environ.get(
     "SHARE_REQUIRE_DURABLE", "false"
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 SHARE_REQUIRE_SHARED: bool = os.environ.get(
     "SHARE_REQUIRE_SHARED", "false"
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 
 #: Hugging Face-provided public Space hostname (for example,
 #: ``owner-space.hf.space``).  This is deployment metadata, not caller input.
@@ -2100,7 +2164,7 @@ _allowed_origins: list[str] = _merge_local_dev_origins(
 #: decision, not a way to authenticate local files.
 SHARE_ALLOW_OPAQUE_ORIGIN: bool = os.environ.get(
     "SHARE_ALLOW_OPAQUE_ORIGIN", "false"
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 
 #: Additional high-risk opt-in for mutation/capability-management requests from
 #: ``Origin: null``.  It never grants anything unless read compatibility above
@@ -2108,7 +2172,7 @@ SHARE_ALLOW_OPAQUE_ORIGIN: bool = os.environ.get(
 #: sandboxed hostile document is indistinguishable from a local file by Origin.
 SHARE_ALLOW_OPAQUE_ORIGIN_WRITE: bool = os.environ.get(
     "SHARE_ALLOW_OPAQUE_ORIGIN_WRITE", "false"
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 
 # Starlette's CORS middleware must know about the literal serialized opaque
 # origin for the browser preflight to succeed.  The application guard below
@@ -2140,7 +2204,7 @@ if _local_dev_origins:
 #: caller-supplied values.  Default false prevents rate-limit identity spoofing.
 TRUST_X_FORWARDED_FOR: bool = os.environ.get(
     "TRUST_X_FORWARDED_FOR", "false"
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 
 #: HuggingFace Dataset repo for training contributions.
 #: Must be set if POST /v1/contribute is expected to succeed.
@@ -2229,10 +2293,10 @@ CONTRIBUTION_LEDGER_SQLITE_PATH: str = os.environ.get(
 ).strip()
 CONTRIBUTION_REQUIRE_DURABLE: bool = os.environ.get(
     "CONTRIBUTION_REQUIRE_DURABLE", "false"
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 CONTRIBUTION_REQUIRE_SHARED: bool = os.environ.get(
     "CONTRIBUTION_REQUIRE_SHARED", "false"
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 CONTRIBUTION_LEDGER_REDIS_URL: str = os.environ.get(
     "CONTRIBUTION_LEDGER_REDIS_URL", ""
 ).strip()
@@ -2297,11 +2361,11 @@ FEEDBACK_REVIEW_LEDGER_KEY_PREFIX: str = os.environ.get(
 FEEDBACK_REVIEW_REQUIRE_DURABLE: bool = os.environ.get(
     "FEEDBACK_REVIEW_REQUIRE_DURABLE",
     "true" if CONTRIBUTION_REQUIRE_DURABLE else "false",
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 FEEDBACK_REVIEW_REQUIRE_SHARED: bool = os.environ.get(
     "FEEDBACK_REVIEW_REQUIRE_SHARED",
     "true" if CONTRIBUTION_REQUIRE_SHARED else "false",
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 FEEDBACK_REVIEW_LEDGER_MAX_RECEIPTS: int = max(
     128,
     min(
@@ -2326,7 +2390,7 @@ RATE_LIMIT_KEY_PREFIX: str = (
 )
 RATE_LIMIT_REQUIRE_SHARED: bool = os.environ.get(
     "RATE_LIMIT_REQUIRE_SHARED", "false"
-).strip().lower() in {"1", "true", "yes", "on"}
+).strip().lower() in ("true", "1", "yes")
 try:
     _raw_rate_limit_timeout = float(
         os.environ.get("RATE_LIMIT_REDIS_TIMEOUT_SECONDS", "2") or 2

@@ -4,6 +4,7 @@
 
 from .anthropic import AnthropicAdapter, AnthropicResourceExecutor
 from .artifact_output import (
+    CompatibleImageArtifactOutputExecutor,
     GeneratedProviderArtifact,
     OpenAIProviderArtifactOutputExecutor,
     ProviderArtifactOutputExecutor,
@@ -32,6 +33,7 @@ from .self_hosted import SelfHostedAdapter
 __all__ = [
     "AnthropicAdapter",
     "AnthropicResourceExecutor",
+    "CompatibleImageArtifactOutputExecutor",
     "CustomAdapter",
     "GeminiAdapter",
     "GeminiResourceExecutor",
