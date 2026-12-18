@@ -29,6 +29,12 @@
     return '';
   }
   function record(rows, id) { return (rows || []).find(function (x) { return x.id === id; }) || null; }
+  // One capability request per runtime base for every studio (generation-ui.js).
+  function discoverCapabilities(base, label) {
+    var fn = window.AI_LEARN_GENERATION_UI && window.AI_LEARN_GENERATION_UI.discoverCapabilities;
+    if (typeof fn !== 'function') return Promise.reject(new Error('Shared AI Learn capability discovery is unavailable.'));
+    return fn(base, {label:label});
+  }
   function runtimeJson(url, init, options) {
     var fn = window.AI_LEARN_GENERATION_UI && window.AI_LEARN_GENERATION_UI.fetchJson;
     if (typeof fn !== 'function') return Promise.reject(new Error('Shared AI Learn runtime transport is unavailable.'));
@@ -187,16 +193,17 @@
         return;
       }
       try {
-        var packet = await runtimeJson(base + '/', {headers:{'Accept':'application/json'}}, {label:'Whiteboard capability discovery', timeoutMs:12000, maxBytes:512*1024});
+        var packet = await discoverCapabilities(base, 'Whiteboard capability discovery');
         var res = packet.response;
         if (!res.ok) throw new Error('HTTP ' + res.status);
         var body = packet.body || {};
         if (serial !== discoverySerial) return;
         var cap = body && body.capabilities && body.capabilities.provider_artifact_output;
         var contractOk = cap && String(cap.contract || '') === 'scikitplot-provider-artifact-output-v1';
-        var gens = cap && Array.isArray(cap.generators) ? cap.generators : [];
-        var compatibleGenerators = contractOk ? gens.filter(function (g) { return g && g.kind === 'image' && g.id; }) : [];
-        generator = compatibleGenerators.find(function (g) { return g.diagnostic !== true; }) || compatibleGenerators[0] || null;
+        // The proxy's catalog names the preferred renderer; older proxies fall
+        // back to the first non-diagnostic image generator (generation-ui.js).
+        var ui = window.AI_LEARN_GENERATION_UI || {};
+        generator = contractOk && typeof ui.preferredGenerator === 'function' ? ui.preferredGenerator(body, 'image') : null;
         if (!contractOk || !generator) {
           authority(!contractOk ? 'Contract mismatch' : 'No renderer');
           ready('[data-whiteboard-ready-generation]', !contractOk ? 'Contract mismatch' : 'No renderer', 'off');

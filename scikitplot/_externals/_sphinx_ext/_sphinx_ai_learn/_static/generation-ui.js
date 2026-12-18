@@ -751,6 +751,78 @@
     });
   }
 
+  // ── Shared capability discovery ───────────────────────────────────────
+  // One request per runtime base for every studio on the page: the studios
+  // used to fetch the same capability document four times and choose their
+  // renderer with four rules. Successes are reused for CAPABILITY_TTL_MS (a
+  // re-check after a configuration change still reaches the server); failures
+  // are never cached; at most CAPABILITY_CACHE_MAX bases are kept.
+  var CATALOG_CONTRACT = 'scikitplot-generation-catalog-v1';
+  var CATALOG_STATES = {live:true, test:true, unavailable:true};
+  var CAPABILITY_TTL_MS = 30000;
+  var CAPABILITY_CACHE_MAX = 8;
+  var capabilityCache = new Map();
+
+  function discoverCapabilities(value, options) {
+    var base = runtimeBase(value);
+    if (!base) return Promise.reject(new Error('No runtime base to discover.'));
+    options = options || {};
+    var now = Date.now();
+    var hit = capabilityCache.get(base);
+    if (hit && options.fresh !== true && now - hit.at < CAPABILITY_TTL_MS) return hit.promise;
+    var promise = fetchJson(base + '/', {headers:{'Accept':'application/json'}}, {
+      label:String(options.label || 'Capability discovery'), timeoutMs:12000, maxBytes:512 * 1024
+    }).then(function (packet) {
+      if (!packet || !packet.response || !packet.response.ok) {
+        throw new Error('HTTP ' + (packet && packet.response ? packet.response.status : 'error'));
+      }
+      return packet;
+    });
+    capabilityCache.delete(base);
+    capabilityCache.set(base, {at:now, promise:promise});
+    while (capabilityCache.size > CAPABILITY_CACHE_MAX) capabilityCache.delete(capabilityCache.keys().next().value);
+    promise.catch(function () {
+      var current = capabilityCache.get(base);
+      if (current && current.promise === promise) capabilityCache.delete(base);
+    });
+    return promise;
+  }
+
+  /** The proxy's catalog row for one modality, validated; null on an older proxy. */
+  function catalogEntry(body, modality) {
+    var catalog = body && body.capabilities && body.capabilities.generation_catalog;
+    if (!catalog || catalog.contract !== CATALOG_CONTRACT || !Array.isArray(catalog.modalities)) return null;
+    var row = catalog.modalities.find(function (m) { return m && m.modality === modality; });
+    if (!row || !CATALOG_STATES[row.state]) return null;
+    var backends = (Array.isArray(row.backends) ? row.backends : []).filter(function (b) {
+      return b && typeof b.id === 'string' && b.id && (b.execution === 'live' || b.execution === 'test');
+    });
+    var preferred = typeof row.preferred === 'string' && backends.some(function (b) { return b.id === row.preferred; }) ? row.preferred : null;
+    return {
+      modality:modality,
+      state:row.state,
+      preferred:row.state === 'unavailable' ? null : preferred,
+      backends:backends,
+      reason:String(row.reason || '').slice(0, 80)
+    };
+  }
+
+  /**
+   * Pick a generator of one kind: the catalog's preferred backend when the
+   * proxy publishes a catalog, else the first non-diagnostic one, else the
+   * first one (the rule of proxies that predate the catalog).
+   */
+  function preferredGenerator(body, kind, modality) {
+    var cap = body && body.capabilities && body.capabilities.provider_artifact_output;
+    var rows = cap && Array.isArray(cap.generators) ? cap.generators.filter(function (g) { return g && g.kind === kind && g.id; }) : [];
+    var entry = catalogEntry(body, modality || kind);
+    if (entry) {
+      if (!entry.preferred) return null;
+      return rows.find(function (g) { return String(g.id) === entry.preferred; }) || null;
+    }
+    return rows.find(function (g) { return g.diagnostic !== true; }) || rows[0] || null;
+  }
+
   function safeWorkflowUrl(value) {
     try {
       var url = new URL(String(value || '').trim());
@@ -832,6 +904,9 @@
     assistantModelSnapshot: assistantModelSnapshot,
     publicationEndpoint: publicationEndpoint,
     fetchJson: fetchJson,
+    discoverCapabilities: discoverCapabilities,
+    catalogEntry: catalogEntry,
+    preferredGenerator: preferredGenerator,
     fetchBlob: fetchBlob,
     onPageDispose: onPageDispose,
     safeWorkflowUrl: safeWorkflowUrl,

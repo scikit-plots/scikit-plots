@@ -1,0 +1,87 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_capability_reader_js.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "cache ignored: every studio fetches",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "    if (hit && options.fresh !== true && now - hit.at < CAPABILITY_TTL_MS) return hit.promise;\n",
+      "new": ""
+    },
+    {
+      "label": "cache never expires",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "    if (hit && options.fresh !== true && now - hit.at < CAPABILITY_TTL_MS) return hit.promise;\n",
+      "new": "    if (hit && options.fresh !== true) return hit.promise;\n"
+    },
+    {
+      "label": "fresh is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "    if (hit && options.fresh !== true && now - hit.at < CAPABILITY_TTL_MS) return hit.promise;\n",
+      "new": "    if (hit && now - hit.at < CAPABILITY_TTL_MS) return hit.promise;\n"
+    },
+    {
+      "label": "failures are cached",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "      if (current && current.promise === promise) capabilityCache.delete(base);\n",
+      "new": ""
+    },
+    {
+      "label": "an HTTP error counts as discovery",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "      if (!packet || !packet.response || !packet.response.ok) {\n",
+      "new": "      if (!packet || !packet.response) {\n"
+    },
+    {
+      "label": "cache unbounded",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "    while (capabilityCache.size > CAPABILITY_CACHE_MAX) capabilityCache.delete(capabilityCache.keys().next().value);\n",
+      "new": ""
+    },
+    {
+      "label": "foreign catalog contract read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "    if (!catalog || catalog.contract !== CATALOG_CONTRACT || !Array.isArray(catalog.modalities)) return null;\n    var row",
+      "new": "    if (!catalog || !Array.isArray(catalog.modalities)) return null;\n    var row"
+    },
+    {
+      "label": "unknown state accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "    if (!row || !CATALOG_STATES[row.state]) return null;\n",
+      "new": "    if (!row) return null;\n"
+    },
+    {
+      "label": "preferred trusted without a backend row",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "? row.preferred : null;\n",
+      "new": ": row.preferred || null;\n"
+    },
+    {
+      "label": "catalog ignored when picking a renderer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "    if (entry) {\n      if (!entry.preferred) return null;\n",
+      "new": "    if (false) {\n      if (!entry.preferred) return null;\n"
+    },
+    {
+      "label": "unavailable modality still picks a renderer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "      if (!entry.preferred) return null;\n",
+      "new": "      if (!entry.preferred) return rows[0] || null;\n"
+    },
+    {
+      "label": "old rule takes list order",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "    return rows.find(function (g) { return g.diagnostic !== true; }) || rows[0] || null;\n",
+      "new": "    return rows[0] || null;\n"
+    }
+  ]
+}

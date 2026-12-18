@@ -18,6 +18,7 @@
   const httpUrl=value=>{try{const u=new URL(String(value||''),location.href);if(u.username||u.password)return '';if(u.protocol==='https:')return u.href;if(u.protocol==='http:'&&['localhost','127.0.0.1','::1'].includes(u.hostname))return u.href;return '';}catch{return '';}};
   const nowIso=()=>new Date().toISOString();
   const randomId=()=>{try{return crypto.randomUUID();}catch{return 'vg-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);}};
+  const discoverCapabilities=(base,label)=>{const fn=window.AI_LEARN_GENERATION_UI?.discoverCapabilities;if(typeof fn!=='function')return Promise.reject(new Error('Shared AI Learn capability discovery is unavailable.'));return fn(base,{label});};
   const runtimeJson=(url,init,options)=>{const fn=window.AI_LEARN_GENERATION_UI?.fetchJson;if(typeof fn!=='function')return Promise.reject(new Error('Shared AI Learn runtime transport is unavailable.'));return fn(url,init,options);};
 
   all(document,'[data-video-generator]').forEach(root=>{
@@ -295,11 +296,11 @@
       const base=String(profile?.base||'').replace(/\/+$/,'');
       if(!base){setReadiness(readyGeneration,'Unverified','pending');setReadiness(readyPublishing,'Unknown','pending');if(runtimeAuthority)runtimeAuthority.textContent='Unverified';announce(runtimeStatus,'A video endpoint can be derived, but no service base is available for capability discovery.');return;}
       try{
-        const packet=await runtimeJson(base+'/',{headers:{'Accept':'application/json'}},{label:'Video capability discovery',timeoutMs:12000,maxBytes:512*1024});const res=packet.response;if(!res.ok)throw new Error('HTTP '+res.status);
+        const packet=await discoverCapabilities(base,'Video capability discovery');const res=packet.response;if(!res.ok)throw new Error('HTTP '+res.status);
         const discovery=packet.body||{};if(serial!==discoverySerial)return;const cap=discovery?.capabilities?.video_generation;
         const contractOk=String(cap?.contract||'')===REQUEST_CONTRACT&&String(cap?.job_contract||'')===JOB_CONTRACT;
         if(cap?.enabled===true&&contractOk){
-          runtimeEnabled=true;runtimeTestMode=cap.test_mode===true;runtimePublishesMedia=cap.publishes_media===true;runtimePublishProvider=String(cap.publish_provider||'');if(runtimeAuthority)runtimeAuthority.textContent=runtimeTestMode?'Stub lifecycle · no media':(String(cap.mode||'upstream')==='upstream'?'Upstream video service':'Server-selected video service');runtimeActions=new Set(Array.isArray(cap.actions)?cap.actions.filter(action=>['cancel','retry','archive','restore'].includes(action)):[]);
+          runtimeEnabled=true;const entry=window.AI_LEARN_GENERATION_UI?.catalogEntry?.(discovery,'video')||null;runtimeTestMode=entry?entry.state==='test':cap.test_mode===true;runtimePublishesMedia=cap.publishes_media===true;runtimePublishProvider=String(cap.publish_provider||'');if(runtimeAuthority)runtimeAuthority.textContent=runtimeTestMode?'Stub lifecycle · no media':(String(cap.mode||'upstream')==='upstream'?'Upstream video service':'Server-selected video service');runtimeActions=new Set(Array.isArray(cap.actions)?cap.actions.filter(action=>['cancel','retry','archive','restore'].includes(action)):[]);
           refresh.disabled=false;setReadiness(readyGeneration,runtimeTestMode?'Test backend':'Ready',runtimeTestMode?'test':'ready');
           if(runtimeTestMode){submit.textContent='Generate Now';submit.title='Generate through the diagnostic video lifecycle without publishing media.';setReadiness(readyPublishing,'No publish','test');announce(runtimeStatus,'Video generation test mode is active. Generate Now is enabled for lifecycle testing; no video will be published.');}
           else{submit.textContent='Generate Now';submit.title='Generate a video with the active runtime.';setReadiness(readyPublishing,runtimePublishesMedia?(runtimePublishProvider||'Ready'):'Not advertised',runtimePublishesMedia?'ready':'pending');announce(runtimeStatus,'Video generation is available through '+(profile?.label||activeProfile||'the active runtime')+'.'+(runtimePublishesMedia?' Publishing: '+(runtimePublishProvider||'runtime-defined')+'.':' Publishing is not advertised by this runtime.'));}

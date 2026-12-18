@@ -53,6 +53,12 @@
     return '';
   }
 
+  // One capability request per runtime base for every studio (generation-ui.js).
+  function discoverCapabilities(base, label) {
+    var fn = window.AI_LEARN_GENERATION_UI && window.AI_LEARN_GENERATION_UI.discoverCapabilities;
+    if (typeof fn !== 'function') return Promise.reject(new Error('Shared AI Learn capability discovery is unavailable.'));
+    return fn(base, {label:label});
+  }
   function runtimeJson(url, init, options) {
     var fn = window.AI_LEARN_GENERATION_UI && window.AI_LEARN_GENERATION_UI.fetchJson;
     if (typeof fn !== 'function') return Promise.reject(new Error('Shared AI Learn runtime transport is unavailable.'));
@@ -295,20 +301,22 @@
         return;
       }
       try {
-        var packet = await runtimeJson(base + '/', {headers:{'Accept':'application/json'}}, {label:'Audio capability discovery', timeoutMs:12000, maxBytes:512*1024});
+        var packet = await discoverCapabilities(base, 'Audio capability discovery');
         var res = packet.response;
         if (!res.ok) throw new Error('HTTP ' + res.status);
         var discovery = packet.body || {};
         if (serial !== discoverySerial) return;
         var cap = discovery && discovery.capabilities && discovery.capabilities.audio_generation;
-        var providerCap = discovery && discovery.capabilities && discovery.capabilities.provider_artifact_output;
-        var generators = providerCap && Array.isArray(providerCap.generators) ? providerCap.generators : [];
-        var renderer = generators.find(function (row) { return row && row.kind === 'audio' && row.diagnostic !== true; }) || generators.find(function (row) { return row && row.kind === 'audio'; }) || null;
+        var shared = window.AI_LEARN_GENERATION_UI || {};
+        var renderer = typeof shared.preferredGenerator === 'function' ? shared.preferredGenerator(discovery, 'audio') : null;
+        var entry = typeof shared.catalogEntry === 'function' ? shared.catalogEntry(discovery, 'audio') : null;
+        // The catalog's state wins over the older test_mode flag when present.
+        var testMode = entry ? entry.state === 'test' : !!(cap && cap.test_mode === true);
         if (generatorLabel) generatorLabel.textContent = renderer ? String(renderer.model || renderer.id) : 'Server-selected';
         var contractOk = cap && String(cap.contract || '') === 'assistant.audio-generation-request.v1' && String(cap.job_contract || '') === 'scikitplot-generation-job.v2';
         if (cap && cap.enabled === true && contractOk) {
           runtimeEnabled = true;
-          ready('[data-audio-ready-generation]', cap.test_mode === true ? 'Test renderer' : 'Ready', cap.test_mode === true ? 'test' : 'ready');
+          ready('[data-audio-ready-generation]', testMode ? 'Test renderer' : 'Ready', testMode ? 'test' : 'ready');
           ready('[data-audio-ready-publishing]', 'Separate step', 'ready');
           announceRuntime('Audio generation is available. The server-owned speech renderer is ' + (renderer ? String(renderer.model || renderer.id) : 'selected at runtime') + '; generated audio remains private until a separate publish workflow.');
           return;
