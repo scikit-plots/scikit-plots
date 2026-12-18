@@ -1175,7 +1175,9 @@ def _validate_projected_tree(files):
     that a review bundle cannot be valid to plan but invalid to build.
     """
     with tempfile.TemporaryDirectory(prefix="ai-learn-publication-") as directory:
-        root = Path(directory) / "learn-ai"
+        # Resolved: load_content_tree refuses a symlinked ancestor, and the
+        # default temp root has one on macOS (/var -> /private/var).
+        root = Path(directory).resolve() / "learn-ai"
         root.mkdir()
         for relative, raw in files.items():
             target = root.joinpath(*relative.parts)
