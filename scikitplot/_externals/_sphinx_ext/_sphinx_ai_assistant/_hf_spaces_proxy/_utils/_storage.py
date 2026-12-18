@@ -548,14 +548,23 @@ def _github_content_bytes(payload: Any) -> bytes | None:
     Used to confirm an idempotent retry: only equal bytes count as written, so
     every other shape is ``None`` rather than an exception, and only the decode
     error is caught.
+
+    Only canonical base64 is accepted: the decoded bytes must encode back to
+    exactly the text received. ``b64decode(..., validate=True)`` alone is not
+    enough, because Python 3.8-3.12 accept excess padding (``"QUJD="``) that
+    3.13 and newer reject, so the answer would depend on the interpreter.
     """
     text = payload.get("content") if isinstance(payload, dict) else None
     if not isinstance(text, str):
         return None
+    encoded = text.replace("\n", "")
     try:
-        return base64.b64decode(text.replace("\n", ""), validate=True)
+        decoded = base64.b64decode(encoded, validate=True)
     except ValueError:  # binascii.Error, and a non-ASCII str
         return None
+    if base64.b64encode(decoded).decode("ascii") != encoded:
+        return None
+    return decoded
 
 
 def _repo_parts(repo: str) -> tuple[str, str]:

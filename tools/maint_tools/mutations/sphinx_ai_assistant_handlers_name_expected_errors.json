@@ -18,10 +18,10 @@
   ],
   "mutations": [
     {
-      "label": "github read-back: lax base64 decoding",
+      "label": "github read-back: non-canonical base64 accepted",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_storage.py",
-      "old": "base64.b64decode(text.replace(\"\\n\", \"\"), validate=True)",
-      "new": "base64.b64decode(text.replace(\"\\n\", \"\"))"
+      "old": "    if base64.b64encode(decoded).decode(\"ascii\") != encoded:\n        return None\n",
+      "new": ""
     },
     {
       "label": "github read-back: non-object body not checked",

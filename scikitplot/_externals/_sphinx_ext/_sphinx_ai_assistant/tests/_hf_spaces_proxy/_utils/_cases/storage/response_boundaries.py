@@ -154,8 +154,11 @@ def test_github_read_back_decodes_only_a_well_formed_content_field():
     body = base64.b64encode(b"line 1\nline 2\n").decode("ascii")
     wrapped = "\n".join(body[i : i + 8] for i in range(0, len(body), 8)) + "\n"
     assert st._github_content_bytes({"content": wrapped}) == b"line 1\nline 2\n"
+    assert st._github_content_bytes({"content": "QUI="}) == b"AB"  # canonical padding
+    assert st._github_content_bytes({"content": ""}) == b""
     for payload in (None, [], "text", 7, {}, {"content": None}, {"content": 7},
-                    {"content": "not base64!"}, {"content": "QUJD="}, {"content": "\u00e9t\u00e9"}):
+                    {"content": "not base64!"}, {"content": "QUJD="}, {"content": "QUJD=="},
+                    {"content": "QUI=="}, {"content": "QUI"}, {"content": "QUJ="}, {"content": "\u00e9t\u00e9"}):
         assert st._github_content_bytes(payload) is None, payload
 
 
