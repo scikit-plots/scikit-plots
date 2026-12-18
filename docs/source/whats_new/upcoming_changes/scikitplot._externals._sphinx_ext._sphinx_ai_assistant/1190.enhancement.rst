@@ -1,0 +1,6 @@
+- The AI proxy can read a Path-1 backend's live model list
+  (``BACKEND_MODEL_CATALOG=live``) instead of a fixed ``ALLOWED_MODELS``. The
+  list holds text models only, is capped and refreshed on a schedule, and the
+  proxy fails closed until the first read succeeds. ``nebius`` is a named
+  provider (``BACKEND_RESOURCE_ADAPTER=nebius``) for Nebius Token Factory text,
+  and ``/health`` reports the list's state.
