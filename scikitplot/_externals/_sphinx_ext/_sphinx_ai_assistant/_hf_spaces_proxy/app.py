@@ -245,7 +245,7 @@ from typing import Any
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 
 # Private service helpers live in the sibling _utils package.
 try:
@@ -313,6 +313,12 @@ try:
         ShareStoreError,
         build_share_store,
     )
+    from ._utils._status_page import (  # type: ignore[import]
+        content_security_policy,
+        render_status_page,
+        settings_report,
+        wants_html,
+    )
 except Exception:  # noqa: BLE001
     from _utils._backend_model_catalog import (  # type: ignore[import]
         BackendModelCatalog,
@@ -328,6 +334,12 @@ except Exception:  # noqa: BLE001
     from _utils._share_store import (  # type: ignore[import]
         ShareStoreError,
         build_share_store,
+    )
+    from _utils._status_page import (  # type: ignore[import]
+        content_security_policy,
+        render_status_page,
+        settings_report,
+        wants_html,
     )
 
 try:
@@ -4424,15 +4436,21 @@ def _page_feedback_public_status() -> dict[str, Any]:
 
 
 @app.get("/")
-async def root() -> JSONResponse:
-    """Public status/discovery with privacy-minimized collection capabilities."""
+async def root(request: Request) -> Response:
+    """
+    Public status/discovery with privacy-minimized collection capabilities.
+
+    Programs get JSON (``Accept: application/json``, ``*/*`` or none, or
+    ``?format=json``); a browser that asks for ``text/html`` gets the same
+    facts as a page, with the owner controls (``_utils/_status_page.py``).
+    """
     storage_manifest = _STORAGE.manifest()
     storage_targets = (
         storage_manifest.get("targets", [])
         if isinstance(storage_manifest, dict)
         else []
     )
-    return JSONResponse(
+    document = JSONResponse(
         {
             "status": "ok",
             "service": "sphinx-ai-assistant proxy",
@@ -4488,6 +4506,23 @@ async def root() -> JSONResponse:
             "page_feedback": _page_feedback_public_status(),
         },
         headers={"Cache-Control": "no-store"},
+    )
+    # One URL, two representations: caches must key on Accept.
+    document.headers["Vary"] = "Accept"
+    if not wants_html(
+        request.headers.get("accept", ""), request.query_params.get("format", "")
+    ):
+        return document
+    nonce = secrets.token_urlsafe(18)
+    return HTMLResponse(
+        render_status_page(json.loads(document.body), nonce=nonce),
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Security-Policy": content_security_policy(nonce),
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+            "Vary": "Accept",
+        },
     )
 
 
@@ -4913,6 +4948,34 @@ async def paid_access_status(request: Request) -> Response:
     return JSONResponse(
         _PAID_ACCESS.owner_status(), headers={"Cache-Control": "no-store"}
     )
+
+
+@app.get("/admin/settings-report")
+async def settings_report_route(request: Request) -> Response:
+    """Owner view: effective settings classified by risk (no secrets, no addresses)."""
+    await _owner_request(request)
+    report = settings_report(
+        {
+            "paid_access_mode": _PAID_ACCESS.settings.mode,
+            "owner_token_set": _PAID_ACCESS.owner_configured(),
+            "paid_requests_per_day": PAID_REQUESTS_PER_DAY,
+            "require_origin": PAID_REQUESTS_REQUIRE_ORIGIN,
+            "local_dev_origin_count": len(_local_dev_origins),
+            "allowed_origins_mode": ALLOWED_ORIGINS_MODE,
+            "allowed_origin_count": len(_allowed_origins),
+            "allowed_models_count": len(ALLOWED_MODELS),
+            "backend_model_catalog": BACKEND_MODEL_CATALOG,
+            "billed_backend": bool(
+                BACKEND_URL or HF_TOKEN or PROVIDER_ARTIFACT_OUTPUT_ADAPTERS
+            ),
+            "trust_x_forwarded_for": TRUST_X_FORWARDED_FOR,
+            "share_opaque_write": SHARE_ALLOW_OPAQUE_ORIGIN_WRITE,
+            "stub_enabled": STUB_ENABLED,
+            "rate_limit_backend": RATE_LIMIT_BACKEND,
+            "image_allow_private": PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE,
+        }
+    )
+    return JSONResponse({"settings": report}, headers={"Cache-Control": "no-store"})
 
 
 @app.post("/admin/paid-access")
