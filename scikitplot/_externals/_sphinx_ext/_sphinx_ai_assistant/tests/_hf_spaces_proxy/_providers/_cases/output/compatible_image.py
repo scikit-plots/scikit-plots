@@ -26,6 +26,10 @@ from ......_hf_spaces_proxy._providers.artifact_output import (
     ProviderArtifactOutputRegistry,
     compatible_images_url,
 )
+from ......_hf_spaces_proxy._utils._paid_access import (
+    PaidAccessGate,
+    PaidAccessSettings,
+)
 from ......_hf_spaces_proxy._utils._provider_artifact import (
     PROVIDER_ARTIFACT_CONTRACT,
     ProviderArtifactError,
@@ -134,7 +138,9 @@ def test_url_refuses_everything_else_without_echoing_it(value: str) -> None:
         ("https://imagegen.corp.example/v1/images/generations", False),
     ],
 )
-def test_local_and_intranet_urls_need_the_explicit_opt_in(value: str, needs_opt_in: bool) -> None:
+def test_local_and_intranet_urls_need_the_explicit_opt_in(
+    value: str, needs_opt_in: bool
+) -> None:
     assert compatible_images_url(value, allow_private=True) == value
     if needs_opt_in:
         with pytest.raises(ValueError):
@@ -176,7 +182,14 @@ def test_an_intranet_endpoint_renders_without_a_token() -> None:
 
 @pytest.mark.parametrize(
     "field, value",
-    [("model", ""), ("model", "bad model"), ("provider", "Bad/Name"), ("sizes", ()), ("sizes", ("big",)), ("sizes", ("512x512",))],
+    [
+        ("model", ""),
+        ("model", "bad model"),
+        ("provider", "Bad/Name"),
+        ("sizes", ()),
+        ("sizes", ("big",)),
+        ("sizes", ("512x512",)),
+    ],
 )
 def test_constructor_refuses_bad_settings(field: str, value) -> None:
     with pytest.raises(ValueError):
@@ -248,7 +261,10 @@ def test_bytes_must_be_the_requested_image_type() -> None:
     # The registry's signature check covers this executor too.
     for wrong in (JPEG, b"<svg/>", PNG[:-4]):
         code = _code(lambda r, w=wrong: httpx.Response(200, json=_reply(w)))
-        assert code in {"PROVIDER_ARTIFACT_OUTPUT_INVALID", "PROVIDER_ARTIFACT_OUTPUT_TYPE_MISMATCH"}
+        assert code in {
+            "PROVIDER_ARTIFACT_OUTPUT_INVALID",
+            "PROVIDER_ARTIFACT_OUTPUT_TYPE_MISMATCH",
+        }
 
 
 def test_url_only_reply_is_refused_and_never_fetched() -> None:
@@ -256,7 +272,9 @@ def test_url_only_reply_is_refused_and_never_fetched() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         calls.append(str(request.url))
-        return httpx.Response(200, json={"data": [{"url": "https://cdn.example.org/x.png"}]})
+        return httpx.Response(
+            200, json={"data": [{"url": "https://cdn.example.org/x.png"}]}
+        )
 
     assert _code(handler) == "PROVIDER_ARTIFACT_OUTPUT_INVALID"
     assert calls == [URL]
@@ -290,16 +308,19 @@ def test_unknown_size_and_kind_are_capability_mismatches() -> None:
 def test_oversized_base64_is_refused_before_decoding() -> None:
     huge = "A" * (24 * 1024 * 1024 - 64)
     code = _code(lambda r: httpx.Response(200, json={"data": [{"b64_json": huge}]}))
-    assert code in {"PROVIDER_ARTIFACT_OUTPUT_TOO_LARGE", "PROVIDER_ARTIFACT_OUTPUT_INVALID"}
+    assert code in {
+        "PROVIDER_ARTIFACT_OUTPUT_TOO_LARGE",
+        "PROVIDER_ARTIFACT_OUTPUT_INVALID",
+    }
 
 
 def test_malformed_json_and_base64_are_invalid() -> None:
     assert _code(lambda r: httpx.Response(200, content=b"not json")) == (
         "PROVIDER_ARTIFACT_OUTPUT_INVALID"
     )
-    assert _code(lambda r: httpx.Response(200, json={"data": [{"b64_json": "@@@"}]})) == (
-        "PROVIDER_ARTIFACT_OUTPUT_INVALID"
-    )
+    assert _code(
+        lambda r: httpx.Response(200, json={"data": [{"b64_json": "@@@"}]})
+    ) == ("PROVIDER_ARTIFACT_OUTPUT_INVALID")
 
 
 # --------------------------------------------------------------------------
@@ -329,17 +350,29 @@ def test_registered_backend_renders_through_the_image_route(monkeypatch) -> None
         "_configure_provider_artifact_outputs",
         lambda client: original(httpx.AsyncClient(transport=transport)),
     )
+    # Billed access open, as the owner would have it while using the site.
+    monkeypatch.setattr(
+        app, "_PAID_ACCESS", PaidAccessGate(PaidAccessSettings("open", b"", 240, 0))
+    )
     with TestClient(app.app) as client:
         response = client.post(
-            "/v1/image", content=_body(), headers={"content-type": "application/json"}
+            "/v1/image",
+            content=_body(),
+            headers={
+                "content-type": "application/json",
+                "Origin": "https://scikit-plots.github.io",
+            },
         )
         caps = client.get("/health").json()
     assert response.status_code == 200, response.text
     assert response.content == PNG
-    ids = [g["id"] for g in caps["capabilities"]["provider_artifact_output"]["generators"]]
+    ids = [
+        g["id"] for g in caps["capabilities"]["provider_artifact_output"]["generators"]
+    ]
     assert "custom/flux-dev" in ids
     image = next(
-        m for m in caps["capabilities"]["generation_catalog"]["modalities"]
+        m
+        for m in caps["capabilities"]["generation_catalog"]["modalities"]
         if m["modality"] == "image"
     )
     assert image["state"] == "live"
@@ -364,10 +397,15 @@ def test_without_the_adapter_nothing_is_registered(monkeypatch) -> None:
             {"PROVIDER_ARTIFACT_IMAGE_URL": "https://10.1.2.3/v1/images/generations"},
             "must not name a private or local address",
         ),
-        ({"PROVIDER_ARTIFACT_IMAGE_URL": URL}, "PROVIDER_ARTIFACT_IMAGE_MODEL is required"),
+        (
+            {"PROVIDER_ARTIFACT_IMAGE_URL": URL},
+            "PROVIDER_ARTIFACT_IMAGE_MODEL is required",
+        ),
         (
             {
-                "PROVIDER_ARTIFACT_IMAGE_URL": "http://localhost:8000/v1/images/generations",
+                "PROVIDER_ARTIFACT_IMAGE_URL": (
+                    "http://localhost:8000/v1/images/generations"
+                ),
                 "PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE": "true",
             },
             "PROVIDER_ARTIFACT_IMAGE_MODEL is required",
@@ -409,7 +447,9 @@ def test_the_proxy_refuses_an_unusable_compatible_adapter_at_startup(env, messag
 def test_the_deployment_registers_an_opted_in_local_endpoint(monkeypatch) -> None:
     _settings(monkeypatch)
     monkeypatch.setattr(
-        app, "PROVIDER_ARTIFACT_IMAGE_URL", "http://localhost:8000/v1/images/generations"
+        app,
+        "PROVIDER_ARTIFACT_IMAGE_URL",
+        "http://localhost:8000/v1/images/generations",
     )
     monkeypatch.setattr(app, "PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE", True)
     app._configure_provider_artifact_outputs(httpx.AsyncClient())

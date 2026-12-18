@@ -16,6 +16,11 @@ from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
 from ....._hf_spaces_proxy import app
+from ....._hf_spaces_proxy._utils._paid_access import (
+    PaidAccessGate,
+    PaidAccessSettings,
+    token_digest,
+)
 
 ORIGIN = "https://scikit-plots.github.io"
 
@@ -44,8 +49,14 @@ def billed(monkeypatch):
     monkeypatch.setattr(app, "_SHARED_RATE_LIMITER", None)
     monkeypatch.setattr(app, "RATE_LIMIT_BACKEND", "local")
     monkeypatch.setattr(app, "CHAT_RATE_LIMIT_PER_HOUR", 10_000)
-    monkeypatch.setattr(app._RESOURCE_EXECUTOR_REGISTRY, "execution_state", lambda _name: "disabled")
+    monkeypatch.setattr(
+        app._RESOURCE_EXECUTOR_REGISTRY, "execution_state", lambda _name: "disabled"
+    )
     monkeypatch.setattr(app, "_resource_adapter_name_for_model", lambda model: "")
+    # These cases are about the cap and the Origin rule: billed access is open.
+    monkeypatch.setattr(
+        app, "_PAID_ACCESS", PaidAccessGate(PaidAccessSettings("open", b"", 240, 0))
+    )
     app._paid_rl.clear()
     app._chat_rl.clear()
     yield calls
@@ -57,19 +68,29 @@ def _post(client, model, *, origin=ORIGIN, path="/v1/chat/completions"):
     return client.post(path, json=_chat(model), headers=headers)
 
 
-def test_defaults_change_nothing(billed, monkeypatch):
+def test_defaults_refuse_scripts_and_pause_real_models(billed, monkeypatch):
+    """Defaults: no daily cap, Origin required, and standby until the owner opens a window."""
+    settings, problems = PaidAccessSettings.from_environ({})
+    assert (settings.mode, settings.token_digest) == ("window", b"")
+    assert problems == ["PAID_ACCESS_NO_OWNER_TOKEN"]
+    monkeypatch.setattr(app, "_PAID_ACCESS", PaidAccessGate(settings))
     monkeypatch.setattr(app, "PAID_REQUESTS_PER_DAY", 0)
-    monkeypatch.setattr(app, "PAID_REQUESTS_REQUIRE_ORIGIN", False)
+    monkeypatch.setattr(app, "PAID_REQUESTS_REQUIRE_ORIGIN", True)
     with TestClient(app.app) as client:
-        for _ in range(5):
-            assert _post(client, app.DEFAULT_MODEL, origin="").status_code == 200
+        scripted = _post(client, app.DEFAULT_MODEL, origin="")
+        paused = _post(client, app.DEFAULT_MODEL)
+        stub = _post(client, "stub/echo")
         health = client.get("/health").json()["capabilities"]["spend_guard"]
-    assert len(billed) == 5
+    assert scripted.status_code == 403
+    assert paused.status_code == 503 and "standby" in paused.json()["detail"]
+    assert stub.status_code == 200
+    assert billed == []  # nothing reached the backend
     assert health == {
         "daily_cap": None,
-        "require_origin": False,
+        "require_origin": True,
         "window_seconds": 86_400,
         "scope": "deployment",
+        "access": {"mode": "window", "state": "standby"},
     }
 
 
@@ -107,7 +128,9 @@ def test_require_origin_refuses_scripted_billed_calls(billed, monkeypatch):
     monkeypatch.setattr(app, "PAID_REQUESTS_REQUIRE_ORIGIN", True)
     with TestClient(app.app) as client:
         scripted = _post(client, app.DEFAULT_MODEL, origin="")
-        foreign = _post(client, app.DEFAULT_MODEL, origin="https://my-fork.readthedocs.io")
+        foreign = _post(
+            client, app.DEFAULT_MODEL, origin="https://my-fork.readthedocs.io"
+        )
         own = _post(client, app.DEFAULT_MODEL)
         health = client.get("/health")
     assert scripted.status_code == 403
@@ -155,7 +178,10 @@ def test_a_diagnostic_image_generator_is_not_billed(billed, monkeypatch):
         "options": {},
     }
     with TestClient(app.app) as client:
-        if not any(s.id == "stub/generated-png" for s in app._PROVIDER_ARTIFACT_OUTPUT_REGISTRY.public_specs()):
+        if not any(
+            s.id == "stub/generated-png"
+            for s in app._PROVIDER_ARTIFACT_OUTPUT_REGISTRY.public_specs()
+        ):
             pytest.skip("this deployment registers no stub image generator")
         response = client.post("/v1/image", json=body)  # no Origin, cap used up
     assert response.status_code == 200, response.text[:200]
@@ -164,11 +190,26 @@ def test_a_diagnostic_image_generator_is_not_billed(billed, monkeypatch):
 @pytest.mark.parametrize(
     ("env", "cap", "origin"),
     [
-        ({}, 0, False),
-        ({"PAID_REQUESTS_PER_DAY": "500", "PAID_REQUESTS_REQUIRE_ORIGIN": "true"}, 500, True),
-        ({"PAID_REQUESTS_PER_DAY": "-3", "PAID_REQUESTS_REQUIRE_ORIGIN": "no"}, 0, False),
-        ({"PAID_REQUESTS_PER_DAY": "not-a-number"}, 0, False),
-        ({"PAID_REQUESTS_PER_DAY": "99999999999"}, 10_000_000, False),
+        ({}, 0, True),
+        (
+            {"PAID_REQUESTS_PER_DAY": "500", "PAID_REQUESTS_REQUIRE_ORIGIN": "true"},
+            500,
+            True,
+        ),
+        (
+            {"PAID_REQUESTS_PER_DAY": "-3", "PAID_REQUESTS_REQUIRE_ORIGIN": "no"},
+            0,
+            False,
+        ),
+        ({"PAID_REQUESTS_PER_DAY": "not-a-number"}, 0, True),
+        (
+            {
+                "PAID_REQUESTS_PER_DAY": "99999999999",
+                "PAID_REQUESTS_REQUIRE_ORIGIN": "false",
+            },
+            10_000_000,
+            False,
+        ),
     ],
     ids=["unset", "set", "negative", "garbage", "clamped"],
 )
@@ -182,7 +223,9 @@ def test_settings_are_parsed_and_bounded(env, cap, origin):
     clean = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith(("PAID_REQUESTS_", "BACKEND_", "ALLOWED_", "PROVIDER_ARTIFACT_"))
+        if not k.startswith(
+            ("PAID_REQUESTS_", "BACKEND_", "ALLOWED_", "PROVIDER_ARTIFACT_")
+        )
     }
     out = subprocess.run(
         [
@@ -198,3 +241,157 @@ def test_settings_are_parsed_and_bounded(env, cap, origin):
         check=True,
     )
     assert out.stdout.strip().splitlines()[-1] == f"{cap} {origin}"
+
+
+OWNER_TOKEN = "o" * 40
+
+
+@pytest.fixture
+def owned(billed, monkeypatch):
+    """A window-mode deployment with an owner token, cap off, Origin required."""
+    monkeypatch.setattr(
+        app,
+        "_PAID_ACCESS",
+        PaidAccessGate(PaidAccessSettings("window", token_digest(OWNER_TOKEN), 60, 0)),
+    )
+    monkeypatch.setattr(app, "PAID_REQUESTS_PER_DAY", 0)
+    monkeypatch.setattr(app, "PAID_REQUESTS_REQUIRE_ORIGIN", True)
+    monkeypatch.setattr(app, "_owner_rl", {})
+    return billed
+
+
+def _owner(client, method="get", token=OWNER_TOKEN, json_body=None, origin=None):
+    headers = {"Authorization": f"Bearer {token}"} if token is not None else {}
+    if origin:
+        headers["Origin"] = origin
+    if method == "get":
+        return client.get("/admin/paid-access", headers=headers)
+    return client.post("/admin/paid-access", headers=headers, json=json_body)
+
+
+def test_the_owner_opens_and_closes_billed_access(owned, caplog):
+    with TestClient(app.app) as client:
+        assert _post(client, app.DEFAULT_MODEL).status_code == 503
+        opened = _owner(client, "post", json_body={"minutes": 15})
+        during = _post(client, app.DEFAULT_MODEL)
+        status = _owner(client)
+        closed = _owner(client, "post", json_body={"minutes": 0})
+        after = _post(client, app.DEFAULT_MODEL)
+    assert opened.status_code == 200 and opened.json()["state"] == "active"
+    assert 0 < opened.json()["remaining_seconds"] <= 15 * 60
+    assert during.status_code == 200
+    assert status.json()["counts"] == {"chat.admitted": 1, "chat.refused": 1}
+    assert closed.json()["state"] == "standby"
+    assert after.status_code == 503
+    assert len(owned) == 1
+    text = caplog.text + opened.text + status.text + closed.text
+    assert OWNER_TOKEN not in text
+
+
+@pytest.mark.parametrize("token", [None, "", "wrong" * 10, "o" * 39])
+def test_owner_routes_refuse_a_missing_or_wrong_token(owned, token):
+    with TestClient(app.app) as client:
+        response = _owner(client, "post", token=token, json_body={"minutes": 60})
+        assert _post(client, app.DEFAULT_MODEL).status_code == 503  # still standby
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+@pytest.mark.parametrize("scheme", ["Basic", "Token", "bearer-ish"])
+def test_only_the_bearer_scheme_carries_the_token(owned, scheme):
+    with TestClient(app.app) as client:
+        response = client.post(
+            "/admin/paid-access",
+            headers={"Authorization": f"{scheme} {OWNER_TOKEN}"},
+            json={"minutes": 5},
+        )
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "body", [{"minutes": -1}, {"minutes": "15"}, {"minutes": True}, {"minute": 5}, [15]]
+)
+def test_owner_body_is_validated(owned, body):
+    with TestClient(app.app) as client:
+        assert _owner(client, "post", json_body=body).status_code == 422
+
+
+def test_owner_control_absent_without_a_token(billed, monkeypatch):
+    monkeypatch.setattr(
+        app, "_PAID_ACCESS", PaidAccessGate(PaidAccessSettings("window", b"", 60, 0))
+    )
+    monkeypatch.setattr(app, "_owner_rl", {})
+    with TestClient(app.app) as client:
+        assert _owner(client).status_code == 404
+
+
+def test_owner_attempts_are_rate_limited_per_address(owned, monkeypatch):
+    monkeypatch.setattr(
+        app, "PROXY_ADMIN_RATE_LIMIT_PER_HOUR", 20
+    )  # below the failure lock
+    with TestClient(app.app) as client:
+        codes = [
+            _owner(client, token="bad" * 20).status_code
+            for _ in range(app.PROXY_ADMIN_RATE_LIMIT_PER_HOUR)
+        ]
+        blocked = _owner(client)  # even the right token, once the address is over
+    assert set(codes) == {401}
+    assert blocked.status_code == 429
+
+
+def test_failures_from_many_addresses_lock_owner_control(owned, monkeypatch):
+    from ....._hf_spaces_proxy._utils._paid_access import LOCKOUT_FAILURES
+
+    addresses = iter(f"203.0.113.{i}" for i in range(1, 250))
+    monkeypatch.setattr(app, "_client_ip", lambda _request: next(addresses))
+    with TestClient(app.app) as client:
+        for _ in range(LOCKOUT_FAILURES):
+            assert _owner(client, token="bad" * 20).status_code == 401
+        locked = _owner(client)
+    assert locked.status_code == 429 and "locked" in locked.json()["detail"]
+
+
+def test_the_space_page_may_call_owner_routes_but_other_sites_may_not(owned):
+    with TestClient(app.app) as client:
+        same = _owner(
+            client, "post", json_body={"minutes": 5}, origin="http://testserver"
+        )
+        foreign = _owner(
+            client, "post", json_body={"minutes": 5}, origin="https://evil.example"
+        )
+    assert same.status_code == 200
+    assert foreign.status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [(None, 120), ("30", 30), ("1", 10), ("999999", 3600), ("x", 120)],
+)
+def test_owner_rate_limit_is_configurable_and_bounded(raw, expected):
+    import os
+    import subprocess
+    import sys
+
+    from ...._paths import RUNTIME_ROOT
+
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("PROXY_ADMIN_", "BACKEND_", "ALLOWED_"))
+    }
+    if raw is not None:
+        env["PROXY_ADMIN_RATE_LIMIT_PER_HOUR"] = raw
+    out = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import app; print(app.PROXY_ADMIN_RATE_LIMIT_PER_HOUR)",
+        ],
+        cwd=RUNTIME_ROOT / "_hf_spaces_proxy",
+        env={**env, "HF_TOKEN": "hf_test"},
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=True,
+    )
+    assert out.stdout.strip().splitlines()[-1] == str(expected)

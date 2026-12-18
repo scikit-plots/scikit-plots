@@ -1,16 +1,17 @@
 # Authors: The scikit-plots developers
 # SPDX-License-Identifier: BSD-3-Clause
 """Package-layout contract owned by :mod:`_hf_spaces_proxy._utils.__init__`."""
+
 from __future__ import annotations
 
 from ..._paths import RUNTIME_ROOT
-
 
 UTILS = RUNTIME_ROOT / "_hf_spaces_proxy" / "_utils"
 EXPECTED_HELPERS = {
     "__init__.py",
     "_audio_generation.py",
     "_backend_model_catalog.py",
+    "_paid_access.py",
     "_chat_contract.py",
     "_contribution_ledger.py",
     "_dataset_schema.py",

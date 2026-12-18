@@ -1,0 +1,118 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test_app.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__paid_access.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "standby ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "    if not _PAID_ACCESS.admit(operation):\n",
+      "new": "    if not (_PAID_ACCESS.admit(operation) or True):\n"
+    },
+    {
+      "label": "origin default open",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "    \"PAID_REQUESTS_REQUIRE_ORIGIN\", \"true\"\n",
+      "new": "    \"PAID_REQUESTS_REQUIRE_ORIGIN\", \"false\"\n"
+    },
+    {
+      "label": "owner rate limit skipped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "    if not allowed:\n        raise HTTPException(\n            status_code=429,\n            detail=\"Too many owner requests.\",",
+      "new": "    if False:\n        raise HTTPException(\n            status_code=429,\n            detail=\"Too many owner requests.\","
+    },
+    {
+      "label": "lockout skipped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "    if _PAID_ACCESS.locked():\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "failure not counted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "        _PAID_ACCESS.note_failure()\n",
+      "new": ""
+    },
+    {
+      "label": "scheme not checked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "    if scheme.lower() != \"bearer\" or not _PAID_ACCESS.verify(presented.strip()):\n",
+      "new": "    if not _PAID_ACCESS.verify(presented.strip()):\n"
+    },
+    {
+      "label": "bool minutes accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "        if isinstance(minutes, bool) or not isinstance(minutes, int) or minutes < 0:\n",
+      "new": "        if not isinstance(minutes, int) or minutes < 0:\n"
+    },
+    {
+      "label": "default mode open",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_paid_access.py",
+      "old": "environ.get(\"PAID_ACCESS_MODE\", \"window\")",
+      "new": "environ.get(\"PAID_ACCESS_MODE\", \"open\")"
+    },
+    {
+      "label": "short token accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_paid_access.py",
+      "old": "        if token and len(token) < MIN_TOKEN_CHARS:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "empty token verifies",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_paid_access.py",
+      "old": "        return bool(ok and self.settings.token_digest and presented)\n",
+      "new": "        return bool(ok)\n"
+    },
+    {
+      "label": "window end inclusive",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_paid_access.py",
+      "old": "        if now >= self._until:\n",
+      "new": "        if now > self._until:\n"
+    },
+    {
+      "label": "minutes unclamped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_paid_access.py",
+      "old": "        minutes = max(0, min(int(minutes), self.settings.max_minutes))\n",
+      "new": "        minutes = max(0, int(minutes))\n"
+    },
+    {
+      "label": "idle not enforced",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_paid_access.py",
+      "old": "        if idle and now - max(self._last_use, self._opened_at) >= idle:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "lock never ages",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_paid_access.py",
+      "old": "            and now - self._failures[0] < _LOCKOUT_SECONDS\n",
+      "new": "            and True\n"
+    },
+    {
+      "label": "events unbounded",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_paid_access.py",
+      "old": "            maxlen=_MAX_EVENTS\n        )\n",
+      "new": "            maxlen=None\n        )\n"
+    },
+    {
+      "label": "simple token accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_paid_access.py",
+      "old": "        elif token and len(set(token)) < MIN_TOKEN_DISTINCT:\n",
+      "new": "        elif False:\n"
+    },
+    {
+      "label": "wall clock deadlines",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_paid_access.py",
+      "old": "    def state(self, *, now: float | None = None) -> str:\n        \"\"\"``open`` (mode open), ``active`` (window open) or ``standby``.\"\"\"\n        if self.settings.mode == \"open\":\n            return \"open\"\n        now = time.monotonic() if now is None else now\n",
+      "new": "    def state(self, *, now: float | None = None) -> str:\n        \"\"\"``open`` (mode open), ``active`` (window open) or ``standby``.\"\"\"\n        if self.settings.mode == \"open\":\n            return \"open\"\n        now = time.time() if now is None else now\n"
+    }
+  ]
+}

@@ -111,7 +111,10 @@
 #   RESOURCE_MAX_TOTAL_BYTES Aggregate raw resources per request. Default: 1 GiB.
 #   RESOURCE_MAX_REQUEST_BYTES Entire multipart request ceiling. Default: resource total + 2 MiB.
 #   PAID_REQUESTS_PER_DAY Deployment-wide cap on billed backend requests per 24 h. 0 = none.
-#   PAID_REQUESTS_REQUIRE_ORIGIN Refuse billed requests without a browser Origin. Default: false.
+#   PAID_REQUESTS_REQUIRE_ORIGIN Refuse billed requests without a browser Origin. Default: true.
+#   PAID_ACCESS_MODE    'window' (default: standby until the owner opens a window) or 'open'.
+#   PROXY_ADMIN_TOKEN   Owner secret (>= 32 chars) for /admin/paid-access. Never logged.
+#   PAID_ACCESS_MAX_MINUTES / PAID_ACCESS_IDLE_MINUTES  Longest window (240); idle close (0=off).
 #   ZIP_EDIT_RATE_LIMIT_PER_HOUR Per-IP ZIP edit artifact operations. Default: 20.
 #   PROVIDER_ARTIFACT_RATE_LIMIT_PER_HOUR Per-IP provider binary generation operations. Default: 10.
 #   PROVIDER_ARTIFACT_OUTPUT_ADAPTERS Comma-separated explicit production binary-output adapters.
@@ -302,6 +305,10 @@ try:
     from ._utils._generation_catalog import (  # type: ignore[import]
         build_generation_catalog,
     )
+    from ._utils._paid_access import (  # type: ignore[import]
+        PaidAccessGate,
+        PaidAccessSettings,
+    )
     from ._utils._share_store import (  # type: ignore[import]
         ShareStoreError,
         build_share_store,
@@ -313,6 +320,10 @@ except Exception:  # noqa: BLE001
     )
     from _utils._generation_catalog import (  # type: ignore[import]
         build_generation_catalog,
+    )
+    from _utils._paid_access import (  # type: ignore[import]
+        PaidAccessGate,
+        PaidAccessSettings,
     )
     from _utils._share_store import (  # type: ignore[import]
         ShareStoreError,
@@ -1003,6 +1014,15 @@ async def _admit_paid_request(request: Request, *, operation: str) -> None:
             ),
             headers={"Cache-Control": "no-store"},
         )
+    if not _PAID_ACCESS.admit(operation):
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Real models are paused by the site owner (standby); "
+                "test (stub/...) models still work."
+            ),
+            headers={"Retry-After": "900", "Cache-Control": "no-store"},
+        )
     if PAID_REQUESTS_PER_DAY <= 0:
         return
     allowed, _count = await _consume_rate_limit(
@@ -1034,6 +1054,7 @@ def _spend_guard_status() -> dict[str, Any]:
         "require_origin": PAID_REQUESTS_REQUIRE_ORIGIN,
         "window_seconds": _PAID_WINDOW_SECONDS,
         "scope": "deployment",
+        "access": _PAID_ACCESS.public_status(),
     }
 
 
@@ -2487,7 +2508,7 @@ CHAT_RATE_LIMIT_PER_HOUR: int = max(
 #:     audio or video backend, in one fixed 24-hour window, across all
 #:     callers. ``0`` (default) means no cap. Stub and diagnostic generators
 #:     never count, so the test workflow keeps working after the cap.
-#: ``PAID_REQUESTS_REQUIRE_ORIGIN``
+#: ``PAID_REQUESTS_REQUIRE_ORIGIN`` (default ``true``; ``false`` to allow)
 #:     Refuse those requests when they carry no browser ``Origin``. The CORS
 #:     allowlist already refuses foreign *browser* origins; this closes the
 #:     scripted path (curl, servers) that sends none. A header can be forged,
@@ -2497,8 +2518,25 @@ PAID_REQUESTS_PER_DAY: int = max(
     0, min(_safe_int(os.environ.get("PAID_REQUESTS_PER_DAY"), 0), 10_000_000)
 )
 PAID_REQUESTS_REQUIRE_ORIGIN: bool = os.environ.get(
-    "PAID_REQUESTS_REQUIRE_ORIGIN", "false"
-).strip().lower() in ("true", "1", "yes")
+    "PAID_REQUESTS_REQUIRE_ORIGIN", "true"
+).strip().lower() not in ("false", "0", "no")
+#: Owner-controlled access window (``_utils/_paid_access.py``): in the default
+#: ``window`` mode billed backends are in standby until the owner opens a window
+#: with ``PROXY_ADMIN_TOKEN``. Problems are logged as codes, never values.
+_PAID_ACCESS_SETTINGS, _paid_access_problems = PaidAccessSettings.from_environ(
+    os.environ
+)
+for _problem in _paid_access_problems:
+    logger.warning(
+        "AI proxy [%s]: billed backends stay in standby until fixed.", _problem
+    )
+_PAID_ACCESS = PaidAccessGate(_PAID_ACCESS_SETTINGS)
+#: Owner-route requests per client address and hour, successful or not. High
+#: enough for a status page that polls every minute; brute force is bounded by
+#: the token's strength and the process-wide failure lock, not by this.
+PROXY_ADMIN_RATE_LIMIT_PER_HOUR: int = max(
+    10, min(_safe_int(os.environ.get("PROXY_ADMIN_RATE_LIMIT_PER_HOUR"), 120), 3600)
+)
 ZIP_EDIT_RATE_LIMIT_PER_HOUR: int = max(
     1, min(_safe_int(os.environ.get("ZIP_EDIT_RATE_LIMIT_PER_HOUR"), 20), 10_000)
 )
@@ -2727,6 +2765,8 @@ _feedback_review_rl_lock = asyncio.Lock()
 #: cannot be split by rotating client addresses).
 _paid_rl: dict[str, tuple[int, float]] = {}
 _paid_rl_lock = asyncio.Lock()
+_owner_rl: dict[str, tuple[int, float]] = {}
+_owner_rl_lock = asyncio.Lock()
 _PAID_IDENTITY = "deployment"
 _PAID_WINDOW_SECONDS = 86_400
 
@@ -4814,6 +4854,91 @@ def _stub_capability() -> dict:
     if not STUB_ENABLED:
         return {"enabled": False}
     return {"enabled": True, "prefix": "stub/", "modes": stub_modes()}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Owner control of billed backends (standby / open window)
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+async def _owner_request(request: Request) -> None:
+    """
+    Admit one owner-route request or raise.
+
+    Every attempt is rate limited per client address before the token is
+    checked; failures also count toward a process-wide lockout, so rotating
+    addresses cannot brute-force the token. The token is read only from the
+    ``Authorization: Bearer`` header and is never logged or echoed.
+    """
+    client_ip = _client_ip(request)
+    allowed, _count = await _consume_rate_limit(
+        _owner_rl,
+        _owner_rl_lock,
+        client_ip,
+        limit=PROXY_ADMIN_RATE_LIMIT_PER_HOUR,
+        scope="owner-admin",
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many owner requests.",
+            headers={"Retry-After": "3600"},
+        )
+    if not _PAID_ACCESS.owner_configured():
+        raise HTTPException(status_code=404, detail="Owner control is not configured.")
+    if _PAID_ACCESS.locked():
+        raise HTTPException(
+            status_code=429,
+            detail="Owner control is locked after repeated failures.",
+            headers={"Retry-After": "3600"},
+        )
+    header = request.headers.get("authorization", "")
+    scheme, _, presented = header.partition(" ")
+    if scheme.lower() != "bearer" or not _PAID_ACCESS.verify(presented.strip()):
+        _PAID_ACCESS.note_failure()
+        logger.warning(
+            json.dumps({"event": "owner.auth_failed", "ip": _mask_ip(client_ip)})
+        )
+        raise HTTPException(
+            status_code=401,
+            detail="Owner token required.",
+            headers={"WWW-Authenticate": "Bearer", "Cache-Control": "no-store"},
+        )
+
+
+@app.get("/admin/paid-access")
+async def paid_access_status(request: Request) -> Response:
+    """Owner view: state, remaining time, per-operation counts, recent events."""
+    await _owner_request(request)
+    return JSONResponse(
+        _PAID_ACCESS.owner_status(), headers={"Cache-Control": "no-store"}
+    )
+
+
+@app.post("/admin/paid-access")
+async def paid_access_open(request: Request) -> Response:
+    """Owner action: ``{"minutes": N}`` opens a window of N minutes; 0 returns to standby."""
+    await _owner_request(request)
+    raw = await _read_limited_body(request, 1024, "Owner request")
+    try:
+        doc = json.loads(raw)
+        minutes = doc["minutes"] if isinstance(doc, dict) else None
+        if isinstance(minutes, bool) or not isinstance(minutes, int) or minutes < 0:
+            raise ValueError
+    except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+        raise HTTPException(
+            status_code=422, detail='Body must be {"minutes": <non-negative integer>}.'
+        ) from None
+    status = _PAID_ACCESS.open(minutes)
+    logger.info(
+        json.dumps(
+            {
+                "event": "owner.window",
+                "minutes": min(minutes, _PAID_ACCESS.settings.max_minutes),
+            }
+        )
+    )
+    return JSONResponse(status, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/health")
