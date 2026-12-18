@@ -51,7 +51,7 @@ The build makes no network calls (Learn's existing rule): the page shows configu
 
 ## Proposed direction
 
-Add the directive after the shared profile schema exists (see `no-runtime-without-the-assistant.md`), then use it in the template.
+Add the directive; the endpoint runtime (`ai_learn_runtime = "endpoint"`) now gives Learn-only sites the same model list to show. Then use it in the template.
 
 ## Verification / acceptance criteria
 

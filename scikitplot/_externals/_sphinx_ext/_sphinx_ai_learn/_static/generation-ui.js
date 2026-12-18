@@ -61,7 +61,8 @@
     var id = String(active.id || active.model);
     var effort = state.effort || {};
     return {
-      source:'ai-assistant',
+      // The authority names itself (the endpoint runtime says 'ai-learn-endpoint').
+      source:String(state.source || 'ai-assistant'),
       id:id,
       label:String(active.label || active.model || id),
       provider:String(active.provider || 'custom'),
@@ -877,6 +878,11 @@
     }
     function api() { return assistantAuthorityApi(); }
     function models() { return assistantAuthorityModels(); }
+    function authority() {
+      var current = api();
+      var name = current && typeof current.authorityName === 'string' ? current.authorityName.trim() : '';
+      return name || 'AI Assistant';
+    }
     function activeRow() {
       if (state && state.active) return state.active;
       var rows = models();
@@ -926,7 +932,7 @@
           if (current && typeof current.selectModel === 'function' && current.selectModel(id)) {
             closeMenu(true);
             syncAssistantAuthorities(typeof current.getState === 'function' ? current.getState() : null);
-            announce('Model changed to ' + title.textContent + '. This selection is shared with AI Assistant.');
+            announce('Model changed to ' + title.textContent + '. This selection is shared with ' + authority() + '.');
           } else {
             announce('That model is no longer selectable. Refresh the model list or open Model Configuration.');
           }
@@ -961,7 +967,7 @@
       open.disabled = typeof current.openPicker !== 'function';
       more.disabled = !(typeof current.selectModel === 'function' && models().length);
       render();
-      announce(open.disabled ? 'Model selection is synchronized with AI Assistant.' : 'Model selection is synchronized with AI Assistant. Open Model Configuration or use the quick model menu to change it.');
+      announce(open.disabled ? 'Model selection is synchronized with ' + authority() + '.' : 'Model selection is synchronized with ' + authority() + '. Open Model Configuration or use the quick model menu to change it.');
     }
 
     open.addEventListener('click', function () {

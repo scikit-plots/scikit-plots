@@ -84,7 +84,7 @@ def test_optional_extension_switches_are_validated_before_setup_side_effects():
     assert namespace_guard < design_setup < config_registration
     media_check = source.index('if not isinstance(media, bool):')
     media_setup = source.index('app.setup_extension(root + "._sphinx_gallery_grid")')
-    runtime_check = source.index('if runtime not in ("none", "assistant"):')
+    runtime_check = source.index('if runtime not in RUNTIMES:')
     runtime_setup = source.index('app.setup_extension(root + "._sphinx_ai_assistant")')
     assert media_check < media_setup
     assert runtime_check < runtime_setup

@@ -32,13 +32,41 @@ A normal documentation configuration needs the extension and its content root:
 extensions += ["_sphinx_ext._sphinx_ai_learn"]
 ai_learn_content_root = "learn-ai"
 ai_learn_site_id = "scikit-plots-learn"
-ai_learn_runtime = "assistant"  # or "none"
+ai_learn_runtime = "assistant"  # or "none", or "endpoint" (below)
 ai_learn_explorer_search_variant = "pill-overflow"  # or "classic"
 ai_learn_buttons_ratings = {
     "left_button_rating": "left",
     "right_button_rating": "right",
 }
 ```
+
+### Runtimes: who answers the studios' requests
+
+| `ai_learn_runtime` | In the page | Model authority |
+|---|---|---|
+| `"none"` (default) | the static catalogue; no requests | none |
+| `"assistant"` | the AI Assistant panel and the studios | the assistant's model picker and endpoint profiles |
+| `"endpoint"` | the studios only, no assistant panel | one proxy, named by `ai_learn_endpoint` |
+
+```python
+ai_learn_runtime = "endpoint"
+ai_learn_endpoint = {
+    "base": "https://<owner>-<space>.hf.space",  # the proxy's public base URL
+    "models": [],  # model ids the proxy routes; [] = what its catalog lists
+    "stub_models": True,  # also offer the proxy's test (stub) backends
+}
+```
+
+`_static/endpoint-runtime.js` publishes the same two read-only bridges the
+studios read from the assistant (`window.AI_ASSISTANT_MODEL_API` and
+`window.AI_ASSISTANT_ENDPOINT_API`). Its models are the site's list when it has
+one, else the live text backends in the proxy's generation catalog (`GET /`);
+the catalog's test backends are added while `stub_models` is on. The selection
+is remembered per proxy in the reader's browser. Requests carry no credentials:
+provider keys are proxy secrets, never `conf.py` values. The build refuses a
+base URL with credentials, a query or a fragment, a `/v1/...` route, a
+credential-named key, an endpoint with another runtime, and the endpoint
+runtime together with the AI Assistant extension (one authority per page).
 
 Materialization runs at `config-inited`, before Sphinx discovers/reads source
 documents. That is required so RST newly derived from JSON participates in the
