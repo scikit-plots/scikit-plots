@@ -766,3 +766,16 @@ def test_run159_rejects_ocsp_revocation_time_after_this_update(tmp_path: Path):
             output_dir=tmp_path / "bad",
             now=NOW,
         )
+
+
+def test_run159_a_fault_while_checking_an_issuer_is_not_read_as_a_wrong_issuer(tmp_path: Path, monkeypatch):
+    real = native.lifecycle.continuity._verify_cert_signature
+
+    def broken(cert, issuer_public, code):
+        if code == "NATIVE_LEAF_CA":  # only the issuer-candidate loop
+            raise TypeError("verifier bug")
+        return real(cert, issuer_public, code)
+
+    monkeypatch.setattr(native.lifecycle.continuity, "_verify_cert_signature", broken)
+    with pytest.raises(TypeError, match="verifier bug"):
+        _init_native(tmp_path)

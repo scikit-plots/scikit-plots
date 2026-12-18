@@ -1,0 +1,63 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__storage.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_continue_recovered_trust.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_release_evidence.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_native_status_provenance.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_silent_exception_handlers.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "conflicting_write or github_read_back or leaf_algorithm or redis_probe or fault_while or swallows"
+  ],
+  "mutations": [
+    {
+      "label": "github read-back: lax base64 decoding",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_storage.py",
+      "old": "base64.b64decode(text.replace(\"\\n\", \"\"), validate=True)",
+      "new": "base64.b64decode(text.replace(\"\\n\", \"\"))"
+    },
+    {
+      "label": "github read-back: non-object body not checked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_storage.py",
+      "old": "    text = payload.get(\"content\") if isinstance(payload, dict) else None\n",
+      "new": "    text = payload.get(\"content\")\n"
+    },
+    {
+      "label": "gitlab read-back: non-object body not checked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_storage.py",
+      "old": "                and isinstance(get_json, dict)\n",
+      "new": ""
+    },
+    {
+      "label": "leaf algorithm: import failure reported as unsupported again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/continue_recovered_trust.py",
+      "old": "    from cryptography.hazmat.primitives.asymmetric.ec import (  # ruff: ignore[import-outside-top-level]\n        SECP256R1,",
+      "new": "    try:\n        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey\n    except ImportError:\n        _fail(\"CONTINUITY_ATTESTATION_LEAF_ALGORITHM_UNSUPPORTED\")\n    from cryptography.hazmat.primitives.asymmetric.ec import (  # ruff: ignore[import-outside-top-level]\n        SECP256R1,"
+    },
+    {
+      "label": "redis probe: any ACL error read as a denial",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/probe_redis_authority.py",
+      "old": "    except Exception as exc:\n        raise RuntimeError(\"REDIS_ACL_WHOAMI_FAILED\") from exc\n",
+      "new": "    except Exception:\n        pass\n"
+    },
+    {
+      "label": "redis probe: denial not recognised",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/probe_redis_authority.py",
+      "old": "    return (ResponseError,)\n",
+      "new": "    return ()\n"
+    },
+    {
+      "label": "native provenance: any verifier error drops the candidate",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_native_status_provenance.py",
+      "old": "            except not_signed_by:  # ruff: ignore[try-except-in-loop]",
+      "new": "            except Exception:  # ruff: ignore[try-except-in-loop]"
+    }
+  ]
+}

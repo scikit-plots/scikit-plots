@@ -3,6 +3,8 @@ from __future__ import annotations
 from ....._paths import RUNTIME_ROOT
 
 import asyncio
+import base64
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -146,3 +148,46 @@ def test_b44_isolation_host_uses_live_rendered_visibility_authority():
     for token in ("contentVisibility === 'hidden'", "classicallyClipped", "extremeIndent", "unreachable"):
         assert token in src
     assert "The live rendered DOM is the visibility authority" in src
+
+
+def test_github_read_back_decodes_only_a_well_formed_content_field():
+    body = base64.b64encode(b"line 1\nline 2\n").decode("ascii")
+    wrapped = "\n".join(body[i : i + 8] for i in range(0, len(body), 8)) + "\n"
+    assert st._github_content_bytes({"content": wrapped}) == b"line 1\nline 2\n"
+    for payload in (None, [], "text", 7, {}, {"content": None}, {"content": 7},
+                    {"content": "not base64!"}, {"content": "QUJD="}, {"content": "\u00e9t\u00e9"}):
+        assert st._github_content_bytes(payload) is None, payload
+
+
+_TOKEN_ENV = "TEST_STORAGE_TOKEN"  # ruff: ignore[hardcoded-password-string]  # an env var name
+
+
+@pytest.mark.parametrize(("provider", "conflict"), [("github", 409), ("gitlab", 400)])
+def test_a_conflicting_write_is_success_only_when_the_read_back_matches(monkeypatch, provider, conflict):
+    content = b'{"record": 1}\n'
+    matching = (
+        {"content": base64.b64encode(content).decode("ascii") + "\n"}
+        if provider == "github"
+        else {"content_sha256": hashlib.sha256(content).hexdigest()}
+    )
+    monkeypatch.setenv(_TOKEN_ENV, "t")
+    target = st.StorageTarget(id="t", label="t", provider=provider, role="primary",
+                              repo="owner/repo", token_env=_TOKEN_ENV)
+    writer = {"github": "_write_github", "gitlab": "_write_gitlab"}[provider]
+    for body, written in ((matching, True), ([matching], False), ("text", False), (None, False), ({}, False)):
+        async def handler(request, body=body):
+            if request.method == "GET":
+                return httpx.Response(200, json=body, request=request)
+            return httpx.Response(conflict, json={"message": "exists"}, request=request)
+
+        client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        try:
+            c = st.StorageCoordinator([], client=client)
+            call = getattr(c, writer)(target, "feedback/x.jsonl", content, "m")
+            if written:
+                assert asyncio.run(call) is None
+            else:
+                with pytest.raises(st.StorageWriteError, match=f"{provider.upper()}_WRITE"):
+                    asyncio.run(call)
+        finally:
+            asyncio.run(client.aclose())

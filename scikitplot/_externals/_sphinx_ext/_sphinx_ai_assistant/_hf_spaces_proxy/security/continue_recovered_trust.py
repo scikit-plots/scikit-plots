@@ -376,23 +376,23 @@ def _embedded_attestation_roots(
 
 
 def _leaf_algorithm(public_key: Any) -> str:
-    try:
-        from cryptography.hazmat.primitives.asymmetric.ec import (  # ruff: ignore[import-outside-top-level]
-            SECP256R1,
-            EllipticCurvePublicKey,
-        )
-        from cryptography.hazmat.primitives.asymmetric.ed25519 import (  # ruff: ignore[import-outside-top-level]
-            Ed25519PublicKey,
-        )
+    # An unsupported key type falls through to the failure below; nothing here
+    # raises for one. A broken cryptography install raises ImportError, which
+    # must surface as itself, not as an unsupported algorithm.
+    from cryptography.hazmat.primitives.asymmetric.ec import (  # ruff: ignore[import-outside-top-level]
+        SECP256R1,
+        EllipticCurvePublicKey,
+    )
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import (  # ruff: ignore[import-outside-top-level]
+        Ed25519PublicKey,
+    )
 
-        if isinstance(public_key, Ed25519PublicKey):
-            return "ed25519"
-        if isinstance(public_key, EllipticCurvePublicKey) and isinstance(
-            public_key.curve, SECP256R1
-        ):
-            return "ecdsa-p256"
-    except Exception:  # ruff: ignore[blind-except]
-        pass
+    if isinstance(public_key, Ed25519PublicKey):
+        return "ed25519"
+    if isinstance(public_key, EllipticCurvePublicKey) and isinstance(
+        public_key.curve, SECP256R1
+    ):
+        return "ecdsa-p256"
     _fail("CONTINUITY_ATTESTATION_LEAF_ALGORITHM_UNSUPPORTED")
     return None
 

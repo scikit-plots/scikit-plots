@@ -332,6 +332,7 @@ def _leaf_inventory(
         if sha not in run158_by_sha:
             _fail("NATIVE_LEAF_NOT_IN_RUN158_INVENTORY")
         matches = [ca for ca in ca_records if cert.issuer == ca["cert"].subject]
+        not_signed_by = lifecycle.continuity.RootContinuityError
         valid = []
         for ca in matches:
             try:
@@ -339,8 +340,10 @@ def _leaf_inventory(
                     cert, ca["cert"].public_key(), "NATIVE_LEAF_CA"
                 )
                 valid.append(ca)
-            except Exception:  # ruff: ignore[blind-except, try-except-in-loop]
-                pass
+            except not_signed_by:  # ruff: ignore[try-except-in-loop]
+                # Not signed by this candidate (or its key type is unsupported);
+                # any other error is a fault and propagates.
+                continue
         if len(valid) != 1:
             _fail("NATIVE_LEAF_ISSUER_AMBIGUOUS")
         leaves[sha] = {

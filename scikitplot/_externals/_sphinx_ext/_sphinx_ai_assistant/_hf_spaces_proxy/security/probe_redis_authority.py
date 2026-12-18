@@ -34,6 +34,21 @@ def _now() -> str:
     )
 
 
+def _redis_response_error() -> tuple[type[BaseException], ...]:
+    """Return the error a Redis server's error reply raises, or ``()`` without redis.
+
+    An injected test client may run where redis is not installed; then nothing
+    counts as a server error reply, and every failure is a probe failure.
+    """
+    try:
+        from redis.exceptions import (  # type: ignore[]  # ruff: ignore[import-outside-top-level]
+            ResponseError,
+        )
+    except ImportError:
+        return ()
+    return (ResponseError,)
+
+
 def _int(value: Any, default: int = 0) -> int:
     try:
         return int(value)
@@ -76,6 +91,7 @@ def collect(  # ruff: ignore[too-many-branches, undocumented-public-function]
 
     non_default_identity = False
     acl_identity_observed = False
+    acl_denied = _redis_response_error()
     try:
         who = client.execute_command("ACL", "WHOAMI")
         if isinstance(who, bytes):
@@ -84,10 +100,14 @@ def collect(  # ruff: ignore[too-many-branches, undocumented-public-function]
         non_default_identity = (
             acl_identity_observed and str(who).strip().lower() != "default"
         )
-    except Exception:  # ruff: ignore[blind-except]
-        # Managed providers may deny ACL inspection. Do not broaden permissions
-        # just for this probe; leave the fact unproven for operator evidence.
+    except acl_denied:
+        # Managed providers may deny ACL inspection (NOPERM), and an older
+        # server may not know ACL WHOAMI; both answer with a Redis error reply.
+        # Do not broaden permissions just for this probe; leave the fact
+        # unproven for operator evidence.
         pass
+    except Exception as exc:
+        raise RuntimeError("REDIS_ACL_WHOAMI_FAILED") from exc
 
     try:
         persistence = client.info("persistence") or {}

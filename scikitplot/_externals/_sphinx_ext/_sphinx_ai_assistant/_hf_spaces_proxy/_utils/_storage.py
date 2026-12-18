@@ -527,6 +527,37 @@ def load_storage_targets(
     return []
 
 
+def _github_content_bytes(payload: Any) -> bytes | None:
+    """
+    Decode the file content of a GitHub contents-API response.
+
+    Parameters
+    ----------
+    payload : object
+        The parsed JSON body; any JSON value.
+
+    Returns
+    -------
+    bytes or None
+        The decoded file, or ``None`` when ``payload`` is not an object, has no
+        string ``content``, or that string is not base64 (GitHub wraps it in
+        newlines, which are removed first).
+
+    Notes
+    -----
+    Used to confirm an idempotent retry: only equal bytes count as written, so
+    every other shape is ``None`` rather than an exception, and only the decode
+    error is caught.
+    """
+    text = payload.get("content") if isinstance(payload, dict) else None
+    if not isinstance(text, str):
+        return None
+    try:
+        return base64.b64decode(text.replace("\n", ""), validate=True)
+    except ValueError:  # binascii.Error, and a non-ASCII str
+        return None
+
+
 def _repo_parts(repo: str) -> tuple[str, str]:
     return tuple(repo.split("/", 1))  # type: ignore[return-value]
 
@@ -2433,15 +2464,11 @@ class StorageCoordinator:
             get_status, get_json = await self._request_bounded_json(
                 "GET", url, headers=headers, params={"ref": target.branch}, timeout=5.0
             )
-            if get_status == 200:  # ruff: ignore[magic-value-comparison]
-                try:
-                    existing = base64.b64decode(
-                        (get_json.get("content") or "").replace("\n", "")
-                    )
-                    if existing == content:
-                        return
-                except Exception:  # ruff: ignore[blind-except]
-                    pass
+            if (
+                get_status == 200  # ruff: ignore[magic-value-comparison]
+                and _github_content_bytes(get_json) == content
+            ):
+                return
         raise StorageWriteError("GITHUB_WRITE", transient=status in _TRANSIENT_STATUS)
 
     async def _write_github_review_update(
@@ -2534,15 +2561,13 @@ class StorageCoordinator:
             get_status, get_json = await self._request_bounded_json(
                 "GET", url, headers=headers, params={"ref": target.branch}, timeout=5.0
             )
-            if get_status == 200:  # ruff: ignore[magic-value-comparison]
-                try:
-                    if (
-                        get_json.get("content_sha256")
-                        == hashlib.sha256(content).hexdigest()
-                    ):
-                        return
-                except Exception:  # ruff: ignore[blind-except]
-                    pass
+            if (
+                get_status == 200  # ruff: ignore[magic-value-comparison]
+                and isinstance(get_json, dict)
+                and get_json.get("content_sha256")
+                == hashlib.sha256(content).hexdigest()
+            ):
+                return
         raise StorageWriteError("GITLAB_WRITE", transient=status in _TRANSIENT_STATUS)
 
     async def _write_bitbucket(

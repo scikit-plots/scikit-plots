@@ -7,6 +7,7 @@ import json
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import sys
 from functools import lru_cache
 
 import pytest
@@ -522,3 +523,40 @@ def test_proxy_version_is_stated_once_and_repeated_consistently():
     assert f"# _shared_logic.py  {banner}" in shared_text
     assert f"_hf_spaces_proxy/app.py  {banner}" in app_text
     assert f'{{"status":"ok","version":"{CURRENT_PROXY_VERSION}"}}' in readme
+
+
+class _WhoamiFails(_FakeRedis):
+    def __init__(self, error):
+        self.error = error
+
+    def execute_command(self, *args):
+        assert args == ("ACL", "WHOAMI")
+        raise self.error
+
+
+def test_redis_probe_leaves_identity_unproven_when_acl_inspection_is_denied(monkeypatch):
+    redis_exceptions = pytest.importorskip("redis.exceptions")
+    monkeypatch.setenv("TEST_REDIS_URL", "rediss://runtime-user:pw@cache.internal.example:6380/4")
+    for error in (redis_exceptions.NoPermissionError("NOPERM"), redis_exceptions.ResponseError("ERR unknown command")):
+        out = probe_mod.collect(plane="share", url_env="TEST_REDIS_URL", client=_WhoamiFails(error))
+        assert out["aclIdentityObserved"] is False
+        assert out["nonDefaultIdentity"] is False
+        assert out["aofPersistenceObserved"] is True
+
+
+def test_redis_probe_fails_on_any_other_acl_whoami_error(monkeypatch):
+    redis_exceptions = pytest.importorskip("redis.exceptions")
+    monkeypatch.setenv("TEST_REDIS_URL", "rediss://runtime-user:pw@cache.internal.example:6380/4")
+    for error in (redis_exceptions.ConnectionError("reset"), TypeError("client bug")):
+        with pytest.raises(RuntimeError, match="REDIS_ACL_WHOAMI_FAILED") as caught:
+            probe_mod.collect(plane="share", url_env="TEST_REDIS_URL", client=_WhoamiFails(error))
+        assert caught.value.__cause__ is error
+
+
+def test_redis_probe_without_redis_counts_no_error_as_a_denial(monkeypatch):
+    monkeypatch.setitem(sys.modules, "redis", None)
+    monkeypatch.setitem(sys.modules, "redis.exceptions", None)
+    assert probe_mod._redis_response_error() == ()
+    monkeypatch.setenv("TEST_REDIS_URL", "rediss://runtime-user:pw@cache.internal.example:6380/4")
+    with pytest.raises(RuntimeError, match="REDIS_ACL_WHOAMI_FAILED"):
+        probe_mod.collect(plane="share", url_env="TEST_REDIS_URL", client=_WhoamiFails(ValueError("x")))
