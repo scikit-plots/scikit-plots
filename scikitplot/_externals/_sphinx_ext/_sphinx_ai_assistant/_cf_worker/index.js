@@ -310,7 +310,8 @@ function _safeLogText(value, maxChars = 160) {
     [/\bBearer\s+[^\s,;]+/gi, 'Bearer <credential-redacted>'],
     [/\bhf_[A-Za-z0-9]{4,}\b/g, '<credential-redacted>'],
     [/\bsk-(?:ant-)?[A-Za-z0-9_-]{8,}\b/g, '<credential-redacted>'],
-    [/\b(?:gh[pousr]_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,})\b/g, '<credential-redacted>'],
+    // GitHub tokens are opaque (``ghs_<app id>_<JWT>`` is ~520 chars): prefix + token chars.
+    [/\b(?:gh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\-]{7,}|github_pat_[A-Za-z0-9_]{8,})/g, '<credential-redacted>'],
     [/\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|password|passwd|secret|token)\s*[:=]\s*[^\s,;&]+/gi, '<credential-field-redacted>'],
     [/\bhttps?:\/\/[^\s"'<>]+/gi, '<url-redacted>'],
     [/\bfile:\/\/[^\s"'<>]+/gi, '<local-url-redacted>'],

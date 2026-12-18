@@ -301,6 +301,19 @@ const t = (name, got, want) => {
     t('nothing survives', /AKIA|eyJ/.test(out.text), false);
   }
 
+  // GitHub's stateless installation tokens: ghs_<app id>_<JWT>, ~520 chars,
+  // with '_', '-' and '.' inside. Treated as opaque, never by length.
+  {
+    const jwt = 'eyJhbGciOiJSUzI1NiJ9.' + 'eyJpc3MiOiIxMjM0NTY3In0'.repeat(14) + '.' + 'c2ln-bmF0_dXJl'.repeat(10);
+    const stateless = 'ghs_1234567_' + jwt;
+    t('stateless sample is long', stateless.length > 400, true);
+    for (const text of [stateless, '"' + stateless + '"', 'token ' + stateless + '.', 'x=' + stateless]) {
+      const out = _redactSecrets(text);
+      t('stateless token redacted in ' + text.slice(0, 6), /c2ln|eyJpc3M|1234567_/.test(out.text), false);
+      t('stateless token labelled', out.findings.some((f) => f.pattern === 'github_token'), true);
+    }
+  }
+
   // Statefulness bug: a shared /g literal keeps lastIndex between calls and
   // silently skips matches on the second page the reader visits.
   {

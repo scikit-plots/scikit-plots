@@ -118,7 +118,8 @@ _SECRET_PATTERNS: tuple[tuple[str, str], ...] = (
     ("aws_access_key_id", r"\bAKIA[0-9A-Z]{16}\b"),
     ("openai_key", r"\bsk-[A-Za-z0-9]{20,}\b"),
     ("anthropic_key", r"\bsk-ant-[A-Za-z0-9\-_]{20,}\b"),
-    ("github_token", r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
+    # Opaque: classic 36-char tokens and stateless ``ghs_<app id>_<JWT>`` alike.
+    ("github_token", r"\bgh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\-]{19,}"),
     ("huggingface_token", r"\bhf_[A-Za-z0-9]{20,}\b"),
     ("slack_token", r"\bxox[abprs]-[A-Za-z0-9\-]{10,}\b"),
     ("google_api_key", r"\bAIza[0-9A-Za-z\-_]{35}\b"),
