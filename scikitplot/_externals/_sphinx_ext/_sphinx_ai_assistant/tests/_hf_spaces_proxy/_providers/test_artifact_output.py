@@ -1,6 +1,10 @@
 # Authors: The scikit-plots developers
 # SPDX-License-Identifier: BSD-3-Clause
-"""Run 143 — first-class provider-generated binary artifact output."""
+"""
+Run 143 — first-class provider-generated binary artifact output.
+
+Feature-sized cases live under '_cases.output' and are not collected directly.
+"""
 
 from __future__ import annotations
 
@@ -284,3 +288,10 @@ def test_canonical_image_route_is_an_alias_of_provider_artifact_output(monkeypat
     assert response.status_code == 200, response.text
     assert response.headers["content-type"].startswith("image/png")
     assert response.headers["x-ai-artifact-contract"] == PROVIDER_ARTIFACT_RECEIPT_CONTRACT
+
+
+# Large-contract case fragments are collected only through this canonical owner.
+from ..._case_loader import export_case_tests as _export_case_tests  # noqa: E402
+
+_export_case_tests(globals(), package=__package__, case_package="_cases.output", cases=("compatible_image",))
+del _export_case_tests

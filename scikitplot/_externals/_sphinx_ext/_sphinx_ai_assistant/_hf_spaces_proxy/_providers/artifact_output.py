@@ -14,19 +14,23 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
+import ipaddress
 import json
 import math
+import re
 import struct
 import tempfile
 import wave
 import zlib
 from dataclasses import dataclass
 from typing import Protocol, Sequence
+from urllib.parse import urlsplit
 
 import httpx
 
 try:
     from .._utils._provider_artifact import (
+        _IMAGE_SIZES,
         PROVIDER_ARTIFACT_MAX_OUTPUT_BYTES,
         ProviderArtifactError,
         ProviderArtifactGeneratorSpec,
@@ -37,6 +41,7 @@ try:
     )
 except ImportError:  # standalone HF Space: _providers is top-level
     from _utils._provider_artifact import (
+        _IMAGE_SIZES,
         PROVIDER_ARTIFACT_MAX_OUTPUT_BYTES,
         ProviderArtifactError,
         ProviderArtifactGeneratorSpec,
@@ -315,6 +320,30 @@ async def _stream_limited_to_spool(
         raise
 
 
+def _decode_b64_image(raw: bytes, *, max_output: int) -> bytes:
+    """
+    Decode ``{"data": [{"b64_json": ...}]}`` from an images-generation reply.
+
+    Raises ``PROVIDER_ARTIFACT_OUTPUT_TOO_LARGE`` before decoding an impossible
+    length, and ``PROVIDER_ARTIFACT_OUTPUT_INVALID`` for any other shape,
+    including a reply that carries only a ``url`` (the proxy never fetches a
+    provider-chosen URL).
+    """
+    try:
+        doc = json.loads(raw)
+        encoded = doc["data"][0]["b64_json"]
+        if not isinstance(encoded, str) or not encoded:
+            raise ValueError
+        # Refuse impossible base64 lengths before decoding into process memory.
+        if len(encoded) > ((max_output + 2) // 3) * 4 + 16:
+            raise ProviderArtifactError("PROVIDER_ARTIFACT_OUTPUT_TOO_LARGE")
+        return base64.b64decode(encoded, validate=True)
+    except ProviderArtifactError:
+        raise
+    except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as exc:
+        raise ProviderArtifactError("PROVIDER_ARTIFACT_OUTPUT_INVALID") from exc
+
+
 class OpenAIProviderArtifactOutputExecutor:
     """Official OpenAI GPT Image / Speech API output executor."""
 
@@ -430,25 +459,7 @@ class OpenAIProviderArtifactOutputExecutor:
                 raw = await _read_limited(response, _IMAGE_JSON_MAX)
             finally:
                 await response.aclose()
-            try:
-                doc = json.loads(raw)
-                encoded = doc["data"][0]["b64_json"]
-                if not isinstance(encoded, str) or not encoded:
-                    raise ValueError
-                # Refuse impossible base64 lengths before decoding into process memory.
-                if len(encoded) > ((_IMAGE_MAX_OUTPUT + 2) // 3) * 4 + 16:
-                    raise ProviderArtifactError("PROVIDER_ARTIFACT_OUTPUT_TOO_LARGE")
-                binary = base64.b64decode(encoded, validate=True)
-            except ProviderArtifactError:
-                raise
-            except (
-                KeyError,
-                IndexError,
-                TypeError,
-                ValueError,
-                json.JSONDecodeError,
-            ) as exc:
-                raise ProviderArtifactError("PROVIDER_ARTIFACT_OUTPUT_INVALID") from exc
+            binary = _decode_b64_image(raw, max_output=_IMAGE_MAX_OUTPUT)
             suffix = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}[
                 request.mime_type
             ]
@@ -499,4 +510,207 @@ class OpenAIProviderArtifactOutputExecutor:
         suffix = ".wav" if request.mime_type == "audio/wav" else ".mp3"
         return GeneratedProviderArtifact(
             file=spool, receipt=receipt, filename="generated" + suffix
+        )
+
+
+_GENERATOR_PART = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+_MODEL_PART = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}")
+_IMAGE_SUFFIX = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
+
+
+def compatible_images_url(value: str, *, allow_private: bool = False) -> str:
+    """
+    Validate an operator-configured images-generation URL.
+
+    Parameters
+    ----------
+    value : str
+        ``https://host[:port]/.../images/generations``.
+    allow_private : bool, default=False
+        The operator's explicit opt-in for a local or intranet endpoint
+        (``PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE``): ``localhost``, loopback and
+        private addresses are accepted, and so is ``http`` for those hosts and
+        for single-label intranet names (``http://imagegen:8000/...``).
+
+    Returns
+    -------
+    str
+        The URL unchanged.
+
+    Raises
+    ------
+    ValueError
+        For credentials, a query or fragment, a path that is not an
+        images-generation route, a link-local, multicast, reserved or
+        unspecified address (always: cloud metadata services live there), and,
+        without *allow_private*, anything but ``https`` to a public host.
+        Messages never repeat the value.
+
+    Notes
+    -----
+    Only literal addresses are classified; a DNS name is not resolved here.
+    The URL is operator configuration, not request input, so a public name
+    that resolves to a private address is the operator's choice.
+    """
+    url = str(value or "").strip()
+    try:
+        parts = urlsplit(url)
+        parts.port  # noqa: B018 -- raises ValueError for a malformed port
+    except ValueError:
+        raise ValueError("image URL is not a valid URL") from None
+    if parts.scheme not in {"https", "http"} or not parts.hostname:
+        raise ValueError("image URL must be an https:// URL")
+    if parts.username is not None or parts.password is not None:
+        raise ValueError("image URL must not carry credentials")
+    if parts.query or parts.fragment:
+        raise ValueError("image URL must not have a query or fragment")
+    if not parts.path.endswith("/images/generations"):
+        raise ValueError("image URL must be an .../images/generations route")
+    host = parts.hostname.strip("[]").lower().rstrip(".")
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        address = None
+    if address is not None and (
+        address.is_link_local
+        or address.is_multicast
+        or address.is_unspecified
+        or (address.is_reserved and not address.is_private)
+    ):
+        raise ValueError("image URL must not name a link-local or reserved address")
+    local = host == "localhost" or (
+        address is not None and (address.is_private or address.is_loopback)
+    )
+    if local and not allow_private:
+        raise ValueError(
+            "image URL must not name a private or local address "
+            "unless PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE is set"
+        )
+    if parts.scheme == "http" and not (
+        allow_private and (local or (address is None and "." not in host))
+    ):
+        raise ValueError("image URL must be an https:// URL")
+    return url
+
+
+class CompatibleImageArtifactOutputExecutor:
+    """
+    Image output from any operator-configured OpenAI-images-compatible endpoint.
+
+    For a hosted service or a model the operator deploys (for example on a
+    serverless GPU) that speaks ``POST .../images/generations`` and returns
+    ``{"data": [{"b64_json": ...}]}``. The proxy asks for ``b64_json`` and never
+    follows a returned ``url``; the decoded bytes must really be the requested
+    PNG, JPEG or WebP (the registry checks the signature). Limits match the OpenAI executor.
+
+    Parameters
+    ----------
+    url : str
+        The images-generation URL; validated by :func:`compatible_images_url`.
+    model : str
+        The model id sent upstream.
+    provider : str
+        Name shown in the generation catalog (``custom`` by default).
+    api_key : str
+        Server-held bearer token; empty for an endpoint without one.
+    sizes : sequence of str
+        Sizes offered to the studios, each one the request contract accepts
+        (for example ``1024x1024``); the first is the default.
+    client : httpx.AsyncClient
+        The proxy's shared client (redirects are not followed).
+    timeout_seconds : float
+        Read timeout; serverless cold starts count against it.
+    allow_private : bool, default=False
+        Accept a local or intranet *url*; see :func:`compatible_images_url`.
+    """
+
+    name = "compatible"
+    enabled = True
+
+    def __init__(
+        self,
+        *,
+        url: str,
+        model: str,
+        provider: str,
+        api_key: str,
+        sizes: Sequence[str],
+        client: httpx.AsyncClient,
+        timeout_seconds: float,
+        allow_private: bool = False,
+    ) -> None:
+        self._url = compatible_images_url(url, allow_private=allow_private)
+        model = str(model or "").strip()
+        provider = str(provider or "custom").strip().lower()
+        if not _MODEL_PART.fullmatch(model):
+            raise ValueError("image model is not a valid model id")
+        if not _GENERATOR_PART.fullmatch(provider):
+            raise ValueError("image provider is not a valid provider name")
+        sizes = tuple(dict.fromkeys(str(s).strip() for s in sizes if str(s).strip()))
+        # Only sizes the request contract accepts, so the studio never offers
+        # one the route refuses.
+        if not sizes or not set(sizes) <= _IMAGE_SIZES:
+            raise ValueError("image sizes must be sizes the request contract accepts")
+        self._model = model
+        self._api_key = str(api_key or "").strip()
+        self._client = client
+        self._timeout = max(10.0, min(float(timeout_seconds), 600.0))
+        self._spec = ProviderArtifactGeneratorSpec(
+            id=f"{provider}/{model}"[:200],
+            provider=provider,
+            model=model,
+            kind="image",
+            mime_types=("image/png", "image/jpeg", "image/webp"),
+            max_output_bytes=_IMAGE_MAX_OUTPUT,
+            option_schema={"size": list(sizes)},
+        )
+
+    def specs(self) -> Sequence[ProviderArtifactGeneratorSpec]:
+        return (self._spec,)
+
+    async def generate(
+        self, request: ProviderArtifactRequest
+    ) -> GeneratedProviderArtifact:
+        spec = self._spec
+        if (
+            request.generator_id != spec.id
+            or request.kind != "image"
+            or request.mime_type not in spec.mime_types
+        ):
+            raise ProviderArtifactError("PROVIDER_ARTIFACT_CAPABILITY_MISMATCH")
+        size = request.options.get("size", spec.option_schema["size"][0])
+        if size not in spec.option_schema["size"]:
+            raise ProviderArtifactError("PROVIDER_ARTIFACT_CAPABILITY_MISMATCH")
+        headers = {"Content-Type": "application/json"}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
+        payload = {
+            "model": self._model,
+            "prompt": request.prompt,
+            "size": size,
+            "n": 1,
+            "response_format": "b64_json",
+        }
+        timeout = httpx.Timeout(connect=10.0, read=self._timeout, write=30.0, pool=10.0)
+        try:
+            response = await self._client.post(
+                self._url, headers=headers, json=payload, timeout=timeout
+            )
+        except httpx.RequestError as exc:
+            raise ProviderArtifactError(
+                "PROVIDER_ARTIFACT_UPSTREAM_UNAVAILABLE"
+            ) from exc
+        try:
+            if response.status_code != 200:  # ruff: ignore[magic-value-comparison]
+                raise ProviderArtifactError("PROVIDER_ARTIFACT_UPSTREAM_REJECTED")
+            raw = await _read_limited(response, _IMAGE_JSON_MAX)
+        finally:
+            await response.aclose()
+        # The registry checks the bytes really are request.mime_type.
+        binary = _decode_b64_image(raw, max_output=_IMAGE_MAX_OUTPUT)
+        return _artifact_from_bytes(
+            request=request,
+            spec=spec,
+            payload=binary,
+            filename="generated" + _IMAGE_SUFFIX[request.mime_type],
         )

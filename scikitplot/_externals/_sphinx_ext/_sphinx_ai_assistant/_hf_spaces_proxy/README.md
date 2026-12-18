@@ -157,7 +157,9 @@ Output executors live in a registry separate from both provider chat adapters an
 executors. Stub PNG/WAV generators are deterministic diagnostic fixtures only. Production output
 is disabled by default and requires the separate `PROVIDER_ARTIFACT_OUTPUT_ADAPTERS` operator
 opt-in plus the dedicated server-only `PROVIDER_ARTIFACT_OPENAI_TOKEN`; it does not reuse
-`BACKEND_AUTH_TOKEN` implicitly. Currently the supported production adapter value is `openai`.
+`BACKEND_AUTH_TOKEN` implicitly. The production adapter values are `openai` (the preset below)
+and `compatible` (any OpenAI-images-compatible endpoint the operator names; see
+[Image output from a compatible endpoint](#image-output-from-a-compatible-endpoint)).
 With both output-plane gates, the official OpenAI dedicated GPT Image generator is exposed
 for PNG/JPEG/WebP and the dedicated text-to-speech generator for MP3/WAV; credentials remain
 server-side and never appear in capabilities or receipts. Configuring OpenAI chat/resource input
@@ -758,6 +760,13 @@ All values are in seconds.  Non-integer values silently fall back to the default
 | `SHARE_STORE_BACKEND` | `memory` | Global Share lifecycle authority: `memory` (process-local compatibility), `sqlite` (restart-durable local authority), or `redis` (shared atomic authority across replicas). |
 | `SHARE_STORE_SQLITE_PATH` | `/tmp/scikitplot-ai-global-share.sqlite3` | SQLite file used only with `SHARE_STORE_BACKEND=sqlite`. Put it on deployment-owned persistent storage when restart durability is required. |
 | `SHARE_STORE_REDIS_URL` | empty | Redis connection URL used only with `SHARE_STORE_BACKEND=redis`. Treat the URL as a secret. `DEPLOYMENT_PROFILE=strict` requires `rediss://` with certificate and hostname verification. |
+| `PROVIDER_ARTIFACT_OUTPUT_ADAPTERS` | empty | Comma list of production output adapters: `openai`, `compatible`. Anything else stops startup. |
+| `PROVIDER_ARTIFACT_IMAGE_URL` | empty | `compatible` only: the full `https://.../images/generations` URL. No credentials, query or fragment; no `localhost` or private/loopback IP unless `PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE`; never a link-local (cloud metadata), multicast or reserved IP. Checked at startup. Never shown in `/health`. |
+| `PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE` | `false` | `compatible` only: accept a local or intranet endpoint (`localhost`, loopback, private IPs) and plain `http` to those or to a single-label intranet name such as `http://imagegen:8000/...`. Public hosts still need `https`. |
+| `PROVIDER_ARTIFACT_IMAGE_MODEL` | empty | `compatible` only, required: the model id sent upstream. |
+| `PROVIDER_ARTIFACT_IMAGE_PROVIDER` | `custom` | `compatible` only: the provider name shown in the catalog and receipts (the generator id is `<provider>/<model>`). |
+| `PROVIDER_ARTIFACT_IMAGE_TOKEN` | empty | `compatible` only: server-held bearer token (a Space secret); empty sends no `Authorization` header. |
+| `PROVIDER_ARTIFACT_IMAGE_SIZES` | `1024x1024` | `compatible` only: comma list of sizes offered, each one the request contract accepts (`auto`, `1024x1024`, `1536x1024`, `1024x1536`, `2048x2048`, `2048x1152`, `3840x2160`, `2160x3840`); the first is the default. |
 | `PROVIDER_ARTIFACT_LIFECYCLE_BACKEND` | `memory` | Provider-generated artifact lifecycle authority: `memory` for single-process compatibility or `redis` for atomic multi-worker/multi-replica authority. |
 | `PROVIDER_ARTIFACT_LIFECYCLE_REDIS_URL` | empty | Redis/rediss URL used only with the Redis lifecycle backend. Never surfaced in health/errors. Strict deployment requires verified TLS. |
 | `PROVIDER_ARTIFACT_LIFECYCLE_KEY_PREFIX` | `sphinx-ai-assistant` | Bounded Redis namespace. All lifecycle keys use one `{provider-artifact}` cluster hash tag for atomic scripts. |
@@ -1151,6 +1160,55 @@ since the last refresh fails at Nebius; after the next refresh it is refused
 locally with `PROXY_MODEL_NOT_ALLOWED`. Token Factory serves no images (its
 text-to-image API was disabled on 2026-04-13), so image and whiteboard need an
 image generator configured separately.
+
+### Image output from a compatible endpoint
+
+For a hosted images service or a model you deploy yourself (for example on a
+serverless GPU) that answers `POST .../images/generations` with
+`{"data": [{"b64_json": ...}]}`:
+
+```bash
+PROVIDER_ARTIFACT_OUTPUT_ADAPTERS=compatible
+PROVIDER_ARTIFACT_IMAGE_URL=https://images.example.org/v1/images/generations
+PROVIDER_ARTIFACT_IMAGE_MODEL=<model id>
+PROVIDER_ARTIFACT_IMAGE_PROVIDER=<short name>   # shown in /health and receipts
+PROVIDER_ARTIFACT_IMAGE_TOKEN=<key>             # secret; omit for an open endpoint
+# Optional: PROVIDER_ARTIFACT_IMAGE_SIZES=1024x1024,1536x1024
+```
+
+The proxy sends `model`, `prompt`, `size`, `n=1` and `response_format=b64_json`
+with no redirects (and no `Authorization` header when the token is empty), reads at most 24 MiB of JSON and accepts at most 16 MiB of
+image, which must really be the PNG, JPEG or WebP the studio asked for. A reply
+that carries only a `url` is refused and the URL is never fetched. A cold start
+counts against the proxy timeout (`PROXY_TIMEOUT`) and ends as
+`PROVIDER_ARTIFACT_UPSTREAM_UNAVAILABLE`; warm the endpoint or raise the
+timeout. Gemini's OpenAI-compatibility route
+(`https://generativelanguage.googleapis.com/v1beta/openai/images/generations`)
+has this shape, though not every Gemini image model is served there and
+optional fields can differ; check
+[the Gemini OpenAI compatibility guide](https://ai.google.dev/gemini-api/docs/openai)
+before relying on it.
+
+**Local, intranet or offline.** A model served on the same machine or network
+(an air-gapped lab, a workstation GPU, a container beside the proxy) needs the
+explicit opt-in, because by default private addresses are refused:
+
+```bash
+PROVIDER_ARTIFACT_OUTPUT_ADAPTERS=compatible
+PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE=true
+PROVIDER_ARTIFACT_IMAGE_URL=http://localhost:8000/v1/images/generations   # or http://imagegen:8000/...
+PROVIDER_ARTIFACT_IMAGE_MODEL=<model id>
+```
+
+Only literal addresses are classified (a DNS name is not resolved), so the
+opt-in is about what the operator wrote, not where a name points. Link-local
+addresses such as `169.254.169.254` are refused even with the opt-in. With no
+network at all, `STUB_ENABLED=true` (the default) still serves the
+deterministic `stub/...` generators so every studio's workflow can be checked.
+
+With `openai` and `compatible` both set, the generation catalog lists both image
+backends; `preferred` is the live backend whose id sorts first, and a studio can
+still request either by id.
 
 ### Full production setup (all features enabled)
 
