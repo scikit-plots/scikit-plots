@@ -79,6 +79,45 @@ def test_sanitize_log_text_removes_sensitive_values(telemetry, kind: str, value:
     assert len(out) <= telemetry.MAX_LOG_TEXT + len("…<truncated>")
 
 
+STATELESS_GITHUB = (
+    "ghs_1234567_eyJhbGciOiJSUzI1NiJ9."
+    + "eyJpc3MiOiIxMjM0NTY3In0" * 14
+    + "."
+    + "c2ln-bmF0_dXJl" * 10
+)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        STATELESS_GITHUB,
+        f'{{"auth": "{STATELESS_GITHUB}"}}',
+        f"using {STATELESS_GITHUB}.",
+        "ghp_" + "A1b2C3d4" * 4 + "Zz9Y",  # classic 40-character form still covered
+    ],
+    ids=["bare", "json", "sentence", "classic"],
+)
+def test_github_tokens_are_opaque_to_the_redactor(telemetry, text) -> None:
+    """GitHub tokens change format; the redactor must not rely on a length or alphabet."""
+    out = telemetry.sanitize_log_text(text, max_chars=2048)
+    assert "<credential-redacted>" in out
+    for fragment in ("eyJpc3M", "c2ln-bmF0", "1234567_", "A1b2C3d4"):
+        assert fragment not in out
+
+
+def test_every_shipped_redactor_treats_github_tokens_as_opaque() -> None:
+    """The Python, worker and browser redactors share one GitHub-token rule."""
+    sources = {
+        "telemetry": (PROXY / "_utils" / "_telemetry.py").read_text(encoding="utf-8"),
+        "stub": (PROXY / "_utils" / "_stub_model.py").read_text(encoding="utf-8"),
+        "worker": WORKER.read_text(encoding="utf-8"),
+        "browser": (ROOT / "_static" / "ai-assistant.js").read_text(encoding="utf-8"),
+    }
+    for name, src in sources.items():
+        assert "gh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\\-]" in src, name
+        assert "gh[pousr]_[A-Za-z0-9]{" not in src, name  # no fixed-alphabet form left
+
+
 def test_private_key_and_bearer_are_redacted(telemetry) -> None:
     token = CANARY_VALUES["hf"]
     private_key_marker = "PRIVATE" + " KEY"

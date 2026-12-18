@@ -378,7 +378,7 @@
             .replace(/\bhf_[A-Za-z0-9]{4,}\b/g, '<credential-redacted>')
             .replace(/\bsk-[A-Za-z0-9._-]{12,}\b/g, '<credential-redacted>')
             .replace(/\bgithub_pat_[A-Za-z0-9_]{8,}\b/gi, '<credential-redacted>')
-            .replace(/\bgh[pousr]_[A-Za-z0-9]{20,}\b/gi, '<credential-redacted>')
+            .replace(/\bgh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\-]{19,}/gi, '<credential-redacted>')
             .replace(/\bAKIA[0-9A-Z]{16}\b/g, '<credential-redacted>')
             .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '<credential-redacted>')
             .replace(/\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\b/g,
@@ -4868,7 +4868,8 @@
         { name: 'aws_access_key_id',  re: /\bAKIA[0-9A-Z]{16}\b/g },
         { name: 'openai_key',         re: /\bsk-[A-Za-z0-9]{20,}\b/g },
         { name: 'anthropic_key',      re: /\bsk-ant-[A-Za-z0-9\-_]{20,}\b/g },
-        { name: 'github_token',       re: /\bgh[pousr]_[A-Za-z0-9]{20,}\b/g },
+        // Opaque: classic 36-char tokens and stateless ``ghs_<app id>_<JWT>`` alike.
+        { name: 'github_token',       re: /\bgh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\-]{19,}/g },
         { name: 'huggingface_token',  re: /\bhf_[A-Za-z0-9]{20,}\b/g },
         { name: 'slack_token',        re: /\bxox[abprs]-[A-Za-z0-9\-]{10,}\b/g },
         { name: 'google_api_key',     re: /\bAIza[0-9A-Za-z\-_]{35}\b/g },

@@ -37,7 +37,12 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bhf_[A-Za-z0-9]{4,}\b"), "<credential-redacted>"),
     (re.compile(r"\bsk-(?:ant-)?[A-Za-z0-9_-]{8,}\b"), "<credential-redacted>"),
     (
-        re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,})\b"),
+        # GitHub tokens are opaque and change format (installation tokens become
+        # ``ghs_<app id>_<JWT>``, ~520 characters): match the prefix and every
+        # token character, never a fixed length or alphabet.
+        re.compile(
+            r"\b(?:gh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\-]{7,}|github_pat_[A-Za-z0-9_]{8,})"
+        ),
         "<credential-redacted>",
     ),
     (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "<credential-redacted>"),
