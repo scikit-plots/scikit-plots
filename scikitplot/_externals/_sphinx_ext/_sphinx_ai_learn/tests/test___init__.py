@@ -371,3 +371,39 @@ def test_ai_learn_buttons_ratings_config_is_strict_balanced_and_html_only():
     registration = source.index('app.add_config_value(\n        "ai_learn_buttons_ratings",')
     assert '"html",' in source[registration:registration + 260]
     assert 'app._ai_learn_buttons_ratings = _normalize_ai_learn_buttons_ratings(' in source
+
+
+def test_node_harness_output_is_decoded_as_utf8():
+    """
+    Every Node harness (``subprocess.run([NODE, ...], text=True)``) names ``encoding``.
+
+    Node always writes UTF-8; without ``encoding`` Python decodes with the
+    locale's codec (cp1252 on Windows), so a row holding "\u2014" fails only
+    on Windows. Python children are left alone: they write in the locale's
+    codec, which is what ``text=True`` already decodes.
+    """
+    import ast
+
+    bad = []
+    seen = 0
+    for path in sorted(Path(__file__).parent.rglob("test_*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if not (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "run"
+                and getattr(node.func.value, "id", "") == "subprocess"
+                and node.args
+                and isinstance(node.args[0], ast.List)
+                and node.args[0].elts
+                and getattr(node.args[0].elts[0], "id", "") == "NODE"
+            ):
+                continue
+            seen += 1
+            words = {k.arg: k.value for k in node.keywords}
+            text = words.get("text")
+            if isinstance(text, ast.Constant) and text.value is True and "encoding" not in words:
+                bad.append(f"{path.name}:{node.lineno}")
+    assert seen >= 3  # the guard must see the harnesses it protects
+    assert bad == []

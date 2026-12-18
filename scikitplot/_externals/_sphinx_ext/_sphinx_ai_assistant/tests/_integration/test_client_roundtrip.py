@@ -77,6 +77,7 @@ def _client_output() -> dict:
         ["node", "--input-type=module", "-e", _NODE, str(TARGET)],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=True,
         timeout=30,
     )

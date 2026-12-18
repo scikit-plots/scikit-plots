@@ -98,7 +98,7 @@ const ui = window.AI_LEARN_GENERATION_UI;
 def run(**scenario):
     result = subprocess.run(
         [NODE, "-e", HARNESS, str(STATIC / "generation-ui.js"), json.dumps(scenario)],
-        capture_output=True, text=True, timeout=60, check=False,
+        capture_output=True, text=True, encoding="utf-8", timeout=60, check=False,
     )
     assert result.returncode == 0, result.stderr
     return json.loads(result.stdout)

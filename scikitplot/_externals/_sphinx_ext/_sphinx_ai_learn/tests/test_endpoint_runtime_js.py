@@ -92,7 +92,7 @@ def run(**scenario):
     result = subprocess.run(
         [NODE, "-e", HARNESS, str(SCRIPT), json.dumps(scenario)],
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8",
         timeout=60,
         check=False,
     )
