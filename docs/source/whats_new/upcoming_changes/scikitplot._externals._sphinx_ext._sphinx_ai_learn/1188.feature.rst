@@ -1,0 +1,4 @@
+- The ``ai-learn-models`` directive puts a site's models and endpoints on a
+  page. At build time it lists the runtime, the proxy or endpoint profiles,
+  the models and whether stub (test) models are offered. In the browser it
+  adds the proxy's live generation catalog, with test backends marked.
