@@ -25,10 +25,6 @@ from .._paths import RUNTIME_ROOT
 _KEPT: dict[str, tuple[int, str]] = {
     "__init__.py": (7, "each carries `# noqa: BLE001` with its reason: the Sphinx build must not break on a log path"),
     "_hf_spaces_proxy/app.py": (1, "carries `# noqa: BLE001`"),
-    "_hf_spaces_proxy/_utils/_storage.py": (2, "pending: the read-back after a failed write should name the decode errors it expects"),
-    "_hf_spaces_proxy/security/continue_recovered_trust.py": (1, "pending: fail-closed key-type probe should name the errors it expects"),
-    "_hf_spaces_proxy/security/probe_redis_authority.py": (1, "pending: an ACL denial should be the one error it expects"),
-    "_hf_spaces_proxy/security/verify_native_status_provenance.py": (1, "pending: a signature mismatch should be the one error it expects"),
 }
 
 

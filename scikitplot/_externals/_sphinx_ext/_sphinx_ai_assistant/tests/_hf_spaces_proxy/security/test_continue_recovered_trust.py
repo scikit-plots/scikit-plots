@@ -7,10 +7,12 @@ from datetime import timedelta
 import hashlib
 import json
 from pathlib import Path
+import sys
 
 import pytest
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.x509.oid import NameOID
 
@@ -589,3 +591,18 @@ def test_run157_embedded_attestation_trust_root_is_hash_rebound(tmp_path: Path):
     raw = base64.b64decode(doc["attestationTrustRoots"][0]["der"]); doc["attestationTrustRoots"][0]["der"] = base64.b64encode(raw[:-1] + bytes([raw[-1] ^ 1])).decode("ascii"); p.write_bytes(_canonical(doc))
     with pytest.raises(continuity.RootContinuityError):
         continuity.verify_continuity(output_dir=setup["activated"], expected_bootstrap_root_sha256=setup["pin"], expected_recovery_root_sha256=setup["rr_pin"], expected_attestation_root_sha256=[setup["ca_pin"]], now=NOW)
+
+
+def test_leaf_algorithm_names_the_supported_keys_and_rejects_the_rest():
+    assert continuity._leaf_algorithm(Ed25519PrivateKey.generate().public_key()) == "ed25519"
+    assert continuity._leaf_algorithm(ec.generate_private_key(ec.SECP256R1()).public_key()) == "ecdsa-p256"
+    for key in (ec.generate_private_key(ec.SECP384R1()).public_key(), object()):
+        with pytest.raises(continuity.RootContinuityError, match="LEAF_ALGORITHM_UNSUPPORTED"):
+            continuity._leaf_algorithm(key)
+
+
+def test_leaf_algorithm_surfaces_a_broken_cryptography_install(monkeypatch):
+    # A module set to None in sys.modules makes its import raise ImportError.
+    monkeypatch.setitem(sys.modules, "cryptography.hazmat.primitives.asymmetric.ed25519", None)
+    with pytest.raises(ImportError):
+        continuity._leaf_algorithm(object())
