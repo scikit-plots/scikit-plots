@@ -94,9 +94,12 @@
     listeners.slice().forEach(function (callback) { try { callback(snapshot); } catch (_) {} });
   }
 
-  /** Keep the proxy's text backends: real model ids only (no namespace wildcards). */
+  /** Keep the proxy's text backends: real model ids only (no namespace wildcards).
+   * The proxy publishes the catalog under ``capabilities`` in its status document
+   * (``GET /`` and ``/health``), the same place generation-ui.js reads it. */
   function readCatalog(packet) {
-    var catalog = packet && packet.generation_catalog;
+    var caps = packet && packet.capabilities;
+    var catalog = caps && caps.generation_catalog;
     if (!catalog || catalog.contract !== CATALOG_CONTRACT || !Array.isArray(catalog.modalities)) return null;
     var text = catalog.modalities.filter(function (m) { return m && m.modality === 'text'; })[0];
     var out = { live: [], test: [] };

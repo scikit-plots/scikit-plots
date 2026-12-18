@@ -13,8 +13,12 @@ NODE = shutil.which("node")
 SCRIPT = Path(__file__).resolve().parents[1] / "_static" / "endpoint-runtime.js"
 pytestmark = pytest.mark.skipif(NODE is None, reason="needs Node.js")
 
+# The proxy's status document (``GET /``) carries the catalog under
+# ``capabilities``: the shape the live Space returns.
 CATALOG = {
-    "generation_catalog": {
+    "status": "ok",
+    "capabilities": {
+      "generation_catalog": {
         "contract": "scikitplot-generation-catalog-v1",
         "modalities": [
             {
@@ -29,7 +33,8 @@ CATALOG = {
             },
             {"modality": "image", "backends": []},
         ],
-    }
+      }
+    },
 }
 
 # Loads the script into a fresh context per scenario and prints what the
@@ -143,8 +148,8 @@ def test_selection_is_validated_and_remembered_per_proxy():
 def test_an_unreachable_or_foreign_proxy_keeps_the_site_models():
     offline = run(config=config(models=["org/one"]), fail=True)
     assert offline["after"] == ["org/one"]
-    other = {**CATALOG["generation_catalog"], "contract": "other-catalog-v9"}
-    foreign = run(config=config(), packet={"generation_catalog": other})
+    other = {**CATALOG["capabilities"]["generation_catalog"], "contract": "other-catalog-v9"}
+    foreign = run(config=config(), packet={"capabilities": {"generation_catalog": other}})
     assert foreign["after"] == [] and foreign["changes"] == []  # an unknown contract is not read
 
 
@@ -162,3 +167,26 @@ def test_the_runtime_stays_out_of_the_way(scenario):
     out = run(packet=CATALOG, **scenario)
     assert out["requests"] == [] and out["events"] == []
     assert not out["installed"]
+
+
+def test_the_runtime_reads_the_catalog_where_the_proxy_publishes_it():
+    """The fixture above must match the real status document, not an invented one.
+
+    Before this test the runtime read ``packet.generation_catalog``, the
+    fixture had the same invented shape, and every real proxy (which nests
+    the catalog under ``capabilities``) gave an empty live model list.
+    """
+    proxy = (
+        Path(__file__).resolve().parents[2] / "_sphinx_ai_assistant" / "_hf_spaces_proxy" / "app.py"
+    )
+    if not proxy.is_file():
+        pytest.skip("the proxy source is not installed next to this extension")
+    src = proxy.read_text(encoding="utf-8")
+    assert '"capabilities": _public_capabilities(),' in src
+    assert 'caps["generation_catalog"] = build_generation_catalog(' in src
+    runtime = SCRIPT.read_text(encoding="utf-8")
+    ui = (SCRIPT.parent / "generation-ui.js").read_text(encoding="utf-8")
+    assert "packet && packet.capabilities" in runtime and "caps && caps.generation_catalog" in runtime
+    assert "body.capabilities && body.capabilities.generation_catalog" in ui
+    old = run(config=config(), packet={"generation_catalog": CATALOG["capabilities"]["generation_catalog"]})
+    assert old["after"] == []  # the invented top-level shape is not read

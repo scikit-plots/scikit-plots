@@ -113,6 +113,12 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
       "old": "      return Object.prototype.hasOwnProperty.call(ROUTES, feature) ? base + ROUTES[feature] : '';\n",
       "new": "      return base + (ROUTES[feature] || '');\n"
+    },
+    {
+      "label": "js: catalog read from the top level",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "    var caps = packet && packet.capabilities;\n    var catalog = caps && caps.generation_catalog;\n",
+      "new": "    var catalog = packet && packet.generation_catalog;\n"
     }
   ]
 }
