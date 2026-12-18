@@ -140,8 +140,11 @@ def test_absent_imports_refuses_names_that_are_not_optional(monkeypatch):
     monkeypatch.delenv(_optional.REQUIRE_ENV, raising=False)
     with pytest.raises(ValueError, match="not optional"):
         _optional.absent_optional_imports(["sphinx"])
-    present = [n for n in ("pandas",) if n in _optional.OPTIONAL_IMPORTS]
-    assert _optional.absent_optional_imports(present) == []
+    # A name that is always importable, made optional for this test: present
+    # packages are never reported. (Real optional packages may all be absent,
+    # as in the partial distributions' lanes.)
+    monkeypatch.setattr(_optional, "OPTIONAL_IMPORTS", _optional.OPTIONAL_IMPORTS | {"json"})
+    assert _optional.absent_optional_imports(["json"]) == []
 
 
 def test_collection_and_runtime_skips_end_to_end(tmp_path):
