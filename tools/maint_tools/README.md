@@ -562,6 +562,13 @@ A folder that keeps its own `README.md` (`meson_cpu/`) vendors with
 `--readme-name VENDOR.md`: the lock records `"readme": "VENDOR.md"`, and
 `--update-hash`, `verify_vendor.py` and `repro` use that name.
 
+When the upstream import name is not the folder name without leading
+underscores (`_sphinxcontrib_youtube` is `sphinxcontrib.youtube`), vendor with
+`--import-name NAME`: the lock records `"import_name"`, and `selfimports`
+looks for that name. The provenance README names paths relative to the
+checkout, and an upstream `LICENCE` (British spelling) is copied like a
+`LICENSE`.
+
 After `make TARGET`, run the whitespace hooks on the new files and
 `vendor_repo.sh --target-dir DIR --update-hash`, so the lock matches the
 committed tree and `verify_vendor.py` passes. Tests (no network, no build):
@@ -727,7 +734,10 @@ a snapshot, so the same test without one runs with the records checks
 
 `render` writes nothing while a probe fails, creates missing notes, leaves
 identical ones alone and reports hand-edited ones (`--force` overwrites), so
-a rerun changes nothing. `check` exits 1 when a probe no longer holds: the
+a rerun changes nothing. An existing note keeps its `discovered_during`
+line (the commit and date the gap was found on): `--ref` and `--date` fill
+only new notes, so a later render of an unchanged catalog reports the notes
+unchanged rather than differing. `check` exits 1 when a probe no longer holds: the
 gap was closed or the code moved, and the note needs closing or updating.
 `snapshot` asks an installed interpreter (run from an empty directory, so the
 source tree is not imported) for the reader registry and the `api` listings

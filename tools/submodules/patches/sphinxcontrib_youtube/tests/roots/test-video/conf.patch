@@ -1,0 +1,13 @@
+diff --git a/tests/roots/test-video/conf.py b/tests/roots/test-video/conf.py
+index 27de286..d79d954 100644
+--- a/tests/roots/test-video/conf.py
++++ b/tests/roots/test-video/conf.py
+@@ -1,6 +1,7 @@
+ """Configuration file for the Sphinx documentation builder."""
+ 
+ project = "test-video"
+-extensions = ["sphinxcontrib.youtube"]
++# extensions = ["sphinxcontrib.youtube"]
++extensions = ["scikitplot._externals._sphinx_ext._sphinxcontrib_youtube"]
+ exclude_patterns = ["_build"]
+ html_theme = "basic"

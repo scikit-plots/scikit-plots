@@ -1738,5 +1738,6 @@ remove:
 	# find plugins/scikitplot-dev/skills/ -type d -empty -delete
 
 ## tab complete any git patch startswith ci1* like ci11-shared-skills-index.patch
-# git apply --check ci1
-# git apply ci1
+# git apply --check file.patch
+# git apply changes.patch
+# git am changes.mbox

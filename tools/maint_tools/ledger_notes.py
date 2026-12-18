@@ -28,7 +28,9 @@ for a catalog note that is not on disk: a note closed by deleting its file
 must leave the catalog too, or the next ``render --apply`` writes it again. ``render`` refuses
 to write while any probe fails; it creates missing notes, leaves identical
 ones alone and reports differing ones, which it overwrites only with
-``--force``. ``snapshot`` records, from an interpreter that has the package
+``--force``. An existing note keeps its ``discovered_during`` line: it says
+when the gap was found, so ``--ref`` and ``--date`` fill only new notes, and
+a later render of an unchanged catalog finds the notes unchanged. ``snapshot`` records, from an interpreter that has the package
 installed, what the ``ext-*`` and ``api-*`` probes need. ``--json OUT``
 writes the report as sorted JSON.
 
@@ -451,6 +453,36 @@ def probe_all(notes: Sequence[Note], ctx: Context) -> Dict[str, List[Dict[str, A
     }
 
 
+_DISCOVERED = re.compile(r"^discovered_during: .*$", re.MULTILINE)
+
+
+def _keep_discovered(text: str, existing: str) -> str:
+    """
+    Return ``text`` with the ``discovered_during`` line of ``existing``.
+
+    Parameters
+    ----------
+    text : str
+        A freshly rendered note.
+    existing : str
+        The note on disk.
+
+    Returns
+    -------
+    str
+        ``text`` unchanged when ``existing`` has no such line (a hand-edited
+        file), otherwise ``text`` carrying the existing line.
+
+    Notes
+    -----
+    The line holds the commit and date the gap was found on. Filling it with
+    the current ones made every render of an unchanged catalog report every
+    note as differing, and ``--force`` rewrite them with a later date.
+    """
+    old = _DISCOVERED.search(existing)
+    return text if old is None else _DISCOVERED.sub(lambda _m: old.group(0), text, count=1)
+
+
 def plan(notes: Sequence[Note], results: Dict[str, List[Dict[str, Any]]], root: Path, ref: str, date: str) -> List[Dict[str, Any]]:
     """Return one ``{path, action, content}`` per note: create, unchanged or differs."""
     sections = towncrier_sections(root)
@@ -458,7 +490,12 @@ def plan(notes: Sequence[Note], results: Dict[str, List[Dict[str, Any]]], root: 
     for n in notes:
         text = render_note(n, list(n["evidence"]) + [r["evidence"] for r in results[n["path"]]], section_for(n, sections), ref, date)
         target = root / "upcoming_changes" / n["path"]
-        action = "create" if not target.exists() else "unchanged" if target.read_text(encoding="utf-8") == text else "differs"
+        if not target.exists():
+            action = "create"
+        else:
+            existing = target.read_text(encoding="utf-8")
+            text = _keep_discovered(text, existing)
+            action = "unchanged" if existing == text else "differs"
         out.append(dict(path=n["path"], action=action, content=text))
     return out
 
@@ -549,8 +586,8 @@ def _parser() -> argparse.ArgumentParser:
     r = sub.choices["render"]
     r.add_argument("--apply", action="store_true", help="write missing notes")
     r.add_argument("--force", action="store_true", help="with --apply, also overwrite differing notes")
-    r.add_argument("--ref", default=None, help="value for {ref} (default: git short HEAD)")
-    r.add_argument("--date", default=None, help="value for {date} (default: today, UTC)")
+    r.add_argument("--ref", default=None, help="value for {ref} in new notes (default: git short HEAD)")
+    r.add_argument("--date", default=None, help="value for {date} in new notes (default: today, UTC)")
     s = sub.add_parser("snapshot", help="record the reader registry and api listings the probes need")
     s.add_argument("catalog", type=Path)
     s.add_argument("--python", required=True, help="interpreter with scikit-plots installed")

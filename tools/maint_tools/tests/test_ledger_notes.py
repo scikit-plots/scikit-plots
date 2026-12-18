@@ -177,6 +177,24 @@ class CommandTests(_Repo):
         rc, out, _ = self.run_main(*args, "--apply")
         self.assertEqual((rc, out.strip()), (0, "unchanged 1"))
 
+    def test_rerender_keeps_when_a_note_was_discovered(self):
+        cat = str(self.catalog([_note(discovered="@r")]))
+        base = ("render", cat, "--snapshot", str(self.snap))
+        self.assertEqual(self.run_main(*base, "--ref", "abc1234", "--date", "2026-01-02", "--apply")[0], 0)
+        target = self.root / "upcoming_changes" / "scikitplot/corpus/example-reader-gap.md"
+        # A later commit and day: the unchanged catalog still renders unchanged.
+        rc, out, _ = self.run_main(*base, "--ref", "fff9999", "--date", "2027-05-06")
+        self.assertEqual((rc, out.strip()), (0, "unchanged 1 (plan only; --apply writes)"))
+        # A real change is reported, and --force keeps the original discovery.
+        cat = str(self.catalog([_note(discovered="@r", summary="Changed.")]))
+        later = ("render", cat, "--snapshot", str(self.snap), "--ref", "fff9999", "--date", "2027-05-06", "--apply")
+        self.assertEqual(self.run_main(*later)[0], 1)
+        self.assertEqual(self.run_main(*later, "--force")[0], 0)
+        text = target.read_text(encoding="utf-8")
+        self.assertIn("Changed.", text)
+        self.assertIn('discovered_during: "Review on abc1234 (2026-01-02)"', text)
+        self.assertNotIn("fff9999", text)
+
     def test_render_refuses_differing_notes_without_force(self):
         cat = str(self.catalog([_note()]))
         target = self.root / "upcoming_changes" / "scikitplot/corpus/example-reader-gap.md"

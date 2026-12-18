@@ -227,6 +227,7 @@ class PatchTests(unittest.TestCase):
             "seaborn": repo / "scikitplot" / "externals" / "_seaborn",
             "astropy": repo / "scikitplot" / "cexternals" / "_astropy",
             "sphinx_llm": repo / "scikitplot" / "_externals" / "_sphinx_ext" / "_sphinx_llm" / "sphinx_llm",
+            "sphinxcontrib_youtube": repo / "scikitplot" / "_externals" / "_sphinx_ext" / "_sphinxcontrib_youtube",
             "meson_features": repo / "scikitplot" / "_build_utils" / "_meson_features",
             "meson_cpu": repo / "meson_cpu",
             "numpy_cpu_common": repo / "scikitplot" / "_core" / "src" / "common",

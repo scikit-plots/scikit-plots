@@ -100,5 +100,74 @@ class LockHashTests(unittest.TestCase):
             self.assertTrue(ok, info)
 
 
+@unittest.skipIf(BASH is None or shutil.which("git") is None, "bash or git is not available")
+class FullFlowTests(unittest.TestCase):
+    """The clone flow, from a local repository: licence, import name, README paths."""
+
+    def setUp(self) -> None:
+        import json  # noqa: PLC0415
+
+        self.json = json
+        self._tmp = tempfile.TemporaryDirectory()
+        tmp = Path(self._tmp.name)
+        self.upstream = tmp / "upstream"
+        (self.upstream / "ns" / "pkg").mkdir(parents=True)
+        (self.upstream / "ns" / "pkg" / "__init__.py").write_text("from . import mod\n")
+        (self.upstream / "ns" / "pkg" / "mod.py").write_text("X = 1\n")
+        (self.upstream / "LICENCE").write_text("British spelling\n")
+        self.checkout = tmp / "checkout"
+        # Both parents exist in the repository (the script resolves them first).
+        (self.checkout / "third_party").mkdir(parents=True)
+        (self.checkout / "pkg").mkdir()
+        for repo in (self.upstream, self.checkout):
+            self._git(repo, "init", "-q")
+        self._git(self.upstream, "add", "-A")
+        self._git(self.upstream, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x")
+        self.sha = self._git(self.upstream, "rev-parse", "HEAD").stdout.strip()
+        self.moved = self.checkout / "pkg" / "_pkg"
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    @staticmethod
+    def _git(cwd, *args):
+        return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True)
+
+    def vendor(self, *extra):
+        return run(
+            "--repo-url", str(self.upstream), "--repo-ref", self.sha,
+            "--target-dir", str(self.checkout / "third_party" / "pkg"),
+            "--move-to", str(self.moved), "--nested-folder", "ns/pkg",
+            "--src-subdirs", "ns/pkg", *extra,
+        )
+
+    def test_licence_import_name_and_checkout_relative_readme(self) -> None:
+        done = self.vendor("--import-name", "ns.pkg")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual((self.moved / "LICENCE").read_text(), "British spelling\n")
+        lock = self.json.loads((self.moved / "vendor.lock.json").read_text())
+        self.assertEqual(lock["import_name"], "ns.pkg")
+        self.assertEqual(lock["commit_hash"], self.sha)
+        readme = (self.moved / "README.md").read_text()
+        self.assertIn("--move-to ./pkg/_pkg", readme)
+        self.assertIn("--target-dir ./third_party/pkg", readme)
+        self.assertIn("--import-name ns.pkg", readme)
+        self.assertNotIn(str(self.checkout), readme)  # no machine path
+        done = run("--target-dir", str(self.moved), "--update-hash")  # keeps the name
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.json.loads((self.moved / "vendor.lock.json").read_text())["import_name"], "ns.pkg")
+
+    def test_no_import_name_keeps_the_lock_as_before(self) -> None:
+        done = self.vendor()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertNotIn("import_name", self.json.loads((self.moved / "vendor.lock.json").read_text()))
+
+    def test_bad_import_name_stops_before_cloning(self) -> None:
+        done = self.vendor("--import-name", "ns pkg")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("not a dotted Python name", done.stderr)
+        self.assertFalse((self.checkout / "third_party" / "pkg").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
