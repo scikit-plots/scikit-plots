@@ -168,6 +168,18 @@ def test_forwarded_identity_is_default_deny_and_shared_helper(monkeypatch):
     )
     assert readers == ["_client_ip"], readers
 
+    # Module-level constant identities, allowed only for deployment-wide caps.
+    deployment_wide = {
+        node.targets[0].id: node.value.value
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and len(node.targets) == 1
+        and isinstance(node.targets[0], ast.Name)
+        and node.targets[0].id == "_PAID_IDENTITY"
+        and isinstance(node.value, ast.Constant)
+    }
+    assert deployment_wide == {"_PAID_IDENTITY": "deployment"}
+
     seen_scopes: set[str] = set()
     for name, function in functions.items():
         for call in ast.walk(function):
@@ -178,7 +190,11 @@ def test_forwarded_identity_is_default_deny_and_shared_helper(monkeypatch):
             ):
                 continue
             identity = call.args[2]
-            if isinstance(identity, ast.Name):
+            if isinstance(identity, ast.Name) and identity.id in deployment_wide:
+                # A deployment-wide counter (the spend guard) has one fixed
+                # identity on purpose, so rotating addresses cannot split it.
+                assert deployment_wide[identity.id] == "deployment", name
+            elif isinstance(identity, ast.Name):
                 sources = [
                     assign.value
                     for assign in ast.walk(function)
@@ -195,7 +211,7 @@ def test_forwarded_identity_is_default_deny_and_shared_helper(monkeypatch):
             scopes = [kw.value.value for kw in call.keywords if kw.arg == "scope"]
             assert len(scopes) == 1, f"{name}: a rate-limit call names exactly one scope"
             seen_scopes.add(scopes[0])
-    assert {"chat", "contribution", "share", "page-feedback", "feedback-review"} <= seen_scopes
+    assert {"chat", "contribution", "share", "page-feedback", "feedback-review", "paid-requests"} <= seen_scopes
     # The legacy Assistant-feedback route is retired, not renamed.
     assert "feedback" not in seen_scopes
 

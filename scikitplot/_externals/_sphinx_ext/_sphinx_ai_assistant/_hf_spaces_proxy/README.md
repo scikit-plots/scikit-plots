@@ -785,6 +785,8 @@ All values are in seconds.  Non-integer values silently fall back to the default
 | `MAX_BODY_BYTES` | `10485760` | Maximum accepted chat request body size. Enforced while streaming and hard-clamped to 16 MiB. |
 | `MAX_UPSTREAM_RESPONSE_BYTES` | `8388608` | Maximum decoded upstream response body accepted by the proxy. Enforced while streaming before whole-body buffering and hard-clamped to 32 MiB. Oversize or malformed declared lengths fail closed. |
 | `CHAT_RATE_LIMIT_PER_HOUR` | `30` | Chat requests per resolved client identity. Enforced by the selected local or Redis backend. |
+| `PAID_REQUESTS_PER_DAY` | `0` (no cap) | Spend guard: one deployment-wide cap on requests that reach a real chat, document, image, audio or video backend, per fixed 24-hour window, across **all** callers (rotating addresses does not split it). Stub and diagnostic generators never count. Uses the Redis limiter when configured. `/health` shows it under `capabilities.spend_guard`. |
+| `PAID_REQUESTS_REQUIRE_ORIGIN` | `false` | Spend guard: refuse those billed requests when they carry no browser `Origin` (curl, scripts, other servers). Foreign browser origins are already refused by `ALLOWED_ORIGINS`. A header can be forged, so this filters casual reuse; the cap is the hard bound. |
 | `SHARE_RATE_LIMIT_PER_HOUR` | `10` | Global Share creates/updates per resolved client identity. Enforced by the selected backend. |
 | `FEEDBACK_REVIEW_RATE_LIMIT_PER_HOUR` | `20` | Content-bearing maintainer-feedback review creates/updates per resolved client identity. Separate from generic page feedback. |
 | `CONTRIBUTION_RATE_LIMIT_PER_HOUR` | `5` | Contribution writes per resolved client identity. |
@@ -804,6 +806,37 @@ For a horizontally scaled HF deployment that requires one quota across replicas,
 Do not reuse API/provider tokens as `RATE_LIMIT_IDENTITY_SECRET`. The HMAC key exists only to pseudonymize rate-limit identities before shared storage. Health/discovery responses report the selected backend and readiness, never the Redis URL or HMAC secret.
 
 ---
+
+## Protecting a public Space (cost and abuse)
+
+This proxy's source is public, so assume every limit and default is known to
+anyone looking for a free model. What bounds your bill is configuration, not
+secrecy:
+
+| Threat | Setting |
+|---|---|
+| Another site's pages call your Space | `ALLOWED_ORIGINS` (additive by default; the built-in origins are the project's own sites). A browser on any other origin is refused before any work. |
+| A script or server calls it directly (no `Origin`) | `PAID_REQUESTS_REQUIRE_ORIGIN=true` |
+| Many addresses, forged headers, a bot farm | `PAID_REQUESTS_PER_DAY=<n>`: one counter for the whole deployment |
+| Expensive models | `ALLOWED_MODELS=<cheap ids>` (with `BACKEND_MODEL_CATALOG=live`, restricts the live list) |
+| A local site at `localhost` using production | Leave `LOCAL_DEV_ORIGINS` **empty** on production; use a separate test Space or a local proxy for development |
+| Spoofed `X-Forwarded-For` to dodge per-IP limits | Keep `TRUST_X_FORWARDED_FOR=false` unless your ingress overwrites the header |
+
+A refused billed request answers 403 (no `Origin`) or 429 (daily cap used up)
+and never reaches the provider. `/health`, `/` and the `stub/...` models stay
+open, so the sites keep a working test path and you can still diagnose the
+deployment. Set a spending limit at the provider too: it is the last line.
+
+Three environments, so development never costs money:
+
+- **Local**: run the proxy on `127.0.0.1` with stub models, or point
+  `BACKEND_URL` at a model server on the same machine; `LOCAL_DEV_ORIGINS`
+  allows the local site.
+- **Test Space**: a separate Space with stub or free backends; loopback
+  origins allowed there, never on production.
+- **Production**: only the project's origins, `ALLOWED_MODELS`,
+  `PAID_REQUESTS_PER_DAY`, `PAID_REQUESTS_REQUIRE_ORIGIN=true`, no
+  `LOCAL_DEV_ORIGINS`.
 
 ## Token setup guide
 

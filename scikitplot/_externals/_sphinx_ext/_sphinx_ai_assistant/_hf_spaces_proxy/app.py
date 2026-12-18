@@ -110,10 +110,12 @@
 #   RESOURCE_MAX_FILE_BYTES Maximum one raw chat resource. Default: 512 MiB.
 #   RESOURCE_MAX_TOTAL_BYTES Aggregate raw resources per request. Default: 1 GiB.
 #   RESOURCE_MAX_REQUEST_BYTES Entire multipart request ceiling. Default: resource total + 2 MiB.
+#   PAID_REQUESTS_PER_DAY Deployment-wide cap on billed backend requests per 24 h. 0 = none.
+#   PAID_REQUESTS_REQUIRE_ORIGIN Refuse billed requests without a browser Origin. Default: false.
 #   ZIP_EDIT_RATE_LIMIT_PER_HOUR Per-IP ZIP edit artifact operations. Default: 20.
 #   PROVIDER_ARTIFACT_RATE_LIMIT_PER_HOUR Per-IP provider binary generation operations. Default: 10.
 #   PROVIDER_ARTIFACT_OUTPUT_ADAPTERS Comma-separated explicit production binary-output adapters.
-#                       Currently: openai. Default: empty (production output disabled).
+#                       Currently: openai, compatible. Default: empty (production output disabled).
 #   VIDEO_GENERATION_MODE disabled (default), stub (test-only/no publication),
 #                       or upstream (delegate to a real generation service).
 #   VIDEO_GENERATION_UPSTREAM_URL Exact HTTPS /v1/video-generations collection
@@ -962,6 +964,77 @@ async def _read_limited_body(
             raise HTTPException(status_code=413, detail=f"{label} body too large.")
         body.extend(chunk)
     return bytes(body)
+
+
+async def _admit_paid_request(request: Request, *, operation: str) -> None:
+    """
+    Admit one request that is about to reach a real (billed) backend.
+
+    Parameters
+    ----------
+    request : fastapi.Request
+        The incoming request; only its ``Origin`` header is read.
+    operation : str
+        Bounded label for the log line (``chat``, ``document``, ...).
+
+    Raises
+    ------
+    fastapi.HTTPException
+        403 when :data:`PAID_REQUESTS_REQUIRE_ORIGIN` is set and the request
+        carries no ``Origin``; 429 when :data:`PAID_REQUESTS_PER_DAY` is used
+        up for the current window; 503 when a configured shared limiter is
+        unavailable (fail closed).
+
+    Notes
+    -----
+    Call it only after stub interception, so test models never count. A
+    disallowed browser origin never gets here: :func:`_browser_origin_guard`
+    refused it already.
+    """
+    if PAID_REQUESTS_REQUIRE_ORIGIN and not request.headers.get("origin", "").strip():
+        logger.warning(
+            json.dumps({"event": "paid.origin_required", "operation": operation})
+        )
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "This proxy serves its configured sites' browsers only. "
+                "Run your own proxy for scripted use; test (stub/...) models stay open."
+            ),
+            headers={"Cache-Control": "no-store"},
+        )
+    if PAID_REQUESTS_PER_DAY <= 0:
+        return
+    allowed, _count = await _consume_rate_limit(
+        _paid_rl,
+        _paid_rl_lock,
+        _PAID_IDENTITY,
+        limit=PAID_REQUESTS_PER_DAY,
+        window_seconds=_PAID_WINDOW_SECONDS,
+        scope="paid-requests",
+    )
+    if not allowed:
+        logger.warning(
+            json.dumps({"event": "paid.budget_exhausted", "operation": operation})
+        )
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                "This proxy's daily budget for real model requests is used up; "
+                "test (stub/...) models still work."
+            ),
+            headers={"Retry-After": "3600", "Cache-Control": "no-store"},
+        )
+
+
+def _spend_guard_status() -> dict[str, Any]:
+    """Public, count-only view of the spend guard for ``/health``."""
+    return {
+        "daily_cap": PAID_REQUESTS_PER_DAY or None,
+        "require_origin": PAID_REQUESTS_REQUIRE_ORIGIN,
+        "window_seconds": _PAID_WINDOW_SECONDS,
+        "scope": "deployment",
+    }
 
 
 async def _consume_rate_limit(
@@ -2405,6 +2478,27 @@ RATE_LIMIT_REDIS_TIMEOUT_SECONDS: float = max(0.25, min(10.0, _raw_rate_limit_ti
 CHAT_RATE_LIMIT_PER_HOUR: int = max(
     1, min(_safe_int(os.environ.get("CHAT_RATE_LIMIT_PER_HOUR"), 30), 10_000)
 )
+#: Spend guard. Per-IP limits do not bound a bill: callers rotate addresses,
+#: and the source is public, so every limit is known. These two settings bound
+#: what the *deployment* spends on real (billed) backends:
+#:
+#: ``PAID_REQUESTS_PER_DAY``
+#:     Space-wide cap on requests that reach a real chat, document, image,
+#:     audio or video backend, in one fixed 24-hour window, across all
+#:     callers. ``0`` (default) means no cap. Stub and diagnostic generators
+#:     never count, so the test workflow keeps working after the cap.
+#: ``PAID_REQUESTS_REQUIRE_ORIGIN``
+#:     Refuse those requests when they carry no browser ``Origin``. The CORS
+#:     allowlist already refuses foreign *browser* origins; this closes the
+#:     scripted path (curl, servers) that sends none. A header can be forged,
+#:     so it is a filter against casual reuse, not authentication: the cap is
+#:     the hard bound.
+PAID_REQUESTS_PER_DAY: int = max(
+    0, min(_safe_int(os.environ.get("PAID_REQUESTS_PER_DAY"), 0), 10_000_000)
+)
+PAID_REQUESTS_REQUIRE_ORIGIN: bool = os.environ.get(
+    "PAID_REQUESTS_REQUIRE_ORIGIN", "false"
+).strip().lower() in ("true", "1", "yes")
 ZIP_EDIT_RATE_LIMIT_PER_HOUR: int = max(
     1, min(_safe_int(os.environ.get("ZIP_EDIT_RATE_LIMIT_PER_HOUR"), 20), 10_000)
 )
@@ -2629,6 +2723,12 @@ _contrib_rl: dict[str, tuple[int, float]] = {}
 _contrib_rl_lock = asyncio.Lock()
 _feedback_review_rl: dict[str, tuple[int, float]] = {}
 _feedback_review_rl_lock = asyncio.Lock()
+#: One deployment-wide counter for the spend guard (a single identity, so it
+#: cannot be split by rotating client addresses).
+_paid_rl: dict[str, tuple[int, float]] = {}
+_paid_rl_lock = asyncio.Lock()
+_PAID_IDENTITY = "deployment"
+_PAID_WINDOW_SECONDS = 86_400
 
 #: Optional shared rate-limit authority. Configuration errors are retained as
 #: bounded codes and cause every rate-limited route to fail closed in redis mode.
@@ -4651,6 +4751,7 @@ def _public_capabilities() -> dict:
         if _BACKEND_MODELS is not None
         else {"source": "static", "models": len(ALLOWED_MODELS)}
     )
+    caps["spend_guard"] = _spend_guard_status()
     caps["generation_catalog"] = build_generation_catalog(
         caps, _generation_text_backends()
     )
@@ -5285,6 +5386,8 @@ async def provider_artifact_output(request: Request) -> Response:
         spec = _PROVIDER_ARTIFACT_OUTPUT_REGISTRY.spec(parsed.generator_id)
         if spec is None:
             raise ProviderArtifactError("PROVIDER_ARTIFACT_GENERATOR_UNAVAILABLE")
+        if not spec.diagnostic:
+            await _admit_paid_request(request, operation="image")
         lifecycle_id = await _PROVIDER_ARTIFACT_LIFECYCLE.begin(
             parsed, provider=spec.provider, model=spec.model
         )
@@ -5782,6 +5885,11 @@ async def audio_generation_create(request: Request) -> Response:
         # Fast replay path: submit() returns the original job when the key/body match.
         # Rate admission remains bounded for genuinely new requests.
         existing = getattr(_AUDIO_GENERATION_SERVICE, "_idempotency", {}).get(idem)
+        if existing is None and any(
+            spec.kind == "audio" and not spec.diagnostic
+            for spec in _PROVIDER_ARTIFACT_OUTPUT_REGISTRY.public_specs()
+        ):
+            await _admit_paid_request(request, operation="audio")
         if existing is None:
             allowed, _count = await _consume_rate_limit(
                 _audio_generation_rl,
@@ -5937,6 +6045,7 @@ async def document_generation_create(request: Request) -> Response:
         stubbed = await _stub_intercept(public_chat, request.headers)
         response = stubbed
         if response is None:
+            await _admit_paid_request(request, operation="document")
             upstream_body = _server_owned_chat_body(public_chat)
             response = await _forward(upstream_body, structured_body=public_chat)
         if response.status_code != 200:  # ruff: ignore[magic-value-comparison]
@@ -6027,6 +6136,7 @@ async def create_video_generation(request: Request) -> Response:
             },
         )
 
+    await _admit_paid_request(request, operation="video")
     canonical = json.dumps(
         request_doc, separators=(",", ":"), ensure_ascii=False
     ).encode("utf-8")
@@ -6662,6 +6772,7 @@ async def chat_completions(  # ruff: ignore[undocumented-param]
         )
         if stubbed is not None:
             return stubbed
+        await _admit_paid_request(request, operation="chat")
         adapter_name = _resource_adapter_name_for_model(chat_req.model)
         if (
             uploads
@@ -6735,6 +6846,7 @@ async def chat_completions_alias(  # ruff: ignore[undocumented-param]
         )
         if stubbed is not None:
             return stubbed
+        await _admit_paid_request(request, operation="chat")
         adapter_name = _resource_adapter_name_for_model(chat_req.model)
         if (
             uploads
