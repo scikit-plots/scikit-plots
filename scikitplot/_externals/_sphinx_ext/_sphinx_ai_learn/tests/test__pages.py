@@ -999,7 +999,8 @@ def test_multimodal_generation_surfaces_share_one_accessible_studio_ux():
     assert 'selectedGeneratorId' not in whiteboard_js
     assert 'data-whiteboard-generator-menu' not in whiteboard_js
     assert "generator_id:generator ? String(generator.id || '') : ''" in whiteboard_js
-    assert 'compatibleGenerators.find' in whiteboard_js
+    # The renderer comes from the shared reader (the catalog's preferred backend).
+    assert "ui.preferredGenerator(body, 'image')" in whiteboard_js
     assert 'server-owned Image renderer' in whiteboard_js
     assert "quality:String(quality && quality.value || 'auto')" in whiteboard_js
     assert 'include_legend' in whiteboard_js and 'number_flow' in whiteboard_js
@@ -1698,7 +1699,10 @@ def test_multimodal_generation_uses_one_bounded_redirect_safe_transport_and_retr
 
     # Discovery, job/status, artifacts and synchronous outputs all declare
     # bounded waits and byte ceilings rather than inheriting an unbounded read.
-    assert "label:'Video capability discovery'" in media['video-generation.js']
+    # Capability discovery is bounded once, in the shared reader every studio uses.
+    assert "discoverCapabilities(base,'Video capability discovery')" in media['video-generation.js']
+    shared_ui = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js').read_text(encoding="utf-8")
+    assert "timeoutMs:12000, maxBytes:512 * 1024" in shared_ui
     assert "label:'Video generation'" in media['video-generation.js']
     assert "label:'Audio artifact'" in media['audio-generation.js']
     assert '64*1024*1024' in media['audio-generation.js']

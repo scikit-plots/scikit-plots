@@ -41,6 +41,12 @@
     } catch (_) { return null; }
   }
   function record(rows, id) { return (rows || []).find(function (x) { return x.id === id; }) || null; }
+  // One capability request per runtime base for every studio (generation-ui.js).
+  function discoverCapabilities(base, label) {
+    var fn = window.AI_LEARN_GENERATION_UI && window.AI_LEARN_GENERATION_UI.discoverCapabilities;
+    if (typeof fn !== 'function') return Promise.reject(new Error('Shared AI Learn capability discovery is unavailable.'));
+    return fn(base, {label:label});
+  }
   function runtimeJson(url, init, options) {
     var fn = window.AI_LEARN_GENERATION_UI && window.AI_LEARN_GENERATION_UI.fetchJson;
     if (typeof fn !== 'function') return Promise.reject(new Error('Shared AI Learn runtime transport is unavailable.'));
@@ -211,7 +217,7 @@
         return;
       }
       try {
-        var packet = await runtimeJson(base + '/', {headers:{'Accept':'application/json'}}, {label:'Document capability discovery', timeoutMs:12000, maxBytes:512*1024});
+        var packet = await discoverCapabilities(base, 'Document capability discovery');
         var res = packet.response;
         if (!res.ok) throw new Error('HTTP ' + res.status);
         var discovery = packet.body || {};

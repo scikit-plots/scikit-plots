@@ -5,42 +5,6 @@
  },
  "notes": [
   {
-   "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studios-discover-capabilities-separately.md",
-   "title": "_sphinx_ai_learn: each generation studio discovers the runtime's capabilities on its own",
-   "kind": "reliability",
-   "area": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn",
-   "summary": "The whiteboard, audio, video and document studios each fetch the runtime's capability document and read a different section of it (`provider_artifact_output`, `audio_generation`, `video_generation`, `document_generation`), each with its own rules: the whiteboard studio, for example, picks the first non-diagnostic image generator itself. Since PR 1184 the proxy publishes `capabilities.generation_catalog`, one row per modality with state, preferred backend, dependency and reason, but no studio reads it yet.",
-   "why": "Four copies of availability logic can disagree about the same deployment, and every new modality or backend kind needs four edits.",
-   "evidence": [
-    "`_static/whiteboard-generation.js`, `audio-generation.js` and `document-generation.js` each call `runtimeJson(base + '/')`; `video-generation.js` has its own discovery.",
-    "The whiteboard studio filters `provider_artifact_output.generators` for `kind === 'image'` and prefers `diagnostic !== true` itself."
-   ],
-   "cause": "Each studio was added with its own discovery before a shared view existed.",
-   "expected": "One shared reader in `generation-ui.js` fetches the catalog once per runtime base and every studio asks it for its modality's row.",
-   "affected": [
-    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/*-generation.js`",
-    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js`"
-   ],
-   "constraints": "Keep the server as the authority: the browser only reads the catalog. A runtime that publishes no catalog (an older proxy) must still be read through the existing sections until it is upgraded.",
-   "edges": [
-    "An older proxy without `generation_catalog`",
-    "A modality in `test` state (diagnostic renderer only)",
-    "Discovery timing out or returning malformed JSON"
-   ],
-   "direction": "Add `generationCatalog(base)` to `generation-ui.js` (cached per base, bounded, falling back to the per-section reading when the catalog is absent), then switch the four studios to it, one per change or together with a shared test harness.",
-   "accept": [
-    "All four studios report the same state as `generation_catalog` for the same runtime",
-    "A browser harness covers live, test, unavailable and catalog-absent runtimes"
-   ],
-   "discovered": "@gen",
-   "probes": [
-    {
-     "kind": "text",
-     "text": "Checked by hand: the four studio files named above."
-    }
-   ]
-  },
-  {
    "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/image-output-is-openai-only.md",
    "title": "_sphinx_ai_assistant: image output has one real backend, pinned to OpenAI",
    "kind": "other",
