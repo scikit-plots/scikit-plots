@@ -14,7 +14,7 @@ from ...._hf_spaces_proxy._utils._paid_access import (
     token_digest,
 )
 
-TOKEN = "t" * MIN_TOKEN_CHARS
+TOKEN = "Zq7-vN2_kL9xR4tW8yB3mH6pJ1sD5fG0"  # 32 characters, 31 distinct
 
 
 def gate(mode="window", *, token=TOKEN, max_minutes=240, idle=0):
@@ -36,6 +36,12 @@ def gate(mode="window", *, token=TOKEN, max_minutes=240, idle=0):
             False,
             ["PROXY_ADMIN_TOKEN_TOO_SHORT", "PAID_ACCESS_NO_OWNER_TOKEN"],
         ),
+        (
+            {"PROXY_ADMIN_TOKEN": "ab" * 20},
+            "window",
+            False,
+            ["PROXY_ADMIN_TOKEN_TOO_SIMPLE", "PAID_ACCESS_NO_OWNER_TOKEN"],
+        ),
         ({"PAID_ACCESS_MODE": "OPEN"}, "open", False, []),
         (
             {"PAID_ACCESS_MODE": "sometimes"},
@@ -44,7 +50,7 @@ def gate(mode="window", *, token=TOKEN, max_minutes=240, idle=0):
             ["PAID_ACCESS_MODE_INVALID", "PAID_ACCESS_NO_OWNER_TOKEN"],
         ),
     ],
-    ids=["unset", "token", "short-token", "open", "bad-mode"],
+    ids=["unset", "token", "short-token", "simple-token", "open", "bad-mode"],
 )
 def test_settings_fail_closed(environ, mode, has_token, problems):
     settings, found = PaidAccessSettings.from_environ(environ)
@@ -149,3 +155,22 @@ def test_views_separate_public_from_owner_and_bound_the_log():
     assert len(owner["events"]) == 200
     assert owner["events"][0]["t"] >= owner["events"][-1]["t"]  # newest first
     assert set(owner) >= {"counts", "events", "remaining_seconds", "scope"}
+
+
+def test_a_wall_clock_jump_neither_extends_nor_cuts_a_window(monkeypatch):
+    from ...._hf_spaces_proxy._utils import _paid_access
+
+    clock = {"mono": 1000.0, "wall": 1_700_000_000.0}
+    monkeypatch.setattr(_paid_access.time, "monotonic", lambda: clock["mono"])
+    monkeypatch.setattr(_paid_access.time, "time", lambda: clock["wall"])
+    g = gate()
+    g.open(15)
+    clock["wall"] += 86_400  # the system clock jumps a day ahead
+    clock["mono"] += 60
+    assert g.state() == "active"
+    clock["wall"] -= 10 * 86_400  # and then far back
+    clock["mono"] += 15 * 60
+    assert g.state() == "standby"
+    events = g.owner_status()["events"]
+    assert events[-1]["outcome"] == "opened-15m"
+    assert abs(events[-1]["t"] - 1_700_000_000.0) < 1  # wall time at the event

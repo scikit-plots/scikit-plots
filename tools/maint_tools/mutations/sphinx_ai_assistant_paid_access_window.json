@@ -101,6 +101,18 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_paid_access.py",
       "old": "            maxlen=_MAX_EVENTS\n        )\n",
       "new": "            maxlen=None\n        )\n"
+    },
+    {
+      "label": "simple token accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_paid_access.py",
+      "old": "        elif token and len(set(token)) < MIN_TOKEN_DISTINCT:\n",
+      "new": "        elif False:\n"
+    },
+    {
+      "label": "wall clock deadlines",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_paid_access.py",
+      "old": "    def state(self, *, now: float | None = None) -> str:\n        \"\"\"``open`` (mode open), ``active`` (window open) or ``standby``.\"\"\"\n        if self.settings.mode == \"open\":\n            return \"open\"\n        now = time.monotonic() if now is None else now\n",
+      "new": "    def state(self, *, now: float | None = None) -> str:\n        \"\"\"``open`` (mode open), ``active`` (window open) or ``standby``.\"\"\"\n        if self.settings.mode == \"open\":\n            return \"open\"\n        now = time.time() if now is None else now\n"
     }
   ]
 }

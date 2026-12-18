@@ -19,7 +19,9 @@ User notes
     ``open``: billed backends are always reachable (the spend guard still
     applies).
 ``PROXY_ADMIN_TOKEN``
-    A Space **secret** of at least 32 characters. Without it no window can be
+    A Space **secret** of at least 32 characters with at least 12 distinct
+    ones (generate one with ``python -c "import secrets;
+    print(secrets.token_urlsafe(32))"``). Without a valid one no window can be
     opened, so a ``window`` deployment stays in standby: fail closed.
 ``PAID_ACCESS_MAX_MINUTES`` / ``PAID_ACCESS_IDLE_MINUTES``
     Longest window an owner may open (default 240) and an optional automatic
@@ -28,7 +30,9 @@ User notes
 
 Developer notes
 ---------------
-Pure and clock-injected: every method takes ``now``, so tests need no sleeps.
+Pure and clock-injected: every method takes ``now`` (seconds on the monotonic
+clock, so a wall-clock jump can neither extend nor cut a window), so tests
+need no sleeps. The event log shows wall time.
 State is process memory (a Space runs one replica); it resets to standby on
 restart, which is the safe direction. The owner token is never stored: only
 its SHA-256 digest, compared in constant time. The event log is a bounded
@@ -50,6 +54,7 @@ if TYPE_CHECKING:
 __all__ = [
     "LOCKOUT_FAILURES",
     "MIN_TOKEN_CHARS",
+    "MIN_TOKEN_DISTINCT",
     "PAID_ACCESS_MODES",
     "PaidAccessGate",
     "PaidAccessSettings",
@@ -58,6 +63,9 @@ __all__ = [
 
 PAID_ACCESS_MODES = ("window", "open")
 MIN_TOKEN_CHARS = 32
+#: A token of 32 characters drawn from fewer distinct symbols is a pattern,
+#: not a secret (``aaaa...``, ``abab...``): refuse it.
+MIN_TOKEN_DISTINCT = 12
 #: Bounded labels a caller may record; anything else is stored as ``other``.
 OPERATIONS = ("chat", "document", "image", "audio", "video")
 _MAX_EVENTS = 200
@@ -118,6 +126,8 @@ class PaidAccessSettings:
         digest = b""
         if token and len(token) < MIN_TOKEN_CHARS:
             problems.append("PROXY_ADMIN_TOKEN_TOO_SHORT")
+        elif token and len(set(token)) < MIN_TOKEN_DISTINCT:
+            problems.append("PROXY_ADMIN_TOKEN_TOO_SIMPLE")
         elif token:
             digest = token_digest(token)
         if mode == "window" and not digest:
@@ -179,6 +189,7 @@ class PaidAccessGate:
         self._failures: collections.deque[float] = collections.deque(
             maxlen=LOCKOUT_FAILURES
         )
+        self._wall_offset = time.time() - time.monotonic()
 
     # -- authority --------------------------------------------------------
     def owner_configured(self) -> bool:
@@ -198,13 +209,13 @@ class PaidAccessGate:
 
     def note_failure(self, *, now: float | None = None) -> None:
         """Record one failed token check (process-wide, across all addresses)."""
-        now = time.time() if now is None else now
+        now = time.monotonic() if now is None else now
         self._failures.append(now)
         self._record(now, "owner", "auth-failed")
 
     def locked(self, *, now: float | None = None) -> bool:
         """Whether :data:`LOCKOUT_FAILURES` failures fell within the last hour."""
-        now = time.time() if now is None else now
+        now = time.monotonic() if now is None else now
         return (
             len(self._failures) >= LOCKOUT_FAILURES
             and now - self._failures[0] < _LOCKOUT_SECONDS
@@ -215,7 +226,7 @@ class PaidAccessGate:
         """``open`` (mode open), ``active`` (window open) or ``standby``."""
         if self.settings.mode == "open":
             return "open"
-        now = time.time() if now is None else now
+        now = time.monotonic() if now is None else now
         if now >= self._until:
             return "standby"
         idle = self.settings.idle_minutes * 60
@@ -227,7 +238,7 @@ class PaidAccessGate:
 
     def open(self, minutes: int, *, now: float | None = None) -> dict[str, Any]:
         """Open (or replace) a window of *minutes*, clamped to the maximum; 0 closes it."""
-        now = time.time() if now is None else now
+        now = time.monotonic() if now is None else now
         minutes = max(0, min(int(minutes), self.settings.max_minutes))
         if minutes == 0:
             self._until = 0.0
@@ -240,7 +251,7 @@ class PaidAccessGate:
 
     def admit(self, operation: str, *, now: float | None = None) -> bool:
         """Count one billed request; return whether it may reach the backend."""
-        now = time.time() if now is None else now
+        now = time.monotonic() if now is None else now
         label = operation if operation in OPERATIONS else "other"
         allowed = self.state(now=now) in {"open", "active"}
         self._counts[f"{label}.{'admitted' if allowed else 'refused'}"] += 1
@@ -250,7 +261,9 @@ class PaidAccessGate:
         return allowed
 
     def _record(self, now: float, operation: str, outcome: str) -> None:
-        self._events.append((round(now, 3), operation, outcome))
+        # Deadlines use the monotonic clock (immune to wall-clock jumps); the
+        # log shows wall time, derived once from the offset between the two.
+        self._events.append((round(now + self._wall_offset, 3), operation, outcome))
 
     # -- views ------------------------------------------------------------
     def public_status(self, *, now: float | None = None) -> dict[str, Any]:
@@ -259,7 +272,7 @@ class PaidAccessGate:
 
     def owner_status(self, *, now: float | None = None) -> dict[str, Any]:
         """Return the owner's view: remaining time, counters and the recent events."""
-        now = time.time() if now is None else now
+        now = time.monotonic() if now is None else now
         state = self.state(now=now)
         return {
             "mode": self.settings.mode,

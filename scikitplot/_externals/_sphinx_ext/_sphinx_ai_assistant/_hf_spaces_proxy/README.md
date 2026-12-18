@@ -788,7 +788,8 @@ All values are in seconds.  Non-integer values silently fall back to the default
 | `PAID_REQUESTS_PER_DAY` | `0` (no cap) | Spend guard: one deployment-wide cap on requests that reach a real chat, document, image, audio or video backend, per fixed 24-hour window, across **all** callers (rotating addresses does not split it). Stub and diagnostic generators never count. Uses the Redis limiter when configured. `/health` shows it under `capabilities.spend_guard`. |
 | `PAID_REQUESTS_REQUIRE_ORIGIN` | `true` | Spend guard: refuse those billed requests when they carry no browser `Origin` (curl, scripts, other servers); `false` allows them. Foreign browser origins are already refused by `ALLOWED_ORIGINS`. A header can be forged, so this filters casual reuse; the window and the cap are the hard bounds. |
 | `PAID_ACCESS_MODE` | `window` | `window`: billed backends are in **standby** (refused before anything is forwarded; stub models keep working) until the owner opens a window. `open`: always reachable (the cap still applies). An unknown value means `window`. |
-| `PROXY_ADMIN_TOKEN` | empty | **Secret**, at least 32 characters, for the owner routes `GET/POST /admin/paid-access`. Kept only as a SHA-256 digest, compared in constant time, never logged. Without it a `window` deployment cannot be opened: it stays in standby. |
+| `PROXY_ADMIN_TOKEN` | empty | **Secret**, at least 32 characters with at least 12 distinct ones (generate one: `python -c "import secrets; print(secrets.token_urlsafe(32))"`), for the owner routes `GET/POST /admin/paid-access`. Kept only as a SHA-256 digest, compared in constant time, never logged. Without it a `window` deployment cannot be opened: it stays in standby. |
+| `PROXY_ADMIN_RATE_LIMIT_PER_HOUR` | `120` | Owner-route requests per client address and hour (10..3600), enough for a page that polls every minute. |
 | `PAID_ACCESS_MAX_MINUTES` | `240` | Longest window the owner may open (1..1440). |
 | `PAID_ACCESS_IDLE_MINUTES` | `0` (off) | Close an open window after this many minutes without a billed request. |
 | `SHARE_RATE_LIMIT_PER_HOUR` | `10` | Global Share creates/updates per resolved client identity. Enforced by the selected backend. |
@@ -822,7 +823,7 @@ secrecy:
 | Another site's pages call your Space | `ALLOWED_ORIGINS` (additive by default; the built-in origins are the project's own sites). A browser on any other origin is refused before any work. |
 | A script or server calls it directly (no `Origin`) | `PAID_REQUESTS_REQUIRE_ORIGIN=true` (the default) |
 | Anyone, any time you are not using the site | `PAID_ACCESS_MODE=window` (the default) + `PROXY_ADMIN_TOKEN`: standby until you open a window |
-| Guessing the owner token | 20 attempts per address and hour, and a lock after 50 failures in an hour from all addresses together |
+| Guessing the owner token | A random token of 32+ characters (about 190 bits from `token_urlsafe(32)`), 120 requests per address and hour, and a lock after 50 failures in an hour from all addresses together |
 | Many addresses, forged headers, a bot farm | `PAID_REQUESTS_PER_DAY=<n>`: one counter for the whole deployment |
 | Expensive models | `ALLOWED_MODELS=<cheap ids>` (with `BACKEND_MODEL_CATALOG=live`, restricts the live list) |
 | A local site at `localhost` using production | Leave `LOCAL_DEV_ORIGINS` **empty** on production; use a separate test Space or a local proxy for development |
@@ -846,7 +847,11 @@ curl https://<space>.hf.space/admin/paid-access -H "Authorization: Bearer $PROXY
 ```
 
 The window lives in the process: a restart returns to standby, the safe
-direction. Public `/health` shows only `capabilities.spend_guard.access`
+direction. A restart also clears a failure lock: if someone keeps owner
+control locked by sending wrong tokens, restart the Space from its
+**Settings** (which only you can reach), or set `PAID_ACCESS_MODE=open` there
+for a while. Window deadlines use the monotonic clock, so a system clock
+change neither extends nor cuts a window. Public `/health` shows only `capabilities.spend_guard.access`
 (`mode` and `state`), so a site can tell readers that real models are paused.
 
 Three environments, so development never costs money:

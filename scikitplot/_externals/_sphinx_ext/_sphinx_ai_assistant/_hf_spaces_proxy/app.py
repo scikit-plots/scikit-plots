@@ -2531,8 +2531,12 @@ for _problem in _paid_access_problems:
         "AI proxy [%s]: billed backends stay in standby until fixed.", _problem
     )
 _PAID_ACCESS = PaidAccessGate(_PAID_ACCESS_SETTINGS)
-#: Owner-route attempts per client address and hour (failed or not).
-PROXY_ADMIN_RATE_LIMIT_PER_HOUR: int = 20
+#: Owner-route requests per client address and hour, successful or not. High
+#: enough for a status page that polls every minute; brute force is bounded by
+#: the token's strength and the process-wide failure lock, not by this.
+PROXY_ADMIN_RATE_LIMIT_PER_HOUR: int = max(
+    10, min(_safe_int(os.environ.get("PROXY_ADMIN_RATE_LIMIT_PER_HOUR"), 120), 3600)
+)
 ZIP_EDIT_RATE_LIMIT_PER_HOUR: int = max(
     1, min(_safe_int(os.environ.get("ZIP_EDIT_RATE_LIMIT_PER_HOUR"), 20), 10_000)
 )

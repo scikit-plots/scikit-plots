@@ -325,7 +325,10 @@ def test_owner_control_absent_without_a_token(billed, monkeypatch):
         assert _owner(client).status_code == 404
 
 
-def test_owner_attempts_are_rate_limited_per_address(owned):
+def test_owner_attempts_are_rate_limited_per_address(owned, monkeypatch):
+    monkeypatch.setattr(
+        app, "PROXY_ADMIN_RATE_LIMIT_PER_HOUR", 20
+    )  # below the failure lock
     with TestClient(app.app) as client:
         codes = [
             _owner(client, token="bad" * 20).status_code
@@ -358,3 +361,37 @@ def test_the_space_page_may_call_owner_routes_but_other_sites_may_not(owned):
         )
     assert same.status_code == 200
     assert foreign.status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [(None, 120), ("30", 30), ("1", 10), ("999999", 3600), ("x", 120)],
+)
+def test_owner_rate_limit_is_configurable_and_bounded(raw, expected):
+    import os
+    import subprocess
+    import sys
+
+    from ...._paths import RUNTIME_ROOT
+
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("PROXY_ADMIN_", "BACKEND_", "ALLOWED_"))
+    }
+    if raw is not None:
+        env["PROXY_ADMIN_RATE_LIMIT_PER_HOUR"] = raw
+    out = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import app; print(app.PROXY_ADMIN_RATE_LIMIT_PER_HOUR)",
+        ],
+        cwd=RUNTIME_ROOT / "_hf_spaces_proxy",
+        env={**env, "HF_TOKEN": "hf_test"},
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=True,
+    )
+    assert out.stdout.strip().splitlines()[-1] == str(expected)
