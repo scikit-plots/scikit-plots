@@ -101,6 +101,8 @@
 #                       TRAINING_DATASET_REPO + HF_* token settings are used.
 #   MAX_BODY_BYTES      Maximum accepted JSON-only chat body size. Default: 10485760.
 #   BACKEND_RESOURCE_ADAPTER Provider identity for Path-1 BACKEND_URL raw-resource routing.
+#   BACKEND_MODEL_CATALOG  'static' (ALLOWED_MODELS) or 'live' (read BACKEND_URL's /models).
+#   BACKEND_MODEL_CATALOG_TTL Seconds between live model-list refreshes (60..86400, 600).
 #                       One of openai/anthropic/gemini/huggingface/self_hosted/custom.
 #                       Never inferred from model names; default: custom.
 #   RESOURCE_MAX_FILE_BYTES Maximum one raw chat resource. Default: 512 MiB.
@@ -218,6 +220,7 @@ Developer note — explicit error handling
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import hmac
 import json
@@ -288,6 +291,10 @@ except Exception:  # noqa: BLE001
     )
 
 try:
+    from ._utils._backend_model_catalog import (  # type: ignore[import]
+        BackendModelCatalog,
+        models_url,
+    )
     from ._utils._generation_catalog import (  # type: ignore[import]
         build_generation_catalog,
     )
@@ -296,6 +303,10 @@ try:
         build_share_store,
     )
 except Exception:  # noqa: BLE001
+    from _utils._backend_model_catalog import (  # type: ignore[import]
+        BackendModelCatalog,
+        models_url,
+    )
     from _utils._generation_catalog import (  # type: ignore[import]
         build_generation_catalog,
     )
@@ -1298,6 +1309,42 @@ ALLOWED_MODELS: tuple[str, ...] = (
     or _DEFAULT_ALLOWED_MODELS
 )
 
+#: Where Path 1's accepted models come from. ``static``: ALLOWED_MODELS.
+#: ``live``: the backend's own ``/models`` list, read with BACKEND_AUTH_TOKEN and
+#: refreshed every BACKEND_MODEL_CATALOG_TTL seconds; an explicit ALLOWED_MODELS
+#: then narrows it. Hosted catalogs change often, so a fixed list goes stale.
+BACKEND_MODEL_CATALOG: str = (
+    os.environ.get("BACKEND_MODEL_CATALOG", "static").strip().lower() or "static"
+)
+if BACKEND_MODEL_CATALOG not in ("static", "live"):
+    raise RuntimeError("BACKEND_MODEL_CATALOG must be 'static' or 'live'")
+_BACKEND_MODELS_URL = (
+    models_url(BACKEND_URL) if BACKEND_MODEL_CATALOG == "live" else None
+)
+if BACKEND_MODEL_CATALOG == "live" and not _BACKEND_MODELS_URL:
+    raise RuntimeError(
+        "BACKEND_MODEL_CATALOG=live needs BACKEND_URL ending in /chat/completions"
+    )
+BACKEND_MODEL_CATALOG_TTL: int = max(
+    60, min(_safe_int(os.environ.get("BACKEND_MODEL_CATALOG_TTL"), 600), 86400)
+)
+_BACKEND_MODELS: BackendModelCatalog | None = (
+    BackendModelCatalog(
+        url=_BACKEND_MODELS_URL,
+        token=BACKEND_AUTH_TOKEN,
+        ttl_s=BACKEND_MODEL_CATALOG_TTL,
+        restrict=ALLOWED_MODELS if "ALLOWED_MODELS" in os.environ else None,
+    )
+    if _BACKEND_MODELS_URL
+    else None
+)
+
+
+def _allowed_models() -> tuple[str, ...]:
+    """Return the models chat accepts now: the live list, else ALLOWED_MODELS."""
+    return _BACKEND_MODELS.models() if _BACKEND_MODELS is not None else ALLOWED_MODELS
+
+
 #: AI Learn reviewed-publication transport. GitHub is the default transport;
 #: repository identity, workflow, branch, subtree and credential are server-owned
 #: policy and are never accepted from browser requests.
@@ -1744,7 +1791,7 @@ def _resource_model_allowed(model: str) -> bool:
         return False
     if model == "stub/mirror" and STUB_ENABLED:
         return True
-    if model in ALLOWED_MODELS:
+    if model in _allowed_models():
         return True
     owner = model.split("/", 1)[0] if "/" in model else ""
     return bool(owner and owner in set(HF_SPACES_MODEL_NAMESPACES))
@@ -2866,6 +2913,17 @@ async def _lifespan(  # ruff: ignore[too-many-branches]
             "Provider artifact lifecycle backend unavailable: code=%s", exc.code
         )
     _configure_provider_artifact_outputs(_http_client)
+    backend_models_task = None
+    if _BACKEND_MODELS is not None:
+        # First read before serving; a failure leaves the list empty (fail closed)
+        # and the background task keeps trying every TTL.
+        await _BACKEND_MODELS.refresh(_http_client)
+        logger.info(
+            "Backend model catalog: state=%s models=%d",
+            _BACKEND_MODELS.state(),
+            len(_BACKEND_MODELS.models()),
+        )
+        backend_models_task = asyncio.create_task(_BACKEND_MODELS.run(_http_client))
     global _AUDIO_GENERATION_SERVICE  # ruff: ignore[global-statement]
     _AUDIO_GENERATION_SERVICE = AudioGenerationService(
         registry=_PROVIDER_ARTIFACT_OUTPUT_REGISTRY,
@@ -3085,6 +3143,10 @@ async def _lifespan(  # ruff: ignore[too-many-branches]
     try:
         yield
     finally:
+        if backend_models_task is not None:
+            backend_models_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await backend_models_task
         await _STORAGE.close()
         await _CONTRIBUTION_LEDGER.close()
         _CONTRIBUTION_LEDGER_READY = False
@@ -3331,7 +3393,7 @@ def _stub_mirror_context(body: bytes) -> dict[str, Any]:
     try:
         req = parse_chat_request(
             body,
-            allowed_models=(*tuple(ALLOWED_MODELS), "stub/mirror"),
+            allowed_models=(*_allowed_models(), "stub/mirror"),
             allowed_namespaces=HF_SPACES_MODEL_NAMESPACES,
         )
         effective = build_upstream_payload(
@@ -4317,7 +4379,7 @@ def _public_capabilities() -> dict:
     """Return browser-visible proxy capabilities with no provider credentials."""
     caps = dict(_reasoning_capability())
     model_routes = {
-        model: _resource_capability_doc(model) for model in ALLOWED_MODELS[:32]
+        model: _resource_capability_doc(model) for model in _allowed_models()[:32]
     }
     if STUB_ENABLED:
         model_routes["stub/mirror"] = _resource_capability_doc("stub/mirror")
@@ -4492,7 +4554,7 @@ def _public_capabilities() -> dict:
     }
     caps["document_generation"] = {
         "version": DOCUMENT_GENERATION_CAPABILITY_VERSION,
-        "enabled": bool(ALLOWED_MODELS),
+        "enabled": bool(_allowed_models()),
         "contract": DOCUMENT_GENERATION_REQUEST_CONTRACT,
         "endpoint": "/v1/document",
         "legacy_endpoint": "/v1/document-generations",
@@ -4517,6 +4579,11 @@ def _public_capabilities() -> dict:
     }
     # One answer per modality, derived from the sections above; added last so
     # it is computed from the finished document.
+    caps["model_catalog"] = (
+        _BACKEND_MODELS.public_status()
+        if _BACKEND_MODELS is not None
+        else {"source": "static", "models": len(ALLOWED_MODELS)}
+    )
     caps["generation_catalog"] = build_generation_catalog(
         caps, _generation_text_backends()
     )
@@ -4539,7 +4606,7 @@ def _generation_text_backends() -> list[dict[str, Any]]:
         (the same condition the startup warning reports).
     """
     rows: list[dict[str, Any]] = []
-    for model in ALLOWED_MODELS:
+    for model in _allowed_models():
         provider = _resource_adapter_name_for_model(model)
         ready = bool(BACKEND_URL) or provider != "huggingface" or bool(HF_TOKEN)
         rows.append({"id": model, "provider": provider, "test": False, "ready": ready})
@@ -4667,7 +4734,7 @@ def _server_owned_chat_body(body: bytes) -> bytes:
     """Validate the public chat envelope and build the provider request."""
     req = parse_chat_request(
         body,
-        allowed_models=ALLOWED_MODELS,
+        allowed_models=_allowed_models(),
         allowed_namespaces=HF_SPACES_MODEL_NAMESPACES,
     )
     if req.resources:
@@ -4717,7 +4784,7 @@ async def _chat_request_transport(
     if content_type.startswith("multipart/form-data"):
         body, chat, uploads, stats = await parse_resource_chat_request(
             request,
-            allowed_models=tuple(ALLOWED_MODELS)
+            allowed_models=_allowed_models()
             + tuple("stub/" + mode for mode in stub_modes()),
             allowed_namespaces=HF_SPACES_MODEL_NAMESPACES,
             max_request_bytes=RESOURCE_MAX_REQUEST_BYTES,
@@ -4729,7 +4796,7 @@ async def _chat_request_transport(
     body = await _validated_body(request)
     chat = parse_chat_request(
         body,
-        allowed_models=tuple(ALLOWED_MODELS)
+        allowed_models=_allowed_models()
         + tuple("stub/" + mode for mode in stub_modes()),
         allowed_namespaces=HF_SPACES_MODEL_NAMESPACES,
     )
