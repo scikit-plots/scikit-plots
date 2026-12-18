@@ -54,6 +54,7 @@ def test_hf_default_cors_is_exact_and_browser_denial_happens_before_handler():
     assert proxy._DEFAULT_ALLOWED_ORIGINS == (
         "https://scikit-plots.github.io",
         "https://scikit-plots-learn.readthedocs.io",
+        "https://sphinx-ai-learn-template.readthedocs.io",
     )
     assert proxy._allowed_origins != ["*"]
     with TestClient(proxy.app) as client:

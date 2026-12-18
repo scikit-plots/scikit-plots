@@ -2018,9 +2018,12 @@ _protocol_retries: int = max(
 # CORS
 # ─────────────────────────────────────────────────────────────────────────────
 
+#: The project's own public sites: the documentation, the Learning Hub and the
+#: Learn template's demo (its clones run their own proxy or add their origin).
 _DEFAULT_ALLOWED_ORIGINS: tuple[str, ...] = (
     "https://scikit-plots.github.io",
     "https://scikit-plots-learn.readthedocs.io",
+    "https://sphinx-ai-learn-template.readthedocs.io",
 )
 _ALLOWED_ORIGIN_MODES: frozenset[str] = frozenset({"additive", "replace"})
 

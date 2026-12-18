@@ -508,15 +508,19 @@ actually sensitive.
 | `HF_TOKEN_TYPE` | Recommended | `fine-grained` / `read` / `write` | Non-secret classification label for `HF_TOKEN`; avoids `unknown` startup diagnostics. |
 | `HF_DATASET_TOKEN_TYPE` | Legacy HF persistence | `fine-grained` | Non-secret classification label for the dataset-persistence token. |
 
-The proxy has two built-in browser origins because this extension is currently deployed on both
-Scikit-plots documentation sites:
+The proxy has three built-in browser origins: the two Scikit-plots documentation sites and the
+demo site of the Learn template (`scikit-plots/sphinx-ai-learn-template`):
 
 ```text
 https://scikit-plots.github.io
 https://scikit-plots-learn.readthedocs.io
+https://sphinx-ai-learn-template.readthedocs.io
 ```
 
-With the default `ALLOWED_ORIGINS_MODE=additive`, both remain trusted and any
+A clone of the template on its own domain is not covered: it runs its own proxy, or the
+operator of a shared proxy adds its origin to `ALLOWED_ORIGINS`.
+
+With the default `ALLOWED_ORIGINS_MODE=additive`, all three remain trusted and any
 `ALLOWED_ORIGINS` entries are appended. A downstream/open-source deployment can take complete
 control without editing `app.py`:
 
@@ -748,7 +752,7 @@ All values are in seconds.  Non-integer values silently fall back to the default
 
 | Variable | Default | Description |
 |---|---|---|
-| `ALLOWED_ORIGINS` | empty | Comma-separated exact browser origins. In `additive` mode they are appended to the two bundled defaults (`https://scikit-plots.github.io`, `https://scikit-plots-learn.readthedocs.io`). In `replace` mode they are the complete browser allow-list. Missing `Origin` remains valid for server-to-server clients. `*` is an explicit insecure compatibility escape hatch and is not authentication. |
+| `ALLOWED_ORIGINS` | empty | Comma-separated exact browser origins. In `additive` mode they are appended to the three bundled defaults (`https://scikit-plots.github.io`, `https://scikit-plots-learn.readthedocs.io`, `https://sphinx-ai-learn-template.readthedocs.io`). In `replace` mode they are the complete browser allow-list. Missing `Origin` remains valid for server-to-server clients. `*` is an explicit insecure compatibility escape hatch and is not authentication. |
 | `ALLOWED_ORIGINS_MODE` | `additive` | `additive` retains the bundled project origins; `replace` starts from an empty allow-list and trusts only valid entries from `ALLOWED_ORIGINS`. Invalid values fail safely back to `additive`. |
 | `LOCAL_DEV_ORIGINS` | empty | Optional exact loopback browser origins for local built-doc testing against this deployed proxy. Only `localhost` and numeric loopback addresses are accepted; the exact port remains part of the origin. Public hosts and `*` are ignored. |
 | `DEPLOYMENT_PROFILE` | `compat` | `compat` preserves explicit legacy deployment choices. The hardened Dockerfile sets `strict`, which fails startup as root, rejects wildcard origins and opaque-origin **writes**, and requires verified TLS for all configured Redis authorities. Read-only opaque Share compatibility remains a separate explicit opt-in because local `file://` viewers may need it. |
@@ -1230,9 +1234,10 @@ HF_DATASET_TOKEN           = hf_<fine-grained-dataset-token>
 # For Primary + Mirrors, use RECORD_STORAGE_TARGETS instead; see DATASET_COLLECTION_GUIDANCE.md.
 
 # Security
-# Both current Scikit-plots origins are built in:
+# The project's origins are built in:
 #   https://scikit-plots.github.io
 #   https://scikit-plots-learn.readthedocs.io
+#   https://sphinx-ai-learn-template.readthedocs.io
 # Leave empty to use only those defaults, or add exact custom origins.
 ALLOWED_ORIGINS            =
 ALLOWED_ORIGINS_MODE       = additive
