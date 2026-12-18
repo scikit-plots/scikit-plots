@@ -150,6 +150,47 @@ def test_invalid_runtime_stops_build(tmp_path):
     assert "ai_learn_runtime" in result.stderr
 
 
+def test_endpoint_runtime_publishes_its_configuration_and_script(tmp_path):
+    extra = (
+        "ai_learn_runtime = 'endpoint'\n"
+        "ai_learn_endpoint = {'base': 'https://Me-Proxy.hf.space/', 'models': ['org/m']}\n"
+    )
+    result, _, out = build(tmp_path, extra=extra)
+    assert result.returncode == 0, result.stdout + result.stderr
+    page = (out / "hub.html").read_text(encoding="utf-8")
+    config = page.index("window.AI_LEARN_ENDPOINT_CONFIG=")
+    script = page.index("endpoint-runtime.js")
+    assert config < script < page.index("generation-ui.js")
+    assert '"base":"https://me-proxy.hf.space"' in page and '"models":["org/m"]' in page
+    assert (out / "_static" / "endpoint-runtime.js").is_file()
+    assert "ai-assistant.js" not in page
+
+
+@pytest.mark.parametrize(
+    ("extra", "message"),
+    [
+        ("ai_learn_runtime = 'endpoint'\n", "needs ai_learn_endpoint"),
+        ("ai_learn_endpoint = {'base': 'https://p.example.org'}\n", "ai_learn_runtime = 'none'"),
+        (
+            "ai_learn_runtime = 'endpoint'\n"
+            "ai_learn_endpoint = {'base': 'https://u:SECRET@p.example.org'}\n",
+            "must not carry credentials",
+        ),
+        (
+            "extensions.append('_sphinx_ext._sphinx_ai_assistant')\n"
+            "ai_learn_runtime = 'endpoint'\n"
+            "ai_learn_endpoint = {'base': 'https://p.example.org'}\n",
+            "cannot be combined with _sphinx_ext._sphinx_ai_assistant",
+        ),
+    ],
+    ids=["no-base", "unused-endpoint", "credentials", "two-authorities"],
+)
+def test_invalid_endpoint_stops_the_build_without_echoing_it(tmp_path, extra, message):
+    result, _, _ = build(tmp_path, extra=extra)
+    assert result.returncode != 0
+    assert message in result.stderr and "SECRET" not in result.stderr
+
+
 def test_json_change_invalidates_existing_doctree(tmp_path):
     result, source, out = build(tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr

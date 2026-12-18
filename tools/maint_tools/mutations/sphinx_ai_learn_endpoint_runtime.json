@@ -1,0 +1,118 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__endpoint_config.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_endpoint_runtime_js.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "credentials in the URL are accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_endpoint.py",
+      "old": "    if parts.username is not None or parts.password is not None:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a query string is accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_endpoint.py",
+      "old": "    if parts.query or parts.fragment:\n",
+      "new": "    if parts.fragment:\n"
+    },
+    {
+      "label": "plain http is accepted for any host",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_endpoint.py",
+      "old": "        or (scheme == \"http\" and host not in _LOOPBACK_HOSTS)\n",
+      "new": "        or False\n"
+    },
+    {
+      "label": "a /v1 route is accepted as the base",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_endpoint.py",
+      "old": "    if path == \"/v1\" or \"/v1/\" in path + \"/\":\n",
+      "new": "    if path == \"/v1\":\n"
+    },
+    {
+      "label": "credential-named keys get the generic message",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_endpoint.py",
+      "old": "    if credentials:\n        raise EndpointError(",
+      "new": "    if False:\n        raise EndpointError("
+    },
+    {
+      "label": "an endpoint with another runtime is accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_endpoint.py",
+      "old": "    if runtime != \"endpoint\" and (base or models):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "the endpoint runtime accepts no base",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_endpoint.py",
+      "old": "    if runtime == \"endpoint\" and not base:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "duplicate models are accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_endpoint.py",
+      "old": "        if model in models:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "inline script is not escaped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_endpoint.py",
+      "old": "    for raw, escaped in _SCRIPT_ESCAPES.items():\n        text = text.replace(raw, escaped)\n",
+      "new": ""
+    },
+    {
+      "label": "js: installs beside the assistant",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "  if (window.AI_ASSISTANT_MODEL_API || window.AI_ASSISTANT_ENDPOINT_API) return;\n",
+      "new": ""
+    },
+    {
+      "label": "js: stub backends shown with stub_models off",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "    if (cfg.stub_models === true) {\n",
+      "new": "    if (true) {\n"
+    },
+    {
+      "label": "js: namespace wildcards become models",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "      if (!b || typeof b.id !== 'string' || !MODEL_RE.test(b.id) || seen[b.id]) return;\n",
+      "new": "      if (!b || typeof b.id !== 'string' || seen[b.id]) return;\n"
+    },
+    {
+      "label": "js: discovery replaces the site's own models",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "    var rows = configured.length ? configured.slice() : discovered.live.slice();\n",
+      "new": "    var rows = discovered.live.length ? discovered.live.slice() : configured.slice();\n"
+    },
+    {
+      "label": "js: any id can be selected",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "      if (!models().some(function (r) { return r.id === id; })) return false;\n",
+      "new": ""
+    },
+    {
+      "label": "js: requests carry cookies",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "          credentials: 'omit',\n",
+      "new": "          credentials: 'include',\n"
+    },
+    {
+      "label": "js: a foreign catalog contract is read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "    if (!catalog || catalog.contract !== CATALOG_CONTRACT || !Array.isArray(catalog.modalities)) return null;\n",
+      "new": "    if (!catalog || !Array.isArray(catalog.modalities)) return null;\n"
+    },
+    {
+      "label": "js: unknown features resolve",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "      return Object.prototype.hasOwnProperty.call(ROUTES, feature) ? base + ROUTES[feature] : '';\n",
+      "new": "      return base + (ROUTES[feature] || '');\n"
+    }
+  ]
+}

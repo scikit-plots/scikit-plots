@@ -41,45 +41,6 @@
    ]
   },
   {
-   "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/no-runtime-without-the-assistant.md",
-   "title": "_sphinx_ai_learn: a site without _sphinx_ai_assistant has no generation runtime",
-   "kind": "other",
-   "area": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn",
-   "summary": "`ai_learn_runtime` accepts only `none` and `assistant`. `assistant` loads the whole `_sphinx_ai_assistant` extension (chat panel, model picker, endpoint profiles; about 13 MB vendored); `none` leaves the generation studios with no endpoint. A Learn-only site, such as the AI Learn template, cannot generate anything and has nowhere to configure a stub, an HF Space or another endpoint.",
-   "why": "The template and other Learn-only sites cannot show what the studios do, and users cannot add their own endpoint without adopting the full assistant.",
-   "evidence": [
-    "`ai_learn_runtime` validation in `_sphinx.py` raises unless the value is `none` or `assistant`.",
-    "The template's `site.toml` defaults to `runtime = \"none\"` and vendors only `_sphinx_ai_learn` and `_sphinx_collection`."
-   ],
-   "cause": "Endpoint profiles, stub models and the model picker were built inside `_sphinx_ai_assistant`; Learn reads them through `window.AI_ASSISTANT_MODEL_API` / `AI_ASSISTANT_CONFIG`.",
-   "expected": "`ai_learn_runtime = \"endpoint\"`: Learn ships a small endpoint picker (profiles: stub, an HF Space proxy, any proxy URL) using the same profile schema as the assistant, and reads availability from `generation_catalog`. When the assistant is also loaded, the assistant still owns the choice.",
-   "affected": [
-    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_sphinx.py`",
-    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js`",
-    "the AI Learn template (`site.toml`, docs)"
-   ],
-   "constraints": "Credentials stay on the proxy (maintainer decision 2026-12-13: the browser never holds a provider key). The stub profile must work offline and say it is a test backend.",
-   "edges": [
-    "Both runtimes configured on one site",
-    "A profile URL that is not https or points at a private network",
-    "A runtime whose catalog says `unavailable` for every modality"
-   ],
-   "direction": "One shared profile schema (validated at build time) used by both extensions; a Learn-owned picker rendered only for `endpoint`; then the template exposes it from `site.toml`.",
-   "accept": [
-    "A Learn-only site with `runtime = \"endpoint\"` and the stub profile runs every studio end to end in test mode",
-    "The same profile dict validates identically in both extensions"
-   ],
-   "discovered": "@gen",
-   "probes": [
-    {
-     "kind": "present",
-     "pattern": "ai_learn_runtime must be 'none' or 'assistant'",
-     "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn",
-     "public": false
-    }
-   ]
-  },
-  {
    "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/image-output-is-openai-only.md",
    "title": "_sphinx_ai_assistant: image output has one real backend, pinned to OpenAI",
    "kind": "other",
@@ -179,7 +140,7 @@
     "Stub-only configuration",
     "A profile without a label"
    ],
-   "direction": "Add the directive after the shared profile schema exists (see `no-runtime-without-the-assistant.md`), then use it in the template.",
+   "direction": "Add the directive; the endpoint runtime (`ai_learn_runtime = \"endpoint\"`) now gives Learn-only sites the same model list to show. Then use it in the template.",
    "accept": [
     "The template builds a Models page in strict mode",
     "The page lists test backends as test"

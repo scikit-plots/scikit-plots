@@ -24,6 +24,7 @@ from sphinx.util.docutils import SphinxDirective
 
 from .._search_variant import SEARCH_VARIANTS
 from . import __version__
+from ._endpoint import RUNTIMES, EndpointError, normalize_endpoint, page_script
 from ._generation import feedback_outdated_documents
 from ._materialize import materialize
 from ._pages import TEMPLATES, setup_pages
@@ -255,8 +256,31 @@ def _configure(  # ruff: ignore[too-many-branches]
     config,
 ):
     """Validate runtime config, then materialize canonical JSON before discovery."""
-    if config.ai_learn_runtime not in ("none", "assistant"):
-        raise ConfigError("ai_learn_runtime must be 'none' or 'assistant'")
+    if config.ai_learn_runtime not in RUNTIMES:
+        raise ConfigError("ai_learn_runtime must be 'none', 'assistant' or 'endpoint'")
+    try:
+        endpoint = normalize_endpoint(
+            getattr(config, "ai_learn_endpoint", None), runtime=config.ai_learn_runtime
+        )
+    except EndpointError as exc:
+        raise ConfigError(str(exc)) from None
+    if config.ai_learn_runtime == "endpoint":
+        # One model authority per page: the assistant defines the same
+        # read-only bridges, and the second definition would fail silently.
+        assistant = sorted(
+            name
+            for name in getattr(app, "extensions", {})
+            if name == "_sphinx_ai_assistant" or name.endswith("._sphinx_ai_assistant")
+        )
+        if assistant:
+            raise ConfigError(
+                f"ai_learn_runtime = 'endpoint' cannot be combined with {assistant[0]}: "
+                "use ai_learn_runtime = 'assistant' to keep the AI Assistant panel"
+            )
+        # Inline and not deferred: it runs before the deferred page scripts,
+        # so endpoint-runtime.js (priority 605) finds the configuration.
+        app.add_js_file(None, body=page_script(endpoint), priority=604)
+        app.add_js_file("endpoint-runtime.js", defer="defer", priority=605)
     if not isinstance(config.ai_learn_media, bool):
         raise ConfigError("ai_learn_media must be true or false")
     app._ai_learn_buttons_ratings = _normalize_ai_learn_buttons_ratings(
@@ -482,6 +506,7 @@ def setup_extension(app):
     app.add_config_value("ai_learn_content_root", "learn-ai", "env")
     app.add_config_value("ai_learn_site_id", "scikit-plots-learn", "env")
     app.add_config_value("ai_learn_runtime", "none", "env")
+    app.add_config_value("ai_learn_endpoint", {}, "html")
     app.add_config_value("ai_learn_explorer_search_variant", "pill-overflow", "env")
     app.add_config_value("ai_learn_media", False, "env")
     app.add_config_value("ai_learn_youtube_subscribe_url", "", "env")
@@ -500,8 +525,8 @@ def setup_extension(app):
     app.add_config_value("ai_learn_sections", list(SECTION_PRESETS), "env")
     # Config access honors both conf.py and command-line overrides.
     runtime = app.config.ai_learn_runtime
-    if runtime not in ("none", "assistant"):
-        raise ConfigError("ai_learn_runtime must be 'none' or 'assistant'")
+    if runtime not in RUNTIMES:
+        raise ConfigError("ai_learn_runtime must be 'none', 'assistant' or 'endpoint'")
     if runtime == "assistant":
         app.setup_extension(root + "._sphinx_ai_assistant")
     app.add_node(

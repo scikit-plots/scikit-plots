@@ -1,0 +1,7 @@
+- ``ai_learn_runtime = "endpoint"`` lets a site that uses AI Learn without the
+  AI Assistant send its studios' requests to one AI proxy, named by
+  ``ai_learn_endpoint = {"base": ..., "models": [...], "stub_models": True}``.
+  The studios list the site's models, or else the text models the proxy
+  advertises, plus its stub models. Provider keys stay on the proxy: the
+  build refuses a base URL with credentials or a query string, and any
+  setting named like a credential.
