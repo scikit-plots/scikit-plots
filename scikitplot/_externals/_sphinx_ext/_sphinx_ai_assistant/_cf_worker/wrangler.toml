@@ -77,7 +77,7 @@ storage = "sqlite"
 
 # Recommended non-secret production vars (defaults shown):
 # [vars]
-# ALLOWED_ORIGINS              = ""  # exact origins; additive by default; built-ins are scikit-plots.github.io + scikit-plots-learn.readthedocs.io
+# ALLOWED_ORIGINS              = ""  # exact origins; additive by default; built-ins are scikit-plots.github.io + scikit-plots-learn.readthedocs.io + sphinx-ai-learn-template.readthedocs.io
 # ALLOWED_ORIGINS_MODE         = "additive"  # additive | replace; replace is useful for downstream/fork deployments
 # MAX_BODY_BYTES               = "10485760"
 # MAX_RESPONSE_BYTES           = "8388608"  # decoded upstream bytes; hard-capped at 33554432

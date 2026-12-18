@@ -57,6 +57,7 @@ const HF_BASE = "https://router.huggingface.co";
 const DEFAULT_ALLOWED_ORIGINS = Object.freeze([
   "https://scikit-plots.github.io",
   "https://scikit-plots-learn.readthedocs.io",
+  "https://sphinx-ai-learn-template.readthedocs.io",
 ]);
 const ALLOWED_ORIGIN_MODES = Object.freeze(['additive', 'replace']);
 

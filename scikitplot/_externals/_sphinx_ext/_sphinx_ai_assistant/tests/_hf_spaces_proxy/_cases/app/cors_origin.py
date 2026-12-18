@@ -24,10 +24,11 @@ proxy = importlib.import_module("app")
 shared = importlib.import_module("_utils._shared_logic")
 
 
-def test_hf_default_origins_cover_both_current_scikit_plots_sites():
+def test_hf_default_origins_cover_the_project_sites():
     defaults = [
         "https://scikit-plots.github.io",
         "https://scikit-plots-learn.readthedocs.io",
+        "https://sphinx-ai-learn-template.readthedocs.io",
     ]
     assert list(proxy._DEFAULT_ALLOWED_ORIGINS) == defaults
     assert proxy._build_allowed_origins("") == defaults
@@ -94,7 +95,7 @@ def test_hf_health_exposes_privacy_safe_cors_deploy_diagnostics():
     assert "allowed_origins" not in body["cors"]
 
 
-def test_both_builtin_origins_pass_fresh_runtime_with_additive_env_override():
+def test_every_builtin_origin_passes_fresh_runtime_with_additive_env_override():
     script = r"""
 import json
 from fastapi.testclient import TestClient
@@ -104,6 +105,8 @@ with TestClient(app.app) as client:
     for name, origin in [
         ('main_docs', 'https://scikit-plots.github.io'),
         ('learn_docs', 'https://scikit-plots-learn.readthedocs.io'),
+        ('learn_template', 'https://sphinx-ai-learn-template.readthedocs.io'),
+        ('template_clone', 'https://my-fork.readthedocs.io'),
         ('extra', 'https://docs.example.test'),
         ('denied', 'https://attacker.example'),
     ]:
@@ -121,6 +124,8 @@ print(json.dumps(out))
     result = json.loads(proc.stdout.strip().splitlines()[-1])
     assert result['main_docs'] == [200, 'https://scikit-plots.github.io']
     assert result['learn_docs'] == [200, 'https://scikit-plots-learn.readthedocs.io']
+    assert result['learn_template'] == [200, 'https://sphinx-ai-learn-template.readthedocs.io']
+    assert result['template_clone'] == [403, None]  # a clone brings its own origin
     assert result['extra'] == [200, 'https://docs.example.test']
     assert result['denied'] == [403, None]
 
@@ -249,6 +254,8 @@ def test_disallowed_origin_error_explains_narrow_local_dev_opt_in():
 
 def test_worker_cors_matches_default_and_replace_semantics():
     src = WORKER.read_text(encoding="utf-8")
+    block = src[src.index("const DEFAULT_ALLOWED_ORIGINS") : src.index("]);", src.index("const DEFAULT_ALLOWED_ORIGINS"))]
+    assert tuple(re.findall(r'"(https://[^"]+)"', block)) == proxy._DEFAULT_ALLOWED_ORIGINS
     assert 'const DEFAULT_ALLOWED_ORIGINS = Object.freeze([' in src
     assert '"https://scikit-plots.github.io"' in src
     assert '"https://scikit-plots-learn.readthedocs.io"' in src
@@ -278,6 +285,7 @@ def test_readme_documents_builtin_and_downstream_origin_workflows():
         {
             "https://scikit-plots.github.io",
             "https://scikit-plots-learn.readthedocs.io",
+            "https://sphinx-ai-learn-template.readthedocs.io",
         }
     )
     assert "ALLOWED_ORIGINS_MODE=replace" in text
