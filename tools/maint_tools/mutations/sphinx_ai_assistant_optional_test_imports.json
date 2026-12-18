@@ -1,0 +1,63 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_optional_imports.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "require env ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_optional.py",
+      "old": "    if os.environ.get(REQUIRE_ENV, \"\").strip() == \"1\":\n        return None\n",
+      "new": ""
+    },
+    {
+      "label": "any missing module skips",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_optional.py",
+      "old": "            return top if top in OPTIONAL_IMPORTS else None\n",
+      "new": "            return top\n"
+    },
+    {
+      "label": "prefix matches",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_optional.py",
+      "old": "            top = exc.name.partition(\".\")[0]\n",
+      "new": "            top = exc.name[:7] if exc.name.startswith(\"fastapi\") else exc.name.partition(\".\")[0]\n"
+    },
+    {
+      "label": "chain not followed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_optional.py",
+      "old": "        exc = exc.__cause__ or exc.__context__\n    return None\n\n\ndef absent",
+      "new": "        exc = None\n    return None\n\n\ndef absent"
+    },
+    {
+      "label": "plain ImportError counts",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_optional.py",
+      "old": "        if isinstance(exc, ModuleNotFoundError) and exc.name:\n",
+      "new": "        if isinstance(exc, ImportError) and exc.name:\n"
+    },
+    {
+      "label": "unknown names allowed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_optional.py",
+      "old": "    if unknown:\n        raise ValueError",
+      "new": "    if False:\n        raise ValueError"
+    },
+    {
+      "label": "require env not honoured by marker",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_optional.py",
+      "old": "    if os.environ.get(REQUIRE_ENV, \"\").strip() == \"1\":\n        return []\n",
+      "new": ""
+    },
+    {
+      "label": "set drifts",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_optional.py",
+      "old": "        \"cryptography\",\n",
+      "new": ""
+    }
+  ]
+}

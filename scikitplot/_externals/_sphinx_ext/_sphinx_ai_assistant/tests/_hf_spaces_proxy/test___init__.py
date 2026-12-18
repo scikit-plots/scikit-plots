@@ -6,6 +6,8 @@ from __future__ import annotations
 from .._paths import RUNTIME_ROOT
 
 from pathlib import Path
+
+import pytest
 import shutil
 import subprocess
 import sys
@@ -85,6 +87,7 @@ def test_standalone_page_feedback_runtime_matches_authoritative_extension() -> N
         assert (PAGE_FEEDBACK / "_service" / name).read_bytes() == (feedback_root / "_service" / name).read_bytes()
 
 
+@pytest.mark.optional_deps("fastapi", "httpx")  # the proxy runs in a subprocess
 def test_top_level_hf_space_import_resolves_private_utils() -> None:
     code = (
         "import app; from _utils import _shared_logic; "
@@ -113,6 +116,7 @@ def test_direct_deduplicator_resolves_private_utils() -> None:
     assert proc.stdout.strip() == "True"
 
 
+@pytest.mark.optional_deps("fastapi", "httpx")  # the proxy runs in a subprocess
 def test_docker_runtime_copy_set_is_standalone_importable(tmp_path: Path) -> None:
     """The Dockerfile copy set must contain every package imported by app.py."""
     for name in EXPECTED_DEPLOY_ENTRYPOINTS:

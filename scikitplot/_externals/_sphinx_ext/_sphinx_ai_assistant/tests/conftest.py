@@ -891,3 +891,87 @@ def _remove_handlers_added_since(outside: list) -> None:
         ours = type(handler).__module__.startswith("_pytest.")
         if handler not in outside and not ours:
             root.removeHandler(handler)
+
+
+# ---------------------------------------------------------------------------
+# Optional dependencies: a missing one skips the module, not the session
+# ---------------------------------------------------------------------------
+#
+# The same rule holds when a test body imports one (directly, or through the
+# service it calls): ``pytest_runtest_makereport`` turns that failure into a
+# skip. A test that runs a service in a subprocess cannot see the child's
+# import error, so it declares what it needs with
+# ``@pytest.mark.optional_deps("fastapi", ...)`` and is skipped up front.
+#
+# An installed scikit-plots does not pull in the proxy's or the HTML
+# converter's packages, so their test modules used to fail collection by the
+# dozen and hide real errors. Importing the module here first lets a missing
+# package from ``_optional.OPTIONAL_IMPORTS`` become a visible skip
+# (``pytest -rs``); every other import failure is left to pytest unchanged.
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_make_collect_report(collector: Any):
+    from ._optional import missing_optional_import
+
+    missing = None
+    if isinstance(collector, pytest.Module):
+        try:
+            collector.obj  # noqa: B018 -- imports the module (cached on success)
+        except collector.CollectError as exc:
+            missing = missing_optional_import(exc)
+        except (KeyboardInterrupt, SystemExit):
+            raise
+        except BaseException:  # noqa: BLE001,S110 -- pytest reports it below
+            # A module-level skip or any other outcome: pytest's own import,
+            # after the yield, raises it again and reports it as usual.
+            pass
+    outcome = yield
+    if missing is None:
+        return
+    report = outcome.get_result()
+    if report.failed:
+        report.outcome = "skipped"
+        report.longrepr = (
+            str(collector.path),
+            0,
+            f"Skipped: optional dependency {missing!r} is not installed",
+        )
+        report.result = []
+
+
+def pytest_configure(config: Any) -> None:
+    config.addinivalue_line(
+        "markers",
+        "optional_deps(*names): skip unless every named optional package imports "
+        "(see tests/_optional.py)",
+    )
+
+
+def pytest_runtest_setup(item: Any) -> None:
+    from ._optional import absent_optional_imports
+
+    marker = item.get_closest_marker("optional_deps")
+    if marker is None:
+        return
+    absent = absent_optional_imports(marker.args)
+    if absent:
+        pytest.skip(f"optional dependency {absent[0]!r} is not installed")
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item: Any, call: Any):
+    from ._optional import missing_optional_import
+
+    outcome = yield
+    report = outcome.get_result()
+    if not (report.failed and call.excinfo is not None):
+        return
+    missing = missing_optional_import(call.excinfo.value)
+    if missing is not None:
+        report.outcome = "skipped"
+        report.longrepr = (
+            str(item.path),
+            item.location[1] or 0,
+            f"Skipped: optional dependency {missing!r} is not installed",
+        )
