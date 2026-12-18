@@ -68,6 +68,20 @@ base URL with credentials, a query or a fragment, a `/v1/...` route, a
 credential-named key, an endpoint with another runtime, and the endpoint
 runtime together with the AI Assistant extension (one authority per page).
 
+### A models and endpoints page
+
+```rst
+.. ai-learn-models::
+```
+
+At build time the directive lists what the configuration says: the runtime,
+the proxy (or the assistant's endpoint profiles, a profile without a label
+shown by its key), the models and whether stub (test) models are offered. With
+a runtime, `_static/models-page.js` adds the active proxy's live generation
+catalog in the browser: each modality's state, its backends (test ones marked
+`(test)`) and the reason. It follows the reader's active profile, renders text
+only, and the build itself makes no network call.
+
 Materialization runs at `config-inited`, before Sphinx discovers/reads source
 documents. That is required so RST newly derived from JSON participates in the
 same build. The materializer validates the whole JSON tree, writes only changed

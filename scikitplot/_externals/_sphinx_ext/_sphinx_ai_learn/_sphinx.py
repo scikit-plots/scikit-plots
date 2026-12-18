@@ -27,6 +27,7 @@ from . import __version__
 from ._endpoint import RUNTIMES, EndpointError, normalize_endpoint, page_script
 from ._generation import feedback_outdated_documents
 from ._materialize import materialize
+from ._models_page import ModelsDirective
 from ._pages import TEMPLATES, setup_pages
 from ._schema import (
     DOMAINS,
@@ -264,6 +265,8 @@ def _configure(  # ruff: ignore[too-many-branches]
         )
     except EndpointError as exc:
         raise ConfigError(str(exc)) from None
+    # Public values only; the ai-learn-models directive lists them.
+    app._ai_learn_endpoint = endpoint
     if config.ai_learn_runtime == "endpoint":
         # One model authority per page: the assistant defines the same
         # read-only bridges, and the second definition would fail silently.
@@ -539,6 +542,7 @@ def setup_extension(app):
     )
     setup_pages(app)
     app.add_directive("ai-learn", LearnDirective)
+    app.add_directive("ai-learn-models", ModelsDirective)
     app.connect("config-inited", _configure)
     app.connect("env-get-outdated", _outdated_learn_documents)
     app.connect("env-updated", _remember_environment_signature)

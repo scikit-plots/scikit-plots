@@ -116,44 +116,6 @@
      "public": false
     }
    ]
-  },
-  {
-   "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/models-are-not-documented-on-the-site.md",
-   "title": "_sphinx_ai_learn: a site has no page that lists its models and generation backends",
-   "kind": "docs-contract",
-   "area": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn",
-   "summary": "Stub models are switched on only through `ai_assistant_panel_stub_models` and listed only inside the assistant's chat-panel picker. A reader of a Learn site (and of the template) cannot see which models or backends exist, which are test-only, or what each modality needs, without opening the panel.",
-   "why": "New users cannot discover what the studios can do on a given site, and maintainers cannot review a site's model setup from its documentation.",
-   "evidence": [
-    "`ai_assistant_panel_stub_models` and `ai_assistant_panel_api_models` are assistant settings; `_sphinx_ai_learn` renders no model list."
-   ],
-   "cause": "Model configuration has no documentation renderer.",
-   "expected": "A directive renders a 'Models and endpoints' page from the configured profiles (build time) and, where a runtime is set, links the live `generation_catalog` for the current state.",
-   "affected": [
-    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/`",
-    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/`",
-    "the AI Learn template docs"
-   ],
-   "constraints": "The build makes no network calls (Learn's existing rule): the page shows configuration at build time, and the live state only in the browser.",
-   "edges": [
-    "No runtime configured",
-    "Stub-only configuration",
-    "A profile without a label"
-   ],
-   "direction": "Add the directive; the endpoint runtime (`ai_learn_runtime = \"endpoint\"`) now gives Learn-only sites the same model list to show. Then use it in the template.",
-   "accept": [
-    "The template builds a Models page in strict mode",
-    "The page lists test backends as test"
-   ],
-   "discovered": "@gen",
-   "probes": [
-    {
-     "kind": "present",
-     "pattern": "ai_assistant_panel_stub_models",
-     "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant",
-     "public": false
-    }
-   ]
   }
  ]
 }

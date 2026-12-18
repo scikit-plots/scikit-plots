@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
@@ -189,6 +190,80 @@ def test_invalid_endpoint_stops_the_build_without_echoing_it(tmp_path, extra, me
     result, _, _ = build(tmp_path, extra=extra)
     assert result.returncode != 0
     assert message in result.stderr and "SECRET" not in result.stderr
+
+
+def _models_page(tmp_path, extra):
+    """Build with an ai-learn-models page; return (result, models.html text)."""
+    source = tmp_path / "source"
+    result, source, out = build(tmp_path, extra=extra + "\n")
+    if result.returncode:
+        return result, ""
+    (source / "models.rst").write_text("Models\n======\n\n.. ai-learn-models::\n", encoding="utf-8")
+    (source / "index.rst").write_text(
+        "Home\n====\n\n.. toctree::\n\n   hub\n   models\n", encoding="utf-8"
+    )
+    result = subprocess.run(
+        [sys.executable, "-m", "sphinx", "-b", "html", "-W", str(source), str(out)],
+        capture_output=True,
+        text=True,
+    )
+    page = out / "models.html"
+    return result, page.read_text(encoding="utf-8") if page.is_file() else ""
+
+
+class _ConfigTable(HTMLParser):
+    """Collect the cell texts of the ``learn-models-config`` table, row by row."""
+
+    def __init__(self):
+        super().__init__()
+        self.rows, self._inside, self._cell = [], False, None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "table" and "learn-models-config" in (dict(attrs).get("class") or ""):
+            self._inside = True
+        elif self._inside and tag == "tr":
+            self.rows.append([])
+        elif self._inside and tag in ("td", "th"):
+            self._cell = []
+
+    def handle_endtag(self, tag):
+        if tag == "table":
+            self._inside = False
+        elif self._inside and tag in ("td", "th") and self._cell is not None:
+            self.rows[-1].append("".join(self._cell).strip())
+            self._cell = None
+
+    def handle_data(self, data):
+        if self._cell is not None:
+            self._cell.append(data)
+
+
+def _config_rows(page):
+    """Return the configuration table as ``{setting: value}`` (exact cell text)."""
+    parser = _ConfigTable()
+    parser.feed(page)
+    return {row[0]: row[1] for row in parser.rows[1:] if len(row) == 2}
+
+
+def test_models_page_without_a_runtime(tmp_path):
+    result, page = _models_page(tmp_path, "")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _config_rows(page) == {"Runtime": "none: this site makes no AI requests"}
+    assert "data-learn-models-live" not in page
+
+
+def test_models_page_with_the_endpoint_runtime(tmp_path):
+    result, page = _models_page(
+        tmp_path,
+        "ai_learn_runtime = 'endpoint'\n"
+        "ai_learn_endpoint = {'base': 'https://p.example.org', 'models': ['org/a']}",
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    rows = _config_rows(page)
+    assert rows["Proxy"] == "https://p.example.org"
+    assert rows["Models"] == "org/a"
+    assert rows["Stub models"] == "offered (test backends: no provider call)"
+    assert 'data-learn-models-live=""' in page and "models-page.js" in page
 
 
 def test_json_change_invalidates_existing_doctree(tmp_path):
