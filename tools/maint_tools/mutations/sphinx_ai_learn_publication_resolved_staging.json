@@ -1,0 +1,29 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__publication_staging.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "staged_without_a_symlinked_ancestor"
+  ],
+  "mutations": [
+    {
+      "label": "publication staging: temp root used unresolved",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "        root = Path(directory).resolve() / \"learn-ai\"",
+      "new": "        root = Path(directory) / \"learn-ai\""
+    },
+    {
+      "label": "publication staging: resolved only after the content root is appended",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication.py",
+      "old": "        root = Path(directory).resolve() / \"learn-ai\"",
+      "new": "        root = Path(directory).absolute() / \"learn-ai\""
+    }
+  ]
+}
