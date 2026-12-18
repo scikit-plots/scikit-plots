@@ -1,0 +1,69 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test_app.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "origin check ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "    if PAID_REQUESTS_REQUIRE_ORIGIN and not request.headers.get(\"origin\", \"\").strip():\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "cap never enforced",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "    if PAID_REQUESTS_PER_DAY <= 0:\n        return\n",
+      "new": "    return\n"
+    },
+    {
+      "label": "cap per caller",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "        _PAID_IDENTITY,\n        limit=PAID_REQUESTS_PER_DAY,",
+      "new": "        _client_ip(request),\n        limit=PAID_REQUESTS_PER_DAY,"
+    },
+    {
+      "label": "off by one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "        limit=PAID_REQUESTS_PER_DAY,\n",
+      "new": "        limit=PAID_REQUESTS_PER_DAY + 1,\n"
+    },
+    {
+      "label": "stubs counted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "async def chat_completions(  # ruff: ignore[undocumented-param]\n    request: Request,\n) -> Response:\n    \"\"\"\n    Primary proxy endpoint using the ``scikitplot-chat-v1`` client contract.\n\n    Parameters\n    ----------\n    body : bytes\n        ``scikitplot-chat-v1`` request body, pre-validated for size by :func:`_validated_body`.\n\n    Returns\n    -------\n    fastapi.Response\n        Upstream response.  SSE streaming preserved when ``\"stream\": true``.\n\n    Notes\n    -----\n    **User note** \u2014 Set ``endpoint`` in ``conf.py`` to::\n\n        \"https://scikit-plots-ai.hf.space/v1/chat/completions\"\n\n    **User note** \u2014 Model routing:\n\n    * ``scikit-plots/Qwen2.5-Coder-7B-Instruct`` \u2192 ai-model Space (Path 2,\n      CPU inference, up to 5 minutes per response).\n    * ``openai/gpt-oss-20b``, ``Qwen/Qwen2.5-Coder-7B-Instruct`` \u2192\n      HF Serverless Inference API (Path 3, GPU, typically 30-90 s).\n\n    See Also\n    --------\n    chat_completions_alias : ``POST /`` path-agnostic alias.\n    \"\"\"\n    client_ip = _client_ip(request)\n    allowed, _count = await _consume_rate_limit(\n        _chat_rl,\n        _chat_rl_lock,\n        client_ip,\n        limit=CHAT_RATE_LIMIT_PER_HOUR,\n        scope=\"chat\",\n    )\n    if not allowed:\n        logger.warning(\n            json.dumps({\"event\": \"chat.ratelimit\", \"ip\": _mask_ip(client_ip)})\n        )\n        raise HTTPException(\n            status_code=429,\n            detail=\"Rate limit exceeded for chat requests.\",\n            headers={\"Retry-After\": \"3600\"},\n        )\n    uploads: tuple[ResourceUpload, ...] = ()\n    try:\n        body, chat_req, uploads, wire_stats = await _chat_request_transport(request)\n        summaries = resource_summary(row.verified for row in uploads)\n        stubbed = await _stub_intercept(\n            body, request.headers, resources=summaries, wire_stats=wire_stats\n        )\n        if stubbed is not None:\n            return stubbed\n        await _admit_paid_request(request, operation=\"chat\")\n",
+      "new": "async def chat_completions(  # ruff: ignore[undocumented-param]\n    request: Request,\n) -> Response:\n    \"\"\"\n    Primary proxy endpoint using the ``scikitplot-chat-v1`` client contract.\n\n    Parameters\n    ----------\n    body : bytes\n        ``scikitplot-chat-v1`` request body, pre-validated for size by :func:`_validated_body`.\n\n    Returns\n    -------\n    fastapi.Response\n        Upstream response.  SSE streaming preserved when ``\"stream\": true``.\n\n    Notes\n    -----\n    **User note** \u2014 Set ``endpoint`` in ``conf.py`` to::\n\n        \"https://scikit-plots-ai.hf.space/v1/chat/completions\"\n\n    **User note** \u2014 Model routing:\n\n    * ``scikit-plots/Qwen2.5-Coder-7B-Instruct`` \u2192 ai-model Space (Path 2,\n      CPU inference, up to 5 minutes per response).\n    * ``openai/gpt-oss-20b``, ``Qwen/Qwen2.5-Coder-7B-Instruct`` \u2192\n      HF Serverless Inference API (Path 3, GPU, typically 30-90 s).\n\n    See Also\n    --------\n    chat_completions_alias : ``POST /`` path-agnostic alias.\n    \"\"\"\n    client_ip = _client_ip(request)\n    allowed, _count = await _consume_rate_limit(\n        _chat_rl,\n        _chat_rl_lock,\n        client_ip,\n        limit=CHAT_RATE_LIMIT_PER_HOUR,\n        scope=\"chat\",\n    )\n    if not allowed:\n        logger.warning(\n            json.dumps({\"event\": \"chat.ratelimit\", \"ip\": _mask_ip(client_ip)})\n        )\n        raise HTTPException(\n            status_code=429,\n            detail=\"Rate limit exceeded for chat requests.\",\n            headers={\"Retry-After\": \"3600\"},\n        )\n    uploads: tuple[ResourceUpload, ...] = ()\n    try:\n        body, chat_req, uploads, wire_stats = await _chat_request_transport(request)\n        summaries = resource_summary(row.verified for row in uploads)\n        stubbed = await _stub_intercept(\n            body, request.headers, resources=summaries, wire_stats=wire_stats\n        )\n        await _admit_paid_request(request, operation=\"chat\")\n        if stubbed is not None:\n            return stubbed\n"
+    },
+    {
+      "label": "document not guarded",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "            await _admit_paid_request(request, operation=\"document\")\n",
+      "new": ""
+    },
+    {
+      "label": "diagnostic image billed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "        if not spec.diagnostic:\n            await _admit_paid_request(request, operation=\"image\")\n",
+      "new": "        await _admit_paid_request(request, operation=\"image\")\n"
+    },
+    {
+      "label": "status hides cap",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "        \"daily_cap\": PAID_REQUESTS_PER_DAY or None,\n",
+      "new": "        \"daily_cap\": None,\n"
+    },
+    {
+      "label": "negative cap allowed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "    0, min(_safe_int(os.environ.get(\"PAID_REQUESTS_PER_DAY\"), 0), 10_000_000)\n",
+      "new": "    -5, min(_safe_int(os.environ.get(\"PAID_REQUESTS_PER_DAY\"), 0), 10_000_000)\n"
+    }
+  ]
+}
