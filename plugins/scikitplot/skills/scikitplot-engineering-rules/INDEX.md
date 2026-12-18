@@ -182,3 +182,4 @@ titles, then open the file that holds the rules you need.
 | 174 | Portability | code runs on the oldest NumPy each supported Python can install, whatever the requirement declares | [portability.md](rules/portability.md) |
 | 175 | Typing | a name needed only by annotations is imported under `TYPE_CHECKING`, and annotations are never evaluated | [portability.md](rules/portability.md) |
 | 176 | Imports | a package `__init__.py` imports its submodules and their names directly; lazy resolution is a recorded exception | [module_submodule_actual_mock_patch.md](rules/module_submodule_actual_mock_patch.md) |
+| 177 | Security | every review of a public AI service re-checks its layered defences and usage limits | [security.md](rules/security.md) |
