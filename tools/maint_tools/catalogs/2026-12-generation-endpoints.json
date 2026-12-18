@@ -1,0 +1,198 @@
+{
+ "schema": 1,
+ "discovered": {
+  "@gen": "Generation-endpoint review of _sphinx_ai_learn, _sphinx_ai_assistant and the AI Learn template, checked on main {ref} ({date})"
+ },
+ "notes": [
+  {
+   "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studios-discover-capabilities-separately.md",
+   "title": "_sphinx_ai_learn: each generation studio discovers the runtime's capabilities on its own",
+   "kind": "reliability",
+   "area": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn",
+   "summary": "The whiteboard, audio, video and document studios each fetch the runtime's capability document and read a different section of it (`provider_artifact_output`, `audio_generation`, `video_generation`, `document_generation`), each with its own rules: the whiteboard studio, for example, picks the first non-diagnostic image generator itself. Since PR 1184 the proxy publishes `capabilities.generation_catalog`, one row per modality with state, preferred backend, dependency and reason, but no studio reads it yet.",
+   "why": "Four copies of availability logic can disagree about the same deployment, and every new modality or backend kind needs four edits.",
+   "evidence": [
+    "`_static/whiteboard-generation.js`, `audio-generation.js` and `document-generation.js` each call `runtimeJson(base + '/')`; `video-generation.js` has its own discovery.",
+    "The whiteboard studio filters `provider_artifact_output.generators` for `kind === 'image'` and prefers `diagnostic !== true` itself."
+   ],
+   "cause": "Each studio was added with its own discovery before a shared view existed.",
+   "expected": "One shared reader in `generation-ui.js` fetches the catalog once per runtime base and every studio asks it for its modality's row.",
+   "affected": [
+    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/*-generation.js`",
+    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js`"
+   ],
+   "constraints": "Keep the server as the authority: the browser only reads the catalog. A runtime that publishes no catalog (an older proxy) must still be read through the existing sections until it is upgraded.",
+   "edges": [
+    "An older proxy without `generation_catalog`",
+    "A modality in `test` state (diagnostic renderer only)",
+    "Discovery timing out or returning malformed JSON"
+   ],
+   "direction": "Add `generationCatalog(base)` to `generation-ui.js` (cached per base, bounded, falling back to the per-section reading when the catalog is absent), then switch the four studios to it, one per change or together with a shared test harness.",
+   "accept": [
+    "All four studios report the same state as `generation_catalog` for the same runtime",
+    "A browser harness covers live, test, unavailable and catalog-absent runtimes"
+   ],
+   "discovered": "@gen",
+   "probes": [
+    {
+     "kind": "text",
+     "text": "Checked by hand: the four studio files named above."
+    }
+   ]
+  },
+  {
+   "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/no-runtime-without-the-assistant.md",
+   "title": "_sphinx_ai_learn: a site without _sphinx_ai_assistant has no generation runtime",
+   "kind": "other",
+   "area": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn",
+   "summary": "`ai_learn_runtime` accepts only `none` and `assistant`. `assistant` loads the whole `_sphinx_ai_assistant` extension (chat panel, model picker, endpoint profiles; about 13 MB vendored); `none` leaves the generation studios with no endpoint. A Learn-only site, such as the AI Learn template, cannot generate anything and has nowhere to configure a stub, an HF Space or another endpoint.",
+   "why": "The template and other Learn-only sites cannot show what the studios do, and users cannot add their own endpoint without adopting the full assistant.",
+   "evidence": [
+    "`ai_learn_runtime` validation in `_sphinx.py` raises unless the value is `none` or `assistant`.",
+    "The template's `site.toml` defaults to `runtime = \"none\"` and vendors only `_sphinx_ai_learn` and `_sphinx_collection`."
+   ],
+   "cause": "Endpoint profiles, stub models and the model picker were built inside `_sphinx_ai_assistant`; Learn reads them through `window.AI_ASSISTANT_MODEL_API` / `AI_ASSISTANT_CONFIG`.",
+   "expected": "`ai_learn_runtime = \"endpoint\"`: Learn ships a small endpoint picker (profiles: stub, an HF Space proxy, any proxy URL) using the same profile schema as the assistant, and reads availability from `generation_catalog`. When the assistant is also loaded, the assistant still owns the choice.",
+   "affected": [
+    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_sphinx.py`",
+    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js`",
+    "the AI Learn template (`site.toml`, docs)"
+   ],
+   "constraints": "Credentials stay on the proxy (maintainer decision 2026-12-13: the browser never holds a provider key). The stub profile must work offline and say it is a test backend.",
+   "edges": [
+    "Both runtimes configured on one site",
+    "A profile URL that is not https or points at a private network",
+    "A runtime whose catalog says `unavailable` for every modality"
+   ],
+   "direction": "One shared profile schema (validated at build time) used by both extensions; a Learn-owned picker rendered only for `endpoint`; then the template exposes it from `site.toml`.",
+   "accept": [
+    "A Learn-only site with `runtime = \"endpoint\"` and the stub profile runs every studio end to end in test mode",
+    "The same profile dict validates identically in both extensions"
+   ],
+   "discovered": "@gen",
+   "probes": [
+    {
+     "kind": "present",
+     "pattern": "ai_learn_runtime must be 'none' or 'assistant'",
+     "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn",
+     "public": false
+    }
+   ]
+  },
+  {
+   "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/image-output-is-openai-only.md",
+   "title": "_sphinx_ai_assistant: image output has one real backend, pinned to OpenAI",
+   "kind": "other",
+   "area": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant",
+   "summary": "The proxy's image (and whiteboard) output registry has a stub executor and one real executor, OpenAI, pinned to `https://api.openai.com/v1/images/generations` with a fixed model. `PROVIDER_ARTIFACT_OUTPUT_ADAPTERS` rejects anything but `openai`. An operator cannot use Gemini, another hosted service, or their own endpoint (for example a model they deploy on a serverless GPU).",
+   "why": "Sites that cannot or will not pay for OpenAI images have only the test renderer; course-style self-hosted media endpoints cannot be connected.",
+   "evidence": [
+    "`_providers/artifact_output.py` defines `_OPENAI_IMAGE_URL` and `_OPENAI_IMAGE_MODEL` as constants.",
+    "`app.py` raises when `PROVIDER_ARTIFACT_OUTPUT_ADAPTERS` names anything other than `openai`."
+   ],
+   "cause": "The registry was built around the first live backend.",
+   "expected": "Image executors are configured, not hard-coded: a family of adapters (OpenAI, Gemini, an operator-allowlisted OpenAI-images-compatible URL), each with server-held credentials, the existing size/time limits, and a catalog row.",
+   "affected": [
+    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py`",
+    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py`"
+   ],
+   "constraints": "Server-held credentials only. A user endpoint URL must be https and operator-allowlisted (no private addresses), and its response is bounded exactly like today's.",
+   "edges": [
+    "An endpoint that returns a URL instead of base64",
+    "A slow serverless cold start beyond the time limit",
+    "Two live image backends (which is preferred)"
+   ],
+   "direction": "Generalize the OpenAI executor into an OpenAI-images-compatible executor parameterized by base URL, model and token env var; register it per configured adapter; keep `openai` as one preset.",
+   "accept": [
+    "An allowlisted compatible endpoint renders an image through `/v1/image` in a test with a mock transport",
+    "`generation_catalog` lists each configured image backend"
+   ],
+   "discovered": "@gen",
+   "probes": [
+    {
+     "kind": "present",
+     "pattern": "_OPENAI_IMAGE_URL = \"https://api.openai.com/v1/images/generations\"",
+     "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant",
+     "public": false
+    }
+   ]
+  },
+  {
+   "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/nebius-text-has-no-named-provider.md",
+   "title": "_sphinx_ai_assistant: Nebius Token Factory can serve text only as an anonymous custom backend",
+   "kind": "other",
+   "area": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant",
+   "summary": "Nebius Token Factory is OpenAI-compatible (`https://api.tokenfactory.nebius.com/v1`, `NEBIUS_API_KEY`). The proxy can reach it today only as Path 1 (`BACKEND_URL`, `BACKEND_AUTH_TOKEN`), where it appears as the `custom` adapter with no model catalog of its own. Nebius's deprecation notice states that its Text-to-Image API and UI were disabled on 2026-04-13, so Token Factory can back text and document generation only; its model catalog has also changed several times in 2026.",
+   "why": "Operators get no Nebius preset, the catalog cannot name the provider, and a hard-coded model list would go stale.",
+   "evidence": [
+    "`BACKEND_RESOURCE_ADAPTER` accepts only the names in `provider_names()`; there is no `nebius` adapter.",
+    "Nebius Token Factory documentation, 'Model deprecation info: Mar 2026': Text-to-Image models disabled in API and UI on Apr 13, 2026."
+   ],
+   "cause": "Path 1 was designed for a generic custom backend.",
+   "expected": "A `nebius` text adapter (server-held key) whose model list is read live from `/v1/models` and bounded, shown in `generation_catalog` as provider `nebius` for text and document; no Nebius image backend is advertised.",
+   "affected": [
+    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/`",
+    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py`",
+    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/README.md`"
+   ],
+   "constraints": "Proxy-only credentials (maintainer decision 2026-12-18). Do not hard-code Nebius model ids; read them from the account's catalog.",
+   "edges": [
+    "The live catalog request fails at startup",
+    "A model retired between catalog read and request",
+    "A key with no Serverless models"
+   ],
+   "direction": "Add the adapter and a README recipe; cache the catalog with a TTL; reject models not in it with the existing `PROXY_MODEL_NOT_ALLOWED` code.",
+   "accept": [
+    "A mock-transport test reads a catalog, routes a chat request and maps a retired model to `PROXY_MODEL_NOT_ALLOWED`",
+    "`generation_catalog` shows `nebius` text backends"
+   ],
+   "discovered": "@gen",
+   "probes": [
+    {
+     "kind": "present",
+     "pattern": "BACKEND_RESOURCE_ADAPTER is not a supported resource adapter",
+     "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant",
+     "public": false
+    }
+   ]
+  },
+  {
+   "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/models-are-not-documented-on-the-site.md",
+   "title": "_sphinx_ai_learn: a site has no page that lists its models and generation backends",
+   "kind": "docs-contract",
+   "area": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn",
+   "summary": "Stub models are switched on only through `ai_assistant_panel_stub_models` and listed only inside the assistant's chat-panel picker. A reader of a Learn site (and of the template) cannot see which models or backends exist, which are test-only, or what each modality needs, without opening the panel.",
+   "why": "New users cannot discover what the studios can do on a given site, and maintainers cannot review a site's model setup from its documentation.",
+   "evidence": [
+    "`ai_assistant_panel_stub_models` and `ai_assistant_panel_api_models` are assistant settings; `_sphinx_ai_learn` renders no model list."
+   ],
+   "cause": "Model configuration has no documentation renderer.",
+   "expected": "A directive renders a 'Models and endpoints' page from the configured profiles (build time) and, where a runtime is set, links the live `generation_catalog` for the current state.",
+   "affected": [
+    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/`",
+    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/`",
+    "the AI Learn template docs"
+   ],
+   "constraints": "The build makes no network calls (Learn's existing rule): the page shows configuration at build time, and the live state only in the browser.",
+   "edges": [
+    "No runtime configured",
+    "Stub-only configuration",
+    "A profile without a label"
+   ],
+   "direction": "Add the directive after the shared profile schema exists (see `no-runtime-without-the-assistant.md`), then use it in the template.",
+   "accept": [
+    "The template builds a Models page in strict mode",
+    "The page lists test backends as test"
+   ],
+   "discovered": "@gen",
+   "probes": [
+    {
+     "kind": "present",
+     "pattern": "ai_assistant_panel_stub_models",
+     "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant",
+     "public": false
+    }
+   ]
+  }
+ ]
+}

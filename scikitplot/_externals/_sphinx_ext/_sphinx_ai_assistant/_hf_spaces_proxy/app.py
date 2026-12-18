@@ -288,11 +288,17 @@ except Exception:  # noqa: BLE001
     )
 
 try:
+    from ._utils._generation_catalog import (  # type: ignore[import]
+        build_generation_catalog,
+    )
     from ._utils._share_store import (  # type: ignore[import]
         ShareStoreError,
         build_share_store,
     )
 except Exception:  # noqa: BLE001
+    from _utils._generation_catalog import (  # type: ignore[import]
+        build_generation_catalog,
+    )
     from _utils._share_store import (  # type: ignore[import]
         ShareStoreError,
         build_share_store,
@@ -4509,7 +4515,50 @@ def _public_capabilities() -> dict:
         "max_replacements": 256,
         "tree_authority": "source-archive",
     }
+    # One answer per modality, derived from the sections above; added last so
+    # it is computed from the finished document.
+    caps["generation_catalog"] = build_generation_catalog(
+        caps, _generation_text_backends()
+    )
     return caps
+
+
+def _generation_text_backends() -> list[dict[str, Any]]:
+    """Return the chat backends the router serves, for the generation catalog.
+
+    The provider of each row is the adapter ``_resource_adapter_name_for_model``
+    resolves from the configured upstream path, never from the model's name.
+
+    Returns
+    -------
+    list of dict
+        ``{"id", "provider", "test", "ready"}`` rows: the allowlisted models,
+        one ``<namespace>/*`` row per HF Space namespace when that path is in
+        use, and the ``stub/<mode>`` models when the stub rig is enabled.
+        ``ready`` is false for the HF provider path without ``HF_TOKEN``
+        (the same condition the startup warning reports).
+    """
+    rows: list[dict[str, Any]] = []
+    for model in ALLOWED_MODELS:
+        provider = _resource_adapter_name_for_model(model)
+        ready = bool(BACKEND_URL) or provider != "huggingface" or bool(HF_TOKEN)
+        rows.append({"id": model, "provider": provider, "test": False, "ready": ready})
+    if HF_SPACES_MODEL_URL and not BACKEND_URL:
+        rows += [
+            {
+                "id": f"{namespace}/*",
+                "provider": "self_hosted",
+                "test": False,
+                "ready": True,
+            }
+            for namespace in HF_SPACES_MODEL_NAMESPACES
+        ]
+    if STUB_ENABLED:
+        rows += [
+            {"id": f"stub/{mode}", "provider": "stub", "test": True, "ready": True}
+            for mode in sorted(stub_modes())
+        ]
+    return rows
 
 
 def _stub_capability() -> dict:
