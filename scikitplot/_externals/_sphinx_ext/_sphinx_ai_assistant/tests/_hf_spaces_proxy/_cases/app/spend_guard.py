@@ -395,3 +395,54 @@ def test_owner_rate_limit_is_configurable_and_bounded(raw, expected):
         check=True,
     )
     assert out.stdout.strip().splitlines()[-1] == str(expected)
+
+
+def test_root_answers_programs_with_json_and_browsers_with_the_page(owned):
+    with TestClient(app.app) as client:
+        as_json = client.get("/", headers={"Accept": "application/json"})
+        any_type = client.get("/", headers={"Accept": "*/*"})
+        page = client.get("/", headers={"Accept": "text/html,*/*;q=0.8"})
+        forced = client.get("/?format=json", headers={"Accept": "text/html"})
+    assert as_json.headers["content-type"].startswith("application/json")
+    assert any_type.json()["capabilities"]["generation_catalog"]
+    assert forced.headers["content-type"].startswith("application/json")
+    assert page.status_code == 200 and page.headers["content-type"].startswith(
+        "text/html"
+    )
+    csp = page.headers["content-security-policy"]
+    nonce = csp.split("'nonce-", 1)[1].split("'", 1)[0]
+    assert f'<script nonce="{nonce}">' in page.text
+    assert "accept" in page.headers["vary"].lower()
+    assert "accept" in as_json.headers["vary"].lower()  # caches keep the two apart
+    assert page.headers["cache-control"] == "no-store"
+    assert "Real models are paused" in page.text
+    assert OWNER_TOKEN not in page.text
+
+
+def test_two_pages_never_share_a_nonce(owned):
+    with TestClient(app.app) as client:
+        a = client.get("/", headers={"Accept": "text/html"}).headers[
+            "content-security-policy"
+        ]
+        b = client.get("/", headers={"Accept": "text/html"}).headers[
+            "content-security-policy"
+        ]
+    assert a != b
+
+
+def test_the_settings_report_is_for_the_owner_only(owned, monkeypatch):
+    monkeypatch.setattr(app, "_local_dev_origins", ["http://127.0.0.1:8000"])
+    with TestClient(app.app) as client:
+        anonymous = client.get("/admin/settings-report")
+        report = client.get(
+            "/admin/settings-report", headers={"Authorization": f"Bearer {OWNER_TOKEN}"}
+        )
+    assert anonymous.status_code == 401
+    rows = report.json()["settings"]
+    assert rows[0] == {
+        "name": "LOCAL_DEV_ORIGINS",
+        "value": "1",
+        "level": "critical",
+        "note": "loopback sites may use this deployment: remove on production",
+    }
+    assert "127.0.0.1" not in report.text and OWNER_TOKEN not in report.text

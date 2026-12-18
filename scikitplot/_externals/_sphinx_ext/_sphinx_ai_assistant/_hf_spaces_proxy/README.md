@@ -834,6 +834,32 @@ and never reaches the provider. `/health`, `/` and the `stub/...` models stay
 open, so the sites keep a working test path and you can still diagnose the
 deployment. Set a spending limit at the provider too: it is the last line.
 
+### The status page and owner controls
+
+Open the Space (or `https://<space>.hf.space/` in a browser): instead of raw
+JSON you get a page with each studio's state and whether real models are
+paused. Programs are unaffected: the studios and the panel send
+`Accept: application/json`, and `/health` or `/?format=json` always return
+JSON.
+
+Under **Owner**, paste `PROXY_ADMIN_TOKEN` and sign in. The token stays in
+the page's memory only (reloading forgets it) and is sent only to this
+Space. You can then:
+
+- open real models for 15, 30, 45 or 60 minutes, or close them now;
+- read the **settings report**, sorted by risk: red *Critical* (for example
+  `LOCAL_DEV_ORIGINS` on a public deployment, or `PAID_ACCESS_MODE=open`
+  with no daily cap), orange *Check*, yellow *Note*, blue *Info*, green
+  *Safe*. The short view shows what needs attention; tick *show all
+  settings* for every row. Values are counts and modes, never secrets or
+  addresses;
+- see usage counts per operation and the recent events.
+
+The settings report is owner-only (`GET /admin/settings-report`): a public
+list of weak settings would be a map for an attacker. The page loads nothing
+from elsewhere and runs under a strict Content-Security-Policy with a new
+nonce per response.
+
 ### Opening and closing billed access
 
 ```bash

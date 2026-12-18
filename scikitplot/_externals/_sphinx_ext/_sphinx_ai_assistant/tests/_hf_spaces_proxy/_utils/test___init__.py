@@ -12,6 +12,7 @@ EXPECTED_HELPERS = {
     "_audio_generation.py",
     "_backend_model_catalog.py",
     "_paid_access.py",
+    "_status_page.py",
     "_chat_contract.py",
     "_contribution_ledger.py",
     "_dataset_schema.py",
