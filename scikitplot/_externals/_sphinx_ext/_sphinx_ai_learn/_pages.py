@@ -1997,6 +1997,7 @@ def setup_pages(app):
     app.add_js_file("whiteboard-generation.js", defer="defer", priority=618)
     app.add_js_file("record-generation.js", defer="defer", priority=619)
     app.add_js_file("lens-selection.js", defer="defer", priority=620)
+    app.add_js_file("models-page.js", defer="defer", priority=621)
     app.add_node(
         PageMarker,
         html=(visit_marker, passthrough),

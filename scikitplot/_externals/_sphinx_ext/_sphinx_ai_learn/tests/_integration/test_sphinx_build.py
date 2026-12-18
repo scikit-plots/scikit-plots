@@ -191,6 +191,44 @@ def test_invalid_endpoint_stops_the_build_without_echoing_it(tmp_path, extra, me
     assert message in result.stderr and "SECRET" not in result.stderr
 
 
+def _models_page(tmp_path, extra):
+    """Build with an ai-learn-models page; return (result, models.html text)."""
+    source = tmp_path / "source"
+    result, source, out = build(tmp_path, extra=extra + "\n")
+    if result.returncode:
+        return result, ""
+    (source / "models.rst").write_text("Models\n======\n\n.. ai-learn-models::\n", encoding="utf-8")
+    (source / "index.rst").write_text(
+        "Home\n====\n\n.. toctree::\n\n   hub\n   models\n", encoding="utf-8"
+    )
+    result = subprocess.run(
+        [sys.executable, "-m", "sphinx", "-b", "html", "-W", str(source), str(out)],
+        capture_output=True,
+        text=True,
+    )
+    page = out / "models.html"
+    return result, page.read_text(encoding="utf-8") if page.is_file() else ""
+
+
+def test_models_page_without_a_runtime(tmp_path):
+    result, page = _models_page(tmp_path, "")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "this site makes no AI requests" in page
+    assert "data-learn-models-live" not in page
+
+
+def test_models_page_with_the_endpoint_runtime(tmp_path):
+    result, page = _models_page(
+        tmp_path,
+        "ai_learn_runtime = 'endpoint'\n"
+        "ai_learn_endpoint = {'base': 'https://p.example.org', 'models': ['org/a']}",
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "https://p.example.org" in page and "org/a" in page
+    assert "offered (test backends" in page
+    assert 'data-learn-models-live=""' in page and "models-page.js" in page
+
+
 def test_json_change_invalidates_existing_doctree(tmp_path):
     result, source, out = build(tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr

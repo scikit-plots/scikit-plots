@@ -1,0 +1,63 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__models_page.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "stub setting ignored for the endpoint runtime",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_models_page.py",
+      "old": "        if not endpoint.get(\"stub_models\", True):\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "unlabelled profiles are dropped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_models_page.py",
+      "old": "                label = str(key)\n",
+      "new": "                label = \"\"\n"
+    },
+    {
+      "label": "profiles listed in dict order",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_models_page.py",
+      "old": "        for key in sorted(profiles, key=str):\n",
+      "new": "        for key in profiles:\n"
+    },
+    {
+      "label": "long lists are not capped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_models_page.py",
+      "old": "    shown = \", \".join(names[:_MAX_LISTED])\n",
+      "new": "    shown = \", \".join(names)\n"
+    },
+    {
+      "label": "a bare string assistant model is dropped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_models_page.py",
+      "old": "        elif isinstance(assistant_models, str) and assistant_models:\n",
+      "new": "        elif False:\n"
+    },
+    {
+      "label": "js: test backends are not marked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/models-page.js",
+      "old": "        .map(function (b) { return b.execution === 'test' ? b.id + ' (test)' : b.id; });\n",
+      "new": "        .map(function (b) { return b.id; });\n"
+    },
+    {
+      "label": "js: any catalog contract is read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/models-page.js",
+      "old": "    if (!catalog || catalog.contract !== CONTRACT || !Array.isArray(catalog.modalities)) return null;\n",
+      "new": "    if (!catalog || !Array.isArray(catalog.modalities)) return null;\n"
+    },
+    {
+      "label": "js: backends without an id are shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/models-page.js",
+      "old": "        .filter(function (b) { return b && typeof b.id === 'string' && b.id; })\n",
+      "new": "        .filter(function (b) { return b; })\n"
+    }
+  ]
+}
