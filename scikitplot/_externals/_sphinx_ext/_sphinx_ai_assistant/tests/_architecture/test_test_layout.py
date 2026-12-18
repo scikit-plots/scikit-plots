@@ -242,8 +242,14 @@ def test_recorded_python_migration_targets_exist_and_old_flat_files_are_gone() -
 _PATH_LOADED_TEST_DIRS: tuple = ()
 
 #: Test modules that also run as scripts (``python <file> ...``), for the same
-#: reason: a script has no parent package.
-_SCRIPT_RUN_TEST_MODULES = ("_hf_spaces_proxy/ci/test_run_redis_chaos.py",)
+#: reason: a script has no parent package. None is left: a test module that
+#: runs as a program is started by its package name instead (below).
+_SCRIPT_RUN_TEST_MODULES: tuple = ()
+
+#: Test modules that also run as programs, started by package name
+#: (``[sys.executable, "-m", __spec__.name, ...]``): they keep their package,
+#: so they import relatively like every other test.
+_MODULE_RUN_TEST_MODULES = ("_hf_spaces_proxy/ci/test_run_redis_chaos.py",)
 
 _CANONICAL_STACK = "scikitplot._externals._sphinx_ext"
 _SOURCE_STACK = "_sphinx_ext"
@@ -298,6 +304,7 @@ def test_path_loaded_fixture_directories_exist() -> None:
     """An exemption for a directory that is gone is an exemption for nothing."""
     missing = [d for d in _PATH_LOADED_TEST_DIRS if not (TESTS_ROOT / d).is_dir()]
     missing += [m for m in _SCRIPT_RUN_TEST_MODULES if not (TESTS_ROOT / m).is_file()]
+    missing += [m for m in _MODULE_RUN_TEST_MODULES if not (TESTS_ROOT / m).is_file()]
     assert missing == [], "stale path-loaded exemption: " + ", ".join(missing)
 
 
@@ -318,25 +325,51 @@ def _has_main_guard(path: Path) -> bool:
     return False
 
 
-def test_a_test_module_that_runs_as_a_script_does_not_import_relatively() -> None:
-    """
-    A module with a ``__main__`` block is run as a script; it has no package.
+def _starts_itself_by_package_name(tree: ast.AST) -> bool:
+    """Return whether a command list holds ``"-m", __spec__.name`` in that order."""
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.List, ast.Tuple)):
+            continue
+        for flag, name in zip(node.elts, node.elts[1:]):
+            if (
+                isinstance(flag, ast.Constant)
+                and flag.value == "-m"
+                and isinstance(name, ast.Attribute)
+                and name.attr == "name"
+                and isinstance(name.value, ast.Name)
+                and name.value.id == "__spec__"
+            ):
+                return True
+    return False
 
-    A relative import in such a module passes collection and every test that
-    imports it, then fails inside the subprocess that runs it. That only shows
-    when the test reaches the subprocess - here, when a Redis server happens
-    to be installed - so the rule is checked statically instead.
+
+def test_a_test_module_that_runs_as_a_program_keeps_its_package() -> None:
     """
-    scripts = sorted(
+    A module with a ``__main__`` block also runs as a program.
+
+    Run as a file (``python <file>``) it has no package, so a relative import
+    passes collection and every test that imports it, then fails inside the
+    subprocess that runs it. That only shows when the test reaches the
+    subprocess (here, when a Redis server happens to be installed), so the
+    rule is checked statically: a module run as a file imports nothing
+    relatively, and a module run by package name starts itself with
+    ``[sys.executable, "-m", __spec__.name, ...]``.
+    """
+    programs = sorted(
         path.relative_to(TESTS_ROOT).as_posix()
         for path in TESTS_ROOT.rglob("*.py")
         if _has_main_guard(path)
     )
-    assert scripts == sorted(_SCRIPT_RUN_TEST_MODULES), scripts
+    assert programs == sorted(_SCRIPT_RUN_TEST_MODULES + _MODULE_RUN_TEST_MODULES), programs
     offenders: list[str] = []
-    for rel in scripts:
+    for rel in programs:
         tree = ast.parse((TESTS_ROOT / rel).read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom) and node.level > 0:
-                offenders.append(f"{rel}:{node.lineno}")
-    assert offenders == [], "relative import in a script-run test module: " + ", ".join(offenders)
+        if rel in _SCRIPT_RUN_TEST_MODULES:
+            offenders += [
+                f"{rel}:{node.lineno}: relative import in a module run as a file"
+                for node in ast.walk(tree)
+                if isinstance(node, ast.ImportFrom) and node.level > 0
+            ]
+        elif not _starts_itself_by_package_name(tree):
+            offenders.append(f'{rel}: start it as [sys.executable, "-m", __spec__.name, ...]')
+    assert offenders == [], "; ".join(offenders)

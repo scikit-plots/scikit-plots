@@ -10,6 +10,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -778,6 +779,249 @@ class CommandLineTests(unittest.TestCase):
         with redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit):
                 MODULE.main(["--floor", "3"])
+
+
+
+class ImportResolutionTests(unittest.TestCase):
+    """import-*: relative imports inside the package, held by the import policy."""
+
+    AREA = "scikitplot/area/"
+    #: One example of each category, in a file that sits in a chain of packages.
+    MOD = textwrap.dedent(
+        """
+        import importlib
+        import importlib.util
+        import sys
+        import scikitplot.area.other
+        from scikitplot.area import other
+        try:
+            from ._dep import x
+        except Exception:
+            from _dep import x
+        sys.path.insert(0, "here")
+        sys.path[:0] = ["here"]
+        spec = importlib.util.spec_from_file_location("m", "m.py")
+        mod = importlib.import_module("scikitplot.area.other")
+        """
+    )
+    #: The forms the categories leave alone.
+    CLEAN = textwrap.dedent(
+        """
+        import importlib
+        import sys
+        from . import other
+        from .other import x
+        if __package__:
+            from ._dep import y
+        else:
+            from _dep import y
+        mod = importlib.import_module(".other", package=__package__)
+        found = "here" in sys.path
+        """
+    )
+
+    def files(self, **extra):
+        return {
+            "scikitplot/__init__.py": "",
+            "scikitplot/area/__init__.py": "",
+            "scikitplot/area/other.py": "",
+            "scikitplot/area/mod.py": self.MOD,
+            "scikitplot/area/clean.py": self.CLEAN,
+            "scikitplot/area/tests/__init__.py": "",
+            "scikitplot/area/tests/test_mod.py": "import scikitplot.area.other\neval('1')\n",
+            "scikitplot/area/scripts/run.py": "from scikitplot.area import other\nimport importlib\nimportlib.import_module('scikitplot.area')\n",
+            "scikitplot/beta/__init__.py": "",
+            "scikitplot/beta/mod.py": "import scikitplot.area.other\n",
+            **extra,
+        }
+
+    def policy(self, sites=None, enforced=(AREA,)):
+        return {"enforced": tuple(enforced), "sites": sites or {}}
+
+    def found(self, files=None, policy=None, **kwargs):
+        repo = _Repo(files if files is not None else self.files())
+        try:
+            return [
+                (f["file"], f["line"], f["category"], f["acknowledged"], f["detail"])
+                for f in MODULE.sweep(repo.root, import_policy=policy, **kwargs)
+                if f["category"] in MODULE.IMPORT_CATEGORIES
+            ]
+        finally:
+            repo.close()
+
+    def by_file(self, rows):
+        out = {}
+        for file, _line, category, _ack, _detail in rows:
+            out.setdefault(file, Counter())[category] += 1
+        return out
+
+    def test_each_category_in_an_enforced_area(self):
+        got = self.by_file(self.found(policy=self.policy()))
+        self.assertEqual(got["scikitplot/area/mod.py"], Counter({
+            "import-absolute-self": 2, "import-fallback-by-exception": 1, "import-sys-path-edit": 2,
+            "import-by-file-path": 1, "import-module-absolute-string": 1,
+        }))
+        self.assertNotIn("scikitplot/area/clean.py", got)  # the relative and __package__-decided forms
+        self.assertNotIn("scikitplot/beta/mod.py", got)  # not enforced
+
+    def test_test_files_get_the_import_categories_only(self):
+        rows = self.found(policy=self.policy())
+        test_rows = [r for r in rows if r[0] == "scikitplot/area/tests/test_mod.py"]
+        self.assertEqual([r[2] for r in test_rows], ["import-absolute-self"])
+        repo = _Repo(self.files())
+        try:
+            every = MODULE.sweep(repo.root, import_policy=self.policy())
+        finally:
+            repo.close()
+        self.assertFalse([f for f in every if f["file"].endswith("test_mod.py") and f["category"] == "eval-exec"])
+
+    def test_a_broken_package_chain_cannot_be_relative(self):
+        got = self.by_file(self.found(policy=self.policy()))
+        self.assertNotIn("scikitplot/area/scripts/run.py", got)  # scripts/ has no __init__.py
+
+    def test_all_areas_is_a_report(self):
+        rows = self.found(policy=self.policy(), import_areas="all")
+        beta = [r for r in rows if r[0] == "scikitplot/beta/mod.py"]
+        self.assertEqual([(r[2], r[3]) for r in beta], [("import-absolute-self", False)])
+        self.assertEqual(self.found(policy=self.policy(enforced=())), [])
+        with self.assertRaises(ValueError):
+            self.found(policy=self.policy(), import_areas="some")
+
+    def test_what_a_fallback_catches_is_named(self):
+        for caught, name in (("Exception", "Exception"), ("(ImportError, ValueError)", "(ImportError, ValueError)"), ("", "everything")):
+            with self.subTest(caught=caught):
+                source = f"try:\n    from . import x\nexcept {caught}:\n    import x\n".replace("except :", "except:")
+                rows = self.found(self.files(**{"scikitplot/area/mod.py": source}), self.policy())
+                details = [r[4] for r in rows if r[0] == "scikitplot/area/mod.py"]
+                self.assertEqual(len(details), 1)
+                self.assertIn(f"when {name} is raised", details[0])
+
+    def test_an_exact_count_acknowledges_and_noqa_does_not(self):
+        entry = {"kind": "entry-point", "count": 2, "why": "run as a file"}
+        rows = self.found(policy=self.policy({"scikitplot/area/mod.py": {"import-sys-path-edit": entry}}))
+        sys_path = [r for r in rows if r[0] == "scikitplot/area/mod.py" and r[2] == "import-sys-path-edit"]
+        self.assertEqual([r[3] for r in sys_path], [True, True])
+        noqa = self.files(**{"scikitplot/area/mod.py": "import sys\nsys.path.append('x')  # noqa\n"})
+        rows = [r for r in self.found(noqa, self.policy()) if r[0] == "scikitplot/area/mod.py"]
+        self.assertEqual([(r[2], r[3]) for r in rows], [("import-sys-path-edit", False)])
+
+    def test_a_count_that_differs_acknowledges_nothing(self):
+        for count in (1, 3):
+            with self.subTest(count=count):
+                entry = {"kind": "ratchet", "count": count, "why": "w"}
+                rows = self.found(policy=self.policy({"scikitplot/area/mod.py": {"import-sys-path-edit": entry}}))
+                sys_path = [r for r in rows if r[0] == "scikitplot/area/mod.py" and r[2] == "import-sys-path-edit"]
+                self.assertEqual([r[3] for r in sys_path], [False, False])
+                self.assertTrue(all(f"lists {count} here, the code has 2" in r[4] for r in sys_path))
+
+    def test_a_stale_entry_is_reported(self):
+        entry = {"kind": "ratchet", "count": 1, "why": "w"}
+        rows = self.found(policy=self.policy({"scikitplot/area/clean.py": {"import-by-file-path": entry}}))
+        stale = [r for r in rows if r[0] == "scikitplot/area/clean.py"]
+        self.assertEqual([(r[1], r[2], r[3]) for r in stale], [(0, "import-by-file-path", False)])
+        self.assertIn("stale import-policy entry", stale[0][4])
+        excluded = self.found(policy=self.policy({"scikitplot/area/clean.py": {"import-by-file-path": entry}}),
+                              exclude=["scikitplot/area/clean.py"])
+        self.assertFalse([r for r in excluded if r[0] == "scikitplot/area/clean.py"])
+
+    def test_the_policy_is_validated(self):
+        good = {"kind": "isolation", "count": 1, "why": "w"}
+        def doc(sites=None, enforced=("scikitplot/x/",), **extra):
+            return json.dumps({"format": 1, "enforced": list(enforced), "sites": sites or {}, **extra})
+        cases = [
+            ("{", "import policy"),
+            (json.dumps({"format": 2}), "expected"),
+            (doc(extra=1), "expected"),
+            (doc(enforced=("scikitplot/x",)), "'enforced' must list"),
+            (doc(enforced=("other/x/",)), "'enforced' must list"),
+            (json.dumps({"format": 1, "enforced": [], "sites": []}), "must be an object"),
+            (doc({"scikitplot/y/a.py": {"import-sys-path-edit": good}}), "inside an enforced area"),
+            (doc({"scikitplot/x/a.txt": {"import-sys-path-edit": good}}), "inside an enforced area"),
+            (doc({"scikitplot/x/a.py": {}}), "at least one category"),
+            (doc({"scikitplot/x/a.py": {"eval-exec": good}}), "category must be one of"),
+            (doc({"scikitplot/x/a.py": {"import-sys-path-edit": {"kind": "isolation", "why": "w"}}}), "exactly 'kind', 'count' and 'why'"),
+            (doc({"scikitplot/x/a.py": {"import-sys-path-edit": {**good, "kind": "habit"}}}), "kind must be one of"),
+            (doc({"scikitplot/x/a.py": {"import-sys-path-edit": {**good, "count": 0}}}), "positive integer"),
+            (doc({"scikitplot/x/a.py": {"import-sys-path-edit": {**good, "count": True}}}), "positive integer"),
+            (doc({"scikitplot/x/a.py": {"import-sys-path-edit": {**good, "why": " "}}}), "must say why"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "p.json"
+            for text, message in cases:
+                with self.subTest(message=message, text=text[:60]):
+                    path.write_text(text, encoding="utf-8")
+                    with self.assertRaises(ValueError) as caught:
+                        MODULE.load_import_policy(path)
+                    self.assertIn(message, str(caught.exception))
+            path.write_text(doc({"scikitplot/x/a.py": {"import-sys-path-edit": good}}), encoding="utf-8")
+            loaded = MODULE.load_import_policy(path)
+            self.assertEqual(loaded["enforced"], ("scikitplot/x/",))
+
+    def _write(self, files, sites, allow_new=False):
+        files = dict(files)
+        files[MODULE.IMPORT_POLICY] = json.dumps({"format": 1, "about": "a", "enforced": [self.AREA], "sites": sites})
+        repo = _Repo(files)
+        try:
+            path = repo.root / MODULE.IMPORT_POLICY
+            findings = MODULE.sweep(repo.root)
+            before = path.read_bytes()
+            data, grew = MODULE.write_import_policy(findings, path, allow_new=allow_new)
+            return data, grew, before, path.read_bytes()
+        finally:
+            repo.close()
+
+    def test_writing_the_policy_only_lowers_counts(self):
+        kept = {"kind": "entry-point", "count": 5, "why": "run as a file"}
+        data, grew, _, after = self._write(self.files(), {"scikitplot/area/mod.py": {"import-sys-path-edit": kept},
+                                                        "scikitplot/area/clean.py": {"import-by-file-path": {"kind": "ratchet", "count": 1, "why": "w"}}},
+                                           allow_new=True)
+        mod = data["sites"]["scikitplot/area/mod.py"]
+        self.assertEqual(mod["import-sys-path-edit"], {"kind": "entry-point", "count": 2, "why": "run as a file"})
+        self.assertEqual(mod["import-by-file-path"]["why"], MODULE.IMPORT_RATCHET_WHY)
+        self.assertNotIn("scikitplot/area/clean.py", data["sites"])  # its only entry went to zero
+        self.assertEqual(data["about"], "a")
+        self.assertIn("scikitplot/area/mod.py: import-by-file-path", grew)
+        self.assertEqual(json.loads(after), data)
+
+    def test_growth_is_refused_without_allow_new(self):
+        data, grew, before, after = self._write(self.files(), {})
+        self.assertTrue(grew)
+        self.assertEqual(before, after)  # nothing written
+
+    def test_writing_twice_changes_nothing(self):
+        files = self.files()
+        first, _, _, written = self._write(files, {}, allow_new=True)
+        second, grew, before, after = self._write(files, first["sites"])
+        self.assertEqual(grew, [])
+        self.assertEqual(json.loads(after), first)
+        self.assertEqual(after, written)
+
+    def test_the_command_line(self):
+        repo = _Repo({**self.files(), MODULE.IMPORT_POLICY: json.dumps({"format": 1, "enforced": [self.AREA], "sites": {}})})
+        try:
+            root = ["--root", str(repo.root)]
+            err = io.StringIO()
+            with redirect_stdout(io.StringIO()), redirect_stderr(err):
+                self.assertEqual(MODULE.main(root + ["--fail-on", "import-sys-path-edit"]), 1)
+                self.assertEqual(MODULE.main(root + ["--write-import-policy"]), 1)
+                self.assertIn("would grow", err.getvalue())
+                self.assertEqual(MODULE.main(root + ["--write-import-policy", "--allow-new"]), 0)
+                self.assertEqual(MODULE.main(root + ["--fail-on", "import-sys-path-edit"]), 0)
+                for bad in (["--allow-new"], ["--write-import-policy", "--import-areas", "all"],
+                            ["--write-import-policy", "--exclude", "x"]):
+                    with self.subTest(bad=bad), self.assertRaises(SystemExit) as caught:
+                        MODULE.main(root + bad)
+                    self.assertEqual(caught.exception.code, 2)
+        finally:
+            repo.close()
+
+    def test_the_committed_policy_loads_and_holds(self):
+        root = SCRIPT.parents[2]
+        policy = MODULE.load_import_policy(root / MODULE.IMPORT_POLICY)
+        self.assertIn("scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/", policy["enforced"])
+        failing = [f for f in MODULE.sweep(root, import_policy=policy)
+                   if f["category"] in MODULE.IMPORT_CATEGORIES and not f["acknowledged"]]
+        self.assertEqual(failing, [])
 
 
 if __name__ == "__main__":

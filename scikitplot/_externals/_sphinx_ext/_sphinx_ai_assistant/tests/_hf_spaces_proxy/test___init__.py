@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from .._paths import RUNTIME_ROOT
 
-import importlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -20,9 +19,8 @@ EXPECTED_DEPLOY_ENTRYPOINTS = {"app.py", "deduplicate_dataset.py"}
 
 
 def test_package_init_is_importable_without_eager_proxy_startup() -> None:
-    mod = importlib.import_module(
-        "scikitplot._externals._sphinx_ext._sphinx_ai_assistant._hf_spaces_proxy"
-    )
+    from ... import _hf_spaces_proxy as mod
+
     assert mod.__name__.endswith("._hf_spaces_proxy")
     assert not getattr(mod, "__all__", ())
 

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from .._paths import RUNTIME_ROOT
 
-import importlib
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,7 +17,9 @@ GUIDE = ROOT / "ISOLATION_DEPLOYMENT.md"
 
 
 def _module():
-    return importlib.import_module("scikitplot._externals._sphinx_ext._sphinx_ai_assistant")
+    from .... import _sphinx_ai_assistant
+
+    return _sphinx_ai_assistant
 
 
 def test_b42_protocol_nonce_is_frame_generated_and_not_in_iframe_url():

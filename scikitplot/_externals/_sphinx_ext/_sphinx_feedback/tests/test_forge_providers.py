@@ -19,6 +19,7 @@ import email.parser
 import email.policy
 import hashlib
 import json
+import logging
 from urllib.parse import parse_qs, unquote
 
 import httpx
@@ -843,3 +844,32 @@ def test_dc_change_shape_check_is_read_only():
     with pytest.raises(ProviderWriteError) as caught:
         _dc_ops(Unshaped(repo), lambda ops: ops.check_read_shapes(repo.heads["main"]))
     assert caught.value.code == "provider_shape_unexpected"
+
+
+class _CloseFails(httpx.AsyncByteStream):
+    """A response body that breaks part-way and then fails to close."""
+
+    async def __aiter__(self):
+        yield b'{"ok"'
+        raise httpx.ReadError("connection reset")
+
+    async def aclose(self) -> None:
+        raise RuntimeError("close failed for https://example.invalid/?token=canary-0003")
+
+
+def test_a_response_that_fails_to_close_keeps_the_error_and_logs_the_type(caplog):
+    from _sphinx_ext._sphinx_feedback._service import _forge
+    from _sphinx_ext._sphinx_feedback._service._forge import _bounded_json
+
+    async def run():
+        transport = httpx.MockTransport(lambda request: httpx.Response(200, stream=_CloseFails()))
+        async with httpx.AsyncClient(transport=transport) as client:
+            return await _bounded_json(client, "GET", "https://example.invalid/x", headers={})
+
+    caplog.set_level(logging.DEBUG, logger=_forge.__name__)
+    with pytest.raises(ProviderWriteError) as caught:
+        asyncio.run(run())
+    assert caught.value.code == "provider_transport_failed"  # the read error, not the close
+    logged = [r.getMessage() for r in caplog.records if r.name.endswith("_service._forge")]
+    assert logged == ["closing a provider response failed during cleanup (RuntimeError)"]
+    assert all("canary-0003" not in r.getMessage() and r.exc_info is None for r in caplog.records)

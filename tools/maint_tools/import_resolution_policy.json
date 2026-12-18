@@ -1,0 +1,613 @@
+{
+  "format": 1,
+  "about": "Import resolution: inside a package a module names its siblings with relative imports; it does not choose its import mode by catching an exception, edit sys.path, load modules from file paths, or spell its own package in import_module strings. The 'enforced' areas are held to this by sweep_static.py --fail-on import-*: every remaining site is listed by file and category with its exact count, a kind (ratchet: present when the area was enforced, to be fixed; entry-point: a module run without a package, such as a Docker top-level app or a script run as a file; isolation: a test that must load a module under a separate identity) and why. Counts only fall: sweep_static.py --write-import-policy lowers them, and adding one needs --allow-new.",
+  "enforced": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/"
+  ],
+  "sites": {
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_model/_chat_contract.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_model/app.py": {
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 2,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/anthropic.py": {
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py": {
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/base.py": {
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/executor.py": {
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/gemini.py": {
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/huggingface.py": {
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/openai.py": {
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/registry.py": {
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_chat_contract.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_shared_logic.py": {
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_storage.py": {
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py": {
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 18,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/ci/redis_chaos_attestation.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/ci/run_redis_chaos.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/deduplicate_dataset.py": {
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/anchor_archive_health.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      },
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/archive_native_status_evidence.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      },
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/audit_archive_retention.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      },
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/continue_archive_merkle_authority.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      },
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/continue_recovered_trust.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      },
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/govern_release_history.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      },
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/maintain_release_trust.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      },
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/preserve_archive_merkle_rebridge.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      },
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/probe_redis_authority.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/promote_release.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/release_subjects.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 2,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/seal_release_governance.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      },
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_archive_merkle_transparency.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      },
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_attestation_lifecycle.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      },
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_native_status_provenance.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      },
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_gate.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/witness_archive_health.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      },
+      "import-fallback-by-exception": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/dev_proxy.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_logging_privacy_mutations.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_paths_resolution.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_release_gate_process_hermeticity.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_cases/init/conversion_rules.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_cases/init/llms_txt.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_cases/app/cors_origin.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_cases/app/page_feedback_health.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_cases/app/share_public_base.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_cases/app/streaming_state.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/_cases/dataset_schema/contribution.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/_cases/ledger/control_plane.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/_cases/ledger/shared_authority.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/_cases/share_contract/capability_transport.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/_cases/share_contract/formats.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/_cases/share_contract/legacy_retirement.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/_cases/share_contract/server_authority.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/_cases/storage/multisource.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/_cases/zip_workspace/surgical.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__rate_limit.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__resource_transport.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__stub_model.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__zip_workspace.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/ci/test_redis_chaos_attestation.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/ci/test_run_redis_chaos.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_supply_chain.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test_deduplicate_dataset.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_bounded_remote_response.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_chat_authority.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_client_secret_boundary.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_context_roundtrip.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_endpoint_url_security.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_feedback_contribution_privacy.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_lifecycle_privacy_closure.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_logging_privacy.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_model_service_authority.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_release_security_boundary.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_runtime_isolation_secret_boundary.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_stub_mirror_proxy.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_stub_mirror_security_inspector.py": {
+      "import-sys-path-edit": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/conftest.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 2,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    },
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/test_dev_proxy.py": {
+      "import-by-file-path": {
+        "kind": "ratchet",
+        "count": 1,
+        "why": "present when the area was enforced; fix it, or record the kind and why"
+      }
+    }
+  }
+}

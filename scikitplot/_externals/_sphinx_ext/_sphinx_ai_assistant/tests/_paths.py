@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 TESTS_ROOT = Path(__file__).resolve().parent
 RUNTIME_ROOT = TESTS_ROOT.parent
 
@@ -44,16 +46,49 @@ def _find_docs_source_root() -> Path | None:
 DOCS_SOURCE_ROOT = _find_docs_source_root()
 
 
+#: Why a test that needs the repository plane skips outside a checkout.
+NO_CHECKOUT_REASON = (
+    "AI-assistant tests that read repository files need a repository/workspace "
+    "root containing both 'scikitplot/' and 'maintenances/'; none is an "
+    "ancestor of this runtime (an installed package or a documentation checkout)."
+)
+
+
 # Repository root is the nearest ancestor that owns both runtime and
 # maintenance planes.  The extracted maintenance workspace uses this layout too.
 def _find_repository_root() -> Path:
+    """
+    Return the checkout that owns both the runtime and the maintenance plane.
+
+    Returns
+    -------
+    pathlib.Path
+        The nearest ancestor of the runtime holding ``scikitplot/`` and
+        ``maintenances/``.
+
+    Raises
+    ------
+    pytest.skip.Exception
+        When no ancestor holds both, with :data:`NO_CHECKOUT_REASON`.
+
+    Notes
+    -----
+    **User notes.** An installed wheel ships these tests without the
+    maintenance plane; there the tests that read repository files skip with
+    the reason instead of failing collection. A checkout (and an unpacked
+    sdist, which carries ``maintenances/``) resolves and runs them, and a
+    maintenance file missing from a checkout still fails the test that reads it.
+
+    **Developer notes.** Importing a lazy name (``from ._paths import
+    MAINTENANCE_ROOT``) resolves it, so this runs at module import as often as
+    inside a test; ``allow_module_level=True`` makes the skip valid in both
+    places. The answer comes only from what is on disk, never from the depth
+    of this file.
+    """
     for candidate in (RUNTIME_ROOT, *RUNTIME_ROOT.parents):
         if (candidate / "scikitplot").is_dir() and (candidate / "maintenances").is_dir():
             return candidate
-    raise RuntimeError(
-        "AI-assistant tests require a repository/workspace root containing both "
-        "'scikitplot/' and 'maintenances/'; do not infer ownership from parent depth."
-    )
+    pytest.skip(NO_CHECKOUT_REASON, allow_module_level=True)
 
 
 def _maintenance_root() -> Path:
@@ -78,7 +113,8 @@ def _skill_root() -> Path:
 # import. A documentation checkout has no ``maintenances/`` plane; resolving
 # eagerly made every test module that imports this file fail there, including
 # the ones that only need ``RUNTIME_ROOT``. A test that does need the
-# maintenance plane still gets the same RuntimeError, at the point it asks.
+# maintenance plane skips with ``NO_CHECKOUT_REASON`` at the point it asks
+# (importing the name is asking).
 _LAZY = {
     "REPOSITORY_ROOT": _find_repository_root,
     "MAINTENANCE_ROOT": _maintenance_root,
@@ -108,6 +144,7 @@ def __dir__() -> list[str]:
 __all__ = [
     "DOCS_SOURCE_ROOT",
     "MAINTENANCE_ROOT",
+    "NO_CHECKOUT_REASON",
     "REPOSITORY_ROOT",
     "RUNTIME_ROOT",
     "SKILL_ROOT",

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from dataclasses import dataclass
 from typing import AsyncIterator
 
@@ -20,6 +21,8 @@ from ._resource_contract import (
     VerifiedResource,
     verified_descriptor,
 )
+
+logger = logging.getLogger(__name__)
 
 REQUEST_FIELD = "request"
 RESOURCE_FIELD_PREFIX = "resource:"
@@ -242,6 +245,10 @@ async def parse_resource_chat_request(
         for upload in uploads_seen:
             try:  # ruff: ignore[suppressible-exception]
                 await upload.close()
-            except Exception:  # ruff: ignore[blind-except, try-except-in-loop]
-                pass
+            except Exception as exc:  # ruff: ignore[blind-except, try-except-in-loop]
+                # Best effort: the error being unwound, or the result, stands.
+                logger.debug(
+                    "closing an uploaded part after a rejected request failed (%s)",
+                    type(exc).__name__,
+                )
         raise
