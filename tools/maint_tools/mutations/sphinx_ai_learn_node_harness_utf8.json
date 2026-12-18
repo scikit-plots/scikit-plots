@@ -1,0 +1,35 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test___init__.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "utf8"
+  ],
+  "mutations": [
+    {
+      "label": "models page harness decodes with the locale",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__models_page.py",
+      "old": "text=True, encoding=\"utf-8\",",
+      "new": "text=True,"
+    },
+    {
+      "label": "endpoint runtime harness decodes with the locale",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_endpoint_runtime_js.py",
+      "old": "text=True, encoding=\"utf-8\",",
+      "new": "text=True,"
+    },
+    {
+      "label": "capability reader harness decodes with the locale",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_capability_reader_js.py",
+      "old": "text=True, encoding=\"utf-8\",",
+      "new": "text=True,"
+    }
+  ]
+}
