@@ -70,6 +70,7 @@ import pytest
 from .conftest import (
     _catalog_entries,
     _make_ai_app,
+    _make_app,
     _read_catalog,
     _seed_catalog,
     register_generated_markdown,
@@ -1907,6 +1908,62 @@ class TestAddAiAssistantContext:
         ctx: dict = {}
         _mod.add_ai_assistant_context(sphinx_app, "index", "page.html", ctx, None)
         assert ctx["ai_assistant_config"]["baseUrl"] == "https://html-baseurl.example.com"
+
+    def test_empty_model_list_still_gets_the_stub_catalog(self, tmp_path):
+        """The default ``[]`` plus a shared URL yields the stub models at build time."""
+        sphinx_app = _make_app(str(tmp_path))  # local: the mutation spec uses --noconftest
+        url = "https://proxy.example.org/v1/chat/completions"
+        sphinx_app.config.ai_assistant_panel_api_models = []
+        sphinx_app.config.ai_assistant_panel_api_url = url
+        sphinx_app.config.ai_assistant_panel_stub_models = True
+        ctx: dict = {}
+        _mod.add_ai_assistant_context(sphinx_app, "index", "page.html", ctx, None)
+        models = ctx["ai_assistant_config"]["panelApiModels"]
+        assert [m["id"] for m in models] == [e["id"] for e in _mod._STUB_MODEL_ENTRIES]
+        assert {m["endpoint"] for m in models} == {url}
+
+    def test_empty_model_list_without_stubs_stays_empty(self, tmp_path):
+        sphinx_app = _make_app(str(tmp_path))  # local: the mutation spec uses --noconftest
+        sphinx_app.config.ai_assistant_panel_api_models = []
+        sphinx_app.config.ai_assistant_panel_api_url = "https://proxy.example.org/v1/chat/completions"
+        sphinx_app.config.ai_assistant_panel_stub_models = False
+        ctx: dict = {}
+        _mod.add_ai_assistant_context(sphinx_app, "index", "page.html", ctx, None)
+        assert ctx["ai_assistant_config"]["panelApiModels"] == []
+
+    def test_missing_stub_endpoint_warns_only_in_api_mode(self, tmp_path):
+        """With API mode off the stub models are never offered: no warning."""
+        sphinx_app = _make_app(str(tmp_path))  # local: the mutation spec uses --noconftest
+        sphinx_app.config.ai_assistant_panel_api_models = []
+        sphinx_app.config.ai_assistant_panel_api_url = ""
+        sphinx_app.config.ai_assistant_panel_stub_models = True
+        for api_enabled, warned in ((False, False), (True, True)):
+            sphinx_app.config.ai_assistant_panel_api_enabled = api_enabled
+            with patch.object(_mod, "_get_logger") as get_logger:
+                _mod.add_ai_assistant_context(sphinx_app, "index", "page.html", {}, None)
+            messages = [str(c) for c in get_logger.return_value.warning.call_args_list]
+            assert any("no endpoint could be resolved" in m for m in messages) is warned
+
+    def test_unresolved_stub_endpoint_keeps_the_listed_models(self, tmp_path):
+        """No endpoint means no stub entries, never fewer of the site's own models."""
+        sphinx_app = _make_app(str(tmp_path))  # local: the mutation spec uses --noconftest
+        sphinx_app.config.ai_assistant_panel_api_models = ["site-model"]
+        sphinx_app.config.ai_assistant_panel_api_url = ""
+        sphinx_app.config.ai_assistant_panel_stub_models = True
+        sphinx_app.config.ai_assistant_panel_api_enabled = False
+        ctx: dict = {}
+        _mod.add_ai_assistant_context(sphinx_app, "index", "page.html", ctx, None)
+        assert [m["id"] for m in ctx["ai_assistant_config"]["panelApiModels"]] == ["site-model"]
+
+    def test_string_model_keeps_its_single_model_shape(self, tmp_path):
+        """A bare string is still one model; the stub catalog only extends lists."""
+        sphinx_app = _make_app(str(tmp_path))  # local: the mutation spec uses --noconftest
+        sphinx_app.config.ai_assistant_panel_api_models = "gpt-4o"
+        sphinx_app.config.ai_assistant_panel_api_url = "https://proxy.example.org/v1/chat/completions"
+        sphinx_app.config.ai_assistant_panel_stub_models = True
+        ctx: dict = {}
+        _mod.add_ai_assistant_context(sphinx_app, "index", "page.html", ctx, None)
+        assert [m["id"] for m in ctx["ai_assistant_config"]["panelApiModels"]] == ["gpt-4o"]
 
     def test_invalid_position_falls_back_to_sidebar(self, sphinx_app):
         sphinx_app.config.ai_assistant_position = "malicious; drop table"

@@ -1,0 +1,47 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/test___init__.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "empty_model_list or warns_only_in_api_mode or single_model_shape or unresolved_stub_endpoint or no_endpoint_means_no_stub"
+  ],
+  "mutations": [
+    {
+      "label": "panel models: read by truthiness again (empty list becomes None)",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "        if isinstance(_panel_models_value, (list, tuple))\n        else _cfg_str(app.config, \"ai_assistant_panel_api_models\")",
+      "new": "        if _panel_models_value\n        else _cfg_str(app.config, \"ai_assistant_panel_api_models\")"
+    },
+    {
+      "label": "panel models: a bare string is read as a list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "        if isinstance(_panel_models_value, (list, tuple))\n",
+      "new": "        if isinstance(_panel_models_value, (list, tuple, str))\n"
+    },
+    {
+      "label": "stub endpoint warning: fires with API mode off",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "                warn_unresolved=_cfg_bool(\n                    app.config, \"ai_assistant_panel_api_enabled\", False\n                ),",
+      "new": "                warn_unresolved=True,"
+    },
+    {
+      "label": "stub endpoint warning: never fires",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "        if not warn_unresolved:\n            return models\n",
+      "new": "        return models\n"
+    },
+    {
+      "label": "stub catalog: dropped when the endpoint is unresolved and warnings are off",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "        if not warn_unresolved:\n            return models\n",
+      "new": "        if not warn_unresolved:\n            return []\n"
+    }
+  ]
+}
