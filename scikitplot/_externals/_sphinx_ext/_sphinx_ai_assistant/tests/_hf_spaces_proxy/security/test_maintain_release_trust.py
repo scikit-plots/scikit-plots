@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 import base64
 from datetime import datetime, timedelta, timezone
@@ -599,8 +599,8 @@ def test_run156_historical_recovery_verification_survives_later_expiry(tmp_path:
 
 
 def test_run156_documentation_describes_delegation_and_recovery():
-    guide = (SECURITY / "RELEASE_DELEGATED_TRUST_GUIDE.md").read_text(encoding="utf-8")
-    gates = (SECURITY / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8")
+    guide = (proxy_guide("security", "RELEASE_DELEGATED_TRUST_GUIDE.md")).read_text(encoding="utf-8")
+    gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8")
     for needle in (
         "Run 156", "snapshot", "timestamp", "recovery root", "multi-channel",
         "Ed25519", "rollback", "freeze",

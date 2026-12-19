@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 import base64
 import hashlib
 import json
@@ -614,8 +614,8 @@ def test_run164_authority_input_drift_detected(tmp_path):
 
 
 def test_run164_documentation_mentions_merkle_inclusion_consistency_and_gossip():
-    guide = (SEC / 'RELEASE_ARCHIVE_MERKLE_GUIDE.md').read_text(encoding="utf-8").lower()
-    gates = (SEC / 'SECURITY_RELEASE_GATES.md').read_text(encoding="utf-8")
+    guide = (proxy_guide("security", "RELEASE_ARCHIVE_MERKLE_GUIDE.md")).read_text(encoding="utf-8").lower()
+    gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8")
     for term in ('rfc6962', 'inclusion proof', 'consistency proof', 'gossip', 'split view', 'offline'):
         assert term in guide
     assert 'Run 164' in gates

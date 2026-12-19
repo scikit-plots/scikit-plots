@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .._paths import RUNTIME_ROOT, TESTS_ROOT
+from .._paths import RUNTIME_ROOT, TESTS_ROOT, proxy_guide
 from .._platform import POSIX_RELEASE_GATE
 
 import ast
@@ -219,12 +219,13 @@ def test_run170_command_adapter_cannot_read_parent_secret(tmp_path: Path, monkey
     assert result == {"ok": True, "path": os.defpath, "locale": "C"}
 
 def test_run170_documentation_and_release_gates_are_wired():
-    guide = SEC / "RELEASE_PROCESS_HERMETICITY_GUIDE.md"
+    guide = proxy_guide("security", "RELEASE_PROCESS_HERMETICITY_GUIDE.md")
     assert guide.exists()
     text = guide.read_text(encoding="utf-8").lower()
     for phrase in ("run 170", "git", "environment", "locale", "production"):
         assert phrase in text
-    gates = (SEC / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8").lower()
-    evidence = (SEC / "RELEASE_EVIDENCE_GUIDE.md").read_text(encoding="utf-8").lower()
-    readme = (ROOT / "README.md").read_text(encoding="utf-8").lower()
+    gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8").lower()
+    evidence = (proxy_guide("security", "RELEASE_EVIDENCE_GUIDE.md")).read_text(encoding="utf-8").lower()
+    # The run history moved with the guides; the library README only points there.
+    readme = proxy_guide("security", "README.md").read_text(encoding="utf-8").lower()
     assert "run 170" in gates and "run 170" in evidence and "run 170" in readme

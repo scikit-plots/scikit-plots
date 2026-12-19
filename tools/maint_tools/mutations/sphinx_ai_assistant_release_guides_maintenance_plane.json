@@ -1,0 +1,53 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_release_gate_guides.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_paths_resolution.py",
+    "maintenances/_repo/_maintenance/tests/test_records.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "a gate loses its row",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/README.md",
+      "old": "| `security.promote_release` | [`RELEASE_PROMOTION_GUIDE.md`](RELEASE_PROMOTION_GUIDE.md) | Run 149 |\n",
+      "new": ""
+    },
+    {
+      "label": "a row links a missing guide",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/README.md",
+      "old": "(RELEASE_PUBLICATION_GUIDE.md) | Run 150 |",
+      "new": "(RELEASE_PUBLISHING_GUIDE.md) | Run 150 |"
+    },
+    {
+      "label": "a guide drops out of the index",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/README.md",
+      "old": "| [`RELEASE_TEST_CLOCK_HERMETICITY_GUIDE.md`](RELEASE_TEST_CLOCK_HERMETICITY_GUIDE.md) | Run 169: synthetic test clock |\n",
+      "new": ""
+    },
+    {
+      "label": "guides read from the library",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_paths.py",
+      "old": "    return __getattr__(\"MAINTENANCE_ROOT\") / \"_hf_spaces_proxy\" / Path(*parts)",
+      "new": "    return RUNTIME_ROOT / \"_hf_spaces_proxy\" / Path(*parts)"
+    },
+    {
+      "label": "climbing parts accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_paths.py",
+      "old": "or \"..\" in Path(part).parts for part in parts",
+      "new": "for part in parts"
+    },
+    {
+      "label": "a document folder becomes an area",
+      "file": "maintenances/_repo/_maintenance/tools/check_records.py",
+      "old": "    return folder.is_dir() and any((folder / marker).exists() for marker in _AREA_MARKERS)",
+      "new": "    return folder.is_dir() and any(p.is_file() for p in folder.rglob(\"*\"))"
+    }
+  ]
+}

@@ -113,6 +113,45 @@ def _skill_root() -> Path:
     )
 
 
+def proxy_guide(*parts: str) -> Path:
+    """
+    Return a maintainer guide of the HF Spaces proxy.
+
+    Parameters
+    ----------
+    *parts : str
+        The guide's path below the proxy's maintenance folder, for example
+        ``("security", "RELEASE_EVIDENCE_GUIDE.md")``.
+
+    Returns
+    -------
+    pathlib.Path
+        ``<maintenance root>/_hf_spaces_proxy/<parts...>``.
+
+    Raises
+    ------
+    pytest.skip.Exception
+        Outside a checkout, with :data:`NO_CHECKOUT_REASON`.
+    ValueError
+        If no part is given, or a part is absolute or climbs with ``..``.
+
+    Notes
+    -----
+    **User notes.** The release-gate guides are maintainer documents: they
+    live in ``maintenances/``, not in the installed library. A test that reads
+    one calls this inside the test, so in a wheel only that test skips while
+    the gate's own tests still run.
+
+    **Developer notes.** A missing guide in a checkout is not a skip: reading
+    the returned path fails the test.
+    """
+    if not parts or any(
+        not part or Path(part).is_absolute() or ".." in Path(part).parts for part in parts
+    ):
+        raise ValueError(f"proxy_guide needs relative parts inside the folder, got {parts!r}")
+    return __getattr__("MAINTENANCE_ROOT") / "_hf_spaces_proxy" / Path(*parts)
+
+
 # The repository-plane authorities are resolved on first use rather than at
 # import. A documentation checkout has no ``maintenances/`` plane; resolving
 # eagerly made every test module that imports this file fail there, including
@@ -154,4 +193,5 @@ __all__ = [
     "SKILL_ROOT",
     "STACK_ROOT",
     "TESTS_ROOT",
+    "proxy_guide",
 ]

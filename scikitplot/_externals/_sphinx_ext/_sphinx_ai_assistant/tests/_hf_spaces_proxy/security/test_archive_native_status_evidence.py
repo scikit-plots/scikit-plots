@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 import base64
 from datetime import timedelta
@@ -539,7 +539,7 @@ def test_run160_persistent_output_contains_no_local_paths_or_private_key_markers
 
 
 def test_run160_documentation_describes_replication_verifier_diversity_and_recovery():
-    guide = (SECURITY / "RELEASE_NATIVE_ARCHIVE_GUIDE.md").read_text(encoding="utf-8"); gates = (SECURITY / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8")
+    guide = (proxy_guide("security", "RELEASE_NATIVE_ARCHIVE_GUIDE.md")).read_text(encoding="utf-8"); gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8")
     assert "Run 160" in guide and "immutable" in guide.lower() and "independent" in guide.lower() and "recovery" in guide.lower() and "equivocation" in guide.lower()
     assert "Run 160" in gates and "native" in gates.lower() and "archive" in gates.lower()
 

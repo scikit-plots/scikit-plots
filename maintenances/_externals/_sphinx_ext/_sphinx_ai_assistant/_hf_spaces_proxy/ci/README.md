@@ -3,6 +3,10 @@
 Run 147 makes the Run 146 live Redis gate reproducible without changing the
 provider-artifact public API.
 
+Commands and code paths here are relative to the extension folder,
+`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/` (see
+[`../security/README.md`](../security/README.md)).
+
 The portable entrypoint is:
 
 ```bash
@@ -23,11 +27,11 @@ Modes:
   for replica promotion, and proves terminal non-replay plus new lifecycle work.
 - `all` — runs both gates.
 
-For exact Redis-major CI, build the included `redis-chaos.Dockerfile` from the
+For exact Redis-major CI, build `_hf_spaces_proxy/ci/redis-chaos.Dockerfile` from the
 repository root. It copies `redis-server` from the selected official Redis
 bookworm image into a Python image, installs the proxy's pinned requirements,
 and runs the portable entrypoint. Reference GitHub Actions and CircleCI job
-fragments are included beside this file for Redis 7.4.11 and 8.2.9.
+fragments sit beside it in `_hf_spaces_proxy/ci/` for Redis 7.4.11 and 8.2.9.
 
 The container examples are read-only and grant Redis writable storage only via
 bounded `/tmp` and `/var/tmp` tmpfs mounts. They drop Linux capabilities and set
@@ -97,7 +101,7 @@ provider output in the generated evidence.
 
 After Run 151 creates and binds `release-publication-record.json`, submit those exact
 bytes to the approved append-only transparency service using
-`security/witness_publication.py`. CI must provide a previously trusted checkpoint for
+`_hf_spaces_proxy/security/witness_publication.py`. CI must provide a previously trusted checkpoint for
 the same log, a log submitter identity, a separate read-only primary verifier, and the
 configured witness quorum. The default policy requires at least two distinct witness
 identities operated by at least two distinct operators.

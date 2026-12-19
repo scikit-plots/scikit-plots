@@ -1,0 +1,7 @@
+- The HF Spaces proxy's release-gate guides (the 24 files formerly in
+  ``_hf_spaces_proxy/security/`` and ``ci/README.md``) are maintainer
+  documents and no longer ship in the wheel. They live in
+  ``maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/``,
+  where ``security/README.md`` maps every gate that ``gate.py --list`` prints
+  to its guide and holds the Run 148-170 history that both READMEs repeated.
+  The gates themselves, their policy and SBOM files are unchanged.

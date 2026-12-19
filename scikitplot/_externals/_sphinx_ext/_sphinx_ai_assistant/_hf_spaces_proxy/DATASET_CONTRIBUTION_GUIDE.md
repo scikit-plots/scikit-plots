@@ -880,5 +880,5 @@ These are architecture requirements, not optional UX preferences:
 
 Dataset contribution behavior is unchanged by Run 162. Release-native evidence archives
 may be covered by the independent archive-health witness/recovery gate described in
-`_hf_spaces_proxy/security/RELEASE_ARCHIVE_WITNESS_GUIDE.md`; no contribution payload or
+`maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/RELEASE_ARCHIVE_WITNESS_GUIDE.md`; no contribution payload or
 generic page-feedback authority is widened by that release-security tooling.

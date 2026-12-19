@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 import base64
 import copy
@@ -471,7 +471,7 @@ def test_run166_live_active_epoch_expires_but_historical_survives(base, tmp_path
     )['ok']
 
 def test_run166_documentation_mentions_recovered_authority_rfc6962_and_retired_key():
-    text = (SEC / 'RELEASE_ARCHIVE_MERKLE_CONTINUITY_GUIDE.md').read_text(encoding="utf-8").lower()
+    text = (proxy_guide("security", "RELEASE_ARCHIVE_MERKLE_CONTINUITY_GUIDE.md")).read_text(encoding="utf-8").lower()
     for phrase in (
         'run 165',
         'rfc6962',

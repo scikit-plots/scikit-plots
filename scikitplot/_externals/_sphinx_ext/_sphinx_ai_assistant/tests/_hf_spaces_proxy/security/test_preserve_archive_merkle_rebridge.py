@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 import base64
 import copy
@@ -322,11 +322,11 @@ def test_run168_input_drift_detected_before_commit(base, tmp_path, monkeypatch):
 
 
 def test_run168_documentation_and_release_gates_are_wired():
-    guide = SEC / "RELEASE_ARCHIVE_MERKLE_RECOVERY_GUIDE.md"
+    guide = proxy_guide("security", "RELEASE_ARCHIVE_MERKLE_RECOVERY_GUIDE.md")
     assert guide.exists()
     text = guide.read_text(encoding="utf-8").lower()
     for phrase in ("run 168", "out-of-band", "equivocation", "rollback", "recovered-active-archive-merkle-authority.json"):
         assert phrase in text
-    gates = (SEC / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8").lower()
-    evidence = (SEC / "RELEASE_EVIDENCE_GUIDE.md").read_text(encoding="utf-8").lower()
+    gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8").lower()
+    evidence = (proxy_guide("security", "RELEASE_EVIDENCE_GUIDE.md")).read_text(encoding="utf-8").lower()
     assert "run 168" in gates and "run 168" in evidence
