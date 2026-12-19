@@ -68,6 +68,18 @@
       "file": "tools/maint_tools/check_submodule_layout.py",
       "old": "    return 0 if report[\"ok\"] else 1\n",
       "new": "    return 0\n"
+    },
+    {
+      "label": "CI skips the ratchet",
+      "file": ".github/workflows/pr_check_sweep_static.yml",
+      "old": "        run: python -B tools/maint_tools/check_submodule_layout.py check\n",
+      "new": "        run: echo skipped\n"
+    },
+    {
+      "label": "CI skips the ratchet's tests",
+      "file": ".github/workflows/pr_check_sweep_static.yml",
+      "old": "          python -m unittest tools/maint_tools/tests/test_check_submodule_layout.py -v\n",
+      "new": ""
     }
   ]
 }

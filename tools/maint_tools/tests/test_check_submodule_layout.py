@@ -220,6 +220,18 @@ class LiveTests(unittest.TestCase):
         diff = MODULE.compare(policy["breaks"], MODULE.current(root, policy))
         self.assertEqual(diff, {"new": [], "stale": []})
 
+    def test_every_pull_request_runs_the_check_and_these_tests(self):
+        """A ratchet nobody runs does not hold: the PR workflow runs both."""
+        root = MODULE.repo_root(SCRIPT.parent)
+        workflow = root / ".github" / "workflows" / "pr_check_sweep_static.yml"
+        text = workflow.read_text(encoding="utf-8")
+        self.assertIn("\n  pull_request:\n", text)
+        steps = [line.strip() for line in text.splitlines()]
+        self.assertIn("run: python -B tools/maint_tools/check_submodule_layout.py check", steps)
+        self.assertIn(
+            "python -m unittest tools/maint_tools/tests/test_check_submodule_layout.py -v", steps
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
