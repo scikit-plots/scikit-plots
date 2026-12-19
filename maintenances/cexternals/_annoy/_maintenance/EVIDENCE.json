@@ -1,7 +1,7 @@
 {
  "schema_version": 1,
  "subsystem": "scikitplot.cexternals._annoy",
- "input_digest": "2de5aa630ad21d13baac7229585bc710696f4429e3eb17f41aed3c75f2ee24e9",
+ "input_digest": "e3cbab78c1bad6703e08b9f822336b84beed8556eada62eca7d30257e10a4ca0",
  "gates": {
   "consumer_build": {
    "status": "PASS",
@@ -19,7 +19,7 @@
    "status": "PASS",
    "detail": "40 isolated maintenance behavior tests pass (contract and bench_kernels.py, no build).",
    "log": "maintenances/cexternals/_annoy/_maintenance/evidence/maintenance-tests.log",
-   "sha256": "0ace7041cb5485360cabbb383cc23135d169bf915ec75e7bfa4d99ea66b3b579"
+   "sha256": "c51fd712ef15c95c14f41243196a1587fafa02919fc79854a6c21a798dba935b"
   },
   "native_cpp": {
    "status": "UNAVAILABLE",

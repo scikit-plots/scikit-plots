@@ -1837,6 +1837,13 @@ title_template = "tools/maint_tools/templates/labeler-issue.yml.in"
 # Owner roots with one label per owner, and roots rolled up into one label.
 granular_owner_roots = ["scikitplot", "libs"]
 rollup_owner_roots = ["tools"]
+# Satellites emitted for every owner even while they match no file: an owner's
+# ledger-note folder appears with its first open note and vanishes with its
+# last, and the generated labeler must not change (and fail its check) then.
+transient_satellites = [
+  "upcoming_changes/scikitplot/{rel}/**/*",
+  "upcoming_changes/libs/{rel}/**/*",
+]
 # GitHub refuses longer label names.
 max_label_length = 50
 # Labels applied by people, issue templates or other tools (not by a rule).

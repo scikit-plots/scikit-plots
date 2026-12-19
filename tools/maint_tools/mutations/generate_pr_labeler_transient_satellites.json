@@ -1,0 +1,35 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_generate_pr_labeler.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "transient ignored",
+      "file": "tools/maint_tools/generate_pr_labeler.py",
+      "old": "                    if transient:\n                        globs.append",
+      "new": "                    if False:\n                        globs.append"
+    },
+    {
+      "label": "unknown template accepted",
+      "file": "tools/maint_tools/generate_pr_labeler.py",
+      "old": "    if unknown_transient:\n        raise",
+      "new": "    if False:\n        raise"
+    },
+    {
+      "label": "duplicates accepted",
+      "file": "tools/maint_tools/generate_pr_labeler.py",
+      "old": "    if len(set(transient)) != len(transient):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "policy not passed on",
+      "file": "tools/maint_tools/generate_pr_labeler.py",
+      "old": "        transient_satellites=tuple(transient),\n",
+      "new": ""
+    }
+  ]
+}
