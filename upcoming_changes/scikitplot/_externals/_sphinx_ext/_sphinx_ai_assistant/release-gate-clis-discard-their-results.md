@@ -1,5 +1,5 @@
 ---
-title: "_sphinx_ai_assistant: nine release-gate commands compute a result and discard it"
+title: "_sphinx_ai_assistant: six release-gate commands compute a result and discard it"
 status: open
 kind: "bug"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant"
@@ -10,15 +10,15 @@ towncrier_type: "enhancement"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ai_assistant: nine release-gate commands compute a result and discard it
+# _sphinx_ai_assistant: six release-gate commands compute a result and discard it
 
 ## Summary
 
-In nine `security/` gates the command-line `main()` assigns the verification result (`result`, `out`, `verified`) and never uses it: the operator sees only a `logger.info("... completed")` line. Two non-CLI functions also compute a value they never use (`probe` in `preserve_archive_merkle_rebridge.py`, `expected_view_sha` in `witness_archive_health.py`).
+In six `security/` gates the command-line `main()` assigns the verification result (`result`, `out`) and never uses it: the operator sees only a `logger.info("... completed")` line. (The two non-CLI unused values were resolved with the verify-then-reread fix: `expected_view_sha` was redundant with the document comparison, and `probe` was a duplicate of the checkpoint membership validator, now shared.)
 
 ## Why it matters
 
-A release operator cannot see, keep or pipe what the gate verified; and an unused `expected_view_sha` may be a check that was meant to compare and does not.
+A release operator cannot see, keep or pipe what the gate verified.
 
 ## Current evidence
 
@@ -46,11 +46,10 @@ Gates must stay fail-closed; standard output becomes a contract, so document it 
 
 - A gate whose result holds no secret but large paths
 - A result that is not JSON-serializable
-- `expected_view_sha` deciding a real check: decide from the guide what it must equal
 
 ## Proposed direction
 
-Read each `expected_view_sha` and `probe` against its guide first (a missing check is a security fix); then make `main()` print the result with `json.dumps(..., sort_keys=True)` and test it.
+Make each `main()` print the result with `json.dumps(..., sort_keys=True)` on standard output and test it.
 
 ## Verification / acceptance criteria
 

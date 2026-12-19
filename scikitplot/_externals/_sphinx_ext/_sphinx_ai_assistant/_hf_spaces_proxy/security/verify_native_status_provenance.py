@@ -35,6 +35,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # the same parser, as the package it came from
 
 from . import verify_attestation_lifecycle as lifecycle
+from ._frozen_input import frozen_copy
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -233,18 +234,20 @@ def _verify_predecessor(
     now: datetime,
     historical: bool,
 ) -> dict[str, dict[str, Any]]:
-    try:
-        lifecycle.verify_lifecycle(
-            output_dir=root,
-            expected_bootstrap_root_sha256=bootstrap_pin,
-            expected_recovery_root_sha256=recovery_pin,
-            expected_attestation_root_sha256=attestation_pins,
-            now=now,
-            historical=historical,
-        )
-    except lifecycle.AttestationLifecycleError as exc:
-        raise NativeStatusError("NATIVE_PREDECESSOR_INVALID:" + str(exc)) from exc
-    return _lifecycle_docs(root)
+    # The predecessor documents returned are read from the copy that was verified.
+    with frozen_copy(root, fail=_fail, code="NATIVE_PREDECESSOR_DIR") as frozen:
+        try:
+            lifecycle.verify_lifecycle(
+                output_dir=frozen,
+                expected_bootstrap_root_sha256=bootstrap_pin,
+                expected_recovery_root_sha256=recovery_pin,
+                expected_attestation_root_sha256=attestation_pins,
+                now=now,
+                historical=historical,
+            )
+        except lifecycle.AttestationLifecycleError as exc:
+            raise NativeStatusError("NATIVE_PREDECESSOR_INVALID:" + str(exc)) from exc
+        return _lifecycle_docs(frozen)
 
 
 def _verify_signature(
@@ -1442,14 +1445,16 @@ def advance_native_status(  # ruff: ignore[undocumented-public-function]
 ) -> dict[str, Any]:
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     prev = _regular_dir(previous_dir, "NATIVE_PREVIOUS_DIR_INVALID")
-    verify_native_status(
-        output_dir=prev,
-        expected_bootstrap_root_sha256=expected_bootstrap_root_sha256,
-        expected_recovery_root_sha256=expected_recovery_root_sha256,
-        expected_attestation_root_sha256=expected_attestation_root_sha256,
-        now=current,
-    )
-    docs = _native_docs(prev)
+    # The previous native-status documents are read from the copy that was verified.
+    with frozen_copy(prev, fail=_fail, code="NATIVE_PREVIOUS_DIR") as frozen:
+        verify_native_status(
+            output_dir=frozen,
+            expected_bootstrap_root_sha256=expected_bootstrap_root_sha256,
+            expected_recovery_root_sha256=expected_recovery_root_sha256,
+            expected_attestation_root_sha256=expected_attestation_root_sha256,
+            now=current,
+        )
+        docs = _native_docs(frozen)
     bundle = json.loads(json.dumps(docs["release-native-status-bundle.json"]))
     pred_docs = bundle["attestationLifecycleOutput"]
     ca_set = pred_docs["active-attestation-ca-set.json"]

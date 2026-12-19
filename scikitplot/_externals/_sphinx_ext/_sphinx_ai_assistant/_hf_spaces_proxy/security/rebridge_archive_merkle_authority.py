@@ -40,6 +40,7 @@ except ImportError:  # canonical package import
     from . import continue_archive_merkle_authority as run166
     from . import govern_archive_merkle_log_authority as run165
     from . import verify_archive_merkle_transparency as merkle
+from ._frozen_input import frozen_copy
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -414,33 +415,37 @@ def _load_run166(
     run166_dir: Path,
     now: datetime,
 ) -> dict[str, Any]:
+    # The Run 166 documents returned are read from the copy that was verified.
     try:
-        run166.verify_merkle_authority_continuity(
-            run160_dir=run160_dir,
-            run161_dir=run166_run161_dir,
-            retention_root_path=retention_root_path,
-            retention_root_pin=retention_root_pin,
-            witness_root_path=witness_root_path,
-            witness_root_pin=witness_root_pin,
-            bootstrap_pin=bootstrap_pin,
-            recovery_pin=recovery_pin,
-            attestation_pins=attestation_pins,
-            run162_dir=run166_run162_dir,
-            anchor_plan_path=anchor_plan_path,
-            run163_dir=run166_run163_dir,
-            run164_dir=run164_dir,
-            transparency_root_path=transparency_root_path,
-            transparency_root_pin=transparency_root_pin,
-            governance_root_path=governance_root_path,
-            governance_root_pin=governance_root_pin,
-            recovery_root_path=recovery_root_path,
-            recovery_root_pin=recovery_root_pin,
-            run165_dir=run165_dir,
-            output_dir=run166_dir,
-            now=now,
-            historical=True,
-        )
-        docs, raws = run166._load_output(Path(run166_dir))
+        with frozen_copy(
+            Path(run166_dir), fail=_fail, code="ARCHIVE_MERKLE_REBRIDGE_RUN166_DIR"
+        ) as frozen:
+            run166.verify_merkle_authority_continuity(
+                run160_dir=run160_dir,
+                run161_dir=run166_run161_dir,
+                retention_root_path=retention_root_path,
+                retention_root_pin=retention_root_pin,
+                witness_root_path=witness_root_path,
+                witness_root_pin=witness_root_pin,
+                bootstrap_pin=bootstrap_pin,
+                recovery_pin=recovery_pin,
+                attestation_pins=attestation_pins,
+                run162_dir=run166_run162_dir,
+                anchor_plan_path=anchor_plan_path,
+                run163_dir=run166_run163_dir,
+                run164_dir=run164_dir,
+                transparency_root_path=transparency_root_path,
+                transparency_root_pin=transparency_root_pin,
+                governance_root_path=governance_root_path,
+                governance_root_pin=governance_root_pin,
+                recovery_root_path=recovery_root_path,
+                recovery_root_pin=recovery_root_pin,
+                run165_dir=run165_dir,
+                output_dir=frozen,
+                now=now,
+                historical=True,
+            )
+            docs, raws = run166._load_output(frozen)
     except Exception as exc:
         raise ArchiveMerkleRebridgeError(
             "ARCHIVE_MERKLE_REBRIDGE_RUN166_INVALID:" + str(exc)

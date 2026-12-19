@@ -34,6 +34,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 logger = logging.getLogger(__name__)
 
 from . import witness_archive_health as run162
+from ._frozen_input import frozen_copy
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -342,6 +343,38 @@ def _verify_run162(
         raise ArchiveAnchorError("ARCHIVE_ANCHOR_RUN162_INVALID:" + str(e)) from e
 
 
+def _verified_run162(*, run160_dir, run161_dir, run162_dir, now, **pins):
+    """
+    Verify the current Run 162 inputs and return the documents that were verified.
+
+    The three directories are copied privately first; verification and the
+    document reads both use the copies, so the documents an anchor binds are
+    the ones the Run 162 verifier accepted, whatever the directories hold by
+    the time the anchor is written.
+    """
+    with frozen_copy(
+        Path(run160_dir), fail=_fail, code="ARCHIVE_ANCHOR_RUN160_DIR"
+    ) as r160, frozen_copy(
+        Path(run161_dir), fail=_fail, code="ARCHIVE_ANCHOR_RUN161_DIR"
+    ) as r161, frozen_copy(
+        Path(run162_dir), fail=_fail, code="ARCHIVE_ANCHOR_RUN162_DIR"
+    ) as r162:
+        result = _verify_run162(
+            run160_dir=r160,
+            run161_dir=r161,
+            run162_dir=r162,
+            now=now,
+            historical=True,
+            require_current_match=True,
+            **pins,
+        )
+        docs = {
+            n: _read_json(r162 / n, "ARCHIVE_ANCHOR_RUN162")[0]
+            for n in sorted(run162._WITNESS_OUTPUT_NAMES)
+        }
+    return result, docs
+
+
 def _channel_entry(v, code):
     exp = {
         "operator",
@@ -630,7 +663,7 @@ def verify_anchor_history(  # ruff: ignore[too-many-branches, undocumented-publi
     wroot = _verify_witness_root(wdoc, witness_root_pin, current, historical=historical)
     pdoc, _ = _read_json(anchor_plan_path, "ARCHIVE_ANCHOR_PLAN")
     plan = _verify_plan(pdoc, wroot, current, historical=historical)
-    current162 = _verify_run162(
+    current162, current_run162_docs = _verified_run162(
         run160_dir=run160_dir,
         run161_dir=run161_dir,
         retention_root_path=retention_root_path,
@@ -642,8 +675,6 @@ def verify_anchor_history(  # ruff: ignore[too-many-branches, undocumented-publi
         attestation_pins=attestation_pins,
         run162_dir=run162_dir,
         now=current,
-        historical=True,
-        require_current_match=True,
     )
     docs, raws = _load_output(output_dir)
     bundle = docs["release-archive-anchor-bundle.json"]
@@ -731,14 +762,15 @@ def verify_anchor_history(  # ruff: ignore[too-many-branches, undocumented-publi
         head = vr["witness_chain_head_sha256"]
         if e["run162WitnessChainHeadSha256"] != head or vr["sequence"] != idx:
             _fail("ARCHIVE_ANCHOR_RUN162_HEAD_BINDING_INVALID")
-        if idx == len(events) and require_current_match:
-            curdocs = {}
-            for n in run162._WITNESS_OUTPUT_NAMES:
-                curdocs[n], _ = _read_json(
-                    Path(run162_dir) / n, "ARCHIVE_ANCHOR_CURRENT_RUN162"
-                )
-            if curdocs != rdocs or head != current162["witness_chain_head_sha256"]:
-                _fail("ARCHIVE_ANCHOR_CURRENT_RUN162_MISMATCH")
+        if (
+            idx == len(events)
+            and require_current_match
+            and (
+                current_run162_docs != rdocs
+                or head != current162["witness_chain_head_sha256"]
+            )
+        ):
+            _fail("ARCHIVE_ANCHOR_CURRENT_RUN162_MISMATCH")
         channel_ids = sorted(plan["channels"])
         if e["channelIds"] != channel_ids:
             _fail("ARCHIVE_ANCHOR_CHANNEL_SET_INVALID")
@@ -883,7 +915,7 @@ def anchor_archive_health(  # ruff: ignore[undocumented-public-function]
     wroot = _verify_witness_root(wdoc, witness_root_pin, current)
     pdoc, praw = _read_json(anchor_plan_path, "ARCHIVE_ANCHOR_PLAN")
     plan = _verify_plan(pdoc, wroot, current)
-    vr = _verify_run162(
+    vr, rdocs = _verified_run162(
         run160_dir=run160_dir,
         run161_dir=run161_dir,
         retention_root_path=retention_root_path,
@@ -895,8 +927,6 @@ def anchor_archive_health(  # ruff: ignore[undocumented-public-function]
         attestation_pins=attestation_pins,
         run162_dir=run162_dir,
         now=current,
-        historical=True,
-        require_current_match=True,
     )
     cidmap = {cid: (a, o) for cid, a, o in channels}
     if set(cidmap) != set(plan["channels"]):
@@ -906,24 +936,28 @@ def anchor_archive_health(  # ruff: ignore[undocumented-public-function]
     prev_head = None
     prev_cp = dict.fromkeys(plan["channels"])
     if previous_output_dir is not None:
-        pv = verify_anchor_history(
-            run160_dir=run160_dir,
-            run161_dir=run161_dir,
-            retention_root_path=retention_root_path,
-            retention_root_pin=retention_root_pin,
-            witness_root_path=witness_root_path,
-            witness_root_pin=witness_root_pin,
-            bootstrap_pin=bootstrap_pin,
-            recovery_pin=recovery_pin,
-            attestation_pins=attestation_pins,
-            run162_dir=run162_dir,
-            anchor_plan_path=anchor_plan_path,
-            output_dir=previous_output_dir,
-            now=current,
-            historical=True,
-            require_current_match=False,
-        )
-        pd, _ = _load_output(previous_output_dir)
+        # The anchor history extended below is the one that was verified.
+        with frozen_copy(
+            Path(previous_output_dir), fail=_fail, code="ARCHIVE_ANCHOR_PREVIOUS_DIR"
+        ) as frozen:
+            pv = verify_anchor_history(
+                run160_dir=run160_dir,
+                run161_dir=run161_dir,
+                retention_root_path=retention_root_path,
+                retention_root_pin=retention_root_pin,
+                witness_root_path=witness_root_path,
+                witness_root_pin=witness_root_pin,
+                bootstrap_pin=bootstrap_pin,
+                recovery_pin=recovery_pin,
+                attestation_pins=attestation_pins,
+                run162_dir=run162_dir,
+                anchor_plan_path=anchor_plan_path,
+                output_dir=frozen,
+                now=current,
+                historical=True,
+                require_current_match=False,
+            )
+            pd, _ = _load_output(frozen)
         prev_events = list(pd["release-archive-anchor-bundle.json"]["events"])
         prev_recs = list(pd["release-archive-anchor-receipt.json"]["events"])
         prev_head = pv["anchor_consensus_head_sha256"]
@@ -934,9 +968,6 @@ def anchor_archive_health(  # ruff: ignore[undocumented-public-function]
     seq = len(prev_events) + 1
     if vr["sequence"] != seq:
         _fail("ARCHIVE_ANCHOR_RUN162_SEQUENCE_INVALID")
-    rdocs = {}
-    for n in sorted(run162._WITNESS_OUTPUT_NAMES):
-        rdocs[n], _ = _read_json(Path(run162_dir) / n, "ARCHIVE_ANCHOR_RUN162")
     arts = {
         n: {
             "sha256": _sha_bytes(_canonical(rdocs[n])),

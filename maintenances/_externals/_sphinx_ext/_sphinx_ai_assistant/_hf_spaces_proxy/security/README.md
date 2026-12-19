@@ -19,6 +19,24 @@ python -I _hf_spaces_proxy/gate.py security.<gate> --help
 `-I` keeps a gate hermetic: no working directory, `PYTHONPATH` or user site
 on `sys.path`. A gate run as a bare file stops with an import error.
 
+## Writing a gate: act on the bytes you verified
+
+A gate that verifies an input directory and then reads its documents must
+read the same bytes it verified. Copy the directory once with
+`security._frozen_input.frozen_copy`, verify the copy, and read the copy:
+
+```python
+with frozen_copy(previous_dir, fail=_fail, code="MY_GATE_PREVIOUS") as frozen:
+    verify_previous(output_dir=frozen, ...)
+    docs = _load_output(frozen)
+```
+
+Keep naming the original directory where the gate protects it (`_outside`
+checks, the input hashes re-checked before committing). The copy is private to
+the user, refuses links and special files, and is bounded in size.
+`tests/_architecture/test_release_gate_reads_what_it_verified.py` fails when a
+gate reads a directory again after verifying it.
+
 ## Gates and their guides
 
 Each module that `gate.py --list` prints has one row. A "stage" is started by

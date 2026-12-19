@@ -39,6 +39,7 @@ logger = logging.getLogger(__name__)
 
 from . import continue_recovered_trust as continuity
 from . import seal_release_governance as rootseal
+from ._frozen_input import frozen_copy
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -1122,19 +1123,21 @@ def initialize_lifecycle(  # ruff: ignore[undocumented-public-function]
 ) -> dict[str, Any]:
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     cont = _regular_dir(continuity_dir, "ATTESTATION_CONTINUITY_DIR_INVALID")
-    try:
-        continuity.verify_continuity(
-            output_dir=cont,
-            expected_bootstrap_root_sha256=expected_bootstrap_root_sha256,
-            expected_recovery_root_sha256=expected_recovery_root_sha256,
-            expected_attestation_root_sha256=expected_attestation_root_sha256,
-            now=current,
-        )
-    except continuity.RootContinuityError as exc:
-        raise AttestationLifecycleError(
-            "ATTESTATION_PREDECESSOR_INVALID:" + str(exc)
-        ) from exc
-    docs = _continuity_docs(cont)
+    # The continuity documents used below are read from the copy that was verified.
+    with frozen_copy(cont, fail=_fail, code="ATTESTATION_CONTINUITY_DIR") as frozen:
+        try:
+            continuity.verify_continuity(
+                output_dir=frozen,
+                expected_bootstrap_root_sha256=expected_bootstrap_root_sha256,
+                expected_recovery_root_sha256=expected_recovery_root_sha256,
+                expected_attestation_root_sha256=expected_attestation_root_sha256,
+                now=current,
+            )
+        except continuity.RootContinuityError as exc:
+            raise AttestationLifecycleError(
+                "ATTESTATION_PREDECESSOR_INVALID:" + str(exc)
+            ) from exc
+        docs = _continuity_docs(frozen)
     ca_doc, _ = _read(ca_set_path, "ATTESTATION_CA_SET")
     ca_set = _verify_ca_set(
         ca_doc, continuity_docs=docs, previous=None, now=current, historical=False
@@ -1475,24 +1478,26 @@ def advance_lifecycle(  # ruff: ignore[undocumented-public-function]
 ) -> dict[str, Any]:
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     prev = _regular_dir(previous_dir, "ATTESTATION_PREVIOUS_DIR_INVALID")
-    verify_lifecycle(
-        output_dir=prev,
-        expected_bootstrap_root_sha256=expected_bootstrap_root_sha256,
-        expected_recovery_root_sha256=expected_recovery_root_sha256,
-        expected_attestation_root_sha256=expected_attestation_root_sha256,
-        now=current,
-    )
-    docs = _docs_from_dir(
-        prev,
-        {
-            "release-attestation-lifecycle-bundle.json",
-            _DOC_ATTESTATION_LIFECYCLE_STATE,
-            "active-attestation-ca-set.json",
-            "active-attestation-status.json",
-            "release-attestation-lifecycle-receipt.json",
-        },
-        "ATTESTATION_PREVIOUS",
-    )
+    # The previous lifecycle documents are read from the copy that was verified.
+    with frozen_copy(prev, fail=_fail, code="ATTESTATION_PREVIOUS_DIR") as frozen:
+        verify_lifecycle(
+            output_dir=frozen,
+            expected_bootstrap_root_sha256=expected_bootstrap_root_sha256,
+            expected_recovery_root_sha256=expected_recovery_root_sha256,
+            expected_attestation_root_sha256=expected_attestation_root_sha256,
+            now=current,
+        )
+        docs = _docs_from_dir(
+            frozen,
+            {
+                "release-attestation-lifecycle-bundle.json",
+                _DOC_ATTESTATION_LIFECYCLE_STATE,
+                "active-attestation-ca-set.json",
+                "active-attestation-status.json",
+                "release-attestation-lifecycle-receipt.json",
+            },
+            "ATTESTATION_PREVIOUS",
+        )
     bundle = json.loads(json.dumps(docs["release-attestation-lifecycle-bundle.json"]))
     continuity_docs = bundle["continuityOutput"]
     previous_ca = docs["active-attestation-ca-set.json"]

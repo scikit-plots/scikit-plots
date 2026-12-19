@@ -39,6 +39,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 
 from . import maintain_release_trust as delegated
 from . import seal_release_governance as rootseal
+from ._frozen_input import frozen_copy
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -956,39 +957,48 @@ def activate_recovery(  # ruff: ignore[undocumented-public-function]
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     sealed = _regular_dir(sealed_dir, "CONTINUITY_RUN155_DIR_INVALID")
     recovery = _regular_dir(recovery_dir, "CONTINUITY_RUN156_RECOVERY_DIR_INVALID")
-    try:
-        rootseal.verify_sealed_governance(
-            sealed_dir=sealed,
-            expected_bootstrap_root_sha256=bootstrap_root_sha256,
-            now=current,
-            require_current_fresh=True,
+    # Verify and read one private copy of each predecessor directory: the
+    # recovered root activated below is the one that was verified.
+    with frozen_copy(
+        sealed, fail=_fail, code="CONTINUITY_RUN155_DIR"
+    ) as frozen_sealed, frozen_copy(
+        recovery, fail=_fail, code="CONTINUITY_RUN156_RECOVERY_DIR"
+    ) as frozen_recovery:
+        try:
+            rootseal.verify_sealed_governance(
+                sealed_dir=frozen_sealed,
+                expected_bootstrap_root_sha256=bootstrap_root_sha256,
+                now=current,
+                require_current_fresh=True,
+            )
+            delegated.verify_recovery_output(
+                output_dir=frozen_recovery,
+                sealed_dir=frozen_sealed,
+                bootstrap_root_sha256=bootstrap_root_sha256,
+                expected_recovery_root_sha256=expected_recovery_root_sha256,
+                now=current,
+            )
+        except (rootseal.RootTrustError, delegated.DelegatedTrustError) as exc:
+            raise RootContinuityError(
+                "CONTINUITY_PREDECESSOR_INVALID:" + str(exc)
+            ) from exc
+        base_names = {
+            "release-root-bundle.json",
+            _DOC_RELEASE_ROOT_STATE,
+            "cryptographic-governance-authorization.json",
+            "active-root.json",
+            "release-governance-recovery-snapshot.json",
+            "release-root-receipt.json",
+        }
+        recovery_names = {
+            "release-root-recovery-record.json",
+            "recovered-effective-root.json",
+            "release-root-recovery-receipt.json",
+        }
+        base_docs = _docs_from_dir(frozen_sealed, base_names, "CONTINUITY_BASE_SEAL")
+        recovery_docs = _docs_from_dir(
+            frozen_recovery, recovery_names, "CONTINUITY_RECOVERY_OUTPUT"
         )
-        delegated.verify_recovery_output(
-            output_dir=recovery,
-            sealed_dir=sealed,
-            bootstrap_root_sha256=bootstrap_root_sha256,
-            expected_recovery_root_sha256=expected_recovery_root_sha256,
-            now=current,
-        )
-    except (rootseal.RootTrustError, delegated.DelegatedTrustError) as exc:
-        raise RootContinuityError("CONTINUITY_PREDECESSOR_INVALID:" + str(exc)) from exc
-    base_names = {
-        "release-root-bundle.json",
-        _DOC_RELEASE_ROOT_STATE,
-        "cryptographic-governance-authorization.json",
-        "active-root.json",
-        "release-governance-recovery-snapshot.json",
-        "release-root-receipt.json",
-    }
-    recovery_names = {
-        "release-root-recovery-record.json",
-        "recovered-effective-root.json",
-        "release-root-recovery-receipt.json",
-    }
-    base_docs = _docs_from_dir(sealed, base_names, "CONTINUITY_BASE_SEAL")
-    recovery_docs = _docs_from_dir(
-        recovery, recovery_names, "CONTINUITY_RECOVERY_OUTPUT"
-    )
     active = _root_info(
         recovery_docs["recovered-effective-root.json"],
         "CONTINUITY_RECOVERED_ROOT_INVALID",
@@ -1460,23 +1470,26 @@ def advance_governance(  # ruff: ignore[undocumented-public-function]
 ) -> dict[str, Any]:
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     prev = _regular_dir(previous_dir, "CONTINUITY_ADVANCE_PREVIOUS_INVALID")
-    verified = verify_continuity(
-        output_dir=prev,
-        expected_bootstrap_root_sha256=expected_bootstrap_root_sha256,
-        expected_recovery_root_sha256=expected_recovery_root_sha256,
-        expected_attestation_root_sha256=expected_attestation_root_sha256,
-        now=current,
-    )
-    bundle, _ = _read(
-        prev / "release-root-continuity-bundle.json",
-        "CONTINUITY_ADVANCE_PREVIOUS_BUNDLE",
-    )
-    state, _ = _read(
-        prev / _DOC_ROOT_CONTINUITY_STATE, "CONTINUITY_ADVANCE_PREVIOUS_STATE"
-    )
-    active_doc, _ = _read(
-        prev / "active-root.json", "CONTINUITY_ADVANCE_PREVIOUS_ACTIVE"
-    )
+    # Verify and read one private copy: the authorizing root below is the one
+    # that was verified, even if the directory changes meanwhile.
+    with frozen_copy(prev, fail=_fail, code="CONTINUITY_ADVANCE_PREVIOUS") as frozen:
+        verify_continuity(
+            output_dir=frozen,
+            expected_bootstrap_root_sha256=expected_bootstrap_root_sha256,
+            expected_recovery_root_sha256=expected_recovery_root_sha256,
+            expected_attestation_root_sha256=expected_attestation_root_sha256,
+            now=current,
+        )
+        bundle, _ = _read(
+            frozen / "release-root-continuity-bundle.json",
+            "CONTINUITY_ADVANCE_PREVIOUS_BUNDLE",
+        )
+        state, _ = _read(
+            frozen / _DOC_ROOT_CONTINUITY_STATE, "CONTINUITY_ADVANCE_PREVIOUS_STATE"
+        )
+        active_doc, _ = _read(
+            frozen / "active-root.json", "CONTINUITY_ADVANCE_PREVIOUS_ACTIVE"
+        )
     active = _root_info(active_doc, "CONTINUITY_ADVANCE_ACTIVE_ROOT_INVALID")
     try:
         candidate = rootseal._validate_run154_dir(

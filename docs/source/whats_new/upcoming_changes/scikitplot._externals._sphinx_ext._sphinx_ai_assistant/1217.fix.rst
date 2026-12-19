@@ -1,0 +1,10 @@
+- The HF Spaces proxy's release gates now act on exactly the bytes they
+  verified. Before, 19 gate steps verified an input directory and then read
+  its documents a second time, so a process able to write that directory
+  could swap a file in between and have a gate authorize, anchor, archive or
+  checkpoint documents that were never verified. Each step now verifies and
+  reads one private copy (``security._frozen_input.frozen_copy``: no links,
+  no special files, bounded size), and a test fails if a gate reads a
+  directory again after verifying it. The recovery checkpoint's membership
+  rules now live in one validator used for both the plan and a stored
+  checkpoint.

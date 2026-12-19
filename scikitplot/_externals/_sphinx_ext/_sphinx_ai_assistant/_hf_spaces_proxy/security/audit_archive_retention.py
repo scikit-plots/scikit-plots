@@ -45,6 +45,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 logger = logging.getLogger(__name__)
 
 from . import archive_native_status_evidence as run160
+from ._frozen_input import frozen_copy
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -983,28 +984,32 @@ def _run160_docs(
     historical: bool,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, bytes]]:
     root = _regular_dir(root, "ARCHIVE_HEALTH_RUN160_DIR_INVALID")
-    try:
-        info = run160.verify_native_archive(
-            output_dir=root,
-            expected_bootstrap_root_sha256=bootstrap_pin,
-            expected_recovery_root_sha256=recovery_pin,
-            expected_attestation_root_sha256=attestation_pins,
-            now=now,
-            historical=historical,
-        )
-    except run160.NativeArchiveError as exc:
-        raise ArchiveHealthError(
-            "ARCHIVE_HEALTH_RUN160_REPLAY_INVALID:" + str(exc)
-        ) from exc
-    docs = {}
-    raws = {}
-    for name in run160._ARCHIVE_NAMES:
-        doc, raw = _read_json(
-            root / name,
-            "ARCHIVE_HEALTH_RUN160_" + name.upper().replace("-", "_").replace(".", "_"),
-        )
-        docs[name] = doc
-        raws[name] = raw
+    # One private copy is verified and read: the Run 160 documents this audit
+    # binds are the ones the Run 160 verifier accepted.
+    with frozen_copy(root, fail=_fail, code="ARCHIVE_HEALTH_RUN160_DIR") as frozen:
+        try:
+            info = run160.verify_native_archive(
+                output_dir=frozen,
+                expected_bootstrap_root_sha256=bootstrap_pin,
+                expected_recovery_root_sha256=recovery_pin,
+                expected_attestation_root_sha256=attestation_pins,
+                now=now,
+                historical=historical,
+            )
+        except run160.NativeArchiveError as exc:
+            raise ArchiveHealthError(
+                "ARCHIVE_HEALTH_RUN160_REPLAY_INVALID:" + str(exc)
+            ) from exc
+        docs = {}
+        raws = {}
+        for name in run160._ARCHIVE_NAMES:
+            doc, raw = _read_json(
+                frozen / name,
+                "ARCHIVE_HEALTH_RUN160_"
+                + name.upper().replace("-", "_").replace(".", "_"),
+            )
+            docs[name] = doc
+            raws[name] = raw
     return info, docs, raws
 
 
