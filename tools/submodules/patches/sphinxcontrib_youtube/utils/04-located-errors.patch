@@ -1,0 +1,70 @@
+diff --git a/utils.py b/utils.py
+index 7e7f604..9a0ac13 100644
+--- a/utils.py
++++ b/utils.py
+@@ -73,10 +73,10 @@ def parse_youtube_id(value):
+ 
+ 
+ def get_size(d, key):
+-    """Return a valid css size and unit."""
++    """Return a valid positive CSS size and unit."""
+     if key not in d:
+         return None
+-    m = re.match(r"(\d+)(|%|px)$", d[key])
++    m = re.fullmatch(r"([1-9]\d*)(|%|px)", d[key])
+     if not m:
+         raise ValueError("invalid size %r" % d[key])
+     return int(m.group(1)), m.group(2) or "px"
+@@ -177,9 +177,15 @@ class Video(Directive):
+ 
+         if "aspect" in self.options:
+             aspect = self.options.get("aspect")
+-            m = re.match(r"(\d+):(\d+)", aspect)
++            m = re.fullmatch(r"([1-9][0-9]*):([1-9][0-9]*)", aspect)
+             if m is None:
+-                raise ValueError("invalid aspect ratio %r" % aspect)
++                # scikit-plots local patch: located error, not a traceback.
++                return [
++                    self.state_machine.reporter.error(
++                        f"invalid aspect ratio {aspect!r}, expected e.g. '16:9'",
++                        line=self.lineno,
++                    )
++                ]
+             aspect = tuple(int(x) for x in m.groups())
+         else:
+             aspect = None
+@@ -188,7 +194,13 @@ class Video(Directive):
+         if "align" in self.options:
+             align = self.options.get("align")
+             if align not in alignment:
+-                raise ValueError(f"invalid alignment choices are: {alignment}")
++                # scikit-plots local patch: located error, not a traceback.
++                return [
++                    self.state_machine.reporter.error(
++                        f"invalid alignment {align!r}, choices are: {alignment}",
++                        line=self.lineno,
++                    )
++                ]
+         else:
+             align = None
+ 
+@@ -197,12 +209,17 @@ class Video(Directive):
+         if "instance" in self.options:
+             instance = self.options.get("instance")
+ 
++        try:
++            width = get_size(self.options, "width")
++            height = get_size(self.options, "height")
++        except ValueError as exc:
++            return [self.state_machine.reporter.error(str(exc), line=self.lineno)]
+         return [
+             self._node(
+                 id=video_id,
+                 aspect=aspect,
+-                width=get_size(self.options, "width"),
+-                height=get_size(self.options, "height"),
++                width=width,
++                height=height,
+                 align=align,
+                 url_parameters=_merge_url_parameters(
+                     self.options.get("url_parameters", ""), start_at

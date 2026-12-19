@@ -1,0 +1,73 @@
+diff --git a/utils.py b/utils.py
+index 9a0ac13..e312bf0 100644
+--- a/utils.py
++++ b/utils.py
+@@ -217,6 +217,7 @@ class Video(Directive):
+         return [
+             self._node(
+                 id=video_id,
++                title=self.options.get("title"),
+                 aspect=aspect,
+                 width=width,
+                 height=height,
+@@ -256,11 +257,17 @@ def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr
+         aspect = 16, 9
+ 
+     div_style = {}
+-    if (height is None) and (width is not None) and (width[1] == "%"):
++    # A player with an aspect ratio and no explicit height is responsive at
++    # every width, including the historical no-option default.  Using the
++    # native CSS aspect-ratio property avoids the fixed 560x345 frame that
++    # became tall and distorted when max-width shrank it inside a mobile card.
++    if height is None:
++        if width is None:
++            width = 560, "px"
+         div_style = {
+-            "padding-top": "%dpx" % CONTROL_HEIGHT,
+-            "padding-bottom": "%f%%" % (width[0] * aspect[1] / aspect[0]),
+             "width": "%d%s" % width,
++            "max-width": "100%",
++            "aspect-ratio": "%d / %d" % aspect,
+             "position": "relative",
+         }
+         style = {
+@@ -278,15 +285,13 @@ def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr
+         }
+     else:
+         if width is None:
+-            if height is None:
+-                width = 560, "px"
++            if height[1] == "%":
++                width = 100, "%"
+             else:
+                 width = height[0] * aspect[0] / aspect[1], "px"
+-        if height is None:
+-            height = width[0] * aspect[1] / aspect[0], "px"
+         style = {
+             "width": "%d%s" % width,
+-            "height": "%d%s" % (height[0] + CONTROL_HEIGHT, height[1]),
++            "height": "%d%s" % height,
+             "border": "0",
+         }
+         attrs = {
+@@ -297,6 +302,20 @@ def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr
+     if node["align"] is not None:
+         div_style["text-align"] = node["align"]
+     attrs["allowfullscreen"] = "true"
++    # -- scikit-plots local patch: accessibility + gallery performance -------
++    # `title` gives the frame an accessible name (WCAG 2.1 SC 4.1.2); without
++    # it a page of embeds is an unnavigable list of unnamed frames.
++    # `loading="lazy"` matters at gallery scale: a 100- or 1000-video page
++    # otherwise opens that many YouTube connections on first paint.
++    # The responsive wrapper above keeps default and fixed-width players at
++    # their requested aspect ratio inside narrow cards.
++    attrs["title"] = node.get("title") or "{} video player".format(
++        node["platform"] or "embedded"
++    )
++    attrs["loading"] = "lazy"
++    if "max-width" not in attrs["style"]:
++        attrs["style"] = attrs["style"] + "; max-width: 100%"
++    # -- end scikit-plots local patch ----------------------------------------
+     div_attrs = {
+         "CLASS": "video_wrapper",
+         "style": css(div_style),

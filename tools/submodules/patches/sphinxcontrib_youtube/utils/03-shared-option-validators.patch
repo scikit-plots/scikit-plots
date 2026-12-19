@@ -1,0 +1,52 @@
+diff --git a/utils.py b/utils.py
+index 6f5eb5d..7e7f604 100644
+--- a/utils.py
++++ b/utils.py
+@@ -46,6 +46,7 @@ from .._sphinx_youtube_core.reference import (
+     ReferenceError as _ReferenceError,
+     parse_video_reference as _parse_video_reference,
+ )
++from .._sphinx_youtube_core.video_options import LEAF_VIDEO_SPEC
+ 
+ 
+ def parse_youtube_id(value):
+@@ -144,14 +145,10 @@ class Video(Directive):
+     required_arguments = 1
+     optional_arguments = 0
+     final_argument_whitespace = False
+-    option_spec: ClassVar = {
+-        "width": directives.unchanged,
+-        "height": directives.unchanged,
+-        "aspect": directives.unchanged,
+-        "align": directives.unchanged,
+-        "url_parameters": directives.unchanged,
+-        "privacy_mode": directives.unchanged,
+-    }
++    # Standalone players and youtube-gallery-generated players share the exact
++    # same validators.  ``privacy_mode`` therefore understands explicit false
++    # values, sizes are positive, and query strings are bounded/normalized.
++    option_spec: ClassVar = dict(LEAF_VIDEO_SPEC)
+ 
+     def run(self):
+         """Run the directive."""
+@@ -222,6 +219,11 @@ class Video(Directive):
+ # -- builder specific methods --------------------------------------------------
+ 
+ 
++def _privacy_enabled(value):
++    """Interpret a validated privacy-mode option consistently."""
++    return value is not None and value not in (False, "false", "off", "no", "0")
++
++
+ def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr={}):
+     """Visit html video node."""
+     aspect = node["aspect"]
+@@ -230,7 +232,7 @@ def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr
+     url_parameters = node["url_parameters"]
+     platform_url = node["platform_url"]
+     platform_url_privacy = node["platform_url_privacy"]
+-    if node.get("privacy_mode") and platform_url_privacy:
++    if _privacy_enabled(node.get("privacy_mode")) and platform_url_privacy:
+         platform_url = platform_url_privacy
+ 
+     if aspect is None:
