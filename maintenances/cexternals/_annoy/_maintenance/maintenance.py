@@ -100,6 +100,40 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+#: ``pyproject.toml`` tables that configure repository tooling, not the build,
+#: the package, its wheels or its tests. They are left out of the evidence
+#: digest, so a labeler or changelog policy edit does not invalidate the annoy
+#: evidence; every other table (``build-system``, ``project``,
+#: ``dependency-groups``, ``tool.cibuildwheel``, ``tool.pytest``, ``tool.pip``
+#: and any table added later) stays bound.
+PYPROJECT_UNBOUND = (
+    "tool.scikitplot", "tool.towncrier", "tool.ruff", "tool.black", "tool.isort",
+    "tool.codespell", "tool.cython-lint", "tool.repo-review", "tool.gilesbot",
+)
+_TABLE_HEADER = re.compile(r"^\[\[?\s*([^\[\]]+?)\s*\]\]?\s*(?:#.*)?$")
+
+
+def pyproject_build_view(text):
+    """Return ``pyproject.toml`` text without the :data:`PYPROJECT_UNBOUND` tables.
+
+    Text-level, so the digest is the same on every Python (``tomllib`` is
+    3.11+): a line that is a table header (``[a.b]`` or ``[[a.b]]``) starts a
+    table, which is kept unless its dotted name is, or is under, an unbound
+    prefix. Lines before the first header are kept. The tests check, where
+    ``tomllib`` exists, that the view of the live file parses to the original
+    minus exactly those tables.
+    """
+    kept, keep = [], True
+    for line in text.splitlines(keepends=True):
+        match = _TABLE_HEADER.match(line.rstrip("\r\n"))
+        if match:
+            name = re.sub(r"\s*\.\s*", ".", match.group(1).replace('"', "").replace("'", ""))
+            keep = not any(name == prefix or name.startswith(prefix + ".") for prefix in PYPROJECT_UNBOUND)
+        if keep:
+            kept.append(line)
+    return "".join(kept)
+
+
 def canonical(value):
     return (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=False) + "\n").encode()
 
@@ -367,7 +401,8 @@ def input_digest(root, graph=None):
     :func:`architecture`), their ``meson.build`` files, and the edge graph
     itself, so a new or removed edge still invalidates the evidence while an
     unrelated edit elsewhere in those packages (a docstring in one of corpus's
-    133 modules) does not.
+    133 modules) does not. ``pyproject.toml`` is bound through
+    :func:`pyproject_build_view`: its repository-tooling tables are not inputs.
     """
     if graph is None:
         manifest, _ = load_contract(root)
@@ -388,7 +423,12 @@ def input_digest(root, graph=None):
         p = safe_path(root, rel, exists=False)
         if p.is_file():
             paths.add(p)
-    rows = [{"path": p.relative_to(root).as_posix(), "sha256": digest(p.read_bytes())}
+    def bound_bytes(p):
+        if p == root / "pyproject.toml":
+            return pyproject_build_view(p.read_text(encoding="utf-8")).encode("utf-8")
+        return p.read_bytes()
+
+    rows = [{"path": p.relative_to(root).as_posix(), "sha256": digest(bound_bytes(p))}
             for p in sorted(paths)]
     rows.append({"path": "<edges>", "sha256": digest(canonical(graph))})
     return digest(canonical(rows))
