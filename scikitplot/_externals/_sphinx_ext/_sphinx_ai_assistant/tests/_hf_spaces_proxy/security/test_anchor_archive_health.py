@@ -193,6 +193,71 @@ def test_run163_anchor_bootstrap_and_offline_verify(tmp_path):
     assert v["anchor_consensus_head_sha256"] == res["anchor_consensus_head_sha256"]
 
 
+def test_run163_anchors_bind_the_verified_run162_documents(tmp_path, monkeypatch):
+    """A Run 162 file swapped after verification is not what the anchor binds."""
+    import hashlib
+
+    r, wr, wrp, wrpin, wprivs, wout, _ = _stages.private(
+        "run162", r162t._witnessed, tmp_path / "r162"
+    )
+    originals = {p.name: p.read_bytes() for p in sorted(wout.iterdir())}
+    plan, pp, cpriv, opriv = _plan(tmp_path, wr, wprivs)
+    adapters = [
+        (cid, Channel(cid, cfg, cpriv[cid], NOW), Observer(cid, cfg, opriv[cid], NOW))
+        for cid, cfg in plan["signed"]["channels"].items()
+    ]
+    real = anchor._verify_run162
+    swapped = []
+
+    def verify_then_swap(**kwargs):
+        # Swap the files right after the first verification, and put them
+        # back before any later one: only a gate that reads the directory a
+        # second time sees the swapped bytes.
+        result = real(**kwargs)
+        if not swapped:
+            for name in originals:
+                (wout / name).write_text('{"swapped": true}', encoding="utf-8")
+            swapped.append(True)
+        return result
+
+    real_copy = getattr(anchor, "frozen_copy", None)  # absent before the fix
+
+    def copy_after_restore(src, **kwargs):
+        if swapped and Path(src).resolve() == wout.resolve():
+            for name, raw in originals.items():
+                (wout / name).write_bytes(raw)
+        return real_copy(src, **kwargs)
+
+    monkeypatch.setattr(anchor, "_verify_run162", verify_then_swap)
+    monkeypatch.setattr(anchor, "frozen_copy", copy_after_restore, raising=False)
+    res = anchor.anchor_archive_health(
+        run160_dir=r["run160"],
+        run161_dir=r["out"],
+        retention_root_path=r["root_path"],
+        retention_root_pin=r["root_pin"],
+        witness_root_path=wrp,
+        witness_root_pin=wrpin,
+        bootstrap_pin=r["setup"]["pin"],
+        recovery_pin=r["setup"]["rr_pin"],
+        attestation_pins=[r["setup"]["ca_pin"]],
+        run162_dir=wout,
+        anchor_plan_path=pp,
+        output_dir=tmp_path / "anchored",
+        channels=adapters,
+        now=NOW,
+    )
+    assert swapped and res["ok"]
+    bundle = json.loads(
+        (tmp_path / "anchored" / "release-archive-anchor-bundle.json").read_text()
+    )
+    bound = bundle["events"][-1]["run162Artifacts"]
+    expected = {
+        name: hashlib.sha256(_canonical(json.loads(raw))).hexdigest()
+        for name, raw in originals.items()
+    }
+    assert {name: item["sha256"] for name, item in bound.items()} == expected
+
+
 def test_run163_requires_all_configured_channels(tmp_path):
     def m(a, *_):
         return a[:2]

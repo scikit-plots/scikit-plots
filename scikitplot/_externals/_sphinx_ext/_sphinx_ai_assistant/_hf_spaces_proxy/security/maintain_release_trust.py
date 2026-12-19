@@ -27,6 +27,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 logger = logging.getLogger(__name__)
 
 from . import seal_release_governance as rootseal
+from ._frozen_input import frozen_copy
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -317,22 +318,26 @@ _DOC_RELEASE_ROOT_STATE = "trusted-release-root-state.json"
 def _effective_root_from_run155(
     sealed_dir: Path, bootstrap_pin: str, *, now: datetime, require_fresh: bool = True
 ) -> dict[str, Any]:
-    try:
-        rootseal.verify_sealed_governance(
-            sealed_dir=sealed_dir,
-            expected_bootstrap_root_sha256=bootstrap_pin,
-            now=now,
-            require_current_fresh=require_fresh,
-        )
-        bundle_info = rootseal.verify_root_bundle(
-            bundle_path=sealed_dir / "release-root-bundle.json",
-            state_path=sealed_dir / _DOC_RELEASE_ROOT_STATE,
-            expected_bootstrap_root_sha256=bootstrap_pin,
-            now=now,
-            require_current_fresh=require_fresh,
-        )
-    except rootseal.RootTrustError as exc:
-        raise DelegatedTrustError("DELEGATED_RUN155_INVALID:" + str(exc)) from exc
+    # Both verifications read one private copy, so they judge the same bytes.
+    with frozen_copy(
+        Path(sealed_dir), fail=_fail, code="DELEGATED_RUN155_DIR"
+    ) as frozen:
+        try:
+            rootseal.verify_sealed_governance(
+                sealed_dir=frozen,
+                expected_bootstrap_root_sha256=bootstrap_pin,
+                now=now,
+                require_current_fresh=require_fresh,
+            )
+            bundle_info = rootseal.verify_root_bundle(
+                bundle_path=frozen / "release-root-bundle.json",
+                state_path=frozen / _DOC_RELEASE_ROOT_STATE,
+                expected_bootstrap_root_sha256=bootstrap_pin,
+                now=now,
+                require_current_fresh=require_fresh,
+            )
+        except rootseal.RootTrustError as exc:
+            raise DelegatedTrustError("DELEGATED_RUN155_INVALID:" + str(exc)) from exc
     cur = bundle_info["current"]
     return {
         "version": cur["version"],

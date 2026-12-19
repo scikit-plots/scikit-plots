@@ -1,0 +1,79 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test__frozen_input.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_release_gate_reads_what_it_verified.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_continue_recovered_trust.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_anchor_archive_health.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_preserve_archive_merkle_rebridge.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "copy follows links",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_frozen_input.py",
+      "old": "                if (here / name).is_symlink():\n                    stop(\"_INVALID\")",
+      "new": "                if False:\n                    stop(\"_INVALID\")"
+    },
+    {
+      "label": "special files copied",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_frozen_input.py",
+      "old": "                total += _copy_regular(here / name, out / name, stop, max_bytes - total)",
+      "new": "                if not (here / name).is_file():\n                    continue\n                total += _copy_regular(here / name, out / name, stop, max_bytes - total)"
+    },
+    {
+      "label": "file limit ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_frozen_input.py",
+      "old": "                if files > max_files:",
+      "new": "                if files > max_files * 1000:"
+    },
+    {
+      "label": "byte limit ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_frozen_input.py",
+      "old": "_copy_regular(here / name, out / name, stop, max_bytes - total)",
+      "new": "_copy_regular(here / name, out / name, stop, max_bytes * 1000 - total)"
+    },
+    {
+      "label": "copy is the source",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_frozen_input.py",
+      "old": "        yield dest\n",
+      "new": "        yield root\n"
+    },
+    {
+      "label": "copy left behind",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_frozen_input.py",
+      "old": "        shutil.rmtree(temp, ignore_errors=True)",
+      "new": "        pass"
+    },
+    {
+      "label": "governance reads the live directory",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/continue_recovered_trust.py",
+      "old": "            frozen / \"active-root.json\", \"CONTINUITY_ADVANCE_PREVIOUS_ACTIVE\"",
+      "new": "            prev / \"active-root.json\", \"CONTINUITY_ADVANCE_PREVIOUS_ACTIVE\""
+    },
+    {
+      "label": "anchor binds the live directory",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/anchor_archive_health.py",
+      "old": "            n: _read_json(r162 / n, \"ARCHIVE_ANCHOR_RUN162\")[0]",
+      "new": "            n: _read_json(Path(run162_dir) / n, \"ARCHIVE_ANCHOR_RUN162\")[0]"
+    },
+    {
+      "label": "checkpoint membership unchecked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/preserve_archive_merkle_rebridge.py",
+      "old": "    membership = _verify_membership(doc.get(\"archiveMembership\"))\n",
+      "new": "    membership = doc.get(\"archiveMembership\")\n"
+    },
+    {
+      "label": "plan membership unchecked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/preserve_archive_merkle_rebridge.py",
+      "old": "    # The plan obeys the same membership rules a stored checkpoint does.\n    _verify_membership(membership)\n",
+      "new": ""
+    }
+  ]
+}

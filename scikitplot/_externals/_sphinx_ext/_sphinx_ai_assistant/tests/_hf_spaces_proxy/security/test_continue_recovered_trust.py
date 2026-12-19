@@ -308,6 +308,46 @@ def test_run157_next_governance_epoch_authorizes_from_recovered_root(tmp_path: P
     assert result["governance_epoch"] == 2
 
 
+def test_run157_advance_authorizes_from_the_verified_root_not_a_second_read(
+    tmp_path: Path, monkeypatch
+):
+    """A file swapped in the previous directory after it was verified is not used."""
+    setup = _recovered_setup(tmp_path)
+    candidate2 = run155._candidate_after(
+        tmp_path / "epoch2", setup["first_candidate"], setup["history_dir"]
+    )
+    sigs = run155._authorization_files(
+        tmp_path / "epoch2-sigs", candidate2, setup["replacement"], setup["replacement_private"]
+    )
+    previous = setup["activated"]
+    real = continuity.verify_continuity
+    swapped = []
+
+    def verify_then_swap(**kwargs):
+        result = real(**kwargs)
+        if not swapped:  # only the predecessor check, not the final one
+            for name in ("active-root.json", "release-root-continuity-bundle.json"):
+                (previous / name).write_text('{"swapped": true}', encoding="utf-8")
+            swapped.append(True)
+        return result
+
+    monkeypatch.setattr(continuity, "verify_continuity", verify_then_swap)
+    result = continuity.advance_governance(
+        previous_dir=previous,
+        governance_dir=candidate2,
+        authorization_signature_paths=sigs,
+        output_dir=tmp_path / "advanced",
+        expected_bootstrap_root_sha256=setup["pin"],
+        expected_recovery_root_sha256=setup["rr_pin"],
+        expected_attestation_root_sha256=[setup["ca_pin"]],
+        now=NOW,
+    )
+    # The swap happened, yet the epoch was authorized by the verified root.
+    assert swapped
+    assert result["authorizing_root_version"] == 2
+    assert result["governance_epoch"] == 2
+
+
 def test_run157_post_recovery_root_rotation_uses_recovered_old_threshold(tmp_path: Path):
     setup = _recovered_setup(tmp_path)
     candidate2 = run155._candidate_after(

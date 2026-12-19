@@ -34,6 +34,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 logger = logging.getLogger(__name__)
 
 from . import verify_native_status_provenance as native
+from ._frozen_input import frozen_copy
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -1021,18 +1022,22 @@ def preserve_native_status(  # ruff: ignore[too-many-branches, undocumented-publ
 ) -> dict[str, Any]:
     current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     source = _regular_dir(native_dir, "NATIVE_ARCHIVE_RUN159_DIR_INVALID")
-    try:
-        run159 = native.verify_native_status(
-            output_dir=source,
-            expected_bootstrap_root_sha256=expected_bootstrap_root_sha256,
-            expected_recovery_root_sha256=expected_recovery_root_sha256,
-            expected_attestation_root_sha256=expected_attestation_root_sha256,
-            now=current,
-            historical=False,
-        )
-    except native.NativeStatusError as exc:
-        raise NativeArchiveError("NATIVE_ARCHIVE_RUN159_INVALID:" + str(exc)) from exc
-    docs, raws = _native_docs(source)
+    # The Run 159 documents archived below are read from the copy that was verified.
+    with frozen_copy(source, fail=_fail, code="NATIVE_ARCHIVE_RUN159_DIR") as frozen:
+        try:
+            run159 = native.verify_native_status(
+                output_dir=frozen,
+                expected_bootstrap_root_sha256=expected_bootstrap_root_sha256,
+                expected_recovery_root_sha256=expected_recovery_root_sha256,
+                expected_attestation_root_sha256=expected_attestation_root_sha256,
+                now=current,
+                historical=False,
+            )
+        except native.NativeStatusError as exc:
+            raise NativeArchiveError(
+                "NATIVE_ARCHIVE_RUN159_INVALID:" + str(exc)
+            ) from exc
+        docs, raws = _native_docs(frozen)
     normalized = []
     for ai, ao, archive_adapter, vi, vo, verifier_adapter in targets:
         normalized.append(

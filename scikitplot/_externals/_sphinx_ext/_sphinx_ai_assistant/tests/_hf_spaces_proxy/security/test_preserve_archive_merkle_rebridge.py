@@ -152,6 +152,25 @@ def test_run168_verify_preserved_output(base, tmp_path):
     assert result["ok"] and result["sequence"] == 5 and result["rebridge_sequence"] == 2
 
 
+@pytest.mark.parametrize(
+    "mutate, code",
+    [
+        (lambda m: m.append(dict(m[0])), "MEMBERSHIP_NOT_NORMALIZED|MEMBERSHIP_IDENTITY_REUSE"),
+        (lambda m: m[0].update(verifierOperator=m[0]["archiveOperator"]), "AUTHORITY_PLANE_OVERLAP|NOT_NORMALIZED|QUORUM"),
+        (lambda m: m.pop(), "MEMBERSHIP_INVALID"),
+    ],
+)
+def test_run168_a_rehashed_checkpoint_still_obeys_the_membership_rules(base, tmp_path, mutate, code):
+    """The checkpoint head is a plain digest: a forger can recompute it, not the rules."""
+    out = tmp_path / "out"; _preserve(base, out)
+    cp, _ = _checkpoint(out)
+    mutate(cp["archiveMembership"])
+    body = {k: v for k, v in cp.items() if k != "recoveryCheckpointHeadSha256"}
+    cp["recoveryCheckpointHeadSha256"] = rec._checkpoint_head(body)
+    with pytest.raises(rec.ArchiveMerkleRecoveryError, match=code):
+        rec._verify_checkpoint(cp)
+
+
 def test_run168_create_only_present_retry_produces_same_checkpoint(base, tmp_path):
     out1 = tmp_path / "a"; out2 = tmp_path / "b"
     _preserve(base, out1, statuses=["created", "created", "created"])

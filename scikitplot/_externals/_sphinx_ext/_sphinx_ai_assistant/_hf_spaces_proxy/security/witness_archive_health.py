@@ -39,6 +39,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 logger = logging.getLogger(__name__)
 
 from . import audit_archive_retention as run161
+from ._frozen_input import frozen_copy
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -398,46 +399,52 @@ def _verify_run161(
     now: datetime,
     historical: bool,
 ) -> dict[str, Any]:
-    try:
-        verified = run161.verify_archive_health(
-            run160_dir=run160_dir,
-            output_dir=run161_dir,
-            retention_root_path=retention_root_path,
-            expected_retention_root_sha256=retention_root_pin,
-            expected_bootstrap_root_sha256=bootstrap_pin,
-            expected_recovery_root_sha256=recovery_pin,
-            expected_attestation_root_sha256=attestation_pins,
-            now=now,
-            historical=historical,
-        )
-    except Exception as exc:
-        raise ArchiveWitnessError("ARCHIVE_WITNESS_RUN161_INVALID:" + str(exc)) from exc
-    docs = {}
-    raws = {}
-    for name in sorted(
-        _WITNESS_OUTPUT_NAMES
-        | {
-            "release-archive-health-bundle.json",
-            _DOC_ARCHIVE_HEALTH_STATE,
-            "active-archive-health-evidence.json",
-            "release-archive-health-receipt.json",
-        }
-    ):
-        p = run161_dir / name
-        if p.exists() and name.startswith(
-            (
-                "release-archive-health",
-                "trusted-archive-health",
-                "active-archive-health",
+    # The Run 161 documents returned are read from the copy that was verified.
+    with frozen_copy(
+        Path(run161_dir), fail=_fail, code="ARCHIVE_WITNESS_RUN161_DIR"
+    ) as frozen:
+        try:
+            verified = run161.verify_archive_health(
+                run160_dir=run160_dir,
+                output_dir=frozen,
+                retention_root_path=retention_root_path,
+                expected_retention_root_sha256=retention_root_pin,
+                expected_bootstrap_root_sha256=bootstrap_pin,
+                expected_recovery_root_sha256=recovery_pin,
+                expected_attestation_root_sha256=attestation_pins,
+                now=now,
+                historical=historical,
             )
+        except Exception as exc:
+            raise ArchiveWitnessError(
+                "ARCHIVE_WITNESS_RUN161_INVALID:" + str(exc)
+            ) from exc
+        docs = {}
+        raws = {}
+        for name in sorted(
+            _WITNESS_OUTPUT_NAMES
+            | {
+                "release-archive-health-bundle.json",
+                _DOC_ARCHIVE_HEALTH_STATE,
+                "active-archive-health-evidence.json",
+                "release-archive-health-receipt.json",
+            }
         ):
-            doc, raw = _read_json(
-                p,
-                "ARCHIVE_WITNESS_RUN161_"
-                + name.upper().replace("-", "_").replace(".", "_"),
-            )
-            docs[name] = doc
-            raws[name] = raw
+            p = frozen / name
+            if p.exists() and name.startswith(
+                (
+                    "release-archive-health",
+                    "trusted-archive-health",
+                    "active-archive-health",
+                )
+            ):
+                doc, raw = _read_json(
+                    p,
+                    "ARCHIVE_WITNESS_RUN161_"
+                    + name.upper().replace("-", "_").replace(".", "_"),
+                )
+                docs[name] = doc
+                raws[name] = raw
     retention_doc, _ = _read_json(retention_root_path, "ARCHIVE_WITNESS_RETENTION_ROOT")
     try:
         retention_root = run161._verify_root(
@@ -775,8 +782,6 @@ def verify_witness_history(  # ruff: ignore[too-many-branches, undocumented-publ
         now=current,
         historical=bool(historical),
     )
-    expected_view = _run161_view(r161["docs"])
-    expected_view_sha = _sha_bytes(_canonical(expected_view))
     _enforce_witness_separation(root, r161["retention_root"], r161["docs"])
     docs, raws = _load_witness_output(output_dir)
     bundle = docs["release-archive-witness-bundle.json"]
@@ -984,7 +989,9 @@ def verify_witness_history(  # ruff: ignore[too-many-branches, undocumented-publ
         "sequence": len(events),
         "witness_chain_head_sha256": previous,
         "witness_count": len(events[-1]["witnessKeyIds"]),
-        "view": expected_view,
+        # The view the newest event witnessed. With require_current_match it is
+        # also the current Run 161 view (the documents were compared above).
+        "view": events[-1]["view"],
     }
 
 
@@ -1065,22 +1072,26 @@ def witness_archive_health(  # ruff: ignore[undocumented-public-function]
             previous_output_dir, "ARCHIVE_WITNESS_PREVIOUS_DIR_INVALID"
         )
         protected.append(previous_output_dir)
-        prev = verify_witness_history(
-            run160_dir=run160_dir,
-            run161_dir=run161_dir,
-            retention_root_path=retention_root_path,
-            retention_root_pin=retention_root_pin,
-            witness_root_path=witness_root_path,
-            witness_root_pin=witness_root_pin,
-            bootstrap_pin=bootstrap_pin,
-            recovery_pin=recovery_pin,
-            attestation_pins=attestation_pins,
-            output_dir=previous_output_dir,
-            now=current,
-            historical=True,
-            require_current_match=False,
-        )
-        pdocs, _ = _load_witness_output(previous_output_dir)
+        # The witness history extended below is the one that was verified.
+        with frozen_copy(
+            Path(previous_output_dir), fail=_fail, code="ARCHIVE_WITNESS_PREVIOUS_DIR"
+        ) as frozen:
+            prev = verify_witness_history(
+                run160_dir=run160_dir,
+                run161_dir=run161_dir,
+                retention_root_path=retention_root_path,
+                retention_root_pin=retention_root_pin,
+                witness_root_path=witness_root_path,
+                witness_root_pin=witness_root_pin,
+                bootstrap_pin=bootstrap_pin,
+                recovery_pin=recovery_pin,
+                attestation_pins=attestation_pins,
+                output_dir=frozen,
+                now=current,
+                historical=True,
+                require_current_match=False,
+            )
+            pdocs, _ = _load_witness_output(frozen)
         previous_bundle = pdocs["release-archive-witness-bundle.json"]
         previous_receipts = list(
             pdocs["release-archive-witness-receipt.json"]["events"]
@@ -1433,7 +1444,8 @@ def verify_retention_root_recovery(  # ruff: ignore[too-many-branches, undocumen
         historical=historical,
         channel=True,
     )
-    _verify_run161(
+    # The Run 161 state is the one that was verified, not a second read.
+    active = _verify_run161(
         run160_dir=run160_dir,
         run161_dir=run161_dir,
         retention_root_path=old_retention_root_path,
@@ -1443,10 +1455,9 @@ def verify_retention_root_recovery(  # ruff: ignore[too-many-branches, undocumen
         attestation_pins=attestation_pins,
         now=current,
         historical=True,
-    )
-    active, _ = _read_json(
-        run161_dir / _DOC_ARCHIVE_HEALTH_STATE, "ARCHIVE_WITNESS_RUN161_STATE"
-    )
+    )["docs"].get(_DOC_ARCHIVE_HEALTH_STATE)
+    if not isinstance(active, dict):
+        _fail("ARCHIVE_WITNESS_RUN161_STATE_INVALID")
     record, record_raw = _read_json(
         output_dir / "retention-root-recovery-record.json",
         "ARCHIVE_WITNESS_RECOVERY_RECORD",
@@ -1594,7 +1605,8 @@ def recover_retention_root(  # ruff: ignore[too-many-branches, undocumented-publ
         now=current,
         channel=True,
     )
-    _verify_run161(
+    # The Run 161 state is the one that was verified, not a second read.
+    active = _verify_run161(
         run160_dir=run160_dir,
         run161_dir=run161_dir,
         retention_root_path=old_retention_root_path,
@@ -1604,10 +1616,9 @@ def recover_retention_root(  # ruff: ignore[too-many-branches, undocumented-publ
         attestation_pins=attestation_pins,
         now=current,
         historical=True,
-    )
-    active, _ = _read_json(
-        run161_dir / _DOC_ARCHIVE_HEALTH_STATE, "ARCHIVE_WITNESS_RUN161_STATE"
-    )
+    )["docs"].get(_DOC_ARCHIVE_HEALTH_STATE)
+    if not isinstance(active, dict):
+        _fail("ARCHIVE_WITNESS_RUN161_STATE_INVALID")
     subject, _ = _read_json(recovery_subject_path, "ARCHIVE_WITNESS_RECOVERY_SUBJECT")
     parsed = _recovery_subject(subject, rr, old, new, active, current)
     signatures, _ = _read_json(

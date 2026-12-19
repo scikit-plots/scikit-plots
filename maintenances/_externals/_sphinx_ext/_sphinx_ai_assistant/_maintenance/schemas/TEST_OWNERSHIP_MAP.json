@@ -31,6 +31,7 @@
     "_hf_spaces_proxy/_space/_utils/_zip_workspace.py": "_hf_spaces_proxy/_space/_utils/test__zip_workspace.py",
     "_hf_spaces_proxy/ci/redis_chaos_attestation.py": "_hf_spaces_proxy/ci/test_redis_chaos_attestation.py",
     "_hf_spaces_proxy/ci/run_redis_chaos.py": "_hf_spaces_proxy/ci/test_run_redis_chaos.py",
+    "_hf_spaces_proxy/security/_frozen_input.py": "_hf_spaces_proxy/security/test__frozen_input.py",
     "_hf_spaces_proxy/security/anchor_archive_health.py": "_hf_spaces_proxy/security/test_anchor_archive_health.py",
     "_hf_spaces_proxy/security/archive_native_status_evidence.py": "_hf_spaces_proxy/security/test_archive_native_status_evidence.py",
     "_hf_spaces_proxy/security/audit_archive_retention.py": "_hf_spaces_proxy/security/test_audit_archive_retention.py",

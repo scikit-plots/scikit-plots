@@ -41,6 +41,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 logger = logging.getLogger(__name__)
 
 from . import rebridge_archive_merkle_authority as run167
+from ._frozen_input import frozen_copy
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -600,7 +601,25 @@ def _verify_checkpoint(doc: dict[str, Any]) -> dict[str, Any]:
     summary = _verify_snapshot_documents(documents, raws)
     if doc.get("summary") != summary:
         _fail("ARCHIVE_MERKLE_RECOVERY_CHECKPOINT_SUMMARY_INVALID")
-    membership = doc.get("archiveMembership")
+    membership = _verify_membership(doc.get("archiveMembership"))
+    return {
+        "summary": summary,
+        "raws": raws,
+        "documents": documents,
+        "membership": membership,
+    }
+
+
+def _verify_membership(membership: Any) -> list[dict[str, str]]:
+    """
+    Check an archive membership plan and return it.
+
+    One validator for the plan a recovery checkpoint is built from and the
+    membership a stored checkpoint carries, so both obey the same rules:
+    enough archives, four normalized identities per row in canonical order,
+    no identity reused, operator quorums, and no overlap between the archive
+    and verifier planes.
+    """
     if not isinstance(membership, list) or len(membership) < int(
         POLICY["min_configured_archives"]
     ):
@@ -649,12 +668,7 @@ def _verify_checkpoint(doc: dict[str, Any]) -> dict[str, Any]:
         r["verifierOperator"] for r in membership
     }:
         _fail("ARCHIVE_MERKLE_RECOVERY_AUTHORITY_PLANE_OVERLAP")
-    return {
-        "summary": summary,
-        "raws": raws,
-        "documents": documents,
-        "membership": membership,
-    }
+    return membership
 
 
 def _archive_id(checkpoint_sha: str, identity: str) -> str:
@@ -975,45 +989,24 @@ def preserve_rebridge_history(  # ruff: ignore[undocumented-public-function]
             x["verifierIdentity"],
         ),
     )
-    # Reuse the checkpoint membership validator for identity/operator separation.
-    probe = {
-        "schemaVersion": int(POLICY["checkpoint_schema_version"]),
-        "predicateType": PREDICATE_TYPE,
-        "status": "archive-merkle-rebridge-recovery-checkpoint",
-        "run167Artifacts": {},
-        "run167Documents": {},
-        "summary": {},
-        "archiveMembership": membership,
-    }
-    # Validate plan directly because a full checkpoint does not exist yet.
-    if len({r["archiveIdentity"] for r in membership}) != len(membership) or len(
-        {r["verifierIdentity"] for r in membership}
-    ) != len(membership):
-        _fail("ARCHIVE_MERKLE_RECOVERY_MEMBERSHIP_IDENTITY_REUSE")
-    if len({r["archiveOperator"] for r in membership}) < int(
-        POLICY["min_archive_operators"]
-    ) or len({r["verifierOperator"] for r in membership}) < int(
-        POLICY["min_verifier_operators"]
-    ):
-        _fail("ARCHIVE_MERKLE_RECOVERY_MEMBERSHIP_OPERATOR_QUORUM_INVALID")
-    if {r["archiveIdentity"] for r in membership} & {
-        r["verifierIdentity"] for r in membership
-    } or {r["archiveOperator"] for r in membership} & {
-        r["verifierOperator"] for r in membership
-    }:
-        _fail("ARCHIVE_MERKLE_RECOVERY_AUTHORITY_PLANE_OVERLAP")
+    # The plan obeys the same membership rules a stored checkpoint does.
+    _verify_membership(membership)
     before = _authority_fingerprint(run167_dir, verify_kwargs)
-    kwargs = dict(verify_kwargs)
-    kwargs["output_dir"] = run167_dir
-    kwargs["now"] = current
-    kwargs["historical"] = False
-    try:
-        run167.verify_archive_merkle_rebridge(**kwargs)
-    except Exception as exc:
-        raise ArchiveMerkleRecoveryError(
-            "ARCHIVE_MERKLE_RECOVERY_RUN167_VERIFY_FAILED:" + str(exc)
-        ) from exc
-    docs, raws = _run167_docs(run167_dir)
+    # The Run 167 documents checkpointed below are read from the copy that was verified.
+    with frozen_copy(
+        run167_dir, fail=_fail, code="ARCHIVE_MERKLE_RECOVERY_RUN167_DIR"
+    ) as frozen:
+        kwargs = dict(verify_kwargs)
+        kwargs["output_dir"] = frozen
+        kwargs["now"] = current
+        kwargs["historical"] = False
+        try:
+            run167.verify_archive_merkle_rebridge(**kwargs)
+        except Exception as exc:
+            raise ArchiveMerkleRecoveryError(
+                "ARCHIVE_MERKLE_RECOVERY_RUN167_VERIFY_FAILED:" + str(exc)
+            ) from exc
+        docs, raws = _run167_docs(frozen)
     summary = _verify_snapshot_documents(docs, raws)
     checkpoint = _make_checkpoint(docs, raws, summary, membership)
     craw = _canonical(checkpoint)

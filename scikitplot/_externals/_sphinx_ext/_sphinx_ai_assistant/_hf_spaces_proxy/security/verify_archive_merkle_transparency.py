@@ -35,6 +35,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 logger = logging.getLogger(__name__)
 
 from . import anchor_archive_health as run163
+from ._frozen_input import frozen_copy
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -642,33 +643,39 @@ def _verify_run163_current(
     now: datetime,
     historical: bool = False,
 ) -> dict[str, Any]:
-    try:
-        run163.verify_anchor_history(
-            run160_dir=run160_dir,
-            run161_dir=run161_dir,
-            retention_root_path=retention_root_path,
-            retention_root_pin=retention_root_pin,
-            witness_root_path=witness_root_path,
-            witness_root_pin=witness_root_pin,
-            bootstrap_pin=bootstrap_pin,
-            recovery_pin=recovery_pin,
-            attestation_pins=attestation_pins,
-            run162_dir=run162_dir,
-            anchor_plan_path=anchor_plan_path,
-            output_dir=run163_dir,
-            now=now,
-            historical=historical,
-            require_current_match=True,
-        )
-    except Exception as exc:
-        raise ArchiveMerkleError("ARCHIVE_MERKLE_RUN163_INVALID:" + str(exc)) from exc
-    docs = {}
-    raws = {}
-    root = _regular_dir(Path(run163_dir), "ARCHIVE_MERKLE_RUN163_DIR_INVALID")
-    if {p.name for p in root.iterdir()} != _RUN163_NAMES:
-        _fail("ARCHIVE_MERKLE_RUN163_ALLOWLIST_INVALID")
-    for name in sorted(_RUN163_NAMES):
-        docs[name], raws[name] = _read_json(root / name, "ARCHIVE_MERKLE_RUN163")
+    # The Run 163 documents returned are read from the copy that was verified.
+    with frozen_copy(
+        Path(run163_dir), fail=_fail, code="ARCHIVE_MERKLE_RUN163_DIR"
+    ) as frozen:
+        try:
+            run163.verify_anchor_history(
+                run160_dir=run160_dir,
+                run161_dir=run161_dir,
+                retention_root_path=retention_root_path,
+                retention_root_pin=retention_root_pin,
+                witness_root_path=witness_root_path,
+                witness_root_pin=witness_root_pin,
+                bootstrap_pin=bootstrap_pin,
+                recovery_pin=recovery_pin,
+                attestation_pins=attestation_pins,
+                run162_dir=run162_dir,
+                anchor_plan_path=anchor_plan_path,
+                output_dir=frozen,
+                now=now,
+                historical=historical,
+                require_current_match=True,
+            )
+        except Exception as exc:
+            raise ArchiveMerkleError(
+                "ARCHIVE_MERKLE_RUN163_INVALID:" + str(exc)
+            ) from exc
+        docs = {}
+        raws = {}
+        root = _regular_dir(frozen, "ARCHIVE_MERKLE_RUN163_DIR_INVALID")
+        if {p.name for p in root.iterdir()} != _RUN163_NAMES:
+            _fail("ARCHIVE_MERKLE_RUN163_ALLOWLIST_INVALID")
+        for name in sorted(_RUN163_NAMES):
+            docs[name], raws[name] = _read_json(root / name, "ARCHIVE_MERKLE_RUN163")
     return {"docs": docs, "raws": raws}
 
 
