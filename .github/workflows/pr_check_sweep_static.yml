@@ -115,5 +115,13 @@ jobs:
           python -m pip install "ruff>=0.17.6,<0.18"
           python -B tools/maint_tools/ruff_ratchet.py check
 
+      # Rule 178: every submodule has a README, package tests and one test
+      # file per source file; today's breaks are listed in
+      # tools/maint_tools/submodule_layout_policy.json and only shrink.
+      - name: "📐 Submodule layout only improves (Rule 178)"
+        run: python -B tools/maint_tools/check_submodule_layout.py check
+
       - name: "🧪 Tool tests"
-        run: python -m unittest tools/maint_tools/tests/test_sweep_static.py -v
+        run: |
+          python -m unittest tools/maint_tools/tests/test_sweep_static.py -v
+          python -m unittest tools/maint_tools/tests/test_check_submodule_layout.py -v
