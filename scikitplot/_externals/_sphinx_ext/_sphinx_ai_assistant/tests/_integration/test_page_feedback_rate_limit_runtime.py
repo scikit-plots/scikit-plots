@@ -27,7 +27,7 @@ def test_page_feedback_first_attempt_without_retry_record_is_null_safe() -> None
         r'''
 import asyncio
 from starlette.requests import Request
-import app
+from _space import _server as app
 
 request = Request({
     "type": "http",
@@ -69,7 +69,7 @@ def test_page_feedback_same_request_retries_reuse_admission_without_new_quota() 
         r'''
 import asyncio
 from starlette.requests import Request
-import app
+from _space import _server as app
 
 request = Request({
     "type": "http",
@@ -118,7 +118,7 @@ def test_page_feedback_expired_retry_record_returns_to_authoritative_quota() -> 
         r'''
 import asyncio
 from starlette.requests import Request
-import app
+from _space import _server as app
 
 request = Request({
     "type": "http",

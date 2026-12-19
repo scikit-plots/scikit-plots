@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 
-from ...._hf_spaces_proxy import app as proxy_app
+from ...._hf_spaces_proxy._space import _server as proxy_app
 
 
 ROOT = RUNTIME_ROOT

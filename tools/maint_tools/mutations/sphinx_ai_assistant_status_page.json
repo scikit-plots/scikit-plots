@@ -1,7 +1,7 @@
 {
   "tests": [
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__status_page.py",
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test_app.py"
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__status_page.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/test__server.py"
   ],
   "pytest_args": [
     "-x",
@@ -14,61 +14,61 @@
   "mutations": [
     {
       "label": "html for any accept",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_status_page.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_status_page.py",
       "old": "    return \"text/html\" in str(accept or \"\").lower()\n",
       "new": "    return True\n"
     },
     {
       "label": "json override ignored",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_status_page.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_status_page.py",
       "old": "    if str(query_format or \"\").strip().lower() == \"json\":\n        return False\n",
       "new": ""
     },
     {
       "label": "dev origins not critical",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_status_page.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_status_page.py",
       "old": "\"critical\" if dev else \"safe\"",
       "new": "\"info\" if dev else \"safe\""
     },
     {
       "label": "open without cap not critical",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_status_page.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_status_page.py",
       "old": "level = \"critical\" if billed and not cap else",
       "new": "level = \"warning\" if billed and not cap else"
     },
     {
       "label": "csp allows inline",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_status_page.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_status_page.py",
       "old": "f\"script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; \"",
       "new": "\"script-src 'unsafe-inline'; style-src 'unsafe-inline'; \""
     },
     {
       "label": "values unescaped",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_status_page.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_status_page.py",
       "old": "    return html.escape(str(value), quote=True)\n",
       "new": "    return str(value)\n"
     },
     {
       "label": "rows unsorted",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_status_page.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_status_page.py",
       "old": "    rows.sort(key=lambda r: order.index(r[\"level\"]))\n",
       "new": ""
     },
     {
       "label": "report without owner check",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "    \"\"\"Owner view: effective settings classified by risk (no secrets, no addresses).\"\"\"\n    await _owner_request(request)\n",
       "new": "    \"\"\"Owner view: effective settings classified by risk (no secrets, no addresses).\"\"\"\n"
     },
     {
       "label": "no vary",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "    document.headers[\"Vary\"] = \"Accept\"\n",
       "new": ""
     },
     {
       "label": "fixed nonce",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "    nonce = secrets.token_urlsafe(18)\n",
       "new": "    nonce = \"static\"\n"
     }

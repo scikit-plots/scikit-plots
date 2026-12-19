@@ -4851,7 +4851,7 @@
     //     so the model can say "a credential was removed from this page"
     //     rather than answering as if the text were complete.
     //
-    // These patterns are duplicated in _hf_spaces_proxy/_utils/_stub_model.py, which
+    // These patterns are duplicated in _hf_spaces_proxy/_space/_utils/_stub_model.py, which
     // scans the same text server-side. Two languages, one list — kept in step
     // by a cross-language parity test rather than by memory.
 

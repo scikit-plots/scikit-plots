@@ -73,7 +73,7 @@ def _mutate_redaction_rule(src: str, replacement: str) -> str:
 
 
 def test_mutant_bearer_redaction_removed_is_detected() -> None:
-    src = (PROXY / "_utils" / "_telemetry.py").read_text(encoding="utf-8")
+    src = (PROXY / "_space" / "_utils" / "_telemetry.py").read_text(encoding="utf-8")
     mutated = _mutate_redaction_rule(src, "Bearer <credential-redacted>")
     mod = _load_text_module(mutated, "run5_mutant_bearer")
     secret = "opaquecredentialvalue987654321"
@@ -81,7 +81,7 @@ def test_mutant_bearer_redaction_removed_is_detected() -> None:
 
 
 def test_mutant_url_redaction_removed_is_detected() -> None:
-    src = (PROXY / "_utils" / "_telemetry.py").read_text(encoding="utf-8")
+    src = (PROXY / "_space" / "_utils" / "_telemetry.py").read_text(encoding="utf-8")
     mutated = _mutate_redaction_rule(src, "<url-redacted>")
     mod = _load_text_module(mutated, "run5_mutant_url")
     private = "https://example.com/private/path?x=abcdef#fragment"
@@ -150,7 +150,7 @@ def test_worker_has_no_feedback_log_surface_left_to_guard() -> None:
 
 
 def test_mutant_partial_token_fragment_restored_is_detected() -> None:
-    src = (PROXY / "_utils" / "_shared_logic.py").read_text(encoding="utf-8")
+    src = (PROXY / "_space" / "_utils" / "_shared_logic.py").read_text(encoding="utf-8")
     anchor = 'return f"<set> ({label})" if label and label != "unknown" else "<set>"'
     assert src.count(anchor) == 1
     mutated = src.replace(anchor, 'return f"{token[:8]}...{token[-4:]}"', 1)

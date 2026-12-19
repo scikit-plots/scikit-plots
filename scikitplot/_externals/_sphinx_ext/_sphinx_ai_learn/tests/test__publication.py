@@ -1290,7 +1290,7 @@ def test_reviewed_publication_workflow_separates_dry_run_and_json_only_write_aut
     assert r"- Request: \`${REQUEST_ID}\`" not in text
     assert "gh pr create" in text
     assert "https://x-access-token" not in text
-    proxy = (root / "docs/source/scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py").read_text(encoding="utf-8")
+    proxy = (root / "docs/source/scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py").read_text(encoding="utf-8")
     assert "def _learn_publication_rate_identity(request: Request, *, scope: str)" in proxy
     assert "_learn_publication_local_identity_secret: bytes = secrets.token_bytes(32)" in proxy
     assert "hmac.new(" in proxy

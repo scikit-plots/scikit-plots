@@ -162,7 +162,7 @@ longer prove all of the following:
 Run the focused gate with:
 
 ```bash
-pytest -q tests/_hf_spaces_proxy/_utils/test__zip_workspace.py
+pytest -q tests/_hf_spaces_proxy/_space/_utils/test__zip_workspace.py
 ```
 
 Run 138 is the reviewed surgical successor to this gate. Untouched entries now copy their
@@ -189,7 +189,7 @@ archive entry onto the filesystem.
 Run the surgical fidelity gate with:
 
 ```bash
-pytest -q tests/_hf_spaces_proxy/_utils/test__zip_workspace__surgical.py
+pytest -q tests/_hf_spaces_proxy/_space/_utils/test__zip_workspace__surgical.py
 ```
 
 Promotion must keep both Run 137 and Run 138 focused gates green. Run 137 remains the
@@ -224,7 +224,7 @@ output. Promotion must fail if tests no longer prove all of the following:
 Run the focused orchestration gate with:
 
 ```bash
-pytest -q tests/_hf_spaces_proxy/_utils/test__zip_artifact.py
+pytest -q tests/_hf_spaces_proxy/_space/_utils/test__zip_artifact.py
 ```
 
 Promotion must keep Runs 137, 138, and 139 green together.
@@ -254,14 +254,14 @@ cluster deployment. Promotion must preserve these properties:
 Portable CI runs the reconnect/cluster doctor even without a Redis executable:
 
 ```bash
-pytest -q tests/_hf_spaces_proxy/_utils/test__provider_artifact_lifecycle__redis_chaos.py
+pytest -q tests/_hf_spaces_proxy/_space/_utils/test__provider_artifact_lifecycle__redis_chaos.py
 ```
 
 Redis-enabled CI **should make the actual server gate mandatory** so the production Lua is executed
 by Redis itself rather than only inspected/semantically modeled:
 
 ```bash
-RUN146_REDIS_CHAOS_REQUIRED=1 pytest -q tests/_hf_spaces_proxy/_utils/test__provider_artifact_lifecycle__redis_chaos.py
+RUN146_REDIS_CHAOS_REQUIRED=1 pytest -q tests/_hf_spaces_proxy/_space/_utils/test__provider_artifact_lifecycle__redis_chaos.py
 ```
 
 An explicit Redis 7/8 server binary may be supplied with `RUN146_REDIS_SERVER=/path/to/redis-server`.

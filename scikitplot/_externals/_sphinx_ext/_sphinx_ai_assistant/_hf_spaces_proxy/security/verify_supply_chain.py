@@ -119,14 +119,13 @@ def verify() -> dict[str, object]:  # ruff: ignore[too-many-branches]
     }
     if "*" not in ignore_lines:
         raise AssertionError("DOCKERIGNORE_NOT_DENY_BY_DEFAULT")
-    for required in ("!requirements.lock", "!app.py", "!_utils/**"):
+    for required in ("!requirements.lock", "!app.py", "!_space/**"):
         if required not in ignore_lines:
             raise AssertionError(f"DOCKERIGNORE_RUNTIME_ALLOWLIST_MISSING:{required}")
     for required in (
-        "_utils/__pycache__/",
-        "_utils/**/__pycache__/",
-        "_utils/**/*.pyc",
-        "_utils/**/*.pyo",
+        "_space/**/__pycache__/",
+        "_space/**/*.pyc",
+        "_space/**/*.pyo",
     ):
         if required not in ignore_lines:
             raise AssertionError(

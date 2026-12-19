@@ -17,11 +17,9 @@ from fastapi.testclient import TestClient
 HERE = Path(__file__).resolve().parent
 ROOT = RUNTIME_ROOT
 PROXY = ROOT / "_hf_spaces_proxy"
-if str(PROXY) not in sys.path:
-    sys.path.insert(0, str(PROXY))
 
-proxy_app = importlib.import_module("app")
-share_store_mod = importlib.import_module("_utils._share_store")
+from ..._hf_spaces_proxy._space import _server as proxy_app
+from ..._hf_spaces_proxy._space._utils import _share_store as share_store_mod
 
 
 def _snapshot(text: str = "answer") -> dict:

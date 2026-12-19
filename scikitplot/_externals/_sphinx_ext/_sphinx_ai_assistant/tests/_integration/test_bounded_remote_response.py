@@ -16,11 +16,11 @@ STATIC = ROOT / "_static"
 MAIN = STATIC / "ai-assistant.js"
 HOST = STATIC / "ai-assistant-isolation-host.js"
 FRAME = STATIC / "ai-assistant-isolated-frame.js"
-APP = ROOT / "_hf_spaces_proxy" / "app.py"
+APP = ROOT / "_hf_spaces_proxy" / "_space" / "_server.py"
 DEV = MAINTENANCE_ROOT / "_maintenance" / "tools" / "dev_proxy.py"
 WORKER = ROOT / "_cf_worker" / "index.js"
 WRANGLER = ROOT / "_cf_worker" / "wrangler.toml"
-SHARE = ROOT / "_hf_spaces_proxy" / "_utils" / "_share_contract.py"
+SHARE = ROOT / "_hf_spaces_proxy" / "_space" / "_utils" / "_share_contract.py"
 
 
 class _AsyncChunks(httpx.AsyncByteStream):
@@ -41,7 +41,7 @@ class _SyncChunks(httpx.SyncByteStream):
 
 
 def _proxy_app():
-    from ..._hf_spaces_proxy import app
+    from ..._hf_spaces_proxy._space import _server as app
 
     return app
 

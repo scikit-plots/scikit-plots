@@ -705,10 +705,15 @@ _sphinx_ai_assistant/
 ├── __init__.py                        # Sphinx config registration + HTML integration
 ├── _static/                           # Browser runtime, CSS, icons, isolation frame
 ├── _hf_spaces_proxy/                  # FastAPI proxy + provider-neutral storage
-│   ├── app.py
+│   ├── app.py                         # Entry: `uvicorn app:app`
+│   ├── _space/                        # The server package the Space runs
+│   │   ├── _server.py                 # Routes, guards, settings
+│   │   ├── _utils/                    # Contracts, stores, limits, telemetry
+│   │   ├── _providers/                # Upstream model adapters
+│   │   └── _page_feedback/            # Mirror of the feedback backend
+│   ├── security/  ci/  gate.py        # Release gates (never deployed)
 │   ├── README.md                      # Proxy deployment / Variables / Secrets
-│   ├── DATASET_COLLECTION_GUIDANCE.md # Deep storage + dedup operations
-│   └── _utils/
+│   └── DATASET_COLLECTION_GUIDANCE.md # Deep storage + dedup operations
 ├── _cf_worker/                        # Cloudflare Worker proxy alternative
 ├── tests/                             # Python + registered Node/browser harnesses
 ├── ISOLATION_DEPLOYMENT.md            # Separate-origin deployment contract

@@ -36,7 +36,7 @@ Backends: local pipelines (optional extras per modality), OpenAI-compatible HTTP
 ## Affected paths and ownership
 
 - `scikitplot/genai`
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/` (existing provider layer)
+- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/` (existing provider layer)
 
 ## Constraints and non-goals
 

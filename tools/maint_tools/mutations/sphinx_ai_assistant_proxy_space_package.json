@@ -1,0 +1,60 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_release_evidence.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test_app.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test___init__.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test_sync_page_feedback_runtime.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "server modules unbound",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+      "old": "            if path.is_file()\n            and \"__pycache__\"",
+      "new": "            if path.is_file()\n            and path.parent.name == \"_utils\"\n            and \"__pycache__\""
+    },
+    {
+      "label": "bytecode bound",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+      "old": "            and path.suffix not in {\".pyc\", \".pyo\"}",
+      "new": "            and path.suffix not in {\".pyo\"}"
+    },
+    {
+      "label": "symlinked package accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+      "old": "    if not package_root.is_dir() or package_root.is_symlink():",
+      "new": "    if not package_root.is_dir():"
+    },
+    {
+      "label": "entry imports a second copy",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "old": "if __package__:\n    from ._space._server import app",
+      "new": "if False:\n    from ._space._server import app"
+    },
+    {
+      "label": "mirror source at the old depth",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/sync_page_feedback_runtime.py",
+      "old": "SPHINX_EXT = SPACE.parents[2]",
+      "new": "SPHINX_EXT = SPACE.parents[1]"
+    },
+    {
+      "label": "mirror written beside the package",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/sync_page_feedback_runtime.py",
+      "old": "DEST = SPACE / \"_page_feedback\"",
+      "new": "DEST = SPACE.parent / \"_page_feedback\""
+    },
+    {
+      "label": "service files skipped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/sync_page_feedback_runtime.py",
+      "old": "    for name in SERVICE_FILES:\n        shutil.copyfile(",
+      "new": "    for name in ():\n        shutil.copyfile("
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 {
   "tests": [
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_providers/test_gemini.py",
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__zip_artifact.py",
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__zip_workspace.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_providers/test_gemini.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__zip_artifact.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__zip_workspace.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_silent_exception_handlers.py"
   ],
   "pytest_args": [
@@ -18,43 +18,43 @@
   "mutations": [
     {
       "label": "gemini: provider cleanup failure not logged",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/gemini.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/gemini.py",
       "old": "    except Exception as exc:  # ruff: ignore[blind-except]\n        logger.warning(\n",
       "new": "    except Exception as exc:  # ruff: ignore[blind-except]\n        return\n        logger.warning(\n"
     },
     {
       "label": "gemini: provider cleanup failure raised instead of logged",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/gemini.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/gemini.py",
       "old": "    except Exception as exc:  # ruff: ignore[blind-except]\n        logger.warning(\n",
       "new": "    except Exception as exc:  # ruff: ignore[blind-except]\n        raise\n        logger.warning(\n"
     },
     {
       "label": "gemini: exception message logged",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/gemini.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/gemini.py",
       "old": "            what,\n            type(exc).__name__,\n",
       "new": "            what,\n            str(exc),\n"
     },
     {
       "label": "zip artifact: close failure silent again",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_zip_artifact.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_zip_artifact.py",
       "old": "logger.debug(\n                    \"closing a ZIP artifact upload failed (%s)\", type(exc).__name__\n                )",
       "new": "pass"
     },
     {
       "label": "zip workspace: replacement close failure silent again",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_zip_workspace.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_zip_workspace.py",
       "old": "logger.debug(\"closing a ZIP replacement failed (%s)\", type(exc).__name__)",
       "new": "pass"
     },
     {
       "label": "zip workspace: rewind after hashing silent again (static guard)",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_zip_workspace.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_zip_workspace.py",
       "old": "logger.debug(\n                    \"rewinding the ZIP source after hashing failed (%s)\",\n                    type(exc).__name__,\n                )",
       "new": "pass"
     },
     {
       "label": "resource transport: close failure silent again (static guard)",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_resource_transport.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_resource_transport.py",
       "old": "logger.debug(\n                    \"closing an uploaded part after a rejected request failed (%s)\",\n                    type(exc).__name__,\n                )",
       "new": "pass"
     }

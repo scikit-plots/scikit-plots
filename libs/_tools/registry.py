@@ -556,7 +556,7 @@ PACKAGES: tuple[Package, ...] = (
             "_externals/_sphinx_ext/_sphinx_ai_assistant/tests/" + path
             for path in (
                 "_architecture/test_test_layout.py",
-                "_hf_spaces_proxy/_utils/test__provider_artifact_lifecycle.py",
+                "_hf_spaces_proxy/_space/_utils/test__provider_artifact_lifecycle.py",
                 "_hf_spaces_proxy/ci/test_run_redis_chaos.py",
                 "_integration/test_bounded_remote_response.py",
                 "_integration/test_logging_privacy.py",

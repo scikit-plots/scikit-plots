@@ -1,6 +1,6 @@
 {
   "tests": [
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__storage.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__storage.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_continue_recovered_trust.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_release_evidence.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_native_status_provenance.py",
@@ -19,19 +19,19 @@
   "mutations": [
     {
       "label": "github read-back: non-canonical base64 accepted",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_storage.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
       "old": "    if base64.b64encode(decoded).decode(\"ascii\") != encoded:\n        return None\n",
       "new": ""
     },
     {
       "label": "github read-back: non-object body not checked",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_storage.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
       "old": "    text = payload.get(\"content\") if isinstance(payload, dict) else None\n",
       "new": "    text = payload.get(\"content\")\n"
     },
     {
       "label": "gitlab read-back: non-object body not checked",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_storage.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
       "old": "                and isinstance(get_json, dict)\n",
       "new": ""
     },

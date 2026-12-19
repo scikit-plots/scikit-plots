@@ -40,10 +40,17 @@ def _load(monkeypatch, token):
     else:
         monkeypatch.setenv("HF_TOKEN", token)
     monkeypatch.setattr(sys, "path", list(sys.path))
+    # dev_proxy imports the server package by its Docker name
+    # (``_space``); drop those modules afterwards so this process
+    # keeps one copy of the server, under its package name.
+    before = set(sys.modules)
     spec = importlib.util.spec_from_file_location("_dev_proxy_under_test", SOURCE)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    for name in set(sys.modules) - before:
+        if name.split(".")[0] == "_space":
+            del sys.modules[name]
     return module
 
 
@@ -84,3 +91,21 @@ def test_starting_with_a_token_reaches_the_server(monkeypatch):
     monkeypatch.setattr(module, "HTTPServer", _Server)
     module.main()
     assert started == [("127.0.0.1", module.PORT), "closed"]
+
+
+def test_the_stub_responder_is_available_from_a_checkout():
+    """dev_proxy finds the stub in the server package, as the Docker image does."""
+    import subprocess
+
+    code = (
+        "import importlib.util, sys; "
+        f"spec = importlib.util.spec_from_file_location('dp', {str(SOURCE)!r}); "
+        "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); "
+        "print(m._STUB_AVAILABLE, m.CHAT_CONTRACT)"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code], env={**__import__("os").environ, "HF_TOKEN": "hf_x"},
+        capture_output=True, encoding="utf-8", timeout=120, check=False,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.split() == ["True", "scikitplot-chat-v1"]

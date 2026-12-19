@@ -161,9 +161,9 @@ python maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/too
 node --check scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js
 node --check scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_cf_worker/index.js
 python -m py_compile \
-  scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py \
-  scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_shared_logic.py \
-  scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_storage.py
+  scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py \
+  scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_shared_logic.py \
+  scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py
 ```
 
 The maintenance checker fails when a full checkout contains runtime-local:
@@ -827,7 +827,7 @@ Working-tree verification before packaging:
 ### Run 16.2.5 — proxy helper-package layout
 
 - `_hf_spaces_proxy/*.py` exact root set: `app.py`, `deduplicate_dataset.py`
-- `_hf_spaces_proxy/_utils/`: complete private helper package + import-light `__init__.py`
+- `_hf_spaces_proxy/_space/_utils/`: complete private helper package + import-light `__init__.py`
 - Docker: `COPY _utils ./_utils`
 - top-level HF import (`cwd=_hf_spaces_proxy; import app`): GREEN
 - package import: GREEN

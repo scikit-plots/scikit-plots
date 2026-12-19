@@ -18,11 +18,9 @@ WRANGLER = ROOT / "_cf_worker" / "wrangler.toml"
 JS = ROOT / "_static" / "ai-assistant.js"
 INIT = ROOT / "__init__.py"
 
-if str(PROXY) not in sys.path:
-    sys.path.insert(0, str(PROXY))
 
-proxy = importlib.import_module("app")
-shared = importlib.import_module("_utils._shared_logic")
+from ..._hf_spaces_proxy._space import _server as proxy
+from ..._hf_spaces_proxy._space._utils import _shared_logic as shared
 
 
 def test_proxy_version_ratchets_for_runtime_isolation():
@@ -36,7 +34,7 @@ def test_proxy_version_ratchets_for_runtime_isolation():
     assert current >= (7, 9, 0), shared.PROXY_VERSION
     # The declaration keeps the one-line literal form the release verifier parses.
     declaration = f'PROXY_VERSION: str = "{shared.PROXY_VERSION}"'
-    lines = (PROXY / "_utils" / "_shared_logic.py").read_text(encoding="utf-8").splitlines()
+    lines = (PROXY / "_space" / "_utils" / "_shared_logic.py").read_text(encoding="utf-8").splitlines()
     assert lines.count(declaration) == 1
 
 
@@ -44,7 +42,7 @@ def test_opaque_origin_read_and_write_authority_are_separate_in_fresh_process():
     script = r'''
 import json
 from fastapi.testclient import TestClient
-import app
+from _space import _server as app
 with TestClient(app.app) as client:
     viewer = client.get('/v1/share', headers={'Origin': 'null'})
     read = client.post('/v1/share/read', headers={'Origin': 'null'}, json={'shareId':'0'*32})

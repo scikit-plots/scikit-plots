@@ -177,7 +177,7 @@ def test_the_runtime_reads_the_catalog_where_the_proxy_publishes_it():
     the catalog under ``capabilities``) gave an empty live model list.
     """
     proxy = (
-        Path(__file__).resolve().parents[2] / "_sphinx_ai_assistant" / "_hf_spaces_proxy" / "app.py"
+        Path(__file__).resolve().parents[2] / "_sphinx_ai_assistant" / "_hf_spaces_proxy" / "_space" / "_server.py"
     )
     if not proxy.is_file():
         pytest.skip("the proxy source is not installed next to this extension")

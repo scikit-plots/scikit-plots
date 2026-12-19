@@ -14,12 +14,10 @@ from fastapi.testclient import TestClient
 HERE = Path(__file__).resolve().parent
 ROOT = RUNTIME_ROOT
 PROXY = ROOT / "_hf_spaces_proxy"
-if str(PROXY) not in sys.path:
-    sys.path.insert(0, str(PROXY))
 
-schema = importlib.import_module("_utils._dataset_schema")
-dd = importlib.import_module("deduplicate_dataset")
-proxy_app = importlib.import_module("app")
+from ..._hf_spaces_proxy._space._utils import _dataset_schema as schema
+from ..._hf_spaces_proxy import deduplicate_dataset as dd
+from ..._hf_spaces_proxy._space import _server as proxy_app
 
 
 
@@ -215,6 +213,6 @@ def test_generic_feedback_route_is_contract_strict_and_worker_has_no_legacy_feed
 
 
 def test_contribution_delete_header_is_cors_allowlisted():
-    src = (PROXY / "app.py").read_text(encoding="utf-8")
+    src = (PROXY / "_space" / "_server.py").read_text(encoding="utf-8")
     assert '"X-Contribution-Delete-Token"' in src
     assert 'CONTRIBUTION_REVIEW_TOKEN' in src

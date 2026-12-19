@@ -1,5 +1,5 @@
 ---
-title: "_sphinx_ai_assistant: tests reach the proxy by editing sys.path or loading files by path (42 sites)"
+title: "_sphinx_ai_assistant: 12 tests still load a module from its file path"
 status: open
 kind: "reliability"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant"
@@ -10,48 +10,45 @@ towncrier_type: "enhancement"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ai_assistant: tests reach the proxy by editing sys.path or loading files by path (42 sites)
+# _sphinx_ai_assistant: 12 tests still load a module from its file path
 
 ## Summary
 
-Tests that exercise the HF Spaces proxy as it runs in Docker put the proxy folder on `sys.path` (26 sites) or load modules from file paths (16 sites), across 41 test files. In those processes the proxy's modules can be imported both as `_utils.x` (flat, as in Docker) and as `scikitplot._externals...._hf_spaces_proxy._utils.x` (package), giving two copies of their state.
+Since the proxy became one package (`_hf_spaces_proxy/_space/`), no test edits `sys.path` and no test loads a proxy module from its file. Twelve `import-by-file-path` sites remain in 11 test files; they load other modules: the extension `__init__.py` (4), the two `dev_proxy.py` scripts (2), `tests/_paths.py` (1), a release script (1), the model Space contract (1), the `_static` package and the extension itself in `tests/conftest.py` (2) and mutated proxy source (1).
 
 ## Why it matters
 
-A test can pass against one copy while the code path it means to cover uses the other; module-level state (rate limiters, registries, caches) is then not the state under test.
+A module loaded from its file under a made-up name is a second copy: its module-level state and logger names are not the ones the code under test uses.
 
 ## Current evidence
 
-- `python -B tools/maint_tools/sweep_static.py --list import-sys-path-edit` lists 26 test sites such as `tests/_hf_spaces_proxy/_utils/test__rate_limit.py`: `sys.path.insert(0, str(PROXY))`.
-- `tests/_hf_spaces_proxy/_utils/test__zip_workspace.py` imports `from _utils import _zip_workspace` after editing `sys.path`; its logger is `_utils._zip_workspace`, not the package name.
-- Checked by hand: 26 `import-sys-path-edit` and 16 `import-by-file-path` sites under `tests/` in `tools/maint_tools/import_resolution_policy.json`.
+- `python -B tools/maint_tools/sweep_static.py --list import-by-file-path` lists the 12 sites under `tests/`; `--list import-sys-path-edit` lists none.
+- `tests/_architecture/test_logging_privacy_mutations.py` loads deliberately mutated proxy source; that one is an isolation by design.
 
 ## Root cause / current understanding
 
-The Docker image copies the proxy flat (`_utils`, `_providers`, `app.py` at the top), so tests copied that layout to test what runs in production.
+The tests were written when the extension, the proxy and the maintenance scripts had no shared package entry; each loaded what it needed by path.
 
 ## Expected behavior
 
-Tests import the proxy by package name with relative imports; a test that must check the flat Docker layout does so in a fresh process and is an `isolation` entry in the import policy with its reason.
+Tests import by package name with relative imports. A site that must load a copy (mutated source, a script with no package) is an `isolation` entry in the import policy with its reason.
 
 ## Affected paths and ownership
 
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/`
-- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/`
+- `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/`
 
 ## Constraints and non-goals
 
-Depends on `imports-not-resolved-by-package-name.md` (the proxy as a package in Docker); do that first, or the flat-layout tests lose what they protect.
+The `dev_proxy.py` loads wait for the dev proxies to be importable by package (`imports-not-resolved-by-package-name.md`).
 
 ## Edge cases to cover
 
 - A module imported under both names in one process
-- Tests that run the proxy app in a subprocess
 - The installed wheel
 
 ## Proposed direction
 
-After the Docker package layout lands, replace each `sys.path.insert` + flat import with a relative import, move any test that must check the flat layout to a fresh-process test, and lower the policy counts.
+Replace each extension `__init__.py` load with a package import; record the mutated-source and script loads as `isolation`; lower the policy counts.
 
 ## Verification / acceptance criteria
 

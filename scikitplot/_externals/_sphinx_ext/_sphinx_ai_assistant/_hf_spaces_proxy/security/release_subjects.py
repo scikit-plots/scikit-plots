@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-from .._utils._shared_logic import PROXY_VERSION
+from .._space._utils._shared_logic import PROXY_VERSION
 from . import verify_release_evidence
 from .source_tree import EXTENSION_ROOT, source_tree_sha256
 

@@ -88,14 +88,14 @@ try:  # pragma: no cover - exercised by presence/absence of the sibling package
     sys.path.insert(
         0, str(pathlib.Path(__file__).resolve().parent / "_hf_spaces_proxy")
     )
-    from _chat_contract import (  # type: ignore[import]
+    from _space._utils._chat_contract import (  # type: ignore[import]
         CHAT_CONTRACT,
         ChatContractError,
         encode_upstream_payload,
         parse_chat_request,
     )
-    from _shared_logic import _validate_credential_destination  # type: ignore[import]
-    from _stub_model import (  # type: ignore[import]  # ruff: ignore[unused-import]
+    from _space._utils._shared_logic import _validate_credential_destination  # type: ignore[import]
+    from _space._utils._stub_model import (  # type: ignore[import]  # ruff: ignore[unused-import]
         is_stub_model,
         parse_stub_mode,
         stub_delay_ms,

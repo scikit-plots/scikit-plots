@@ -8,10 +8,10 @@
 | `_static/ai-assistant.js` | 30,307 | browser runtime | no new major subsystem without contract/test review |
 | `_static/ai-assistant.css` | 17,067 | UI styling | component families need responsive/accessibility gates |
 | `_hf_spaces_model/app.py` | 2,446 | model service | security boundary |
-| `_hf_spaces_proxy/app.py` | 2,444 | routing/API/persistence/stream bridge | security + reliability boundary |
-| `_hf_spaces_proxy/_utils/_shared_logic.py` | 1,469 | shared proxy/service logic | security boundary |
-| `_hf_spaces_proxy/_utils/_dataset_schema.py` | 1,206 | feedback/training schema | provenance boundary |
-| `_hf_spaces_proxy/_utils/_storage.py` | 608 | provider-neutral record storage | credentials + persistence boundary |
+| `_hf_spaces_proxy/_space/_server.py` | 2,444 | routing/API/persistence/stream bridge | security + reliability boundary |
+| `_hf_spaces_proxy/_space/_utils/_shared_logic.py` | 1,469 | shared proxy/service logic | security boundary |
+| `_hf_spaces_proxy/_space/_utils/_dataset_schema.py` | 1,206 | feedback/training schema | provenance boundary |
+| `_hf_spaces_proxy/_space/_utils/_storage.py` | 608 | provider-neutral record storage | credentials + persistence boundary |
 | `_cf_worker/index.js` | 499 | edge relay | must match routing/security policy |
 | `dev_proxy.py` | 511 | local dev relay | must not become production authority |
 | `tests/test___init__.py` | 3,671 | Sphinx extension integration tests | preserve during extraction |
@@ -90,7 +90,7 @@ request bodies.
 
 Physical invariants:
 
-- `_hf_spaces_proxy/_utils/_chat_contract.py` and `_hf_spaces_model/_chat_contract.py`
+- `_hf_spaces_proxy/_space/_utils/_chat_contract.py` and `_hf_spaces_model/_chat_contract.py`
   are deployment copies of one contract and must remain byte-identical;
 - the browser sends `scikitplot-chat-v1` only after `/health` advertises it;
 - HF proxy and Cloudflare construct provider system authority server-side;
@@ -115,7 +115,7 @@ parallel user-data store.
 
 Physical invariants:
 
-- `_hf_spaces_proxy/_utils/_telemetry.py` and `_hf_spaces_model/_telemetry.py` are
+- `_hf_spaces_proxy/_space/_utils/_telemetry.py` and `_hf_spaces_model/_telemetry.py` are
   deployment copies of one privacy boundary and remain byte-identical;
 - proxy/model ordinary messages and exception summaries pass through that
   boundary before structured emission;
@@ -190,7 +190,7 @@ Regression owners: `test_run8_serializers.mjs`, `test_run8_client_roundtrip.py`,
 Modified runtime owners:
 
 - `_static/ai-assistant.js` — bounded session public Global ledger, restore/status/revoke lifecycle state;
-- `_hf_spaces_proxy/app.py` — content-free `HEAD /v1/share/{id}` status route;
+- `_hf_spaces_proxy/_space/_server.py` — content-free `HEAD /v1/share/{id}` status route;
 - `_cf_worker/index.js` — matching HEAD route + HEAD CORS allowance;
 - `_hf_spaces_proxy/README.md` — endpoint contract documentation;
 - tests — Global capability/DOM/server/mutation lifecycle gates.
@@ -202,7 +202,7 @@ No edit capability or conversation snapshot is added to persistent browser stora
 Modified runtime owners:
 
 - `_static/ai-assistant.js` — allowlisted/destructive session recovery migration; non-terminal/recheckable unavailable state; current PATCH-state detach; 410 fresh-create fallback;
-- `_hf_spaces_proxy/app.py` — expired DELETE returns 410 before mutation authorization semantics can imply successful revoke;
+- `_hf_spaces_proxy/_space/_server.py` — expired DELETE returns 410 before mutation authorization semantics can imply successful revoke;
 - `_cf_worker/index.js` — explicit expiry checks for GET/PATCH/DELETE, matching existing HEAD semantics;
 - `_hf_spaces_proxy/README.md` — documents five Share formats and explicit expired-route 410 parity;
 - `tests/test_global_share_capability.mjs` — storage trust/410/server-parity source contract;
@@ -218,8 +218,8 @@ No new credential persistence is introduced. `404` does not erase its bounded pu
 
 Modified runtime/config owners:
 
-- `_hf_spaces_proxy/app.py` — exact-origin default + early Origin guard; shared streamed body gate; common trusted client identity; chat/share/feedback/contribution rate gates; hard-bounded identity maps.
-- `_hf_spaces_proxy/_utils/_shared_logic.py` — discovery default matches runtime origin policy.
+- `_hf_spaces_proxy/_space/_server.py` — exact-origin default + early Origin guard; shared streamed body gate; common trusted client identity; chat/share/feedback/contribution rate gates; hard-bounded identity maps.
+- `_hf_spaces_proxy/_space/_utils/_shared_logic.py` — discovery default matches runtime origin policy.
 - `_hf_spaces_proxy/README.md` — exact CORS, hard body ceiling, rate/identity operator contract.
 - `_hf_spaces_model/app.py` — hard-clamped streamed body gate and early browser-Origin denial.
 - `_hf_spaces_model/README.md` — streamed/hard body ceiling documentation.
@@ -242,8 +242,8 @@ Run 12 adds one explicit receipt control-plane boundary. `_contribution_ledger.p
 Run 13 physical owners:
 
 - `_static/ai-assistant.js` — exact fragment/legacy locator parser, fixed `/status` `/update` `/revoke` transport, fragment-aware bounded lifecycle ledger;
-- `_hf_spaces_proxy/_utils/_share_contract.py` — static fixed viewer shell and exact dual backend locator validation;
-- `_hf_spaces_proxy/app.py` — fixed viewer/read/status/update/revoke routes plus fragment URLs while retaining explicit legacy route compatibility;
+- `_hf_spaces_proxy/_space/_utils/_share_contract.py` — static fixed viewer shell and exact dual backend locator validation;
+- `_hf_spaces_proxy/_space/_server.py` — fixed viewer/read/status/update/revoke routes plus fragment URLs while retaining explicit legacy route compatibility;
 - `_cf_worker/index.js` — matching fixed transport, dual locator validation, fixed-update abuse gate, fragment URLs;
 - `_cf_worker/wrangler.toml` — automatic invocation logs disabled as URL-log defense in depth;
 - `_hf_spaces_proxy/README.md` — current-vs-legacy endpoint contract;
@@ -254,7 +254,7 @@ Physical ratchet: current generated public URLs contain no locator in the path; 
 
 ## Run 14 physical ratchet — legacy Share drain
 
-- `_hf_spaces_proxy/app.py` — current create/fixed update stamp `transport_version=2`; legacy HEAD/GET/DELETE require pre-generation state; legacy PATCH returns 410; fixed update is migration authority.
+- `_hf_spaces_proxy/_space/_server.py` — current create/fixed update stamp `transport_version=2`; legacy HEAD/GET/DELETE require pre-generation state; legacy PATCH returns 410; fixed update is migration authority.
 - `_cf_worker/index.js` — matching `transportVersion=2`, legacy generation gate, standards-based deprecation/sunset signaling, retired PATCH and fixed-update migration.
 - `_hf_spaces_proxy/README.md` / `_cf_worker/wrangler.toml` — deployment contract distinguishes current fixed paths from bounded pre-generation compatibility.
 - `tests/test_run14_legacy_share_retirement.py` + `test_share_legacy_retirement.mjs` — runtime regression owners.
@@ -266,8 +266,8 @@ Physical ratchet: the set of objects eligible for a capability-bearing request p
 
 Physical owners added/changed by B31:
 
-- `_hf_spaces_proxy/_utils/_rate_limit.py`: Redis atomic fixed-window backend, HMAC identity keys, bounded manifest/error surface, lazy async client initialization.
-- `_hf_spaces_proxy/app.py`: backend selection, fail-closed shared-required policy, explicit route-family scopes, safe health/discovery state, lifecycle initialization/close.
+- `_hf_spaces_proxy/_space/_utils/_rate_limit.py`: Redis atomic fixed-window backend, HMAC identity keys, bounded manifest/error surface, lazy async client initialization.
+- `_hf_spaces_proxy/_space/_server.py`: backend selection, fail-closed shared-required policy, explicit route-family scopes, safe health/discovery state, lifecycle initialization/close.
 - `_hf_spaces_proxy/requirements.txt` + README: fresh-deploy Redis dependency and explicit horizontal-deployment activation contract.
 - `_cf_worker/index.js`: HMAC-derived per-scope identity shard, `RateLimitBucket` Durable Object, fail-closed required-authority branch, truthful KV fallback metadata.
 - `_cf_worker/wrangler.toml`: `RATE_LIMIT_DO` binding, SQLite-backed exported class, `RATE_LIMIT_REQUIRE_AUTHORITATIVE=true`, dedicated HMAC secret contract.
@@ -288,9 +288,9 @@ Ratchets:
 
 Physical owners added/changed by B32:
 
-- `_hf_spaces_proxy/_utils/_contribution_ledger.py`: shared Redis receipt backend, HMAC receipt keyspace, atomic create/capacity/lifecycle scripts, claim digests/leases, reconciliation-required promotion uncertainty and monotonic withdrawal.
-- `_hf_spaces_proxy/app.py`: shared-required configuration/readiness gate, claim-aware promotion/withdrawal, uncertainty status and fail-safe transport ambiguity handling.
-- `_hf_spaces_proxy/_utils/_storage.py`: provider transport/timeout normalization into ambiguous transient mutation outcomes.
+- `_hf_spaces_proxy/_space/_utils/_contribution_ledger.py`: shared Redis receipt backend, HMAC receipt keyspace, atomic create/capacity/lifecycle scripts, claim digests/leases, reconciliation-required promotion uncertainty and monotonic withdrawal.
+- `_hf_spaces_proxy/_space/_server.py`: shared-required configuration/readiness gate, claim-aware promotion/withdrawal, uncertainty status and fail-safe transport ambiguity handling.
+- `_hf_spaces_proxy/_space/_utils/_storage.py`: provider transport/timeout normalization into ambiguous transient mutation outcomes.
 - `_hf_spaces_proxy/README.md`, `DATASET_COLLECTION_GUIDANCE.md`, requirements/Docker comments: shared authority activation, durability split and uncertainty semantics.
 - `tests/test_run16_shared_contribution_authority.py`: two-replica authority, privacy, uncertainty, direct-ledger parity and positive-control gates.
 
@@ -309,14 +309,14 @@ Physical owners:
 
 - `_static/ai-assistant.js` — canonical contribution payload builders; dedicated **Contribute to dataset** sheet; main/menu/per-answer entry points; exact JSON inspection; privacy/consent submission; receipt management; Share contains no contribution controller.
 - `_static/ai-assistant.css` — responsive contribution scope cards, inspect/consent/result surfaces.
-- `_hf_spaces_proxy/_utils/_dataset_schema.py` — schema v4, `recordType`, ordered bounded `messages[]`, per-message model/feedback normalization, receipt-scoped Q&A/conversation dedup keys.
-- `_hf_spaces_proxy/app.py` — v4 consent 2.0.0 enforcement with v2/v3 consent-1.0 compatibility and fail-closed rejection of empty conversation records.
+- `_hf_spaces_proxy/_space/_utils/_dataset_schema.py` — schema v4, `recordType`, ordered bounded `messages[]`, per-message model/feedback normalization, receipt-scoped Q&A/conversation dedup keys.
+- `_hf_spaces_proxy/_space/_server.py` — v4 consent 2.0.0 enforcement with v2/v3 consent-1.0 compatibility and fail-closed rejection of empty conversation records.
 - `_hf_spaces_proxy/README.md` + `DATASET_COLLECTION_GUIDANCE.md` — current schema, purpose separation, record families and lifecycle operator contract.
 - `tests/test_dataset_contribution_ux.mjs` + `test_dataset_contribution_dom.mjs` — source and real mini-DOM workflow ownership.
 - `tests/test_run17_dataset_contribution_ux.py` — server/schema compatibility and one-record quarantine/delete contract.
 - `tests/_mutants.py` — positive controls for consent downgrade, identity re-linkage, privacy bypass, Share recoupling, error-row inclusion, conversation splitting, and lifecycle overclaim.
 - `tests/test_feedback_telemetry_consent.mjs` + `test_feedback_contribution_privacy.mjs` — executable browser consent migration/default-off/network-stop/public-event privacy contract.
-- `_cf_worker/index.js` + `_hf_spaces_proxy/app.py` — reject feedback telemetry lacking the current schema/consent marker/version/timestamp; operator persistence never substitutes for reader permission.
+- `_cf_worker/index.js` + `_hf_spaces_proxy/_space/_server.py` — reject feedback telemetry lacking the current schema/consent marker/version/timestamp; operator persistence never substitutes for reader permission.
 
 Physical ratchets:
 
@@ -340,7 +340,7 @@ Physical owners added/changed by B38:
 - `_hf_spaces_proxy/Dockerfile` — immutable digest, explicit Linux/amd64 stages, builder-only install path, non-root runtime and strict deployment profile;
 - `_hf_spaces_proxy/.dockerignore` — deny-by-default build context;
 - `_hf_spaces_proxy/docker-compose.hardened.reference.yml` — read-only/rootless/no-new-privileges/capability-dropped reference;
-- `_hf_spaces_proxy/_utils/_redis_security.py` — one TLS transport policy for all Redis authorities;
+- `_hf_spaces_proxy/_space/_utils/_redis_security.py` — one TLS transport policy for all Redis authorities;
 - `_hf_spaces_proxy/security/supply_chain_policy.toml` — machine-readable release ratchets;
 - `_hf_spaces_proxy/security/python-runtime.cdx.json` — scoped CycloneDX Python lock SBOM;
 - `_hf_spaces_proxy/security/verify_supply_chain.py` — offline lock/Docker/SBOM policy verifier;
@@ -378,7 +378,7 @@ Physical invariants:
   projections, page-integration v2, attachment gate, runtime-token enforcement.
 - `__init__.py` + `_example_conf.py`: `ai_assistant_allow_runtime_tokens=False`
   site-owner policy and privacy-safe integration guidance.
-- `_hf_spaces_proxy/app.py`: opaque-origin read/write classifier, strict write
+- `_hf_spaces_proxy/_space/_server.py`: opaque-origin read/write classifier, strict write
   refusal, viewer frame/permission policy.
 - `_cf_worker/index.js` + `wrangler.toml`: equivalent opaque-origin split and
   viewer hardening, both flags default Off.
@@ -399,8 +399,8 @@ Physical ratchets: no same-origin fallback after isolation request; no arbitrary
 
 ## Run 35 / B54 provider-native review physical ownership
 
-- `_hf_spaces_proxy/_utils/_storage.py` — provider-neutral `ReviewReceipt` and native review adapters for Hugging Face, GitHub, GitLab and Bitbucket; bounded provider metadata/no-body mutations remain under B44.
-- `_hf_spaces_proxy/app.py` — `CONTRIBUTION_REVIEW_MODE`, native-review intake/recovery, manual-merge synchronization, participant close/delete and API-promotion compatibility.
+- `_hf_spaces_proxy/_space/_utils/_storage.py` — provider-neutral `ReviewReceipt` and native review adapters for Hugging Face, GitHub, GitLab and Bitbucket; bounded provider metadata/no-body mutations remain under B44.
+- `_hf_spaces_proxy/_space/_server.py` — `CONTRIBUTION_REVIEW_MODE`, native-review intake/recovery, manual-merge synchronization, participant close/delete and API-promotion compatibility.
 - `_static/ai-assistant.js` — human-facing **IN REVIEW / APPROVED / NOT ACCEPTED** lifecycle copy without exposing maintainer review URLs.
 - `_hf_spaces_proxy/README.md` + `DATASET_COLLECTION_GUIDANCE.md` — operator configuration, provider mapping, permissions and canonical-branch eligibility contract.
 - `tests/test_run35_provider_review_workflow.py` — provider adapter + lifecycle semantic owner.

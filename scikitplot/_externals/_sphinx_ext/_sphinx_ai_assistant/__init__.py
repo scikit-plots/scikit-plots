@@ -5413,7 +5413,7 @@ def _cfg_str(config: Any, key: str) -> str | None:
 
 
 #: Test-only model entries answered by the proxy itself, never forwarded
-#: upstream.  See ``_hf_spaces_proxy/_utils/_stub_model.py`` for the responder.
+#: upstream.  See ``_hf_spaces_proxy/_space/_utils/_stub_model.py`` for the responder.
 #:
 #: Appended AFTER the real models and never marked ``default``, so enabling
 #: them cannot change which model a reader actually talks to.  Ids are

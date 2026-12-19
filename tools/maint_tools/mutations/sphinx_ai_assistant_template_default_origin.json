@@ -1,6 +1,6 @@
 {
   "tests": [
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test_app.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/test__server.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_release_security_boundary.py"
   ],
   "pytest_args": [
@@ -16,13 +16,13 @@
   "mutations": [
     {
       "label": "proxy drops the template origin",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "    \"https://sphinx-ai-learn-template.readthedocs.io\",\n)\n_ALLOWED_ORIGIN_MODES",
       "new": ")\n_ALLOWED_ORIGIN_MODES"
     },
     {
       "label": "proxy trusts every readthedocs site",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "    \"https://sphinx-ai-learn-template.readthedocs.io\",\n)\n_ALLOWED_ORIGIN_MODES",
       "new": "    \"https://sphinx-ai-learn-template.readthedocs.io\",\n    \"https://my-fork.readthedocs.io\",\n)\n_ALLOWED_ORIGIN_MODES"
     },

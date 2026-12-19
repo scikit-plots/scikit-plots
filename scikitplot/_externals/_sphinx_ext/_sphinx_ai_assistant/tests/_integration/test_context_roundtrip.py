@@ -43,10 +43,8 @@ _TARGET = RUNTIME_ROOT / "_static" / "ai-assistant.js"
 _COMPOSER = TESTS_ROOT / "_static" / "ai_assistant" / "_compose_context.mjs"
 
 _PROXY_DIR = RUNTIME_ROOT / "_hf_spaces_proxy"
-if str(_PROXY_DIR) not in sys.path:
-    sys.path.insert(0, str(_PROXY_DIR))
 
-from _utils._stub_model import scan_for_secrets, stub_payload  # noqa: E402
+from ..._hf_spaces_proxy._space._utils._stub_model import scan_for_secrets, stub_payload
 
 _AWS_KEY = "AKIAIOSFODNN7EXAMPLE"
 _HF_TOKEN = "hf_abcdefghijklmnopqrstuvwxyz0123456789"

@@ -14,7 +14,7 @@
   "mutations": [
     {
       "label": "telemetry back to a fixed alphabet",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_telemetry.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_telemetry.py",
       "old": "gh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\\-]{7,}",
       "new": "gh[pousr]_[A-Za-z0-9]{8,}"
     },

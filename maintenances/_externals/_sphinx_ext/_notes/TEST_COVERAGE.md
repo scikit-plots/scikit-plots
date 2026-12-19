@@ -94,14 +94,14 @@ one, change the test and the docstring instead.
 
 | File | Statements | Missing | Lines |
 |---|---|---|---|
-| `_sphinx_ai_assistant/_hf_spaces_proxy/app.py` | 3268 | 994 | 66.5% |
+| `_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py` | 3268 | 994 | 66.5% |
 | `_sphinx_ai_learn/_pages.py` | 741 | 615 | 12.9% |
 | `_sphinx_ai_learn/_materialize.py` | 1033 | 552 | 41.4% |
 | `_sphinx_llm/sphinx_llm/txt.py` | 523 | 523 | 0.0% |
 | `_sphinx_ai_learn/_publication.py` | 539 | 383 | 24.9% |
-| `_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_storage.py` | 1191 | 380 | 63.0% |
+| `_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py` | 1191 | 380 | 63.0% |
 | `_sphinx_ai_assistant/_hf_spaces_model/app.py` | 353 | 353 | 0.0% |
-| `_sphinx_ai_assistant/_hf_spaces_proxy/_page_feedback/_service/app.py` | 344 | 344 | 0.0% |
+| `_sphinx_ai_assistant/_hf_spaces_proxy/_space/_page_feedback/_service/app.py` | 344 | 344 | 0.0% |
 | `_sphinx_llm/core/generator.py` | 328 | 328 | 0.0% |
 | `_sphinx_llm/sphinx_llm/docref.py` | 313 | 313 | 0.0% |
 | `_sphinx_ai_assistant/dev_proxy.py` | 272 | 272 | 0.0% |

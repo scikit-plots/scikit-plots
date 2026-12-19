@@ -24,7 +24,6 @@ from __future__ import annotations
 
 from .._paths import MAINTENANCE_ROOT, RUNTIME_ROOT
 
-import importlib.util
 import io
 import json
 import logging
@@ -40,18 +39,12 @@ WORKER = ROOT / "_cf_worker" / "index.js"
 DEV = MAINTENANCE_ROOT / "_maintenance" / "tools" / "dev_proxy.py"
 
 
-def _load(path: Path, name: str):
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-
 @pytest.fixture(scope="module")
 def telemetry():
-    return _load(PROXY / "_utils" / "_telemetry.py", "run5_proxy_telemetry")
+    # The module the server imports, not a second copy loaded from its file.
+    from ..._hf_spaces_proxy._space._utils import _telemetry
+
+    return _telemetry
 
 
 CANARY_VALUES = {
@@ -69,7 +62,7 @@ CANARY_VALUES = {
 
 def test_telemetry_modules_are_identical() -> None:
     """Separately deployable bundled services must not drift in log policy."""
-    assert (PROXY / "_utils" / "_telemetry.py").read_bytes() == (MODEL / "_telemetry.py").read_bytes()
+    assert (PROXY / "_space" / "_utils" / "_telemetry.py").read_bytes() == (MODEL / "_telemetry.py").read_bytes()
 
 
 @pytest.mark.parametrize("kind,value", CANARY_VALUES.items())
@@ -108,8 +101,8 @@ def test_github_tokens_are_opaque_to_the_redactor(telemetry, text) -> None:
 def test_every_shipped_redactor_treats_github_tokens_as_opaque() -> None:
     """The Python, worker and browser redactors share one GitHub-token rule."""
     sources = {
-        "telemetry": (PROXY / "_utils" / "_telemetry.py").read_text(encoding="utf-8"),
-        "stub": (PROXY / "_utils" / "_stub_model.py").read_text(encoding="utf-8"),
+        "telemetry": (PROXY / "_space" / "_utils" / "_telemetry.py").read_text(encoding="utf-8"),
+        "stub": (PROXY / "_space" / "_utils" / "_stub_model.py").read_text(encoding="utf-8"),
         "worker": WORKER.read_text(encoding="utf-8"),
         "browser": (ROOT / "_static" / "ai-assistant.js").read_text(encoding="utf-8"),
     }
@@ -222,7 +215,7 @@ def test_model_no_longer_formats_raw_tracebacks_or_client_exception_text() -> No
 
 
 def test_proxy_public_root_does_not_expose_deployment_topology() -> None:
-    src = (PROXY / "app.py").read_text(encoding="utf-8")
+    src = (PROXY / "_space" / "_server.py").read_text(encoding="utf-8")
     start = src.index('@app.get("/")')
     end = src.index("def _reasoning_capability", start)
     root = src[start:end]
@@ -256,8 +249,8 @@ def test_model_health_minimizes_identity_and_hardware_diagnostics() -> None:
 
 def test_proxy_docker_copies_telemetry_and_disables_access_log() -> None:
     docker = (PROXY / "Dockerfile").read_text(encoding="utf-8")
-    assert "COPY --chown=1000:1000 _utils ./_utils" in docker
-    assert (PROXY / "_utils" / "_telemetry.py").is_file()
+    assert "COPY --chown=1000:1000 _space ./_space" in docker
+    assert (PROXY / "_space" / "_utils" / "_telemetry.py").is_file()
     assert "--no-access-log" in docker
 
 

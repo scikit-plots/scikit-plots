@@ -31,7 +31,7 @@ import pytest
 # Imported here, while pytest collects, as every other test module does: the
 # service configures logging when it is imported, and conftest.py handles
 # that at the end of collection.
-from ..._hf_spaces_proxy import app
+from ..._hf_spaces_proxy._space import _server as app
 from .. import conftest
 from .._paths import RUNTIME_ROOT
 
@@ -124,7 +124,7 @@ def test_values_exported_before_the_session_never_reach_the_service():
         import importlib, json, os
         conftest = importlib.import_module("{package}.tests.conftest")
         seen = {{name: name in os.environ for name in ("HF_TOKEN", "BACKEND_URL", "UNRELATED")}}
-        app = importlib.import_module("{package}._hf_spaces_proxy.app")
+        app = importlib.import_module("{package}._hf_spaces_proxy._space._server")
         result = {{
             "withheld": sorted(conftest._AMBIENT_SERVICE_ENVIRONMENT),
             "seen": seen,

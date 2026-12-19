@@ -1595,7 +1595,7 @@ conflict resolution could hide corruption or unauthorized modification.
 
 ## 38. What is implemented now
 
-### `app.py` / `_utils/_storage.py`
+### `_space/_server.py` / `_space/_utils/_storage.py`
 
 - authority-scoped code-owned default target registry;
 - provider-neutral record target schema;
@@ -1632,7 +1632,7 @@ conflict resolution could hide corruption or unauthorized modification.
 - exact legacy duplicate records across mirrors suppressed;
 - same canonical record ID + different bytes fails closed;
 - guarded remote archive extraction;
-- historical schema normalization to current canonical schema v5 when `_utils/_dataset_schema.py` is available;
+- historical schema normalization to current canonical schema v5 when `_space/_utils/_dataset_schema.py` is available;
 - default exclusion of generic page-feedback/quarantined/non-eligible records;
 - training acceptance only for `trainingStatus="eligible"` contributions;
 - tombstone/retraction handling where applicable;

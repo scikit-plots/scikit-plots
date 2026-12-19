@@ -24,7 +24,7 @@ from .._paths import RUNTIME_ROOT
 #: The list only shrinks; a file not listed may hold none.
 _KEPT: dict[str, tuple[int, str]] = {
     "__init__.py": (7, "each carries `# noqa: BLE001` with its reason: the Sphinx build must not break on a log path"),
-    "_hf_spaces_proxy/app.py": (1, "carries `# noqa: BLE001`"),
+    "_hf_spaces_proxy/_space/_server.py": (1, "carries `# noqa: BLE001`"),
 }
 
 

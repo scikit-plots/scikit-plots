@@ -40,7 +40,7 @@ Current feedback icon ownership:
 
 ### Proxy/service
 
-`_hf_spaces_proxy/app.py` owns browser-facing service routes and server-side provider authority. Current route families include:
+`_hf_spaces_proxy/_space/_server.py` owns browser-facing service routes and server-side provider authority. Current route families include:
 
 - chat: `/v1/chat/completions`;
 - image generation: `/v1/image` and `/v1/image-generations`;
@@ -124,9 +124,9 @@ For most Assistant work:
 - `_static/ai-assistant.css` — presentation/responsive behavior.
 - `_static/__init__.py` — packaged static/icon fallbacks.
 - `_example_conf.py` — supported configuration examples.
-- `_hf_spaces_proxy/app.py` — public service routes.
-- `_hf_spaces_proxy/_providers/` — provider adapters/policies.
-- `_hf_spaces_proxy/_utils/` — shared contracts, storage, resource, and artifact logic.
+- `_hf_spaces_proxy/_space/_server.py` — public service routes.
+- `_hf_spaces_proxy/_space/_providers/` — provider adapters/policies.
+- `_hf_spaces_proxy/_space/_utils/` — shared contracts, storage, resource, and artifact logic.
 - `_hf_spaces_model/app.py` — self-hosted model service.
 - `tests/` — browser, integration, proxy, architecture, and static contract tests.
 

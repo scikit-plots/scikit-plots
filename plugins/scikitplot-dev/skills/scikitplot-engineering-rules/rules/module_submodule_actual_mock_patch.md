@@ -1,6 +1,6 @@
-# Imports, module identity and mocking
+# Imports, module identity, layout and mocking
 
-Categories: Imports, Mocking
+Categories: Imports, Mocking, Layout
 
 Rules keep the global number they were given; a new rule takes the next
 free number (see [`../SKILL.md`](../SKILL.md)). Also apply Rule 39 (the
@@ -189,6 +189,18 @@ relative import to its absolute name before matching, so a ban on
 - **Verified by:** `sweep_static.py --fail-on lazy-package-init` (CI) reports a package `__init__.py` with a module `__getattr__` and no policy entry, and an entry whose package no longer has one (stale); `load_lazy_inits` refuses an unknown kind or an empty why.
 - **Added:** 2026-12-05. Root cause: review of PR 1108. `scikitplot._brand` was made lazy to avoid a `python -m` warning and a 415 ms import; the maintainer chose the simple form for its directness, and asked that it be the default, with lazy loading kept for the rare cases where performance or memory need it. Measured at adoption: 11 package inits resolve lazily (import cost 3, optional dependency 6, guard 1, delegation 1), each recorded with its reason.
 
+
+### Rule 178: Layout - every submodule has the same shape: package marker, README, and one test file per source file, named after it
+- **When:** a submodule of `scikitplot` is added, split, merged or moved, or a source file is added to one; and when a review touches a submodule that still breaks the rule (fix what it touches).
+- **Then:** for a submodule folder `scikitplot/<name>/` (a child of a *container* such as `_externals/_sphinx_ext` counts as a submodule; a vendored tree with a `vendor.lock.json` keeps upstream's layout):
+  1. `<name>/__init__.py` in the simple form of Rule 176.
+  2. One concern per file; a submodule that is one file stays a file in its parent, and one that grows several files becomes a folder (private files `_<part>.py`, one responsibility each; a file past about 2,000 lines is a sign to split it).
+  3. `<name>/README.md`: what the submodule is for, its public entry points, a minimal example, how it is tested, and where its maintenance records are (`maintenances/<name>/`), written for a newcomer.
+  4. `<name>/tests/__init__.py`, `<name>/tests/test___init__.py` for the package's public names, and `<name>/tests/test_<file>.py` for each `<name>/<file>.py`: the test file is the source file's name with `test_` before it (`_core.py` -> `test__core.py`, `__main__.py` -> `test___main__.py`). A subpackage mirrors the same way below `tests/`.
+  5. Inside the submodule, imports are relative (Rule 142), annotation-only names sit under `if TYPE_CHECKING:` with built-in generics (Rule 175), and nothing edits `sys.path` (Rule 143).
+- **Verified by:** `python -B tools/maint_tools/check_submodule_layout.py check` (CI: the static sweep workflow). It checks items 1, 3 and 4 at each submodule's first level; today's breaks are listed in `tools/maint_tools/submodule_layout_policy.json` and only shrink (`write` removes a fixed one; adding one needs `--allow-new` and a reason in the commit). Items 2 and 5 are review items, with Rules 142, 143 and 175's own checks.
+- **Added:** 2026-12-19. Root cause: the HF Spaces proxy grew a 9,801-line `app.py` beside three helper packages, and submodules differed in where their README, package tests and per-file tests were, so a newcomer or a tool could not rely on finding them. The maintainer asked for one permanent shape for every submodule, enforced as a rule plus a ratchet and fixed area by area. Measured at adoption: 68 submodules checked, the root package included (7 vendored trees and 4 containers skipped); 258 breaks in 67 of them (147 missing per-file tests, 56 READMEs, 41 package tests, 14 `tests/` folders).
+
 ## Checklist
 
 - [ ] Package modules are imported relatively; absolute `scikitplot.` only in the listed exceptions, each commented (Rule 142).
@@ -197,4 +209,5 @@ relative import to its absolute name before matching, so a ban on
 - [ ] Mocks of callables have `autospec` (Rule 145).
 - [ ] A missing dependency is `sys.modules[name] = None` via `monkeypatch` (Rule 146).
 - [ ] A package `__init__.py` uses the simple form; a `__getattr__` there is recorded in `lazy_package_inits.json` with its kind and why (Rule 176).
+- [ ] A new submodule or source file comes with its README and its mirrored test file; `check_submodule_layout.py check` passes (Rule 178).
 - [ ] The tests pass as one file, as a directory, and under `-n auto`.

@@ -1,6 +1,6 @@
 {
   "tests": [
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_providers/test_artifact_output.py"
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_providers/test_artifact_output.py"
   ],
   "pytest_args": [
     "-x",
@@ -13,103 +13,103 @@
   "mutations": [
     {
       "label": "private never local",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "        address is not None and (address.is_private or address.is_loopback)\n    )\n",
       "new": "        address is not None and address.is_loopback\n    )\n"
     },
     {
       "label": "link-local admitted",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "        address.is_link_local\n        or address.is_multicast\n",
       "new": "        address.is_multicast\n"
     },
     {
       "label": "dotted http names allowed",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "(address is None and \".\" not in host)",
       "new": "(address is None)"
     },
     {
       "label": "opt-in ignored",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "    if local and not allow_private:\n",
       "new": "    if local and False:\n"
     },
     {
       "label": "public http allowed",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "    if parts.scheme == \"http\" and not (\n        allow_private and (local or (address is None and \".\" not in host))\n    ):\n",
       "new": "    if parts.scheme == \"http\" and not (allow_private or True):\n"
     },
     {
       "label": "credentials allowed",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "    if parts.username is not None or parts.password is not None:\n        raise ValueError(\"image URL must not carry credentials\")\n",
       "new": ""
     },
     {
       "label": "query allowed",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "    if parts.query or parts.fragment:\n",
       "new": "    if parts.fragment:\n"
     },
     {
       "label": "any path",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "    if not parts.path.endswith(\"/images/generations\"):\n",
       "new": "    if not parts.path:\n"
     },
     {
       "label": "any size",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "        if not sizes or not set(sizes) <= _IMAGE_SIZES:\n",
       "new": "        if not sizes:\n"
     },
     {
       "label": "size not checked",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "        if size not in spec.option_schema[\"size\"]:\n            raise ProviderArtifactError(\"PROVIDER_ARTIFACT_CAPABILITY_MISMATCH\")\n        headers",
       "new": "        headers"
     },
     {
       "label": "token always sent",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "        if self._api_key:\n            headers[\"Authorization\"]",
       "new": "        if True:\n            headers[\"Authorization\"]"
     },
     {
       "label": "no b64 request",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "            \"response_format\": \"b64_json\",\n        }\n        timeout = httpx.Timeout(connect=10.0, read=self._timeout",
       "new": "        }\n        timeout = httpx.Timeout(connect=10.0, read=self._timeout"
     },
     {
       "label": "non-200 accepted",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "            if response.status_code != 200:  # ruff: ignore[magic-value-comparison]\n                raise ProviderArtifactError(\"PROVIDER_ARTIFACT_UPSTREAM_REJECTED\")\n            raw = await _read_limited(response, _IMAGE_JSON_MAX)\n        finally:\n            await response.aclose()\n        # The registry",
       "new": "            raw = await _read_limited(response, _IMAGE_JSON_MAX)\n        finally:\n            await response.aclose()\n        # The registry"
     },
     {
       "label": "transport error leaks",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_providers/artifact_output.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_providers/artifact_output.py",
       "old": "self._url, headers=headers, json=payload, timeout=timeout\n            )\n        except httpx.RequestError as exc:\n            raise ProviderArtifactError(\n                \"PROVIDER_ARTIFACT_UPSTREAM_UNAVAILABLE\"\n            ) from exc\n",
       "new": "self._url, headers=headers, json=payload, timeout=timeout\n            )\n        except httpx.RequestError as exc:\n            raise RuntimeError(\"x\") from exc\n"
     },
     {
       "label": "adapter not registered",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "    if \"compatible\" in PROVIDER_ARTIFACT_OUTPUT_ADAPTERS:\n        _PROVIDER_ARTIFACT_OUTPUT_REGISTRY.register(",
       "new": "    if False:\n        _PROVIDER_ARTIFACT_OUTPUT_REGISTRY.register("
     },
     {
       "label": "model not required",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "    if not PROVIDER_ARTIFACT_IMAGE_MODEL:\n        raise RuntimeError",
       "new": "    if False:\n        raise RuntimeError"
     },
     {
       "label": "opt-in not passed to executor",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "                allow_private=PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE,\n            )\n        )\n",
       "new": "            )\n        )\n"
     }

@@ -88,27 +88,27 @@ def _runtime_root() -> pathlib.Path:
     explicit = os.environ.get("SCIKITPLOT_AI_ASSISTANT_RUNTIME", "").strip()
     if explicit:
         candidate = pathlib.Path(explicit).expanduser().resolve()
-        if (candidate / "_hf_spaces_proxy" / "_utils").is_dir():
+        if (candidate / "_hf_spaces_proxy" / "_space" / "_utils").is_dir():
             return candidate
         raise RuntimeError("SCIKITPLOT_AI_ASSISTANT_RUNTIME does not point to the assistant runtime")
     here = pathlib.Path(__file__).resolve()
     for parent in here.parents:
         candidate = parent / "scikitplot" / "_externals" / "_sphinx_ext" / "_sphinx_ai_assistant"
-        if (candidate / "_hf_spaces_proxy" / "_utils").is_dir():
+        if (candidate / "_hf_spaces_proxy" / "_space" / "_utils").is_dir():
             return candidate
     raise RuntimeError("Unable to locate scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant")
 
 
 try:  # pragma: no cover - exercised by presence/absence of the runtime checkout
-    sys.path.insert(0, str(_runtime_root() / "_hf_spaces_proxy" / "_utils"))
-    from _chat_contract import (  # type: ignore[import]
+    sys.path.insert(0, str(_runtime_root() / "_hf_spaces_proxy"))
+    from _space._utils._chat_contract import (  # type: ignore[import]
         CHAT_CONTRACT,
         ChatContractError,
         encode_upstream_payload,
         parse_chat_request,
     )
-    from _shared_logic import _validate_credential_destination  # type: ignore[import]
-    from _stub_model import (  # type: ignore[import]  # ruff: ignore[unused-import]
+    from _space._utils._shared_logic import _validate_credential_destination  # type: ignore[import]
+    from _space._utils._stub_model import (  # type: ignore[import]  # ruff: ignore[unused-import]
         is_stub_model,
         parse_stub_mode,
         stub_delay_ms,

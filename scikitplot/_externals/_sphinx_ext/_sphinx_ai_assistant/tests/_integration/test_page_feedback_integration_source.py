@@ -20,7 +20,7 @@ import pytest
 from .. import _paths
 from .._paths import DOCS_SOURCE_ROOT, RUNTIME_ROOT, STACK_ROOT
 
-PROXY_APP = RUNTIME_ROOT / "_hf_spaces_proxy" / "app.py"
+PROXY_APP = RUNTIME_ROOT / "_hf_spaces_proxy" / "_space" / "_server.py"
 GENERIC_FEEDBACK_AGGREGATE = (
     STACK_ROOT / "_sphinx_feedback" / "_static" / "page-feedback-aggregate.json"
 )

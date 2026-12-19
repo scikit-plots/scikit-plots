@@ -2,8 +2,8 @@ from .._paths import RUNTIME_ROOT
 from pathlib import Path
 
 ROOT = RUNTIME_ROOT
-APP = ROOT / "_hf_spaces_proxy" / "app.py"
-SCHEMA = ROOT / "_hf_spaces_proxy" / "_utils" / "_dataset_schema.py"
+APP = ROOT / "_hf_spaces_proxy" / "_space" / "_server.py"
+SCHEMA = ROOT / "_hf_spaces_proxy" / "_space" / "_utils" / "_dataset_schema.py"
 
 
 def test_runtime_rejects_retired_feedback_lineage_aliases_instead_of_reading_them():

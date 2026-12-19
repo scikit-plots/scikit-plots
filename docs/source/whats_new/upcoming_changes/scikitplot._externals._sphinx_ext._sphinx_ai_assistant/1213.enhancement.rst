@@ -1,0 +1,10 @@
+- The HF Spaces proxy's server is one package, ``_hf_spaces_proxy/_space/``
+  (``_server.py``, ``_utils/``, ``_providers/``, ``_page_feedback/``), started
+  by a thin root ``app.py`` (``uvicorn app:app`` as before). Every server
+  module imports its siblings relatively, so the Space and the tests run the
+  same code under one name and an import error inside a module is no longer
+  replaced by ``No module named '_utils'``. The release evidence now binds
+  every file of that package, not only ``_utils/``. A Space owner uploads
+  ``app.py`` and the whole ``_space/`` folder, removes the old top-level
+  ``_utils/``, ``_providers/`` and ``_page_feedback/`` folders, and rebuilds
+  the image once.

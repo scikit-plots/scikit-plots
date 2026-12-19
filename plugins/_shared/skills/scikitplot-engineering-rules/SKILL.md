@@ -34,7 +34,7 @@ number ("Rule 52").
 | [`rules/documentation.md`](rules/documentation.md) | guides, docstrings, examples |
 | [`rules/numpydocstr.md`](rules/numpydocstr.md) | writing or changing any docstring: sections, parameters, cross-references |
 | [`rules/logging.md`](rules/logging.md) | code that logs, prints or writes to stdout/stderr, and tests that assert on logs |
-| [`rules/module_submodule_actual_mock_patch.md`](rules/module_submodule_actual_mock_patch.md) | imports inside the package, `sys.path`, mocks and patches in tests |
+| [`rules/module_submodule_actual_mock_patch.md`](rules/module_submodule_actual_mock_patch.md) | imports inside the package, `sys.path`, submodule layout (README, mirrored tests), mocks and patches in tests |
 | [`rules/security.md`](rules/security.md) | public AI services: origins, billed access, caps, secrets, owner routes |
 
 ## Adding a lesson (after any correction, failed check or review finding)

@@ -121,7 +121,7 @@ def _run_pytest(*, python: str, redis_server: str, mode: str) -> None:
             "-q",
             "-p",
             "no:cacheprovider",
-            "tests/_hf_spaces_proxy/_utils/test__provider_artifact_lifecycle__redis_chaos.py",
+            "tests/_hf_spaces_proxy/_space/_utils/test__provider_artifact_lifecycle__redis_chaos.py",
             "tests/_hf_spaces_proxy/ci/test_run_redis_chaos.py",
             "-k",
             "live_redis or live_standalone",
