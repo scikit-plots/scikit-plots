@@ -293,3 +293,47 @@ an "Effect on scikit-plots/skills" section: what the merge publishes there
 (from the build comparison in section 5), whether the usage skills were
 regenerated, and any open directory finding (the tasks of
 `maintenances/_plugins/todo/todo.md`).
+
+## 9. Two or more sessions at once (several chats or accounts)
+
+The repository is the only shared memory: sessions never see each other's
+chats. Everything one session knows, the other learns from `main`, the
+open pull requests and the ledger notes. Work so that both read the same
+facts and reach the same decision (Rule 179).
+
+1. **Same facts.** Fetch `origin/main` before every choice and branch from
+   it. Run `orient.py --github`; never trust a list from a chat, including
+   this file's FILL IN block, over what the tree and GitHub say now.
+2. **Same choice, no collision.** Pick work with
+   `next_challenges.py --github --slot K`. Each session has its own slot
+   number (the first account 1, the second 2, ...); everyone gets the same
+   ranking and the same `fingerprint`. If the task names an area, add
+   `--area <path>`.
+3. **Claim at once.** Before the first real commit, open a draft pull
+   request whose body has the line `Claims: upcoming_changes/<...>.md`.
+   Only declarations take a note: the `Claims:` block, and the
+   `Closes note: <path>` / `Narrows note: <path>` lines that
+   `check_note_links.py` requires at merge (a deleted note needs its
+   `Closes note:` line). Name follow-ups and references elsewhere in the
+   body freely; they take nothing. A body with none of these lines claims
+   every note it mentions (the older rule), so always write one:
+   `Claims: none` for work that closes no note.
+4. **One root cause per pull request**, paths disjoint from other open
+   pull requests. When you need a file another open pull request changes,
+   wait for its merge, or comment on it with what you need; never edit its
+   branch.
+5. **Verify each other, not only yourself.** Before a pull request from
+   another session is merged, the other session reviews it with section 5:
+   check out its branch, rerun the gates, confirm its tests fail on `main`
+   and pass on the branch, and post the evidence as a review comment
+   (commands and counts, never secrets). A finding goes to that pull
+   request as a comment, or to a new ledger note with a `Claims: none`
+   pull request; it is never fixed silently on someone else's branch.
+6. **Hand over through the tree.** What another session must know goes
+   into the pull request description, a ledger note, or the area's
+   records, never only into a chat. A new chat on any account starts from
+   section 2 and finds it there.
+7. **After a merge**, every session fetches `main`, reruns
+   `next_challenges.py`, and checks that its branch still merges; a
+   conflict is resolved by rebasing your own branch, not by changing a
+   merged one.

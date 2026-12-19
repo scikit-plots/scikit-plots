@@ -7,7 +7,7 @@ count; that makes directory refactors silently change what a test exercises.
 """
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import pytest
 
@@ -113,6 +113,24 @@ def _skill_root() -> Path:
     )
 
 
+def _inside_part(part: str) -> bool:
+    """
+    Return whether *part* names something inside a folder on every platform.
+
+    ``Path.is_absolute`` is not enough: on Windows ``"/etc"`` and ``"C:x"`` are
+    not absolute, yet joining either leaves the folder (to the drive root, or to
+    another drive). A part is refused when either path flavour sees a drive or
+    root in it, or when it climbs with ``..``.
+    """
+    if not isinstance(part, str) or not part:
+        return False
+    for flavour in (PurePosixPath, PureWindowsPath):
+        pure = flavour(part)
+        if pure.anchor or ".." in pure.parts:
+            return False
+    return True
+
+
 def proxy_guide(*parts: str) -> Path:
     """
     Return a maintainer guide of the HF Spaces proxy.
@@ -145,9 +163,7 @@ def proxy_guide(*parts: str) -> Path:
     **Developer notes.** A missing guide in a checkout is not a skip: reading
     the returned path fails the test.
     """
-    if not parts or any(
-        not part or Path(part).is_absolute() or ".." in Path(part).parts for part in parts
-    ):
+    if not parts or not all(_inside_part(part) for part in parts):
         raise ValueError(f"proxy_guide needs relative parts inside the folder, got {parts!r}")
     return __getattr__("MAINTENANCE_ROOT") / "_hf_spaces_proxy" / Path(*parts)
 

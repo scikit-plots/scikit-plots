@@ -117,3 +117,38 @@ def test_cli_json_slot_and_errors(tree, capsys):
     capsys.readouterr()
     assert main(["--root", str(tree), "--count", "0"]) == 2
     assert main(["--root", str(tree), "--open-prs", str(tree / "missing.json")]) == 2
+
+
+def test_a_claims_block_claims_only_what_it_lists(tree):
+    """Follow-ups and references outside ``Claims:`` take nothing."""
+    body = (
+        "Fixes the thing.\n\n"
+        "Claims: upcoming_changes/a/three.md\n\n"
+        "## Notes\n\nFollow-up recorded in upcoming_changes/a/one.md; see also six.\n"
+    )
+    prs = [{"number": 7, "title": "fix", "body": body, "files": []}]
+    report = plan(read_notes(tree), prs, count=10)
+    assert report["claimed"] == {"upcoming_changes/a/three.md": [7]}
+    assert "upcoming_changes/a/one.md" in [s["path"] for s in report["slots"]]
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ("no block here, upcoming_changes/a/x.md", None),
+        ("Claims: upcoming_changes/a/x.md, upcoming_changes/b/y.md", {"upcoming_changes/a/x.md", "upcoming_changes/b/y.md"}),
+        ("**Claims:**\n- `upcoming_changes/a/x.md`\n* upcoming_changes/b/y.md\n\nlater upcoming_changes/c/z.md", {"upcoming_changes/a/x.md", "upcoming_changes/b/y.md"}),
+        ("claims: none", set()),
+        ("Closes note: upcoming_changes/a/x.md\n- Narrows note: `upcoming_changes/b/y.md`\nsee upcoming_changes/c/z.md", {"upcoming_changes/a/x.md", "upcoming_changes/b/y.md"}),
+        ("Claims: upcoming_changes/a/x.md\ntext\nClaims: upcoming_changes/b/y.md", {"upcoming_changes/a/x.md", "upcoming_changes/b/y.md"}),
+    ],
+)
+def test_declared_claims_parsing(body, expected):
+    got = nc["declared_claims"](body)
+    assert got == (None if expected is None else frozenset(expected))
+
+
+def test_a_claims_block_still_yields_to_a_changed_note_file(tree):
+    """A pull request that edits or deletes a note's file claims it whatever its body says."""
+    prs = [{"number": 5, "title": "t", "body": "Claims: none", "files": ["upcoming_changes/a/one.md"]}]
+    assert plan(read_notes(tree), prs, count=10)["claimed"] == {"upcoming_changes/a/one.md": [5]}

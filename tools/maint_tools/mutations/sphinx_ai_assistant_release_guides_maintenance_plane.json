@@ -40,14 +40,20 @@
     {
       "label": "climbing parts accepted",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_paths.py",
-      "old": "or \"..\" in Path(part).parts for part in parts",
-      "new": "for part in parts"
+      "old": "        if pure.anchor or \"..\" in pure.parts:",
+      "new": "        if pure.anchor:"
     },
     {
       "label": "a document folder becomes an area",
       "file": "maintenances/_repo/_maintenance/tools/check_records.py",
       "old": "    return folder.is_dir() and any((folder / marker).exists() for marker in _AREA_MARKERS)",
       "new": "    return folder.is_dir() and any(p.is_file() for p in folder.rglob(\"*\"))"
+    },
+    {
+      "label": "a Windows drive or root accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_paths.py",
+      "old": "    for flavour in (PurePosixPath, PureWindowsPath):",
+      "new": "    for flavour in (PurePosixPath,):"
     }
   ]
 }

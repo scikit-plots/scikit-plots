@@ -1,0 +1,7 @@
+- Two HF Spaces proxy release gates (``rebridge_archive_merkle_authority``
+  and ``govern_archive_merkle_log_authority``) import their sibling gates
+  relatively only. Before, they tried ``import <sibling>`` first: with the
+  ``security/`` folder on ``sys.path`` that started running the sibling a
+  second time under its bare name before the retry. The static sweep's
+  ``import-fallback-by-exception`` check now finds an import retried in
+  either order, so this form cannot return.

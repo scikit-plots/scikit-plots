@@ -896,6 +896,22 @@ class ImportResolutionTests(unittest.TestCase):
                 self.assertEqual(len(details), 1)
                 self.assertIn(f"when {name} is raised", details[0])
 
+    def test_a_flat_import_retried_relative_is_a_fallback_too(self):
+        cases = {
+            "try:\n    import x\nexcept ImportError:\n    from . import x\n": 1,
+            "try:\n    import x as y\nexcept ModuleNotFoundError:  # package\n    from .x import y\n": 1,
+            "try:\n    from x import y\nexcept ImportError:\n    from ..x import y\n": 1,
+            # a version shim between two absolute names is not a fallback
+            "try:\n    import tomllib\nexcept ModuleNotFoundError:\n    import tomli as tomllib\n": 0,
+        }
+        for source, expected in cases.items():
+            with self.subTest(source=source):
+                rows = self.found(self.files(**{"scikitplot/area/mod.py": source}), self.policy())
+                details = [r[4] for r in rows if r[0] == "scikitplot/area/mod.py"]
+                self.assertEqual(len(details), expected)
+                if expected:
+                    self.assertIn("absolute import retried relative", details[0])
+
     def test_an_exact_count_acknowledges_and_noqa_does_not(self):
         entry = {"kind": "entry-point", "count": 2, "why": "run as a file"}
         rows = self.found(policy=self.policy({"scikitplot/area/mod.py": {"import-sys-path-edit": entry}}))

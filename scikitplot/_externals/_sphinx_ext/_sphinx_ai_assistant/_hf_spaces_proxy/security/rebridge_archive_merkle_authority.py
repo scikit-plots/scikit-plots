@@ -32,14 +32,9 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 logger = logging.getLogger(__name__)
 
-try:
-    import continue_archive_merkle_authority as run166
-    import govern_archive_merkle_log_authority as run165
-    import verify_archive_merkle_transparency as merkle
-except ImportError:  # canonical package import
-    from . import continue_archive_merkle_authority as run166
-    from . import govern_archive_merkle_log_authority as run165
-    from . import verify_archive_merkle_transparency as merkle
+from . import continue_archive_merkle_authority as run166
+from . import govern_archive_merkle_log_authority as run165
+from . import verify_archive_merkle_transparency as merkle
 from ._frozen_input import frozen_copy
 
 HERE = Path(__file__).resolve().parent

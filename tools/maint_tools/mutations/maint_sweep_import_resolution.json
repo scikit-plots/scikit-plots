@@ -15,8 +15,8 @@
     {
       "label": "fallback: any handler counts only when the try body has no relative import",
       "file": "tools/maint_tools/sweep_static.py",
-      "old": "            relative = any(isinstance(s, ast.ImportFrom) and s.level > 0 for s in node.body)",
-      "new": "            relative = not any(isinstance(s, ast.ImportFrom) and s.level > 0 for s in node.body)"
+      "old": "            body_relative = any(_is_relative_import(s) for s in node.body)",
+      "new": "            body_relative = not any(_is_relative_import(s) for s in node.body)"
     },
     {
       "label": "absolute-self: reported even where the package chain is broken",
