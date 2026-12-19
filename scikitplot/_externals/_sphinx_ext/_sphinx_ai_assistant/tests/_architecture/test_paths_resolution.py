@@ -87,3 +87,15 @@ def test_importing_a_repository_name_outside_a_checkout_is_a_skip_not_a_collecti
     assert run.returncode == pytest.ExitCode.NO_TESTS_COLLECTED, report
     # The summary line alone: "1 skipped in 0.01s" (an error would add ", 1 error").
     assert re.search(r"^1 skipped in [0-9.]+s$", run.stdout, re.MULTILINE), report
+
+
+def test_every_exported_repository_path_exists_in_a_checkout():
+    """A path ``_paths`` exports must exist, or a test that uses it fails for the wrong reason."""
+    from .. import _paths
+
+    repository = _paths.REPOSITORY_ROOT  # skips outside a checkout
+    assert repository.is_dir()
+    for name in ("MAINTENANCE_ROOT", "SKILL_ROOT"):
+        path = getattr(_paths, name)
+        assert path.is_dir(), f"{name} -> {path.relative_to(repository)} does not exist"
+    assert (_paths.SKILL_ROOT / "SKILL.md").is_file()
