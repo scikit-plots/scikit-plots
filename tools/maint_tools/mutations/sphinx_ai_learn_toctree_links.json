@@ -26,7 +26,7 @@
     {
       "label": "ai learn toctree: single-label host accepted",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
-      "old": "        or len(labels) < 2\n",
+      "old": "        or len(labels) < MIN_HOST_LABELS\n",
       "new": ""
     },
     {
