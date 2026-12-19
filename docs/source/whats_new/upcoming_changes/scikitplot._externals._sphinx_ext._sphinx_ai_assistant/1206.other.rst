@@ -1,0 +1,4 @@
+- The live Redis cluster test's worker processes start outside the checkout
+  and report which files they imported; the test fails when a worker ran
+  another copy of the code (an installed scikit-plots) instead of the code
+  under test. A new test checks this without Redis.
