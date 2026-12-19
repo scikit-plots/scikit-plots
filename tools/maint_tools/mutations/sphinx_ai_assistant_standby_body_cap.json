@@ -1,6 +1,6 @@
 {
   "tests": [
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test_app.py"
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/test__server.py"
   ],
   "pytest_args": [
     "-x",
@@ -15,25 +15,25 @@
   "mutations": [
     {
       "label": "standby not detected",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "    standby = _PAID_ACCESS.state() == \"standby\"\n",
       "new": "    standby = False\n"
     },
     {
       "label": "json body uncapped",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "    if cap is not None and cap < MAX_BODY_BYTES:\n",
       "new": "    if False:\n"
     },
     {
       "label": "upload limit uncapped",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "max_file_bytes=min(RESOURCE_MAX_FILE_BYTES, cap or RESOURCE_MAX_FILE_BYTES)",
       "new": "max_file_bytes=RESOURCE_MAX_FILE_BYTES"
     },
     {
       "label": "cap floor removed",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "    64 * 1024,\n    min(_safe_int(os.environ.get(\"STANDBY_MAX_REQUEST_BYTES\")",
       "new": "    1,\n    min(_safe_int(os.environ.get(\"STANDBY_MAX_REQUEST_BYTES\")"
     }

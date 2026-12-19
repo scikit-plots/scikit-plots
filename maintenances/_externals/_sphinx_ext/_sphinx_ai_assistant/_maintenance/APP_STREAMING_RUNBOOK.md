@@ -1,7 +1,7 @@
 # App streaming and real-model maintenance runbook
 
 Status: **ACTIVE — proxy v6.4.0 contract**
-Owner: `_hf_spaces_proxy/app.py`
+Owner: `_hf_spaces_proxy/_space/_server.py`
 Primary regression gate: `tests/test_proxy_streaming_state.py`
 
 This runbook exists so a future maintainer can distinguish a browser/UI problem
@@ -332,7 +332,7 @@ From the runtime module root:
 ```bash
 python -m pytest -q tests/test_proxy_streaming_state.py tests/test_stub_model.py
 node --check _static/ai-assistant.js
-python -m py_compile _hf_spaces_proxy/app.py _hf_spaces_proxy/_utils/_shared_logic.py
+python -m py_compile _hf_spaces_proxy/_space/_server.py _hf_spaces_proxy/_space/_utils/_shared_logic.py
 ```
 
 For the available standalone non-Sphinx suite:

@@ -55,7 +55,7 @@ def _proxy_version_from_source() -> str:
     """
     import ast
 
-    tree = ast.parse((PROXY / "_utils" / "_shared_logic.py").read_text(encoding="utf-8"))
+    tree = ast.parse((PROXY / "_space" / "_utils" / "_shared_logic.py").read_text(encoding="utf-8"))
     values = [
         node.value.value
         for node in tree.body
@@ -485,20 +485,42 @@ def test_release_evidence_rejects_oversize_manifest_old_sbom_and_unresolved_base
         verify_mod.verify(unresolved, now=now)
 
 
-def test_runtime_source_digest_includes_non_python_utils_files(tmp_path):
+def test_runtime_source_digest_binds_every_file_the_image_ships(tmp_path):
+    """The image copies the whole server package: each of its files is bound."""
     root = tmp_path / "runtime"
     root.mkdir()
     for name in verify_mod.RUNTIME_SOURCE_FILES:
         (root / name).write_text(f"{name}\n", encoding="utf-8")
-    utils = root / "_utils"
-    utils.mkdir()
-    (utils / "module.py").write_text("VALUE = 1\n", encoding="utf-8")
-    extra = utils / "runtime-policy.dat"
-    extra.write_text("policy-a\n", encoding="utf-8")
-    before = verify_mod._runtime_source_sha256(root)
-    extra.write_text("policy-b\n", encoding="utf-8")
-    after = verify_mod._runtime_source_sha256(root)
-    assert before != after
+    package = root / verify_mod.RUNTIME_SOURCE_PACKAGE
+    for rel in ("_server.py", "_utils/module.py", "_utils/runtime-policy.dat",
+                "_providers/openai.py", "_page_feedback/_contracts.py"):  # fmt: skip
+        (package / rel).parent.mkdir(parents=True, exist_ok=True)
+        (package / rel).write_text("a\n", encoding="utf-8")
+    base = verify_mod._runtime_source_sha256(root)
+    for rel in ("_server.py", "_utils/runtime-policy.dat", "_providers/openai.py",
+                "_page_feedback/_contracts.py"):  # fmt: skip
+        (package / rel).write_text("b\n", encoding="utf-8")
+        assert verify_mod._runtime_source_sha256(root) != base, rel
+        (package / rel).write_text("a\n", encoding="utf-8")
+    # Bytecode is not an input; a missing package fails closed.
+    (package / "_utils" / "__pycache__").mkdir()
+    (package / "_utils" / "__pycache__" / "module.cpython-313.pyc").write_bytes(b"x")
+    # The image's .dockerignore drops loose bytecode too, so it is no input.
+    (package / "_utils" / "module.pyc").write_bytes(b"x")
+    (package / "_utils" / "module.pyo").write_bytes(b"x")
+    assert verify_mod._runtime_source_sha256(root) == base
+    import shutil
+
+    # A package reached through a link is not the one the image copies.
+    elsewhere = tmp_path / "elsewhere"
+    package.rename(elsewhere)
+    package.symlink_to(elsewhere, target_is_directory=True)
+    with pytest.raises(verify_mod.EvidenceError, match="RUNTIME_SOURCE_PACKAGE_INVALID"):
+        verify_mod._runtime_source_sha256(root)
+    package.unlink()
+    shutil.rmtree(elsewhere)
+    with pytest.raises(verify_mod.EvidenceError, match="RUNTIME_SOURCE_PACKAGE_INVALID"):
+        verify_mod._runtime_source_sha256(root)
 
 
 def test_proxy_version_ratchets_to_feedback_review_training_release():
@@ -517,11 +539,11 @@ def test_proxy_version_is_stated_once_and_repeated_consistently():
     reads: the two module banners and the health-check example.
     """
     banner = f"v{CURRENT_PROXY_VERSION}"
-    shared_text = (PROXY / "_utils" / "_shared_logic.py").read_text(encoding="utf-8")
-    app_text = (PROXY / "app.py").read_text(encoding="utf-8")
+    shared_text = (PROXY / "_space" / "_utils" / "_shared_logic.py").read_text(encoding="utf-8")
+    app_text = (PROXY / "_space" / "_server.py").read_text(encoding="utf-8")
     readme = (PROXY / "README.md").read_text(encoding="utf-8")
     assert f"# _shared_logic.py  {banner}" in shared_text
-    assert f"_hf_spaces_proxy/app.py  {banner}" in app_text
+    assert f"_hf_spaces_proxy/_space/_server.py  {banner}" in app_text
     assert f'{{"status":"ok","version":"{CURRENT_PROXY_VERSION}"}}' in readme
 
 

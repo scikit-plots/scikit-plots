@@ -17,5 +17,5 @@ free number (see [`../SKILL.md`](../SKILL.md)).
   7. **Encapsulation**: the browser and the docs build never hold a key; outbound URLs are operator-configured and validated (scheme, host class, no credentials, no redirects); replies are size-bounded and never followed to provider-chosen URLs.
   8. **Visibility**: `/health` and the owner view report the policy in force (counts, states, caps), never secrets or client identities; refusals are logged as bounded codes.
   9. **Defaults**: every new setting fails closed, and stub models keep a free test path open.
-- **Verified by:** the pull request's description lists the nine layers with "unchanged", "tightened" or "n/a"; `tests/_integration/test_release_security_boundary.py` and `tests/_hf_spaces_proxy/_cases/app/spend_guard.py` pass.
+- **Verified by:** the pull request's description lists the nine layers with "unchanged", "tightened" or "n/a"; `tests/_integration/test_release_security_boundary.py` and `tests/_hf_spaces_proxy/_space/_cases/server/spend_guard.py` pass.
 - **Added:** 2026-12-19. Root cause: the proxy is public source and was probed for free model access; each layer had been added for one incident, so no review checked that the layers together still bounded cost and protected secrets.

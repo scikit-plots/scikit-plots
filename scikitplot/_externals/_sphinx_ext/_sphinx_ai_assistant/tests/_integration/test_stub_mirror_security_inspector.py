@@ -15,11 +15,9 @@ import pytest
 ROOT = RUNTIME_ROOT
 DEV_PROXY = MAINTENANCE_ROOT / "_maintenance" / "tools" / "dev_proxy.py"
 PROXY_DIR = ROOT / "_hf_spaces_proxy"
-if str(PROXY_DIR) not in sys.path:
-    sys.path.insert(0, str(PROXY_DIR))
 os.environ.setdefault("HF_TOKEN", "")
-app = importlib.import_module("app")
-stub = importlib.import_module("_utils._stub_model")
+from ..._hf_spaces_proxy._space import _server as app
+from ..._hf_spaces_proxy._space._utils import _stub_model as stub
 
 TOKEN = "hf_abcdefghijklmnopqrstuvwxyz0123456789"
 _key = "KEY"  # slip: detect private key
@@ -123,7 +121,7 @@ async def test_structured_mirror_separates_client_wire_from_effective_ai_input(m
     monkeypatch.setattr(app, "STUB_ENABLED", True)
     response = await app._stub_intercept(_wire(), {})
     text = json.loads(response.body)["choices"][0]["message"]["content"]
-    from _utils._chat_contract import SERVER_SYSTEM_POLICY
+    from ..._hf_spaces_proxy._space._utils._chat_contract import SERVER_SYSTEM_POLICY
 
     assert "browser-sent system prompt: `not sent`" in text
     assert "server-owned system policy: `added after browser→proxy validation`" in text
@@ -228,7 +226,7 @@ def test_python_catalog_exposes_six_visible_models_in_requested_order() -> None:
 
 
 def test_proxy_and_local_dev_pass_raw_wire_fingerprint_to_mirror() -> None:
-    proxy = (PROXY_DIR / "app.py").read_text(encoding="utf-8")
+    proxy = (PROXY_DIR / "_space" / "_server.py").read_text(encoding="utf-8")
     dev = DEV_PROXY.read_text(encoding="utf-8")
     for text in (proxy, dev):
         assert "wire_body_bytes" in text

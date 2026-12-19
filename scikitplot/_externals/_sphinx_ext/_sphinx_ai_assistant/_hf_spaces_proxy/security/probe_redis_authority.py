@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .._utils._redis_security import (
+from .._space._utils._redis_security import (
     RedisSecurityError,
     redis_connection_kwargs,
 )

@@ -26,7 +26,7 @@ def _load_contract(path: Path):
 
 
 def test_model_and_proxy_ship_identical_chat_contract() -> None:
-    assert (MODEL / "_chat_contract.py").read_bytes() == (PROXY / "_utils" / "_chat_contract.py").read_bytes()
+    assert (MODEL / "_chat_contract.py").read_bytes() == (PROXY / "_space" / "_utils" / "_chat_contract.py").read_bytes()
 
 
 def test_direct_model_contract_rejects_openai_system_messages() -> None:
@@ -68,7 +68,7 @@ def test_model_app_route_parses_contract_not_client_messages() -> None:
 
 
 def test_proxy_path2_preserves_structured_contract() -> None:
-    src = (PROXY / "app.py").read_text(encoding="utf-8")
+    src = (PROXY / "_space" / "_server.py").read_text(encoding="utf-8")
     forward = src[src.index("async def _forward("):src.index("def _server_owned_chat_body", src.index("async def _forward("))]
     assert "structured_body: bytes | None = None" in forward
     assert "wire_body = structured_body if _path2_contract else body" in forward

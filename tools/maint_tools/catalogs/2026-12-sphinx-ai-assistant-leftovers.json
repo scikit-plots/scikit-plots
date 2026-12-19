@@ -12,8 +12,8 @@
    "summary": "Tests that exercise the HF Spaces proxy as it runs in Docker put the proxy folder on `sys.path` (26 sites) or load modules from file paths (16 sites), across 41 test files. In those processes the proxy's modules can be imported both as `_utils.x` (flat, as in Docker) and as `scikitplot._externals...._hf_spaces_proxy._utils.x` (package), giving two copies of their state.",
    "why": "A test can pass against one copy while the code path it means to cover uses the other; module-level state (rate limiters, registries, caches) is then not the state under test.",
    "evidence": [
-    "`python -B tools/maint_tools/sweep_static.py --list import-sys-path-edit` lists 26 test sites such as `tests/_hf_spaces_proxy/_utils/test__rate_limit.py`: `sys.path.insert(0, str(PROXY))`.",
-    "`tests/_hf_spaces_proxy/_utils/test__zip_workspace.py` imports `from _utils import _zip_workspace` after editing `sys.path`; its logger is `_utils._zip_workspace`, not the package name."
+    "`python -B tools/maint_tools/sweep_static.py --list import-sys-path-edit` lists 26 test sites such as `tests/_hf_spaces_proxy/_space/_utils/test__rate_limit.py`: `sys.path.insert(0, str(PROXY))`.",
+    "`tests/_hf_spaces_proxy/_space/_utils/test__zip_workspace.py` imports `from _utils import _zip_workspace` after editing `sys.path`; its logger is `_utils._zip_workspace`, not the package name."
    ],
    "cause": "The Docker image copies the proxy flat (`_utils`, `_providers`, `app.py` at the top), so tests copied that layout to test what runs in production.",
    "expected": "Tests import the proxy by package name with relative imports; a test that must check the flat Docker layout does so in a fresh process and is an `isolation` entry in the import policy with its reason.",

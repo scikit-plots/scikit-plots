@@ -29,7 +29,7 @@ publication planning            -> _publication.py, _publication_cli.py, _public
 shared registries               -> _registry.py
 Sphinx lifecycle                -> _sphinx.py
 browser behaviour               -> _static/*.js
-publication transport           -> _sphinx_ai_assistant/_hf_spaces_proxy/_utils/_learn_publication.py
+publication transport           -> _sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_learn_publication.py
 ```
 
 ## The two checkouts

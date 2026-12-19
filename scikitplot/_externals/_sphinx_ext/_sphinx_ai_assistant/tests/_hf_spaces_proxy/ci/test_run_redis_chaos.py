@@ -25,14 +25,14 @@ import time
 
 import pytest
 
-from ...._hf_spaces_proxy._utils._provider_artifact import (
+from ...._hf_spaces_proxy._space._utils._provider_artifact import (
     PROVIDER_ARTIFACT_CONTRACT,
     ProviderArtifactError,
     ProviderArtifactGeneratorSpec,
     build_provider_artifact_receipt_from_digest,
     parse_provider_artifact_request,
 )
-from ...._hf_spaces_proxy._utils._provider_artifact_lifecycle import (
+from ...._hf_spaces_proxy._space._utils._provider_artifact_lifecycle import (
     RedisProviderArtifactLifecycleRegistry,
 )
 

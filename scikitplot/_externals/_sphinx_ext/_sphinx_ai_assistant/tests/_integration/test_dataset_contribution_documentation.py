@@ -77,10 +77,10 @@ def test_deep_guide_no_longer_claims_review_token_is_only_approval_path():
     assert "review-token-only promotion" in head
     assert "not the only one" in head
 
-    shared = (ROOT / "_hf_spaces_proxy" / "_utils" / "_shared_logic.py").read_text(encoding="utf-8")
+    shared = (ROOT / "_hf_spaces_proxy" / "_space" / "_utils" / "_shared_logic.py").read_text(encoding="utf-8")
     assert 'DEFAULT_CONTRIBUTION_REVIEW_MODE: str = "provider-pr"' in shared
     assert "(the default)" in head[head.index("**Recommended human-review mode:**"):head.index("**Compatibility mode:**")]
-    app = (ROOT / "_hf_spaces_proxy" / "app.py").read_text(encoding="utf-8")
+    app = (ROOT / "_hf_spaces_proxy" / "_space" / "_server.py").read_text(encoding="utf-8")
     assert 'if CONTRIBUTION_REVIEW_MODE not in {"ledger", "provider-pr"}:\n    CONTRIBUTION_REVIEW_MODE = "ledger"' in app
     assert "An unrecognised mode value selects `ledger`" in head
 

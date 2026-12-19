@@ -35,7 +35,7 @@ Run 127 separates **route planning** from **credential-bearing execution**. The 
 
 ### Tree-preserving ZIP edit workspace
 
-Run 137 introduces `_utils/_zip_workspace.py` as a provider-neutral server-side primitive
+Run 137 introduces `_space/_utils/_zip_workspace.py` as a provider-neutral server-side primitive
 for the later "edit selected files and return the complete project ZIP" artifact flow.
 The source ZIP, not a selected-file subset, owns the tree. Only exact existing regular
 files may be replaced; additions, deletions, renames, directory replacement, symlinks,
@@ -68,7 +68,7 @@ local/central flag inconsistencies fail closed. The source generation is copied 
 server-owned archive spool after SHA-256 binding; inspection and raw-record copying use that
 stable snapshot while the caller source is rehashed around the operation.
 
-Run 139 adds the API/orchestration layer in `_utils/_zip_artifact.py` and
+Run 139 adds the API/orchestration layer in `_space/_utils/_zip_artifact.py` and
 `POST /v1/artifacts/zip-edit`. Its request contract has separate source, authorization, and
 proposal blocks. `authorization.paths` is the only edit grant; `proposal.replacements` is
 untrusted model/client data and can only reference that grant. The workspace re-checks the
@@ -220,33 +220,38 @@ on the same proxy without interfering.
 
 | File | Purpose |
 |---|---|
-| `app.py` | FastAPI proxy application — deployment entrypoint and route handlers |
+| `app.py` | Deployment entrypoint (`uvicorn app:app`): exposes the server's `app`, nothing else |
+| `_space/` | The server package the Space runs, copied into the image whole |
+| `_space/_server.py` | FastAPI proxy application: routes, guards and settings |
+| `_space/_providers/` | Upstream model adapters (OpenAI, Anthropic, Gemini, Hugging Face, ...) |
+| `_space/_page_feedback/` | Byte-identical deployment mirror of the `_sphinx_feedback` backend |
 | `deduplicate_dataset.py` | Canonical dataset reader/deduplicator CLI |
-| `_utils/` | Private Python implementation package used by `app.py` and the deduplication CLI |
-| `_utils/_shared_logic.py` | Shared proxy/service routing, validation, and redaction helpers |
-| `_utils/_share_contract.py` | Global Share schema validation, rendering, and edit-capability helpers |
-| `_utils/_share_store.py` | Global Share lifecycle authority (`memory` / `sqlite` / `redis`) with capability-digest and bounded-store semantics |
-| `_utils/_redis_security.py` | One Redis URL/TLS policy shared by rate, Share, contribution, and provider-artifact lifecycle authorities; strict mode forces verified TLS |
-| `_utils/_contribution_ledger.py` | Capability-hashed contribution receipt lifecycle authority |
-| `_utils/_dataset_schema.py` | Canonical feedback/contribution schema and normalization |
-| `_utils/_storage.py` | Provider-neutral record storage coordinator |
+| `_space/_utils/` | Contracts, stores, rate limits, catalogs and telemetry used by the server and the deduplication CLI |
+| `_space/_utils/_shared_logic.py` | Shared proxy/service routing, validation, and redaction helpers |
+| `_space/_utils/_share_contract.py` | Global Share schema validation, rendering, and edit-capability helpers |
+| `_space/_utils/_share_store.py` | Global Share lifecycle authority (`memory` / `sqlite` / `redis`) with capability-digest and bounded-store semantics |
+| `_space/_utils/_redis_security.py` | One Redis URL/TLS policy shared by rate, Share, contribution, and provider-artifact lifecycle authorities; strict mode forces verified TLS |
+| `_space/_utils/_contribution_ledger.py` | Capability-hashed contribution receipt lifecycle authority |
+| `_space/_utils/_dataset_schema.py` | Canonical feedback/contribution schema and normalization |
+| `_space/_utils/_storage.py` | Provider-neutral record storage coordinator |
 | `Dockerfile` | Digest-pinned two-stage, non-root production container |
 | `.dockerignore` | Deny-by-default Docker build-context allowlist |
 | `requirements.txt` | Human-readable exact direct-dependency manifest |
 | `requirements.lock` | Complete Linux/amd64 CPython 3.11 binary-wheel closure with SHA-256 hashes |
-| `security/` | Offline lock/SBOM verifier, policy, CycloneDX Python SBOM, and networked release gates |
+| `security/` | Offline lock/SBOM verifier, policy, CycloneDX Python SBOM, and networked release gates (run through `gate.py`; never deployed) |
+| `gate.py` | Starts one release gate or CI runner inside its package: `python -I gate.py security.<gate>` |
 | `docker-compose.hardened.reference.yml` | Operator reference for read-only/rootless/capability-dropped deployment |
 | `README.md` | This file — HF Space metadata + full documentation |
 | `./FEEDBACK_REVIEW_GUIDE.md` | Local ratings, generic page feedback, maintainer Q&A review, update/withdraw semantics, and reviewer operations |
 | `./DATASET_CONTRIBUTION_GUIDE.md` | Reader + maintainer contribution lifecycle, native review, receipt management, and scenario guide |
 | `DATASET_COLLECTION_GUIDANCE.md` | Deep multi-store operations, provider topology, migration, deduplication, and training-data assembly |
 
-> **Critical** — commit the complete `_utils/`, `_providers/`, and `_page_feedback/`
-> packages with `app.py`. The Dockerfile copies these runtime packages as directories so
-> deployment dependencies cannot be accidentally omitted one-by-one. `_page_feedback/` is
-> a deterministic deployment mirror of the authoritative `_sphinx_feedback` backend and
-> must remain byte-matched by tests. The only supported root-level Python entrypoints are
-> `app.py` and `deduplicate_dataset.py`.
+> **Critical** — commit the complete `_space/` package with `app.py`. The Dockerfile
+> copies it as one directory, so no runtime module can be omitted one by one, and every
+> module in it imports its siblings relatively: the Space runs the same code, under one
+> name, as the tests do. `_space/_page_feedback/` is a deterministic deployment mirror of
+> the authoritative `_sphinx_feedback` backend and must remain byte-matched by tests. The
+> only supported root-level Python entrypoints are `app.py` and `deduplicate_dataset.py`.
 
 ---
 
@@ -1682,7 +1687,7 @@ the custom ZeroGPU Space that actually has the weights loaded.  This is why
 | `POST /v1/chat/completions` → 503 / 404 for `scikit-plots/*` | Path-2 not configured | Set `HF_SPACES_MODEL_URL` and `HF_SPACES_MODEL_NAMESPACES=scikit-plots` |
 | Status page shows `contribute_ready: false` | Primary storage is not write-ready | Inspect `storage.targets` first. `RECORD_STORAGE_TARGETS`, when non-empty, is authoritative over legacy `TRAINING_DATASET_REPO`. |
 | Legacy status shows `least_privilege_mode: false` | Legacy HF mode is falling back to the inference token | Set a dedicated dataset-token Secret. In provider-neutral mode, use each target's `token_env` Secret instead. |
-| Container crashes: `ModuleNotFoundError` for `_utils` or a helper module | `_utils/` is missing/incomplete in the Space repo or image | Commit the complete `_utils/` directory alongside `app.py`; Dockerfile v3.2 copies it as one package |
+| Container crashes: `ModuleNotFoundError` for `_space` or a helper module | `_space/` is missing/incomplete in the Space repo or image (or an older upload still has `_utils/` at the top) | Upload the complete `_space/` folder alongside `app.py` and delete any old top-level `_utils/`, `_providers/` and `_page_feedback/`; the Dockerfile copies `_space/` as one package |
 | 413 on large chat request | Body exceeds `MAX_BODY_BYTES` (default 10 MiB; hard ceiling 16 MiB) | Reduce the request. The application ceiling is intentionally bounded rather than arbitrarily raised. |
 | Startup log: `WARNING: Startup token-config check: HF_TOKEN has type 'write' …` | A write token is being used for inference — violates least-privilege | Replace `HF_TOKEN` with a read or fine-grained token scoped to Inference only; set `HF_TOKEN_TYPE=read` or `HF_TOKEN_TYPE=fine-grained` as a Space Variable |
 | Startup diagnostic reports dataset token type `read` | A read-only token is configured for persistence | Replace it with a fine-grained token scoped to write the dataset repo (preferred), or a classic Write token; set `HF_DATASET_TOKEN_TYPE=fine-grained` or `write` as a Space Variable |
@@ -2004,7 +2009,7 @@ so it executes the production Lua text rather than a semantic mock. In Redis-ena
 mandatory with:
 
 ```bash
-RUN146_REDIS_CHAOS_REQUIRED=1 pytest -q tests/_hf_spaces_proxy/_utils/test__provider_artifact_lifecycle__redis_chaos.py
+RUN146_REDIS_CHAOS_REQUIRED=1 pytest -q tests/_hf_spaces_proxy/_space/_utils/test__provider_artifact_lifecycle__redis_chaos.py
 ```
 
 `RUN146_REDIS_SERVER=/path/to/redis-server` may select an explicit Redis 7/8 binary. The live gate

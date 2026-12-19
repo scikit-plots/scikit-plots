@@ -183,3 +183,4 @@ titles, then open the file that holds the rules you need.
 | 175 | Typing | a name needed only by annotations is imported under `TYPE_CHECKING`, and annotations are never evaluated | [portability.md](rules/portability.md) |
 | 176 | Imports | a package `__init__.py` imports its submodules and their names directly; lazy resolution is a recorded exception | [module_submodule_actual_mock_patch.md](rules/module_submodule_actual_mock_patch.md) |
 | 177 | Security | every review of a public AI service re-checks its layered defences and usage limits | [security.md](rules/security.md) |
+| 178 | Layout | every submodule has the same shape: package marker, README, and one test file per source file, named after it | [module_submodule_actual_mock_patch.md](rules/module_submodule_actual_mock_patch.md) |

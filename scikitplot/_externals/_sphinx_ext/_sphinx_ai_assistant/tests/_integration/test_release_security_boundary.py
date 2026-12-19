@@ -18,11 +18,9 @@ PROXY = ROOT / "_hf_spaces_proxy"
 MODEL = ROOT / "_hf_spaces_model"
 WORKER = ROOT / "_cf_worker" / "index.js"
 DEV_PROXY = MAINTENANCE_ROOT / "_maintenance" / "tools" / "dev_proxy.py"
-if str(PROXY) not in sys.path:
-    sys.path.insert(0, str(PROXY))
 
-proxy = importlib.import_module("app")
-shared = importlib.import_module("_utils._shared_logic")
+from ..._hf_spaces_proxy._space import _server as proxy
+from ..._hf_spaces_proxy._space._utils import _shared_logic as shared
 
 
 def _request(*, headers: list[tuple[bytes, bytes]] | None = None, chunks: list[bytes] | None = None, client=("203.0.113.7", 1234)):
@@ -131,7 +129,7 @@ def test_forwarded_identity_is_default_deny_and_shared_helper(monkeypatch):
     # text before four named log events; it rotted when the legacy feedback
     # route was replaced by page feedback and feedback review, and it never
     # covered the routes added since.
-    tree = ast.parse((PROXY / "app.py").read_text(encoding="utf-8"))
+    tree = ast.parse((PROXY / "_space" / "_server.py").read_text(encoding="utf-8"))
     functions = {
         node.name: node
         for node in ast.walk(tree)
@@ -217,7 +215,7 @@ def test_forwarded_identity_is_default_deny_and_shared_helper(monkeypatch):
 
 
 def test_all_hf_public_body_routes_use_the_streaming_gate():
-    src = (PROXY / "app.py").read_text(encoding="utf-8")
+    src = (PROXY / "_space" / "_server.py").read_text(encoding="utf-8")
     assert "await request.body()" not in src
     assert "request.stream()" in src
     assert "return await _read_limited_body(request, MAX_BODY_BYTES" in src
@@ -311,7 +309,7 @@ def test_dev_proxy_is_loopback_plus_exact_origin_and_prebuffer_content_length_ga
 def test_discovery_default_reports_same_cors_policy_as_runtime(monkeypatch):
     monkeypatch.delenv("ALLOWED_ORIGINS", raising=False)
     # Source-level assertion prevents a reload from disturbing the shared app module.
-    src = (PROXY / "_utils" / "_shared_logic.py").read_text(encoding="utf-8")
+    src = (PROXY / "_space" / "_utils" / "_shared_logic.py").read_text(encoding="utf-8")
     assert 'os.environ.get("ALLOWED_ORIGINS", "")' in src
 
 

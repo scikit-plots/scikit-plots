@@ -28,7 +28,7 @@ Sphinx directive and assets      -> _sphinx.py
 service behaviour                -> _service/_core.py
 storage and review providers     -> _service/_sqlite.py, _service/_github.py
 reader UI                        -> _static/sphinx-feedback.js, .css
-proxy's copy (never edit)        -> _sphinx_ai_assistant/_hf_spaces_proxy/_page_feedback/
+proxy's copy (never edit)        -> _sphinx_ai_assistant/_hf_spaces_proxy/_space/_page_feedback/
 ```
 
 ## The two checkouts
@@ -52,14 +52,14 @@ the server; missing aggregate data is not a verified zero.
 
 This package is the source of the mirror the proxy carries. After editing
 `__init__.py`, `_contracts.py` or `_service/`, run
-`_sphinx_ai_assistant/_hf_spaces_proxy/_utils/sync_page_feedback_runtime.py`;
+`_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/sync_page_feedback_runtime.py`;
 a test in the assistant tree fails on any byte of difference.
 
 ## Verify
 
 ```sh
 python -B -m pytest scikitplot/_externals/_sphinx_ext/_sphinx_feedback -q
-python -B -m pytest scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_page_feedback -q
+python -B -m pytest scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_page_feedback -q
 python -B maintenances/_externals/_sphinx_ext/_maintenance_core/tools/check_all.py
 ```
 

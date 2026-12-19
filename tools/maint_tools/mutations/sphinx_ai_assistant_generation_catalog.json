@@ -1,6 +1,6 @@
 {
   "tests": [
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__generation_catalog.py"
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__generation_catalog.py"
   ],
   "pytest_args": [
     "-x",
@@ -13,61 +13,61 @@
   "mutations": [
     {
       "label": "catalog: test backends ordered before live",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_generation_catalog.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
       "old": "key=lambda r: (r[\"execution\"] != \"live\", r[\"id\"])",
       "new": "key=lambda r: (r[\"execution\"] == \"live\", r[\"id\"])"
     },
     {
       "label": "catalog: a test-only modality reported live",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_generation_catalog.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
       "old": "    elif any(b[\"execution\"] == \"live\" for b in backends):",
       "new": "    elif backends:"
     },
     {
       "label": "catalog: duplicate ids kept",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_generation_catalog.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
       "old": "        if row is not None and row[\"id\"] not in seen:",
       "new": "        if row is not None:"
     },
     {
       "label": "catalog: backend list unbounded",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_generation_catalog.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
       "old": "    return ordered[:MAX_BACKENDS]",
       "new": "    return ordered"
     },
     {
       "label": "catalog: not-ready text routes listed",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_generation_catalog.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
       "old": "        if row.get(\"ready\", True) is not False\n",
       "new": ""
     },
     {
       "label": "catalog: absolute URLs published as endpoints",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_generation_catalog.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
       "old": "    if isinstance(endpoint, str) and endpoint.startswith(\"/\"):\n        return endpoint\n    return None\n",
       "new": "    return endpoint\n"
     },
     {
       "label": "catalog: whiteboard does not follow image",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_generation_catalog.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
       "old": "    elif base[\"state\"] == \"unavailable\":\n        why = f\"{base['modality']}-unavailable\"",
       "new": "    elif False:\n        why = \"\""
     },
     {
       "label": "catalog: stub video counted live",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_utils/_generation_catalog.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
       "old": "        stub = video_mode == \"stub\"\n",
       "new": "        stub = False\n"
     },
     {
       "label": "app: HF path readiness ignores HF_TOKEN",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "        ready = bool(BACKEND_URL) or provider != \"huggingface\" or bool(HF_TOKEN)",
       "new": "        ready = True"
     },
     {
       "label": "app: catalog not published",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "    caps[\"generation_catalog\"] = build_generation_catalog(\n        caps, _generation_text_backends()\n    )\n",
       "new": ""
     }

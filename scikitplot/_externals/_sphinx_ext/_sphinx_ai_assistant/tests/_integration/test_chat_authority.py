@@ -13,12 +13,10 @@ import pytest
 
 ROOT = RUNTIME_ROOT
 PROXY = ROOT / "_hf_spaces_proxy"
-if str(PROXY) not in sys.path:
-    sys.path.insert(0, str(PROXY))
 
-chat = importlib.import_module("_utils._chat_contract")
-shared = importlib.import_module("_utils._shared_logic")
-app = importlib.import_module("app")
+from ..._hf_spaces_proxy._space._utils import _chat_contract as chat
+from ..._hf_spaces_proxy._space._utils import _shared_logic as shared
+from ..._hf_spaces_proxy._space import _server as app
 
 
 def envelope(**overrides):
@@ -180,8 +178,8 @@ def test_app_rejects_openai_body_before_forwarding() -> None:
 
 def test_docker_copies_chat_contract_and_disables_access_log() -> None:
     docker = (PROXY / "Dockerfile").read_text(encoding="utf-8")
-    assert "COPY --chown=1000:1000 _utils ./_utils" in docker
-    assert (PROXY / "_utils" / "_chat_contract.py").is_file()
+    assert "COPY --chown=1000:1000 _space ./_space" in docker
+    assert (PROXY / "_space" / "_utils" / "_chat_contract.py").is_file()
     assert "--no-access-log" in docker
 
 

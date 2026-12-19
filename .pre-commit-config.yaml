@@ -259,7 +259,7 @@ repos:
             scikitplot/cexternals/annoy/ann.png|\
             scikitplot/cexternals/_annoy/src/annoymodule.cc|\
             scikitplot/random/_kiss/_backup/kiss_random.cpp|\
-            scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/app.py\
+            scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py\
           )$"
 
   # Syntax Validation: JSON, YAML, TOML, XML, etc.

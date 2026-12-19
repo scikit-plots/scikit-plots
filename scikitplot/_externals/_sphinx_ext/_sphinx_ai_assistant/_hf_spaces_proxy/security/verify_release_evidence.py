@@ -50,6 +50,8 @@ RUNTIME_SOURCE_FILES = (
     "app.py",
     "deduplicate_dataset.py",
 )
+#: The package the image copies whole next to ``app.py``.
+RUNTIME_SOURCE_PACKAGE = "_space"
 PROXY_VERSION_RE = re.compile(
     r'^PROXY_VERSION: str = "([0-9]+\.[0-9]+\.[0-9]+)"$', re.MULTILINE
 )
@@ -89,15 +91,20 @@ def _fail(code: str) -> None:
 
 
 def _runtime_source_sha256(root: Path = ROOT) -> str:
-    """Hash exact application/container inputs with stable names and lengths."""
+    """Hash exact application/container inputs with stable names and lengths.
+
+    The image runs ``app.py`` and the whole ``_space`` package
+    (server, utils, providers, feedback mirror), so every file of that
+    package is bound, not only its utils.
+    """
     paths = [root / name for name in RUNTIME_SOURCE_FILES]
-    utils_root = root / "_utils"
-    if not utils_root.is_dir() or utils_root.is_symlink():
-        _fail("RUNTIME_SOURCE_UTILS_INVALID")
+    package_root = root / RUNTIME_SOURCE_PACKAGE
+    if not package_root.is_dir() or package_root.is_symlink():
+        _fail("RUNTIME_SOURCE_PACKAGE_INVALID")
     paths.extend(
         sorted(
             path
-            for path in utils_root.rglob("*")
+            for path in package_root.rglob("*")
             if path.is_file()
             and "__pycache__" not in path.parts
             and path.suffix not in {".pyc", ".pyo"}
@@ -174,7 +181,7 @@ def _tool(value: Any, code: str) -> None:
 
 
 def _current_proxy_version() -> str:
-    shared = ROOT / "_utils" / "_shared_logic.py"
+    shared = ROOT / RUNTIME_SOURCE_PACKAGE / "_utils" / "_shared_logic.py"
     try:
         text = shared.read_text(encoding="utf-8")
     except OSError:

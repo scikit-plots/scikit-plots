@@ -11,9 +11,8 @@ import pytest
 
 ROOT = RUNTIME_ROOT
 PROXY = ROOT / "_hf_spaces_proxy"
-sys.path.insert(0, str(PROXY))
 
-import deduplicate_dataset as dd
+from ..._hf_spaces_proxy import deduplicate_dataset as dd
 
 
 def _row(*, key="c:0", source="feedback", ts=1, action="rate"):

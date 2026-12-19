@@ -52,7 +52,7 @@ python -m libs._tools verify     # build, then install and test them
   ```sh
   python -m pytest \
     scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_test_layout.py \
-    scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_utils/test__provider_artifact_lifecycle.py \
+    scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__provider_artifact_lifecycle.py \
     scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/ci/test_run_redis_chaos.py \
     scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_bounded_remote_response.py \
     scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_logging_privacy.py \

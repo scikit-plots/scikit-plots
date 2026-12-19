@@ -14,12 +14,10 @@ import pytest
 ROOT = RUNTIME_ROOT
 PROXY_DIR = ROOT / "_hf_spaces_proxy"
 DEV_PROXY = MAINTENANCE_ROOT / "_maintenance" / "tools" / "dev_proxy.py"
-if str(PROXY_DIR) not in sys.path:
-    sys.path.insert(0, str(PROXY_DIR))
 
 os.environ.setdefault("HF_TOKEN", "")
-app = importlib.import_module("app")
-contract = importlib.import_module("_utils._chat_contract")
+from ..._hf_spaces_proxy._space import _server as app
+from ..._hf_spaces_proxy._space._utils import _chat_contract as contract
 
 
 def _structured(*, stream: bool = False) -> bytes:
@@ -85,7 +83,7 @@ async def test_streaming_mirror_preserves_same_content(monkeypatch: pytest.Monke
 
 
 def test_hf_proxy_default_and_docs_are_synchronized() -> None:
-    app_text = (PROXY_DIR / "app.py").read_text(encoding="utf-8")
+    app_text = (PROXY_DIR / "_space" / "_server.py").read_text(encoding="utf-8")
     readme = (PROXY_DIR / "README.md").read_text(encoding="utf-8")
     assert '"true",' in app_text
     assert "| `STUB_ENABLED` | `true` |" in readme

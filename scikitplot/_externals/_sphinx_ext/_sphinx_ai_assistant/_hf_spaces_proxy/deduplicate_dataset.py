@@ -101,7 +101,7 @@ conflict instead of silently selecting one provider's copy.
 Deduplication contract
 ----------------------
 * Historical schema rows are normalized to the current canonical schema when
-  ``_utils/_dataset_schema.py`` is importable.
+  ``_space/_utils/_dataset_schema.py`` is importable.
 * Storage lifecycle is resolved first by ``_dedup_key``; ``contribution`` wins
   over ``feedback`` for the same key and same-source ties use server ``_ts``.
 * Semantic rating lineage is resolved second by ``feedbackChainId`` /
@@ -147,36 +147,38 @@ logger = logging.getLogger(__name__)
 # Optional: import _RedactingFilter from _shared_logic when available so that
 # credential-looking strings embedded in dependency exceptions are scrubbed.
 try:
-    from ._utils._shared_logic import _RedactingFilter as _REDACTING_FILTER_CLS
+    from ._space._utils._shared_logic import _RedactingFilter as _REDACTING_FILTER_CLS
 except (ImportError, ValueError):
     try:
-        from _utils._shared_logic import _RedactingFilter as _REDACTING_FILTER_CLS
+        from _space._utils._shared_logic import (
+            _RedactingFilter as _REDACTING_FILTER_CLS,
+        )
     except ImportError:
         _REDACTING_FILTER_CLS = None  # type: ignore[assignment,misc]
 
 # Optional: normalize records from v1 to v2 schema when _dataset_schema is
 # available alongside this script (standard _hf_spaces_proxy/ deployment).
 try:
-    from ._utils._dataset_schema import (
+    from ._space._utils._dataset_schema import (
         normalize_model_attribution as _normalize_model_attribution,
     )
-    from ._utils._dataset_schema import (
+    from ._space._utils._dataset_schema import (
         normalize_record as _normalize_record,
     )
-    from ._utils._share_contract import (
+    from ._space._utils._share_contract import (
         sanitize_share_page_url as _sanitize_dataset_page,
     )
 
     _SCHEMA_AVAILABLE = True
 except (ImportError, ValueError):
     try:
-        from _utils._dataset_schema import (
+        from _space._utils._dataset_schema import (
             normalize_model_attribution as _normalize_model_attribution,
         )
-        from _utils._dataset_schema import (
+        from _space._utils._dataset_schema import (
             normalize_record as _normalize_record,
         )
-        from _utils._share_contract import (
+        from _space._utils._share_contract import (
             sanitize_share_page_url as _sanitize_dataset_page,
         )
 
@@ -1167,9 +1169,9 @@ def _storage_sources(
     """Parse app.py's storage config through the shared _storage implementation."""
     try:
         try:
-            from ._utils._storage import load_storage_targets  # noqa: PLC0415
+            from ._space._utils._storage import load_storage_targets  # noqa: PLC0415
         except (ImportError, ValueError):
-            from _utils._storage import load_storage_targets  # noqa: PLC0415
+            from _space._utils._storage import load_storage_targets  # noqa: PLC0415
     except ImportError as exc:
         raise DatasetSourceError("STORAGE_MODULE_MISSING") from exc
 

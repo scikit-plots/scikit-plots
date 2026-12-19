@@ -13,14 +13,12 @@ import pytest
 HERE = Path(__file__).resolve().parent
 ROOT = RUNTIME_ROOT
 PROXY = ROOT / "_hf_spaces_proxy"
-if str(PROXY) not in sys.path:
-    sys.path.insert(0, str(PROXY))
 
-proxy_app = importlib.import_module("app")
-redis_security = importlib.import_module("_utils._redis_security")
-rate_limit = importlib.import_module("_utils._rate_limit")
-share_store = importlib.import_module("_utils._share_store")
-ledger = importlib.import_module("_utils._contribution_ledger")
+from ...._hf_spaces_proxy._space import _server as proxy_app
+from ...._hf_spaces_proxy._space._utils import _redis_security as redis_security
+from ...._hf_spaces_proxy._space._utils import _rate_limit as rate_limit
+from ...._hf_spaces_proxy._space._utils import _share_store as share_store
+from ...._hf_spaces_proxy._space._utils import _contribution_ledger as ledger
 
 
 def test_offline_supply_chain_verifier_and_locked_advisory_floors():
@@ -70,10 +68,8 @@ def test_docker_build_context_and_read_only_reference_are_fail_closed():
     active = [x.strip() for x in ignore if x.strip() and not x.lstrip().startswith("#")]
     assert active[0] == "*"
     assert "!requirements.lock" in active
-    assert "!_utils/" in active
-    assert "!_utils/**" in active
-    assert "!_providers/" in active
-    assert "!_providers/**" in active
+    assert "!_space/" in active
+    assert "!_space/**" in active
     compose = (PROXY / "docker-compose.hardened.reference.yml").read_text(encoding="utf-8")
     for marker in (
         'user: "1000:1000"',
@@ -184,6 +180,6 @@ def test_strict_deployment_profile_fails_closed_without_leaking_deployment_ident
 
 
 def test_proxy_version_retains_b38_minimum_after_later_security_runs():
-    shared = importlib.import_module("_utils._shared_logic")
+    from ...._hf_spaces_proxy._space._utils import _shared_logic as shared
     version = tuple(int(part) for part in shared.PROXY_VERSION.split("."))
     assert version >= (6, 8, 0)
