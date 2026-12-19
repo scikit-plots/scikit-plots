@@ -40,13 +40,13 @@
     {
       "label": "package specs are not checked",
       "file": "tools/maint_tools/submodule_check.py",
-      "old": "    refuse_editable(python, [f\"scikitplot/{package}/tests\"])\n",
+      "old": "    refuse_editable(python, _package_tests(package, test_paths))\n",
       "new": ""
     },
     {
       "label": "standin --run is not checked",
       "file": "tools/maint_tools/submodule_check.py",
-      "old": "                refuse_editable(args.run, [f\"scikitplot/{args.package}/tests\"],\n                                option=\"--run\")\n",
+      "old": "                refuse_editable(args.run, _package_tests(args.package, test_paths),\n                                option=\"--run\")\n",
       "new": ""
     },
     {

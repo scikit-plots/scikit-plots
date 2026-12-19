@@ -148,40 +148,6 @@
      "text": "Checked by hand on main: both checkpoints say COMPLETE and todo.md lines 21-22 are unticked."
     }
    ]
-  },
-  {
-   "path": "tools/maint_tools/mutate-cannot-run-under-an-editable-build.md",
-   "title": "maint_tools: submodule_check.py package mode cannot run _externals tests",
-   "kind": "other",
-   "area": "tools/maint_tools",
-   "summary": "In `package` mode the runner always adds `scikitplot/<package>/tests`, which does not exist for `_externals`, so the run collects nothing.\n\nNarrowed: the editable-install half (the copy's `scikitplot` shadowed by the editable import hook) is fixed; `mutate`, `standin --run` and `lanes --run` now refuse such an interpreter up front, naming `--python` or `--run`.",
-   "why": "An `_externals` area cannot use a stand-in (package mode, with its `with` list and minimal parent); its specs must use `tests` mode on a full checkout copy, with `--noconftest`, which hides conftest-provided fixtures.",
-   "evidence": [
-    "PRs 1176-1179: specs ran only with `--python <venv with the wheel installed>` and `--noconftest`."
-   ],
-   "cause": "Package mode assumes a `tests` folder per package.",
-   "expected": "Package mode accepts the test paths a spec names.",
-   "affected": [
-    "`tools/maint_tools/submodule_check.py`"
-   ],
-   "constraints": "No new dependency; keep the copy isolated from the checkout.",
-   "edges": [
-    "A test path that does not exist under `scikitplot/<package>` (refuse, do not collect nothing)",
-    "A test path that escapes the package (`..`, absolute)"
-   ],
-   "direction": "Let package mode take its test paths from the spec (relative to `scikitplot/<package>`, default `tests`) instead of always adding `scikitplot/<package>/tests`.",
-   "accept": [
-    "A test for each mode on a stand-in tree"
-   ],
-   "discovered": "@leftover",
-   "probes": [
-    {
-     "kind": "present",
-     "pattern": "scikitplot/\\{package\\}/tests|/tests\\\"",
-     "path": "tools/maint_tools",
-     "public": false
-    }
-   ]
   }
  ]
 }

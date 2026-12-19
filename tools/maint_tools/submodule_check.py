@@ -68,8 +68,13 @@ Spec format
 
 ``file`` is relative to ``scikitplot/<package>``; ``old`` must occur in it
 exactly once, so a spec that no longer matches the source fails loudly
-instead of testing nothing. ``with``, ``pytest_args``, ``memory_mib`` and
-``warnings_as_errors`` are optional; ``--memory-mib`` overrides the spec's value.
+instead of testing nothing. ``with``, ``pytest_args``, ``memory_mib``,
+``warnings_as_errors`` and ``test_paths`` are optional; ``--memory-mib``
+overrides the spec's value. ``test_paths`` lists what pytest runs, relative
+to ``scikitplot/<package>`` (default ``["tests"]``): a package whose tests
+sit deeper, such as ``_externals``, names them
+(``["_sphinx_ext/_sphinx_ai_assistant/tests/_utils"]``). A path that is not
+in the stand-in is an error, not an empty run.
 
 A maintenance tool is not a package: its tests find it by relative path and
 often find the checkout by its ``scikitplot/``, ``maintenances/`` and
@@ -512,7 +517,8 @@ def _limit(memory_mib):
     return apply
 
 
-def run_tests(dest: Path, package, *, python: str, args=(), memory_mib=None, targets=None):
+def run_tests(dest: Path, package, *, python: str, args=(), memory_mib=None, targets=None,
+              test_paths=("tests",)):
     """
     Run ``package``'s tests in the stand-in at ``dest``.
 
@@ -521,7 +527,7 @@ def run_tests(dest: Path, package, *, python: str, args=(), memory_mib=None, tar
     dest : Path
         A stand-in built by :func:`build`.
     package : str
-        The package whose ``tests`` folder is run.
+        The package whose tests are run.
     python : str
         Interpreter with pytest installed.
     args : sequence of str, optional
@@ -532,6 +538,9 @@ def run_tests(dest: Path, package, *, python: str, args=(), memory_mib=None, tar
         Test paths relative to ``dest`` to run instead of ``package``'s
         folder (a checkout copy, :func:`copy_checkout`). The root
         ``pytest.ini`` is then not read and no bytecode is written.
+    test_paths : sequence of str, optional
+        What to run, relative to ``scikitplot/<package>`` in the stand-in;
+        ignored with ``targets``.
 
     Returns
     -------
@@ -540,11 +549,21 @@ def run_tests(dest: Path, package, *, python: str, args=(), memory_mib=None, tar
         exit status, the last line it printed (its last error line when it
         printed nothing, as for a collection error), and, when it failed, its
         last :data:`_TAIL_LINES` lines of output.
+
+    Raises
+    ------
+    ValueError
+        If a test path is not a plain relative path or is not in the stand-in
+        (pytest would collect nothing, or another folder, and still exit).
     """
     if targets is None:
+        paths = _package_tests(package, test_paths)
+        missing = [path for path in paths if not (Path(dest) / path).exists()]
+        if missing:
+            raise ValueError(f"no such test path in the stand-in: {missing}")
         command = [
             python, "-I", "-m", "pytest", "-p", "no:cacheprovider",
-            f"--rootdir={dest}", f"scikitplot/{package}/tests", *args,
+            f"--rootdir={dest}", *paths, *args,
         ]  # fmt: skip
     else:
         # -B, not PYTHONDONTWRITEBYTECODE: -I ignores PYTHON* variables.
@@ -658,10 +677,20 @@ def refuse_editable(python: str, targets, *, option: str = "--python") -> None:
         )
 
 
+def _package_tests(package: str, test_paths) -> list:
+    """Return ``scikitplot/<package>/<path>`` for each of ``test_paths``, checked."""
+    if isinstance(test_paths, str) or not test_paths:
+        raise ValueError(f"'test_paths' must be a non-empty list of paths, got {test_paths!r}")
+    return [
+        f"scikitplot/{package}/{_relative(path, 'each of test_paths')}"
+        for path in test_paths
+    ]
+
+
 def _relative(value, what: str) -> str:
     """Return ``value`` if it is a plain relative POSIX path, else raise."""
     parts = value.split("/") if isinstance(value, str) else []
-    if not value or value.startswith("/") or "\\" in value or any(
+    if not parts or not value or value.startswith("/") or "\\" in value or any(
         part in ("", ".", "..") for part in parts
     ):
         raise ValueError(f"{what} must be a relative path inside the checkout: {value!r}")
@@ -764,8 +793,12 @@ def load_spec(path: Path) -> dict:
             raise ValueError("'tests' must be a non-empty list of paths")
         for one in tests:
             _relative(one, "each of 'tests'")
-        if spec.get("with") or spec.get("warnings_as_errors"):
-            raise ValueError("'with' and 'warnings_as_errors' apply to a 'package' spec only")
+        if spec.get("with") or spec.get("warnings_as_errors") or "test_paths" in spec:
+            raise ValueError(
+                "'with', 'warnings_as_errors' and 'test_paths' apply to a 'package' spec only"
+            )
+    else:
+        _package_tests(spec["package"], spec.setdefault("test_paths", ["tests"]))
     spec.setdefault("with", [])
     spec.setdefault("pytest_args", ["-x", "-q"])
     spec.setdefault("memory_mib", None)
@@ -824,7 +857,8 @@ def mutate(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=Non
         return _mutate_tool(spec, root=root, python=python, workdir=workdir,
                             memory_mib=memory_mib)
     package = spec["package"]
-    refuse_editable(python, [f"scikitplot/{package}/tests"])
+    test_paths = spec.get("test_paths", ["tests"])
+    refuse_editable(python, _package_tests(package, test_paths))
     dest = Path(workdir) / "standin"
     build(
         dest,
@@ -834,7 +868,8 @@ def mutate(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=Non
         warnings_as_errors=spec["warnings_as_errors"],
     )
     args = spec["pytest_args"]
-    baseline = run_tests(dest, package, python=python, args=args, memory_mib=memory_mib)
+    baseline = run_tests(dest, package, python=python, args=args, memory_mib=memory_mib,
+                         test_paths=test_paths)
     if baseline["status"] != 0:
         raise ValueError(f"the unmutated suite does not pass: {baseline['summary']}")
     results = []
@@ -855,7 +890,8 @@ def mutate(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=Non
                 f"{item['file']}; it must occur exactly once"
             )
         target.write_text(text.replace(item["old"], item["new"]), encoding="utf-8")
-        run = run_tests(dest, package, python=python, args=args, memory_mib=memory_mib)
+        run = run_tests(dest, package, python=python, args=args, memory_mib=memory_mib,
+                        test_paths=test_paths)
         results.append(
             {"label": item["label"], "killed": run["status"] != 0, "summary": run["summary"]}
         )
@@ -1287,6 +1323,10 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="add every package or module the submodule needs at import time",
     )
+    standin.add_argument(
+        "--tests", action="append", default=[], metavar="PATH",
+        help="with --run: a test path under scikitplot/<package> (repeatable; default tests)",
+    )
     standin.add_argument("--json", action="store_true")
     standin.add_argument("pytest_args", nargs="*")
     mut = sub.add_parser("mutate", help="run a mutation spec")
@@ -1327,10 +1367,12 @@ def main(argv=None) -> int:
             )
             report = {"dest": str(dest), "run": None}
             if args.run:
-                refuse_editable(args.run, [f"scikitplot/{args.package}/tests"],
+                test_paths = args.tests or ["tests"]
+                refuse_editable(args.run, _package_tests(args.package, test_paths),
                                 option="--run")
                 report["run"] = run_tests(
-                    dest, args.package, python=args.run, args=args.pytest_args
+                    dest, args.package, python=args.run, args=args.pytest_args,
+                    test_paths=test_paths,
                 )
             if args.json:
                 print(json.dumps(report, indent=2))
