@@ -18,8 +18,13 @@
 - [x] One contextual filename resolver for both naming sites
 - [x] Revision diff statistics (`+N` / `−M`) on file cards
 - [x] Two new browser harnesses promoted from probes
-- [ ] T4b browser v2 sender + context receipt
-- [ ] T4c retry split (Retry answer / Re-ask with current context / Edit & branch)
+- [x] T4b browser v2 sender (R173T7) + per-request context receipt (R173T9)
+- [x] T4c retry, done part (R173T9): both retry controls say "Ask again with the
+      current context" and name what moved since the question was last asked;
+      exact replay ("Retry answer") was declined, as it would keep byte snapshots
+      of every turn's context
+- [ ] T4c Edit & branch: waits on the open decision "Conversation branching /
+      version navigation" in `_maintenance/STATE.json`; do not start without it
 
 ### Results review — 2026-09-07
 - Browser gate: 140/140 (138 baseline + 2 new harnesses)
