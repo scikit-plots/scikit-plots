@@ -1,0 +1,6 @@
+- The Learn studios' shared model picker enables when its authority's models
+  arrive. With the endpoint runtime, the proxy's models are discovered after
+  the page loads, but the picker decided once, at load time, that there was
+  nothing to choose, and both buttons stayed disabled. Without a Model
+  Configuration dialog the main button now opens the quick model menu, and
+  the status line says when no models are listed yet.

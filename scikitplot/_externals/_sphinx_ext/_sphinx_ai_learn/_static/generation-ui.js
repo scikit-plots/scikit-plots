@@ -1028,21 +1028,36 @@
       open.title = name;
       renderMenu();
     }
-    function sync(nextState) { state = nextState || null; render(); }
-    function connect() {
+    // Which controls the authority supports *now*. Recomputed on every sync:
+    // a runtime such as the endpoint runtime lists its models only after its
+    // discovery answers, so availability decided once at connect time would
+    // leave both buttons disabled for good.
+    var availability = '';
+    function refreshControls() {
       var current = api();
+      var hasDialog = !!(current && typeof current.openPicker === 'function');
+      var hasMenu = !!(current && typeof current.selectModel === 'function' && models().length);
+      more.disabled = !hasMenu;
+      // Without its own dialog, the main button opens the quick menu.
+      open.disabled = !(hasDialog || hasMenu);
+      open.setAttribute('aria-haspopup', hasDialog ? 'dialog' : 'menu');
+      if (!hasDialog) open.setAttribute('aria-controls', menu.id || '');
+      if (!hasDialog && !hasMenu) closeMenu(false);
+      var next = !current ? (models().length ? 'static' : 'none')
+        : hasDialog ? 'dialog' : hasMenu ? 'menu' : 'empty';
+      if (next === availability) return;
+      availability = next;
+      if (next === 'static') announce('Using the first configured AI Assistant model; Model Configuration is unavailable on this page.');
+      else if (next === 'none') announce('AI Assistant model discovery is unavailable on this page; runtime model provenance cannot be changed here.');
+      else if (next === 'dialog') announce('Model selection is synchronized with ' + authority() + '. Open Model Configuration or use the quick model menu to change it.');
+      else if (next === 'menu') announce('Model selection is synchronized with ' + authority() + '. Choose a model from the menu to change it.');
+      else announce('No models are listed by ' + authority() + ' yet; they appear here once it answers.');
+    }
+    function sync(nextState) { state = nextState || null; render(); refreshControls(); }
+    function connect() {
       state = assistantAuthorityState;
-      if (!current) {
-        render();
-        open.disabled = true;
-        more.disabled = true;
-        announce(models().length ? 'Using the first configured AI Assistant model; Model Configuration is unavailable on this page.' : 'AI Assistant model discovery is unavailable on this page; runtime model provenance cannot be changed here.');
-        return;
-      }
-      open.disabled = typeof current.openPicker !== 'function';
-      more.disabled = !(typeof current.selectModel === 'function' && models().length);
       render();
-      announce(open.disabled ? 'Model selection is synchronized with ' + authority() + '.' : 'Model selection is synchronized with ' + authority() + '. Open Model Configuration or use the quick model menu to change it.');
+      refreshControls();
     }
 
     open.addEventListener('click', function () {

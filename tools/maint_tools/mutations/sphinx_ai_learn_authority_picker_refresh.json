@@ -1,0 +1,45 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_generation_ui_authority_js.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "sync does not refresh the buttons",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "    function sync(nextState) { state = nextState || null; render(); refreshControls(); }",
+      "new": "    function sync(nextState) { state = nextState || null; render(); }"
+    },
+    {
+      "label": "main button needs a dialog",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "      open.disabled = !(hasDialog || hasMenu);",
+      "new": "      open.disabled = !hasDialog;"
+    },
+    {
+      "label": "popup always a dialog",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "      open.setAttribute('aria-haspopup', hasDialog ? 'dialog' : 'menu');",
+      "new": "      open.setAttribute('aria-haspopup', 'dialog');"
+    },
+    {
+      "label": "menu without models",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "typeof current.selectModel === 'function' && models().length);",
+      "new": "typeof current.selectModel === 'function');"
+    },
+    {
+      "label": "empty authority not explained",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "      else announce('No models are listed by ' + authority() + ' yet; they appear here once it answers.');",
+      "new": "      else announce('');"
+    }
+  ]
+}
