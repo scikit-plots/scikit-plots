@@ -790,6 +790,7 @@ All values are in seconds.  Non-integer values silently fall back to the default
 | `PAID_ACCESS_MODE` | `window` | `window`: billed backends are in **standby** (refused before anything is forwarded; stub models keep working) until the owner opens a window. `open`: always reachable (the cap still applies). An unknown value means `window`. |
 | `PROXY_ADMIN_TOKEN` | empty | **Secret**, at least 32 characters with at least 12 distinct ones (generate one: `python -c "import secrets; print(secrets.token_urlsafe(32))"`), for the owner routes `GET/POST /admin/paid-access`. Kept only as a SHA-256 digest, compared in constant time, never logged. Without it a `window` deployment cannot be opened: it stays in standby. |
 | `PROXY_ADMIN_RATE_LIMIT_PER_HOUR` | `120` | Owner-route requests per client address and hour (10..3600), enough for a page that polls every minute. |
+| `STANDBY_MAX_REQUEST_BYTES` | `1048576` (1 MiB) | While real models are paused, the largest chat request (JSON or multipart, every upload limit too) the proxy reads before refusing with 413. Only stub models can answer then, so a large upload would cost the Space for nothing. 64 KiB..1 GiB; the normal limits apply once a window opens. |
 | `PAID_ACCESS_MAX_MINUTES` | `240` | Longest window the owner may open (1..1440). |
 | `PAID_ACCESS_IDLE_MINUTES` | `0` (off) | Close an open window after this many minutes without a billed request. |
 | `SHARE_RATE_LIMIT_PER_HOUR` | `10` | Global Share creates/updates per resolved client identity. Enforced by the selected backend. |
