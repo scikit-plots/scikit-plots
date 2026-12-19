@@ -28,29 +28,6 @@ logger = logging.getLogger(__name__)
 
 from . import seal_release_governance as rootseal
 
-# Legacy (kept as a comment): this module once loaded its siblings by file
-# path when the relative import failed, so it could run as a file. It now
-# runs only inside its package (``python -I _hf_spaces_proxy/gate.py
-# security.<module>``), where the relative import always works and a
-# sibling's own import error must surface. Restore only if the gates must
-# again run as bare files, outside any package.
-# try:
-#     from . import seal_release_governance as rootseal
-# except (ImportError, ValueError) as exc:
-#     import importlib.util
-#
-#     _p = Path(__file__).resolve().parent / "seal_release_governance.py"
-#     _n = "_run155_root_for_delegated_trust"
-#     if _n in sys.modules:
-#         rootseal = sys.modules[_n]
-#     else:
-#         _s = importlib.util.spec_from_file_location(_n, _p)
-#         if _s is None or _s.loader is None:
-#             raise ImportError("cannot load seal_release_governance") from exc
-#         rootseal = importlib.util.module_from_spec(_s)
-#         sys.modules[_n] = rootseal
-#         _s.loader.exec_module(rootseal)
-
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
     (HERE / "release_delegated_trust_policy.toml").read_text(encoding="utf-8")

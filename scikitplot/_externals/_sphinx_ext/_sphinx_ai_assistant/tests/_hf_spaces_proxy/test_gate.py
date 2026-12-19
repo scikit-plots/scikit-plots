@@ -29,7 +29,7 @@ GATE = PROXY / "gate.py"
 def _run(gate: Path, *args: str, cwd: Path, env=None):
     return subprocess.run(
         [sys.executable, "-I", str(gate), *args],
-        cwd=cwd, env=env, capture_output=True, text=True, timeout=120, check=False,
+        cwd=cwd, env=env, capture_output=True, encoding="utf-8", timeout=120, check=False,
     )  # fmt: skip
 
 
@@ -53,8 +53,8 @@ def test_list_names_every_gate_with_a_main_block(tmp_path):
 def test_every_gate_starts_in_a_fresh_isolated_process(tmp_path, name):
     # A module in the working directory and on PYTHONPATH must not be seen:
     # -I drops both, and the bootstrap adds nothing to sys.path.
-    (tmp_path / "source_tree.py").write_text("raise RuntimeError('shadow')\n")
-    (tmp_path / "verify_release_evidence.py").write_text("raise RuntimeError('shadow')\n")
+    (tmp_path / "source_tree.py").write_text("raise RuntimeError('shadow')\n", encoding="utf-8")
+    (tmp_path / "verify_release_evidence.py").write_text("raise RuntimeError('shadow')\n", encoding="utf-8")
     env = dict(os.environ, PYTHONPATH=str(tmp_path))
     done = _run(GATE, name, "--help", cwd=tmp_path, env=env)
     assert done.returncode == 0, done.stderr
@@ -82,16 +82,17 @@ def _stub_proxy(tmp_path: Path, sibling: str) -> Path:
     proxy = tmp_path / "proxy"
     (proxy / "security").mkdir(parents=True)
     shutil.copy2(GATE, proxy / "gate.py")
-    (proxy / "__init__.py").write_text("")
-    (proxy / "security" / "__init__.py").write_text("")
-    (proxy / "security" / "sibling.py").write_text(sibling)
+    (proxy / "__init__.py").write_text("", encoding="utf-8")
+    (proxy / "security" / "__init__.py").write_text("", encoding="utf-8")
+    (proxy / "security" / "sibling.py").write_text(sibling, encoding="utf-8")
     (proxy / "security" / "stage.py").write_text(
         "import json, sys\n"
         "from . import sibling\n"
         "if __name__ == '__main__':\n"
         "    print(json.dumps({'name': __spec__.name, 'argv': sys.argv[1:],\n"
         "                      'path': sys.path, 'value': sibling.VALUE}))\n"
-        "    raise SystemExit(int(sys.argv[1]) if sys.argv[1:] else 0)\n"
+        "    raise SystemExit(int(sys.argv[1]) if sys.argv[1:] else 0)\n",
+        encoding="utf-8",
     )
     return proxy / "gate.py"
 
@@ -120,7 +121,7 @@ def test_a_sibling_that_fails_to_import_fails_the_gate_with_its_own_error(tmp_pa
 def test_a_gate_run_as_a_bare_file_does_not_fall_back(tmp_path):
     done = subprocess.run(
         [sys.executable, "-I", str(PROXY / "security" / "verify_release_gate.py"), "--help"],
-        cwd=tmp_path, capture_output=True, text=True, timeout=120, check=False,
+        cwd=tmp_path, capture_output=True, encoding="utf-8", timeout=120, check=False,
     )  # fmt: skip
     assert done.returncode != 0
     assert "relative import" in done.stderr
@@ -138,6 +139,6 @@ def test_register_refuses_a_name_already_taken(tmp_path):
         "g.main(['security.stage'])\n"
     )
     done = subprocess.run([sys.executable, "-I", "-c", code], cwd=tmp_path,
-                          capture_output=True, text=True, timeout=120, check=False)
+                          capture_output=True, encoding="utf-8", timeout=120, check=False)
     assert "refused:" in done.stdout and "already imported" in done.stdout
     assert "already imported" in done.stderr  # main() refuses too

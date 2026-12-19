@@ -12,7 +12,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys  # ruff: ignore[unused-import]
 import tempfile
 import threading
 from datetime import datetime, timedelta, timezone

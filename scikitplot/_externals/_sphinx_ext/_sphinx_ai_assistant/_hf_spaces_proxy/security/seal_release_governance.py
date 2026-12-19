@@ -30,29 +30,6 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 
 from . import govern_release_history as governance
 
-# Legacy (kept as a comment): this module once loaded its siblings by file
-# path when the relative import failed, so it could run as a file. It now
-# runs only inside its package (``python -I _hf_spaces_proxy/gate.py
-# security.<module>``), where the relative import always works and a
-# sibling's own import error must surface. Restore only if the gates must
-# again run as bare files, outside any package.
-# try:  # package import
-#     from . import govern_release_history as governance
-# except (ImportError, ValueError) as exc:  # direct Space-style/script/importlib loading
-#     import importlib.util
-#
-#     _gov_path = Path(__file__).resolve().parent / "govern_release_history.py"
-#     _gov_name = "_release_governance_for_root_seal"
-#     if _gov_name in sys.modules:
-#         governance = sys.modules[_gov_name]
-#     else:
-#         _spec = importlib.util.spec_from_file_location(_gov_name, _gov_path)
-#         if _spec is None or _spec.loader is None:
-#             raise ImportError("cannot load govern_release_history") from exc
-#         governance = importlib.util.module_from_spec(_spec)
-#         sys.modules[_gov_name] = governance
-#         _spec.loader.exec_module(governance)
-
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads((HERE / "release_root_policy.toml").read_text(encoding="utf-8"))
 PREDICATE_TYPE = str(POLICY["predicate_type"])

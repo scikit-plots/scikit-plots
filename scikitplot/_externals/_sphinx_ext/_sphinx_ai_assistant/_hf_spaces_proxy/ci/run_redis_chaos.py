@@ -29,18 +29,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-_CI_DIR = Path(__file__).resolve().parent
 from .redis_chaos_attestation import write_attestation
-
-# Legacy (kept as a comment): this module once put ci/ on sys.path
-# so it could run as a file and import redis_chaos_attestation by top-level name; a test
-# process then held two copies of redis_chaos_attestation. It now runs only inside its
-# package (``python -I _hf_spaces_proxy/gate.py ci.run_redis_chaos``). Restore only
-# if the gates must again run as bare files, outside any package.
-# if str(_CI_DIR) not in sys.path:
-#     sys.path.insert(0, str(_CI_DIR))
-# from redis_chaos_attestation import write_attestation  # noqa: E402
-
 
 _SUPPORTED_REDIS_MAJORS = {7, 8}
 _TRUE = {"1", "true", "yes", "on"}

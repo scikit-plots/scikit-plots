@@ -42,27 +42,6 @@ logger = logging.getLogger(__name__)
 
 from . import rebridge_archive_merkle_authority as run167
 
-# Legacy (kept as a comment): this module once loaded its siblings by file
-# path when the relative import failed, so it could run as a file. It now
-# runs only inside its package (``python -I _hf_spaces_proxy/gate.py
-# security.<module>``), where the relative import always works and a
-# sibling's own import error must surface. Restore only if the gates must
-# again run as bare files, outside any package.
-# try:
-#     from . import rebridge_archive_merkle_authority as run167
-# except (ImportError, ValueError) as exc:
-#     import importlib.util
-#
-#     _here = Path(__file__).resolve().parent
-#     _spec = importlib.util.spec_from_file_location(
-#         "_run167_rebridge_for_recovery", _here / "rebridge_archive_merkle_authority.py"
-#     )
-#     if _spec is None or _spec.loader is None:
-#         raise ImportError("rebridge_archive_merkle_authority.py") from exc
-#     run167 = importlib.util.module_from_spec(_spec)
-#     sys.modules[_spec.name] = run167
-#     _spec.loader.exec_module(run167)
-
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
     (HERE / "release_archive_merkle_recovery_policy.toml").read_text(encoding="utf-8")

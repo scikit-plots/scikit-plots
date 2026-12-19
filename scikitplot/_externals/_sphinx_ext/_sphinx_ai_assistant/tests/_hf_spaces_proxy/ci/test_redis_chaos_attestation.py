@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from ..._paths import RUNTIME_ROOT
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -10,7 +10,6 @@ import stat
 
 import pytest
 
-HERE = Path(__file__).resolve().parent
 ROOT = RUNTIME_ROOT
 CI = ROOT / "_hf_spaces_proxy" / "ci"
 SECURITY = ROOT / "_hf_spaces_proxy" / "security"

@@ -40,27 +40,6 @@ logger = logging.getLogger(__name__)
 
 from . import audit_archive_retention as run161
 
-# Legacy (kept as a comment): this module once loaded its siblings by file
-# path when the relative import failed, so it could run as a file. It now
-# runs only inside its package (``python -I _hf_spaces_proxy/gate.py
-# security.<module>``), where the relative import always works and a
-# sibling's own import error must surface. Restore only if the gates must
-# again run as bare files, outside any package.
-# try:
-#     from . import audit_archive_retention as run161
-# except (ImportError, ValueError) as exc:
-#     import importlib.util
-#
-#     _here = Path(__file__).resolve().parent
-#     _spec = importlib.util.spec_from_file_location(
-#         "_run161_health_for_witness", _here / "audit_archive_retention.py"
-#     )
-#     if _spec is None or _spec.loader is None:
-#         raise ImportError("audit_archive_retention.py") from exc
-#     run161 = importlib.util.module_from_spec(_spec)
-#     sys.modules[_spec.name] = run161
-#     _spec.loader.exec_module(run161)
-
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
     (HERE / "release_archive_witness_policy.toml").read_text(encoding="utf-8")

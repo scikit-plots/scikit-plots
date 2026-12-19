@@ -40,35 +40,6 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 from . import maintain_release_trust as delegated
 from . import seal_release_governance as rootseal
 
-# Legacy (kept as a comment): this module once loaded its siblings by file
-# path when the relative import failed, so it could run as a file. It now
-# runs only inside its package (``python -I _hf_spaces_proxy/gate.py
-# security.<module>``), where the relative import always works and a
-# sibling's own import error must surface. Restore only if the gates must
-# again run as bare files, outside any package.
-# try:  # package import
-#     from . import maintain_release_trust as delegated
-#     from . import seal_release_governance as rootseal
-# except (ImportError, ValueError):  # Space/script/importlib loading
-#     import importlib.util
-#
-#     def _load_local(name: str, filename: str):
-#         if name in sys.modules:
-#             return sys.modules[name]
-#         path = Path(__file__).resolve().parent / filename
-#         spec = importlib.util.spec_from_file_location(name, path)
-#         if spec is None or spec.loader is None:
-#             raise ImportError(f"cannot load {filename}")
-#         module = importlib.util.module_from_spec(spec)
-#         sys.modules[name] = module
-#         spec.loader.exec_module(module)
-#         return module
-#
-#     rootseal = _load_local("_release_root_for_continuity", "seal_release_governance.py")
-#     delegated = _load_local(
-#         "_delegated_trust_for_continuity", "maintain_release_trust.py"
-#     )
-
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
     (HERE / "release_root_continuity_policy.toml").read_text(encoding="utf-8")
