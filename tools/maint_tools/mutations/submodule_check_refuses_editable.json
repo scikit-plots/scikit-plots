@@ -1,0 +1,59 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_submodule_check.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "editable must be literally true",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "info.get('editable') is True",
+      "new": "info.get('editable')"
+    },
+    {
+      "label": "every run is checked",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "    if not any(target == \"scikitplot\" or target.startswith(\"scikitplot/\") for target in targets):\n        return\n",
+      "new": ""
+    },
+    {
+      "label": "an empty url is not editable",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "    if url is not None:\n        raise ValueError(\n            f\"{python} has",
+      "new": "    if url:\n        raise ValueError(\n            f\"{python} has"
+    },
+    {
+      "label": "a non-string answer is accepted",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "    if not answered or not (url is None or isinstance(url, str)):",
+      "new": "    if not answered:"
+    },
+    {
+      "label": "tool specs are not checked",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "    refuse_editable(python, spec[\"tests\"])\n",
+      "new": ""
+    },
+    {
+      "label": "package specs are not checked",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "    refuse_editable(python, [f\"scikitplot/{package}/tests\"])\n",
+      "new": ""
+    },
+    {
+      "label": "standin --run is not checked",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "                refuse_editable(args.run, [f\"scikitplot/{args.package}/tests\"],\n                                option=\"--run\")\n",
+      "new": ""
+    },
+    {
+      "label": "lane runs are not checked",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "    refuse_editable(python, [\"scikitplot\"], option=\"--run\")\n",
+      "new": ""
+    }
+  ]
+}

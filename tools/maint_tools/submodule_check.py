@@ -94,7 +94,12 @@ copy and puts it back, and pytest runs without the root ``pytest.ini``
 Notes
 -----
 **User notes.** Committed specs live in ``tools/maint_tools/mutations/``;
-rerun one after changing the code it covers. A survived mutation means a
+rerun one after changing the code it covers. Run with an interpreter that has
+a regular install of scikit-plots (a wheel) or none: an editable install's
+import hook answers for ``scikitplot`` before the copy, so a run whose tests
+lie under ``scikitplot/`` is refused up front with that reason
+(:func:`refuse_editable`), instead of failing with an import-path mismatch
+or testing the checkout while every mutation survives. A survived mutation means a
 test is missing, or the edit does not change behaviour (then drop it from
 the spec, with the reason in the commit). In a lane file every exception
 (a package's lowest Python, a deselected test, a lane's extra pin) carries
@@ -128,6 +133,29 @@ _TAIL_LINES = 40
 #: ``pytest.ini`` written for ``warnings_as_errors``.
 PYTEST_INI_ERRORS = "[pytest]\nfilterwarnings = error\n"
 _PACKAGE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+#: The distribution whose editable install claims the import name ``scikitplot``.
+DISTRIBUTION = "scikit-plots"
+#: Prints the ``url`` of an editable install of ``sys.argv[1]`` (PEP 610
+#: ``direct_url.json``), or null, as JSON. Reads metadata only: importing
+#: the package would let an editable finder rebuild it.
+_EDITABLE_PROBE = (
+    "import json, sys\n"
+    "from importlib import metadata\n"
+    "url = None\n"
+    "try:\n"
+    "    text = metadata.distribution(sys.argv[1]).read_text('direct_url.json')\n"
+    "except metadata.PackageNotFoundError:\n"
+    "    text = None\n"
+    "if text:\n"
+    "    try:\n"
+    "        data = json.loads(text)\n"
+    "    except ValueError:\n"
+    "        data = {}\n"
+    "    info = data.get('dir_info') if isinstance(data, dict) else None\n"
+    "    if isinstance(info, dict) and info.get('editable') is True:\n"
+    "        url = data.get('url') or ''\n"
+    "print(json.dumps(url))\n"
+)
 _IGNORE = shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.pyc")
 
 
@@ -542,6 +570,94 @@ def run_tests(dest: Path, package, *, python: str, args=(), memory_mib=None, tar
     return {"status": done.returncode, "summary": summary, "tail": tail}
 
 
+def editable_install(python: str, distribution: str = DISTRIBUTION):
+    """
+    Return where ``python`` has ``distribution`` installed in editable mode.
+
+    Parameters
+    ----------
+    python : str
+        Interpreter to ask.
+    distribution : str, optional
+        Distribution name; :data:`DISTRIBUTION` by default.
+
+    Returns
+    -------
+    str or None
+        The install's ``url`` from its PEP 610 ``direct_url.json`` (``""``
+        when it names none) for an editable install; ``None`` for a regular
+        install or none.
+
+    Raises
+    ------
+    ValueError
+        If ``python`` cannot be run or its answer is not the probe's.
+
+    Notes
+    -----
+    **Developer.** The probe (:data:`_EDITABLE_PROBE`) runs isolated
+    (``-I``) and reads metadata only, never importing the package: a
+    meson-python editable finder rebuilds on import.
+    """
+    try:
+        done = subprocess.run(
+            [python, "-I", "-c", _EDITABLE_PROBE, distribution],
+            capture_output=True, text=True, check=False,
+        )  # fmt: skip
+    except OSError as exc:
+        raise ValueError(f"cannot run {python}: {exc}") from None
+    answered, url = done.returncode == 0, None
+    if answered:
+        try:
+            url = json.loads(done.stdout)
+        except ValueError:
+            answered = False
+    if not answered or not (url is None or isinstance(url, str)):
+        detail = (done.stderr.strip().splitlines() or [""])[-1]
+        raise ValueError(f"cannot ask {python} about {distribution}: {detail}")
+    return url
+
+
+def refuse_editable(python: str, targets, *, option: str = "--python") -> None:
+    """
+    Refuse a run whose tests would import the checkout instead of the copy.
+
+    Parameters
+    ----------
+    python : str
+        Interpreter that will run pytest.
+    targets : sequence of str
+        Test paths relative to the copy's root.
+    option : str, optional
+        The command-line option that chooses ``python``, for the message.
+
+    Raises
+    ------
+    ValueError
+        If a target lies under ``scikitplot/`` and ``python`` has
+        :data:`DISTRIBUTION` installed in editable mode.
+
+    Notes
+    -----
+    **User.** An editable install's import hook answers for ``scikitplot``
+    before any path entry, so tests under ``scikitplot/`` in the copy would
+    import the checkout: the baseline fails with an import-path mismatch,
+    or, worse, every mutation survives. Run with an interpreter that has a
+    regular install (a wheel) or none. A maintenance tool's tests outside
+    ``scikitplot/`` load their tool by path and are not affected.
+    """
+    if not any(target == "scikitplot" or target.startswith("scikitplot/") for target in targets):
+        return
+    url = editable_install(python)
+    if url is not None:
+        raise ValueError(
+            f"{python} has {DISTRIBUTION} installed in editable mode ({url or 'no url'}); "
+            "its import hook answers for 'scikitplot' before the copy, so the tests "
+            "would run the checkout, not the mutated copy. Pass "
+            f"{option} with an interpreter that has a regular install (a wheel) or none"
+        )
+
+
 def _relative(value, what: str) -> str:
     """Return ``value`` if it is a plain relative POSIX path, else raise."""
     parts = value.split("/") if isinstance(value, str) else []
@@ -700,13 +816,15 @@ def mutate(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=Non
     Raises
     ------
     ValueError
-        If the baseline fails, or a mutation's ``old`` does not occur exactly
-        once in its file.
+        If the baseline fails, a mutation's ``old`` does not occur exactly
+        once in its file, or ``python`` has an editable install that would
+        import the checkout instead of the copy (:func:`refuse_editable`).
     """
     if "tests" in spec:
         return _mutate_tool(spec, root=root, python=python, workdir=workdir,
                             memory_mib=memory_mib)
     package = spec["package"]
+    refuse_editable(python, [f"scikitplot/{package}/tests"])
     dest = Path(workdir) / "standin"
     build(
         dest,
@@ -746,6 +864,7 @@ def mutate(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=Non
 
 def _mutate_tool(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=None):
     """Run a ``tests`` spec in one checkout copy (see :func:`mutate`)."""
+    refuse_editable(python, spec["tests"])
     dest = copy_checkout(root, Path(workdir) / "checkout")
     targets, args = spec["tests"], spec["pytest_args"]
     texts = {}
@@ -1068,8 +1187,9 @@ def run_lane(lanes: dict, lane: str, *, root: Path, python: str, workdir: Path, 
     ------
     ValueError
         If ``python`` is not the lane's Python, its NumPy is not the lane's,
-        ``only`` names a package the file does not run, or a deselected test
-        no longer exists (so a stale exception cannot hide).
+        ``only`` names a package the file does not run, ``python`` has an
+        editable install (:func:`refuse_editable`), or a deselected test no
+        longer exists (so a stale exception cannot hide).
 
     Notes
     -----
@@ -1089,6 +1209,7 @@ def run_lane(lanes: dict, lane: str, *, root: Path, python: str, workdir: Path, 
     unknown = sorted(set(only) - set(lanes["packages"]))
     if unknown:
         raise ValueError(f"not in the lane file: {unknown}")
+    refuse_editable(python, ["scikitplot"], option="--run")
     plan = [item for item in lane_plan(lanes, lane) if not only or item["package"] in only]
     stale = [f"{node}: {why}" for item in plan for node in item["deselect"] if (why := _stale(root, node))]
     if stale:
@@ -1206,6 +1327,8 @@ def main(argv=None) -> int:
             )
             report = {"dest": str(dest), "run": None}
             if args.run:
+                refuse_editable(args.run, [f"scikitplot/{args.package}/tests"],
+                                option="--run")
                 report["run"] = run_tests(
                     dest, args.package, python=args.run, args=args.pytest_args
                 )

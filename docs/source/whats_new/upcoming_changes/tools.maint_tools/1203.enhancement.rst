@@ -1,0 +1,6 @@
+- ``tools/maint_tools/submodule_check.py`` refuses up front, naming
+  ``--python`` (or ``--run``), a ``mutate``, ``standin --run`` or ``lanes --run``
+  whose tests import ``scikitplot`` under an interpreter that has scikit-plots
+  installed in editable mode. Before, the editable import hook claimed
+  ``scikitplot`` ahead of the copy: the baseline failed with an import-path
+  mismatch, or the checkout was tested while every mutation survived.
