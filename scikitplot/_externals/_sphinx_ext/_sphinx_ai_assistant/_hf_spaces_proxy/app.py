@@ -115,6 +115,7 @@
 #   PAID_ACCESS_MODE    'window' (default: standby until the owner opens a window) or 'open'.
 #   PROXY_ADMIN_TOKEN   Owner secret (>= 32 chars) for /admin/paid-access. Never logged.
 #   PAID_ACCESS_MAX_MINUTES / PAID_ACCESS_IDLE_MINUTES  Longest window (240); idle close (0=off).
+#   STANDBY_MAX_REQUEST_BYTES Largest chat request read in standby. Default: 1 MiB.
 #   ZIP_EDIT_RATE_LIMIT_PER_HOUR Per-IP ZIP edit artifact operations. Default: 20.
 #   PROVIDER_ARTIFACT_RATE_LIMIT_PER_HOUR Per-IP provider binary generation operations. Default: 10.
 #   PROVIDER_ARTIFACT_OUTPUT_ADAPTERS Comma-separated explicit production binary-output adapters.
@@ -2543,6 +2544,13 @@ for _problem in _paid_access_problems:
         "AI proxy [%s]: billed backends stay in standby until fixed.", _problem
     )
 _PAID_ACCESS = PaidAccessGate(_PAID_ACCESS_SETTINGS)
+#: Largest chat request read while billed backends are in standby. Only stub
+#: models can answer then, so a huge upload would cost the Space memory and
+#: bandwidth for nothing; the normal limits apply again once a window opens.
+STANDBY_MAX_REQUEST_BYTES: int = max(
+    64 * 1024,
+    min(_safe_int(os.environ.get("STANDBY_MAX_REQUEST_BYTES"), 1024 * 1024), 1024**3),
+)
 #: Owner-route requests per client address and hour, successful or not. High
 #: enough for a status page that polls every minute; brute force is bounded by
 #: the token's strength and the process-wide failure lock, not by this.
@@ -5135,7 +5143,15 @@ def _resource_transport_error_response(exc: ResourceTransportError) -> JSONRespo
 async def _chat_request_transport(
     request: Request,
 ) -> tuple[bytes, Any, tuple[ResourceUpload, ...], dict[str, Any]]:
-    """Read JSON-only or multipart ``scikitplot-chat-v1`` without flattening files."""
+    """
+    Read JSON-only or multipart ``scikitplot-chat-v1`` without flattening files.
+
+    In standby (billed backends paused) the request is bounded by
+    :data:`STANDBY_MAX_REQUEST_BYTES` before anything is parsed, so a caller
+    cannot make the Space read large uploads that only a stub could answer.
+    """
+    standby = _PAID_ACCESS.state() == "standby"
+    cap = STANDBY_MAX_REQUEST_BYTES if standby else None
     content_type = request.headers.get("content-type", "").lower()
     if content_type.startswith("multipart/form-data"):
         body, chat, uploads, stats = await parse_resource_chat_request(
@@ -5143,13 +5159,20 @@ async def _chat_request_transport(
             allowed_models=_allowed_models()
             + tuple("stub/" + mode for mode in stub_modes()),
             allowed_namespaces=HF_SPACES_MODEL_NAMESPACES,
-            max_request_bytes=RESOURCE_MAX_REQUEST_BYTES,
-            max_file_bytes=RESOURCE_MAX_FILE_BYTES,
-            max_resource_bytes=RESOURCE_MAX_TOTAL_BYTES,
+            max_request_bytes=min(
+                RESOURCE_MAX_REQUEST_BYTES, cap or RESOURCE_MAX_REQUEST_BYTES
+            ),
+            max_file_bytes=min(RESOURCE_MAX_FILE_BYTES, cap or RESOURCE_MAX_FILE_BYTES),
+            max_resource_bytes=min(
+                RESOURCE_MAX_TOTAL_BYTES, cap or RESOURCE_MAX_TOTAL_BYTES
+            ),
         )
         return body, chat, uploads, stats
 
-    body = await _validated_body(request)
+    if cap is not None and cap < MAX_BODY_BYTES:
+        body = await _read_limited_body(request, cap, "Request (real models paused)")
+    else:
+        body = await _validated_body(request)
     chat = parse_chat_request(
         body,
         allowed_models=_allowed_models()

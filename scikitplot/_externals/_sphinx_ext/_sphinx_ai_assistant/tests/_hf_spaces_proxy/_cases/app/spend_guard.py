@@ -446,3 +446,97 @@ def test_the_settings_report_is_for_the_owner_only(owned, monkeypatch):
         "note": "loopback sites may use this deployment: remove on production",
     }
     assert "127.0.0.1" not in report.text and OWNER_TOKEN not in report.text
+
+
+def _big_chat(model: str, size: int) -> dict:
+    body = _chat(model)
+    body["context"]["page_text"] = "x" * size
+    return body
+
+
+def test_standby_reads_no_large_chat_body(owned, monkeypatch):
+    monkeypatch.setattr(app, "STANDBY_MAX_REQUEST_BYTES", 64 * 1024)
+    with TestClient(app.app) as client:
+        small_stub = client.post(
+            "/v1/chat/completions", json=_chat("stub/echo"), headers={"Origin": ORIGIN}
+        )
+        big = client.post(
+            "/v1/chat/completions",
+            json=_big_chat("stub/echo", 200 * 1024),
+            headers={"Origin": ORIGIN},
+        )
+    assert small_stub.status_code == 200
+    assert big.status_code == 413 and "paused" in big.json()["detail"]
+    assert owned == []
+
+
+def test_an_open_window_restores_the_normal_body_limit(owned, monkeypatch):
+    monkeypatch.setattr(app, "STANDBY_MAX_REQUEST_BYTES", 64 * 1024)
+    with TestClient(app.app) as client:
+        _owner(client, "post", json_body={"minutes": 5})
+        big = client.post(
+            "/v1/chat/completions",
+            json=_big_chat(app.DEFAULT_MODEL, 200 * 1024),
+            headers={"Origin": ORIGIN},
+        )
+    assert big.status_code != 413
+    assert len(owned) <= 1
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [(None, 1024 * 1024), ("1", 64 * 1024), ("2000000", 2_000_000), ("x", 1024 * 1024)],
+)
+def test_standby_body_cap_is_configurable_and_bounded(raw, expected):
+    import os
+    import subprocess
+    import sys
+
+    from ...._paths import RUNTIME_ROOT
+
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("STANDBY_", "BACKEND_", "ALLOWED_"))
+    }
+    if raw is not None:
+        env["STANDBY_MAX_REQUEST_BYTES"] = raw
+    out = subprocess.run(
+        [sys.executable, "-c", "import app; print(app.STANDBY_MAX_REQUEST_BYTES)"],
+        cwd=RUNTIME_ROOT / "_hf_spaces_proxy",
+        env={**env, "HF_TOKEN": "hf_test"},
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=True,
+    )
+    assert out.stdout.strip().splitlines()[-1] == str(expected)
+
+
+def test_standby_caps_every_multipart_limit(owned, monkeypatch):
+    """Uploads are bounded in standby too, before a byte of a file is kept."""
+    seen: list[dict] = []
+
+    async def fake_parse(request, **limits):
+        seen.append(limits)
+        raise app.ResourceTransportError("stop here")
+
+    monkeypatch.setattr(app, "parse_resource_chat_request", fake_parse)
+    monkeypatch.setattr(app, "STANDBY_MAX_REQUEST_BYTES", 64 * 1024)
+    with TestClient(app.app) as client:
+        client.post(
+            "/v1/chat/completions",
+            headers={"Origin": ORIGIN},
+            files={"file": ("a.txt", b"y", "text/plain")},
+        )
+        _owner(client, "post", json_body={"minutes": 5})
+        client.post(
+            "/v1/chat/completions",
+            headers={"Origin": ORIGIN},
+            files={"file": ("a.txt", b"y", "text/plain")},
+        )
+    standby, active = seen
+    for key in ("max_request_bytes", "max_file_bytes", "max_resource_bytes"):
+        assert standby[key] == 64 * 1024
+    assert active["max_request_bytes"] == app.RESOURCE_MAX_REQUEST_BYTES
+    assert active["max_file_bytes"] == app.RESOURCE_MAX_FILE_BYTES
