@@ -32,7 +32,7 @@ import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Dict, Iterable
 from urllib.parse import urlsplit
 
 try:
@@ -1397,8 +1397,8 @@ def verify_archive_health(  # ruff: ignore[undocumented-public-function]
     }
 
 
-ProviderAdapter = Callable[[dict[str, Any]], dict[str, Any]]
-AuditorAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+ProviderAdapter = Callable[[Dict[str, Any]], Dict[str, Any]]
+AuditorAdapter = Callable[[Dict[str, Any]], Dict[str, Any]]
 
 
 def audit_archive_health(  # ruff: ignore[too-many-branches, undocumented-public-function]

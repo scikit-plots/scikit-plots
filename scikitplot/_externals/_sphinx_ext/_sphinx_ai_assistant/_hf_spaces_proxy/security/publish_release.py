@@ -16,7 +16,7 @@ import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Dict, Iterable
 
 try:
     import tomllib  # the standard library, Python >= 3.11
@@ -562,7 +562,7 @@ def _validate_adapter_response(  # ruff: ignore[too-many-branches]
     }
 
 
-Publisher = Callable[[dict[str, Any]], dict[str, Any]]
+Publisher = Callable[[Dict[str, Any]], Dict[str, Any]]
 
 
 def command_publisher(  # ruff: ignore[undocumented-public-function]

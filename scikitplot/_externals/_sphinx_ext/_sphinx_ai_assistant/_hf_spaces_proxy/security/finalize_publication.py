@@ -18,7 +18,7 @@ import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Dict
 
 try:
     import tomllib  # the standard library, Python >= 3.11
@@ -595,8 +595,8 @@ def _binding_id(
     return "bind-" + h.hexdigest()[:32]
 
 
-Verifier = Callable[[dict[str, Any]], dict[str, Any]]
-Binder = Callable[[dict[str, Any]], dict[str, Any]]
+Verifier = Callable[[Dict[str, Any]], Dict[str, Any]]
+Binder = Callable[[Dict[str, Any]], Dict[str, Any]]
 
 
 def _command_adapter(

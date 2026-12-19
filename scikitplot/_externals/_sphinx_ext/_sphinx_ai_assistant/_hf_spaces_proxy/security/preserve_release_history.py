@@ -16,7 +16,7 @@ import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Dict, Iterable
 from urllib.parse import urlsplit
 
 try:
@@ -1677,8 +1677,8 @@ def _validate_archive_response(
     return {"locator": locator, "immutability": immutability, "verifiedAt": verified_at}
 
 
-ReplicaAdapter = Callable[[dict[str, Any]], dict[str, Any]]
-ArchiveAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+ReplicaAdapter = Callable[[Dict[str, Any]], Dict[str, Any]]
+ArchiveAdapter = Callable[[Dict[str, Any]], Dict[str, Any]]
 
 
 # ── Verified-state document names ────────────────────────────────────────
