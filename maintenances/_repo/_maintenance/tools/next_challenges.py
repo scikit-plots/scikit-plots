@@ -35,8 +35,12 @@ Everyone running it on the same checkout and the same open pull requests
 gets the same slots in the same order, and the same ``fingerprint`` to
 prove it. Contributor *K* takes slot *K* (``--slot K``).
 
-**Claiming.** Open a draft pull request at once, naming the note's path in
-its body. GitHub is the lock: the next run sees the claim and moves on.
+**Claiming.** Open a draft pull request at once with a ``Claims:`` line
+naming the note's path (``Claims: upcoming_changes/<area>/<note>.md``). A body
+with a ``Claims:`` block (or the ``Closes note:`` / ``Narrows note:`` lines
+``check_note_links.py`` checks) claims only what those lines list, so
+follow-ups and references elsewhere in the body take nothing; a body
+without any of them claims every note it mentions (the older rule). GitHub is the lock: the next run sees the claim and moves on.
 Name the branch as given (``chal/<area>/<note>``). Name the release-note
 fragment only after the pull request has its number. Several people
 deriving "the next number" at the same time would get the same one.
@@ -214,6 +218,57 @@ def fetch_open_prs(repo: str) -> list[dict[str, Any]]:
     return sorted(prs, key=lambda pr: pr["number"])
 
 
+#: ``Claims: upcoming_changes/a.md, upcoming_changes/b.md`` or ``Claims:`` then
+#: ``- path`` lines; ``Closes note:`` and ``Narrows note:`` (``check_note_links.py``)
+#: declare work on a note too.
+_CLAIMS_HEAD = re.compile(
+    r"^\s*(?:[-*]\s+)?(?:\*\*)?(?:claims?|closes\s+note|narrows\s+note)(?:\*\*)?\s*:\s*(?:\*\*)?(.*)$",
+    re.IGNORECASE,
+)
+_NOTE_PATH = re.compile(r"upcoming_changes/[\w./-]+?\.md")
+
+
+def declared_claims(body: str) -> frozenset[str] | None:
+    """
+    Return the note paths a pull request body claims explicitly, or ``None``.
+
+    Parameters
+    ----------
+    body : str
+        The pull request body.
+
+    Returns
+    -------
+    frozenset of str or None
+        The paths on ``Claims:``, ``Closes note:`` and ``Narrows note:`` lines
+        and on the ``-`` lines right below a ``Claims:`` line; ``None`` when
+        the body has none of them, so the caller keeps the older rule (any
+        mention of a note claims it).
+
+    Notes
+    -----
+    **User notes.** Two or more sessions mention notes for many reasons: a
+    follow-up found on the way, a note the change narrows, a reference. Only
+    a ``Claims:`` block takes a note; everything else in the body is prose.
+    ``Claims: none`` claims nothing (a pull request that works no note).
+    """
+    lines = (body or "").splitlines()
+    found: set[str] | None = None
+    i = 0
+    while i < len(lines):
+        head = _CLAIMS_HEAD.match(lines[i])
+        if head is None:
+            i += 1
+            continue
+        found = set() if found is None else found
+        found.update(_NOTE_PATH.findall(head.group(1)))
+        i += 1
+        while i < len(lines) and lines[i].lstrip().startswith(("-", "*")):
+            found.update(_NOTE_PATH.findall(lines[i]))
+            i += 1
+    return None if found is None else frozenset(found)
+
+
 def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
@@ -265,6 +320,9 @@ def plan(
     stems: dict[str, int] = {}
     for note in notes:
         stems[Path(note["path"]).stem] = stems.get(Path(note["path"]).stem, 0) + 1
+    # A pull request with a ``Claims:`` block claims exactly the notes listed
+    # there; one without keeps the older rule (any mention claims).
+    declared = {pr["number"]: declared_claims(pr["body"]) for pr in open_prs}
     for note in notes:
         if note["status"] not in STARTABLE or note["path"] in deferred:
             continue
@@ -274,11 +332,15 @@ def plan(
         names = [
             pr["number"]
             for pr in open_prs
-            if note["path"] in (pr["body"] + pr["title"])
-            or note["path"] in pr["files"]
+            if note["path"] in pr["files"]
             or (
-                stems[stem] == 1  # a stem two notes share names neither
-                and re.search(rf"(?<![\w/-]){re.escape(stem)}(?![\w-])", pr["body"] + pr["title"])
+                note["path"] in declared[pr["number"]]
+                if declared[pr["number"]] is not None
+                else note["path"] in (pr["body"] + pr["title"])
+                or (
+                    stems[stem] == 1  # a stem two notes share names neither
+                    and re.search(rf"(?<![\w/-]){re.escape(stem)}(?![\w-])", pr["body"] + pr["title"])
+                )
             )
         ]
         if names:
@@ -368,7 +430,7 @@ def render(report: dict[str, Any], slot: int | None = None) -> str:
             f"- note: `{s['path']}` ({s['kind']}, {s['status']})",
             f"- touches: {', '.join(f'`{p}`' for p in s['footprint']) or '(unknown)'}",
             f"- branch: `{s['branch']}`",
-            "- claim: open a draft pull request now, naming the note's path in its body.",
+            f"- claim: open a draft pull request now whose body has the line `Claims: {s['path']}`.",
             "",
         ]
     if slot is None:

@@ -1,0 +1,38 @@
+{
+  "tests": [
+    "maintenances/_repo/_maintenance/tests/test_next_challenges.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "a claims block is ignored",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "    declared = {pr[\"number\"]: declared_claims(pr[\"body\"]) for pr in open_prs}\n",
+      "new": "    declared = {pr[\"number\"]: None for pr in open_prs}\n"
+    },
+    {
+      "label": "a changed note file no longer claims",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "            if note[\"path\"] in pr[\"files\"]\n            or (",
+      "new": "            if False\n            or ("
+    },
+    {
+      "label": "bullets under Claims: are skipped",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "        while i < len(lines) and lines[i].lstrip().startswith((\"-\", \"*\")):",
+      "new": "        while False:"
+    },
+    {
+      "label": "Claims: none claims the old way",
+      "file": "maintenances/_repo/_maintenance/tools/next_challenges.py",
+      "old": "    return None if found is None else frozenset(found)",
+      "new": "    return None if not found else frozenset(found)"
+    }
+  ]
+}

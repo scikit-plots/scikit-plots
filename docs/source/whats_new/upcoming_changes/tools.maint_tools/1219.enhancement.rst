@@ -1,0 +1,8 @@
+- Parallel sessions (several chats or accounts) now work from one plan and
+  one explicit claim. ``next_challenges.py`` honours a ``Claims:`` block in a
+  pull request body: it claims exactly the notes listed (``Claims: none``
+  claims nothing), so follow-ups and references elsewhere in the body no
+  longer hide a note from the other sessions; a body without the block keeps
+  the older rule. Rule 179, ``.claude/rules/parallel-sessions.md`` and
+  section 9 of ``.claude/new-chat-template.md`` describe how sessions pick,
+  claim, hand over through the tree and review each other's work.
