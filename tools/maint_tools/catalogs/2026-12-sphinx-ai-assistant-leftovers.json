@@ -83,40 +83,6 @@
    ]
   },
   {
-   "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/redis-chaos-worker-can-run-an-installed-copy.md",
-   "title": "_sphinx_ai_assistant: the Redis chaos test's workers can run an installed copy instead of the code under test",
-   "kind": "reliability",
-   "area": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant",
-   "summary": "`tests/_hf_spaces_proxy/ci/test_run_redis_chaos.py` starts its workers as `python -m <module> --worker-reserve ...` with the checkout prepended to `PYTHONPATH`. Where `scikitplot` is also installed, nothing checks that the worker imported the checkout's module: without that `PYTHONPATH` entry the worker silently runs the installed copy, and the test still passes.",
-   "why": "The live-cluster race test can report green for code it never ran.",
-   "evidence": [
-    "PR 1178: the mutation 'redis chaos worker started without the checkout on PYTHONPATH' survived when run with an interpreter that has `scikitplot` installed."
-   ],
-   "cause": "The worker reports only its result, not which file it loaded.",
-   "expected": "The test fails when a worker runs a different file than the parent's module.",
-   "affected": [
-    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/ci/test_run_redis_chaos.py`"
-   ],
-   "constraints": "Keep the worker protocol small; no new dependency.",
-   "edges": [
-    "An editable install",
-    "A regular install of the same version",
-    "No install at all (checkout only)"
-   ],
-   "direction": "Have the worker include `__file__` (resolved) in its JSON line and assert it equals the parent's `Path(__file__).resolve()`.",
-   "accept": [
-    "The PYTHONPATH mutation from PR 1178 is killed",
-    "The live cluster test still passes with `redis-server` present"
-   ],
-   "discovered": "@leftover",
-   "probes": [
-    {
-     "kind": "text",
-     "text": "Checked by hand: `_worker_command` and `_reserve_worker` in the test module; the worker's JSON has no file identity."
-    }
-   ]
-  },
-  {
    "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/todo-r173t4-items-closed-by-later-checkpoints.md",
    "title": "_sphinx_ai_assistant: todo.md still shows R173T4 T4b and T4c open after R173T7 and R173T9 closed them",
    "kind": "other",
