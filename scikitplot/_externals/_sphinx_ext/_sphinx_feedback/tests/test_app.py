@@ -3,12 +3,12 @@ from __future__ import annotations
 import asyncio
 import json
 
-from _sphinx_ext._sphinx_feedback._service.app import (
+from .._service._config import load_service_config
+from .._service.app import (
     FeedbackASGIApp,
     parse_allowed_origins,
     parse_trusted_proxy_cidrs,
 )
-from _sphinx_ext._sphinx_feedback._service._config import load_service_config
 
 
 def payload(*, rating=1, feedback_id="feedback-" + "a" * 48):

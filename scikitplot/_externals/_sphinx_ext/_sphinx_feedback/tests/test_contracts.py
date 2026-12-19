@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from _sphinx_ext._sphinx_feedback._contracts import (
+from .._contracts import (
     EVENT_CONTRACT,
     FeedbackValidationError,
     build_feedback_event,
@@ -15,6 +15,7 @@ from _sphinx_ext._sphinx_feedback._contracts import (
     feedback_event_request_hash,
     feedback_request_from_event,
     feedback_request_hash,
+    normalize_channel,
     page_digest,
     parse_feedback_event,
     parse_feedback_request,
@@ -322,3 +323,19 @@ def test_event_inverse_projection_preserves_request_commitment():
         event = build_feedback_event(req)
         assert feedback_request_from_event(event) == normalized
         assert feedback_event_request_hash(event) == feedback_request_hash(normalized)
+
+
+@pytest.mark.parametrize("channel", ["dev", "0.5", "0.10", "v1_2-rc.1", "a" * 64])
+def test_channel_accepts_one_exact_lower_case_spelling(channel):
+    assert normalize_channel(channel) == channel
+
+
+@pytest.mark.parametrize(
+    "channel",
+    ["", "Dev", " dev", "dev ", "-dev", "dev.", ".", "..", "a/b", "a\\b", "a" * 65,
+     "d\u00e9v", None, 5, b"dev"],
+)
+def test_channel_refuses_every_other_spelling(channel):
+    with pytest.raises(FeedbackValidationError) as info:
+        normalize_channel(channel)
+    assert info.value.code == "invalid_channel"

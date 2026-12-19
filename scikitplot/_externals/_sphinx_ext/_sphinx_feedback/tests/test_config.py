@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from _sphinx_ext._sphinx_feedback._config import (
+from .._config import (
     FeedbackConfigError,
     load_aggregate,
     page_enabled,
@@ -13,7 +13,7 @@ from _sphinx_ext._sphinx_feedback._config import (
     validate_config,
     validate_endpoint,
 )
-from _sphinx_ext._sphinx_feedback._service._config import (
+from .._service._config import (
     FeedbackServiceConfigError,
     parse_storage_targets,
 )

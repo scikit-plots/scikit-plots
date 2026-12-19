@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 JS = (ROOT / "_static" / "sphinx-feedback.js").read_text(encoding="utf-8")
 CSS = (ROOT / "_static" / "sphinx-feedback.css").read_text(encoding="utf-8")
@@ -79,7 +78,8 @@ def test_unknown_counter_is_hidden_and_counts_use_compact_kmbt_formatter():
         assert marker in JS
     assert "rounded >= 1000" in JS
     assert "sphinx-feedback-quick-count" in JS
-    assert "positive_count" in JS and "negative_count" in JS
+    assert "positive_count" in JS
+    assert "negative_count" in JS
 
 
 def test_generic_quick_counts_match_ai_learn_dom_contract_when_distribution_is_known():

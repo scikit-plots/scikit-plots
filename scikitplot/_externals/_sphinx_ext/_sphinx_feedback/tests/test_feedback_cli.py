@@ -5,15 +5,15 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-from _sphinx_ext._sphinx_feedback._cli import main
-from _sphinx_ext._sphinx_feedback._config import validate_config
-from _sphinx_ext._sphinx_feedback._contracts import (
+from .._cli import main
+from .._config import validate_config
+from .._contracts import (
     build_feedback_event,
     feedback_event_request_hash,
     page_digest,
     repository_event_bytes,
 )
-from _sphinx_ext._sphinx_feedback._service._sqlite import SQLiteFeedbackStore
+from .._service._sqlite import SQLiteFeedbackStore
 
 
 def _event(site, page, digit, rating):
@@ -125,9 +125,8 @@ def test_check_provider_runs_read_only_lookups_against_each_forge(tmp_path):
 
     import httpx  # noqa: PLC0415
 
-    from _sphinx_ext._sphinx_feedback._cli import check_targets  # noqa: PLC0415
-    from _sphinx_ext._sphinx_feedback._service._config import load_service_config  # noqa: PLC0415
-
+    from .._cli import check_targets  # noqa: PLC0415
+    from .._service._config import load_service_config  # noqa: PLC0415
     from .test_forge_providers import BitbucketFake, GitLabFake, Repo  # noqa: PLC0415
 
     gitlab_repo, bitbucket_repo = Repo(), Repo()
@@ -162,9 +161,8 @@ def test_check_provider_checks_bitbucket_data_center_read_only():
 
     import httpx  # noqa: PLC0415
 
-    from _sphinx_ext._sphinx_feedback._cli import check_targets  # noqa: PLC0415
-    from _sphinx_ext._sphinx_feedback._service._config import load_service_config  # noqa: PLC0415
-
+    from .._cli import check_targets  # noqa: PLC0415
+    from .._service._config import load_service_config  # noqa: PLC0415
     from .test_forge_providers import DC_API, BitbucketDataCenterFake, Repo  # noqa: PLC0415
 
     repo = Repo()

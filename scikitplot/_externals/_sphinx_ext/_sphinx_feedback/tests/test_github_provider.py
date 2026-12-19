@@ -6,15 +6,15 @@ import json
 import httpx
 import pytest
 
-from _sphinx_ext._sphinx_feedback._contracts import (
+from .._contracts import (
     FeedbackConflictError,
     build_feedback_event,
     feedback_event_request_hash,
     page_digest,
     repository_event_bytes,
 )
-from _sphinx_ext._sphinx_feedback._service._config import StorageTarget
-from _sphinx_ext._sphinx_feedback._service._github import (
+from .._service._config import StorageTarget
+from .._service._github import (
     ProviderWriteError,
     _bounded_json,
     _headers,
@@ -22,7 +22,6 @@ from _sphinx_ext._sphinx_feedback._service._github import (
     _review_url,
     submit_github_review,
 )
-
 
 BASE_SHA = "a" * 40
 BRANCH_SHA = "b" * 40
@@ -363,7 +362,7 @@ async def test_broken_pipe_after_pull_creation_is_reconciled_as_replay():
 
 
 def test_provider_branch_keeps_full_192_bit_event_nonce():
-    from _sphinx_ext._sphinx_feedback._service._github import _branch
+    from .._service._github import _branch
 
     branch = _branch(event())
     assert branch == "feedback/" + "c" * 48
@@ -452,7 +451,7 @@ async def test_branch_mutation_during_review_open_fails_closed_before_success_re
 
 
 def test_provider_user_agent_uses_package_version():
-    from _sphinx_ext._sphinx_feedback import __version__
+    from .. import __version__
 
     assert _headers("token")["User-Agent"] == f"sphinx-feedback/{__version__}"
 
