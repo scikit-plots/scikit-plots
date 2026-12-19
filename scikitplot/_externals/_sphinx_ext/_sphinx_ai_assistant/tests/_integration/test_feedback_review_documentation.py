@@ -16,7 +16,7 @@ def test_feedback_review_guide_defines_current_feedback_authorities():
         "Generic documentation page feedback",
         "POST /v1/feedback",
         "/v1/feedback/review",
-        "page.feedback-request.v1",
+        "page.feedback-request.v2",
         "FEEDBACK_REVIEW_MODE",
         "one Q&A",
         "training eligibility",

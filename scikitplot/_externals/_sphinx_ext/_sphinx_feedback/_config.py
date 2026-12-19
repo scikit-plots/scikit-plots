@@ -11,6 +11,8 @@ from typing import Any
 from ._contracts import (
     AGGREGATE_CONTRACT,
     MAX_AGGREGATE_BYTES,
+    FeedbackValidationError,
+    normalize_channel,
     normalize_page_id,
     normalize_page_revision,
     normalize_site_id,
@@ -252,6 +254,82 @@ def validate_buttons_ratings(value: Any) -> dict[str, str]:
     return normalized
 
 
+#: A canonical PEP 440 release: ``N.N[.N...][{a|b|rc}N][.postN][.devN][+local]``.
+_RELEASE_RE = re.compile(
+    r"(?P<major>0|[1-9][0-9]*)\.(?P<minor>0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*))*"
+    r"(?:(?:a|b|rc)(?:0|[1-9][0-9]*))?(?:\.post(?:0|[1-9][0-9]*))?"
+    r"(?P<dev>\.dev(?:0|[1-9][0-9]*))?(?:\+[0-9a-z]+(?:\.[0-9a-z]+)*)?\Z"
+)
+
+
+def channel_for_release(release: Any) -> str:
+    """
+    Return the docs channel of a release: ``"dev"`` or ``"<major>.<minor>"``.
+
+    Parameters
+    ----------
+    release : str
+        A canonical PEP 440 version, as Sphinx's ``release`` usually holds:
+        ``"0.5.dev0+git.20261212.a49dcf8"``, ``"0.5.1"``, ``"0.4.0.post11"``.
+
+    Returns
+    -------
+    str
+        ``"dev"`` for a development release (``.devN``), otherwise the
+        release series, ``"0.5"`` for ``0.5.1`` and ``0.5.0rc1`` alike.
+
+    Raises
+    ------
+    FeedbackConfigError
+        If *release* is not a canonical PEP 440 version (``"v0.5"``,
+        ``"0.5.0RC1"``, ``""``). The rule is exact on purpose: a build that
+        cannot name its channel must say so instead of picking one.
+
+    See Also
+    --------
+    validate_config : Uses this when ``feedback_channel`` is blank.
+
+    Notes
+    -----
+    **User notes.** Set ``feedback_channel`` in ``conf.py`` to override the
+    rule, for example ``"latest"`` for a site that is not versioned. All
+    pages of one build share one channel.
+
+    **Developer notes.** A pre-release of the next series (``0.6.0rc1``)
+    already belongs to that series, so its feedback stays with ``0.6``
+    after release. Patch releases share their series' channel.
+
+    Examples
+    --------
+    >>> channel_for_release("0.5.dev0+git.20261212.a49dcf8")
+    'dev'
+    >>> channel_for_release("0.4.0.post11")
+    '0.4'
+    """
+    match = _RELEASE_RE.fullmatch(release) if isinstance(release, str) else None
+    if match is None:
+        raise FeedbackConfigError(
+            "Sphinx release is not a canonical PEP 440 version, so the feedback "
+            "channel cannot be derived; set feedback_channel in conf.py"
+        )
+    if match.group("dev"):
+        return "dev"
+    return f"{match.group('major')}.{match.group('minor')}"
+
+
+def _channel(config: Any, *, required: bool) -> str:
+    """Return ``feedback_channel``, or the channel of ``release`` when blank."""
+    explicit = getattr(config, "feedback_channel", "")
+    if explicit not in (None, ""):
+        try:
+            return normalize_channel(explicit)
+        except FeedbackValidationError as exc:
+            raise FeedbackConfigError(f"feedback_channel: {exc}") from exc
+    if not required:
+        return ""
+    return channel_for_release(getattr(config, "release", ""))
+
+
 def _page_revision(value: Any) -> str:
     text = _plain_string(value or "", name="feedback_page_revision", maximum=128)
     return text  # ruff: ignore[unnecessary-assign]
@@ -327,6 +405,7 @@ def validate_config(config: Any) -> dict[str, Any]:
         raise FeedbackConfigError("feedback_site_id must be a stable ASCII identifier")
     endpoint = resolve_endpoint(config)
     page_revision = _page_revision(getattr(config, "feedback_page_revision", ""))
+    channel = _channel(config, required=page_enabled_flag)
     if page_enabled_flag and not (quick_enabled or detailed_enabled):
         raise FeedbackConfigError(
             "enabled page feedback requires quick and/or detailed interaction"
@@ -369,6 +448,7 @@ def validate_config(config: Any) -> dict[str, Any]:
         "counter_source": counter_source,
         "buttons_ratings": buttons_ratings,
         "site_id": site_id,
+        "channel": channel,
         "endpoint": endpoint,
         "include": include,
         "exclude": exclude,
@@ -469,12 +549,13 @@ def load_aggregate(  # ruff: ignore[too-many-branches]
     configured: Any,
     *,
     expected_site_id: str,
+    expected_channel: str,
     expected_page_revision: str = "",
     return_metadata: bool = False,
     source_root: str | Path | None = None,
 ):
     """
-    Load the current bounded V3 aggregate for one site.
+    Load the bounded V4 aggregate of one site and one docs channel.
 
     Parameters
     ----------
@@ -487,6 +568,9 @@ def load_aggregate(  # ruff: ignore[too-many-branches]
         ``source_root``, the site's own documentation source directory.
     expected_site_id : str
         ``feedback_site_id``; the aggregate's ``site_id`` must equal it.
+    expected_channel : str
+        The build's channel; the aggregate's ``channel`` must equal it, so
+        counts collected on one docs line are never shown on another.
     expected_page_revision : str, default ""
         ``feedback_page_revision``; must match a revision-pinned aggregate.
     return_metadata : bool, default False
@@ -504,7 +588,7 @@ def load_aggregate(  # ruff: ignore[too-many-branches]
     ------
     FeedbackConfigError
         If the selector is unsafe, the file is unreadable or oversized, or
-        its contract, site, revision or rows are invalid.
+        its contract, site, channel, revision or rows are invalid.
 
     Notes
     -----
@@ -513,7 +597,7 @@ def load_aggregate(  # ruff: ignore[too-many-branches]
     extension; a site whose ``feedback_site_id`` differs from that file's
     ``site_id`` must use its own source-relative snapshot or a blank value.
 
-    ``page.feedback-aggregate.v3`` is the only supported aggregate contract.
+    ``page.feedback-aggregate.v4`` is the only supported aggregate contract.
     Every page row carries total score/count plus explicit positive, negative,
     and neutral counts, so the UI never infers a distribution from an ambiguous
     score. ``complete=true`` is valid only for a full reviewed snapshot; then a
@@ -524,6 +608,12 @@ def load_aggregate(  # ruff: ignore[too-many-branches]
     except ValueError as exc:
         raise FeedbackConfigError(
             "expected feedback aggregate site_id is invalid",
+        ) from exc
+    try:
+        expected_channel = normalize_channel(expected_channel)
+    except ValueError as exc:
+        raise FeedbackConfigError(
+            "expected feedback aggregate channel is invalid",
         ) from exc
     try:
         expected_page_revision = normalize_page_revision(expected_page_revision)
@@ -569,7 +659,8 @@ def load_aggregate(  # ruff: ignore[too-many-branches]
             f"feedback aggregate contract must be {AGGREGATE_CONTRACT}"
         )
     unknown = sorted(
-        set(payload) - {"contract", "site_id", "pages", "page_revision", "complete"}
+        set(payload)
+        - {"contract", "site_id", "channel", "pages", "page_revision", "complete"}
     )
     if unknown:
         raise FeedbackConfigError(
@@ -609,6 +700,10 @@ def load_aggregate(  # ruff: ignore[too-many-branches]
     if payload.get("site_id") != expected_site_id:
         raise FeedbackConfigError(
             "feedback aggregate site_id does not match feedback_site_id",
+        )
+    if payload.get("channel") != expected_channel:
+        raise FeedbackConfigError(
+            "feedback aggregate channel does not match this build's channel",
         )
     pages = payload.get("pages")
     _len = len(pages) > 200_000  # ruff: ignore[magic-value-comparison]

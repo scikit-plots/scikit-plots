@@ -2959,9 +2959,10 @@ feedback_buttons_ratings = {
 # "/page-feedback-aggregate.json" (leading slash = inside _sphinx_feedback/_static)
 # belongs to the scikit-plots-learn site, so this site keeps its own snapshot
 # beside conf.py (no leading slash = inside this directory). It is a complete
-# V3 snapshot with no rows: until this change the proxy allowlist accepted only
-# "scikit-plots-learn", so no reviewed "scikit-plots" event existed. Regenerate
-# it from the full reviewed "scikit-plots" event set as feedback is merged;
+# V4 snapshot with no rows for channel "dev" (feedback_channel is blank, so the
+# channel comes from release 0.5.devN): no reviewed "scikit-plots" event exists
+# yet. Regenerate it from the full reviewed "scikit-plots" event set of this
+# channel as feedback is merged;
 # never mark a partial export complete merely to make zero counters visible.
 # The proxy must list this site_id in FEEDBACK_ALLOWED_SITE_IDS (its default
 # lists "scikit-plots-learn,scikit-plots").

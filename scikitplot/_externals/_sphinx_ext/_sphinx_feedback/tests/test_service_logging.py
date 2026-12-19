@@ -28,7 +28,8 @@ CREDIT = "Private Credit Name"
 
 def request(rating=1):
     return {
-        "contract": "page.feedback-request.v1",
+        "contract": "page.feedback-request.v2",
+        "channel": "dev",
         "action": "submit",
         "site_id": "docs",
         "page_id": "guide/install",

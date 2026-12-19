@@ -3,7 +3,7 @@
 ## Current privacy and contribution lifecycle — authoritative
 
 - `POST /v1/feedback` belongs to `_sphinx_feedback` and accepts only
-  `page.feedback-request.v1`. It is not part of the training dataset pipeline.
+  `page.feedback-request.v2`. It is not part of the training dataset pipeline.
 - AI Assistant ratings are local-only. Explicit one-Q&A maintainer review uses
   `/v1/feedback/review` and its own consent/review lifecycle.
 - **Contribute to dataset** is the content-bearing contribution surface.
@@ -768,7 +768,7 @@ Only the separately authorized promotion path can write the eligible record.
 
 ### Generic page-feedback boundary
 
-`POST /v1/feedback` accepts only `page.feedback-request.v1`; Assistant-local ratings are never sent to this route. Generic page feedback never becomes contribution/training data automatically.
+`POST /v1/feedback` accepts only `page.feedback-request.v2`; Assistant-local ratings are never sent to this route. Generic page feedback never becomes contribution/training data automatically.
 
 ### Contribution receipt lifecycle
 
@@ -919,7 +919,7 @@ There are three intentionally separate feedback/contribution authorities:
 | Explicit contribution | `POST /v1/contribute` | contribution records | user-reviewed Q&A or one ordered conversation record |
 
 Generic page feedback is a separate event system and is never joined with dataset
-contributions. It uses the `page.feedback-request.v1` / `page.feedback-event.v1`
+contributions. It uses the `page.feedback-request.v2` / `page.feedback-event.v2`
 contracts and its own storage coordinator.
 
 Contribution dedup keys are server-owned and receipt-scoped rather than stable

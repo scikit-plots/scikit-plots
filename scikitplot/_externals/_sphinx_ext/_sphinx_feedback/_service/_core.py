@@ -257,7 +257,7 @@ class PageFeedbackService:
         Parameters
         ----------
         payload : dict
-            A decoded ``page.feedback-request.v1`` object.
+            A decoded ``page.feedback-request.v2`` object.
         http_client : httpx.AsyncClient, optional
             Shared transport for network providers.
 

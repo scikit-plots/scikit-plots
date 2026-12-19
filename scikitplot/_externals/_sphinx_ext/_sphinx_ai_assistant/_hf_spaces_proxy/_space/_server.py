@@ -251,7 +251,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 # Generic page feedback comes from ``_page_feedback``, the byte-matched mirror
 # of the authoritative ``_sphinx_feedback`` backend (a test keeps them equal),
 # so a checkout and the image run one copy. It speaks only the current
-# page.feedback-request.v1 protocol; there is no telemetry fallback.
+# page.feedback-request.v2 protocol; there is no telemetry fallback.
 from ._page_feedback._contracts import (
     FeedbackConflictError as PageFeedbackConflictError,
 )
@@ -9488,7 +9488,7 @@ async def _page_feedback_dispatch(request: Request, raw: bytes) -> JSONResponse:
 
 @app.post("/v1/feedback")
 async def feedback(request: Request) -> JSONResponse:
-    """Accept only ``page.feedback-request.v1`` generic page feedback."""
+    """Accept only ``page.feedback-request.v2`` generic page feedback."""
     raw = await _read_limited_body(
         request, PAGE_FEEDBACK_MAX_BODY_BYTES, "Page feedback"
     )

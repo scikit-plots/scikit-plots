@@ -10,7 +10,7 @@
 // HMAC-SHA256. The Worker verifies the signature and stores the event in D1
 // exactly once. Browsers never talk to this Worker; only the service does.
 //
-//   browser --(page.feedback-request.v1)--> feedback service --(signed)--> Worker --> D1
+//   browser --(page.feedback-request.v2)--> feedback service --(signed)--> Worker --> D1
 //
 // Why D1: the primary key on feedback_id makes "store once, answer replay or
 // conflict" atomic. Workers KV is eventually consistent, so two retries racing
@@ -39,7 +39,7 @@
 //
 // Export the rows for a counter snapshot with
 //   wrangler d1 execute page-feedback --remote --json \
-//     --command "SELECT event_json FROM feedback_events WHERE site_id = 'my-docs'"
+//     --command "SELECT event_json FROM feedback_events WHERE site_id = 'my-docs' AND channel = 'dev'"
 // then write each event_json to a file in the provider layout, or feed the
 // events to `write_aggregate` from Python.
 //
@@ -51,10 +51,11 @@ export const SCHEMA = `CREATE TABLE IF NOT EXISTS feedback_events (
   feedback_id TEXT PRIMARY KEY,
   request_hash TEXT NOT NULL,
   site_id TEXT NOT NULL,
+  channel TEXT NOT NULL,
   page_id TEXT NOT NULL,
   event_json TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS feedback_events_site_page ON feedback_events(site_id, page_id);`;
+CREATE INDEX IF NOT EXISTS feedback_events_site_page ON feedback_events(site_id, channel, page_id);`;
 
 export const PATH = "/v1/events";
 export const MAX_BODY_BYTES = 65536;
@@ -132,9 +133,11 @@ export async function handle(request, env) {
     !HASH.test(String(envelope.request_hash)) ||
     !event ||
     typeof event !== "object" ||
+    event.contract !== "page.feedback-event.v2" ||
     !event.feedback ||
     event.feedback.id !== envelope.feedback_id ||
     typeof event.site_id !== "string" ||
+    typeof event.channel !== "string" ||
     typeof event.page_id !== "string"
   ) {
     return json(422, { error: "invalid_delivery" });
@@ -142,10 +145,18 @@ export async function handle(request, env) {
   const db = env.FEEDBACK_DB;
   const inserted = await db
     .prepare(
-      "INSERT INTO feedback_events (feedback_id, request_hash, site_id, page_id, event_json) " +
-        "VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(feedback_id) DO NOTHING",
+      "INSERT INTO feedback_events " +
+        "(feedback_id, request_hash, site_id, channel, page_id, event_json) " +
+        "VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(feedback_id) DO NOTHING",
     )
-    .bind(envelope.feedback_id, envelope.request_hash, event.site_id, event.page_id, JSON.stringify(event))
+    .bind(
+      envelope.feedback_id,
+      envelope.request_hash,
+      event.site_id,
+      event.channel,
+      event.page_id,
+      JSON.stringify(event),
+    )
     .run();
   let status = "accepted";
   if (!inserted.meta || inserted.meta.changes !== 1) {

@@ -91,15 +91,30 @@ route table changed.
 
 Increments, one pull request each:
 
-1. Channel identity and the route-table engine (`_contracts.normalize_channel`,
-   `_routes.py`).
-2. Contracts v2 carry `channel` end to end (browser, storage providers,
-   Cloudflare worker, CLI).
+1. Done (PR 1218): channel identity and the route-table engine
+   (`_contracts.normalize_channel`, `_routes.py`).
+2. Done (PR 1220): request/event v2, aggregate v4 and page config v2 carry
+   `channel`; Sphinx `feedback_channel` (blank: from `release`); browser
+   controller and its session keys; SQLite schema version 2; Cloudflare
+   receiver; CLI `aggregate --channel`. Storage paths are unchanged: a route
+   template decides them in increment 3.
 3. The service resolves targets per event from the route table; the proxy
-   ships routes for both Scikit-Plots sites.
+   ships routes for both Scikit-Plots sites. Waits for
+   `relative-path-checks-miss-windows-roots.md`, which changes
+   `_service/_config.py`, and reuses its stays-inside-the-base check for
+   rendered `paths.feedback`. GitHub, GitLab (nested groups) and Bitbucket
+   (Cloud and Data Center) already exist as providers; each route may name
+   any of them.
 4. Sphinx `feedback_channel` and counters read from the route.
 5. learn: generated vendored copy and verified Read the Docs build.
 6. `docs/source/conf.py`, README and records.
+
+Cutover after increment 2 (maintainer's decision: no v1 fallback): upload the
+HF Space `_space/` and merge the learn resync the same day; until then a site
+on v1 gets a safe refusal and its retry message.
+
+Not in this series: further forge providers (Gitea/Forgejo/Codeberg, Azure
+DevOps); each is its own provider and pull request on top of the routes.
 
 ## Verification / acceptance criteria
 

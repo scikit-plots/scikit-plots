@@ -93,6 +93,14 @@ feedback_page_enabled = True
 # value; two sites that share a value share counters.
 feedback_site_id = "my-docs"
 
+# str, default "". The docs line this build publishes; it is event data, and
+# the snapshot's "channel" must equal it. Blank derives it from Sphinx
+# ``release``: "0.5.dev0" -> "dev", "0.5.1" or "0.5.0rc1" -> "0.5". A release
+# that is not canonical PEP 440 ("" or "v0.5") stops the build, so an
+# unversioned site sets a fixed value, for example "latest". Name a line that
+# keeps its meaning ("0.5"), never a moving alias ("stable").
+feedback_channel = ""
+
 # str, default "". When set, the snapshot must be pinned to the same
 # revision, so feedback on an older revision is not shown as current.
 feedback_page_revision = ""
@@ -182,7 +190,8 @@ feedback_counter_enabled = True
 feedback_counter_source = "embedded"
 
 # str, default "". Where the reviewed snapshot (contract
-# "page.feedback-aggregate.v3") is read from at build time:
+# "page.feedback-aggregate.v4", one site and one channel) is read from at
+# build time:
 #
 #   ""                      no snapshot: counters stay hidden (unknown).
 #   "_feedback/agg.json"    no leading slash: a file inside this conf.py's
@@ -226,10 +235,12 @@ feedback_aggregate_file = ""
 #
 #   https://scikit-plots-learn.readthedocs.io/en/latest/
 #       feedback_site_id = "scikit-plots-learn"
+#       feedback_channel = "latest"                                 # unversioned
 #       feedback_aggregate_file = "/page-feedback-aggregate.json"   # packaged
 #
 #   https://scikit-plots.github.io/dev/
 #       feedback_site_id = "scikit-plots"
+#       feedback_channel = ""          # from release 0.5.devN: "dev"
 #       feedback_aggregate_file = "_page_feedback/aggregate.json"   # docs/source
 
 # ---------------------------------------------------------------------------

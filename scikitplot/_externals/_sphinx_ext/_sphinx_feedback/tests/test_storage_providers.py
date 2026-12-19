@@ -49,7 +49,8 @@ SECRET = "webhook-signing-secret"  # noqa: S105 - test value
 
 def request(feedback_id="feedback-" + "1" * 48, *, rating=1, comment=""):
     payload = {
-        "contract": "page.feedback-request.v1",
+        "contract": "page.feedback-request.v2",
+        "channel": "dev",
         "action": "submit",
         "site_id": "docs",
         "page_id": "guide/install",

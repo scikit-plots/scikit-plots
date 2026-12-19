@@ -6,16 +6,21 @@ import json
 import os
 import tempfile
 from pathlib import Path
-from typing import Iterable
+from typing import TYPE_CHECKING
 
 from ._contracts import (
     AGGREGATE_CONTRACT,
     MAX_AGGREGATE_BYTES,
     canonical_event_bytes,
+    normalize_channel,
     normalize_page_revision,
     normalize_site_id,
     parse_feedback_event,
+    tally_pages,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 def _fsync_directory(path: Path) -> None:
@@ -39,11 +44,17 @@ def write_aggregate(  # ruff: ignore[too-many-branches]
     rows: Iterable[dict],
     *,
     site_id: str,
+    channel: str,
     page_revision: str | None = None,
     complete_snapshot: bool = False,
 ) -> None:
     """
-    Write one deterministic, site-scoped aggregate JSON file atomically.
+    Write one deterministic aggregate of one site and one channel, atomically.
+
+    Every row must belong to ``site_id`` (another site's row is an error).
+    Rows of other channels are skipped: one storage target may hold every
+    channel of a site, so an export of it legitimately mixes them, and the
+    snapshot of one channel counts only that channel's events.
 
     ``page_revision`` is optional for page-lifetime aggregates. When a non-empty
     revision is supplied, output includes only events from that
@@ -53,7 +64,7 @@ def write_aggregate(  # ruff: ignore[too-many-branches]
     Reusing one feedback id for different durable content remains a hard conflict.
 
     ``complete_snapshot=True`` is an explicit coverage statement: ``rows`` contains
-    every reviewed event for this site/revision scope. Sphinx may therefore treat a
+    every reviewed event for this site/channel/revision scope. Sphinx may therefore treat a
     page missing from ``pages`` as a reviewed zero-count page. Leave it false for
     partial exports, mirrors, samples, or any input whose completeness is unknown.
     """
@@ -63,6 +74,7 @@ def write_aggregate(  # ruff: ignore[too-many-branches]
         )
     try:
         site_id = normalize_site_id(site_id)
+        channel = normalize_channel(channel)
     except ValueError as exc:
         raise ValueError(str(exc)) from exc
     revision_filter: str | None = None
@@ -76,7 +88,7 @@ def write_aggregate(  # ruff: ignore[too-many-branches]
                 "revision-scoped aggregate requires a non-empty page_revision",
             )
 
-    pages: dict[str, dict[str, int]] = {}
+    counted: list[dict] = []
     seen: dict[str, bytes] = {}
     for raw_event in rows:
         try:
@@ -95,35 +107,19 @@ def write_aggregate(  # ruff: ignore[too-many-branches]
                 )
             continue
         seen[event_id] = canonical
+        if event["channel"] != channel:
+            continue
         if (
             revision_filter is not None
             and event.get("page_revision", "") != revision_filter
         ):
             continue
-        page_id = event["page_id"]
-        rating = int(event["feedback"]["rating"])
-        state = pages.setdefault(
-            page_id,
-            {
-                "count": 0,
-                "score": 0,
-                "positive_count": 0,
-                "negative_count": 0,
-                "neutral_count": 0,
-            },
-        )
-        state["count"] += 1
-        state["score"] += rating
-        if rating > 0:
-            state["positive_count"] += 1
-        elif rating < 0:
-            state["negative_count"] += 1
-        else:
-            state["neutral_count"] += 1
+        counted.append(event)
     payload = {
         "contract": AGGREGATE_CONTRACT,
         "site_id": site_id,
-        "pages": {key: pages[key] for key in sorted(pages)},
+        "channel": channel,
+        "pages": tally_pages(counted),
     }
     if complete_snapshot:
         payload["complete"] = True
