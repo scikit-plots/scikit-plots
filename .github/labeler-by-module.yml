@@ -284,7 +284,6 @@
   - any-glob-to-any-file:
     - "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/**/*"
     - "docs/source/user_guide/_externals/_sphinx_ext/_sphinxcontrib_youtube/**/*"
-    - "upcoming_changes/scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/**/*"
     - "docs/source/whats_new/upcoming_changes/scikitplot._externals._sphinx_ext._sphinxcontrib_youtube/**/*"
 
 "scikitplot/_factory_api":

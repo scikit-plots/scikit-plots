@@ -1,0 +1,22 @@
+diff --git a/utils.py b/utils.py
+index c8104d0..5ed90dc 100644
+--- a/utils.py
++++ b/utils.py
+@@ -480,7 +480,7 @@ def visit_video_node_latex(self, node):
+ 
+ 
+ def visit_video_node_unsupported(self, node):
+-    """Visit unsuported video node."""
++    """Visit unsupported video node."""
+     logger.warning(f"{node['platform']}: unsupported output format (node skipped)")
+     raise nodes.SkipNode
+ 
+@@ -499,7 +499,7 @@ _NODE_VISITORS = {
+     "text": (visit_video_node_unsupported, depart_video_node),
+ }
+ 
+-# -- manage dowloaded images ---------------------------------------------------
++# -- manage downloaded images ---------------------------------------------------
+ 
+ 
+ def purge_download_images(app, env, docname):

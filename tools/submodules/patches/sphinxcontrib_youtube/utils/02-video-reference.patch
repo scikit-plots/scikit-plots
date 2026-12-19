@@ -1,0 +1,127 @@
+diff --git a/utils.py b/utils.py
+index 25ac64c..6f5eb5d 100644
+--- a/utils.py
++++ b/utils.py
+@@ -32,6 +32,45 @@ THUMBNAIL_DIR = "_video_thumbnail"
+ # -- helper methods ------------------------------------------------------------
+ 
+ 
++# -- scikit-plots local patch: video reference normalisation -------------------
++# Upstream takes ``self.arguments[0]`` as an opaque video id and interpolates it
++# straight into the embed URL, so a pasted watch URL produced
++# ``.../embed/https://www.youtube.com/watch?v=ID`` -- a dead iframe, emitted with
++# no warning and a successful build.
++#
++# The URL grammar lives in one place (``_sphinx_youtube_core.reference``)
++# rather than being duplicated here, so the standalone player, typed gallery,
++# and sync tool cannot disagree about what a given URL means.
++
++from .._sphinx_youtube_core.reference import (
++    ReferenceError as _ReferenceError,
++    parse_video_reference as _parse_video_reference,
++)
++
++
++def parse_youtube_id(value):
++    """
++    Normalise any single-video reference to its canonical id.
++
++    Parameters
++    ----------
++    value : str
++        A bare id or any YouTube URL naming one video.
++
++    Returns
++    -------
++    str
++        The canonical 11-character video id.
++
++    Raises
++    ------
++    ValueError
++        If the value names no single video.
++    """
++    return _parse_video_reference(value).video_id
++
++
++
+ def get_size(d, key):
+     """Return a valid css size and unit."""
+     if key not in d:
+@@ -50,6 +89,33 @@ def css(d):
+ # -- node and directive definition ---------------------------------------------
+ 
+ 
++def _merge_url_parameters(url_parameters, start_at):
++    """
++    Fold a start offset into an embed's query string.
++
++    Parameters
++    ----------
++    url_parameters : str
++        The author's explicit ``:url_parameters:`` value, e.g. ``"?rel=0"``.
++    start_at : int or None
++        Start offset in seconds, recovered from the pasted URL.
++
++    Returns
++    -------
++    str
++        The query string to append to the embed URL. An explicit
++        ``start``/``t`` written by the author always wins: the directive
++        option is a deliberate instruction, while the offset in a pasted URL
++        is incidental.
++    """
++    if start_at is None:
++        return url_parameters
++    if re.search(r"[?&](?:start|t)=", url_parameters):
++        return url_parameters
++    separator = "&" if url_parameters.startswith("?") else "?"
++    return f"{url_parameters}{separator}start={start_at}"
++
++
+ class video(nodes.General, nodes.Element):
+     """Video node."""
+ 
+@@ -90,7 +156,24 @@ class Video(Directive):
+     def run(self):
+         """Run the directive."""
+         env = self.state.document.settings.env
+-        video_id = self.arguments[0]
++        # scikit-plots local patch: accept watch/short/embed URLs, not just
++        # bare ids, and fail with a located error instead of a dead embed.
++        start_at = None
++        if self._platform == "youtube":
++            try:
++                reference = _parse_video_reference(self.arguments[0])
++            except (_ReferenceError, ValueError) as exc:
++                return [
++                    self.state_machine.reporter.error(
++                        f"youtube: {exc}", line=self.lineno
++                    )
++                ]
++            video_id = reference.video_id
++            # A `t=`/`start=` offset in the pasted URL is intent, not noise:
++            # carry it into the player instead of discarding it.
++            start_at = getattr(reference, "start", None)
++        else:
++            video_id = self.arguments[0]
+         url = self._thumbnail_url.format(video_id)
+         env.video_remote_images[url] = Path(THUMBNAIL_DIR, f"{video_id}.jpg")
+         env.images.add_file("", env.video_remote_images[url])
+@@ -119,12 +202,14 @@ class Video(Directive):
+ 
+         return [
+             self._node(
+-                id=self.arguments[0],
++                id=video_id,
+                 aspect=aspect,
+                 width=get_size(self.options, "width"),
+                 height=get_size(self.options, "height"),
+                 align=align,
+-                url_parameters=self.options.get("url_parameters", ""),
++                url_parameters=_merge_url_parameters(
++                    self.options.get("url_parameters", ""), start_at
++                ),
+                 privacy_mode=self.options.get("privacy_mode"),
+                 platform=self._platform,
+                 platform_url=self._platform_url,

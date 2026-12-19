@@ -403,7 +403,8 @@ sllm: sphinx_llm
 # The package folder sphinxcontrib/youtube becomes _sphinxcontrib_youtube (its
 # path is the extension name other extensions load); upstream's tests/ joins
 # it. Then scikit-plots' patches (one per upstream file, under
-# submodules/patches/sphinxcontrib_youtube), the repository's text rules and
+# submodules/patches/sphinxcontrib_youtube; utils.py's are numbered parts in
+# utils/, one change each, see its README), the repository's text rules and
 # the lock. Imports are relative upstream: no import rewrite.
 sphinxcontrib_youtube:
 	@bash ./maint_tools/vendor_repo.sh \
