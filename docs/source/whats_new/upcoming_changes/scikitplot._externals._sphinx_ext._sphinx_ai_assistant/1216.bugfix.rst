@@ -1,0 +1,6 @@
+- The HF Spaces proxy's startup error for a Space with no routing path now
+  points to the Space's own ``README.md`` ("How it works - routing decision
+  tree") instead of ``FREE_PROXY_SOLUTIONS.md``, a file no Space has. It uses
+  the README's path numbers (Path 1 ``BACKEND_URL``, Path 2 the model Space,
+  Path 3 ``HF_TOKEN``) and says which values are Secrets and which are
+  Variables. Two dead links in the Space guides are fixed.

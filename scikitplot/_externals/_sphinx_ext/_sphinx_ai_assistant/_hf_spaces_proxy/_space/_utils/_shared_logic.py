@@ -1583,16 +1583,19 @@ def _validate_env(
     if not backend_url and not hf_token and not hf_spaces_model_url:
         raise RuntimeError(
             "Proxy configuration error: no viable routing path configured.\n\n"
-            "Set at least ONE of the following in Space → Settings → Repository secrets:\n\n"
-            "  Option 1 — HF Inference API (standard provider models):\n"
-            "    HF_TOKEN      = hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
-            "    DEFAULT_MODEL = openai/gpt-oss-20b\n\n"
-            "  Option 2 — Custom ai-model Space (scikit-plots/* models):\n"
-            "    HF_SPACES_MODEL_URL = "
+            "Configure at least ONE path in Space -> Settings (a token is always a "
+            "Secret; a URL or model name is a Variable):\n\n"
+            "  Path 1 - your own or an OpenAI-compatible backend (Nebius, DMR, Ollama):\n"
+            "    Variable BACKEND_URL        = "
+            "https://api.tokenfactory.nebius.com/v1/chat/completions\n"
+            "    Secret   BACKEND_AUTH_TOKEN = <provider API key>\n\n"
+            "  Path 2 - a custom ai-model Space (scikit-plots/* models):\n"
+            "    Variable HF_SPACES_MODEL_URL = "
             "https://scikit-plots-ai-model.hf.space/v1/chat/completions\n\n"
-            "  Option 3 — Explicit custom backend (DMR, Ollama, or any backend):\n"
-            "    BACKEND_URL = http://localhost:12434/engines/llama.cpp/v1/chat/completions\n\n"
-            "See FREE_PROXY_SOLUTIONS.md for the full path decision tree."
+            "  Path 3 - the HF Inference API (standard provider models):\n"
+            "    Secret   HF_TOKEN      = hf_...\n"
+            "    Variable DEFAULT_MODEL = openai/gpt-oss-20b\n\n"
+            "See README.md, 'How it works - routing decision tree', in this Space."
         )
 
 

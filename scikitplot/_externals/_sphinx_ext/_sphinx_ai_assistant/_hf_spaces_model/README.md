@@ -100,5 +100,5 @@ PATH2_TIMEOUT              = 600
 
 ## References
 
-- [FREE_PROXY_SOLUTIONS.md Path C](./FREE_PROXY_SOLUTIONS.md#path-c--new-zerogpu-space-completely-free-gpu)
+- The proxy Space's `README.md`, section "Path 2 — Custom ZeroGPU Space": how the proxy routes `scikit-plots/*` models here
 - [ZeroGPU documentation](https://huggingface.co/docs/hub/spaces-zerogpu)

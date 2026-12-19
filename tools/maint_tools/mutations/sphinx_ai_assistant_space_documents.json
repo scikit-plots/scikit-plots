@@ -1,0 +1,45 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_space_documents.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "error names a document the Space lacks",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_shared_logic.py",
+      "old": "\"See README.md, 'How it works - routing decision tree', in this Space.\"",
+      "new": "\"See FREE_PROXY_SOLUTIONS.md for the full path decision tree.\""
+    },
+    {
+      "label": "error names a missing section",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_shared_logic.py",
+      "old": "'How it works - routing decision tree'",
+      "new": "'Routing paths'"
+    },
+    {
+      "label": "paths numbered unlike the README",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_shared_logic.py",
+      "old": "\"  Path 1 - your own or an OpenAI-compatible backend",
+      "new": "\"  Path 3 - your own or an OpenAI-compatible backend"
+    },
+    {
+      "label": "token shown as a Variable",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_shared_logic.py",
+      "old": "\"    Secret   HF_TOKEN      = hf_...\\n\"",
+      "new": "\"    Variable HF_TOKEN      = hf_...\\n\""
+    },
+    {
+      "label": "dead link back in a guide",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/DATASET_CONTRIBUTION_GUIDE.md",
+      "old": "- [`README.md`](./README.md) — proxy deployment",
+      "new": "- [`README.md`](./_hf_spaces_proxy/README.md) — proxy deployment"
+    }
+  ]
+}
