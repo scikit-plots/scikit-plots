@@ -163,6 +163,52 @@ class ContractTests(unittest.TestCase):
         # A consumer's build file is bound.
         self.write('scikitplot/impute/meson.build','# build\n')
         self.assertNotEqual(m.input_digest(self.root),base)
+    def test_28b_pyproject_tooling_tables_are_not_inputs(self):
+        base_toml = ('[build-system]\nrequires = ["meson-python>=0.16"]\n\n'
+                     '[project]\nname = "x"\n\n'
+                     '[tool.pytest.ini_options]\naddopts = "-ra"\n\n'
+                     '[tool.scikitplot.maintenance.labeler]\ntransient_satellites = []\n\n'
+                     '[[tool.scikitplot.maintenance.records]]\nname = "a"\n\n'
+                     '[tool.towncrier]\ndirectory = "d"\n\n'
+                     '[ tool . ruff ]  # spaced header\nline-length = 88\n\n'
+                     # Bound: an array table after an unbound one, and a name
+                     # that only starts like an unbound prefix.
+                     '[[tool.cibuildwheel.overrides]]\nselect = "cp38-*"\n\n'
+                     '[tool.blackened]\nmode = 1\n')
+        self.write('pyproject.toml', base_toml)
+        base = m.input_digest(self.root)
+        for old, new in (('transient_satellites = []', 'transient_satellites = ["x"]'),
+                         ('name = "a"', 'name = "b"'), ('directory = "d"', 'directory = "e"'),
+                         ('line-length = 88', 'line-length = 99')):
+            with self.subTest(tooling=new):
+                self.write('pyproject.toml', base_toml.replace(old, new))
+                self.assertEqual(m.input_digest(self.root), base)
+        for old, new in (('meson-python>=0.16', 'meson-python>=0.17'), ('name = "x"', 'name = "y"'),
+                         ('addopts = "-ra"', 'addopts = "-q"'),
+                         ('select = "cp38-*"', 'select = "cp39-*"'), ('mode = 1', 'mode = 2'),
+                         ('[tool.towncrier]', '[tool.cibuildwheel]\nskip = "pp*"\n\n[tool.towncrier]')):
+            with self.subTest(bound=new):
+                self.write('pyproject.toml', base_toml.replace(old, new))
+                self.assertNotEqual(m.input_digest(self.root), base)
+
+    def test_28c_build_view_of_the_live_pyproject_parses_to_its_bound_tables(self):
+        try:
+            import tomllib
+        except ImportError:
+            self.skipTest('tomllib needs Python 3.11+')
+        text = (LIVE/'pyproject.toml').read_text(encoding='utf-8')
+        full, view = tomllib.loads(text), tomllib.loads(m.pyproject_build_view(text))
+        expected = json.loads(json.dumps(full))
+        for prefix in m.PYPROJECT_UNBOUND:
+            parent, _, leaf = prefix.rpartition('.')
+            node = expected
+            for key in parent.split('.') if parent else ():
+                node = node.get(key, {})
+            node.pop(leaf, None)
+        self.assertEqual(view, expected)
+        self.assertIn('build-system', view)
+        self.assertNotIn('scikitplot', view.get('tool', {}))
+
     def test_29_edge_files_and_new_edges_are_bound(self):
         base=m.input_digest(self.root)
         self.write('scikitplot/corpus/_backend.py','from scikitplot.annoy import Index\n# edited\n')

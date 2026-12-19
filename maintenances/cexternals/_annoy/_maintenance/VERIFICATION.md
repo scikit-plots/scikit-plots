@@ -31,7 +31,9 @@ python -B tools/maint_tools/area_evidence.py refresh cexternals/_annoy \
 
 Any change to an input of the digest (this area's runtime and tests, the
 root `meson.build`, `meson.options` and `pyproject.toml` among them) makes the
-evidence stale; record it in the same pull request, before merge. Missing tools are UNAVAILABLE; failed assertions or
+evidence stale; `pyproject.toml` counts without its repository-tooling tables
+(`maintenance.PYPROJECT_UNBOUND`: `tool.scikitplot`, `tool.towncrier`, the
+linters), so a labeler or changelog policy edit is not an input; record it in the same pull request, before merge. Missing tools are UNAVAILABLE; failed assertions or
 compilation are FAIL. Never record a skipped platform branch as platform PASS.
 
 ```sh

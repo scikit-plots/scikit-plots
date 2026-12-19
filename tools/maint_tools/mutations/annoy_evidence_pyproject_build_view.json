@@ -1,0 +1,49 @@
+{
+  "tests": [
+    "maintenances/cexternals/_annoy/_maintenance/tests/test_contract.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null"
+  ],
+  "mutations": [
+    {
+      "label": "whole pyproject bound",
+      "file": "maintenances/cexternals/_annoy/_maintenance/maintenance.py",
+      "old": "        if p == root / \"pyproject.toml\":\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "unbound table kept",
+      "file": "maintenances/cexternals/_annoy/_maintenance/maintenance.py",
+      "old": "            keep = not any(name == prefix or name.startswith(prefix + \".\") for prefix in PYPROJECT_UNBOUND)",
+      "new": "            keep = True"
+    },
+    {
+      "label": "prefix matches siblings",
+      "file": "maintenances/cexternals/_annoy/_maintenance/maintenance.py",
+      "old": "name.startswith(prefix + \".\")",
+      "new": "name.startswith(prefix)"
+    },
+    {
+      "label": "pytest table unbound",
+      "file": "maintenances/cexternals/_annoy/_maintenance/maintenance.py",
+      "old": "    \"tool.codespell\", \"tool.cython-lint\", \"tool.repo-review\", \"tool.gilesbot\",\n",
+      "new": "    \"tool.codespell\", \"tool.cython-lint\", \"tool.repo-review\", \"tool.gilesbot\", \"tool.pytest\",\n"
+    },
+    {
+      "label": "spaced header not normalised",
+      "file": "maintenances/cexternals/_annoy/_maintenance/maintenance.py",
+      "old": "            name = re.sub(r\"\\s*\\.\\s*\", \".\", match.group(1).replace('\"', \"\").replace(\"'\", \"\"))",
+      "new": "            name = match.group(1).replace('\"', \"\").replace(\"'\", \"\")"
+    },
+    {
+      "label": "array tables not headers",
+      "file": "maintenances/cexternals/_annoy/_maintenance/maintenance.py",
+      "old": "_TABLE_HEADER = re.compile(r\"^\\[\\[?",
+      "new": "_TABLE_HEADER = re.compile(r\"^\\[(?!\\[)\\[?"
+    }
+  ]
+}
