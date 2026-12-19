@@ -440,7 +440,9 @@ class RunTests(unittest.TestCase):
         out = io.StringIO()
         with redirect_stdout(out):
             status = MODULE.main(["standin", "fakepkg", str(self.tmp / "s"), "--run", PY,
-                                  "--tests", "sub/tests", "--json", "--", "-q"])
+                                  "--tests", "sub/tests", "--json"])
+        # No trailing pytest arguments: Python 3.8's argparse rejects
+        # "-- -q" here as unrecognized (seen in the 3.8 CI lane).
         self.assertEqual(status, 0)
         self.assertIn("1 passed", json.loads(out.getvalue())["run"]["summary"])
         with redirect_stderr(io.StringIO()):
