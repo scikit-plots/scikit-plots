@@ -321,6 +321,10 @@ class SpecTests(unittest.TestCase):
 @unittest.skipUnless(HAS_PYTEST, "the runs need pytest")
 class RunTests(unittest.TestCase):
     def setUp(self) -> None:
+        if MODULE.editable_install(PY) is not None:
+            # The refusal itself is tested in EditableInstallTests.
+            self.skipTest("this interpreter has scikit-plots installed editable; "
+                          "the stand-in runs refuse it")
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
         self.root = _checkout(self.tmp / "repo")
@@ -413,6 +417,134 @@ class RunTests(unittest.TestCase):
                     self.assertEqual(MODULE.main(["mutate", str(bad)]), 2)
         finally:
             MODULE.repo_root = original
+
+
+def _venv_with(tmp: Path, direct_url) -> str:
+    """A bare venv whose site-packages holds a ``standin-dist`` record, or nothing."""
+    env = tmp / "venv"
+    try:
+        subprocess.run([PY, "-m", "venv", "--without-pip", str(env)], check=True,
+                       capture_output=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise unittest.SkipTest(f"cannot create a venv: {exc}") from None
+    python = next(p for p in (env / "bin/python", env / "Scripts/python.exe") if p.exists())
+    purelib = subprocess.run(
+        [str(python), "-I", "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    if direct_url is not None:
+        record = Path(purelib) / "standin_dist-1.0.dist-info"
+        record.mkdir(parents=True)
+        (record / "METADATA").write_text(
+            "Metadata-Version: 2.1\nName: standin-dist\nVersion: 1.0\n")
+        (record / "direct_url.json").write_text(direct_url)
+    return str(python)
+
+
+class EditableInstallTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+
+    def _ask(self, direct_url):
+        return MODULE.editable_install(_venv_with(self.tmp, direct_url), "standin-dist")
+
+    def test_an_editable_install_is_found_by_its_pep_610_record(self) -> None:
+        url = json.dumps({"url": "file:///src/standin", "dir_info": {"editable": True}})
+        self.assertEqual(self._ask(url), "file:///src/standin")
+
+    def test_an_editable_record_without_url_still_counts(self) -> None:
+        self.assertEqual(self._ask(json.dumps({"dir_info": {"editable": True}})), "")
+
+    def test_a_regular_or_unreadable_record_or_none_is_not_editable(self) -> None:
+        for record in (
+            json.dumps({"url": "file:///w.whl", "archive_info": {}}),
+            json.dumps({"url": "file:///src", "dir_info": {}}),
+            json.dumps({"url": "file:///src", "dir_info": {"editable": "yes"}}),
+            json.dumps(["not", "a", "mapping"]),
+            "{not json",
+            "",
+            None,
+        ):
+            with self.subTest(record=record):
+                shutil.rmtree(self.tmp / "venv", ignore_errors=True)
+                self.assertIsNone(self._ask(record))
+
+    def test_an_interpreter_that_cannot_answer_is_an_error(self) -> None:
+        with self.assertRaisesRegex(ValueError, "cannot run"):
+            MODULE.editable_install(str(self.tmp / "no-such-python"))
+        original = MODULE.subprocess.run
+        self.addCleanup(setattr, MODULE.subprocess, "run", original)
+        for status, out, err in ((1, "", "Traceback\nboom"), (0, "42\n", ""), (0, "x", "")):
+            MODULE.subprocess.run = lambda *a, **k: subprocess.CompletedProcess(
+                a, status, out, err)
+            with self.subTest(out=out), self.assertRaisesRegex(ValueError, "cannot ask"):
+                MODULE.editable_install("py")
+
+    def _patched(self, answer):
+        calls = []
+        original = MODULE.editable_install
+
+        def fake(python, distribution=MODULE.DISTRIBUTION):
+            calls.append(python)
+            return answer
+
+        MODULE.editable_install = fake
+        self.addCleanup(setattr, MODULE, "editable_install", original)
+        return calls
+
+    def test_only_runs_that_import_scikitplot_are_checked(self) -> None:
+        calls = self._patched("file:///src")
+        MODULE.refuse_editable("py", ["maint/_maintenance/tests/test_t.py"])
+        self.assertEqual(calls, [])
+        for targets in (["scikitplot/x/tests"], ["a/t.py", "scikitplot"]):
+            with self.subTest(targets=targets), self.assertRaisesRegex(
+                ValueError, r"editable mode \(file:///src\).*Pass --python"
+            ):
+                MODULE.refuse_editable("py", targets)
+
+    def test_a_regular_install_or_none_runs(self) -> None:
+        calls = self._patched(None)
+        MODULE.refuse_editable("py", ["scikitplot/x/tests"])
+        self.assertEqual(calls, ["py"])
+
+    def test_mutate_and_standin_refuse_before_building_anything(self) -> None:
+        self._patched("")
+        root = _checkout(self.tmp / "repo")
+        good = [{"label": "x", "file": "core.py", "old": "2 * x", "new": "x"}]
+        spec = MODULE.load_spec(_spec(self.tmp, good))
+        with self.assertRaisesRegex(ValueError, "no url.*Pass --python"):
+            MODULE.mutate(spec, root=root, python="py", workdir=self.tmp / "w")
+        tool = {"tests": ["scikitplot/fakepkg/tests/test_core.py"],
+                "mutations": [{**good[0], "file": "scikitplot/fakepkg/core.py"}]}
+        (self.tmp / "tool.json").write_text(json.dumps(tool))
+        spec = MODULE.load_spec(self.tmp / "tool.json")
+        with self.assertRaisesRegex(ValueError, "editable mode"):
+            MODULE.mutate(spec, root=root, python="py", workdir=self.tmp / "w")
+        self.assertFalse((self.tmp / "w").exists())
+        original = MODULE.repo_root
+        MODULE.repo_root = lambda start=None: root
+        self.addCleanup(setattr, MODULE, "repo_root", original)
+        err = io.StringIO()
+        with redirect_stderr(err):
+            status = MODULE.main(["standin", "fakepkg", str(self.tmp / "s"), "--run", "py"])
+        self.assertEqual(status, 2)
+        self.assertIn("Pass --run", err.getvalue())
+
+    def test_a_lane_run_refuses_after_the_version_check(self) -> None:
+        self._patched("file:///src")
+        root = _checkout(self.tmp / "repo")
+        lanes = {"lanes": {"3.10": {"numpy": "1.21.2"}},
+                 "packages": {"fakepkg": {}}, "left_out": {}}
+
+        def probe(python):
+            return {"python": "3.10", "numpy": "1.21.2"}
+
+        with self.assertRaisesRegex(ValueError, "Pass --run"):
+            MODULE.run_lane(lanes, "3.10", root=root, python="py",
+                            workdir=self.tmp / "w", probe=probe)
+        self.assertFalse((self.tmp / "w").exists())
 
 
 @unittest.skipUnless(HAS_PYTEST and HAS_GIT, "the runs need pytest and git")
@@ -625,6 +757,10 @@ class LaneRunTests(unittest.TestCase):
     """run_lane checks the interpreter before it runs anything."""
 
     def setUp(self) -> None:
+        if MODULE.editable_install(PY) is not None:
+            # The refusal itself is tested in EditableInstallTests.
+            self.skipTest("this interpreter has scikit-plots installed editable; "
+                          "lane runs refuse it")
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
         self.root = _checkout(self.tmp / "repo")

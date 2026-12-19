@@ -1,5 +1,5 @@
 ---
-title: "maint_tools: submodule_check.py mutate cannot run tests under an editable build, nor package mode for _externals"
+title: "maint_tools: submodule_check.py package mode cannot run _externals tests"
 status: open
 kind: "other"
 area: "tools/maint_tools"
@@ -10,29 +10,30 @@ towncrier_type: "enhancement"
 towncrier_fragment: ""
 ---
 
-# maint_tools: submodule_check.py mutate cannot run tests under an editable build, nor package mode for _externals
+# maint_tools: submodule_check.py package mode cannot run _externals tests
 
 ## Summary
 
-`submodule_check.py mutate` in `tests` mode copies the checkout and runs pytest there. Under a meson-python editable install the editable import hook claims `scikitplot` before the copy, so pytest fails with an import-path mismatch and no mutation can run. In `package` mode the runner always adds `scikitplot/<package>/tests`, which does not exist for `_externals`, so the run collects nothing.
+In `package` mode the runner always adds `scikitplot/<package>/tests`, which does not exist for `_externals`, so the run collects nothing.
+
+Narrowed: the editable-install half (the copy's `scikitplot` shadowed by the editable import hook) is fixed; `mutate`, `standin --run` and `lanes --run` now refuse such an interpreter up front, naming `--python` or `--run`.
 
 ## Why it matters
 
-The required mutation step needs a second, non-editable interpreter, and the area's test-system specs must use `--noconftest`, which hides conftest-provided fixtures.
+An `_externals` area cannot use a stand-in (package mode, with its `with` list and minimal parent); its specs must use `tests` mode on a full checkout copy, with `--noconftest`, which hides conftest-provided fixtures.
 
 ## Current evidence
 
 - PRs 1176-1179: specs ran only with `--python <venv with the wheel installed>` and `--noconftest`.
-- Under the editable venv: `ImportPathMismatchError` on `scikitplot.conftest` in the copy.
 - Related code exists: `tools/maint_tools/submodule_check.py`.
 
 ## Root cause / current understanding
 
-The copied tree and the editable install both claim the name `scikitplot`; package mode assumes a `tests` folder per package.
+Package mode assumes a `tests` folder per package.
 
 ## Expected behavior
 
-`mutate` runs against the copy under any interpreter, or refuses up front with the reason; package mode accepts the test paths a spec names.
+Package mode accepts the test paths a spec names.
 
 ## Affected paths and ownership
 
@@ -44,13 +45,12 @@ No new dependency; keep the copy isolated from the checkout.
 
 ## Edge cases to cover
 
-- Editable install
-- Regular install of an older version
-- No install
+- A test path that does not exist under `scikitplot/<package>` (refuse, do not collect nothing)
+- A test path that escapes the package (`..`, absolute)
 
 ## Proposed direction
 
-Detect a meson-python editable finder for `scikitplot` and refuse with a message naming `--python`; let package mode take `tests` from the spec instead of adding `scikitplot/<package>/tests`.
+Let package mode take its test paths from the spec (relative to `scikitplot/<package>`, default `tests`) instead of always adding `scikitplot/<package>/tests`.
 
 ## Verification / acceptance criteria
 
