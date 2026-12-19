@@ -1,0 +1,63 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__materialize_toctree_entries.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "ai learn toctree: whitespace accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "_EXTERNAL_LINK_RE = re.compile(r\"https://[A-Za-z0-9\\-._~:/?#\\[\\]@!$&()*+,;=%]+\\Z\")",
+      "new": "_EXTERNAL_LINK_RE = re.compile(r\"https://[A-Za-z0-9\\-._~:/?#\\[\\]@!$&()*+,;=% <>`\\n]+\\Z\")"
+    },
+    {
+      "label": "ai learn toctree: invalid port accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "        or port == -1\n",
+      "new": ""
+    },
+    {
+      "label": "ai learn toctree: single-label host accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "        or len(labels) < MIN_HOST_LABELS\n",
+      "new": ""
+    },
+    {
+      "label": "ai learn toctree: bad host label accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "        or not all(_HOST_LABEL_RE.fullmatch(label) for label in labels)\n",
+      "new": ""
+    },
+    {
+      "label": "ai learn toctree: upper-case host accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "        or parts.netloc.split(\":\")[0] != host\n",
+      "new": ""
+    },
+    {
+      "label": "ai learn toctree: length unbounded",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "        or len(value) > MAX_EXTERNAL_LINK\n",
+      "new": ""
+    },
+    {
+      "label": "ai learn toctree: links refused as docnames",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "    if is_external_link(value):\n        return _external_link(value, where)\n",
+      "new": "    if False:\n        return _external_link(value, where)\n"
+    },
+    {
+      "label": "ai learn toctree: docnames no longer checked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "        return _safe_docname(value, where)\n    except LearnValidationError as exc:",
+      "new": "        return value\n    except LearnValidationError as exc:"
+    }
+  ]
+}

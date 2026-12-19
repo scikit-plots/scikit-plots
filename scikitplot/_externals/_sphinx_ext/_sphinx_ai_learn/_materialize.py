@@ -29,6 +29,7 @@ import stat
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from urllib.parse import urlsplit
 
 from ._generation import section_generation_id
 from ._registry import detail_sections, topic_sections
@@ -282,6 +283,107 @@ def _safe_docname(value, where):
     return value
 
 
+#: Most characters an external toctree link may have.
+MAX_EXTERNAL_LINK = 2048
+#: Characters a link may use. No whitespace, ``<``, ``>``, backtick, quote or
+#: backslash: the link is written on its own line of a generated toctree, and
+#: none of those may start a second line, an explicit title or inline markup.
+_EXTERNAL_LINK_RE = re.compile(r"https://[A-Za-z0-9\-._~:/?#\[\]@!$&()*+,;=%]+\Z")
+#: A DNS host needs at least this many labels (``localhost`` is refused).
+MIN_HOST_LABELS = 2
+_HOST_LABEL_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z")
+
+
+def is_external_link(value):
+    """Return whether a toctree entry is an external link (``https://...``)."""
+    return isinstance(value, str) and value.startswith("https://")
+
+
+def _external_link(value, where):
+    """
+    Validate an external ``https://`` toctree entry.
+
+    Parameters
+    ----------
+    value : str
+        An absolute ``https`` URL with a DNS host, an optional port and no
+        user information.
+    where : str
+        Location named in the error.
+
+    Returns
+    -------
+    str
+        *value*, unchanged.
+
+    Raises
+    ------
+    LearnValidationError
+        On any other scheme, a missing or malformed host, credentials, an
+        invalid port, a character outside the allowed set, or more than
+        :data:`MAX_EXTERNAL_LINK` characters.
+
+    Notes
+    -----
+    **User notes.** Write the link as-is, for example
+    ``"https://sphinx-ai-learn-template.readthedocs.io/en/latest/index.html"``;
+    Sphinx shows it as an external entry of the toctree.
+
+    **Developer notes.** The entry is emitted verbatim into a generated
+    ``.. toctree::`` block, so the character allowlist is the safety
+    boundary: no whitespace or line break (a second rst line), no ``<``/``>``
+    (explicit-title syntax), no backtick or quote (inline markup). The
+    ``https`` scheme and ``@`` checks repeat what the entry routing
+    (:func:`is_external_link`) and the exact-host comparison already
+    enforce; they stay for a reader, and are left out of the mutation spec
+    because removing either changes no outcome.
+    """
+    # The raw value is checked, never a trimmed copy: a link either passes
+    # byte for byte or is refused.
+    if (
+        not isinstance(value, str)
+        or len(value) > MAX_EXTERNAL_LINK
+        or not _EXTERNAL_LINK_RE.fullmatch(value)
+    ):
+        raise LearnValidationError(
+            f"AI Learn: {where} contains an unsafe docname or link"
+        )
+    text = value
+    parts = urlsplit(text)
+    try:
+        port = parts.port
+    except ValueError:
+        port = -1
+    host = parts.hostname or ""
+    labels = host.split(".")
+    if (
+        parts.scheme != "https"
+        or "@" in parts.netloc
+        or port == -1
+        or len(labels) < MIN_HOST_LABELS
+        or not all(_HOST_LABEL_RE.fullmatch(label) for label in labels)
+        # A canonical lower-case host: urlsplit lower-cases ``hostname``, so
+        # compare the host exactly as written.
+        or parts.netloc.split(":")[0] != host
+    ):
+        raise LearnValidationError(
+            f"AI Learn: {where} contains an unsafe docname or link"
+        )
+    return text
+
+
+def _toctree_entry(value, where):
+    """Return a validated toctree entry: a safe docname or an external link."""
+    if is_external_link(value):
+        return _external_link(value, where)
+    try:
+        return _safe_docname(value, where)
+    except LearnValidationError as exc:
+        raise LearnValidationError(
+            f"AI Learn: {where} contains an unsafe docname or link"
+        ) from exc
+
+
 def _responsive_values(value, where, *, minimum, maximum, allow_auto=False):
     """Normalize one-or-four responsive Sphinx-Design values."""
     rows = value if isinstance(value, list) else [value]
@@ -473,7 +575,8 @@ def _validate_design_grid(value, where):  # ruff: ignore[too-many-branches]
                 f"AI Learn: {item_where}.toctree.children must be a non-empty bounded list"
             )
         docs = [
-            _safe_docname(child, f"{item_where}.toctree.children") for child in children
+            _toctree_entry(child, f"{item_where}.toctree.children")
+            for child in children
         ]
         if len(docs) != len(set(docs)):
             raise LearnValidationError(
@@ -658,7 +761,7 @@ def _validate_page(  # ruff: ignore[too-many-branches]
                 f"AI Learn: {rel}.children must be a bounded list",
             )
         children = [
-            _safe_docname(child, f"{rel}.children") for child in data["children"]
+            _toctree_entry(child, f"{rel}.children") for child in data["children"]
         ]
         if len(children) != len(set(children)):
             raise LearnValidationError(
@@ -1244,6 +1347,9 @@ def load_content_tree(  # ruff: ignore[too-many-branches]
     for page_rel, page in pages.items():
         for item in page.get("design_grid", {}).get("items", []):
             for child in item["toctree"]["children"]:
+                if is_external_link(child):
+                    # A link to another site needs no canonical document here.
+                    continue
                 target = page_rel.parent / (child + ".json")
                 if target not in materialized_sources:
                     raise LearnValidationError(

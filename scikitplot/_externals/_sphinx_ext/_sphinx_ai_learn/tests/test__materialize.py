@@ -607,7 +607,8 @@ def test_page_design_grid_is_typed_optional_and_deterministic(tmp_path):
     assert page["design_grid"]["items"][0]["card"]["columns"] == "12 12 6 6"
     rst = render_materialized(tree)[Path("index.rst")].decode()
     assert ".. grid:: 1 1 1 1" in rst
-    assert rst.count(".. grid-item-card::") == 11
+    # One card per item: the count follows the site's content, never a constant.
+    assert rst.count(".. grid-item-card::") == len(page["design_grid"]["items"])
     assert ":padding: 2" in rst
     assert ":columns: 12 12 6 6" in rst
     assert "**topics**\n      ^^^\n      .. toctree::" in rst
@@ -905,3 +906,81 @@ def test_orphan_marking_is_deterministic_and_idempotent(tmp_path):
     assert first == render_materialized(load_content_tree(tmp_path / "learn-ai"))
     (page,) = _record_pages(tree, first).values()
     assert page.count(":orphan:") == 1
+
+
+#: Not a link the site's own content uses, so adding it never duplicates one.
+TEMPLATE_URL = "https://docs.example.org/learn-template/en/latest/index.html"
+
+
+def _with_external_card(data, url=TEMPLATE_URL):
+    """Add *url* the way scikit-plots/learn commit b39139b did: child and card."""
+    data["children"].append(url)
+    data["design_grid"]["items"].append(
+        {
+            "title": "template",
+            "card": {"columns": [12, 12, 6, 6], "padding": 2},
+            "toctree": {"children": [url], "maxdepth": 2},
+        }
+    )
+
+
+def test_toctree_entries_may_be_external_https_links(tmp_path):
+    root = _json_only_copy(tmp_path)
+    source = root / "index.json"
+    data = json.loads(source.read_text(encoding="utf-8"))
+    _with_external_card(data)
+    source.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    tree = load_content_tree(root)
+    page = tree.pages[Path("index.json")]
+    assert page["children"][-1] == TEMPLATE_URL
+    rst = render_materialized(tree)[Path("index.rst")].decode()
+    # Sphinx makes a toctree entry that is an absolute URL an external link.
+    assert "**template**\n      ^^^\n      .. toctree::" in rst
+    assert f"\n         {TEMPLATE_URL}\n" in rst
+
+    # Without the grid the plain toctree carries the link too.
+    data.pop("design_grid")
+    source.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    plain = render_materialized(load_content_tree(root))[Path("index.rst")].decode()
+    assert f"\n   {TEMPLATE_URL}\n" in plain
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.org/docs",  # not https
+        "https://user:pass@example.org/docs",  # credentials
+        "https://user@example.org/docs",
+        "https:///docs",  # no host
+        "https://example.org/a b",  # whitespace would split the entry
+        "https://example.org/a\n.. include:: /etc/passwd",  # a second line of rst
+        "https://example.org/<x>",  # explicit-title syntax
+        "https://example.org/`x`",
+        "https://example.org:99999/docs",  # invalid port
+        "https://exa_mple.org/docs",  # invalid host label
+        "javascript:alert(1)",
+        "//example.org/docs",
+        "https://example.org/" + "a" * 2100,  # bounded
+    ],
+)
+def test_external_toctree_entries_are_strictly_checked(tmp_path, url):
+    root = _json_only_copy(tmp_path)
+    source = root / "index.json"
+    data = json.loads(source.read_text(encoding="utf-8"))
+    _with_external_card(data, url)
+    source.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    with pytest.raises(LearnValidationError, match="unsafe docname or link"):
+        load_content_tree(root)
+
+
+def test_external_link_in_a_non_root_grid_needs_no_canonical_document(tmp_path):
+    root = _json_only_copy(tmp_path)
+    target = root / "topics" / "index.json"
+    data = json.loads(target.read_text(encoding="utf-8"))
+    data["design_grid"] = {
+        "columns": 1,
+        "items": [{"title": "Template", "toctree": {"children": [TEMPLATE_URL]}}],
+    }
+    target.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    rst = render_materialized(load_content_tree(root))[Path("topics/index.rst")].decode()
+    assert f"         {TEMPLATE_URL}" in rst

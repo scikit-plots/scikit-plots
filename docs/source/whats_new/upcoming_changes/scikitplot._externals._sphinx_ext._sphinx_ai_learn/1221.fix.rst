@@ -1,0 +1,8 @@
+- AI Learn pages may list an external ``https://`` link in ``children`` and in
+  a design-grid card's toctree; Sphinx shows it as an external toctree entry.
+  Before, any such entry stopped materialization with "contains an unsafe
+  docname" and, with it, the whole documentation build. A link is accepted
+  only as written: ``https``, a lower-case DNS host, an optional port, no
+  user information, URL characters without whitespace, angle brackets,
+  backticks, quotes or backslashes, and at most 2048 characters, so it stays
+  one entry of the generated toctree.
