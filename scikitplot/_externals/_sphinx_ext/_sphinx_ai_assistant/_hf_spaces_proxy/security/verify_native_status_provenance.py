@@ -23,7 +23,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
@@ -35,20 +34,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # the same parser, as the package it came from
 
-try:
-    from . import verify_attestation_lifecycle as lifecycle
-except (ImportError, ValueError) as exc:
-    import importlib.util
-
-    _here = Path(__file__).resolve().parent
-    spec = importlib.util.spec_from_file_location(
-        "_run158_lifecycle_for_native_status", _here / "verify_attestation_lifecycle.py"
-    )
-    if spec is None or spec.loader is None:
-        raise ImportError("verify_attestation_lifecycle.py") from exc
-    lifecycle = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = lifecycle
-    spec.loader.exec_module(lifecycle)
+from . import verify_attestation_lifecycle as lifecycle
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(

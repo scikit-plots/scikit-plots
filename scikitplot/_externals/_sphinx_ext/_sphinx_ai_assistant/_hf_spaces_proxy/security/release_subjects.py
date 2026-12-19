@@ -12,14 +12,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-import verify_release_evidence  # noqa: E402
-from _utils._shared_logic import PROXY_VERSION  # noqa: E402
-from source_tree import EXTENSION_ROOT, source_tree_sha256  # noqa: E402
+from .._utils._shared_logic import PROXY_VERSION
+from . import verify_release_evidence
+from .source_tree import EXTENSION_ROOT, source_tree_sha256
 
 logger = logging.getLogger(__name__)
 

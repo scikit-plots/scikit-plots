@@ -28,9 +28,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 logger = logging.getLogger(__name__)
 
 HERE = Path(__file__).resolve().parent
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
-from source_tree import EXTENSION_ROOT, source_tree_sha256  # noqa: E402
+from .source_tree import EXTENSION_ROOT, source_tree_sha256
 
 ROOT = HERE.parent
 POLICY = tomllib.loads(

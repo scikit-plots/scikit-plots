@@ -16,8 +16,11 @@ PROXY = RUNTIME_ROOT / "_hf_spaces_proxy"
 UTILS = PROXY / "_utils"
 PROVIDERS = PROXY / "_providers"
 PAGE_FEEDBACK = PROXY / "_page_feedback"
-EXPECTED_PACKAGE_ROOT_PY = {"__init__.py", "app.py", "deduplicate_dataset.py"}
+EXPECTED_PACKAGE_ROOT_PY = {"__init__.py", "app.py", "deduplicate_dataset.py", "gate.py"}
 EXPECTED_DEPLOY_ENTRYPOINTS = {"app.py", "deduplicate_dataset.py"}
+#: Run from a checkout or an installed copy, never deployed: the release-gate
+#: bootstrap (``gate.py security.<gate>``).
+RELEASE_ENTRYPOINTS = {"gate.py"}
 
 
 def test_package_init_is_importable_without_eager_proxy_startup() -> None:
@@ -38,6 +41,13 @@ def test_docker_copies_private_packages_and_only_deploy_entrypoints() -> None:
     assert "COPY --chown=1000:1000 _page_feedback ./_page_feedback" in docker
     assert "COPY --chown=1000:1000 app.py deduplicate_dataset.py ./" in docker
     assert "__init__.py" not in EXPECTED_DEPLOY_ENTRYPOINTS
+    # The release gates and their bootstrap stay out of the image.
+    sources = set()
+    for line in docker.splitlines():
+        parts = line.split()
+        if parts[:1] == ["COPY"] and not any(p.startswith("--from=") for p in parts):
+            sources.update(p.rstrip("/") for p in [p for p in parts[1:] if not p.startswith("--")][:-1])
+    assert not sources & (RELEASE_ENTRYPOINTS | {"security", "ci", "."}), sources
     assert UTILS.is_dir() and PROVIDERS.is_dir() and PAGE_FEEDBACK.is_dir()
 
 

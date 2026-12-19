@@ -43,7 +43,7 @@ infrastructure logging evidence
 release-evidence.json (<= 72 h validity)
           |
           v
-python security/verify_release_gate.py release-evidence.json
+python -I gate.py security.verify_release_gate release-evidence.json
           |
           +--> GREEN: promotion may continue
           `--> RED: fail closed
@@ -60,7 +60,7 @@ alone does not prove who signed it.
 environment variable that contains a Redis URL:
 
 ```bash
-python security/probe_redis_authority.py \
+python -I gate.py security.probe_redis_authority \
   --plane share \
   --url-env SHARE_STORE_REDIS_URL \
   --output redis-share-observation.json
@@ -69,7 +69,7 @@ python security/probe_redis_authority.py \
 For the shared provider-artifact lifecycle authority, probe the dedicated plane separately:
 
 ```bash
-python security/probe_redis_authority.py \
+python -I gate.py security.probe_redis_authority \
   --plane providerArtifactLifecycle \
   --url-env PROVIDER_ARTIFACT_LIFECYCLE_REDIS_URL \
   --output redis-provider-artifact-lifecycle-observation.json

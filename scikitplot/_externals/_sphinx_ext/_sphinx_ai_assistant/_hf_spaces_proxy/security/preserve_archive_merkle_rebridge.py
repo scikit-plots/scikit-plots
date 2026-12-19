@@ -26,12 +26,11 @@ import re
 import shutil
 import stat
 import subprocess
-import sys
 import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import TYPE_CHECKING, Any, Callable, Iterable
 from urllib.parse import urlsplit
 
 try:
@@ -41,20 +40,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 
 logger = logging.getLogger(__name__)
 
-try:
-    from . import rebridge_archive_merkle_authority as run167
-except (ImportError, ValueError) as exc:
-    import importlib.util
-
-    _here = Path(__file__).resolve().parent
-    _spec = importlib.util.spec_from_file_location(
-        "_run167_rebridge_for_recovery", _here / "rebridge_archive_merkle_authority.py"
-    )
-    if _spec is None or _spec.loader is None:
-        raise ImportError("rebridge_archive_merkle_authority.py") from exc
-    run167 = importlib.util.module_from_spec(_spec)
-    sys.modules[_spec.name] = run167
-    _spec.loader.exec_module(run167)
+from . import rebridge_archive_merkle_authority as run167
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -92,9 +78,11 @@ _OUTPUT_NAMES = {
     "release-archive-merkle-recovery-receipt.json",
 }
 
-ArchiveAdapter = Callable[[dict[str, Any]], dict[str, Any]]
-VerifierAdapter = Callable[[dict[str, Any]], dict[str, Any]]
-RecoveryAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+# Annotation-only aliases: at run time ``dict[...]`` needs Python 3.9.
+if TYPE_CHECKING:
+    ArchiveAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+    VerifierAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+    RecoveryAdapter = Callable[[dict[str, Any]], dict[str, Any]]
 
 
 class ArchiveMerkleRecoveryError(RuntimeError):

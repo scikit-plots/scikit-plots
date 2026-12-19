@@ -14,7 +14,6 @@ import json
 import logging
 import re
 import shutil
-import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -27,22 +26,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 
 logger = logging.getLogger(__name__)
 
-try:
-    from . import seal_release_governance as rootseal
-except (ImportError, ValueError) as exc:
-    import importlib.util
-
-    _p = Path(__file__).resolve().parent / "seal_release_governance.py"
-    _n = "_run155_root_for_delegated_trust"
-    if _n in sys.modules:
-        rootseal = sys.modules[_n]
-    else:
-        _s = importlib.util.spec_from_file_location(_n, _p)
-        if _s is None or _s.loader is None:
-            raise ImportError("cannot load seal_release_governance") from exc
-        rootseal = importlib.util.module_from_spec(_s)
-        sys.modules[_n] = rootseal
-        _s.loader.exec_module(rootseal)
+from . import seal_release_governance as rootseal
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(

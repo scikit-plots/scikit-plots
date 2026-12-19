@@ -39,13 +39,20 @@ lock, deployment platform, or advisory database changes.
 
 ## Networked CI/release evidence — mandatory before production promotion
 
+Every gate here runs through the proxy's bootstrap, from the proxy folder:
+`python -I gate.py security.<gate> ...` (`python -I gate.py --list` names them
+all). The gates import each other inside the package `_hf_spaces_proxy`, so a
+gate run as a bare file (`python security/<gate>.py`) stops with an import
+error instead of loading a second copy of a sibling. `-I` keeps the run
+hermetic: no working directory, `PYTHONPATH` or user site on `sys.path`.
+
 Run these in a networked, current advisory environment. Tool names are examples;
 organizations may use equivalent scanners, but **do not turn scanner failure
 into a warning-only step**.
 
 ```bash
 # Offline structure/ratchet verifier committed with the source.
-python security/verify_supply_chain.py
+python -I gate.py security.verify_supply_chain
 
 # Dependency advisory gate. Generate/install in an isolated environment from
 # the exact lock first; fail on known vulnerabilities with no approved policy.
@@ -91,7 +98,7 @@ new advisories can appear after this checkpoint.
 Before collecting external evidence, obtain the canonical non-secret subjects:
 
 ```bash
-python security/release_subjects.py
+python -I gate.py security.release_subjects
 ```
 
 The output contains only proxy version, target platform, exact lock/SBOM/runtime
@@ -111,10 +118,10 @@ than smuggling a waiver into evidence. Manifests expire within 72 hours.
 
 ```bash
 # Source-only structural gate.
-python security/verify_supply_chain.py
+python -I gate.py security.verify_supply_chain
 
 # One production promotion gate: source policy + bound fresh evidence.
-python security/verify_release_gate.py /secure/release/release-evidence.json
+python -I gate.py security.verify_release_gate /secure/release/release-evidence.json
 ```
 
 `verify_release_gate.py` fails closed on stale/expired evidence, source or artifact
@@ -265,7 +272,7 @@ For a release that advertises shared provider-artifact lifecycle authority, CI S
 portable Run 147 gate and MUST do so when the deployment uses Redis Cluster:
 
 ```bash
-python _hf_spaces_proxy/ci/run_redis_chaos.py --mode all
+python -I _hf_spaces_proxy/gate.py ci.run_redis_chaos --mode all
 ```
 
 Promotion evidence should include both Redis 7 and Redis 8 executions. The gate is fail-closed: it

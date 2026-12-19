@@ -166,7 +166,7 @@ provider-signed checkpoints, or mutually authenticated release infrastructure.
 Example:
 
 ```bash
-python _hf_spaces_proxy/security/witness_publication.py \
+python -I _hf_spaces_proxy/gate.py security.witness_publication \
   --finalized-dir /secure/post-publication/run152-final \
   --previous-checkpoint /secure/transparency/rekor.previous.json \
   --output-dir /secure/transparency/run152-witnessed \

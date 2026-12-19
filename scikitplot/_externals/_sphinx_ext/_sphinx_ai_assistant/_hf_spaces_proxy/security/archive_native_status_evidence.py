@@ -19,12 +19,11 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import TYPE_CHECKING, Any, Callable, Iterable
 from urllib.parse import urlsplit
 
 try:
@@ -34,20 +33,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 
 logger = logging.getLogger(__name__)
 
-try:
-    from . import verify_native_status_provenance as native
-except (ImportError, ValueError) as exc:
-    import importlib.util
-
-    _here = Path(__file__).resolve().parent
-    _spec = importlib.util.spec_from_file_location(
-        "_run159_native_for_archive", _here / "verify_native_status_provenance.py"
-    )
-    if _spec is None or _spec.loader is None:
-        raise ImportError("verify_native_status_provenance.py") from exc
-    native = importlib.util.module_from_spec(_spec)
-    sys.modules[_spec.name] = native
-    _spec.loader.exec_module(native)
+from . import verify_native_status_provenance as native
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -470,9 +456,11 @@ def command_recovery(command: list[str]):  # ruff: ignore[undocumented-public-fu
     return _command_adapter(command, prefix="NATIVE_ARCHIVE_RECOVERY_ADAPTER")
 
 
-ArchiveAdapter = Callable[[dict[str, Any]], dict[str, Any]]
-VerifierAdapter = Callable[[dict[str, Any]], dict[str, Any]]
-RecoveryAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+# Annotation-only aliases: at run time ``dict[...]`` needs Python 3.9.
+if TYPE_CHECKING:
+    ArchiveAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+    VerifierAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+    RecoveryAdapter = Callable[[dict[str, Any]], dict[str, Any]]
 
 
 def _archive_id(chain_head: str, artifact_sha: str, identity: str) -> str:

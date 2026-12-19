@@ -23,7 +23,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
@@ -39,20 +38,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 logger = logging.getLogger(__name__)
 
-try:
-    from . import audit_archive_retention as run161
-except (ImportError, ValueError) as exc:
-    import importlib.util
-
-    _here = Path(__file__).resolve().parent
-    _spec = importlib.util.spec_from_file_location(
-        "_run161_health_for_witness", _here / "audit_archive_retention.py"
-    )
-    if _spec is None or _spec.loader is None:
-        raise ImportError("audit_archive_retention.py") from exc
-    run161 = importlib.util.module_from_spec(_spec)
-    sys.modules[_spec.name] = run161
-    _spec.loader.exec_module(run161)
+from . import audit_archive_retention as run161
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(

@@ -34,21 +34,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 logger = logging.getLogger(__name__)
 
-try:
-    from . import anchor_archive_health as run163
-except (ImportError, ValueError) as exc:
-    import importlib.util
-    import sys
-
-    _here = Path(__file__).resolve().parent
-    _spec = importlib.util.spec_from_file_location(
-        "_run163_for_merkle", _here / "anchor_archive_health.py"
-    )
-    if _spec is None or _spec.loader is None:
-        raise ImportError("anchor_archive_health.py") from exc
-    run163 = importlib.util.module_from_spec(_spec)
-    sys.modules[_spec.name] = run163
-    _spec.loader.exec_module(run163)
+from . import anchor_archive_health as run163
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(

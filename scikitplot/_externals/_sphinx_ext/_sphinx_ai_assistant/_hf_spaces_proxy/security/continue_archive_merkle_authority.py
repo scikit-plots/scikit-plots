@@ -16,7 +16,6 @@ import json
 import logging
 import shutil
 import stat
-import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -29,27 +28,8 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 
 logger = logging.getLogger(__name__)
 
-try:
-    from . import govern_archive_merkle_log_authority as authority
-    from . import verify_archive_merkle_transparency as merkle
-except (ImportError, ValueError) as exc:
-    import importlib.util
-
-    _here = Path(__file__).resolve().parent
-
-    def _load(name: str, filename: str):
-        spec = importlib.util.spec_from_file_location(name, _here / filename)
-        if spec is None or spec.loader is None:
-            raise ImportError(filename)
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[name] = mod
-        spec.loader.exec_module(mod)
-        return mod
-
-    merkle = _load("_run164_merkle_for_run166", "verify_archive_merkle_transparency.py")
-    authority = _load(
-        "_run165_authority_for_run166", "govern_archive_merkle_log_authority.py"
-    )
+from . import govern_archive_merkle_log_authority as authority
+from . import verify_archive_merkle_transparency as merkle
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(

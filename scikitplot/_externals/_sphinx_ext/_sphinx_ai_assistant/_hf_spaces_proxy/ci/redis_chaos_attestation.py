@@ -9,18 +9,13 @@ import hashlib
 import json
 import logging
 import re
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
 EXTENSION_ROOT = HERE.parents[1]
-SECURITY = EXTENSION_ROOT / "_hf_spaces_proxy" / "security"
-if str(SECURITY) not in sys.path:
-    sys.path.insert(0, str(SECURITY))
-
-from source_tree import source_tree_sha256  # noqa: E402
+from ..security.source_tree import source_tree_sha256
 
 logger = logging.getLogger(__name__)
 

@@ -18,7 +18,6 @@ import logging
 import os
 import re
 import shutil
-import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -29,22 +28,7 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # the same parser, as the package it came from
 
-try:  # package import
-    from . import govern_release_history as governance
-except (ImportError, ValueError) as exc:  # direct Space-style/script/importlib loading
-    import importlib.util
-
-    _gov_path = Path(__file__).resolve().parent / "govern_release_history.py"
-    _gov_name = "_release_governance_for_root_seal"
-    if _gov_name in sys.modules:
-        governance = sys.modules[_gov_name]
-    else:
-        _spec = importlib.util.spec_from_file_location(_gov_name, _gov_path)
-        if _spec is None or _spec.loader is None:
-            raise ImportError("cannot load govern_release_history") from exc
-        governance = importlib.util.module_from_spec(_spec)
-        sys.modules[_gov_name] = governance
-        _spec.loader.exec_module(governance)
+from . import govern_release_history as governance
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads((HERE / "release_root_policy.toml").read_text(encoding="utf-8"))

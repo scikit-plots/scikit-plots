@@ -10,12 +10,7 @@ import logging
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
-
-import verify_release_evidence  # noqa: E402
-import verify_supply_chain  # noqa: E402
+from . import verify_release_evidence, verify_supply_chain
 
 logger = logging.getLogger(__name__)
 

@@ -70,7 +70,7 @@ labels.
 Use a verifier adapter that has read-only access to the published release objects:
 
 ```bash
-python _hf_spaces_proxy/security/finalize_publication.py prepare \
+python -I _hf_spaces_proxy/gate.py security.finalize_publication prepare \
   --publication-dir /secure/publication-evidence/run151 \
   --output-dir /secure/post-publication/run151-prepared \
   --verifier-identity ci/post-publication-verifier \
@@ -124,7 +124,7 @@ Store its bounded non-secret output outside the source tree, then create the san
 record:
 
 ```bash
-python _hf_spaces_proxy/security/finalize_publication.py signature-record \
+python -I _hf_spaces_proxy/gate.py security.finalize_publication signature-record \
   --publication-dir /secure/publication-evidence/run151 \
   --attestation /secure/post-publication/run151-prepared/publication-attestation.json \
   --verifier-evidence /secure/post-publication/signature-verifier-output.json \
@@ -146,7 +146,7 @@ read-only verifier identity and a binder that can attach one exact evidence obje
 the already published target:
 
 ```bash
-python _hf_spaces_proxy/security/finalize_publication.py finalize \
+python -I _hf_spaces_proxy/gate.py security.finalize_publication finalize \
   --publication-dir /secure/publication-evidence/run151 \
   --prepared-dir /secure/post-publication/run151-prepared \
   --signature-record /secure/post-publication/publication-attestation.signature-verification.json \

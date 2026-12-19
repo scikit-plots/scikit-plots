@@ -28,12 +28,11 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import TYPE_CHECKING, Any, Callable, Iterable
 from urllib.parse import urlsplit
 
 try:
@@ -45,20 +44,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 logger = logging.getLogger(__name__)
 
-try:
-    from . import archive_native_status_evidence as run160
-except (ImportError, ValueError) as exc:
-    import importlib.util
-
-    _here = Path(__file__).resolve().parent
-    _spec = importlib.util.spec_from_file_location(
-        "_run160_archive_for_health", _here / "archive_native_status_evidence.py"
-    )
-    if _spec is None or _spec.loader is None:
-        raise ImportError("archive_native_status_evidence.py") from exc
-    run160 = importlib.util.module_from_spec(_spec)
-    sys.modules[_spec.name] = run160
-    _spec.loader.exec_module(run160)
+from . import archive_native_status_evidence as run160
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -1411,8 +1397,10 @@ def verify_archive_health(  # ruff: ignore[undocumented-public-function]
     }
 
 
-ProviderAdapter = Callable[[dict[str, Any]], dict[str, Any]]
-AuditorAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+# Annotation-only aliases: at run time ``dict[...]`` needs Python 3.9.
+if TYPE_CHECKING:
+    ProviderAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+    AuditorAdapter = Callable[[dict[str, Any]], dict[str, Any]]
 
 
 def audit_archive_health(  # ruff: ignore[too-many-branches, undocumented-public-function]

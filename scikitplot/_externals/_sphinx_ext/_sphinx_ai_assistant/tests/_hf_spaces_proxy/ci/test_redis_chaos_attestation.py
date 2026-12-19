@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from ..._paths import RUNTIME_ROOT
 
-from datetime import datetime, timedelta, timezone
-import importlib.util
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -11,22 +10,15 @@ import stat
 
 import pytest
 
-HERE = Path(__file__).resolve().parent
 ROOT = RUNTIME_ROOT
 CI = ROOT / "_hf_spaces_proxy" / "ci"
 SECURITY = ROOT / "_hf_spaces_proxy" / "security"
 
 
-def _load(name: str, path: Path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(module)
-    return module
-
-
-attest = _load("run148_attestation", CI / "redis_chaos_attestation.py")
-source_tree = _load("run148_source_tree", SECURITY / "source_tree.py")
+# Package modules, by their package names: the attestation writer imports
+# ``source_tree`` relatively, so this test and the writer share one copy.
+from ...._hf_spaces_proxy.ci import redis_chaos_attestation as attest  # noqa: E402
+from ...._hf_spaces_proxy.security import source_tree  # noqa: E402
 # Imported as a package module: it imports its runtime relatively, so it cannot
 # be loaded by file path.
 from ..security import test_verify_release_evidence as run20  # noqa: E402

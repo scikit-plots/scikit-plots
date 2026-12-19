@@ -27,7 +27,6 @@ import logging
 import os
 import re
 import shutil
-import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -38,28 +37,8 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # the same parser, as the package it came from
 
-try:  # package import
-    from . import maintain_release_trust as delegated
-    from . import seal_release_governance as rootseal
-except (ImportError, ValueError):  # Space/script/importlib loading
-    import importlib.util
-
-    def _load_local(name: str, filename: str):
-        if name in sys.modules:
-            return sys.modules[name]
-        path = Path(__file__).resolve().parent / filename
-        spec = importlib.util.spec_from_file_location(name, path)
-        if spec is None or spec.loader is None:
-            raise ImportError(f"cannot load {filename}")
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[name] = module
-        spec.loader.exec_module(module)
-        return module
-
-    rootseal = _load_local("_release_root_for_continuity", "seal_release_governance.py")
-    delegated = _load_local(
-        "_delegated_trust_for_continuity", "maintain_release_trust.py"
-    )
+from . import maintain_release_trust as delegated
+from . import seal_release_governance as rootseal
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
