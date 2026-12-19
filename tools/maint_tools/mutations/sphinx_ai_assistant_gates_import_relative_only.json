@@ -1,0 +1,34 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_sweep_static.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test___init__.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "reversed fallback not found",
+      "file": "tools/maint_tools/sweep_static.py",
+      "old": "                elif body_absolute and any(_is_relative_import(s) for s in handler.body):",
+      "new": "                elif False:"
+    },
+    {
+      "label": "version shim flagged",
+      "file": "tools/maint_tools/sweep_static.py",
+      "old": "    return isinstance(node, ast.ImportFrom) and node.level > 0\n",
+      "new": "    return isinstance(node, ast.ImportFrom) or isinstance(node, ast.Import)\n"
+    },
+    {
+      "label": "gate imports a sibling flat first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/rebridge_archive_merkle_authority.py",
+      "old": "from . import continue_archive_merkle_authority as run166\n",
+      "new": "try:\n    import continue_archive_merkle_authority as run166\nexcept ImportError:\n    from . import continue_archive_merkle_authority as run166\n"
+    }
+  ]
+}

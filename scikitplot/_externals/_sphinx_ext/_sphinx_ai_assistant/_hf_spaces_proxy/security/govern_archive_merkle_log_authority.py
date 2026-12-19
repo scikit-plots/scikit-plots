@@ -24,10 +24,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-try:
-    import verify_archive_merkle_transparency as merkle
-except ImportError:  # canonical package import
-    from . import verify_archive_merkle_transparency as merkle
+from . import verify_archive_merkle_transparency as merkle
 
 logger = logging.getLogger(__name__)
 HERE = Path(__file__).resolve().parent

@@ -124,7 +124,7 @@ CATEGORIES: Dict[str, Tuple[Any, Tuple[str, ...], str]] = {
     "mutable-default": (None, ("B006",), "a list/dict/set default argument (shared between calls)"),
     "regex-unbounded-scan": (None, (), "a regex whose scan from an unclosed opener runs to the end (<[^>]*>, (.*?)</): quadratic on text full of openers"),
     "import-absolute-self": (None, (), "an absolute scikitplot import in a module that sits in an unbroken chain of packages: the relative form names the same module without depending on where the package is installed or copied"),
-    "import-fallback-by-exception": (None, (), "a relative import retried as an absolute one when an exception is raised: any error raised while the module runs is replaced by the fallback's, and the module can load twice under two names; decide by __package__ instead"),
+    "import-fallback-by-exception": (None, (), "an import retried in the other form (relative then absolute, or absolute then relative) when an exception is raised: any error raised while the module runs is replaced by the fallback's, and the module can load twice under two names; decide by __package__ instead"),
     "import-sys-path-edit": (None, (), "sys.path changed at run time: every later import in the process can resolve differently"),
     "import-by-file-path": (None, (), "a module loaded from a file path (spec_from_file_location, SourceFileLoader, runpy.run_path): it gets a name the caller picks, not its package name"),
     "import-module-absolute-string": (None, (), "import_module/__import__ of a 'scikitplot.' name from inside the package: a relative name with package=__package__ names the same module"),
@@ -368,6 +368,16 @@ def _is_sys_path(node: Any) -> bool:
     return isinstance(node, ast.Attribute) and node.attr == "path" and _dotted(node.value) == "sys"
 
 
+def _is_relative_import(node: ast.AST) -> bool:
+    """Return whether *node* is ``from .x import y`` (any number of dots)."""
+    return isinstance(node, ast.ImportFrom) and node.level > 0
+
+
+def _is_absolute_import(node: ast.AST) -> bool:
+    """Return whether *node* is ``import x`` or ``from x import y``."""
+    return isinstance(node, ast.Import) or (isinstance(node, ast.ImportFrom) and node.level == 0)
+
+
 def _import_resolution(tree: ast.AST, emit: Any, relative_possible: bool) -> None:
     """
     Emit the import-resolution findings of one parsed file.
@@ -391,18 +401,26 @@ def _import_resolution(tree: ast.AST, emit: Any, relative_possible: bool) -> Non
             if names and relative_possible:
                 emit("import-absolute-self", node, f"import {', '.join(names)}: use the relative form")
         elif isinstance(node, ast.Try):
-            relative = any(isinstance(s, ast.ImportFrom) and s.level > 0 for s in node.body)
+            # Either order: a relative import retried absolute, or an absolute
+            # (flat) import retried relative. Two absolute alternatives
+            # (``tomllib`` then ``tomli``) are a version shim, not this.
+            body_relative = any(_is_relative_import(s) for s in node.body)
+            body_absolute = any(_is_absolute_import(s) for s in node.body)
             for handler in node.handlers:
-                absolute = any(
-                    isinstance(s, ast.Import) or (isinstance(s, ast.ImportFrom) and s.level == 0) for s in handler.body
-                )
-                if relative and absolute:
-                    caught = _caught(handler.type)
+                caught = _caught(handler.type)
+                if body_relative and any(_is_absolute_import(s) for s in handler.body):
                     emit(
                         "import-fallback-by-exception",
                         handler,
                         f"relative import retried absolute when {caught} is raised: decide by __package__; "
                         "an error raised inside the module is replaced, and the module can load under two names",
+                    )
+                elif body_absolute and any(_is_relative_import(s) for s in handler.body):
+                    emit(
+                        "import-fallback-by-exception",
+                        handler,
+                        f"absolute import retried relative when {caught} is raised: import relatively only; "
+                        "where the flat name resolves, the module loads a second time under that name",
                     )
         elif isinstance(node, ast.Call):
             func = node.func
