@@ -27,9 +27,17 @@ from .._service._core import (
 from .._service._sqlite import SQLiteFeedbackStore
 
 
-def request(feedback_id="feedback-" + "1" * 48, *, site_id="docs", page_id="guide/install", rating=1):
+def request(
+    feedback_id="feedback-" + "1" * 48,
+    *,
+    site_id="docs",
+    page_id="guide/install",
+    rating=1,
+    channel="dev",
+):
     return {
-        "contract": "page.feedback-request.v1",
+        "contract": "page.feedback-request.v2",
+        "channel": channel,
         "action": "submit",
         "site_id": site_id,
         "page_id": page_id,
@@ -271,7 +279,9 @@ def test_sqlite_schema_has_no_participant_identity_or_timestamp_columns(tmp_path
     store.put(feedback_id=req["feedback_id"], request_hash=feedback_request_hash(req), event=build_feedback_event(req))
     with closing(sqlite3.connect(store.path)) as conn:
         names = [row[1] for row in conn.execute("PRAGMA table_info(feedback_events)")]
-    assert names == ["feedback_id", "request_hash", "site_id", "page_id", "event_json"]
+    assert names == [
+        "feedback_id", "request_hash", "site_id", "channel", "page_id", "event_json"
+    ]
 
 
 def test_sqlite_aggregate_is_site_scoped(tmp_path):
@@ -279,12 +289,12 @@ def test_sqlite_aggregate_is_site_scoped(tmp_path):
     for index, site in enumerate(["docs-a", "docs-b"]):
         req = request(feedback_id="feedback-" + str(index + 1) * 48, site_id=site, rating=index * 2 - 1)
         store.put(feedback_id=req["feedback_id"], request_hash=feedback_request_hash(req), event=build_feedback_event(req))
-    assert store.aggregate(site_id="docs-a") == {
+    assert store.aggregate(site_id="docs-a", channel="dev") == {
         "guide/install": {
             "count": 1, "score": -1, "positive_count": 0, "negative_count": 1, "neutral_count": 0
         }
     }
-    assert store.aggregate(site_id="docs-b") == {
+    assert store.aggregate(site_id="docs-b", channel="dev") == {
         "guide/install": {
             "count": 1, "score": 1, "positive_count": 1, "negative_count": 0, "neutral_count": 0
         }
@@ -294,14 +304,15 @@ def test_sqlite_aggregate_is_site_scoped(tmp_path):
 def test_offline_aggregate_is_deterministic_site_scoped_and_atomic(tmp_path):
     rows = [build_feedback_event(request()), build_feedback_event(request("feedback-" + "2" * 48, rating=-1))]
     path = tmp_path / "aggregate.json"
-    write_aggregate(path, rows, site_id="docs")
+    write_aggregate(path, rows, site_id="docs", channel="dev")
     first = path.read_bytes()
-    write_aggregate(path, reversed(rows), site_id="docs")
+    write_aggregate(path, reversed(rows), site_id="docs", channel="dev")
     second = path.read_bytes()
     assert first == second
     data = json.loads(first)
     assert data["site_id"] == "docs"
-    assert data["contract"] == "page.feedback-aggregate.v3"
+    assert data["contract"] == "page.feedback-aggregate.v4"
+    assert data["channel"] == "dev"
     assert data["pages"]["guide/install"] == {
         "count": 2, "score": 0, "positive_count": 1, "negative_count": 1, "neutral_count": 0
     }
@@ -310,11 +321,12 @@ def test_offline_aggregate_is_deterministic_site_scoped_and_atomic(tmp_path):
 
 def test_offline_aggregate_can_explicitly_certify_complete_snapshot(tmp_path):
     path = tmp_path / "aggregate-complete.json"
-    write_aggregate(path, [], site_id="docs", complete_snapshot=True)
+    write_aggregate(path, [], site_id="docs", channel="dev", complete_snapshot=True)
     data = json.loads(path.read_bytes())
     assert data == {
+        "channel": "dev",
         "complete": True,
-        "contract": "page.feedback-aggregate.v3",
+        "contract": "page.feedback-aggregate.v4",
         "pages": {},
         "site_id": "docs",
     }
@@ -322,26 +334,26 @@ def test_offline_aggregate_can_explicitly_certify_complete_snapshot(tmp_path):
 
 def test_offline_aggregate_complete_snapshot_flag_must_be_boolean(tmp_path):
     with pytest.raises(ValueError, match="complete_snapshot must be a boolean"):
-        write_aggregate(tmp_path / "aggregate.json", [], site_id="docs", complete_snapshot="yes")
+        write_aggregate(tmp_path / "aggregate.json", [], site_id="docs", channel="dev", complete_snapshot="yes")
 
 
 def test_offline_aggregate_rejects_mixed_sites(tmp_path):
     rows = [build_feedback_event(request(site_id="other"))]
     with pytest.raises(ValueError, match="site_id"):
-        write_aggregate(tmp_path / "a.json", rows, site_id="docs")
+        write_aggregate(tmp_path / "a.json", rows, site_id="docs", channel="dev")
 
 
 
 
 def test_offline_aggregate_rejects_invalid_site_id_even_when_empty(tmp_path):
     with pytest.raises(ValueError, match="site_id"):
-        write_aggregate(tmp_path / "aggregate.json", [], site_id="../docs")
+        write_aggregate(tmp_path / "aggregate.json", [], site_id="../docs", channel="dev")
 
 
 def test_sqlite_aggregate_rejects_invalid_site_id(tmp_path):
     store = SQLiteFeedbackStore(tmp_path / "feedback.db")
     with pytest.raises(ValueError, match="site_id"):
-        store.aggregate(site_id="../docs")
+        store.aggregate(site_id="../docs", channel="dev")
 
 
 def test_page_feedback_service_sqlite_roundtrip(tmp_path):
@@ -412,7 +424,7 @@ def test_provider_without_an_adapter_is_refused_at_dispatch_too(tmp_path):
 def test_offline_aggregate_deduplicates_exact_event_and_rejects_conflict(tmp_path):
     first = build_feedback_event(request())
     path = tmp_path / "aggregate.json"
-    write_aggregate(path, [first, dict(first)], site_id="docs")
+    write_aggregate(path, [first, dict(first)], site_id="docs", channel="dev")
     data = json.loads(path.read_bytes())
     assert data["pages"]["guide/install"] == {
         "count": 1, "score": 1, "positive_count": 1, "negative_count": 0, "neutral_count": 0
@@ -421,7 +433,7 @@ def test_offline_aggregate_deduplicates_exact_event_and_rejects_conflict(tmp_pat
     conflict = json.loads(json.dumps(first))
     conflict["feedback"]["rating"] = -1
     with pytest.raises(ValueError, match="conflicting durable content"):
-        write_aggregate(path, [first, conflict], site_id="docs")
+        write_aggregate(path, [first, conflict], site_id="docs", channel="dev")
 
 
 def test_primary_provider_receipt_status_is_fail_closed(tmp_path, monkeypatch):
@@ -509,7 +521,7 @@ def test_aggregate_writer_rejects_output_over_loader_limit_without_replacing_fil
     path.write_text("existing\n", encoding="utf-8")
     monkeypatch.setattr(aggregate_module, "MAX_AGGREGATE_BYTES", 100)
     with pytest.raises(ValueError, match="exceeds 2 MiB"):
-        aggregate_module.write_aggregate(path, [build_feedback_event(request())], site_id="docs")
+        aggregate_module.write_aggregate(path, [build_feedback_event(request())], site_id="docs", channel="dev")
     assert path.read_text(encoding="utf-8") == "existing\n"
 
 
@@ -611,14 +623,14 @@ def test_aggregate_writer_is_content_idempotent_and_does_not_replace_equal_bytes
 
     path = tmp_path / "aggregate.json"
     rows = [build_feedback_event(request())]
-    aggregate_module.write_aggregate(path, rows, site_id="docs")
+    aggregate_module.write_aggregate(path, rows, site_id="docs", channel="dev")
     original = path.read_bytes()
 
     def forbidden_replace(*_args, **_kwargs):
         raise AssertionError("byte-identical aggregate must not be replaced")
 
     monkeypatch.setattr(aggregate_module.os, "replace", forbidden_replace)
-    aggregate_module.write_aggregate(path, rows, site_id="docs")
+    aggregate_module.write_aggregate(path, rows, site_id="docs", channel="dev")
     assert path.read_bytes() == original
 
 
@@ -628,7 +640,7 @@ def test_aggregate_writer_refuses_symlink_target(tmp_path):
     outside.write_text("outside", encoding="utf-8")
     target.symlink_to(outside)
     with pytest.raises(ValueError, match="symlink"):
-        write_aggregate(target, [build_feedback_event(request())], site_id="docs")
+        write_aggregate(target, [build_feedback_event(request())], site_id="docs", channel="dev")
     assert outside.read_text(encoding="utf-8") == "outside"
 
 
@@ -718,6 +730,7 @@ def test_sqlite_readback_rejects_tampered_index_metadata_and_request_hash(tmp_pa
 
     for column, value in [
         ("site_id", "other-site"),
+        ("channel", "0.5"),
         ("page_id", "other/page"),
         ("request_hash", "f" * 64),
     ]:
@@ -946,12 +959,12 @@ def test_sqlite_aggregate_can_filter_exact_page_revision(tmp_path):
             request_hash=feedback_request_hash(req),
             event=event,
         )
-    assert store.aggregate(site_id="docs") == {
+    assert store.aggregate(site_id="docs", channel="dev") == {
         "guide/install": {
             "count": 3, "score": 3, "positive_count": 3, "negative_count": 0, "neutral_count": 0
         }
     }
-    assert store.aggregate(site_id="docs", page_revision="rev-2") == {
+    assert store.aggregate(site_id="docs", channel="dev", page_revision="rev-2") == {
         "guide/install": {
             "count": 2, "score": 2, "positive_count": 2, "negative_count": 0, "neutral_count": 0
         }
@@ -968,11 +981,13 @@ def test_revision_scoped_aggregate_writer_filters_old_events(tmp_path):
         path,
         [build_feedback_event(first), build_feedback_event(second)],
         site_id="docs",
+        channel="dev",
         page_revision="rev-2",
     )
     payload = json.loads(path.read_text(encoding="utf-8"))
     assert payload == {
-        "contract": "page.feedback-aggregate.v3",
+        "channel": "dev",
+        "contract": "page.feedback-aggregate.v4",
         "page_revision": "rev-2",
         "pages": {
             "guide/install": {
@@ -1026,10 +1041,58 @@ def test_sqlite_aggregate_tracks_positive_negative_and_neutral_independently(tmp
             request_hash=feedback_request_hash(req),
             event=event,
         )
-    assert store.aggregate(site_id="docs")["guide/install"] == {
+    assert store.aggregate(site_id="docs", channel="dev")["guide/install"] == {
         "count": 5,
         "score": -1,
         "positive_count": 2,
         "negative_count": 2,
         "neutral_count": 1,
     }
+
+
+def test_offline_aggregate_counts_only_its_channel(tmp_path):
+    dev = build_feedback_event(request("feedback-" + "c" * 48))
+    release = build_feedback_event(request("feedback-" + "d" * 48, rating=-1, channel="0.5"))
+    path = tmp_path / "aggregate.json"
+    write_aggregate(path, [dev, release], site_id="docs", channel="0.5")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["channel"] == "0.5"
+    assert data["pages"]["guide/install"]["negative_count"] == 1
+    assert data["pages"]["guide/install"]["count"] == 1
+
+
+def test_sqlite_aggregate_and_events_are_channel_scoped(tmp_path):
+    store = SQLiteFeedbackStore(tmp_path / "feedback.db")
+    for index, channel in enumerate(["dev", "0.5", "0.5"]):
+        req = request(feedback_id="feedback-" + str(index + 1) * 48, channel=channel)
+        store.put(feedback_id=req["feedback_id"], request_hash=feedback_request_hash(req),
+                  event=build_feedback_event(req))
+    assert store.aggregate(site_id="docs", channel="0.5")["guide/install"]["count"] == 2
+    assert store.aggregate(site_id="docs", channel="dev")["guide/install"]["count"] == 1
+    assert store.aggregate(site_id="docs", channel="0.6") == {}
+    assert [e["channel"] for e in store.events(site_id="docs", channel="0.5")] == ["0.5", "0.5"]
+    with pytest.raises(ValueError, match="needs a site_id"):
+        store.events(channel="dev")
+
+
+def test_sqlite_refuses_a_database_an_older_store_wrote(tmp_path):
+    path = tmp_path / "old.db"
+    with closing(sqlite3.connect(path)) as conn:
+        conn.execute(
+            "CREATE TABLE feedback_events (feedback_id TEXT PRIMARY KEY, request_hash TEXT, "
+            "site_id TEXT, page_id TEXT, event_json TEXT)"
+        )
+        conn.commit()
+    with pytest.raises(sqlite3.DatabaseError, match="schema version 1"):
+        SQLiteFeedbackStore(path).events()
+    with closing(sqlite3.connect(path)) as conn:
+        conn.execute("PRAGMA user_version=7")
+    with pytest.raises(sqlite3.DatabaseError, match="schema version 7"):
+        SQLiteFeedbackStore(path).events()
+
+
+def test_sqlite_stamps_a_new_database_with_its_schema_version(tmp_path):
+    store = SQLiteFeedbackStore(tmp_path / "new.db")
+    assert store.events() == []
+    with closing(sqlite3.connect(store.path)) as conn:
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 2

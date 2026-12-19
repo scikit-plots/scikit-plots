@@ -18,7 +18,7 @@ from ._config import FeedbackConfigError, load_aggregate, page_enabled, validate
 
 _ASSETS = Path(__file__).parent / "_static"
 logger = sphinx_logging.getLogger(__name__)
-_ENV_VERSION = 2
+_ENV_VERSION = 3
 
 
 class FeedbackMount(nodes.General, nodes.Element):
@@ -80,6 +80,7 @@ def _configure(app, config) -> None:
                 _ASSETS,
                 config.feedback_aggregate_file,
                 expected_site_id=normalized["site_id"],
+                expected_channel=normalized["channel"],
                 expected_page_revision=normalized["page_revision"],
                 return_metadata=True,
                 # A site's own snapshot lives beside its conf.py; the packaged
@@ -92,8 +93,10 @@ def _configure(app, config) -> None:
         # Visible with ``sphinx-build -v``; one line answers "what did this
         # build publish?" without opening the HTML.
         logger.verbose(
-            "[feedback] site_id=%s endpoint=%s counters=%s snapshot=%s complete=%s",
+            "[feedback] site_id=%s channel=%s endpoint=%s counters=%s snapshot=%s "
+            "complete=%s",
             normalized["site_id"],
+            normalized["channel"],
             normalized["endpoint"] or "-",
             normalized["counter_source"] if normalized["counter_enabled"] else "off",
             str(getattr(config, "feedback_aggregate_file", "") or "-"),
@@ -172,9 +175,10 @@ def _page_context(app, pagename, templatename, context, doctree) -> None:
                     counter[field] = int(item[field])
     page_revision = normalized["page_revision"]
     payload = {
-        "contract": "page.feedback-config.v1",
+        "contract": "page.feedback-config.v2",
         "enabled": True,
         "site_id": normalized["site_id"],
+        "channel": normalized["channel"],
         "page_id": pagename,
         "page_revision": page_revision,
         "endpoint": normalized["endpoint"],
@@ -231,6 +235,8 @@ def setup_extension(app):
     app.add_config_value("feedback_endpoint_policy", "strict", "html")
     app.add_config_value("feedback_private_host_suffixes", [], "html")
     app.add_config_value("feedback_site_id", "docs", "html")
+    # Blank: derived from ``release`` (``0.5.dev0`` -> ``dev``, ``0.5.1`` -> ``0.5``).
+    app.add_config_value("feedback_channel", "", "html")
     app.add_config_value("feedback_page_revision", "", "html")
     app.add_config_value("feedback_aggregate_file", "", "html")
     app.add_config_value("feedback_include", ["**"], "html")

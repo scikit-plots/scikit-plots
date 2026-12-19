@@ -1,0 +1,153 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test__routes.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_contracts.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_config.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_service.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_feedback_cli.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_static_runtime.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_cloudflare_receiver.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "routes: first match becomes last match",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_routes.py",
+      "old": "        for route in self.routes:\n            if route.site_id",
+      "new": "        for route in reversed(self.routes):\n            if route.site_id"
+    },
+    {
+      "label": "routes: unreachable patterns accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_routes.py",
+      "old": "    _check_reachable(routes)\n",
+      "new": "    pass\n"
+    },
+    {
+      "label": "routes: secret-shaped fields accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_routes.py",
+      "old": "            if name != \"token_env\" and any(",
+      "new": "            if False and any("
+    },
+    {
+      "label": "routes: wildcard matches the empty string",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_routes.py",
+      "old": "\"[a-z0-9._-]+\".join",
+      "new": "\"[a-z0-9._-]*\".join"
+    },
+    {
+      "label": "routes: resolve returns shared target copies",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_routes.py",
+      "old": "    rendered = copy.deepcopy(dict(target.raw))",
+      "new": "    rendered = dict(target.raw)"
+    },
+    {
+      "label": "routes: table follows later input changes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_routes.py",
+      "old": "raw=MappingProxyType(copy.deepcopy(raw)), templates=templates",
+      "new": "raw=MappingProxyType(raw), templates=templates"
+    },
+    {
+      "label": "routes: lone brace not reported as unbalanced",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_routes.py",
+      "old": "        elif match.group(1) is None:",
+      "new": "        elif False:"
+    },
+    {
+      "label": "routes: placeholder outside template fields accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_routes.py",
+      "old": "        if path not in TEMPLATE_PATHS and any(",
+      "new": "        if False and any("
+    },
+    {
+      "label": "routes: storage without exactly one primary accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_routes.py",
+      "old": "    if roles.count(\"primary\") != 1 or any(",
+      "new": "    if False and any("
+    },
+    {
+      "label": "contracts: request channel not validated",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_contracts.py",
+      "old": "    channel = normalize_channel(payload.get(\"channel\"))\n    page_id = normalize_page_id(payload.get(\"page_id\"))\n    page_revision = normalize_page_revision(payload.get(\"page_revision\", \"\"))\n    feedback_id",
+      "new": "    channel = payload.get(\"channel\")\n    page_id = normalize_page_id(payload.get(\"page_id\"))\n    page_revision = normalize_page_revision(payload.get(\"page_revision\", \"\"))\n    feedback_id"
+    },
+    {
+      "label": "contracts: event drops its channel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_contracts.py",
+      "old": "        \"site_id\": normalized[\"site_id\"],\n        \"channel\": normalized[\"channel\"],\n        \"page_id\": normalized[\"page_id\"],\n        \"feedback\": feedback,",
+      "new": "        \"site_id\": normalized[\"site_id\"],\n        \"page_id\": normalized[\"page_id\"],\n        \"feedback\": feedback,"
+    },
+    {
+      "label": "contracts: channel case folded",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_contracts.py",
+      "old": "_CHANNEL_RE = re.compile(r\"[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?\\Z\")",
+      "new": "_CHANNEL_RE = re.compile(r\"[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?\\Z\", re.I)"
+    },
+    {
+      "label": "aggregate: other channels counted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_aggregate.py",
+      "old": "        if event[\"channel\"] != channel:\n            continue\n",
+      "new": "        pass\n"
+    },
+    {
+      "label": "config: snapshot of another channel accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_config.py",
+      "old": "    if payload.get(\"channel\") != expected_channel:",
+      "new": "    if False:"
+    },
+    {
+      "label": "config: dev release mapped to its series",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_config.py",
+      "old": "    if match.group(\"dev\"):\n        return \"dev\"\n",
+      "new": "    if False:\n        return \"dev\"\n"
+    },
+    {
+      "label": "sqlite: stored channel not cross-checked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_sqlite.py",
+      "old": "                or stored_channel != event[\"channel\"]\n",
+      "new": ""
+    },
+    {
+      "label": "sqlite: old unversioned database accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_sqlite.py",
+      "old": "            ):\n                version = 1\n",
+      "new": "            ):\n                version = 0\n"
+    },
+    {
+      "label": "browser: session state not keyed by channel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "      encodeURIComponent(config.channel) +\n      ':' +\n",
+      "new": ""
+    },
+    {
+      "label": "browser: request sent without its channel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "          site_id: this.config.site_id,\n          channel: this.config.channel,\n          page_id: this.config.page_id,",
+      "new": "          site_id: this.config.site_id,\n          page_id: this.config.page_id,"
+    },
+    {
+      "label": "browser: controller starts without a channel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "      !config.channel ||\n",
+      "new": ""
+    },
+    {
+      "label": "receiver: event without channel stored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/receivers/cloudflare_worker.js",
+      "old": "    typeof event.channel !== \"string\" ||\n",
+      "new": ""
+    },
+    {
+      "label": "receiver: v1 event stored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/receivers/cloudflare_worker.js",
+      "old": "    event.contract !== \"page.feedback-event.v2\" ||\n",
+      "new": ""
+    }
+  ]
+}

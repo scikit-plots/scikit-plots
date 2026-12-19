@@ -265,7 +265,7 @@ on the same proxy without interfering.
 | `HEAD` | `/health`              | Health-monitor probe (no body) | Required by HF uptime monitor |
 | `POST` | `/`                    | Backward-compat alias for `/v1/chat/completions` | Identical behaviour |
 | `POST` | `/v1/chat/completions` | Primary proxy — routes to Path 1 / 2 / 3 | Negotiates SSE vs JSON; never relabels JSON as SSE |
-| `POST` | `/v1/feedback`         | Submit generic documentation-page feedback (`page.feedback-request.v1`) through `_sphinx_feedback` | Separate page-feedback service; no Assistant telemetry fallback |
+| `POST` | `/v1/feedback`         | Submit generic documentation-page feedback (`page.feedback-request.v2`) through `_sphinx_feedback` | Separate page-feedback service; no Assistant telemetry fallback |
 | `POST` | `/v1/feedback/review` | Open one explicit content-bearing feedback review for exactly one Q&A | Separate versioned review + training consent; provider-native PR/MR; merge makes the Q&A + quality signal eligible |
 | `PUT` | `/v1/feedback/review/{receipt}` | Update the same open feedback review | Requires `X-Feedback-Review-Token`; identical content is a no-op |
 | `GET` | `/v1/feedback/review/{receipt}` | Read content-free feedback review status | Requires `X-Feedback-Review-Token`; detects manual provider merge |
@@ -431,7 +431,7 @@ The dedicated **Contribute to dataset** sheet also supports **This Q&A** and
 **Rated answers** scopes. Those produce `recordType="qa"` records using the
 historical `query` / `answer` shape. The current contribution envelope requires `schemaVersion=4` and `consentVersion="2.0.0"`. Older contribution schemas are rejected rather than migrated at intake.
 
-`POST /v1/feedback` belongs to `_sphinx_feedback` and accepts only `page.feedback-request.v1`. Assistant ratings stay local; explicit content-bearing Assistant review uses `/v1/feedback/review`.
+`POST /v1/feedback` belongs to `_sphinx_feedback` and accepts only `page.feedback-request.v2`. Assistant ratings stay local; explicit content-bearing Assistant review uses `/v1/feedback/review`.
 
 Each accepted contribution record receives a server receipt-scoped dedup key,
 but raw accepted content is **not** written to provider repositories immediately.

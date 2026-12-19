@@ -6,7 +6,7 @@ share consent, payload contracts, browser credentials, or durable identity.
 | Surface | Route | Content | Authority |
 | --- | --- | --- | --- |
 | AI Assistant local rating | none | rating + optional local note | browser tab only |
-| Generic documentation page feedback | `POST /v1/feedback` | `page.feedback-request.v1` | `_sphinx_feedback` service |
+| Generic documentation page feedback | `POST /v1/feedback` | `page.feedback-request.v2` | `_sphinx_feedback` service |
 | AI Assistant Q&A maintainer review | `POST /v1/feedback/review` | one Q&A + rating + optional note | provider-native review |
 
 There is no anonymous Assistant rating-telemetry transport. A local Assistant rating
@@ -34,7 +34,7 @@ it does not claim forensic deletion of immutable provider history or backups.
 ## Generic page feedback
 
 `POST /v1/feedback` belongs to `_sphinx_feedback` and accepts only
-`page.feedback-request.v1`. The route is contract-strict: Assistant-local payloads,
+`page.feedback-request.v2`. The route is contract-strict: Assistant-local payloads,
 telemetry-shaped payloads, and unknown contracts receive a 422 response instead of
 being interpreted under another feedback model.
 
@@ -58,7 +58,7 @@ a degraded mirror cannot turn a committed Primary write into an uncommitted even
 
 ### Generic page feedback returns 422
 
-Inspect the request contract. `/v1/feedback` accepts only `page.feedback-request.v1`.
+Inspect the request contract. `/v1/feedback` accepts only `page.feedback-request.v2`.
 If the caller is trying to share an Assistant Q&A with maintainers, it is using the
 wrong route; use `/v1/feedback/review` through the Assistant review workflow.
 
@@ -75,8 +75,8 @@ and successful lifecycle reconciliation.
 ### Generic counts stay at zero
 
 The widget displays only reviewed/build-time aggregate data. A newly submitted event is
-not optimistically added to the public count. Regenerate the complete V3 aggregate from
-reviewed events and rebuild the docs.
+not optimistically added to the public count. Regenerate the complete V4 aggregate (one site and one docs channel)
+from reviewed events and rebuild the docs.
 
 ## Security invariants
 

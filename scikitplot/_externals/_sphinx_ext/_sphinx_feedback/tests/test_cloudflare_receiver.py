@@ -42,7 +42,8 @@ const db = {
         return {
           async run() {
             if (rows.has(args[0])) return { meta: { changes: 0 } };
-            rows.set(args[0], { request_hash: args[1], event_json: args[4] });
+            rows.set(args[0], { request_hash: args[1], site_id: args[2], channel: args[3],
+                                page_id: args[4], event_json: args[5] });
             return { meta: { changes: 1 } };
           },
           async first() { return rows.get(args[0]) || null; },
@@ -64,16 +65,17 @@ for (const c of JSON.parse(casesJson)) {
   );
   out.push({ status: response.status, body: await response.json() });
 }
-console.log(JSON.stringify(out));
+console.log(JSON.stringify({ replies: out, rows: [...rows.values()] }));
 """
 
 
 def _event(rating):
     return build_feedback_event(
         {
-            "contract": "page.feedback-request.v1",
+            "contract": "page.feedback-request.v2",
             "action": "submit",
             "site_id": "docs",
+            "channel": "0.5",
             "page_id": "guide/install",
             "feedback_id": "feedback-" + "7" * 48,
             "rating": rating,
@@ -83,9 +85,13 @@ def _event(rating):
     )
 
 
-def _case(rating, *, secret=SECRET, path="/v1/events", method="POST"):
+def _case(rating, *, secret=SECRET, path="/v1/events", method="POST", edit=None):
     event = _event(rating)
-    body = delivery_body(event, feedback_event_request_hash(event)).decode("utf-8")
+    request_hash = feedback_event_request_hash(event)
+    if edit is not None:
+        # A sender may sign any bytes: the Worker must judge the content.
+        edit(event)
+    body = delivery_body(event, request_hash).decode("utf-8")
     return {
         "path": path,
         "method": method,
@@ -103,6 +109,8 @@ def test_worker_stores_once_replays_conflicts_and_checks_signatures():
         _case(1, secret="wrong"),
         _case(1, path="/elsewhere"),
         _case(1, method="GET"),
+        _case(1, edit=lambda e: e.update(contract="page.feedback-event.v1")),
+        _case(1, edit=lambda e: e.pop("channel")),
     ]
     # Inherit the environment: on Windows a child needs ``SystemRoot`` (and
     # friends) to initialise its system libraries, as the ``subprocess``
@@ -124,9 +132,16 @@ def test_worker_stores_once_replays_conflicts_and_checks_signatures():
     assert result.returncode == 0, (
         f"node exited {result.returncode}\n--- stderr ---\n{result.stderr}"
     )
-    replies = json.loads(result.stdout)
+    output = json.loads(result.stdout)
+    replies = output["replies"]
     statuses = [reply["status"] for reply in replies]
-    assert statuses == [202, 202, 409, 401, 404, 405]
+    assert statuses == [202, 202, 409, 401, 404, 405, 422, 422]
+    assert replies[6]["body"] == {"error": "invalid_delivery"}
+    # One row, and its index columns are the event's own identity.
+    assert len(output["rows"]) == 1
+    row = output["rows"][0]
+    assert (row["site_id"], row["channel"], row["page_id"]) == ("docs", "0.5", "guide/install")
+    assert json.loads(row["event_json"])["channel"] == "0.5"
     assert replies[0]["body"]["status"] == "accepted"
     assert replies[1]["body"]["status"] == "replay"
     assert replies[0]["body"]["feedback_id"] == "feedback-" + "7" * 48

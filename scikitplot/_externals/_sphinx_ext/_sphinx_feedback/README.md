@@ -6,8 +6,8 @@ The core invariant is: **a feedback event represents a page reaction, never a pe
 The Sphinx adapter, browser controller, request/event contracts, storage coordinator,
 and standalone ASGI transport are owned by this package. They do not import AI Learn
 or AI Assistant. Applications may host this current page-feedback service at
-`/v1/feedback`; that route accepts only `page.feedback-request.v1` and has no Assistant
-rating-telemetry or legacy-contract fallback.
+`/v1/feedback`; that route accepts only `page.feedback-request.v2` and has no Assistant
+rating-telemetry or older-contract fallback.
 
 ## Privacy and authority defaults
 
@@ -19,8 +19,8 @@ rating-telemetry or legacy-contract fallback.
 - Feedback IDs are independent 192-bit CSPRNG event nonces (`feedback-` + 48 lowercase
   hex characters), never participant identifiers.
 - Ambiguous retries reuse the exact request; pending state exists only in
-  `sessionStorage` and is bound to site, page, revision, and configured endpoint
-  authority. A changed endpoint cannot silently receive an old pending event.
+  `sessionStorage` and is bound to site, docs channel, page, revision, and configured
+  endpoint authority. A changed endpoint cannot silently receive an old pending event.
 - Unknown fields, duplicate JSON object keys, non-finite JSON numbers, malformed page
   IDs, control-character credit, and oversized requests fail closed.
 - Request receipts are accepted by the browser only when the feedback ID, status, and
@@ -41,6 +41,7 @@ extensions += ["_sphinx_ext._sphinx_feedback"]
 
 feedback_page_enabled = True
 feedback_site_id = "my-docs"
+feedback_channel = ""  # blank: from release (0.5.dev0 -> "dev", 0.5.1 -> "0.5")
 feedback_position = "sidebar"  # auto | sidebar | main-bottom | floating | none
 feedback_page_main = True  # synchronized second view, not a second controller
 feedback_position_fallback = "main-bottom"
@@ -59,13 +60,33 @@ feedback_endpoint = "https://feedback.example.org/v1/feedback"
 default, allowed values and purpose, and shows the AI-assistant, two-site and
 service variants; the test suite builds a site from it.
 
+### Docs channels
+
+Every request, event and counter snapshot names its docs **channel**: the line of
+documentation a page belongs to, such as `dev` or the release series `0.5`. One site
+(`feedback_site_id`) usually publishes several channels at once (`/dev/` and
+`/stable/`), and a rating given on one must never be counted on another.
+
+- `feedback_channel` set: used as written. A channel is 1-64 lower-case ASCII letters,
+  digits, `.`, `_` or `-`, starting and ending with a letter or digit; there is one
+  spelling, so `Dev` is an error, not a variant.
+- `feedback_channel` blank (the default): derived from Sphinx `release` with one exact
+  rule. A development release (`0.5.dev0`, `0.5.dev0+git.20261212.a49dcf8`) is `dev`;
+  any other canonical PEP 440 release is its series (`0.5.1`, `0.5.0rc1` -> `0.5`).
+  A `release` that is not canonical PEP 440 (`""`, `v0.5`) stops the build: set
+  `feedback_channel` instead of letting a channel be guessed.
+
+Name a channel after a line that keeps its meaning (`0.5`), not after an alias that
+moves (`stable`), so feedback on 0.5 stays with 0.5 after 0.6 becomes stable. An
+unversioned site sets a fixed channel, for example `feedback_channel = "latest"`.
+
 `feedback_aggregate_file` is a build-time snapshot selector, not a browser fetch
 URL. It has two forms, and neither may leave its directory:
 
 - `/name.json` (leading `/`) resolves beneath this extension's `_static/` asset
   root. That file is shipped with the extension and therefore shared by every
   site that installs it; the shipped `page-feedback-aggregate.json` is the
-  `scikit-plots-learn` snapshot.
+  `scikit-plots-learn` snapshot, channel `latest`.
 - `dir/name.json` (no leading `/`) resolves beneath the site's own
   documentation source directory (Sphinx `confdir`; the source directory when
   the build has no `conf.py`). Use this for any other site.
@@ -84,18 +105,20 @@ Deployments that colocate services may point both systems at the same public bas
 others can use a dedicated feedback service. AI Learn pages can be excluded to avoid
 duplicating their section/generation feedback.
 
-Embedded counters are offline build data. Sparse V3 aggregates keep a missing
+Embedded counters are offline build data. Sparse V4 aggregates keep a missing
 page as unknown, so no counter is shown. A producer that knows it has a complete
 reviewed snapshot may write `"complete": true`; only then may Sphinx safely render a
 missing page as `0` negative, `0` positive, and `0 ratings`, matching AI Learn's known-zero
 experience without fabricating zeros from incomplete data. The default design intentionally
 has no live page-view counter fetch. The only supported aggregate contract is
-`page.feedback-aggregate.v3`, which stores `count`, `score`, `positive_count`,
+`page.feedback-aggregate.v4`: one site and one channel (`site_id`, `channel`), storing
+`count`, `score`, `positive_count`,
 `negative_count`, and `neutral_count` directly from reviewed events. This is required
 for trustworthy per-button counts because a `-5..+5` score plus total count cannot be
 reverse-engineered into positive/negative event counts. `write_aggregate(..., complete_snapshot=True)` emits
-`"complete": true` only when the caller explicitly certifies full site/revision coverage.
-V3 may optionally carry `page_revision`; when
+`"complete": true` only when the caller explicitly certifies full site/channel/revision
+coverage. The build refuses a snapshot whose `site_id` or `channel` differs from its own.
+V4 may optionally carry `page_revision`; when
 `feedback_page_revision` is configured it must match exactly, so older-revision feedback
 is not silently presented as current feedback.
 
@@ -234,7 +257,10 @@ SQLite mode is local-only: every configured target must use SQLite, so selecting
 local/private mode cannot silently acquire a network mirror. SQLite uses WAL, full
 synchronization, a bounded busy timeout, lock-aware first-open initialization, and an
 idempotent primary key on the event nonce. Readback cross-checks the stored feedback ID,
-site/page index metadata, request commitment, and canonical event JSON before aggregation.
+site/channel/page index metadata, request commitment, and canonical event JSON before
+aggregation. The database records its schema version (`PRAGMA user_version`, now 2);
+a file written by an older store is refused with that reason rather than half-read, so
+point `FEEDBACK_SQLITE_PATH` at a new file after upgrading.
 No participant, network-identity, or timestamp column is stored by this provider.
 
 GitHub pull-request review is implemented as the external reviewed provider. Its
@@ -442,8 +468,9 @@ counter source, snapshot selector and whether the snapshot is complete.
 python -m scikitplot._externals._sphinx_ext._sphinx_feedback init \
     --site-id my-docs --endpoint /v1/feedback --mode sqlite
 python -m scikitplot._externals._sphinx_ext._sphinx_feedback aggregate \
-    --site-id my-docs --events review-repo/feedback --sqlite feedback.sqlite3 \
-    --out docs/source/_feedback/aggregate.json [--complete] [--revision REV]
+    --site-id my-docs --channel dev --events review-repo/feedback \
+    --sqlite feedback.sqlite3 --out docs/source/_feedback/aggregate.json \
+    [--complete] [--revision REV]
 ```
 
 ```bash
@@ -461,9 +488,11 @@ server only, so this is how they are confirmed on yours. Run it once against a r
 repository before enabling a forge.
 
 `init` prints a `conf.py` block and the service environment, validated with the same
-rules as the build and the service. `aggregate` reads the provider event layout
+rules as the build and the service (`--channel` writes a fixed `feedback_channel` for an
+unversioned site). `aggregate` reads the provider event layout
 (`pages/<digest>/feedback-<nonce>.json`) and SQLite stores, keeps one site, skips other
-sites' events, and writes a snapshot that is complete only with `--complete`.
+sites' events, counts only `--channel`, and writes a snapshot that is complete only with
+`--complete`. Its report line gives the events read and the events counted.
 
 ## Idempotency and broken-pipe recovery
 

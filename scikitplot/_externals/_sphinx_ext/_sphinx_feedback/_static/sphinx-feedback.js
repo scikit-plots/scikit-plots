@@ -3,8 +3,12 @@
   'use strict';
 
   const CONFIG_ID = 'sphinx-feedback-config';
-  const PENDING_PREFIX = 'sphinx-feedback:pending:v1:';
-  const ACCEPTED_PREFIX = 'sphinx-feedback:accepted:v1:';
+  const CONFIG_CONTRACT = 'page.feedback-config.v2';
+  const REQUEST_CONTRACT = 'page.feedback-request.v2';
+  // v2 keys hold the channel: one origin serves /dev/ and /0.5/, and a retry
+  // must never cross from one docs line into another.
+  const PENDING_PREFIX = 'sphinx-feedback:pending:v2:';
+  const ACCEPTED_PREFIX = 'sphinx-feedback:accepted:v2:';
   const MAX_RESPONSE_CHUNKS = 512;
   const MAX_RESPONSE_BYTES = 65536;
   const MAX_REQUEST_BYTES = 16 * 1024;
@@ -148,7 +152,7 @@
     try {
       const value = JSON.parse(node.textContent || '{}');
       if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-      if (value.contract !== 'page.feedback-config.v1') return null;
+      if (value.contract !== CONFIG_CONTRACT) return null;
       return value;
     } catch {
       return null;
@@ -200,6 +204,8 @@
       prefix +
       encodeURIComponent(config.site_id) +
       ':' +
+      encodeURIComponent(config.channel) +
+      ':' +
       encodeURIComponent(config.page_id)
     );
   }
@@ -210,8 +216,14 @@
 
   function sanitizeStoredRequest(config, request) {
     if (!request || typeof request !== 'object' || Array.isArray(request)) return null;
-    if (request.contract !== 'page.feedback-request.v1' || request.action !== 'submit') return null;
-    if (request.site_id !== config.site_id || request.page_id !== config.page_id) return null;
+    if (request.contract !== REQUEST_CONTRACT || request.action !== 'submit') return null;
+    if (
+      request.site_id !== config.site_id ||
+      request.channel !== config.channel ||
+      request.page_id !== config.page_id
+    ) {
+      return null;
+    }
     if (!FEEDBACK_ID_RE.test(String(request.feedback_id || ''))) return null;
     if (!Number.isInteger(request.rating) || request.rating < -5 || request.rating > 5) return null;
     if (!['quick', 'detailed'].includes(request.mode)) return null;
@@ -237,9 +249,10 @@
     }
 
     const clean = {
-      contract: 'page.feedback-request.v1',
+      contract: REQUEST_CONTRACT,
       action: 'submit',
       site_id: config.site_id,
+      channel: config.channel,
       page_id: config.page_id,
       feedback_id: request.feedback_id,
       rating: request.rating,
@@ -1007,9 +1020,10 @@
           return;
         }
         const request = {
-          contract: 'page.feedback-request.v1',
+          contract: REQUEST_CONTRACT,
           action: 'submit',
           site_id: this.config.site_id,
+          channel: this.config.channel,
           page_id: this.config.page_id,
           feedback_id: id,
           rating: Number(rating),
@@ -1081,7 +1095,15 @@
 
   function boot() {
     const config = readConfig();
-    if (!config || config.enabled !== true || !config.site_id || !config.page_id) return;
+    if (
+      !config ||
+      config.enabled !== true ||
+      !config.site_id ||
+      !config.channel ||
+      !config.page_id
+    ) {
+      return;
+    }
     const current = window.__SPHINX_FEEDBACK_CONTROLLER__;
     if (current?.config && canonicalJson(current.config) === canonicalJson(config)) {
       autoMounts(config).forEach((mount) => current.addView(mount));

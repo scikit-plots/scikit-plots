@@ -44,6 +44,7 @@ from ._aggregate import write_aggregate
 from ._contracts import (
     FeedbackValidationError,
     decode_feedback_event,
+    normalize_channel,
     normalize_site_id,
 )
 from ._network import (
@@ -132,13 +133,16 @@ def _cmd_aggregate(args: argparse.Namespace) -> int:
         args.out,
         events,
         site_id=args.site_id,
+        channel=args.channel,
         page_revision=args.revision or None,
         complete_snapshot=args.complete,
     )
     pages = json.loads(Path(args.out).read_text(encoding="utf-8"))["pages"]
+    counted = sum(page["count"] for page in pages.values())
     sys.stdout.write(
-        f"wrote {args.out}: site_id={args.site_id} events={len(events)} "
-        f"pages={len(pages)} other_sites_skipped={skipped} complete={args.complete}\n"
+        f"wrote {args.out}: site_id={args.site_id} channel={args.channel} "
+        f"events={len(events)} counted={counted} pages={len(pages)} "
+        f"other_sites_skipped={skipped} complete={args.complete}\n"
     )
     return 0
 
@@ -177,6 +181,11 @@ def _cmd_init(args: argparse.Namespace) -> int:
         'extensions += ["scikitplot._externals._sphinx_ext._sphinx_feedback"]',
         "feedback_page_enabled = True",
         f'feedback_site_id = "{site_id}"',
+        (
+            f'feedback_channel = "{normalize_channel(args.channel)}"'
+            if args.channel
+            else '# feedback_channel = "dev"  # blank: derived from release (0.5.1 -> 0.5)'
+        ),
         f'feedback_endpoint = "{endpoint}"',
     ]
     if args.policy != "strict":
@@ -360,6 +369,11 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     agg = commands.add_parser("aggregate", help="build a reviewed counter snapshot")
     agg.add_argument("--site-id", required=True)
+    agg.add_argument(
+        "--channel",
+        required=True,
+        help="docs channel to count (dev, 0.5, ...); other channels are skipped",
+    )
     agg.add_argument("--out", required=True, help="snapshot file to write")
     agg.add_argument(
         "--events",
@@ -379,11 +393,16 @@ def build_parser() -> argparse.ArgumentParser:
     agg.add_argument(
         "--complete",
         action="store_true",
-        help="certify the inputs hold every reviewed event of the site",
+        help="certify the inputs hold every reviewed event of the site and channel",
     )
     agg.set_defaults(func=_cmd_aggregate)
     init = commands.add_parser("init", help="print conf.py and service settings")
     init.add_argument("--site-id", required=True)
+    init.add_argument(
+        "--channel",
+        default="",
+        help="fixed docs channel for a site that is not versioned (default: from release)",
+    )
     init.add_argument(
         "--endpoint",
         required=True,

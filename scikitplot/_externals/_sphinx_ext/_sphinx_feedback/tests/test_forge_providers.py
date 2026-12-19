@@ -49,7 +49,8 @@ BRANCH = "feedback/" + "e" * 48
 def event(rating=1):
     return build_feedback_event(
         {
-            "contract": "page.feedback-request.v1",
+            "contract": "page.feedback-request.v2",
+            "channel": "dev",
             "action": "submit",
             "site_id": "docs",
             "page_id": "guide/install",
@@ -568,7 +569,8 @@ def test_service_end_to_end_with_provider_pr_mode(forge):
     }
     service = PageFeedbackService(load_service_config(env), credential_env=env)
     request = {
-        "contract": "page.feedback-request.v1",
+        "contract": "page.feedback-request.v2",
+        "channel": "dev",
         "action": "submit",
         "site_id": "docs",
         "page_id": "guide/install",

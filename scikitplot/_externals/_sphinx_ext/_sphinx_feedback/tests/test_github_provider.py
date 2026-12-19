@@ -33,7 +33,8 @@ EVENT_PATH = (
 
 def event(rating=1):
     request = {
-        "contract": "page.feedback-request.v1",
+        "contract": "page.feedback-request.v2",
+        "channel": "dev",
         "action": "submit",
         "site_id": "docs",
         "page_id": "guide/install",
@@ -220,7 +221,7 @@ async def test_existing_duplicate_key_json_fails_closed_even_if_last_value_match
     state.branch_exists = True
     state.branch_ahead = 1
     state.content = (
-        b'{"contract":"page.feedback-event.v1","site_id":"docs",'
+        b'{"contract":"page.feedback-event.v2","site_id":"docs","channel":"dev",'
         b'"page_id":"guide/install","feedback":{"id":'
         b'"feedback-cccccccccccccccccccccccccccccccccccccccccccccccc",'
         b'"rating":-1,"rating":1,"mode":"quick","contributor":"Anonymous"}}\n'

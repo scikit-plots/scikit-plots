@@ -6,12 +6,15 @@ import hashlib
 import json
 import re
 import unicodedata
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-REQUEST_CONTRACT = "page.feedback-request.v1"
-EVENT_CONTRACT = "page.feedback-event.v1"
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+REQUEST_CONTRACT = "page.feedback-request.v2"
+EVENT_CONTRACT = "page.feedback-event.v2"
 RECEIPT_CONTRACT = "page.feedback-receipt.v1"
-AGGREGATE_CONTRACT = "page.feedback-aggregate.v3"
+AGGREGATE_CONTRACT = "page.feedback-aggregate.v4"
 
 # A 2,000-code-point Unicode comment can exceed 8 KiB once encoded. Keep the
 # canonical envelope and transport limits aligned so the documented comment
@@ -36,6 +39,7 @@ _ALLOWED_TOP = frozenset(
         "contract",
         "action",
         "site_id",
+        "channel",
         "page_id",
         "page_revision",
         "feedback_id",
@@ -50,6 +54,7 @@ _ALLOWED_EVENT_TOP = frozenset(
     {
         "contract",
         "site_id",
+        "channel",
         "page_id",
         "page_revision",
         "feedback",
@@ -367,6 +372,7 @@ def parse_feedback_request(payload: Any) -> dict[str, Any]:
         raise FeedbackValidationError("Unsupported feedback action")
 
     site_id = normalize_site_id(payload.get("site_id"))
+    channel = normalize_channel(payload.get("channel"))
     page_id = normalize_page_id(payload.get("page_id"))
     page_revision = normalize_page_revision(payload.get("page_revision", ""))
     feedback_id = _feedback_id(payload.get("feedback_id"))
@@ -398,6 +404,7 @@ def parse_feedback_request(payload: Any) -> dict[str, Any]:
         "contract": REQUEST_CONTRACT,
         "action": "submit",
         "site_id": site_id,
+        "channel": channel,
         "page_id": page_id,
         "feedback_id": feedback_id,
         "rating": rating,
@@ -446,6 +453,7 @@ def build_feedback_event(request: dict[str, Any]) -> dict[str, Any]:
     event: dict[str, Any] = {
         "contract": EVENT_CONTRACT,
         "site_id": normalized["site_id"],
+        "channel": normalized["channel"],
         "page_id": normalized["page_id"],
         "feedback": feedback,
     }
@@ -469,6 +477,7 @@ def feedback_request_from_event(event: dict[str, Any]) -> dict[str, Any]:
         "contract": REQUEST_CONTRACT,
         "action": "submit",
         "site_id": normalized["site_id"],
+        "channel": normalized["channel"],
         "page_id": normalized["page_id"],
         "feedback_id": feedback["id"],
         "rating": feedback["rating"],
@@ -500,6 +509,7 @@ def parse_feedback_event(  # ruff: ignore[too-many-branches]
         raise FeedbackValidationError("Unsupported feedback event contract")
 
     site_id = normalize_site_id(payload.get("site_id"))
+    channel = normalize_channel(payload.get("channel"))
     page_id = normalize_page_id(payload.get("page_id"))
     page_revision = normalize_page_revision(payload.get("page_revision", ""))
     raw_feedback = payload.get("feedback")
@@ -558,6 +568,7 @@ def parse_feedback_event(  # ruff: ignore[too-many-branches]
     normalized: dict[str, Any] = {
         "contract": EVENT_CONTRACT,
         "site_id": site_id,
+        "channel": channel,
         "page_id": page_id,
         "feedback": normalized_feedback,
     }
@@ -615,3 +626,56 @@ def page_digest(site_id: str, page_id: str) -> str:
     page = normalize_page_id(page_id)
     raw = f"{site}\0{page}".encode()
     return hashlib.sha256(raw).hexdigest()[:24]
+
+
+def tally_pages(events: Iterable[dict]) -> dict[str, dict[str, int]]:
+    """
+    Count ratings per page: total, score and the sign distribution.
+
+    Parameters
+    ----------
+    events : iterable of dict
+        Parsed ``page.feedback-event.v2`` events, already filtered to one
+        site, channel and (optionally) revision, with no duplicates.
+
+    Returns
+    -------
+    dict of str to dict
+        ``{page_id: {"count", "score", "positive_count", "negative_count",
+        "neutral_count"}}``, keyed in sorted page order.
+
+    Notes
+    -----
+    **Developer notes.** The one counting rule, shared by
+    :func:`_aggregate.write_aggregate` and the SQLite store, so a snapshot and a direct
+    query can never disagree. The sign counts are stored, never derived:
+    a ``-5..+5`` score and a total cannot be inverted into them.
+
+    Examples
+    --------
+    >>> event = {"page_id": "index", "feedback": {"rating": -2}}
+    >>> tally_pages([event])["index"]["negative_count"]
+    1
+    """
+    pages: dict[str, dict[str, int]] = {}
+    for event in events:
+        rating = int(event["feedback"]["rating"])
+        state = pages.setdefault(
+            event["page_id"],
+            {
+                "count": 0,
+                "score": 0,
+                "positive_count": 0,
+                "negative_count": 0,
+                "neutral_count": 0,
+            },
+        )
+        state["count"] += 1
+        state["score"] += rating
+        if rating > 0:
+            state["positive_count"] += 1
+        elif rating < 0:
+            state["negative_count"] += 1
+        else:
+            state["neutral_count"] += 1
+    return {key: pages[key] for key in sorted(pages)}
