@@ -70,7 +70,7 @@ def test_the_copy_is_removed_when_the_gate_fails(tmp_path: Path) -> None:
 def test_the_source_must_be_a_real_directory(tmp_path: Path, kind: str) -> None:
     target = tmp_path / "x"
     if kind == "file":
-        target.write_text("x")
+        target.write_text("x", encoding="utf-8")
     elif kind == "link":
         (tmp_path / "real").mkdir()
         try:
@@ -87,7 +87,7 @@ def test_a_link_inside_is_refused_not_followed(tmp_path: Path, what: str) -> Non
     src = _tree(tmp_path / "run")
     outside = tmp_path / "outside"
     outside.mkdir()
-    (outside / "secret").write_text("s")
+    (outside / "secret").write_text("s", encoding="utf-8")
     try:
         if what == "file":
             (src / "l.json").symlink_to(outside / "secret")

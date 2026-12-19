@@ -248,7 +248,7 @@ def test_run163_anchors_bind_the_verified_run162_documents(tmp_path, monkeypatch
     )
     assert swapped and res["ok"]
     bundle = json.loads(
-        (tmp_path / "anchored" / "release-archive-anchor-bundle.json").read_text()
+        (tmp_path / "anchored" / "release-archive-anchor-bundle.json").read_text(encoding="utf-8")
     )
     bound = bundle["events"][-1]["run162Artifacts"]
     expected = {
