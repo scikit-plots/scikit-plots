@@ -102,8 +102,12 @@ def _maintenance_root() -> Path:
 
 
 def _skill_root() -> Path:
+    # The development skill ships in the scikitplot-dev plugin; the old
+    # top-level ``skills/`` folder is gone.
     return (
         __getattr__("REPOSITORY_ROOT")
+        / "plugins"
+        / "scikitplot-dev"
         / "skills"
         / "scikitplot-sphinx-ai-assistant-dev"
     )

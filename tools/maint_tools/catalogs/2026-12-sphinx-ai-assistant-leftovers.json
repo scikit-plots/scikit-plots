@@ -117,38 +117,6 @@
    ]
   },
   {
-   "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests-paths-skill-root-points-nowhere.md",
-   "title": "_sphinx_ai_assistant: tests/_paths.py exports SKILL_ROOT for a folder that no longer exists",
-   "kind": "other",
-   "area": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant",
-   "summary": "`tests/_paths.py` resolves `SKILL_ROOT` to `skills/scikitplot-sphinx-ai-assistant-dev` under the repository root. That folder is gone (the skill lives under `plugins/scikitplot-dev/skills/`), and no test reads `SKILL_ROOT`.",
-   "why": "A future test that uses it gets a path that does not exist and fails for the wrong reason.",
-   "evidence": [
-    "`grep -rn SKILL_ROOT` in the area finds only `tests/_paths.py`.",
-    "`ls skills/` in a checkout: no such folder."
-   ],
-   "cause": "The skill moved; the export was not updated or removed.",
-   "expected": "`_paths.py` exports only paths that exist, or `SKILL_ROOT` points at the skill's current folder.",
-   "affected": [
-    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_paths.py`"
-   ],
-   "constraints": "Per the maintainer's rule, unused code is kept as commented legacy with the reason and the condition to restore it, not deleted.",
-   "edges": [
-    "The installed wheel (no repository plane: the name skips)"
-   ],
-   "direction": "Comment `SKILL_ROOT` out as legacy (reason: unused, folder moved; restore when a test needs the skill), or repoint it at `plugins/scikitplot-dev/skills/scikitplot-sphinx-ai-assistant-dev`.",
-   "accept": [
-    "A test that every exported repository path exists in a checkout"
-   ],
-   "discovered": "@leftover",
-   "probes": [
-    {
-     "kind": "text",
-     "text": "Checked by hand on main: no reader of `SKILL_ROOT` outside `tests/_paths.py`."
-    }
-   ]
-  },
-  {
    "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/todo-r173t4-items-closed-by-later-checkpoints.md",
    "title": "_sphinx_ai_assistant: todo.md still shows R173T4 T4b and T4c open after R173T7 and R173T9 closed them",
    "kind": "other",

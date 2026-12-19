@@ -1,0 +1,21 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_paths_resolution.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "skill root back to the removed folder",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_paths.py",
+      "old": "        / \"plugins\"\n        / \"scikitplot-dev\"\n        / \"skills\"\n",
+      "new": "        / \"skills\"\n"
+    }
+  ]
+}
