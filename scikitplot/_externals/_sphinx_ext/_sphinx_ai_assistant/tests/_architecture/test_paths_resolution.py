@@ -106,7 +106,20 @@ def test_a_proxy_guide_skips_outside_a_checkout(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "parts", [(), ("",), ("..", "x.md"), ("security", "../../x.md"), ("/etc/passwd",)]
+    "parts",
+    [
+        (),
+        ("",),
+        ("..", "x.md"),
+        ("security", "../../x.md"),
+        ("/etc/passwd",),  # rooted: absolute on POSIX, drive-root on Windows
+        ("\\etc\\passwd",),
+        ("C:x.md",),  # drive-relative on Windows
+        ("C:\\x.md",),
+        ("security", "..\\..\\x.md"),
+        ("//server/share/x.md",),
+        (None,),
+    ],
 )
 def test_a_proxy_guide_stays_inside_its_folder(tmp_path: Path, parts) -> None:
     paths, _ = _paths_copy(tmp_path / "checkout", with_maintenance_plane=True)
