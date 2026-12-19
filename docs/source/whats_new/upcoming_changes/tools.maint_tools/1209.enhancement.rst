@@ -1,0 +1,5 @@
+- ``tools/maint_tools/generate_pr_labeler.py`` reads ``transient_satellites``
+  from the labeler policy: satellite folders that come and go with records
+  (the ledger notes under ``upcoming_changes/``) are labelled for every owner,
+  so opening an owner's first note or closing its last no longer makes
+  ``.github/labeler-by-module.yml`` stale and fails the labeler check.

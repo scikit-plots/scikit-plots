@@ -243,6 +243,9 @@ class Policy:
     manual_labels: Tuple[str, ...]
     title_prefixes: Tuple[TitlePrefix, ...]
     title_keywords: Tuple[TitleKeyword, ...]
+    #: Satellite templates emitted for every owner whether or not they match a
+    #: file now: folders that appear and disappear with records (ledger notes).
+    transient_satellites: Tuple[str, ...] = ()
 
 
 def _table(data: Mapping[str, object], keys: Sequence[str]) -> Mapping[str, object]:
@@ -340,6 +343,18 @@ def load_policy(data: Mapping[str, object]) -> Policy:
                 )
         satellites[root] = tuple(templates)
     satellite_paths = _satellite_paths(table)
+    transient = table.get("transient_satellites", [])
+    if not isinstance(transient, list) or not all(isinstance(t, str) for t in transient):
+        raise LabelerError("labeler.transient_satellites must be an array of strings")
+    if len(set(transient)) != len(transient):
+        raise LabelerError("labeler.transient_satellites has duplicates")
+    templates = {t for values in satellites.values() for t in values}
+    unknown_transient = sorted(set(transient) - templates)
+    if unknown_transient:
+        raise LabelerError(
+            "labeler.transient_satellites must name templates of labeler.satellites: "
+            + ", ".join(unknown_transient)
+        )
     aliases = table.get("label_aliases", {})
     if not isinstance(aliases, Mapping) or not all(
         isinstance(k, str) and isinstance(v, str) and v for k, v in aliases.items()
@@ -389,6 +404,7 @@ def load_policy(data: Mapping[str, object]) -> Policy:
         manual_labels=_strings(table, "manual_labels"),
         title_prefixes=tuple(prefixes),
         title_keywords=tuple(keywords),
+        transient_satellites=tuple(transient),
     )
 
 
@@ -538,7 +554,8 @@ def module_rules(repo_root: Path, data: Mapping[str, object], policy: Policy, fi
     policy : Policy
         Labeler policy.
     files : sequence of str
-        Repository files; a satellite glob is emitted only if it matches one.
+        Repository files; a satellite glob is emitted only if it matches one,
+        unless its template is in ``transient_satellites``.
 
     Returns
     -------
@@ -584,7 +601,14 @@ def module_rules(repo_root: Path, data: Mapping[str, object], policy: Policy, fi
         else:
             globs = [(f"{root}/{rel}/**/*", "tree")]
             for template in policy.satellites.get(root, ()):
+                transient = template in policy.transient_satellites
                 for glob in _expand_satellite(template, rel, owner, mirrors):
+                    # A transient folder (ledger notes) is labelled before its
+                    # first file exists and after its last one is gone, so the
+                    # generated file does not change when a note opens or closes.
+                    if transient:
+                        globs.append((glob, "transient"))
+                        continue
                     matcher = compile_glob(glob)
                     if any(matcher(path) for path in files):
                         globs.append((glob, "satellite"))

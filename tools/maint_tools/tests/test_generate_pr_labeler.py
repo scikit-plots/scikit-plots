@@ -369,6 +369,17 @@ class PolicyTests(unittest.TestCase):
         with self.assertRaises(MODULE.LabelerError):
             MODULE.load_policy({"tool": {}})
 
+    def test_transient_satellites_must_be_known_distinct_templates(self):
+        for value, message in (
+            ("upcoming_changes/scikitplot/{rel}/**/*", "array of strings"),
+            (["upcoming_changes/x/{rel}/**/*"], "templates of labeler.satellites"),
+            (["upcoming_changes/scikitplot/{rel}/**/*"] * 2, "duplicates"),
+        ):
+            data = _policy_data()
+            _labeler_table(data)["transient_satellites"] = value
+            with self.subTest(value=value), self.assertRaisesRegex(MODULE.LabelerError, message):
+                MODULE.load_policy(data)
+
 
 class ModuleRuleTests(unittest.TestCase):
     @classmethod
@@ -398,6 +409,27 @@ class ModuleRuleTests(unittest.TestCase):
         for owner, rule in rules.items():
             if owner != "scikitplot._env":
                 self.assertNotIn("galleries/examples/env/**/*", rule.globs, owner)
+
+    def test_a_note_opening_or_closing_does_not_change_the_rules(self):
+        owner = "scikitplot._externals._sphinx_ext._sphinxcontrib_youtube"
+        glob = "upcoming_changes/scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/**/*"
+        note = glob.replace("**/*", "a-new-note.md")
+        policy = MODULE.load_policy(self.data)
+        self.assertIn("upcoming_changes/scikitplot/{rel}/**/*", policy.transient_satellites)
+        without = [path for path in self.files if not path.startswith(glob[:-4])]
+
+        def rule(files, data=self.data):
+            rules = MODULE.module_rules(REPO, data, MODULE.load_policy(data), files)
+            return next(r for r in rules if r.owner == owner)
+
+        empty, opened = rule(without), rule(without + [note])
+        self.assertEqual(empty, opened)
+        self.assertEqual(empty.origins[empty.globs.index(glob)], "transient")
+        # Without the policy, the rule (and the generated file) churned.
+        data = copy.deepcopy(self.data)
+        _labeler_table(data)["transient_satellites"] = []
+        self.assertNotIn(glob, rule(without, data).globs)
+        self.assertIn(glob, rule(without + [note], data).globs)
 
     def test_a_stale_satellite_path_owner_is_an_error(self):
         data = copy.deepcopy(self.data)
