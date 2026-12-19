@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 from datetime import datetime, timezone
 import hashlib
@@ -462,8 +462,8 @@ def test_run153_bundle_is_stable_when_replica_recovers_between_retries(tmp_path:
 
 def test_run153_policy_and_documentation_define_durable_history_boundary():
     policy = (SECURITY / "release_history_policy.toml").read_text(encoding="utf-8")
-    guide = (SECURITY / "RELEASE_HISTORY_GUIDE.md").read_text(encoding="utf-8")
-    gates = (SECURITY / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8")
+    guide = (proxy_guide("security", "RELEASE_HISTORY_GUIDE.md")).read_text(encoding="utf-8")
+    gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8")
     assert "min_replicas = 3" in policy
     assert "min_archives = 2" in policy
     assert "allow_log_key_change_without_transition = false" in policy

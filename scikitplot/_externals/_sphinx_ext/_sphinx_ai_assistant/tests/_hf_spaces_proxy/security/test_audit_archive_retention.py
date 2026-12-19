@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 import base64
 from datetime import timedelta
@@ -965,8 +965,8 @@ def test_run161_command_adapter_bounds_output_while_produced(tmp_path):
         adapter({"x": 1})
 
 def test_run161_documentation_describes_retention_challenges_migration_and_retirement():
-    guide = (SECURITY / "RELEASE_ARCHIVE_HEALTH_GUIDE.md").read_text(encoding="utf-8")
-    gates = (SECURITY / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8")
+    guide = (proxy_guide("security", "RELEASE_ARCHIVE_HEALTH_GUIDE.md")).read_text(encoding="utf-8")
+    gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8")
     for phrase in ("provider-signed retention", "independent challenge", "retirement authorization", "minimum durable copies", "out-of-band"):
         assert phrase in guide.lower()
     assert "Run 161" in gates

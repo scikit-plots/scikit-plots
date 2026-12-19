@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 # This fixture intentionally contains compact cryptographic test vectors and
 # long, explicit verifier calls; keep flake8 focused on production code.
@@ -229,7 +229,7 @@ def test_run162_command_adapter_bounds_output_while_produced(tmp_path, monkeypat
     assert proc.stderr is not None and proc.stderr.closed
 
 def test_run162_documentation_describes_split_view_witnessing_and_recovery():
-    guide=(SECURITY/"RELEASE_ARCHIVE_WITNESS_GUIDE.md").read_text(encoding="utf-8");gates=(SECURITY/"SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8")
+    guide=(proxy_guide("security", "RELEASE_ARCHIVE_WITNESS_GUIDE.md")).read_text(encoding="utf-8");gates=(proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8")
     for phrase in ("split view","witness quorum","out-of-band","retention root recovery","retirement"):
         assert phrase in guide.lower()
     assert "Run 162" in gates

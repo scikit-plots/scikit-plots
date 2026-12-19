@@ -406,17 +406,32 @@ def areas(root: Path) -> tuple[frozenset[str], dict[str, str]]:
 def area_of(root: Path, package: str) -> str:
     """Return the maintenance area that owns *package*.
 
-    The area is the longest prefix of *package* whose folder under
-    ``maintenances/`` holds a file; a package with none is its own top-level
-    folder.
+    The area is the longest prefix of *package* that is a maintenance area
+    (:func:`_is_area`); a package with none is its own top-level folder.
+
+    Notes
+    -----
+    **Developer.** An area's folder mirrors its runtime path, so it may hold
+    plain document folders that mirror sub-packages (for example
+    ``_sphinx_ai_assistant/_hf_spaces_proxy/security/`` with release guides).
+    Those are part of the enclosing area, not areas of their own: the same
+    rule :func:`maintenance_areas` uses.
     """
     segments = package.split("/")
     for k in range(len(segments), 0, -1):
         candidate = "/".join(segments[:k])
-        folder = root / "maintenances" / candidate
-        if folder.is_dir() and any(p.is_file() for p in folder.rglob("*")):
+        if _is_area(root / "maintenances" / candidate):
             return candidate
     return segments[0]
+
+
+#: A folder holding one of these directly has records of its own.
+_AREA_MARKERS = ("MAINTAINING.md", "todo", "_maintenance")
+
+
+def _is_area(folder: Path) -> bool:
+    """Return whether *folder* is a maintenance area (holds an area marker)."""
+    return folder.is_dir() and any((folder / marker).exists() for marker in _AREA_MARKERS)
 
 
 def areas_named(
@@ -1228,7 +1243,7 @@ def maintenance_areas(root: Path) -> list[str]:
     """
     base = root / "maintenances"
     found = set()
-    for marker in ("MAINTAINING.md", "todo", "_maintenance"):
+    for marker in _AREA_MARKERS:
         for path in sorted(base.rglob(marker)):
             rel = path.parent.relative_to(base).as_posix()
             if rel != "." and not is_archive(f"maintenances/{rel}/x") and "/_maintenance" not in f"/{rel}":

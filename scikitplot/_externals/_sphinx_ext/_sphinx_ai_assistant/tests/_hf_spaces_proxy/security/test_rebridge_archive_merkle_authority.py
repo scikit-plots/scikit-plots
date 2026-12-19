@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 import base64
 import copy
@@ -350,8 +350,8 @@ def test_run167_output_is_canonical_and_allowlisted(base, tmp_path):
 
 
 def test_run167_documentation_mentions_recursive_rebridge_old_new_recovery_and_rfc6962():
-    guide = (SEC / "RELEASE_ARCHIVE_MERKLE_REBRIDGE_GUIDE.md").read_text(encoding="utf-8").lower()
-    gates = (SEC / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8")
+    guide = (proxy_guide("security", "RELEASE_ARCHIVE_MERKLE_REBRIDGE_GUIDE.md")).read_text(encoding="utf-8").lower()
+    gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8")
     for phrase in ("recursive", "old + new", "compromise recovery", "rfc6962", "run 166", "append-only"):
         assert phrase in guide
     assert "Run 167" in gates

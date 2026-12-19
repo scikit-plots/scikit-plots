@@ -14,4 +14,8 @@ Notes
 from a checkout or an installed copy. ``gate.py`` registers the proxy folder
 as the package ``_hf_spaces_proxy`` by its path and starts the gate by module
 name, so ``python -I`` stays hermetic (nothing is added to ``sys.path``).
+
+The guide for each gate is a maintainer document and is not installed with
+the library: ``maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/README.md`` (in a checkout or the sdist) maps every
+gate to its guide.
 """

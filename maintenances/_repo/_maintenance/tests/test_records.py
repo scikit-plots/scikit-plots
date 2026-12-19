@@ -1029,6 +1029,17 @@ class TestIndexTablesAndDisclosure:
             assert f"maintenances/{area}/" in repo, area
         assert "scikitplot/" not in repo.replace("plugins/scikitplot", "")
 
+    def test_a_mirror_document_folder_belongs_to_its_area(self):
+        """An area's plain document folders (no marker) are not areas of their own."""
+        area = "_externals/_sphinx_ext/_sphinx_ai_assistant"
+        docs = ROOT / "maintenances" / area / "_hf_spaces_proxy" / "security"
+        assert docs.is_dir() and any(docs.glob("*.md"))
+        package = f"{area}/_hf_spaces_proxy/security"
+        assert records["area_of"](ROOT, package) == area
+        assert f"{area}/_hf_spaces_proxy" not in records["maintenance_areas"](ROOT)
+        known = records["areas"](ROOT)
+        assert records["areas_named"](f"`{package}/verify_release_gate.py`", ROOT, known) == [area]
+
     def test_a_container_folder_is_not_an_area(self):
         found = records["maintenance_areas"](ROOT)
         assert "_externals" not in found and "cexternals" not in found

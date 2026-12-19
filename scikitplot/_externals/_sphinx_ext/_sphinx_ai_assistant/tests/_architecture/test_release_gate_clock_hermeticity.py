@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .._paths import RUNTIME_ROOT, TESTS_ROOT
+from .._paths import RUNTIME_ROOT, TESTS_ROOT, proxy_guide
 
 import ast
 import re
@@ -98,12 +98,13 @@ def test_run169_downstream_clock_lineage_remains_predecessor_derived():
         assert isinstance(value.value, ast.Name) and value.value.id == owner, (name, owner)
 
 def test_run169_documentation_and_release_gates_are_wired():
-    guide = SEC / "RELEASE_TEST_CLOCK_HERMETICITY_GUIDE.md"
+    guide = proxy_guide("security", "RELEASE_TEST_CLOCK_HERMETICITY_GUIDE.md")
     assert guide.exists()
     text = guide.read_text(encoding="utf-8").lower()
     for phrase in ("run 169", "wall clock", "synthetic", "production", "fail"):
         assert phrase in text
-    gates = (SEC / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8").lower()
-    evidence = (SEC / "RELEASE_EVIDENCE_GUIDE.md").read_text(encoding="utf-8").lower()
-    readme = (ROOT / "README.md").read_text(encoding="utf-8").lower()
+    gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8").lower()
+    evidence = (proxy_guide("security", "RELEASE_EVIDENCE_GUIDE.md")).read_text(encoding="utf-8").lower()
+    # The run history moved with the guides; the library README only points there.
+    readme = proxy_guide("security", "README.md").read_text(encoding="utf-8").lower()
     assert "run 169" in gates and "run 169" in evidence and "run 169" in readme

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 import base64
 from datetime import timedelta
@@ -754,8 +754,8 @@ def test_run158_initialization_is_deterministic(tmp_path: Path):
 
 
 def test_run158_documentation_describes_status_revocation_ca_rotation_and_vendor_semantics():
-    guide = (SECURITY / "RELEASE_ATTESTATION_LIFECYCLE_GUIDE.md").read_text(encoding="utf-8")
-    gates = (SECURITY / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8")
+    guide = (proxy_guide("security", "RELEASE_ATTESTATION_LIFECYCLE_GUIDE.md")).read_text(encoding="utf-8")
+    gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8")
     assert "Run 158" in guide and "revocation" in guide.lower() and "CA rotation" in guide and "vendor" in guide.lower()
     assert "Run 158" in gates and "attestation lifecycle" in gates.lower()
 

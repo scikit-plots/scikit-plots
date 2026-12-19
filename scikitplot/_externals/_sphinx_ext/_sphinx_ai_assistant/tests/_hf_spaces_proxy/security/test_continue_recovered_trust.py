@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 import base64
 from datetime import timedelta
@@ -498,8 +498,8 @@ def test_run157_outputs_contain_no_private_keys(tmp_path: Path):
 
 
 def test_run157_documentation_describes_recovered_continuity_and_x509_attestation():
-    guide = (SECURITY / "RELEASE_ROOT_CONTINUITY_GUIDE.md").read_text(encoding="utf-8")
-    gates = (SECURITY / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8")
+    guide = (proxy_guide("security", "RELEASE_ROOT_CONTINUITY_GUIDE.md")).read_text(encoding="utf-8")
+    gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8")
     assert "Run 157" in guide and "X.509" in guide and "old recovered-root" in guide
     assert "Run 157" in gates and "recovered-root" in gates
 

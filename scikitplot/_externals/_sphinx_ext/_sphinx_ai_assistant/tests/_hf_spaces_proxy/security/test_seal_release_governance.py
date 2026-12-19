@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 import base64
 from datetime import datetime, timedelta, timezone
@@ -641,8 +641,8 @@ def test_run155_live_bundle_rejects_future_dated_current_root(tmp_path: Path):
         )
 
 def test_run155_documentation_describes_cryptographic_boundary():
-    guide = (SECURITY / "RELEASE_ROOT_GUIDE.md").read_text(encoding="utf-8")
-    gates = (SECURITY / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8")
+    guide = (proxy_guide("security", "RELEASE_ROOT_GUIDE.md")).read_text(encoding="utf-8")
+    gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8")
     for needle in ("Ed25519", "old-root", "new-root", "freeze", "private key", "Run 155"):
         assert needle.lower() in guide.lower()
     assert "Run 155" in gates

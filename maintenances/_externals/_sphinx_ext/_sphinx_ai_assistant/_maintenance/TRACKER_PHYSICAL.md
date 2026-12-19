@@ -344,7 +344,7 @@ Physical owners added/changed by B38:
 - `_hf_spaces_proxy/security/supply_chain_policy.toml` — machine-readable release ratchets;
 - `_hf_spaces_proxy/security/python-runtime.cdx.json` — scoped CycloneDX Python lock SBOM;
 - `_hf_spaces_proxy/security/verify_supply_chain.py` — offline lock/Docker/SBOM policy verifier;
-- `_hf_spaces_proxy/security/SECURITY_RELEASE_GATES.md` — networked dependency/image/SBOM/provenance release evidence contract;
+- `maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/SECURITY_RELEASE_GATES.md` — networked dependency/image/SBOM/provenance release evidence contract;
 - `tests/test_run19_supply_chain_deployment_hardening.py` — executable B38 regression owner.
 
 Physical ratchets: image digest and target architecture move together; runtime

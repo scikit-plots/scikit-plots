@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -392,6 +392,6 @@ def test_run152_rejects_anchor_mutation_or_locator_collision(tmp_path: Path):
 def test_run152_policy_and_documentation_require_external_log_and_distinct_witnesses():
     policy = (SECURITY / "release_witness_policy.toml").read_text(encoding="utf-8")
     assert "min_witnesses = 2" in policy and "min_witness_operators = 2" in policy
-    guide = (SECURITY / "RELEASE_WITNESS_GUIDE.md").read_text(encoding="utf-8")
+    guide = (proxy_guide("security", "RELEASE_WITNESS_GUIDE.md")).read_text(encoding="utf-8")
     for phrase in ("append-only", "previous checkpoint", "distinct operators", "split-view", "private key"):
         assert phrase.lower() in guide.lower()

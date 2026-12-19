@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 from datetime import datetime, timezone
 import hashlib
@@ -436,8 +436,8 @@ def test_run154_policy_and_documentation_define_governance_and_recovery_boundary
     assert policy["min_recovery_sources"] >= 3
     assert policy["min_recovery_quorum"] >= 2
     assert policy["min_governance_archives"] >= 2
-    guide = (SECURITY / "RELEASE_GOVERNANCE_GUIDE.md").read_text(encoding="utf-8")
-    gates = (SECURITY / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8")
+    guide = (proxy_guide("security", "RELEASE_GOVERNANCE_GUIDE.md")).read_text(encoding="utf-8")
+    gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8")
     assert "threshold" in guide.lower() and "compromise" in guide.lower() and "disaster" in guide.lower()
     assert "Run 154" in gates and "governance" in gates.lower()
 

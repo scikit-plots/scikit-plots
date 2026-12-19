@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 from ..._platform import RUNS_A_SCRIPT_BY_ITS_FIRST_LINE
 
 import base64
@@ -418,8 +418,8 @@ def test_run159_initialization_is_deterministic(tmp_path: Path):
 
 
 def test_run159_documentation_describes_native_status_and_anti_equivocation():
-    guide = (SECURITY / "RELEASE_NATIVE_STATUS_GUIDE.md").read_text(encoding="utf-8")
-    gates = (SECURITY / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8")
+    guide = (proxy_guide("security", "RELEASE_NATIVE_STATUS_GUIDE.md")).read_text(encoding="utf-8")
+    gates = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8")
     assert "Run 159" in guide and "OCSP" in guide and "CRL" in guide and "equivocation" in guide.lower() and "offline" in guide.lower()
     assert "Run 159" in gates and "native status" in gates.lower()
 

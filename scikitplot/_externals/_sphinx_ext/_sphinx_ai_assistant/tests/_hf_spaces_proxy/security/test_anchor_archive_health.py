@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, proxy_guide
 
 import base64
 import json
@@ -486,8 +486,8 @@ def test_run163_command_adapter_bounds_output(tmp_path, monkeypatch):
 
 
 def test_run163_documentation_mentions_external_anchor_and_recovery():
-    g = (SEC / "RELEASE_ARCHIVE_ANCHOR_GUIDE.md").read_text(encoding="utf-8").lower()
-    s = (SEC / "SECURITY_RELEASE_GATES.md").read_text(encoding="utf-8")
+    g = (proxy_guide("security", "RELEASE_ARCHIVE_ANCHOR_GUIDE.md")).read_text(encoding="utf-8").lower()
+    s = (proxy_guide("security", "SECURITY_RELEASE_GATES.md")).read_text(encoding="utf-8")
     for x in ("append-only", "split view", "observer", "witness root recovery", "anchored epochs"):
         assert x in g
     assert "Run 163" in s

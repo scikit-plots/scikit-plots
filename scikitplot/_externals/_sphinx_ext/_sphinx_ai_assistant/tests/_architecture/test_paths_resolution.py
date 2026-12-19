@@ -89,6 +89,31 @@ def test_importing_a_repository_name_outside_a_checkout_is_a_skip_not_a_collecti
     assert re.search(r"^1 skipped in [0-9.]+s$", run.stdout, re.MULTILINE), report
 
 
+def test_a_proxy_guide_resolves_in_the_maintenance_plane(tmp_path: Path) -> None:
+    """Release-gate guides are read from ``maintenances/``, not the installed library."""
+    checkout = tmp_path / "checkout"
+    paths, _ = _paths_copy(checkout, with_maintenance_plane=True)
+    assert paths.proxy_guide("security", "X.md") == checkout.resolve().joinpath(
+        "maintenances", *_RUNTIME_IN_REPOSITORY[1:], "_hf_spaces_proxy", "security", "X.md"
+    )
+
+
+def test_a_proxy_guide_skips_outside_a_checkout(tmp_path: Path) -> None:
+    """In a wheel only the test that reads a guide skips, at the point it asks."""
+    paths, _ = _paths_copy(tmp_path / "site-packages", with_maintenance_plane=False)
+    with pytest.raises(pytest.skip.Exception):
+        paths.proxy_guide("security", "X.md")
+
+
+@pytest.mark.parametrize(
+    "parts", [(), ("",), ("..", "x.md"), ("security", "../../x.md"), ("/etc/passwd",)]
+)
+def test_a_proxy_guide_stays_inside_its_folder(tmp_path: Path, parts) -> None:
+    paths, _ = _paths_copy(tmp_path / "checkout", with_maintenance_plane=True)
+    with pytest.raises(ValueError, match="relative parts"):
+        paths.proxy_guide(*parts)
+
+
 def test_every_exported_repository_path_exists_in_a_checkout():
     """A path ``_paths`` exports must exist, or a test that uses it fails for the wrong reason."""
     from .. import _paths
