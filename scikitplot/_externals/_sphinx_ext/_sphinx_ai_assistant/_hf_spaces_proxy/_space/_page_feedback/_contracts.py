@@ -19,12 +19,16 @@ AGGREGATE_CONTRACT = "page.feedback-aggregate.v3"
 MAX_REQUEST_BYTES = 16 * 1024
 MAX_AGGREGATE_BYTES = 2 * 1024 * 1024
 MAX_SITE_ID = 96
+MAX_CHANNEL = 64
 MAX_PAGE_ID = 512
 MAX_PAGE_REVISION = 128
 MAX_COMMENT = 2000
 MAX_CONTRIBUTOR = 80
 
 _SITE_ID_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]{0,94}[A-Za-z0-9])?\Z")
+#: Lower case only: a channel names a folder or a branch, and two spellings
+#: of one channel must never become two folders on a case-insensitive disk.
+_CHANNEL_RE = re.compile(r"[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?\Z")
 _FEEDBACK_ID_RE = re.compile(r"feedback-[0-9a-f]{48}\Z")
 _REQUEST_HASH_RE = re.compile(r"[0-9a-f]{64}\Z")
 _ALLOWED_TOP = frozenset(
@@ -196,6 +200,59 @@ def _site_id(value: Any) -> str:
 def normalize_site_id(value: Any) -> str:
     """Validate and canonicalize a stable public site identifier."""
     return _site_id(value)
+
+
+def normalize_channel(value: Any) -> str:
+    """
+    Validate one documentation channel: the line of docs a page belongs to.
+
+    Parameters
+    ----------
+    value : str
+        For example ``"dev"`` for the development docs or ``"0.5"`` for the
+        0.5 release series. Lower-case ASCII letters, digits, ``.``, ``_``
+        and ``-``; first and last character a letter or digit; at most
+        :data:`MAX_CHANNEL` characters.
+
+    Returns
+    -------
+    str
+        The channel, unchanged.
+
+    Raises
+    ------
+    FeedbackValidationError
+        If *value* is not a string or breaks the rule above. Nothing is
+        trimmed or lower-cased: the build and the service must agree on one
+        exact spelling, so a different spelling is an error, not a variant.
+
+    Notes
+    -----
+    **User notes.** Name a channel after a docs line that never changes its
+    meaning (``"0.5"``), not after an alias that moves (``"stable"``), so
+    feedback given on 0.5 stays with 0.5 after 0.6 becomes stable.
+
+    **Developer notes.** The rule makes every channel a safe single path
+    segment and a safe branch-name fragment: it cannot be ``.`` or ``..``,
+    holds no ``/``, and has one spelling on case-insensitive file systems.
+
+    Examples
+    --------
+    >>> normalize_channel("0.5")
+    '0.5'
+    >>> try:
+    ...     normalize_channel("Dev")
+    ... except FeedbackValidationError as exc:
+    ...     exc.code
+    'invalid_channel'
+    """
+    if not isinstance(value, str) or not _CHANNEL_RE.fullmatch(value):
+        raise FeedbackValidationError(
+            "channel: use 1-64 lower-case ASCII letters, digits, '.', '_' or '-', "
+            "starting and ending with a letter or digit",
+            code="invalid_channel",
+        )
+    return value
 
 
 def _feedback_id(value: Any) -> str:
