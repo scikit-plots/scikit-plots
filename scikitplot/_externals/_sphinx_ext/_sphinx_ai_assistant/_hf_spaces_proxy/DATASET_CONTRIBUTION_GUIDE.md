@@ -872,7 +872,7 @@ These are architecture requirements, not optional UX preferences:
 
 - [`README.md`](./README.md) — extension overview and first setup.
 - [`_example_conf.py`](./_example_conf.py) — Sphinx configuration reference.
-- [`_hf_spaces_proxy/README.md`](./_hf_spaces_proxy/README.md) — proxy deployment and Variables/Secrets.
+- [`README.md`](./README.md) — proxy deployment and Variables/Secrets.
 - [`DATASET_COLLECTION_GUIDANCE.md`](./DATASET_COLLECTION_GUIDANCE.md) — deep multi-store operations, migration, deduplication, and provider details.
 - [`_hf_spaces_proxy/deduplicate_dataset.py`](./_hf_spaces_proxy/deduplicate_dataset.py) — canonical dataset reader/deduplicator.
 
