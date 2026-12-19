@@ -1,0 +1,73 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_check_submodule_layout.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null"
+  ],
+  "mutations": [
+    {
+      "label": "readme not checked",
+      "file": "tools/maint_tools/check_submodule_layout.py",
+      "old": "    if rel and not any((folder / name).is_file() for name in policy[\"readme_names\"]):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "root readme demanded",
+      "file": "tools/maint_tools/check_submodule_layout.py",
+      "old": "    if rel and not any(",
+      "new": "    if not any("
+    },
+    {
+      "label": "tests-init not checked",
+      "file": "tools/maint_tools/check_submodule_layout.py",
+      "old": "    if not (tests / \"test___init__.py\").is_file():\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "test name without prefix",
+      "file": "tools/maint_tools/check_submodule_layout.py",
+      "old": "f\"test_{source.name}\"",
+      "new": "f\"{source.name}\""
+    },
+    {
+      "label": "exemptions ignored",
+      "file": "tools/maint_tools/check_submodule_layout.py",
+      "old": "        if source.name == \"__init__.py\" or source.name in exempt:\n",
+      "new": "        if source.name == \"__init__.py\":\n"
+    },
+    {
+      "label": "vendored checked",
+      "file": "tools/maint_tools/check_submodule_layout.py",
+      "old": "            elif (child / \"vendor.lock.json\").is_file():\n                found.append((rel, \"vendored\"))\n",
+      "new": "            elif False:\n                pass\n"
+    },
+    {
+      "label": "containers checked as own",
+      "file": "tools/maint_tools/check_submodule_layout.py",
+      "old": "            if rel in containers:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "growth written",
+      "file": "tools/maint_tools/check_submodule_layout.py",
+      "old": "    if grew and not allow_new:\n        return grew\n",
+      "new": "    pass\n"
+    },
+    {
+      "label": "stale ignored",
+      "file": "tools/maint_tools/check_submodule_layout.py",
+      "old": "    return {\"new\": sorted(have - want), \"stale\": sorted(want - have)}",
+      "new": "    return {\"new\": sorted(have - want), \"stale\": []}"
+    },
+    {
+      "label": "check always passes",
+      "file": "tools/maint_tools/check_submodule_layout.py",
+      "old": "    return 0 if report[\"ok\"] else 1\n",
+      "new": "    return 0\n"
+    }
+  ]
+}
