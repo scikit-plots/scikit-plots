@@ -25,22 +25,22 @@ from urllib.parse import parse_qs, unquote
 import httpx
 import pytest
 
-from _sphinx_ext._sphinx_feedback._contracts import (
+from .._contracts import (
     FeedbackConflictError,
     build_feedback_event,
     feedback_event_request_hash,
     repository_event_bytes,
 )
-from _sphinx_ext._sphinx_feedback._service._bitbucket import submit_bitbucket_review
-from _sphinx_ext._sphinx_feedback._service._bitbucket_dc import change_path
-from _sphinx_ext._sphinx_feedback._service._config import (
+from .._service._bitbucket import submit_bitbucket_review
+from .._service._bitbucket_dc import change_path
+from .._service._config import (
     FeedbackServiceConfigError,
     load_service_config,
     parse_storage_targets,
 )
-from _sphinx_ext._sphinx_feedback._service._core import PageFeedbackService
-from _sphinx_ext._sphinx_feedback._service._forge import ProviderWriteError, event_path
-from _sphinx_ext._sphinx_feedback._service._gitlab import submit_gitlab_review
+from .._service._core import PageFeedbackService
+from .._service._forge import ProviderWriteError, event_path
+from .._service._gitlab import submit_gitlab_review
 
 FEEDBACK_ID = "feedback-" + "e" * 48
 BRANCH = "feedback/" + "e" * 48
@@ -640,7 +640,7 @@ def test_bitbucket_paged_history_fails_closed():
 
 def _dc_ops(fake, action):
     """Run ``action(ops)`` against *fake* with a Data Center adapter."""
-    from _sphinx_ext._sphinx_feedback._service._bitbucket_dc import (  # noqa: PLC0415
+    from .._service._bitbucket_dc import (  # noqa: PLC0415
         BitbucketDataCenterOps,
     )
 
@@ -655,14 +655,14 @@ def _dc_ops(fake, action):
 
 
 def test_config_selects_the_bitbucket_product_by_api_url():
-    from _sphinx_ext._sphinx_feedback._service._bitbucket import (  # noqa: PLC0415
+    from .._service._bitbucket import (  # noqa: PLC0415
         BitbucketOps,
         bitbucket_ops,
     )
-    from _sphinx_ext._sphinx_feedback._service._bitbucket_dc import (  # noqa: PLC0415
+    from .._service._bitbucket_dc import (  # noqa: PLC0415
         BitbucketDataCenterOps,
     )
-    from _sphinx_ext._sphinx_feedback._service._config import bitbucket_flavor  # noqa: PLC0415
+    from .._service._config import bitbucket_flavor  # noqa: PLC0415
 
     assert _target("bitbucket", api_url=DC_API + "/").api_url == DC_API
     assert bitbucket_flavor(DC_API) == "data-center"
@@ -858,8 +858,8 @@ class _CloseFails(httpx.AsyncByteStream):
 
 
 def test_a_response_that_fails_to_close_keeps_the_error_and_logs_the_type(caplog):
-    from _sphinx_ext._sphinx_feedback._service import _forge
-    from _sphinx_ext._sphinx_feedback._service._forge import _bounded_json
+    from .._service import _forge
+    from .._service._forge import _bounded_json
 
     async def run():
         transport = httpx.MockTransport(lambda request: httpx.Response(200, stream=_CloseFails()))

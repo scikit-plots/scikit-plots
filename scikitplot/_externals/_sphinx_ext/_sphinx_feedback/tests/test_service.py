@@ -8,24 +8,23 @@ from contextlib import closing
 
 import pytest
 
-from _sphinx_ext._sphinx_feedback._aggregate import write_aggregate
-from _sphinx_ext._sphinx_feedback._contracts import (
+from .._aggregate import write_aggregate
+from .._contracts import (
     FeedbackConflictError,
     FeedbackValidationError,
     build_feedback_event,
     feedback_request_hash,
 )
-from _sphinx_ext._sphinx_feedback._service._config import (
+from .._service._config import (
     FeedbackServiceConfigError,
-    StorageTarget,
     load_service_config,
     parse_storage_targets,
 )
-from _sphinx_ext._sphinx_feedback._service._core import (
+from .._service._core import (
     FeedbackServiceUnavailable,
     PageFeedbackService,
 )
-from _sphinx_ext._sphinx_feedback._service._sqlite import SQLiteFeedbackStore
+from .._service._sqlite import SQLiteFeedbackStore
 
 
 def request(feedback_id="feedback-" + "1" * 48, *, site_id="docs", page_id="guide/install", rating=1):
@@ -377,7 +376,7 @@ def test_provider_shorthand_is_validated_not_trusted():
 
 
 def test_unsupported_provider_fails_at_service_configuration_boundary_with_its_reason():
-    from _sphinx_ext._sphinx_feedback._service._config import (  # noqa: PLC0415
+    from .._service._config import (  # noqa: PLC0415
         IMPLEMENTED_PROVIDERS,
         PROVIDERS,
         UNSUPPORTED_PROVIDER_REASONS,
@@ -504,7 +503,7 @@ def test_mirrors_run_concurrently_and_timeout_as_degraded(tmp_path):
 
 
 def test_aggregate_writer_rejects_output_over_loader_limit_without_replacing_file(tmp_path, monkeypatch):
-    import _sphinx_ext._sphinx_feedback._aggregate as aggregate_module
+    from .. import _aggregate as aggregate_module
 
     path = tmp_path / "aggregate.json"
     path.write_text("existing\n", encoding="utf-8")
@@ -608,7 +607,7 @@ def test_storage_target_json_rejects_invalid_unicode_before_json_parse():
 
 
 def test_aggregate_writer_is_content_idempotent_and_does_not_replace_equal_bytes(tmp_path, monkeypatch):
-    import _sphinx_ext._sphinx_feedback._aggregate as aggregate_module
+    from .. import _aggregate as aggregate_module
 
     path = tmp_path / "aggregate.json"
     rows = [build_feedback_event(request())]

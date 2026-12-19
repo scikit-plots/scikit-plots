@@ -55,13 +55,21 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Mapping
+from typing import TYPE_CHECKING
 
 from ._contracts import FeedbackValidationError, normalize_channel, normalize_site_id
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from typing import Any
+
+logger = logging.getLogger(__name__)
 
 ROUTES_CONTRACT = "page.feedback-routes.v1"
 #: Most routes one table may hold.
@@ -217,7 +225,9 @@ def _check_no_secret_values(value: Any, *, where: str) -> None:
             _check_no_secret_values(item, where=f"{where}[{index}]")
 
 
-def _strings(value: Any, path: tuple[str, ...]):
+def _strings(
+    value: Any, path: tuple[str, ...]
+) -> Iterator[tuple[tuple[str, ...], str]]:
     """Yield ``(path, text)`` for every string inside *value*."""
     if isinstance(value, str):
         yield path, value
@@ -557,4 +567,13 @@ def load_routes(path: str | Path) -> RouteTable:
             raw = handle.read(MAX_ROUTES_BYTES + 1)
     except OSError as exc:
         raise RouteConfigError(f"cannot read route table {file.name!r}") from exc
-    return decode_routes(raw)
+    table = decode_routes(raw)
+    # Counts and the file name only: a table is public, but a record still
+    # names what was loaded, never its contents (Rule 141).
+    logger.debug(
+        "loaded route table %s: %d route(s), %d site(s)",
+        file.name,
+        len(table.routes),
+        len(table.site_ids),
+    )
+    return table

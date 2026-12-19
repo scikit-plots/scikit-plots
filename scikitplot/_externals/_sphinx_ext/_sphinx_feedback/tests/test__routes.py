@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 
 import pytest
-from _sphinx_ext._sphinx_feedback._contracts import FeedbackValidationError
-from _sphinx_ext._sphinx_feedback._routes import (
+
+from .. import _routes
+from .._contracts import FeedbackValidationError
+from .._routes import (
     MAX_ROUTES,
     MAX_ROUTES_BYTES,
     ROUTES_CONTRACT,
@@ -347,3 +350,21 @@ def test_lone_brace_is_reported_as_unbalanced(template):
 def test_template_fields_must_be_strings(overrides):
     with pytest.raises(RouteConfigError, match="must be a string"):
         parse_routes(table(route(storage=[target(**overrides)])))
+
+
+def test_logger_is_named_after_the_module():
+    assert _routes.logger.name == _routes.__name__
+
+
+def test_loading_logs_counts_never_table_contents(tmp_path, caplog):
+    sentinel = "SENTINEL-REPO-7f3a"
+    file = tmp_path / "routes.json"
+    file.write_text(
+        json.dumps(table(route(storage=[target(repo=f"org/{sentinel}")]))),
+        encoding="utf-8",
+    )
+    with caplog.at_level(logging.DEBUG, logger=_routes.__name__):
+        load_routes(file)
+    messages = [r.getMessage() for r in caplog.records if r.name == _routes.__name__]
+    assert messages == ["loaded route table routes.json: 1 route(s), 1 site(s)"]
+    assert all(sentinel not in message for message in caplog.messages)

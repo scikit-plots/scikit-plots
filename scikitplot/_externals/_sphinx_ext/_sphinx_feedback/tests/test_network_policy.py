@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from _sphinx_ext._sphinx_feedback._config import FeedbackConfigError, validate_endpoint
-from _sphinx_ext._sphinx_feedback._network import (
+from .._config import FeedbackConfigError, validate_endpoint
+from .._network import (
     NetworkPolicyError,
     is_private_host,
     normalize_origin,
@@ -13,7 +13,7 @@ from _sphinx_ext._sphinx_feedback._network import (
     normalize_private_suffixes,
     validate_endpoint_url,
 )
-from _sphinx_ext._sphinx_feedback._service.app import (
+from .._service.app import (
     FeedbackASGIConfigError,
     create_app,
     parse_allowed_origins,

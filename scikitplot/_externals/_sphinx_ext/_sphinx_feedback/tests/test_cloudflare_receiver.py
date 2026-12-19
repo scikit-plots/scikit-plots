@@ -20,11 +20,11 @@ from pathlib import Path
 
 import pytest
 
-from _sphinx_ext._sphinx_feedback._contracts import (
+from .._contracts import (
     build_feedback_event,
     feedback_event_request_hash,
 )
-from _sphinx_ext._sphinx_feedback._service._webhook import delivery_body, sign
+from .._service._webhook import delivery_body, sign
 
 WORKER = Path(__file__).resolve().parents[1] / "_service" / "receivers" / "cloudflare_worker.js"
 NODE = shutil.which("node")

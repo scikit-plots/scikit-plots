@@ -24,9 +24,15 @@ sphinx_application = pytest.importorskip("sphinx.application")
 from sphinx.errors import ConfigError  # noqa: E402
 from sphinx.util.docutils import docutils_namespace  # noqa: E402
 
-PACKAGE = Path(__file__).resolve().parents[1]
+from ... import _sphinx_feedback as _package  # noqa: E402
+
+PACKAGE = Path(_package.__file__).resolve().parent
 EXAMPLE = PACKAGE / "_example_conf.py"
-EXTENSION = "_sphinx_ext._sphinx_feedback"
+#: Extension names are built from the imported package (Rule 142): the same
+#: test runs whether the stack is ``scikitplot._externals._sphinx_ext`` or a
+#: stand-in parent, and a mismatch with the assistant's root cannot happen.
+EXTENSION = _package.__name__
+ASSISTANT = _package.__name__.rpartition(".")[0] + "._sphinx_ai_assistant"
 CONFIG_SCRIPT = re.compile(
     r'<script type="application/json" id="sphinx-feedback-config">(.*?)</script>',
     re.DOTALL,
@@ -209,7 +215,7 @@ def test_site_snapshot_symlink_out_of_the_source_directory_is_refused(tmp_path):
 
 
 def test_builds_alongside_the_ai_assistant(tmp_path):
-    pytest.importorskip("_sphinx_ext._sphinx_ai_assistant")
+    pytest.importorskip(ASSISTANT)
     config, html = _build(
         tmp_path,
         {
@@ -219,7 +225,7 @@ def test_builds_alongside_the_ai_assistant(tmp_path):
             "ai_assistant_enabled": True,
             "html_baseurl": "https://docs.example.org/",
         },
-        extensions=(EXTENSION, "_sphinx_ext._sphinx_ai_assistant"),
+        extensions=(EXTENSION, ASSISTANT),
     )
     assert config["site_id"] == "scikit-plots"
     assert config["endpoint"] == "https://feedback.example.org/v1/feedback"

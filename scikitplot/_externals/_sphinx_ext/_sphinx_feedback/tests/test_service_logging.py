@@ -16,7 +16,6 @@ from .._service import _core
 from .._service._config import load_service_config
 from .._service._core import PageFeedbackService
 
-
 # The logger the service writes to (``"sphinx_feedback.service"``), taken from
 # the module under test (Rule 140). The name derived from this file's depth
 # named another logger, so the INFO records were kept only where a

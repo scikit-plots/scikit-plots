@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 
 import pytest
-from _sphinx_ext._sphinx_feedback._contracts import (
+
+from .._contracts import (
     EVENT_CONTRACT,
     FeedbackValidationError,
     build_feedback_event,
