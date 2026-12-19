@@ -1,0 +1,4 @@
+- The ``_sphinx_ai_assistant`` maintenance to-do list ticks the R173T4 items
+  that checkpoints R173T7 and R173T9 completed (the v2 sender, the context
+  receipt and the retry wording); "Edit & branch" stays open on its pending
+  decision.
