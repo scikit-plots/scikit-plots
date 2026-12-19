@@ -1,0 +1,5 @@
+- ``tools/maint_tools/submodule_check.py`` package specs take ``test_paths``
+  (relative to ``scikitplot/<package>``, default ``["tests"]``) and
+  ``standin --run`` takes ``--tests``, so a package whose tests sit deeper,
+  such as ``_externals``, can run in a stand-in. A test path missing from the
+  stand-in is an error instead of an empty or wrong run.

@@ -298,6 +298,12 @@ class SpecTests(unittest.TestCase):
                 {"tests": ["a//t.py"], "mutations": [good]},
                 {"tests": ["t.py"], "mutations": [{**good, "file": "../x.py"}]},
                 {"tests": ["t.py"], "mutations": [good], "with": ["helper"]},
+                {"tests": ["t.py"], "mutations": [good], "test_paths": ["tests"]},
+                {"package": "fakepkg", "mutations": [good], "test_paths": []},
+                {"package": "fakepkg", "mutations": [good], "test_paths": "tests"},
+                {"package": "fakepkg", "mutations": [good], "test_paths": ["../other/tests"]},
+                {"package": "fakepkg", "mutations": [good], "test_paths": ["/abs/tests"]},
+                {"package": "fakepkg", "mutations": [good], "test_paths": [1]},
                 {"tests": ["t.py"], "mutations": [good], "warnings_as_errors": True},
             ):
                 path = tmp / "spec.json"
@@ -397,6 +403,49 @@ class RunTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             MODULE.mutate(spec, root=self.root, python=PY, workdir=self.tmp / "w")
+
+    def _deep_tests(self) -> None:
+        """Move fakepkg's tests one level down, as ``_externals`` keeps them."""
+        pkg = self.root / "scikitplot" / "fakepkg"
+        (pkg / "sub").mkdir()
+        (pkg / "sub" / "__init__.py").write_text("")
+        (pkg / "tests").rename(pkg / "sub" / "tests")
+        (pkg / "sub" / "tests" / "test_core.py").write_text(TEST.replace("..core", "...core"))
+
+    def test_test_paths_default_to_tests_and_reach_deeper_folders(self) -> None:
+        mutations = [{"label": "triple", "file": "core.py", "old": "2 * x", "new": "3 * x"}]
+        self.assertEqual(MODULE.load_spec(_spec(self.tmp, mutations))["test_paths"], ["tests"])
+        self._deep_tests()
+        spec = MODULE.load_spec(_spec(self.tmp, mutations, test_paths=["sub/tests"]))
+        report = MODULE.mutate(spec, root=self.root, python=PY, workdir=self.tmp / "w")
+        self.assertIn("1 passed", report["baseline"]["summary"])
+        self.assertEqual([r["killed"] for r in report["results"]], [True])
+
+    def test_a_test_path_missing_from_the_stand_in_is_an_error(self) -> None:
+        self._deep_tests()
+        mutations = [{"label": "triple", "file": "core.py", "old": "2 * x", "new": "3 * x"}]
+        for paths in (None, ["sub/tests", "sub/absent"]):
+            extra = {} if paths is None else {"test_paths": paths}
+            spec = MODULE.load_spec(_spec(self.tmp, mutations, **extra))
+            with self.subTest(paths=paths), self.assertRaisesRegex(
+                ValueError, "no such test path in the stand-in"
+            ):
+                MODULE.mutate(spec, root=self.root, python=PY, workdir=self.tmp / "w")
+
+    def test_standin_run_takes_test_paths(self) -> None:
+        self._deep_tests()
+        original = MODULE.repo_root
+        MODULE.repo_root = lambda start=None: self.root
+        self.addCleanup(setattr, MODULE, "repo_root", original)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            status = MODULE.main(["standin", "fakepkg", str(self.tmp / "s"), "--run", PY,
+                                  "--tests", "sub/tests", "--json", "--", "-q"])
+        self.assertEqual(status, 0)
+        self.assertIn("1 passed", json.loads(out.getvalue())["run"]["summary"])
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(MODULE.main(["standin", "fakepkg", str(self.tmp / "s"),
+                                          "--run", PY, "--tests", "../x"]), 2)
 
     def test_main_exit_status_and_json(self) -> None:
         spec = _spec(

@@ -1,0 +1,53 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_submodule_check.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "a missing test path runs",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "        if missing:\n            raise ValueError(f\"no such test path",
+      "new": "        if False:\n            raise ValueError(f\"no such test path"
+    },
+    {
+      "label": "test_paths not validated",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "        _package_tests(spec[\"package\"], spec.setdefault(\"test_paths\", [\"tests\"]))",
+      "new": "        spec.setdefault(\"test_paths\", [\"tests\"])"
+    },
+    {
+      "label": "baseline ignores test_paths",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "    baseline = run_tests(dest, package, python=python, args=args, memory_mib=memory_mib,\n                         test_paths=test_paths)",
+      "new": "    baseline = run_tests(dest, package, python=python, args=args, memory_mib=memory_mib)"
+    },
+    {
+      "label": "mutations ignore test_paths",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "        run = run_tests(dest, package, python=python, args=args, memory_mib=memory_mib,\n                        test_paths=test_paths)",
+      "new": "        run = run_tests(dest, package, python=python, args=args, memory_mib=memory_mib)"
+    },
+    {
+      "label": "a tests spec may carry test_paths",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": " or \"test_paths\" in spec:",
+      "new": ":"
+    },
+    {
+      "label": "standin ignores --tests",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "                test_paths = args.tests or [\"tests\"]",
+      "new": "                test_paths = [\"tests\"]"
+    },
+    {
+      "label": "a non-string path is accepted",
+      "file": "tools/maint_tools/submodule_check.py",
+      "old": "    if not parts or not value or",
+      "new": "    if not value or"
+    }
+  ]
+}
