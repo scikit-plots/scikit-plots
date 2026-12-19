@@ -9,7 +9,6 @@ import hashlib
 import json
 import logging
 import re
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -17,10 +16,18 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 EXTENSION_ROOT = HERE.parents[1]
 SECURITY = EXTENSION_ROOT / "_hf_spaces_proxy" / "security"
-if str(SECURITY) not in sys.path:
-    sys.path.insert(0, str(SECURITY))
+from ..security.source_tree import source_tree_sha256
 
-from source_tree import source_tree_sha256  # noqa: E402
+# Legacy (kept as a comment): this module once put security/ on sys.path
+# so it could run as a file and import source_tree by top-level name; a test
+# process then held two copies of source_tree. It now runs only inside its
+# package (``python -I _hf_spaces_proxy/gate.py ci.redis_chaos_attestation``). Restore only
+# if the gates must again run as bare files, outside any package.
+# if str(SECURITY) not in sys.path:
+#     sys.path.insert(0, str(SECURITY))
+#
+# from source_tree import source_tree_sha256  # noqa: E402
+
 
 logger = logging.getLogger(__name__)
 

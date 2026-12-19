@@ -12,7 +12,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
@@ -27,22 +26,30 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 
 logger = logging.getLogger(__name__)
 
-try:  # package import
-    from . import preserve_release_history as history
-except (ImportError, ValueError) as exc:  # direct Space-style/script/importlib loading
-    import importlib.util
+from . import preserve_release_history as history
 
-    _history_path = Path(__file__).resolve().parent / "preserve_release_history.py"
-    _history_name = "_release_history_for_governance"
-    if _history_name in sys.modules:
-        history = sys.modules[_history_name]
-    else:
-        _spec = importlib.util.spec_from_file_location(_history_name, _history_path)
-        if _spec is None or _spec.loader is None:
-            raise ImportError("cannot load preserve_release_history") from exc
-        history = importlib.util.module_from_spec(_spec)
-        sys.modules[_history_name] = history
-        _spec.loader.exec_module(history)
+# Legacy (kept as a comment): this module once loaded its siblings by file
+# path when the relative import failed, so it could run as a file. It now
+# runs only inside its package (``python -I _hf_spaces_proxy/gate.py
+# security.<module>``), where the relative import always works and a
+# sibling's own import error must surface. Restore only if the gates must
+# again run as bare files, outside any package.
+# try:  # package import
+#     from . import preserve_release_history as history
+# except (ImportError, ValueError) as exc:  # direct Space-style/script/importlib loading
+#     import importlib.util
+#
+#     _history_path = Path(__file__).resolve().parent / "preserve_release_history.py"
+#     _history_name = "_release_history_for_governance"
+#     if _history_name in sys.modules:
+#         history = sys.modules[_history_name]
+#     else:
+#         _spec = importlib.util.spec_from_file_location(_history_name, _history_path)
+#         if _spec is None or _spec.loader is None:
+#             raise ImportError("cannot load preserve_release_history") from exc
+#         history = importlib.util.module_from_spec(_spec)
+#         sys.modules[_history_name] = history
+#         _spec.loader.exec_module(history)
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(

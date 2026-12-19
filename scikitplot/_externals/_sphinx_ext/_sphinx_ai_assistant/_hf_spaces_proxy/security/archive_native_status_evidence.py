@@ -19,7 +19,6 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
@@ -34,20 +33,28 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 
 logger = logging.getLogger(__name__)
 
-try:
-    from . import verify_native_status_provenance as native
-except (ImportError, ValueError) as exc:
-    import importlib.util
+from . import verify_native_status_provenance as native
 
-    _here = Path(__file__).resolve().parent
-    _spec = importlib.util.spec_from_file_location(
-        "_run159_native_for_archive", _here / "verify_native_status_provenance.py"
-    )
-    if _spec is None or _spec.loader is None:
-        raise ImportError("verify_native_status_provenance.py") from exc
-    native = importlib.util.module_from_spec(_spec)
-    sys.modules[_spec.name] = native
-    _spec.loader.exec_module(native)
+# Legacy (kept as a comment): this module once loaded its siblings by file
+# path when the relative import failed, so it could run as a file. It now
+# runs only inside its package (``python -I _hf_spaces_proxy/gate.py
+# security.<module>``), where the relative import always works and a
+# sibling's own import error must surface. Restore only if the gates must
+# again run as bare files, outside any package.
+# try:
+#     from . import verify_native_status_provenance as native
+# except (ImportError, ValueError) as exc:
+#     import importlib.util
+#
+#     _here = Path(__file__).resolve().parent
+#     _spec = importlib.util.spec_from_file_location(
+#         "_run159_native_for_archive", _here / "verify_native_status_provenance.py"
+#     )
+#     if _spec is None or _spec.loader is None:
+#         raise ImportError("verify_native_status_provenance.py") from exc
+#     native = importlib.util.module_from_spec(_spec)
+#     sys.modules[_spec.name] = native
+#     _spec.loader.exec_module(native)
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(

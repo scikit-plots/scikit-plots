@@ -1,0 +1,7 @@
+- The HF Spaces proxy's release gates and CI runners start through one
+  bootstrap, ``python -I _hf_spaces_proxy/gate.py security.<gate>`` (or
+  ``ci.<runner>``; ``--list`` names them). They run as modules of their
+  package and import each other relatively: no gate loads a sibling by file
+  path or edits ``sys.path`` any more, so a sibling cannot run twice under two
+  names and its own import error fails the gate. ``-I`` stays hermetic. Run
+  as a bare file, a gate now stops with an import error.

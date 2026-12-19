@@ -25,7 +25,6 @@ import logging
 import os
 import re
 import shutil
-import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -38,29 +37,38 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 
 logger = logging.getLogger(__name__)
 
-try:
-    from . import continue_recovered_trust as continuity
-    from . import seal_release_governance as rootseal
-except (ImportError, ValueError):
-    import importlib.util
+from . import continue_recovered_trust as continuity
+from . import seal_release_governance as rootseal
 
-    _here = Path(__file__).resolve().parent
-
-    def _load(name: str, filename: str):
-        if name in sys.modules:
-            return sys.modules[name]
-        spec = importlib.util.spec_from_file_location(name, _here / filename)
-        if spec is None or spec.loader is None:
-            raise ImportError(filename)
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[name] = mod
-        spec.loader.exec_module(mod)
-        return mod
-
-    continuity = _load(
-        "_run157_continuity_for_lifecycle", "continue_recovered_trust.py"
-    )
-    rootseal = _load("_run155_root_for_lifecycle", "seal_release_governance.py")
+# Legacy (kept as a comment): this module once loaded its siblings by file
+# path when the relative import failed, so it could run as a file. It now
+# runs only inside its package (``python -I _hf_spaces_proxy/gate.py
+# security.<module>``), where the relative import always works and a
+# sibling's own import error must surface. Restore only if the gates must
+# again run as bare files, outside any package.
+# try:
+#     from . import continue_recovered_trust as continuity
+#     from . import seal_release_governance as rootseal
+# except (ImportError, ValueError):
+#     import importlib.util
+#
+#     _here = Path(__file__).resolve().parent
+#
+#     def _load(name: str, filename: str):
+#         if name in sys.modules:
+#             return sys.modules[name]
+#         spec = importlib.util.spec_from_file_location(name, _here / filename)
+#         if spec is None or spec.loader is None:
+#             raise ImportError(filename)
+#         mod = importlib.util.module_from_spec(spec)
+#         sys.modules[name] = mod
+#         spec.loader.exec_module(mod)
+#         return mod
+#
+#     continuity = _load(
+#         "_run157_continuity_for_lifecycle", "continue_recovered_trust.py"
+#     )
+#     rootseal = _load("_run155_root_for_lifecycle", "seal_release_governance.py")
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(

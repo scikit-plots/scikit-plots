@@ -28,9 +28,17 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 logger = logging.getLogger(__name__)
 
 HERE = Path(__file__).resolve().parent
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
-from source_tree import EXTENSION_ROOT, source_tree_sha256  # noqa: E402
+from .source_tree import EXTENSION_ROOT, source_tree_sha256
+
+# Legacy (kept as a comment): this module once put security/ on sys.path
+# so it could run as a file and import source_tree by top-level name; a test
+# process then held two copies of source_tree. It now runs only inside its
+# package (``python -I _hf_spaces_proxy/gate.py security.verify_release_evidence``). Restore only
+# if the gates must again run as bare files, outside any package.
+# if str(HERE) not in sys.path:
+#     sys.path.insert(0, str(HERE))
+# from source_tree import EXTENSION_ROOT, source_tree_sha256  # noqa: E402
+
 
 ROOT = HERE.parent
 POLICY = tomllib.loads(

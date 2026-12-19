@@ -2018,7 +2018,7 @@ Run 147 promotes the optional Run 146 live Redis check into a portable CI contra
 any provider-artifact request, receipt, lifecycle, or ZIP API. The standard-library entrypoint is:
 
 ```bash
-python _hf_spaces_proxy/ci/run_redis_chaos.py --mode all
+python -I _hf_spaces_proxy/gate.py ci.run_redis_chaos --mode all
 ```
 
 The runner refuses to continue unless `redis-server` reports major 7 or 8 and the selected Python

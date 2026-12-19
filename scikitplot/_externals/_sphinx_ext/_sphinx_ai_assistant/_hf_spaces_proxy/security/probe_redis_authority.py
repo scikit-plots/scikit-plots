@@ -18,12 +18,23 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-from _utils._redis_security import (  # noqa: E402
+from .._utils._redis_security import (
     RedisSecurityError,
     redis_connection_kwargs,
 )
+
+# Legacy (kept as a comment): this module once put the proxy folder on sys.path
+# so it could run as a file and import _utils by top-level name; a test
+# process then held two copies of _utils. It now runs only inside its
+# package (``python -I _hf_spaces_proxy/gate.py security.probe_redis_authority``). Restore only
+# if the gates must again run as bare files, outside any package.
+# if str(ROOT) not in sys.path:
+#     sys.path.insert(0, str(ROOT))
+# from _utils._redis_security import (  # noqa: E402
+#     RedisSecurityError,
+#     redis_connection_kwargs,
+# )
+
 
 logger = logging.getLogger(__name__)
 

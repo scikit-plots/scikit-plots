@@ -13,7 +13,6 @@ from ..._paths import REPOSITORY_ROOT, RUNTIME_ROOT
 
 import asyncio
 import binascii
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -463,14 +462,20 @@ def test_run147_cluster_port_allocator_bounds_client_and_bus_ports() -> None:
 def test_run147_ci_runner_is_standard_library_importable_without_redis_runtime() -> (
     None
 ):
-    path = _CI / "run_redis_chaos.py"
-    spec = importlib.util.spec_from_file_location("run147_redis_ci", path)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    from ...._hf_spaces_proxy.ci import run_redis_chaos as module
+
     assert module._SUPPORTED_REDIS_MAJORS == {7, 8}
     assert module._extension_root() == _EXTENSION
     assert module._repo_pythonpath() == REPOSITORY_ROOT
+    # Started the way CI starts it: a fresh, isolated process with only the
+    # standard library, through the proxy's bootstrap.
+    done = subprocess.run(
+        [sys.executable, "-I", str(_EXTENSION / "_hf_spaces_proxy" / "gate.py"),
+         "ci.run_redis_chaos", "--help"],
+        capture_output=True, text=True, timeout=60, check=False,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stderr
+    assert "usage" in done.stdout.lower()
 
 
 def test_live_standalone_ci_requires_real_server_and_executes_actual_lua() -> None:

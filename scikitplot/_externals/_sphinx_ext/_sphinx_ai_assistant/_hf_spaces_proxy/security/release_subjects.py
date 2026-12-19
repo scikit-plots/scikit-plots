@@ -12,14 +12,24 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+from .._utils._shared_logic import PROXY_VERSION
+from . import verify_release_evidence
+from .source_tree import EXTENSION_ROOT, source_tree_sha256
 
-import verify_release_evidence  # noqa: E402
-from _utils._shared_logic import PROXY_VERSION  # noqa: E402
-from source_tree import EXTENSION_ROOT, source_tree_sha256  # noqa: E402
+# Legacy (kept as a comment): this module once put security/ and the proxy folder on sys.path
+# so it could run as a file and import its siblings and _utils by top-level name; a test
+# process then held two copies of its siblings and _utils. It now runs only inside its
+# package (``python -I _hf_spaces_proxy/gate.py security.release_subjects``). Restore only
+# if the gates must again run as bare files, outside any package.
+# if str(HERE) not in sys.path:
+#     sys.path.insert(0, str(HERE))
+# if str(ROOT) not in sys.path:
+#     sys.path.insert(0, str(ROOT))
+#
+# import verify_release_evidence  # noqa: E402
+# from _utils._shared_logic import PROXY_VERSION  # noqa: E402
+# from source_tree import EXTENSION_ROOT, source_tree_sha256  # noqa: E402
+
 
 logger = logging.getLogger(__name__)
 

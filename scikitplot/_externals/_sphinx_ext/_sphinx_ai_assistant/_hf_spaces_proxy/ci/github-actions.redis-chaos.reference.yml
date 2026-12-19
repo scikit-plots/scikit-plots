@@ -66,7 +66,7 @@ jobs:
               --deny-self-hosted-runners \
               --format json >/dev/null
             stem="${attestation%.json}"
-            python scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/ci/redis_chaos_attestation.py \
+            python -I scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py ci.redis_chaos_attestation \
               signature-record \
               --attestation "$attestation" \
               --output "${stem}.signature-verification.json" \

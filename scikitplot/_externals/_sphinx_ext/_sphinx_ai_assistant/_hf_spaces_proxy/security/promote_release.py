@@ -27,11 +27,20 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 EXTENSION_ROOT = HERE.parents[1]
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
+from . import verify_release_evidence
+from .source_tree import SourceTreeError, source_tree_sha256
 
-import verify_release_evidence  # noqa: E402
-from source_tree import SourceTreeError, source_tree_sha256  # noqa: E402
+# Legacy (kept as a comment): this module once put security/ on sys.path
+# so it could run as a file and import its siblings by top-level name; a test
+# process then held two copies of its siblings. It now runs only inside its
+# package (``python -I _hf_spaces_proxy/gate.py security.promote_release``). Restore only
+# if the gates must again run as bare files, outside any package.
+# if str(HERE) not in sys.path:
+#     sys.path.insert(0, str(HERE))
+#
+# import verify_release_evidence  # noqa: E402
+# from source_tree import SourceTreeError, source_tree_sha256  # noqa: E402
+
 
 POLICY = tomllib.loads(
     (HERE / "release_promotion_policy.toml").read_text(encoding="utf-8")

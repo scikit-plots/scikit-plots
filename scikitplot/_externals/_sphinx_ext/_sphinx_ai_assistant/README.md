@@ -1212,7 +1212,7 @@ real-Redis test gate can be made mandatory in Redis-enabled CI with
 portable reconnect/cluster/security doctor still runs.
 
 Run 147 makes that live authority gate reproducible in parent CI without adding a new runtime
-contract. `python _hf_spaces_proxy/ci/run_redis_chaos.py --mode all` requires Redis 7/8 and the
+contract. `python -I _hf_spaces_proxy/gate.py ci.run_redis_chaos --mode all` requires Redis 7/8 and the
 pinned redis-py client, executes the Run 146 standalone real-Lua/restart doctor, then builds a real
 six-node Redis Cluster in loopback. The cluster doctor races two OS processes for one ZIP provenance
 reservation, kills the primary that owns the `{provider-artifact}` slot, waits for replica

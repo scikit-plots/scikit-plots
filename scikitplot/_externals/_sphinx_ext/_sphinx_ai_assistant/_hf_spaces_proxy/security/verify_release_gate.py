@@ -11,11 +11,19 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
+from . import verify_release_evidence, verify_supply_chain
 
-import verify_release_evidence  # noqa: E402
-import verify_supply_chain  # noqa: E402
+# Legacy (kept as a comment): this module once put security/ on sys.path
+# so it could run as a file and import its siblings by top-level name; a test
+# process then held two copies of its siblings. It now runs only inside its
+# package (``python -I _hf_spaces_proxy/gate.py security.verify_release_gate``). Restore only
+# if the gates must again run as bare files, outside any package.
+# if str(HERE) not in sys.path:
+#     sys.path.insert(0, str(HERE))
+#
+# import verify_release_evidence  # noqa: E402
+# import verify_supply_chain  # noqa: E402
+
 
 logger = logging.getLogger(__name__)
 

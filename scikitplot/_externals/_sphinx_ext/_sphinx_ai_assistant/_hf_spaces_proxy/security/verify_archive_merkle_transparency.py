@@ -34,21 +34,29 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 logger = logging.getLogger(__name__)
 
-try:
-    from . import anchor_archive_health as run163
-except (ImportError, ValueError) as exc:
-    import importlib.util
-    import sys
+from . import anchor_archive_health as run163
 
-    _here = Path(__file__).resolve().parent
-    _spec = importlib.util.spec_from_file_location(
-        "_run163_for_merkle", _here / "anchor_archive_health.py"
-    )
-    if _spec is None or _spec.loader is None:
-        raise ImportError("anchor_archive_health.py") from exc
-    run163 = importlib.util.module_from_spec(_spec)
-    sys.modules[_spec.name] = run163
-    _spec.loader.exec_module(run163)
+# Legacy (kept as a comment): this module once loaded its siblings by file
+# path when the relative import failed, so it could run as a file. It now
+# runs only inside its package (``python -I _hf_spaces_proxy/gate.py
+# security.<module>``), where the relative import always works and a
+# sibling's own import error must surface. Restore only if the gates must
+# again run as bare files, outside any package.
+# try:
+#     from . import anchor_archive_health as run163
+# except (ImportError, ValueError) as exc:
+#     import importlib.util
+#     import sys
+#
+#     _here = Path(__file__).resolve().parent
+#     _spec = importlib.util.spec_from_file_location(
+#         "_run163_for_merkle", _here / "anchor_archive_health.py"
+#     )
+#     if _spec is None or _spec.loader is None:
+#         raise ImportError("anchor_archive_health.py") from exc
+#     run163 = importlib.util.module_from_spec(_spec)
+#     sys.modules[_spec.name] = run163
+#     _spec.loader.exec_module(run163)
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
