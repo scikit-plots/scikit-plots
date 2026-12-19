@@ -16,7 +16,7 @@ import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable
+from typing import TYPE_CHECKING, Any, Callable, Iterable
 
 try:
     import tomllib  # the standard library, Python >= 3.11
@@ -905,9 +905,11 @@ def _validate_anchor_response(
     }
 
 
-LogAdapter = Callable[[Dict[str, Any]], Dict[str, Any]]
-ObserverAdapter = Callable[[Dict[str, Any]], Dict[str, Any]]
-AnchorAdapter = Callable[[Dict[str, Any]], Dict[str, Any]]
+# Annotation-only aliases: at run time ``dict[...]`` needs Python 3.9.
+if TYPE_CHECKING:
+    LogAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+    ObserverAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+    AnchorAdapter = Callable[[dict[str, Any]], dict[str, Any]]
 
 
 def witness_publication(  # ruff: ignore[undocumented-public-function]

@@ -16,7 +16,7 @@ import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable
+from typing import TYPE_CHECKING, Any, Callable, Iterable
 from urllib.parse import urlsplit
 
 try:
@@ -1262,8 +1262,10 @@ def command_archive(  # ruff: ignore[undocumented-public-function]
     return _command_adapter(command, prefix="GOVERNANCE_ARCHIVE_ADAPTER")
 
 
-RecoveryAdapter = Callable[[Dict[str, Any]], Dict[str, Any]]
-ArchiveAdapter = Callable[[Dict[str, Any]], Dict[str, Any]]
+# Annotation-only aliases: at run time ``dict[...]`` needs Python 3.9.
+if TYPE_CHECKING:
+    RecoveryAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+    ArchiveAdapter = Callable[[dict[str, Any]], dict[str, Any]]
 
 
 def _validate_recovery_response(

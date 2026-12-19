@@ -30,7 +30,7 @@ import tempfile
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable
+from typing import TYPE_CHECKING, Any, Callable, Iterable
 from urllib.parse import urlsplit
 
 try:
@@ -78,9 +78,11 @@ _OUTPUT_NAMES = {
     "release-archive-merkle-recovery-receipt.json",
 }
 
-ArchiveAdapter = Callable[[Dict[str, Any]], Dict[str, Any]]
-VerifierAdapter = Callable[[Dict[str, Any]], Dict[str, Any]]
-RecoveryAdapter = Callable[[Dict[str, Any]], Dict[str, Any]]
+# Annotation-only aliases: at run time ``dict[...]`` needs Python 3.9.
+if TYPE_CHECKING:
+    ArchiveAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+    VerifierAdapter = Callable[[dict[str, Any]], dict[str, Any]]
+    RecoveryAdapter = Callable[[dict[str, Any]], dict[str, Any]]
 
 
 class ArchiveMerkleRecoveryError(RuntimeError):
