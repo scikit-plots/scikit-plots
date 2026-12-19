@@ -1,0 +1,33 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/ci/test_run_redis_chaos.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "redis chaos worker started without the checkout on PYTHONPATH",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/ci/test_run_redis_chaos.py",
+      "old": "    env[\"PYTHONPATH\"] = repo_root if not existing else repo_root + os.pathsep + existing\n",
+      "new": ""
+    },
+    {
+      "label": "identity not compared",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/ci/test_run_redis_chaos.py",
+      "old": "    assert row.get(\"identity\") == _identity(), (",
+      "new": "    assert True or row.get(\"identity\") == _identity(), ("
+    },
+    {
+      "label": "identity names the test file twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/ci/test_run_redis_chaos.py",
+      "old": "        \"registry\": str(\n            Path(\n                sys.modules",
+      "new": "        \"registry\": str(Path(__file__).resolve()) or str(\n            Path(\n                sys.modules"
+    }
+  ]
+}
