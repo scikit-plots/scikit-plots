@@ -1,0 +1,6 @@
+- New ``tools/maint_tools/check_submodule_layout.py`` (engineering Rule 178):
+  every ``scikitplot`` submodule has its ``__init__.py``, a README, a
+  ``tests/`` package with ``test___init__.py`` and one ``test_<file>.py`` per
+  source file. Today's breaks are listed in
+  ``tools/maint_tools/submodule_layout_policy.json`` and only shrink; CI fails
+  on a new one.
