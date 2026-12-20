@@ -664,8 +664,14 @@ body[data-theme="dark"] .learn-generation-shell {
 .learn-generation-field-meta [data-generation-counter] { flex:0 0 auto; font-variant-numeric:tabular-nums; }
 .learn-generation-shaping textarea { min-height:7.4rem; }
 .learn-generation-advanced { margin:0; padding:0; overflow:hidden; border:1px solid var(--learn-line); border-radius:13px; background:var(--learn-gen-bg); }
-.learn-generation-advanced>summary { display:flex; align-items:center; justify-content:space-between; gap:.75rem; cursor:pointer; padding:.82rem 1rem; font-weight:700; list-style-position:inside; }
+/* A flex summary loses the browser's disclosure triangle, so it draws its own chevron (right when closed, down when open). */
+.learn-generation-advanced>summary { display:flex; align-items:center; gap:.75rem; cursor:pointer; padding:.82rem 1rem; font-weight:700; list-style:none; }
+.learn-generation-advanced>summary::-webkit-details-marker { display:none; }
+.learn-generation-advanced>summary>span { flex:1 1 auto; min-width:0; }
+.learn-generation-advanced>summary::after { content:""; flex:none; width:.45rem; height:.45rem; margin:0 .2rem 0 .1rem; border-right:2px solid currentColor; border-bottom:2px solid currentColor; opacity:.72; transform:rotate(-45deg); transition:transform .15s ease; }
+.learn-generation-advanced[open]>summary::after { transform:translateY(-.15rem) rotate(45deg); }
 .learn-generation-advanced>summary small { color:var(--learn-gen-muted); font-size:.7rem; font-weight:600; }
+@media (prefers-reduced-motion:reduce) { .learn-generation-advanced>summary::after { transition:none; } }
 .learn-generation-advanced>summary:hover { background:var(--learn-gen-surface); }
 .learn-generation-advanced[open]>summary { border-bottom:1px solid var(--learn-line); background:var(--learn-gen-surface); }
 .learn-generation-advanced-body { display:grid; gap:.75rem; padding:.9rem 1rem 1rem; }
