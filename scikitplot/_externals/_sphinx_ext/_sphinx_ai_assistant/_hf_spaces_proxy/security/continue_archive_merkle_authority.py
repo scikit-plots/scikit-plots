@@ -31,6 +31,7 @@ logger = logging.getLogger(__name__)
 from . import govern_archive_merkle_log_authority as authority
 from . import verify_archive_merkle_transparency as merkle
 from ._frozen_input import frozen_copy
+from ._gate_output import write_result
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -1348,6 +1349,7 @@ def main(  # ruff: ignore[undocumented-public-function]
             **kwargs, adapters=adapters, previous_output_dir=previous
         )
     logger.info("Merkle authority %s completed", cmd)
+    write_result(result, fail=_fail, code="ARCHIVE_MERKLE_CONTINUITY")
     return 0
 
 

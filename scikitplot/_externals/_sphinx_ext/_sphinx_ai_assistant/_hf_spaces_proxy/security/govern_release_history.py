@@ -27,6 +27,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
 logger = logging.getLogger(__name__)
 
 from . import preserve_release_history as history
+from ._gate_output import write_result
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -2298,12 +2299,12 @@ def main(  # ruff: ignore[undocumented-public-function]
                 output_dir=args.output_dir,
                 governance_archives=archives,
             )
+        # Inside the try: a result JSON cannot carry fails like the gate.
+        write_result(result, fail=_fail, code="GOVERNANCE")
     except (GovernanceError, history.HistoryError, OSError) as exc:
         logger.error("governance command failed: %s", exc)
-        # sys.stdout.write(json.dumps({"ok": False, "error": str(exc)}, sort_keys=True) + "\n")
         return 2
     logger.info("governance command completed successfully")
-    # sys.stdout.write(json.dumps(result, sort_keys=True) + "\n")
     return 0
 
 

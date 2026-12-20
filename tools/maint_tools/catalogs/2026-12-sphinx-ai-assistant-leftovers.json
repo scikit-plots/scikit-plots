@@ -39,41 +39,6 @@
      "text": "Checked by hand: 26 `import-sys-path-edit` and 16 `import-by-file-path` sites under `tests/` in `tools/maint_tools/import_resolution_policy.json`."
     }
    ]
-  },
-  {
-   "path": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/release-gate-clis-discard-their-results.md",
-   "title": "_sphinx_ai_assistant: nine release-gate commands compute a result and discard it",
-   "kind": "bug",
-   "area": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant",
-   "summary": "In nine `security/` gates the command-line `main()` assigns the verification result (`result`, `out`, `verified`) and never uses it: the operator sees only a `logger.info(\"... completed\")` line. Two non-CLI functions also compute a value they never use (`probe` in `preserve_archive_merkle_rebridge.py`, `expected_view_sha` in `witness_archive_health.py`).",
-   "why": "A release operator cannot see, keep or pipe what the gate verified; and an unused `expected_view_sha` may be a check that was meant to compare and does not.",
-   "evidence": [
-    "`ruff check --isolated --select F841` on `_hf_spaces_proxy/security/` reports the nine `main()` sites and the two helpers, on main after PR 1211.",
-    "`verify_archive_merkle_transparency.main` assigns `anchor_merkle_transparency(...)`, which returns the verified history summary, then logs only `Archive Merkle transparency %s completed`."
-   ],
-   "cause": "The files arrived with the results unused (PR 980); no test checks a gate's standard output.",
-   "expected": "Each gate writes its result as one canonical JSON document on standard output (logs stay on standard error), and each helper either uses its computed value in a check or does not compute it.",
-   "affected": [
-    "`scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/`"
-   ],
-   "constraints": "Gates must stay fail-closed; standard output becomes a contract, so document it in each guide.",
-   "edges": [
-    "A gate whose result holds no secret but large paths",
-    "A result that is not JSON-serializable",
-    "`expected_view_sha` deciding a real check: decide from the guide what it must equal"
-   ],
-   "direction": "Read each `expected_view_sha` and `probe` against its guide first (a missing check is a security fix); then make `main()` print the result with `json.dumps(..., sort_keys=True)` and test it.",
-   "accept": [
-    "`ruff --select F841` clean on `security/`",
-    "A test per gate reads its JSON result from standard output"
-   ],
-   "discovered": "@leftover",
-   "probes": [
-    {
-     "kind": "text",
-     "text": "Checked by hand: each of the eleven assignments and the value each `main()` returns (`0`, after one log line)."
-    }
-   ]
   }
  ]
 }

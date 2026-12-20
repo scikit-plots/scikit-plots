@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 
 from . import verify_native_status_provenance as native
 from ._frozen_input import frozen_copy
+from ._gate_output import write_result
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -1535,7 +1536,7 @@ def main(  # ruff: ignore[undocumented-public-function]
             expected_attestation_root_sha256=args.attestation_root_sha256,
             historical=not args.live,
         )
-    # sys.stdout.write(json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n")
+    write_result(result, fail=_fail, code="NATIVE_ARCHIVE")
     logger.info("completed native archive command: %s", args.command)
     return 0
 

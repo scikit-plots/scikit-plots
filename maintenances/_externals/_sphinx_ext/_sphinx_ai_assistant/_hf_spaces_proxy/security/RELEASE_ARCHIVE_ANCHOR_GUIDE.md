@@ -25,3 +25,10 @@ The replacement witness root must not reuse old witness key IDs or operators, an
 - Preserve the exact anchor plan and out-of-band witness/recovery root SHA-256 pins.
 - Treat any observed channel/observer disagreement as an incident, not as a quorum vote.
 - Do not claim a generic hash-linked adapter is a native Merkle transparency log unless the adapter separately verifies that provider's inclusion/consistency proofs.
+
+## Command output
+
+On success the command prints its verified result as one line of canonical JSON
+on standard output, and nothing else; logs go to standard error. A failure prints
+nothing on standard output and exits non-zero. See "How to run a gate" in
+[`README.md`](README.md).

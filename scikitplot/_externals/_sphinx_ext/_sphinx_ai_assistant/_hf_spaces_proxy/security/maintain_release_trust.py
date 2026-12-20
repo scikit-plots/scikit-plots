@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 
 from . import seal_release_governance as rootseal
 from ._frozen_input import frozen_copy
+from ._gate_output import write_result
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -1727,11 +1728,12 @@ def main(  # ruff: ignore[undocumented-public-function]
                 expected_recovery_root_sha256=a.recovery_root_sha256,
                 historical=a.historical,
             )
+        # Inside the try: a result JSON cannot carry fails like the gate.
+        write_result(out, fail=_fail, code="DELEGATION")
     except DelegatedTrustError as exc:
         logger.error("delegated trust operation failed: %s", exc)
         return 2
     logger.info("delegated trust operation completed: %s", a.command)
-    # sys.stdout.write(json.dumps(out, sort_keys=True) + "\n")
     return 0
 
 

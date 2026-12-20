@@ -33,3 +33,10 @@ Accepted old log/gossip signatures replay historically. Only the newest post-han
 - deterministic canonical JSON.
 
 Run 166 contains no private signing keys. Provider-specific log clients remain external adapters.
+
+## Command output
+
+On success the command prints its verified result as one line of canonical JSON
+on standard output, and nothing else; logs go to standard error. A failure prints
+nothing on standard output and exits non-zero. See "How to run a gate" in
+[`README.md`](README.md).

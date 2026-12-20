@@ -1,0 +1,7 @@
+- Six HF Space release gates (``anchor_archive_health``,
+  ``archive_native_status_evidence``, ``continue_archive_merkle_authority``,
+  ``govern_release_history``, ``maintain_release_trust`` and
+  ``verify_archive_merkle_transparency``) now print their verified result as
+  one line of canonical JSON on standard output, instead of computing it and
+  dropping it; logs stay on standard error. A failure, or a result that JSON
+  cannot represent, prints nothing there and exits non-zero.

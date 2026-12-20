@@ -172,3 +172,10 @@ becomes the authorizing root for later governance and the old root for later nor
 rotations. Run 157 also replaces signer-profile-only hardware claims with directly
 verified X.509 key-attestation evidence rooted in independently pinned attestation CAs.
 See `RELEASE_ROOT_CONTINUITY_GUIDE.md`.
+
+## Command output
+
+On success the command prints its verified result as one line of canonical JSON
+on standard output, and nothing else; logs go to standard error. A failure prints
+nothing on standard output and exits non-zero. See "How to run a gate" in
+[`README.md`](README.md).
