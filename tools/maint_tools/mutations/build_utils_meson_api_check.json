@@ -1,0 +1,68 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/_build_utils/tests/test_install_meson_features.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "TYPE_CHECKING imports read too",
+   "file": "scikitplot/_build_utils/install_meson_features.py",
+   "old": "        plain.extend(tree.body)\n",
+   "new": "        plain.extend(ast.walk(tree))\n"
+  },
+  {
+   "label": "imports within the module read too",
+   "file": "scikitplot/_build_utils/install_meson_features.py",
+   "old": "node.level < 2:",
+   "new": "node.level < 1:"
+  },
+  {
+   "label": "submodules reported missing",
+   "file": "scikitplot/_build_utils/install_meson_features.py",
+   "old": "    if hasattr(mod, name):\n        return True\n    try:",
+   "new": "    if hasattr(mod, name):\n        return True\n    return False\n    try:"
+  },
+  {
+   "label": "a missing module ignored",
+   "file": "scikitplot/_build_utils/install_meson_features.py",
+   "old": "            missing.append((module, \"*\"))\n",
+   "new": ""
+  },
+  {
+   "label": "a choice needs every branch",
+   "file": "scikitplot/_build_utils/install_meson_features.py",
+   "old": "        if all(gaps):\n",
+   "new": "        if any(gaps):\n"
+  },
+  {
+   "label": "any handler makes a choice",
+   "file": "scikitplot/_build_utils/install_meson_features.py",
+   "old": "                and all(_catches_import_error(h) for h in node.handlers)\n",
+   "new": ""
+  },
+  {
+   "label": "the check skipped",
+   "file": "scikitplot/_build_utils/install_meson_features.py",
+   "old": "    missing = _missing_meson_api(src_dir)\n    if missing:",
+   "new": "    missing = _missing_meson_api(src_dir)\n    if False:"
+  },
+  {
+   "label": "the check after the copy decision",
+   "file": "scikitplot/_build_utils/install_meson_features.py",
+   "old": "    missing = _missing_meson_api(src_dir)\n    if missing:",
+   "new": "    _needs_update(src_dir, src_dir)\n    missing = _missing_meson_api(src_dir)\n    if missing:"
+  },
+  {
+   "label": "an import beyond the package resolved",
+   "file": "scikitplot/_build_utils/install_meson_features.py",
+   "old": "        if node.level - 1 >= len(parts):\n",
+   "new": "        if False:\n"
+  }
+ ]
+}

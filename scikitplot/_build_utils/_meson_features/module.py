@@ -8,8 +8,9 @@
 #
 # Vendored from numpy/meson, mesonbuild/modules/features (see vendor.lock.json);
 # regenerate with `make mf` in tools/. scikit-plots' changes are the patches in
-# tools/submodules/patches/meson_features/ (this header, comment typos, and the
-# import guard in __init__.py).
+# tools/submodules/patches/meson_features/ (this header, comment typos, the
+# import guard in __init__.py, and _compat.py: the argument decorators on
+# Meson before and after 1.13).
 #
 # Copyright (c) 2023, NumPy Developers.
 import os
@@ -21,10 +22,9 @@ from ... import mlog, build
 from ...compilers import Compiler
 from ...mesonlib import File, MesonException
 from ...interpreter.type_checking import NoneType
-from ...interpreterbase.decorators import (
-    noKwargs, KwargInfo, typed_kwargs, typed_pos_args,
-    ContainerTypeInfo
-)
+from ...interpreterbase.decorators import KwargInfo, ContainerTypeInfo
+# scikit-plots: Meson 1.13 replaced these with TypedArgs; see _compat.py.
+from ._compat import noKwargs, typed_kwargs, typed_pos_args
 from .. import ModuleInfo, NewExtensionModule, ModuleObject
 from .feature import FeatureObject, ConflictAttr
 from .utils import test_code, get_compiler, generate_hash

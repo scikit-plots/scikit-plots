@@ -7,8 +7,8 @@ Vendored repository information
 | Version (Ref Branch, Tag, or Commit SHA) : | 136c5f59983210f763f7fd37415b1c12c3be3e8f ||
 | Commit                                   : | 136c5f59983210f763f7fd37415b1c12c3be3e8f ||
 | Tree Mode                                : | sha256-tree-v1 ||
-| Tree Hash                                : | be3637af2ad3ab3b1b659166b6439c9b365176bb7e8f227cbc9810d806d2ec3c ||
-| Retrieved                                : | 2026-12-11T01:51:05Z ||
+| Tree Hash                                : | d208c5390d5366b7733caed14cb067134186c6426c914e76c52c632edbb6453d ||
+| Retrieved                                : | 2026-12-20T22:54:00Z ||
 
 To update (git clone), run:
 
@@ -16,10 +16,10 @@ To update (git clone), run:
 bash ./tools/maint_tools/vendor_repo.sh \
   --repo-url https://github.com/numpy/meson.git \
   --repo-ref 136c5f59983210f763f7fd37415b1c12c3be3e8f \
-  --target-dir /tmp/vr_try/clone \
-  --move-to /tmp/vr_try/out \
+  --target-dir ./third_party/numpy_meson \
+  --move-to ./scikitplot/_build_utils/_meson_features \
   --nested-folder mesonbuild/modules/features \
-  --src-subdirs mesonbuild/modules/features COPYING \
+  --src-subdirs mesonbuild/modules/features \
   --readme-name README.md
 ~~~
 
@@ -27,7 +27,7 @@ To update only the tree hash (no git clone):
 
 ~~~bash
 bash ./tools/maint_tools/vendor_repo.sh \
-  --target-dir /tmp/vr_try/out \
+  --target-dir ./scikitplot/_build_utils/_meson_features \
   --update-hash
 ~~~
 
@@ -35,7 +35,7 @@ To add missing __init__.py files and/or future-annotations imports without re-cl
 
 ~~~bash
 bash ./tools/maint_tools/vendor_repo.sh \
-  --target-dir /tmp/vr_try/out \
+  --target-dir ./scikitplot/_build_utils/_meson_features \
   --ensure-init-py \
   --future-annotations
 ~~~
@@ -43,10 +43,10 @@ bash ./tools/maint_tools/vendor_repo.sh \
 To verify in CI:
 
 ~~~bash
-bash ./tools/maint_tools/vendor_repo.sh --target-dir /tmp/vr_try/out --check
+bash ./tools/maint_tools/vendor_repo.sh --target-dir ./scikitplot/_build_utils/_meson_features --check
 ~~~
 
 ~~~bash
 # python ./tools/maint_tools/verify_vendor.py ./scikitplot/
-python ./tools/maint_tools/verify_vendor.py "/tmp/vr_try/out"  # --json --pretty
+python ./tools/maint_tools/verify_vendor.py "./scikitplot/_build_utils/_meson_features"  # --json --pretty
 ~~~

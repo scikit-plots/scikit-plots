@@ -263,7 +263,8 @@ ast: astropy
 # meson_features_sweep.py); meson.build and pyproject.toml require that.
 # Its imports stay relative: install_meson_features.py copies the folder into
 # mesonbuild/modules/features at configure time, where they resolve. So no
-# import rewriter; only scikit-plots' patches (header, typos, import guard)
+# import rewriter; only scikit-plots' patches (header, typos, import guard,
+# and _compat.py, which maps the argument decorators onto Meson 1.13's TypedArgs)
 # and the license (override folder: the nested move keeps only the module).
 meson_features:
 	@bash ./maint_tools/vendor_repo.sh \

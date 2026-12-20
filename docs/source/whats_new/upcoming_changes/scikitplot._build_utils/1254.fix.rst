@@ -1,0 +1,9 @@
+- scikit-plots builds with Meson 1.13. Meson 1.13.0 replaced the decorators
+  ``noKwargs``, ``noPosargs``, ``typed_kwargs`` and ``typed_pos_args`` with one
+  ``TypedArgs``; the vendored ``features`` module imported them, so every
+  build failed at ``import('features')`` with only "This is a Meson bug". The
+  module now takes the four from a small compatibility layer: Meson's own
+  where they exist, otherwise each built on ``TypedArgs``. The supported range
+  is unchanged (``meson>=1.10.0``). The module installer also checks, before
+  copying, that the installed Meson provides what the module imports, and
+  names what is missing otherwise.

@@ -1,6 +1,6 @@
 --- a/__init__.py
 +++ b/__init__.py
-@@ -1,11 +1,29 @@
+@@ -1,11 +1,30 @@
 +# fmt: off
 +# ruff: noqa
 +# ruff: noqa: PGH004
@@ -11,8 +11,9 @@
 +#
 +# Vendored from numpy/meson, mesonbuild/modules/features (see vendor.lock.json);
 +# regenerate with `make mf` in tools/. scikit-plots' changes are the patches in
-+# tools/submodules/patches/meson_features/ (this header, comment typos, and the
-+# import guard in __init__.py).
++# tools/submodules/patches/meson_features/ (this header, comment typos, the
++# import guard in __init__.py, and _compat.py: the argument decorators on
++# Meson before and after 1.13).
 +#
  # Copyright (c) 2023, NumPy Developers.
  

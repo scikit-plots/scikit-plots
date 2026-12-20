@@ -90,11 +90,16 @@ Direct invocation (for testing outside meson):
 
 from __future__ import annotations
 
+import ast
 import filecmp
+import importlib
 import os
 import shutil
 import stat
 import sys
+
+#: Dotted package the module is installed as.
+_INSTALLED_AS = "mesonbuild.modules.features"
 
 
 def _rmtree_error_handler(*args: object) -> None:
@@ -226,6 +231,152 @@ def _needs_update(src_dir: str, dst_dir: str) -> bool:
     )
 
 
+def _imports_into_meson(statements: list) -> dict:
+    """
+    Return ``{dotted module: sorted names}`` imported into Meson by *statements*.
+
+    Only ``from <relative> import <names>`` statements that leave the module
+    itself (two dots or more) count, resolved against :data:`_INSTALLED_AS`.
+    """
+    found: dict = {}
+    for node in statements:
+        if not isinstance(node, ast.ImportFrom) or node.level < 2:
+            continue  # absolute (stdlib) or within the module itself
+        parts = _INSTALLED_AS.split(".")
+        if node.level - 1 >= len(parts):
+            # Beyond the top package: fails to import at run time, and is
+            # never resolved to (and imported as) a top-level module here.
+            target = f"<{node.level} dots beyond {_INSTALLED_AS}>"
+        else:
+            base = parts[: -(node.level - 1)]
+            target = ".".join(base + ([node.module] if node.module else []))
+        found.setdefault(target, set()).update(
+            a.name for a in node.names if a.name != "*"
+        )
+    return {k: sorted(v) for k, v in sorted(found.items())}
+
+
+def _catches_import_error(handler: ast.ExceptHandler) -> bool:
+    """Return ``True`` when *handler* catches ``ImportError`` (or its subclass)."""
+    names = {"ImportError", "ModuleNotFoundError"}
+    kind = handler.type
+    if isinstance(kind, ast.Name):
+        return kind.id in names
+    if isinstance(kind, ast.Tuple):
+        return any(isinstance(e, ast.Name) and e.id in names for e in kind.elts)
+    return False
+
+
+def _meson_requirements(src_dir: str) -> list:
+    """
+    Return what the module needs from Meson at import time.
+
+    Parameters
+    ----------
+    src_dir : str
+        The ``_meson_features`` source directory.
+
+    Returns
+    -------
+    list of list of dict
+        One entry per requirement; each is a list of alternatives, any one of
+        which satisfies it, and each alternative is ``{dotted module: sorted
+        names}``. Plain top-level imports of all files form one requirement
+        with one alternative (first); each top-level ``try`` whose handlers
+        catch ``ImportError`` is a requirement whose alternatives are its body
+        and its handlers.
+
+    Notes
+    -----
+    Only module-level statements are read, so imports under
+    ``if TYPE_CHECKING:`` (never executed) are left out. ``_compat.py`` picks
+    Meson's argument decorators this way: the old names, or ``TypedArgs``
+    (Meson >= 1.13).
+    """
+    plain: list = []
+    choices: list = []
+    for name in sorted(os.listdir(src_dir)):
+        if not name.endswith(".py"):
+            continue
+        with open(os.path.join(src_dir, name), encoding="utf-8") as f:
+            tree = ast.parse(f.read(), filename=name)
+        plain.extend(tree.body)
+        for node in tree.body:
+            if (
+                isinstance(node, ast.Try)
+                and node.handlers
+                and all(_catches_import_error(h) for h in node.handlers)
+            ):
+                choices.append(
+                    [_imports_into_meson(node.body)]
+                    + [_imports_into_meson(h.body) for h in node.handlers]
+                )
+    return [[_imports_into_meson(plain)]] + choices
+
+
+def _missing_in(alternative: dict) -> list:
+    """Return the ``(module, name)`` pairs of *alternative* Meson lacks (``"*"``: module)."""
+    missing = []
+    for module, names in alternative.items():
+        try:
+            mod = importlib.import_module(module)
+        except ImportError:
+            missing.append((module, "*"))
+            continue
+        missing.extend((module, n) for n in names if not _provides(mod, module, n))
+    return missing
+
+
+def _missing_meson_api(src_dir: str) -> list:
+    """
+    Return the requirements the installed Meson does not meet.
+
+    Parameters
+    ----------
+    src_dir : str
+        The ``_meson_features`` source directory.
+
+    Returns
+    -------
+    list of list of list of tuple of str
+        One entry per unmet requirement (see :func:`_meson_requirements`):
+        for each of its alternatives, the ``(module, name)`` pairs missing. A
+        name counts as present when it is an attribute or a submodule; a
+        module that does not import is ``(module, "*")``. Empty when the
+        module will import.
+    """
+    unmet = []
+    for alternatives in _meson_requirements(src_dir):
+        gaps = [_missing_in(alt) for alt in alternatives]
+        if all(gaps):
+            unmet.append(gaps)
+    return unmet
+
+
+def _describe(unmet: list) -> str:
+    """Render :func:`_missing_meson_api`'s result, one requirement per line."""
+    lines = []
+    for gaps in unmet:
+        parts = [", ".join(f"{m}.{n}" for m, n in gap) for gap in gaps]
+        lines.append(
+            parts[0]
+            if len(parts) == 1
+            else "one of: " + " | ".join(f"({p})" for p in parts)
+        )
+    return "\n       ".join(lines)
+
+
+def _provides(mod: object, module: str, name: str) -> bool:
+    """Return ``True`` when *name* is an attribute or a submodule of *module*."""
+    if hasattr(mod, name):
+        return True
+    try:  # ``from ... import mlog`` names a submodule, not yet an attribute
+        importlib.import_module(f"{module}.{name}")
+    except ImportError:
+        return False
+    return True
+
+
 def main() -> None:
     """Entry point: validate arguments, locate meson modules dir, install.
 
@@ -270,6 +421,30 @@ def main() -> None:
         print(
             "ERROR: mesonbuild is not importable from this Python interpreter.\n"
             f"       interpreter: {sys.executable}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    # Check before anything is copied: a Meson whose internals moved fails at
+    # ``import('features')`` with only "This is a Meson bug".
+    missing = _missing_meson_api(src_dir)
+    if missing:
+        try:
+            import mesonbuild.coredata as _core
+
+            version = _core.version
+        except (ImportError, AttributeError):
+            version = "unknown"
+        earlier = (
+            f"'meson>=1.10,<{version}'"
+            if version != "unknown"
+            else "an earlier 'meson>=1.10'"
+        )
+        print(
+            f"ERROR: Meson {version} lacks what the vendored features module imports:\n"
+            f"       {_describe(missing)}\n"
+            "       Its internal API changed: report the Meson version, and build\n"
+            f"       with an earlier Meson meanwhile: pip install {earlier}",
             file=sys.stderr,
         )
         sys.exit(1)
