@@ -73,7 +73,7 @@ class LearnValidationError(ValueError):
 
 
 def is_contained_relative_path(value: object) -> bool:
-    """
+    r"""
     Tell whether joining *value* to a folder keeps the result inside it.
 
     Parameters
@@ -91,7 +91,7 @@ def is_contained_relative_path(value: object) -> bool:
     Notes
     -----
     **User notes.** A path that is safe on Linux can still leave the folder
-    on Windows: ``"/x"`` and ``"\\x"`` go to the drive root, ``"C:x"`` to
+    on Windows: ``"/x"`` and ``"\x"`` go to the drive root, ``"C:x"`` to
     another drive. Such a path is refused on every platform, so a manifest
     or archive that one machine accepts is accepted by every machine.
 
@@ -107,7 +107,7 @@ def is_contained_relative_path(value: object) -> bool:
     --------
     >>> is_contained_relative_path("docs/a.json")
     True
-    >>> [is_contained_relative_path(v) for v in ("/x", "C:x", "a\\\\..\\\\..\\\\x")]
+    >>> [is_contained_relative_path(v) for v in ("/x", "C:x", "a\\..\\..\\x")]
     [False, False, False]
     """
     if not isinstance(value, str) or not value or "\x00" in value:
