@@ -1,0 +1,7 @@
+- :func:`~scikitplot.api.decomposition.plot_pca_2d_projection` no longer shares
+  one ``dimensions`` list between calls: the default is ``None`` (the first two
+  components, as before) and every call builds its own list. ``dimensions`` is
+  now documented and checked up front: anything other than two integer indices
+  in range raises ``TypeError`` or ``ValueError`` before plotting, and a
+  negative index labels its axis with the component it plots (``-1`` was
+  labelled "Component 0").
