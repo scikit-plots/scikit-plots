@@ -70,7 +70,7 @@ Declared in `scikitplot.corpus.__all__`, in that order.
 | `extract_archive` | function | Extract an archive to a destination directory. |
 | `is_archive` | function | Check if a file path has a supported archive extension. |
 | `ChunkerBase` | class | Abstract base class for all text chunkers. |
-| `CodeAwareFilter` | class | Keep code that is not blank; filter everything else as prose. |
+| `CodeAwareFilter` | class | Keep code and timed text that are not blank; filter the rest as prose. |
 | `DefaultFilter` | class | Standard noise filter ported and improved from remarx's ``include_sentence``. |
 | `DocumentReader` | class | Abstract base class for all format-specific document readers. |
 | `DummyReader` | class | A no-op reader that validates source existence and accessibility. |

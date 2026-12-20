@@ -1,5 +1,5 @@
 ---
-title: "corpus: no reader for subtitle files (SRT, WebVTT)"
+title: "corpus: a malformed subtitle file gives warnings, not a clear error"
 status: open
 kind: "other"
 area: "scikitplot/corpus"
@@ -10,32 +10,32 @@ towncrier_type: "feature"
 towncrier_fragment: ""
 ---
 
-# corpus: no reader for subtitle files (SRT, WebVTT)
+# corpus: a malformed subtitle file gives warnings, not a clear error
 
 ## Summary
 
-`.srt` files are refused by `DocumentReader.create`. Video readers use companion subtitles, but a standalone `.srt` or `.vtt` file is refused.
+`SubtitleReader` reads `.srt`, `.vtt` and the other subtitle formats, one document per cue with its times, and the default filter keeps every short cue (#1251). A file with no parseable cue is still not an error: the reader logs two warnings and yields nothing.
 
 ## Why it matters
 
-Folders that hold these files are indexed without them, and the user is told only by an error per file (or nothing, inside an archive: CX-49).
+The acceptance asked for a clear error on a malformed file. A warning keeps one bad file from stopping a folder, but a caller who reads one file gets an empty result and may not see the log.
 
 ## Current evidence
 
-- `DocumentReader.create('file.srt')` raises `ValueError: No DocumentReader registered for extension '.srt'`: the reader registry on main (84 entries) has no `.srt`.
-- `DocumentReader.create('file.vtt')` raises `ValueError: No DocumentReader registered for extension '.vtt'`: the reader registry on main (84 entries) has no `.vtt`.
+- Related code exists: `scikitplot/corpus/_readers/_subtitle.py`.
+- A file whose only block is `not a subtitle at all` logs `dropped 1 malformed block(s)` and `holds no timed cue`, and `get_documents()` yields `[]`.
 
 ## Root cause / current understanding
 
-Not implemented: the capability was outside the submodule's scope so far.
+The reader was written to be lenient so a folder or archive of mixed files keeps going; whether a single-file read should raise is a contract decision not yet taken.
 
 ## Expected behavior
 
-A reader yielding one chunk per cue with start and end times, so transcripts and subtitles share one format.
+A decided contract: either a malformed file raises a clear `ValueError` naming the file (with folders and archives catching it per file), or the lenient warning is kept and documented as the contract, with the acceptance criterion updated.
 
 ## Affected paths and ownership
 
-- `scikitplot/corpus/_readers/`
+- `scikitplot/corpus/_readers/_subtitle.py`
 
 ## Constraints and non-goals
 
@@ -43,17 +43,17 @@ Optional extra, imported lazily; no new base dependency; the same size, time and
 
 ## Edge cases to cover
 
-- Overlapping cues
-- Styling tags in WebVTT
-- Non-UTF-8 subtitle files
+- A file with some good and some malformed blocks (keep the good ones)
+- A malformed file inside an archive
+- An empty file
 
 ## Proposed direction
 
-Implement as an optional reader with the shared limits and a hostile-sample case.
+Decide the contract; then either raise from `get_raw_chunks` with the folder and archive readers recording it per file, or document the warning.
 
 ## Verification / acceptance criteria
 
-- A synthetic file of the format yields its text and structure; a malformed one raises a clear error
+- A malformed file either raises a clear error naming it, or the documented contract says it yields nothing with a warning, and a test pins whichever is chosen
 
 ## Documentation impact
 

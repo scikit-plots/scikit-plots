@@ -558,3 +558,33 @@ def test_audio_txt_companion_follows_the_encoding_policy(tmp_path):
     assert [c["text"] for c in _audio._parse_txt_companion(path)] == ["café", "über"]
     path = _write(tmp_path, "При\n".encode("cp1251"), "ru.txt")
     assert [c["text"] for c in _audio._parse_txt_companion(path, encoding="cp1251")] == ["При"]
+
+
+# ---------------------------------------------------------------------------
+# Short cues are content (the default filter)
+# ---------------------------------------------------------------------------
+
+_SHORT = "1\n00:00:01,000 --> 00:00:02,500\nHello there.\n\n2\n00:00:03,000 --> 00:00:04,000\nYes.\n\n3\n00:00:05,000 --> 00:00:06,000\nOkay.\n"
+
+
+def test_every_short_cue_survives_the_default_filter(tmp_path):
+    """A cue of one or two words is part of what was said, not noise.
+
+    The default filter used to judge cues as prose and drop every document
+    under its minimum word count, so this file gave no documents at all.
+    """
+    reader = DocumentReader.create(_write(tmp_path, _SHORT, "talk.srt"))
+    docs = list(reader.get_documents())
+    assert [d.text for d in docs] == ["Hello there.", "Yes.", "Okay."]
+    assert [(d.timecode_start, d.timecode_end) for d in docs] == [(1.0, 2.5), (3.0, 4.0), (5.0, 6.0)]
+
+
+def test_short_cues_inside_an_archive_survive_too(tmp_path):
+    """The rule follows the document, so the archive reader keeps the cues."""
+    import zipfile
+
+    archive = tmp_path / "talks.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("talk.srt", _SHORT)
+    texts = [d.text for d in DocumentReader.create(archive).get_documents()]
+    assert texts == ["Hello there.", "Yes.", "Okay."]

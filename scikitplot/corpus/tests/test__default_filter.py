@@ -154,3 +154,31 @@ class TestDefaultFilterWordCount:
         assert repr(DefaultFilter()) == (
             "DefaultFilter(min_words=3, min_chars=10, word_count='script')"
         )
+
+
+class TestCodeAwareFilterTimedText:
+    """Timed text (a subtitle cue, a transcript segment) is kept like code."""
+
+    def _doc(self, text, **kw):
+        return CorpusDocument.create("talk.srt", 0, text, **kw)
+
+    def test_a_short_timed_cue_is_kept(self):
+        f = _base.CodeAwareFilter()
+        assert f.include(self._doc("Yes.", timecode_start=1.0, timecode_end=1.5))
+
+    def test_a_timecode_at_zero_counts(self):
+        # 0.0 is falsy; the rule must test for None, not truthiness.
+        f = _base.CodeAwareFilter()
+        assert f.include(self._doc("Hi.", timecode_start=0.0, timecode_end=0.4))
+
+    def test_blank_timed_text_is_still_dropped(self):
+        # CorpusDocument refuses blank text, so a duck-typed stand-in reaches
+        # the filter's own check (a custom reader could yield one).
+        from types import SimpleNamespace  # noqa: PLC0415
+
+        doc = SimpleNamespace(text="  \n", section_type=_base.SectionType.TEXT, timecode_start=1.0)
+        assert not _base.CodeAwareFilter().include(doc)
+
+    def test_short_untimed_prose_is_still_judged_as_prose(self):
+        f = _base.CodeAwareFilter()
+        assert not f.include(self._doc("Yes."))
