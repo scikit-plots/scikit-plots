@@ -1,0 +1,49 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_ledger_notes.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly"
+  ],
+  "mutations": [
+    {
+      "label": "a format reader no longer makes the probe fail",
+      "file": "tools/maint_tools/ledger_notes.py",
+      "old": "    return owner == generic, (\n",
+      "new": "    return True, (\n"
+    },
+    {
+      "label": "an unregistered extension no longer holds",
+      "file": "tools/maint_tools/ledger_notes.py",
+      "old": "    if owner is None:\n        return True, ",
+      "new": "    if owner is None:\n        return False, "
+    },
+    {
+      "label": "a malformed readers.json accepted",
+      "file": "tools/maint_tools/ledger_notes.py",
+      "old": "        if not isinstance(data, dict) or not all(",
+      "new": "        if False and not all("
+    },
+    {
+      "label": "the snapshot accepts an extension list again",
+      "file": "tools/maint_tools/ledger_notes.py",
+      "old": "    if not isinstance(readers, dict):\n        raise CatalogError(",
+      "new": "    if False:\n        raise CatalogError("
+    },
+    {
+      "label": "readers.json not written",
+      "file": "tools/maint_tools/ledger_notes.py",
+      "old": "    (out / \"readers.json\").write_text(",
+      "new": "    (out / \"readers.json.unused\").write_text("
+    },
+    {
+      "label": "the reader field optional",
+      "file": "tools/maint_tools/ledger_notes.py",
+      "old": "    \"ext-generic\": ((\"ext\", \"reader\"), _p_ext_generic),",
+      "new": "    \"ext-generic\": ((\"ext\",), _p_ext_generic),"
+    }
+  ]
+}

@@ -1609,7 +1609,7 @@
    "probes": [
     {
      "kind": "absent",
-     "pattern": "robotparser|sitemap",
+     "pattern": "robotparser|sitemap\\.xml|<urlset",
      "public": true
     }
    ],
@@ -1842,10 +1842,10 @@
   },
   {
    "path": "scikitplot/corpus/latex-and-bibtex-reader.md",
-   "title": "corpus: no reader for LaTeX sources and BibTeX bibliographies",
+   "title": "corpus: LaTeX and BibTeX are read as plain code (no sections, no bibliography records)",
    "kind": "other",
    "area": "scikitplot/corpus",
-   "summary": "`.tex` files are refused by `DocumentReader.create`. Research archives hold papers as LaTeX and references as BibTeX.",
+   "summary": "`.tex` and `.bib` files are accepted, but by the generic `CodeReader`, which cuts them into blocks of lines. A paper's sections are not kept and a bibliography is not split into one record per entry. Research archives hold papers as LaTeX and references as BibTeX.",
    "why": "Folders that hold these files are indexed without them, and the user is told only by an error per file (or nothing, inside an archive: CX-49).",
    "evidence": [],
    "cause": "Not implemented: the capability was outside the submodule's scope so far.",
@@ -1866,12 +1866,14 @@
    "discovered": "@review",
    "probes": [
     {
-     "kind": "ext-unregistered",
-     "ext": ".tex"
+     "kind": "ext-generic",
+     "ext": ".tex",
+     "reader": "CodeReader"
     },
     {
-     "kind": "ext-unregistered",
-     "ext": ".bib"
+     "kind": "ext-generic",
+     "ext": ".bib",
+     "reader": "CodeReader"
     }
    ],
    "docs": "User guide and API reference of the submodule; its usage skill.",
@@ -2231,7 +2233,7 @@
    "probes": [
     {
      "kind": "absent",
-     "pattern": "class Notebook"
+     "pattern": "class Notebook\\b"
     }
    ],
    "docs": "New user guide section and gallery example.",

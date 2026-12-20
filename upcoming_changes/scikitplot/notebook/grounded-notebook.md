@@ -22,7 +22,7 @@ Users want to upload or point at sources and ask questions with verifiable answe
 
 ## Current evidence
 
-- `grep -rEil 'class Notebook' scikitplot --include=*.py` (tests and vendored code excluded) finds nothing.
+- `grep -rEil 'class Notebook\b' scikitplot --include=*.py` (tests and vendored code excluded) finds nothing.
 
 ## Root cause / current understanding
 

@@ -1,5 +1,5 @@
 ---
-title: "corpus: no reader for LaTeX sources and BibTeX bibliographies"
+title: "corpus: LaTeX and BibTeX are read as plain code (no sections, no bibliography records)"
 status: open
 kind: "other"
 area: "scikitplot/corpus"
@@ -10,11 +10,11 @@ towncrier_type: "feature"
 towncrier_fragment: ""
 ---
 
-# corpus: no reader for LaTeX sources and BibTeX bibliographies
+# corpus: LaTeX and BibTeX are read as plain code (no sections, no bibliography records)
 
 ## Summary
 
-`.tex` files are refused by `DocumentReader.create`. Research archives hold papers as LaTeX and references as BibTeX.
+`.tex` and `.bib` files are accepted, but by the generic `CodeReader`, which cuts them into blocks of lines. A paper's sections are not kept and a bibliography is not split into one record per entry. Research archives hold papers as LaTeX and references as BibTeX.
 
 ## Why it matters
 
@@ -22,8 +22,8 @@ Folders that hold these files are indexed without them, and the user is told onl
 
 ## Current evidence
 
-- `DocumentReader.create('file.tex')` raises `ValueError: No DocumentReader registered for extension '.tex'`: the reader registry on main (84 entries) has no `.tex`.
-- `DocumentReader.create('file.bib')` raises `ValueError: No DocumentReader registered for extension '.bib'`: the reader registry on main (84 entries) has no `.bib`.
+- `.tex` is read by the generic `CodeReader`, so its own structure is not kept (`DocumentReader._registry` on main).
+- `.bib` is read by the generic `CodeReader`, so its own structure is not kept (`DocumentReader._registry` on main).
 
 ## Root cause / current understanding
 

@@ -61,6 +61,7 @@ class _Repo(unittest.TestCase):
         snap = self.root / "snap"
         (snap / "api").mkdir(parents=True)
         (snap / "registry.json").write_text('[".txt", ".pdf"]', encoding="utf-8")
+        (snap / "readers.json").write_text('{".pdf": "PDFReader", ".tex": "CodeReader"}', encoding="utf-8")
         (snap / "api" / "corpus.txt").write_text(
             "scikitplot.corpus (x)\n\nfunction  to_rows(a) -> list\n          to_rows docs\nclass     Builder()\n",
             encoding="utf-8",
@@ -106,6 +107,41 @@ class ProbeTests(_Repo):
         self.assertIn("`to_rows`", text)
         # Indented docstring lines are not names.
         self.assertTrue(MODULE.run_probe({"kind": "api-absent", "module": "corpus", "pattern": "docs"}, self.ctx)[0])
+
+    def test_ext_generic_holds_until_a_format_reader_takes_the_extension(self):
+        ok, text = MODULE.run_probe({"kind": "ext-generic", "ext": ".tex", "reader": "CodeReader"}, self.ctx)
+        self.assertTrue(ok)
+        self.assertIn("generic `CodeReader`", text)
+        ok, text = MODULE.run_probe({"kind": "ext-generic", "ext": ".bib", "reader": "CodeReader"}, self.ctx)
+        self.assertTrue(ok)  # unregistered: still no reader for the structure
+        self.assertIn("no reader", text)
+        ok, text = MODULE.run_probe({"kind": "ext-generic", "ext": ".pdf", "reader": "CodeReader"}, self.ctx)
+        self.assertFalse(ok)  # a format reader owns it: the note is stale
+        self.assertIn("`PDFReader`", text)
+
+    def test_ext_generic_needs_a_readers_map(self):
+        with self.assertRaises(MODULE.CatalogError):
+            MODULE.run_probe({"kind": "ext-generic", "ext": ".tex"}, self.ctx)  # no reader field
+        (self.snap / "readers.json").unlink()
+        with self.assertRaisesRegex(MODULE.CatalogError, "readers.json"):
+            MODULE.run_probe({"kind": "ext-generic", "ext": ".tex", "reader": "CodeReader"}, self.ctx)
+        (self.snap / "readers.json").write_text('[".tex"]', encoding="utf-8")
+        with self.assertRaisesRegex(MODULE.CatalogError, "rerun the snapshot"):
+            MODULE.run_probe({"kind": "ext-generic", "ext": ".tex", "reader": "CodeReader"}, self.ctx)
+
+    def test_snapshot_writes_the_extensions_and_their_readers(self):
+        out = self.root / "snap2"
+        code = 'import json,sys; json.dump({".tex": "CodeReader", ".pdf": "PDFReader"}, sys.stdout)'
+        with tempfile.TemporaryDirectory() as cwd:
+            summary = MODULE._snapshot([], sys.executable, out, code, cwd)
+        self.assertEqual(summary, {"registry": 2, "api": {}})
+        self.assertEqual(json.loads((out / "registry.json").read_text(encoding="utf-8")), [".pdf", ".tex"])
+        self.assertEqual(
+            json.loads((out / "readers.json").read_text(encoding="utf-8")),
+            {".pdf": "PDFReader", ".tex": "CodeReader"},
+        )
+        with tempfile.TemporaryDirectory() as cwd, self.assertRaisesRegex(MODULE.CatalogError, "map"):
+            MODULE._snapshot([], sys.executable, out, 'import json,sys; json.dump([".tex"], sys.stdout)', cwd)
 
     def test_unusable_probes_raise(self):
         bad = [

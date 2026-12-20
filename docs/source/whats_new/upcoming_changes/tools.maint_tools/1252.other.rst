@@ -1,0 +1,7 @@
+- ``ledger_notes.py`` gains the ``ext-generic`` probe: it holds while a file
+  extension is unregistered or read only by a named generic reader (such as
+  ``CodeReader``), so a note about a missing format reader stays honest after
+  the extension is registered to the generic one. ``snapshot`` now also writes
+  ``readers.json`` (extension to reader class). The capability-review catalog
+  uses it for LaTeX and BibTeX, and two word-match probes that a CHM docstring
+  and ``NotebookReader`` set off now test for the gap itself.
