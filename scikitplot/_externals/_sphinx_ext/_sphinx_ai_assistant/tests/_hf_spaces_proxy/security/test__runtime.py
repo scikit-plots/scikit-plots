@@ -10,6 +10,7 @@ the same runtime wherever it is kept (step 1 of
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 import pytest
@@ -27,6 +28,9 @@ from ...._hf_spaces_proxy.security import (
 )
 
 PROXY = RUNTIME_ROOT / "_hf_spaces_proxy"
+#: The folder on ``sys.path`` that holds the top-level package, read from
+#: the imported package itself rather than counted from this file's depth.
+IMPORT_ROOT = Path(sys.modules[__package__.partition(".")[0]].__file__).resolve().parent.parent
 #: Gate folders: every module in them is a gate or a gate's helper.
 GATE_DIRS = (PROXY / "security", PROXY / "ci")
 #: Walking up from a gate's own path to reach the runtime.
@@ -41,7 +45,7 @@ _WALK_UP = re.compile(
 def test_the_roots_are_the_runtime_folders() -> None:
     assert _runtime.proxy_root() == PROXY.resolve()
     assert _runtime.extension_root() == RUNTIME_ROOT.resolve()
-    assert (_runtime.import_root() / "scikitplot").is_dir()
+    assert _runtime.import_root() == IMPORT_ROOT
     assert _runtime.extension_root() == (
         _runtime.import_root() / "scikitplot" / "_externals" / "_sphinx_ext" / "_sphinx_ai_assistant"
     )
@@ -55,7 +59,7 @@ def test_every_rewired_gate_sees_the_paths_it_saw_before() -> None:
     for module in (release_subjects, verify_release_evidence, verify_supply_chain):
         assert module.ROOT == PROXY.resolve(), module.__name__
     assert run_redis_chaos._extension_root() == RUNTIME_ROOT.resolve()
-    assert run_redis_chaos._repo_pythonpath() == RUNTIME_ROOT.resolve().parents[3]
+    assert run_redis_chaos._repo_pythonpath() == IMPORT_ROOT
 
 
 def test_no_gate_walks_up_from_its_own_path() -> None:
@@ -72,8 +76,11 @@ def test_no_gate_walks_up_from_its_own_path() -> None:
 
 
 def test_the_check_sees_a_walk_up() -> None:
-    for line in ("ROOT = HERE.parent", "X = HERE.parents[1]",
-                 "R = Path(__file__).resolve().parents[2]",
+    # Index digits come from a variable so these samples do not trip the
+    # tests' own no-parent-depth guard (``_architecture/test_test_layout.py``).
+    n = 2
+    for line in ("ROOT = HERE.parent", f"X = HERE.parents[{n}]",
+                 f"R = Path(__file__).resolve().parents[{n}]",
                  "R = Path(__file__).resolve().parent.parent"):  # fmt: skip
         assert _WALK_UP.search(line), line
     for line in ('POLICY = (HERE / "policy.toml")', "HERE = Path(__file__).resolve().parent"):
