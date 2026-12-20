@@ -1,0 +1,63 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_generation_context_js.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "--noconftest",
+  "-p",
+  "no:randomly",
+  "--rootdir=."
+ ],
+ "mutations": [
+  {
+   "label": "an invalid URL counts as filled",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "const filled=kind=>n(kind)>0&&!(kind==='url'&&invalidUrl);",
+   "new": "const filled=kind=>n(kind)>0;"
+  },
+  {
+   "label": "invalid URL not reported",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "      else if(kind==='url'&&invalidUrl)states[kind]='invalid';\n",
+   "new": ""
+  },
+  {
+   "label": "a brief does not satisfy the group",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "const groupSatisfied=!oneOf.length||Boolean(input?.alsoFilled)||oneOf.some(filled);",
+   "new": "const groupSatisfied=!oneOf.length||oneOf.some(filled);"
+  },
+  {
+   "label": "exclusive policy looks at every type",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "const scope=policy==='exclusive'?[active]:TYPES;",
+   "new": "const scope=TYPES;"
+  },
+  {
+   "label": "exclusive policy does not require the selected type",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "const required=new Set(policy==='exclusive'?[active]:words(input?.required));",
+   "new": "const required=new Set(policy==='exclusive'?[]:words(input?.required));"
+  },
+  {
+   "label": "ready ignores the group",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-context.js",
+   "old": "return {states,ready:!missing.length&&groupSatisfied,missing,groupSatisfied};",
+   "new": "return {states,ready:!missing.length,missing,groupSatisfied};"
+  },
+  {
+   "label": "shared URL rule allows any port",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "if (url.protocol !== 'https:' || !url.hostname || url.username || url.password || url.hash || (url.port && url.port !== '443')) return '';",
+   "new": "if (url.protocol !== 'https:' || !url.hostname || url.username || url.password || url.hash) return '';"
+  },
+  {
+   "label": "shared URL rule goes back to the record studio's old IPv6 test",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+   "old": "host.indexOf(':') !== -1 && (host === '::1' || host.startsWith('fe80:') || /^f[cd][0-9a-f]*:/i.test(host))",
+   "new": "host === '::1' || host.startsWith('fe80:') || host.startsWith('fc') || host.startsWith('fd')"
+  }
+ ]
+}

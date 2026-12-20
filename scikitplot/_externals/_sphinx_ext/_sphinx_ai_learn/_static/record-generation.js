@@ -7,7 +7,6 @@
   const runtime=()=>window.AI_LEARN_TEXT_GENERATION_API||null;
   const endpointApi=()=>window.AI_ASSISTANT_ENDPOINT_API||null;
   const ui=()=>window.AI_LEARN_GENERATION_UI||null;
-  const publicUrl=value=>{try{const url=new URL(String(value||'').trim());if(url.protocol!=='https:'||!url.hostname||url.username||url.password||url.hash||(url.port&&url.port!=='443'))return'';const host=url.hostname.replace(/^\[|\]$/g,'').replace(/\.$/,'').toLowerCase();if(host==='localhost'||host.endsWith('.localhost')||host.endsWith('.local')||/^(?:127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(host)||host==='::1'||host.startsWith('fe80:')||host.startsWith('fc')||host.startsWith('fd'))return'';return url.href;}catch{return'';}};
   function parseJsonReply(text){let raw=String(text||'').trim();raw=raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();if(raw.length>200000)throw new Error('Generated draft is too large.');let value;try{value=JSON.parse(raw);}catch{throw new Error('The AI returned invalid draft JSON. Try again or copy the request for inspection.');}if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('The AI draft must be a JSON object.');return value;}
   function kindLabel(kind){return({topic:'Topic',source:'Source',problem:'Open Problem',skill:'Skill','topic-prompt':'Topic Prompt'})[kind]||'Record';}
   function kindLibraryNouns(kind){return({topic:['topic draft','topic drafts'],source:['source draft','source drafts'],problem:['open problem draft','open problem drafts'],skill:['skill draft','skill drafts'],'topic-prompt':['topic prompt draft','topic prompt drafts']})[kind]||['record draft','record drafts'];}
@@ -58,7 +57,7 @@
     function contextRows(){return [...(Array.isArray(data.topics)?data.topics:[]),...(Array.isArray(data.sources)?data.sources:[])];}
     function selectedContext(){const api=contextApi(),ids=new Set([...(api?.selectedIds?.('topic')||[]),...(api?.selectedIds?.('source')||[])]);return contextRows().filter(row=>ids.has(row.id)).slice(0,20);}
     function profile(){const lenses=ui()?.readLensProfile?.(root,'record')||{audiences:[],purposes:[],skills:[],roles:[]};return{...lenses,depth:String(one(root,'[data-record-depth]')?.value||'balanced')};}
-    function sourceUrl(){return publicUrl(contextApi()?.url?.()||'');}
+    function sourceUrl(){return ui()?.cleanPublicReferenceUrl?.(contextApi()?.url?.()||'')||'';}
     function promptContext(){return String(contextApi()?.prompt?.()||'').slice(0,12000);}
     function advanced(){return{strategy:String(one(root,'[data-record-advanced-strategy]')?.value||'balanced'),surface_evidence_gaps:!!one(root,'[data-record-advanced-evidence]')?.checked,include_review_questions:!!one(root,'[data-record-advanced-questions]')?.checked};}
     function snapshot(){return{title:String(one(root,'[data-record-title]')?.value||'').slice(0,200),brief:String(one(root,'[data-record-brief]')?.value||'').slice(0,6000),context:contextApi()?.snapshot?.()||{},profile:profile(),advanced:advanced()};}

@@ -1478,8 +1478,13 @@ def test_record_creation_studios_are_shared_private_and_source_safe():
     assert 'requires_metadata_review=true' in js
     assert 'suggested_attachment' in js and 'review_required:true' in js
     assert 'learn.record-creation-draft.v1' in js and 'learn.topic-prompt-draft.v1' in js
-    assert "url.port&&url.port!=='443'" in js
-    assert "host.startsWith('fc')" in js and "host.startsWith('fd')" in js
+    # One public-HTTPS rule for every studio: the record studio uses the shared
+    # check (port 443 only; private IPv6 only when the host is an IPv6 address).
+    assert "const publicUrl=" not in js
+    assert "ui()?.cleanPublicReferenceUrl?.(contextApi()?.url?.()||'')" in js
+    ui_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js').read_text(encoding="utf-8")
+    assert "url.hash || (url.port && url.port !== '443')" in ui_js
+    assert "host.indexOf(':') !== -1 && (host === '::1' || host.startsWith('fe80:') || /^f[cd][0-9a-f]*:/i.test(host))" in ui_js
     assert 'CSS.escape' not in js
     assert 'app.add_directive("ai-record-generation", RecordGenerationDirective)' in pages
     assert 'app.add_js_file("record-generation.js", defer="defer", priority=619)' in pages

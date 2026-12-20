@@ -1,6 +1,12 @@
 {# Shared AI Learn context chooser. Policies:
    - composable: Topics/Sources/URL/Prompt can be combined; catalog records are multi-select.
    - exclusive: one active context type; Topic/Source record pickers are single-select.
+   Readiness (generation-context.js, readiness()): each tab shows ready, required, invalid
+   (URL), needed (one of a group) or nothing (optional).
+   - context_url_required / context_prompt_required: that type is needed on its own.
+   - context_one_of: types of which one is needed (composable), e.g. 'topic source prompt'.
+   - context_also: a selector for fields in the same form that also satisfy context_one_of.
+   - exclusive policy: the selected type is needed.
 #}
 {% set context_scope = context_scope|default(generation_kind|default('generation')) %}
 {% set context_policy = context_policy|default('exclusive') %}
@@ -21,12 +27,14 @@
      data-generation-context-scope="{{ context_scope|e }}"
      data-generation-context-policy="{{ context_policy|e }}"
      data-generation-context-default="{{ context_default_tab|e }}"
-     {% if context_url_required|default(false) %}data-generation-context-url-required="true"{% endif %}
-     {% if context_prompt_required|default(false) %}data-generation-context-prompt-required="true"{% endif %}>
+     {% set context_required = (['url'] if context_url_required|default(false) else []) + (['prompt'] if context_prompt_required|default(false) else []) %}
+     {% if context_required %}data-generation-context-required="{{ context_required|join(' ') }}"{% endif %}
+     {% if context_one_of|default('') %}data-generation-context-one-of="{{ context_one_of|e }}"{% endif %}
+     {% if context_also|default('') %}data-generation-context-also="{{ context_also|e }}"{% endif %}>
   <div class="learn-generation-context-tabs" role="tablist" aria-label="Context type">
     {% for key, label in [('topic','Topic'),('source','Source'),('url','URL'),('prompt','Prompt')] %}
     <button type="button" role="tab" id="learn-context-{{ context_scope|e }}-{{ key }}-tab" aria-controls="learn-context-{{ context_scope|e }}-{{ key }}-panel" data-generation-context-tab="{{ key }}" aria-selected="{{ 'true' if key == context_default_tab else 'false' }}" tabindex="{{ '0' if key == context_default_tab else '-1' }}">
-      <span>{{ label }}</span><span class="learn-generation-context-tab-count" data-generation-context-tab-count="{{ key }}" hidden></span>
+      <span>{{ label }}</span><span class="learn-sr-only" data-generation-context-tab-state="{{ key }}"></span><span class="learn-generation-context-tab-count" data-generation-context-tab-count="{{ key }}" aria-hidden="true" hidden></span>
     </button>
     {% endfor %}
   </div>

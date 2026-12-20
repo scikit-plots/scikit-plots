@@ -955,6 +955,18 @@ html[data-theme="dark"] .learn-ai-overview-result,body[data-theme="dark"] .learn
 .learn-generation-context-tabs>button[aria-selected="true"] { border-color:var(--learn-accent); background:var(--learn-gen-accent-soft); color:var(--learn-accent); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--learn-accent) 22%,transparent); }
 .learn-generation-context-tabs>button:focus-visible { outline:2px solid var(--learn-accent); outline-offset:2px; }
 .learn-generation-context-tab-count { display:inline-grid; place-items:center; flex:none; min-width:1.35rem; min-height:1.35rem; padding:0 .28rem; border-radius:999px; background:color-mix(in srgb,var(--learn-accent) 12%,var(--learn-gen-bg)); color:var(--learn-accent); font-size:.66rem; font-weight:800; line-height:1; }
+/* Context readiness (generation-context.js readiness()): required or invalid = danger with "!", ready = success with a check or count, needed (one of a group) = warning with a dashed border; optional keeps the default look. */
+.learn-generation-context-tabs>button[data-context-state] { --learn-context-state:var(--learn-accent); border-color:color-mix(in srgb,var(--learn-context-state) 55%,var(--learn-line)); }
+.learn-generation-context-tabs>button[data-context-state="required"],.learn-generation-context-tabs>button[data-context-state="invalid"] { --learn-context-state:var(--pst-color-danger,#b42318); }
+.learn-generation-context-tabs>button[data-context-state="ready"] { --learn-context-state:var(--pst-color-success,#198754); }
+.learn-generation-context-tabs>button[data-context-state="needed"] { --learn-context-state:var(--pst-color-warning,#a45b10); border-style:dashed; }
+.learn-generation-context-tabs>button[data-context-state][aria-selected="true"] { border-color:var(--learn-context-state); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--learn-context-state) 30%,transparent); }
+.learn-generation-context-tabs>button[data-context-state] .learn-generation-context-tab-count { background:color-mix(in srgb,var(--learn-context-state) 14%,var(--learn-gen-bg)); color:var(--learn-context-state); }
+.learn-generation-context-summary[data-state="required-empty"] .learn-generation-context-summary-count { border-color:color-mix(in srgb,var(--pst-color-danger,#b42318) 50%,var(--learn-line)); background:color-mix(in srgb,var(--pst-color-danger,#b42318) 8%,var(--learn-gen-bg)); color:var(--pst-color-danger,#b42318); }
+.learn-generation-context-summary[data-state="required-empty"]>span:last-child { white-space:normal; }
+.learn-generation-context-summary[data-state="needed"] .learn-generation-context-summary-count { border-color:color-mix(in srgb,var(--pst-color-warning,#a45b10) 55%,var(--learn-line)); background:color-mix(in srgb,var(--pst-color-warning,#a45b10) 9%,var(--learn-gen-bg)); color:var(--pst-color-warning,#a45b10); }
+.learn-generation-context-summary[data-state="needed"]>span:last-child { white-space:normal; }
+.learn-generation-context-summary[data-state="ready"] .learn-generation-context-summary-count { border-color:color-mix(in srgb,var(--pst-color-success,#198754) 45%,var(--learn-line)); background:color-mix(in srgb,var(--pst-color-success,#198754) 8%,var(--learn-gen-bg)); color:var(--pst-color-success,#198754); }
 .learn-generation-context-summary { display:flex; align-items:center; gap:.5rem; min-width:0; color:var(--learn-gen-muted); font-size:.74rem; line-height:1.4; }
 .learn-generation-context-summary-count { display:inline-flex; align-items:center; justify-content:center; flex:none; min-height:1.6rem; padding:.15rem .5rem; border:1px solid color-mix(in srgb,var(--learn-accent) 34%,var(--learn-line)); border-radius:999px; background:color-mix(in srgb,var(--learn-accent) 8%,var(--learn-gen-bg)); color:var(--learn-accent); font-size:.68rem; font-weight:800; }
 .learn-generation-context-summary>span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -968,7 +980,9 @@ html[data-theme="dark"] .learn-ai-overview-result,body[data-theme="dark"] .learn
 .learn-generation-context-list label strong { min-width:0; overflow-wrap:anywhere; }
 .learn-generation-context-list label small { color:var(--learn-gen-muted); font-size:.7rem; font-weight:450; line-height:1.35; }
 .learn-generation-context-empty { margin:0; padding:.7rem; border:1px dashed var(--learn-line); border-radius:9px; color:var(--learn-gen-muted); font-size:.76rem; text-align:center; }
-.learn-generation-required { display:inline-flex; margin-left:.3rem; padding:.08rem .35rem; border-radius:999px; background:color-mix(in srgb,var(--pst-color-warning,#d97706) 10%,transparent); color:var(--pst-color-warning,#a45b10); font-size:.64rem; font-weight:800; vertical-align:middle; }
+.learn-generation-required { display:inline-flex; justify-self:start; width:max-content; margin-left:.3rem; padding:.08rem .35rem; border-radius:999px; background:color-mix(in srgb,var(--pst-color-warning,#d97706) 10%,transparent); color:var(--pst-color-warning,#a45b10); font-size:.64rem; font-weight:800; vertical-align:middle; }
+[data-context-state="required"] .learn-generation-required,[data-context-state="invalid"] .learn-generation-required { background:color-mix(in srgb,var(--pst-color-danger,#b42318) 10%,transparent); color:var(--pst-color-danger,#b42318); }
+[data-context-state="ready"] .learn-generation-required { background:color-mix(in srgb,var(--pst-color-success,#198754) 10%,transparent); color:var(--pst-color-success,#198754); }
 @container learn-generation-studio (max-width:42rem) {
   .learn-generation-context-list { grid-template-columns:1fr; max-height:17rem; }
 }

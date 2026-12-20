@@ -5,6 +5,51 @@
   const one=(root,selector)=>root?.querySelector?.(selector)||null;
   const all=(root,selector)=>root?.querySelectorAll?[...root.querySelectorAll(selector)]:[];
   const clean=value=>String(value||'').trim();
+  const words=value=>[...new Set((Array.isArray(value)?value.join(' '):String(value||'')).split(/[\s,]+/).filter(kind=>TYPES.includes(kind)))];
+  const LABEL={topic:'Topic',source:'Source',url:'URL',prompt:'Prompt'};
+  const NOTE={ready:'Ready',required:'Required, not filled in',invalid:'Check the URL: a public HTTPS address without credentials or a fragment',needed:'One of these is needed',optional:'Optional'};
+
+  /**
+   * Decide each context tab's state and whether the context is ready.
+   *
+   * Pure: the same input always gives the same output, so the tabs, the
+   * summary and a studio's own check can all ask it.
+   *
+   * @param {object} input
+   *   ``policy`` ('composable' or 'exclusive'), ``active`` (the selected
+   *   type), ``counts`` ({topic, source, url, prompt}: items filled in),
+   *   ``urlValid`` (the URL passes the public HTTPS rule), ``required``
+   *   (types each needed on their own), ``oneOf`` (types of which one is
+   *   needed) and ``alsoFilled`` (a field outside the picker, such as a
+   *   brief, satisfies ``oneOf``).
+   * @returns {{states: object, ready: boolean, missing: string[], groupSatisfied: boolean}}
+   *   ``states`` maps each type to 'ready', 'required', 'invalid',
+   *   'needed' or 'optional'. With the exclusive policy only the selected
+   *   type counts: it is required, and the others are 'optional'.
+   */
+  function readiness(input){
+    const policy=input?.policy==='composable'?'composable':'exclusive';
+    const active=TYPES.includes(input?.active)?input.active:'topic';
+    const counts=input?.counts||{};
+    const n=kind=>Number(counts[kind])||0;
+    const invalidUrl=n('url')>0&&!input?.urlValid;
+    const filled=kind=>n(kind)>0&&!(kind==='url'&&invalidUrl);
+    const scope=policy==='exclusive'?[active]:TYPES;
+    const required=new Set(policy==='exclusive'?[active]:words(input?.required));
+    const oneOf=policy==='exclusive'?[]:words(input?.oneOf);
+    const groupSatisfied=!oneOf.length||Boolean(input?.alsoFilled)||oneOf.some(filled);
+    const states={};
+    for(const kind of TYPES){
+      if(!scope.includes(kind))states[kind]='optional';
+      else if(kind==='url'&&invalidUrl)states[kind]='invalid';
+      else if(filled(kind))states[kind]='ready';
+      else if(required.has(kind))states[kind]='required';
+      else if(oneOf.includes(kind)&&!groupSatisfied)states[kind]='needed';
+      else states[kind]='optional';
+    }
+    const missing=TYPES.filter(kind=>states[kind]==='required'||states[kind]==='invalid');
+    return {states,ready:!missing.length&&groupSatisfied,missing,groupSatisfied};
+  }
 
   function bind(root){
     if(!root||root._aiLearnContext)return root?._aiLearnContext||null;
@@ -14,6 +59,11 @@
     const panels=all(root,'[data-generation-context-panel]');
     const urlInput=one(root,'[data-generation-context-url]');
     const promptInput=one(root,'[data-generation-context-prompt]');
+    const requiredKinds=words(root.dataset.generationContextRequired);
+    const oneOfKinds=words(root.dataset.generationContextOneOf);
+    const scopeForm=root.closest?.('form')||document;
+    const alsoInputs=root.dataset.generationContextAlso?all(scopeForm,root.dataset.generationContextAlso):[];
+    const validUrl=raw=>Boolean(window.AI_LEARN_GENERATION_UI?.cleanPublicReferenceUrl?.(raw));
 
     function records(kind){return all(root,`[data-generation-context-record][data-context-kind="${kind}"]`);}
     function selectedIds(kind){return records(kind).filter(node=>node.checked).map(node=>node.value).filter(Boolean);}
@@ -40,19 +90,44 @@
       if(count('prompt'))parts.push('Prompt');
       return parts;
     }
+    function state(){
+      return readiness({policy,active,counts:{topic:count('topic'),source:count('source'),url:count('url'),prompt:count('prompt')},
+        urlValid:validUrl(urlInput?.value),required:requiredKinds,oneOf:oneOfKinds,alsoFilled:alsoInputs.some(input=>clean(input.value))});
+    }
     function render(){
+      const now=state();
       for(const kind of TYPES){
+        const tabState=now.states[kind],n=count(kind);
+        const tab=tabs.find(node=>node.dataset.generationContextTab===kind);
+        if(tab){
+          if(tabState==='optional')delete tab.dataset.contextState;else tab.dataset.contextState=tabState;
+          tab.title=tabState==='optional'?'':`${LABEL[kind]}: ${NOTE[tabState]}`;
+        }
+        const panel=panels.find(node=>node.dataset.generationContextPanel===kind);
+        if(panel){if(tabState==='optional')delete panel.dataset.contextState;else panel.dataset.contextState=tabState;}
+        const note=one(root,`[data-generation-context-tab-state="${kind}"]`);
+        if(note)note.textContent=tabState==='optional'?'':`, ${NOTE[tabState]}`;
         const badge=one(root,`[data-generation-context-tab-count="${kind}"]`);
-        if(!badge)continue;
-        const n=count(kind),show=policy==='composable'?n>0:(kind===active&&n>0);
-        badge.hidden=!show;if(show)badge.textContent=kind==='url'||kind==='prompt'?'✓':String(n);
+        if(badge){
+          const show=tabState==='ready'||tabState==='required'||tabState==='invalid';
+          badge.hidden=!show;
+          if(show)badge.textContent=tabState==='ready'?(kind==='url'||kind==='prompt'?'✓':String(n)):'!';
+          badge.setAttribute('aria-hidden','true');
+        }
       }
+      if(urlInput){if(now.states.url==='invalid')urlInput.setAttribute('aria-invalid','true');else urlInput.removeAttribute('aria-invalid');}
+      root.dataset.contextReady=now.ready?'true':'false';
       const n=policy==='composable'?total():count(active);
       const countNode=one(root,'[data-generation-context-summary-count]');
       const textNode=one(root,'[data-generation-context-summary-text]');
       if(countNode)countNode.textContent=policy==='composable'?`${n} selected`:(n?'Selected':'Not selected');
+      const summary=one(root,'[data-generation-context-summary]');
+      if(summary)summary.dataset.state=now.ready?'ready':now.missing.length?'required-empty':'needed';
       if(textNode){
-        if(policy==='composable')textNode.textContent=summaryParts().join(' · ')||'Combine Topics, Sources, URL, and Prompt only when each adds useful context.';
+        const needs=[...now.missing.map(kind=>now.states[kind]==='invalid'?'a valid URL':LABEL[kind]),
+          ...(now.groupSatisfied?[]:[`one of ${oneOfKinds.map(kind=>LABEL[kind]).join(', ')}${alsoInputs.length?' or a brief':''}`])];
+        if(policy==='composable'&&needs.length)textNode.textContent=`Still needed: ${needs.join('; ')}.`+(summaryParts().length?` Added: ${summaryParts().join(' · ')}.`:'');
+        else if(policy==='composable')textNode.textContent=summaryParts().join(' · ')||(alsoInputs.some(input=>clean(input.value))?'The brief is the context. Add Topics, Sources, a URL or a Prompt only when each adds useful context.':'Combine Topics, Sources, URL, and Prompt only when each adds useful context.');
         else textNode.textContent=n?`${active[0].toUpperCase()+active.slice(1)} context ready.`:`Choose ${active==='url'?'a URL':active==='prompt'?'a Prompt':`a ${active[0].toUpperCase()+active.slice(1)}`}.`;
       }
       root.dataset.contextActive=active;
@@ -103,17 +178,17 @@
       });
     });
     all(root,'[data-generation-context-record]').forEach(input=>input.addEventListener('change',()=>{if(policy==='exclusive')setActive(input.dataset.contextKind);else{render();root.dispatchEvent(new CustomEvent('ai-learn-context-change',{bubbles:true,detail:snapshot()}));}}));
-    [urlInput,promptInput].filter(Boolean).forEach(input=>input.addEventListener('input',()=>{render();root.dispatchEvent(new CustomEvent('ai-learn-context-change',{bubbles:true,detail:snapshot()}));}));
+    [urlInput,promptInput,...alsoInputs].filter(Boolean).forEach(input=>input.addEventListener('input',()=>{render();root.dispatchEvent(new CustomEvent('ai-learn-context-change',{bubbles:true,detail:snapshot()}));}));
     all(root,'[data-generation-context-filter]').forEach(filter=>filter.addEventListener('input',()=>{
       const kind=filter.dataset.generationContextFilter,q=clean(filter.value).toLowerCase();let visible=0;
       all(root,`[data-generation-context-row][data-context-kind="${kind}"]`).forEach(row=>{row.hidden=!!q&&!String(row.dataset.search||'').includes(q);if(!row.hidden)visible++;});
       const empty=one(root,`[data-generation-context-empty="${kind}"]`);if(empty)empty.hidden=visible!==0;
     }));
 
-    const api={policy,activeType:()=>active,setActive,selectedIds,singleId,selectId,url:()=>clean(urlInput?.value),prompt:()=>clean(promptInput?.value),snapshot,restore,applyQuery,render};
+    const api={policy,activeType:()=>active,setActive,selectedIds,singleId,selectId,url:()=>clean(urlInput?.value),prompt:()=>clean(promptInput?.value),snapshot,restore,applyQuery,render,readiness:state};
     root._aiLearnContext=api;setActive(active);return api;
   }
   function get(root){const picker=root?.matches?.('[data-generation-context-picker]')?root:one(root,'[data-generation-context-picker]');return picker?bind(picker):null;}
   all(document,'[data-generation-context-picker]').forEach(bind);
-  window.AI_LEARN_CONTEXT_API={get,bind};
+  window.AI_LEARN_CONTEXT_API={get,bind,readiness};
 })();
