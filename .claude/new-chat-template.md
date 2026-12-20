@@ -205,8 +205,10 @@ one line.
 
 - The submodule's full test suite, on the newest CPython and on Python 3.8
   (a stand-in parent package is fine:
-  `tools/maint_tools/submodule_check.py standin PKG DEST --with-auto --run PYTHON`),
-  with and without optional tiers.
+  `tools/maint_tools/submodule_check.py standin PKG DEST --with-auto --checkout --run PYTHON`),
+  with and without optional tiers. Without `--checkout` the tests that read
+  the repository (records, rules, docs) skip themselves, and the run reports
+  green for a test CI then fails; compare the skip count with CI's.
 - A mutation spec under `tools/maint_tools/mutations/` for the code the fix
   adds, run with `submodule_check.py mutate SPEC`: every mutation killed.
   For a maintenance tool, the spec names its `tests` instead of a `package`

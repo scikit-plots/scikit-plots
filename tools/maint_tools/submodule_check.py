@@ -19,7 +19,8 @@ Usage
 ::
 
     python -B tools/maint_tools/submodule_check.py standin PKG DEST
-        [--with OTHER ...] [--with-auto] [--run PYTHON] [--warnings-as-errors] [--json]
+        [--with OTHER ...] [--with-auto] [--checkout] [--run PYTHON]
+        [--warnings-as-errors] [--json]
         [-- PYTEST_ARG ...]
 
     python -B tools/maint_tools/submodule_check.py mutate SPEC.json
@@ -33,7 +34,9 @@ Usage
 package or module) under a stand-in parent. What the package imports from the
 rest of ``scikitplot`` when it is imported is read from its source
 (:func:`needed_with`); a name not given is refused with the ``--with`` to add,
-or added by ``--with-auto``. with ``--run`` it runs
+or added by ``--with-auto``. ``--checkout`` links the repository folders
+beside the package (:data:`CHECKOUT_PLANES`) into ``DEST``, so tests that read
+the checkout run instead of skipping. with ``--run`` it runs
 ``PYTHON -I -m pytest scikitplot/PKG/tests`` there, and the exit status is
 pytest's.
 
@@ -133,6 +136,12 @@ from pathlib import Path
 
 #: Marker file identifying a directory this tool created.
 MARKER = ".scikitplot-standin"
+#: Repository folders a test may read beside the package (the maintenance
+#: plane, the vendored libraries, the plugins, the docs, the tools). Without
+#: them such a test skips itself, and a stand-in run reports green for a test
+#: CI then fails. Folders only: a linked ``pyproject.toml`` would change the
+#: pytest settings the stand-in runs under.
+CHECKOUT_PLANES = ("maintenances", "libs", "plugins", "docs", "tools")
 #: Lines of pytest output kept when a run fails.
 _TAIL_LINES = 40
 #: ``pytest.ini`` written for ``warnings_as_errors``.
@@ -423,6 +432,7 @@ def build(
     extra=(),
     warnings_as_errors=False,
     auto_with=False,
+    checkout=False,
 ) -> Path:
     """
     Rebuild a stand-in parent at ``dest`` holding ``package`` and ``extra``.
@@ -442,6 +452,9 @@ def build(
         Write a ``pytest.ini`` that turns every warning into an error.
     auto_with : bool, optional
         Add every name :func:`needed_with` finds instead of refusing.
+    checkout : bool, optional
+        Link each :data:`CHECKOUT_PLANES` folder of ``root`` into ``dest``
+        (:func:`link_checkout`).
 
     Returns
     -------
@@ -500,7 +513,60 @@ def build(
             shutil.copytree(source, parent / source.name, ignore=_IGNORE)
         else:
             shutil.copy2(source, parent / source.name)
+    if checkout:
+        link_checkout(dest, root=root)
     return dest
+
+
+def link_checkout(dest: Path, *, root: Path) -> list:
+    """
+    Link the repository folders beside the package into a stand-in.
+
+    Parameters
+    ----------
+    dest : Path
+        A stand-in built by :func:`build`.
+    root : Path
+        Checkout root the folders are linked from.
+
+    Returns
+    -------
+    list of str
+        The :data:`CHECKOUT_PLANES` names linked, in order; a folder the
+        checkout does not have is left out.
+
+    Raises
+    ------
+    ValueError
+        If ``dest`` is not a stand-in, or the system refuses a symlink.
+
+    Notes
+    -----
+    **User notes.** Tests that read the repository (records, rules, docs)
+    look for ``maintenances/`` beside ``scikitplot/`` and skip when it is not
+    there. Link the folders to run them, as a checkout in CI does.
+
+    **Developer notes.** The folders are symlinked, not copied: they are large,
+    the tests only read them, and a link always shows the current files. Only
+    the package is copied, so a mutation still changes the copy alone.
+    :func:`build` removes an earlier stand-in with :func:`shutil.rmtree`, which
+    unlinks a symlink without following it, so a rebuild never touches the
+    linked folders.
+    """
+    dest = Path(dest)
+    if not (dest / MARKER).is_file():
+        raise ValueError(f"{dest} is not a stand-in (no {MARKER})")
+    linked = []
+    for name in CHECKOUT_PLANES:
+        source = Path(root) / name
+        if not source.is_dir():
+            continue
+        try:
+            (dest / name).symlink_to(source.resolve(), target_is_directory=True)
+        except OSError as exc:
+            raise ValueError(f"cannot link {source} into {dest}: {exc}") from exc
+        linked.append(name)
+    return linked
 
 
 def _limit(memory_mib):
@@ -1327,6 +1393,11 @@ def _parser() -> argparse.ArgumentParser:
         "--tests", action="append", default=[], metavar="PATH",
         help="with --run: a test path under scikitplot/<package> (repeatable; default tests)",
     )
+    standin.add_argument(
+        "--checkout",
+        action="store_true",
+        help="link the repository folders beside the package, so tests that read the checkout run",
+    )
     standin.add_argument("--json", action="store_true")
     standin.add_argument("pytest_args", nargs="*")
     mut = sub.add_parser("mutate", help="run a mutation spec")
@@ -1364,6 +1435,7 @@ def main(argv=None) -> int:
                 extra=args.extra,
                 warnings_as_errors=args.warnings_as_errors,
                 auto_with=args.with_auto,
+                checkout=args.checkout,
             )
             report = {"dest": str(dest), "run": None}
             if args.run:

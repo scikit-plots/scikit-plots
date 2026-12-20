@@ -1,0 +1,14 @@
+{
+ "tests": ["tools/maint_tools/tests/test_submodule_check.py"],
+ "pytest_args": ["-x", "-q", "--noconftest", "-p", "no:randomly", "-k", "checkout"],
+ "mutations": [
+  {"label": "checkout flag ignored", "file": "tools/maint_tools/submodule_check.py",
+   "old": "    if checkout:\n        link_checkout(dest, root=root)\n", "new": "    if False:\n        link_checkout(dest, root=root)\n"},
+  {"label": "a foreign directory gets links", "file": "tools/maint_tools/submodule_check.py",
+   "old": "    if not (dest / MARKER).is_file():\n        raise ValueError(f\"{dest} is not a stand-in (no {MARKER})\")\n", "new": ""},
+  {"label": "a missing plane is linked anyway", "file": "tools/maint_tools/submodule_check.py",
+   "old": "        if not source.is_dir():\n            continue\n", "new": ""},
+  {"label": "planes are copied, not linked", "file": "tools/maint_tools/submodule_check.py",
+   "old": "            (dest / name).symlink_to(source.resolve(), target_is_directory=True)\n", "new": "            shutil.copytree(source, dest / name)\n"}
+ ]
+}

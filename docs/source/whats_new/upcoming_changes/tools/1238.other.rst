@@ -1,0 +1,5 @@
+- ``tools/maint_tools/submodule_check.py standin --checkout`` links the
+  repository folders beside the package (``maintenances``, ``libs``,
+  ``plugins``, ``docs``, ``tools``) into the stand-in, so tests that read the
+  checkout run instead of skipping themselves. The folders are symlinked, not
+  copied, and a rebuild unlinks them without touching the originals.
