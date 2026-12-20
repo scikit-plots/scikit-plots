@@ -56,7 +56,7 @@
     {
       "label": "set drifts",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_optional.py",
-      "old": "        \"cryptography\",\n",
+      "old": "        \"redis\",\n",
       "new": ""
     }
   ]
