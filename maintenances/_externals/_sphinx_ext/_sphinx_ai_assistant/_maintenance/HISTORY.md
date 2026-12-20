@@ -789,5 +789,8 @@ the source that the stale tests had stopped reaching.
   moved to `tests/_hf_spaces_proxy/_space/_utils/_cases/lifecycle/redis_cluster.py`;
   the chaos runner's standalone mode named a test file that no longer existed
   and now runs `test__provider_artifact_lifecycle.py`.
+- The `proxy` extra of `scikit-plots-sphinx-ext` no longer lists
+  `cryptography` and `tomli`: only the release tooling imported them. Both stay
+  test requirements, and `tests/_optional.py` no longer treats them as optional.
 - Opened: `release-gates-walk-folders-unsorted.md` (the walk-order rule now
-  reaches the gates) and `proxy-extra-keeps-release-tooling-dependencies.md`.
+  reaches the gates).

@@ -482,16 +482,12 @@ PACKAGES: tuple[Package, ...] = (
             (
                 "proxy",
                 (
-                    "cryptography",
                     "fastapi",
                     "httpx",
                     "huggingface_hub",
                     "pandas",
                     "redis",
                     "starlette",
-                    # The release tooling reads TOML; before Python 3.11 the
-                    # parser is this package instead of the standard library.
-                    'tomli; python_version < "3.11"',
                     "typing_extensions",
                 ),
             ),

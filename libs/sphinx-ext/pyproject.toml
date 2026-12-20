@@ -91,14 +91,12 @@ youtube-gallery = [
   "pyyaml",
 ]
 proxy = [
-  "cryptography",
   "fastapi",
   "httpx",
   "huggingface_hub",
   "pandas",
   "redis",
   "starlette",
-  "tomli; python_version < \"3.11\"",
   "typing_extensions",
 ]
 

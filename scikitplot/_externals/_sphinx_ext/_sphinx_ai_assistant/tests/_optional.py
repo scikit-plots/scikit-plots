@@ -52,7 +52,6 @@ DISTRIBUTION_IMPORT_NAMES: dict[str, str] = {
 OPTIONAL_IMPORTS: frozenset[str] = frozenset(
     {
         "bs4",
-        "cryptography",
         "fastapi",
         "httpx",
         "huggingface_hub",
@@ -60,7 +59,6 @@ OPTIONAL_IMPORTS: frozenset[str] = frozenset(
         "pandas",
         "redis",
         "starlette",
-        "tomli",
         "typing_extensions",
     }
 )

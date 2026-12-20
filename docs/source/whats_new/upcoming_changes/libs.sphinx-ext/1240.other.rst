@@ -1,0 +1,5 @@
+- The ``proxy`` extra of ``scikit-plots-sphinx-ext`` no longer installs
+  ``cryptography`` or ``tomli``: only the HF Spaces proxy's release tooling used
+  them, and that tooling no longer ships in the distribution. Install
+  ``maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/requirements.txt``
+  from a source checkout to run the release gates.
