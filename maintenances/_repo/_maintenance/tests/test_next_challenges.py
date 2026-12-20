@@ -115,6 +115,14 @@ def test_cli_json_slot_and_errors(tree, capsys):
     assert "## Slot 2:" in out and "## Slot 1:" not in out and "No open pull requests" in out
     assert main(["--root", str(tree), "--slot", "99"]) == 1
     capsys.readouterr()
+    assert main(["--root", str(tree), "--open-prs", str(prs), "--slot", "2"]) == 0
+    out = capsys.readouterr().out
+    assert "## Slot 2:" in out and "considered: none." in out and "No open pull requests given" not in out
+    capsys.readouterr()
+    assert main(["--root", str(tree), "--open-prs", str(prs), "--slot", "2"]) == 0
+    out = capsys.readouterr().out
+    assert "## Slot 2:" in out and "considered: none." in out and "not given" not in out.lower()
+    capsys.readouterr()
     assert main(["--root", str(tree), "--count", "0"]) == 2
     assert main(["--root", str(tree), "--open-prs", str(tree / "missing.json")]) == 2
 
@@ -152,3 +160,25 @@ def test_a_claims_block_still_yields_to_a_changed_note_file(tree):
     """A pull request that edits or deletes a note's file claims it whatever its body says."""
     prs = [{"number": 5, "title": "t", "body": "Claims: none", "files": ["upcoming_changes/a/one.md"]}]
     assert plan(read_notes(tree), prs, count=10)["claimed"] == {"upcoming_changes/a/one.md": [5]}
+
+
+def test_a_missing_list_differs_from_an_empty_one(tree):
+    """``None`` marks the open pull requests unknown; ``[]`` means there are none."""
+    unknown, empty = plan(read_notes(tree), None), plan(read_notes(tree), [])
+    assert (unknown["open_prs_given"], empty["open_prs_given"]) == (False, True)
+    assert unknown["open_prs"] == empty["open_prs"] == []
+    assert unknown["slots"] == empty["slots"]
+    assert unknown["fingerprint"] == empty["fingerprint"]
+    assert "No open pull requests given" in render(unknown)
+    assert "No open pull requests given" not in render(empty)
+
+
+def test_a_missing_list_differs_from_an_empty_one(tree):
+    """``None`` marks the open pull requests unknown; ``[]`` means there are none."""
+    unknown, empty = plan(read_notes(tree), None), plan(read_notes(tree), [])
+    assert (unknown["open_prs_given"], empty["open_prs_given"]) == (False, True)
+    assert unknown["open_prs"] == empty["open_prs"] == []
+    assert unknown["slots"] == empty["slots"]
+    assert unknown["fingerprint"] == empty["fingerprint"]
+    assert "No open pull requests given" in nc["render"](unknown)
+    assert "No open pull requests given" not in nc["render"](empty)

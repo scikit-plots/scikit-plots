@@ -275,7 +275,7 @@ def _slug(text: str) -> str:
 
 def plan(
     notes: Sequence[dict[str, Any]],
-    open_prs: Sequence[dict[str, Any]],
+    open_prs: Sequence[dict[str, Any]] | None,
     *,
     count: int = 10,
     area: str | None = None,
@@ -288,8 +288,11 @@ def plan(
     ----------
     notes : sequence of dict
         As :func:`read_notes` returns.
-    open_prs : sequence of dict
+    open_prs : sequence of dict or None
         ``number``, ``title``, ``body``, ``files`` per open pull request.
+        ``None`` means the list was not given, so claims and busy paths
+        are unknown; an empty sequence means there are no open pull
+        requests. The report's ``open_prs_given`` keeps the difference.
     count : int, optional
         Most slots. Default: 10.
     area : str or None, optional
@@ -303,8 +306,11 @@ def plan(
         ``slots`` (the chosen notes, in order, numbered from 1), ``claimed``
         (note path to the pull requests naming it), ``busy`` (note path to
         the pull requests whose files it overlaps), ``waiting`` (startable
-        notes left out because they overlap a slot), ``shared`` and
-        ``fingerprint``, a digest of everything the choice depends on.
+        notes left out because they overlap a slot), ``shared``,
+        ``open_prs`` (the numbers considered), ``open_prs_given`` (whether
+        *open_prs* was given, even if empty) and ``fingerprint``, a digest
+        of everything the choice depends on. A missing list and an empty
+        one choose the same slots, so they share the fingerprint.
 
     Raises
     ------
@@ -313,6 +319,8 @@ def plan(
     """
     if not isinstance(count, int) or isinstance(count, bool) or count < 1:
         raise ValueError(f"count must be a positive integer, not {count!r}")
+    open_prs_given = open_prs is not None
+    open_prs = [] if open_prs is None else open_prs
     deferred = set(deferred)
     claimed: dict[str, list[int]] = {}
     busy: dict[str, list[int]] = {}
@@ -402,6 +410,7 @@ def plan(
     return {
         "fingerprint": digest,
         "open_prs": [pr["number"] for pr in open_prs],
+        "open_prs_given": open_prs_given,
         "slots": slots,
         "claimed": dict(sorted(claimed.items())),
         "busy": dict(sorted(busy.items())),
@@ -421,7 +430,7 @@ def render(report: dict[str, Any], slot: int | None = None) -> str:
         f"Open pull requests considered: {', '.join(f'#{n}' for n in report['open_prs']) or 'none'}.",
         "",
     ]
-    if not report["open_prs"]:
+    if not report["open_prs_given"]:
         out += ["**No open pull requests given**: claims and busy paths are unknown;"
                 " pass --github or --open-prs FILE.", ""]
     for s in slots:
@@ -467,7 +476,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.github:
             open_prs = fetch_open_prs(args.repo)
         else:
-            open_prs = []
+            open_prs = None
         report = plan(
             read_notes(args.root),
             open_prs,
