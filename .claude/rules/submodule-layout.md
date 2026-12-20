@@ -14,6 +14,9 @@ a source file to one.
    (Rule 143).
 5. `python -B tools/maint_tools/check_submodule_layout.py check` passes; after
    fixing a listed break, run `write` (the list only shrinks).
+6. A name that is not public API starts with an underscore (`_core.py`,
+   `_utils/`, a Space's `_space/` and `_dataset/`); a top-level package never
+   shares a name with the standard library or a PyPI distribution (Rule 180).
 
-Full rule: engineering Rule 178
+Full rules: engineering Rules 178 and 180
 (`plugins/_shared/skills/scikitplot-engineering-rules/rules/module_submodule_actual_mock_patch.md`).
