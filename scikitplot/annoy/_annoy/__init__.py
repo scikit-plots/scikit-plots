@@ -6,7 +6,7 @@
 # Authors: The scikit-plots developers
 # SPDX-License-Identifier: BSD-3-Clause
 
-# python tools/cython/cython_generate_v3.py  --src-dir scikitplot/annoy/_annoy/
+# python scikitplot/_build_utils/cython_generate.py --src-dir scikitplot/annoy/_annoy
 """
 Random.
 """

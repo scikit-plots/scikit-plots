@@ -2389,10 +2389,6 @@ words = ["query"]
     path = "tools.citation"
 
   [[tool.towncrier.section]]
-    name = "tools/cython"
-    path = "tools.cython"
-
-  [[tool.towncrier.section]]
     name = "tools/docs"
     path = "tools.docs"
 
