@@ -98,6 +98,32 @@ class BuildTests(unittest.TestCase):
             (strict / "pytest.ini").read_text(encoding="utf-8"), MODULE.PYTEST_INI_ERRORS
         )
 
+    def test_checkout_links_the_planes_and_a_rebuild_keeps_them(self) -> None:
+        (self.root / "maintenances" / "area").mkdir(parents=True)
+        (self.root / "maintenances" / "area" / "note.md").write_text("keep")
+        (self.root / "docs").mkdir()
+        (self.root / "pyproject.toml").write_text("[tool.pytest.ini_options]\n")
+        dest = MODULE.build(self.tmp / "out", "fakepkg", root=self.root, checkout=True)
+        self.assertTrue((dest / "maintenances").is_symlink())
+        self.assertEqual((dest / "maintenances" / "area" / "note.md").read_text(), "keep")
+        self.assertTrue((dest / "docs").is_symlink())
+        # Absent planes are skipped; config files are never linked.
+        self.assertFalse((dest / "plugins").exists())
+        self.assertFalse((dest / "pyproject.toml").exists())
+        # A rebuild (with or without the flag) unlinks, never deletes through.
+        MODULE.build(dest, "fakepkg", root=self.root)
+        self.assertFalse((dest / "maintenances").exists())
+        self.assertEqual((self.root / "maintenances" / "area" / "note.md").read_text(), "keep")
+        MODULE.build(dest, "fakepkg", root=self.root, checkout=True)
+        self.assertEqual((self.root / "maintenances" / "area" / "note.md").read_text(), "keep")
+
+    def test_link_checkout_refuses_a_directory_it_did_not_build(self) -> None:
+        foreign = self.tmp / "mine"
+        foreign.mkdir()
+        with self.assertRaises(ValueError):
+            MODULE.link_checkout(foreign, root=self.root)
+        self.assertEqual(list(foreign.iterdir()), [])
+
     def test_names_are_checked(self) -> None:
         for name in ("../etc", "missing", "a b"):
             with self.subTest(name=name), self.assertRaises(ValueError):
