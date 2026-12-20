@@ -15,6 +15,7 @@ the parts before it.
 | `05-responsive-accessible-player` | The player keeps its aspect ratio at any width (CSS `aspect-ratio`), and the frame gets a `title` and `loading="lazy"`. | Candidate. |
 | `06-opt-in-latex-thumbnails` | LaTeX thumbnail download is opt-in and bounded: HTTPS host allow-list, timeouts, no redirects, image type, per-file and total byte budgets, atomic writes, incremental purge, parallel merge. | Candidate (the timeout and the 404-saved-as-`.jpg` fix at least). |
 | `07-spelling` | Two misspellings in docstrings and comments. | Candidate. |
+| `08-visitor-arguments` | `visit_video_node_html` uses a `platform_url_privacy` passed to it (upstream overwrote it with the node's value first, so it had no effect); `additional_attr` defaults to `None`, not a shared `{}`, and refuses a non-mapping. | Candidate (the ignored argument). |
 
 ## When upstream changes `utils.py`
 
