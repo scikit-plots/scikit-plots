@@ -16,3 +16,16 @@
 
 2026-12-11: `_meson_features` (NumPy's Meson `import('features')`) is vendored like the other copies: `make mf` in `tools/` takes `mesonbuild/modules/features` from numpy/meson `main-numpymeson-1.11` at 136c5f5, adds the license (override) and four patches (lint header, six comment typos, an import guard so the folder is inert as part of `scikitplot`), hashes it into `vendor.lock.json`; `vendor_check.py repro mf` reproduces the tree. The previous copy was `main-numpymeson` with hand edits for stock Meson; 1.11 carries the same changes upstream, so the edits and `decorators.py` (a fallback for old Meson) are gone. `tools/meson_features_sweep.py` configures `meson_cpu/` plus one `multi_targets()` target with each stock Meson: the old copy and the vendored one behave the same, failing on 1.5, 1.8 and 1.9 (`has_multi_arguments() missing 'env'`) and passing on 1.10, 1.11 and 1.12. The declared floor `meson>=1.5.0` was therefore wrong: it is 1.10.0 in `meson.build` (Meson's own error, before any `TypeError`), `pyproject.toml` (build and dev) and `requirements/build.txt`; the pinned environments for 3.11-3.15 follow (uv: the floor only; Pipenv: `pipenv upgrade meson`, 3.15's lock hash by Pipenv's own `calculate_hash()` because Pipenv cannot run on the 3.15 beta here; `pipenv verify` passes for each). Tests: `tests/test_meson_features_sweep.py` (21, no build, Python 3.8 and 3.13).
 The contract now records the vendored folder (36 tracked files: `COPYING`, `README.md` and `vendor.lock.json` added, `decorators.py` gone; `vendor.lock.json` required). It had exited 0 with `runtime=FAIL`, so CI's `areas` job, which reads exit statuses, passed this area while its own runtime contract failed; `check_contract.py` now exits 2 unless both maintenance and runtime pass (`test_runtime_failure_fails_the_command`).
+
+## 2026-12-20 — the template scripts require Cython's Tempita (PR 1250)
+
+`tempita.py` and `cython_generate.py` fell back to the standalone `tempita`
+package when `Cython.Tempita` was missing. Run as scripts (as meson and a
+developer run them), their own folder is first on `sys.path`, so
+`import tempita` found the sibling `tempita.py`: `cython_generate.py` died
+with `AttributeError: module 'tempita' has no attribute 'Template'`, and
+`tempita.py` imported itself and failed later with an unrelated error.
+Cython is a build dependency, so the fallback is gone: both scripts need
+`Cython.Tempita` and, without it, exit 1 with the install command. A test per
+script runs it as a script under a stub `Cython`; both fail on the previous
+code. Inventory: 37 tracked files, 9 test files (`tests/test_tempita.py`).

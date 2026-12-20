@@ -1,0 +1,6 @@
+- The build's template scripts ``scikitplot/_build_utils/tempita.py`` and
+  ``cython_generate.py`` require Cython's Tempita and, without Cython, exit
+  with the command to install it. Their fallback to the standalone ``tempita``
+  package never worked when run as a script: it found the sibling
+  ``tempita.py`` instead, and ``cython_generate.py`` died with
+  ``AttributeError``.
