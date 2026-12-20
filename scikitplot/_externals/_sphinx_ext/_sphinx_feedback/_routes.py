@@ -292,6 +292,46 @@ class Route:
             pattern.fullmatch(channel) for pattern in self._wildcards
         )
 
+    def render(self, channel: str) -> tuple[dict[str, Any], ...]:
+        """
+        Render this route's storage targets for *channel*.
+
+        Parameters
+        ----------
+        channel : str
+            A valid channel; this method does not check that the route
+            serves it (:meth:`RouteTable.resolve` does).
+
+        Returns
+        -------
+        tuple of dict
+            New dictionaries, one per target, in file order.
+        """
+        return tuple(
+            _render_target(target, site_id=self.site_id, channel=channel)
+            for target in self._targets
+        )
+
+    def sample_channel(self) -> str | None:
+        """
+        Return one valid channel this route serves, or ``None``.
+
+        Notes
+        -----
+        **Developer notes.** Used to validate rendered targets at start. An
+        exact channel is returned as it is; for a pattern, each ``*`` is
+        replaced by ``0`` and the result is kept when it is a valid channel.
+        """
+        for pattern in self.channels:
+            candidate = pattern.replace("*", "0")
+            try:
+                normalize_channel(candidate)
+            except FeedbackValidationError:
+                continue
+            if self.matches(candidate):
+                return candidate
+        return None
+
 
 @dataclass(frozen=True)
 class ResolvedRoute:
@@ -374,10 +414,7 @@ class RouteTable:
             route_id=route.id,
             site_id=site,
             channel=lane,
-            targets=tuple(
-                _render_target(target, site_id=site, channel=lane)
-                for target in route._targets
-            ),
+            targets=route.render(lane),
         )
 
 

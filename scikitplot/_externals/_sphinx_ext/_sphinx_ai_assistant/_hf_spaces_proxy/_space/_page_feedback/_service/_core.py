@@ -73,12 +73,14 @@ class PageFeedbackService:
             if target.provider == "custom"
         }
         primary = config.primary
+        routes = config.routes
         logger.info(
             "page feedback service ready: mode=%s primary=%s mirrors=%d "
-            "allowed_sites=%s page_authority=%s",
+            "routes=%s allowed_sites=%s page_authority=%s",
             config.review_mode,
             f"{primary.id}({primary.provider})" if primary else "none",
             len(config.mirrors),
+            len(routes.routes) if routes is not None else "none",
             ",".join(config.allowed_site_ids) or "any",
             "on" if config.page_authority is not None else "off",
             extra={
@@ -88,6 +90,16 @@ class PageFeedbackService:
                     "targets": [
                         {"id": t.id, "provider": t.provider, "role": t.role}
                         for t in config.targets
+                    ],
+                    "routes": [
+                        {
+                            "id": route_id,
+                            "targets": [
+                                {"id": t.id, "provider": t.provider, "role": t.role}
+                                for t in targets
+                            ],
+                        }
+                        for route_id, targets in config.route_probes
                     ],
                 }
             },
@@ -193,6 +205,17 @@ class PageFeedbackService:
                 "site_id is not authorized by this feedback service",
                 code="site_not_allowed",
             )
+        routes = self.config.routes
+        if (
+            routes is not None
+            and routes.find(request["site_id"], request["channel"]) is None
+        ):
+            # Refused here, before the caller spends rate-limit budget: an
+            # unrouted pair is never stored somewhere by default.
+            raise FeedbackValidationError(
+                "no feedback route serves this site and channel",
+                code="route_not_found",
+            )
         if self._page_authority is not None:
             authority_key = (request["site_id"], request["page_id"])
             if authority_key not in self._page_authority:
@@ -210,6 +233,47 @@ class PageFeedbackService:
                     code="page_revision_mismatch",
                 )
         return request
+
+    def _targets_for(
+        self, request: dict[str, Any]
+    ) -> tuple[str, tuple[StorageTarget, ...]]:
+        """
+        Return the route id and targets for one validated request.
+
+        Raises
+        ------
+        FeedbackValidationError
+            ``route_not_found``: no route serves the request's site and
+            channel, so nothing is stored.
+        FeedbackServiceUnavailable
+            ``route_target_invalid``: the route renders a target that breaks
+            a target rule for this channel.
+        """
+        try:
+            route_id, targets = self.config.targets_for(
+                request["site_id"], request["channel"]
+            )
+        except FeedbackServiceConfigError as exc:
+            raise FeedbackServiceUnavailable(
+                "route_target_invalid",
+                "The feedback route renders an invalid storage target",
+            ) from exc
+        if route_id:
+            logger.debug(
+                "feedback routed: route=%s site=%s channel=%s",
+                route_id,
+                request["site_id"],
+                request["channel"],
+                extra={
+                    "feedback": {
+                        "event": "routed",
+                        "route": route_id,
+                        "site_id": request["site_id"],
+                        "channel": request["channel"],
+                    }
+                },
+            )
+        return route_id, targets
 
     async def _write_custom(
         self, target: StorageTarget, *, event: dict[str, Any], request_hash: str
@@ -351,7 +415,9 @@ class PageFeedbackService:
         request = self.validate_request(payload)
         request_hash = feedback_request_hash(request)
         event = build_feedback_event(request)
-        primary = self.config.primary
+        _route_id, targets = self._targets_for(request)
+        primary = next((t for t in targets if t.role == "primary"), None)
+        mirrors = tuple(t for t in targets if t.role == "mirror")
         if primary is None:
             raise FeedbackServiceUnavailable(
                 "primary_missing",
@@ -411,8 +477,7 @@ class PageFeedbackService:
                 return mirror.id, "degraded"
 
         tasks = {
-            asyncio.create_task(write_mirror(mirror)): mirror.id
-            for mirror in self.config.mirrors
+            asyncio.create_task(write_mirror(mirror)): mirror.id for mirror in mirrors
         }
         if tasks:
             pending: set[asyncio.Task] = set()

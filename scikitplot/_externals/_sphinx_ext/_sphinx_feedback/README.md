@@ -199,10 +199,50 @@ FEEDBACK_ALLOWED_SITE_IDS=my-docs
 
 `FEEDBACK_ALLOWED_SITE_IDS` is an optional exact server-side allowlist. It prevents a
 direct client from changing the browser-supplied `site_id` to pollute another logical
-site; any other `site_id` is answered with `422 site_not_allowed`. The Scikit-Plots proxy
-binds its generic feedback route to `scikit-plots-learn,scikit-plots` by default (the
-`scikit-plots-learn.readthedocs.io` and `scikit-plots.github.io` sites). Blank preserves
-generic multi-site compatibility.
+site; any other `site_id` is answered with `422 site_not_allowed`. Blank accepts any
+site with a static topology; with routes (below) it defaults to the routed sites.
+
+## Routing by site and channel
+
+`FEEDBACK_ROUTES_FILE` names a route table (contract `page.feedback-routes.v1`) that
+decides, per event, where the feedback of one site and one docs channel is stored. It
+replaces `FEEDBACK_STORAGE_TARGETS` and the one-target shorthands: setting any of them
+beside it stops the service at start, so no setting is silently ignored.
+
+```json
+{
+  "contract": "page.feedback-routes.v1",
+  "routes": [
+    {"id": "docs-dev", "site_id": "my-docs", "channels": ["dev"],
+     "storage": [{"id": "review", "provider": "github", "role": "primary",
+                  "repo": "org/my-docs", "paths": {"feedback": "feedback/dev"}}]},
+    {"id": "docs-releases", "site_id": "my-docs", "channels": ["*"],
+     "storage": [{"id": "review", "provider": "github", "role": "primary",
+                  "repo": "org/my-docs-feedback", "branch": "main",
+                  "paths": {"feedback": "{site_id}/{channel}"}}]}
+  ]
+}
+```
+
+- Routes are tried in file order; the first whose `site_id` matches and whose channel
+  pattern matches wins. `*` matches one or more channel characters. A pattern that an
+  earlier route always wins is refused.
+- `repo`, `branch`, `database`, `repository_path`, `url` and `paths.feedback` may use
+  `{site_id}` and `{channel}`: a folder per channel, a branch per channel (for example a
+  maintenance branch), or a repository per site are the same mechanism.
+- A site or channel with no route is answered with `422 route_not_found` before the
+  request uses rate-limit budget; it is never stored somewhere by default.
+- Each route is rendered for one sample channel at start and must pass every target rule
+  and the review mode. A channel that still renders an invalid target (a name too long,
+  say) is answered with `503`, code `route_target_invalid`, and nothing is stored.
+- The table is public data: credentials are named by `token_env`, never written in it.
+  `custom` targets cannot be routed (their adapter is imported once at start).
+
+The Scikit-Plots proxy ships `page_feedback_routes.json`: feedback on
+`scikit-plots.github.io` (`scikit-plots`) opens a pull request in
+`scikit-plots/scikit-plots`, feedback on `scikit-plots-learn.readthedocs.io`
+(`scikit-plots-learn`) one in `scikit-plots/learn`, each under
+`docs/source/_feedback/<channel>`. A Space that sets its own topology uses that instead.
 
 ## Supporting any site
 
@@ -356,7 +396,8 @@ policy says.
 ## Storage providers
 
 Exactly one primary is authoritative; up to four mirrors are durability-only. Configure
-with `FEEDBACK_STORAGE_TARGETS` (a JSON list) or a one-target shorthand.
+with `FEEDBACK_STORAGE_TARGETS` (a JSON list), a one-target shorthand, or per site and
+channel with routes (above).
 
 | Provider | Where events go | Network | Shorthand (`FEEDBACK_REVIEW_MODE` + env) |
 | --- | --- | --- | --- |

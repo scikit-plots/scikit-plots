@@ -21,6 +21,7 @@ EXPECTED_VENDORED = {
     "__init__.py",
     "_contracts.py",
     "_network.py",
+    "_routes.py",
     "_service/__init__.py",
     "_service/_bitbucket.py",
     "_service/_bitbucket_dc.py",

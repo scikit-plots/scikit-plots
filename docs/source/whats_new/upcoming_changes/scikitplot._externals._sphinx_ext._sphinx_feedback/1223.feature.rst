@@ -1,0 +1,8 @@
+- The page-feedback service stores each event where a route table
+  (``FEEDBACK_ROUTES_FILE``, contract ``page.feedback-routes.v1``) says for
+  its site and docs channel: a repository, branch, database or folder may use
+  ``{site_id}`` and ``{channel}``. A site or channel with no route is refused
+  with ``route_not_found`` instead of being stored somewhere by default. The
+  Scikit-Plots proxy now sends feedback on ``scikit-plots.github.io`` to
+  ``scikit-plots/scikit-plots`` and feedback on the Learn site to
+  ``scikit-plots/learn``, each under ``docs/source/_feedback/<channel>``.

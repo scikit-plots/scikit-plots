@@ -1,0 +1,99 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_service_routes.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "routes: static targets for every event",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "        if self.routes is None:\n            return \"\", self.targets\n",
+      "new": "        if True:\n            return \"\", self.targets\n"
+    },
+    {
+      "label": "routes: blank routes file still loads",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "    if not raw:\n        return None, ()\n",
+      "new": "    if not raw and False:\n        return None, ()\n"
+    },
+    {
+      "label": "routes: allowed while disabled",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "    if mode == \"disabled\":\n        raise FeedbackServiceConfigError(\n            \"FEEDBACK_ROUTES_FILE must be blank",
+      "new": "    if False:\n        raise FeedbackServiceConfigError(\n            \"FEEDBACK_ROUTES_FILE must be blank"
+    },
+    {
+      "label": "routes: static settings ignored beside routes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "    if conflicting:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "routes: unrouted allowlisted site accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "        if unrouted:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "routes: allowed sites not taken from routes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "        allowed = allowed or routes.site_ids\n",
+      "new": "        allowed = allowed\n"
+    },
+    {
+      "label": "routes: custom provider routable",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "    if any(target.get(\"provider\") == \"custom\" for target in rendered):",
+      "new": "    if False:"
+    },
+    {
+      "label": "routes: mode not checked per route at start",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "        targets = parse_storage_targets(list(rendered))\n        _check_mode_targets(mode, targets)\n",
+      "new": "        targets = parse_storage_targets(list(rendered))\n"
+    },
+    {
+      "label": "routes: a route with no valid channel accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "    if channel is None:\n        raise FeedbackServiceConfigError(",
+      "new": "    if channel is None and False:\n        raise FeedbackServiceConfigError("
+    },
+    {
+      "label": "routes: sample channel keeps the wildcard",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_routes.py",
+      "old": "            candidate = pattern.replace(\"*\", \"0\")\n",
+      "new": "            candidate = pattern\n"
+    },
+    {
+      "label": "core: unrouted pair reaches submit",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_core.py",
+      "old": "            routes is not None\n            and routes.find(",
+      "new": "            False\n            and routes.find("
+    },
+    {
+      "label": "core: invalid rendered target not mapped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_core.py",
+      "old": "        except FeedbackServiceConfigError as exc:\n            raise FeedbackServiceUnavailable(\n                \"route_target_invalid\",",
+      "new": "        except ZeroDivisionError as exc:\n            raise FeedbackServiceUnavailable(\n                \"route_target_invalid\","
+    },
+    {
+      "label": "core: static mirrors for a routed event",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_core.py",
+      "old": "for mirror in mirrors\n",
+      "new": "for mirror in self.config.mirrors\n"
+    },
+    {
+      "label": "core: static primary for a routed event",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_core.py",
+      "old": "        primary = next((t for t in targets if t.role == \"primary\"), None)\n",
+      "new": "        primary = self.config.primary\n"
+    }
+  ]
+}
