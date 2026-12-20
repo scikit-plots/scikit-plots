@@ -19,3 +19,15 @@ marked as superseded by that run. The two contract tests that asserted the
 findings on the live tree now assert it is clean, and a clone with the defects
 reintroduced is still caught. `release_matrix` stays BLOCKED (no installed
 wheel, docs or platform matrix run).
+
+## 2026-12-20 — `plotting_scope` list defaults (PR 1247)
+
+Closed `upcoming_changes/scikitplot/decile/mutable-default-arguments.md`.
+`ModelPlotPy.plotting_scope` defaulted `select_model_label`,
+`select_dataset_label` and `select_targetclass` to list literals shared by
+every call; they now default to `None`, which means "let the scope choose" as
+an empty list did, and the three parameters document that. The lists were
+never modified in practice (`_check_input` returns a copy), so results are
+unchanged. Tested against a built install (the package imports the compiled
+`scikitplot._lib`): 191 passed. `decile_plotting_scope_defaults.json`
+(`"against": "installed"`, PR 1246): 2 of 2 killed.

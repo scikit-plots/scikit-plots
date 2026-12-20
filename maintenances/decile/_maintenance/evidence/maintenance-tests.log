@@ -22,14 +22,14 @@ maintenances/decile/_maintenance/tests/test_contract.py::test_update_refuses_fai
 maintenances/decile/_maintenance/tests/test_probe_contracts.py::test_no_module_scope_runtime_import PASSED [ 95%]
 maintenances/decile/_maintenance/tests/test_probe_contracts.py::test_help_runs_isolated PASSED [100%]
 
-============================= 21 passed in 31.95s ==============================
+============================= 21 passed in 32.83s ==============================
 
 $ python -B maintenances/decile/_maintenance/check_trackers.py --json
 {
   "subsystem": "scikitplot.decile",
   "maintenance_status": "PASS",
   "runtime_status": "PASS",
-  "runtime_fingerprint": "0ea401f60aaf825068a6e0668264a513e79e11d053583fd06dcf54e983f4fe44",
+  "runtime_fingerprint": "da82ddf4059f3cdf332e628feefa9c0fbd944ca096e988304635d422f86bfdc8",
   "inventory": {
     "tracked_files": 12,
     "production_python_files": 6,
