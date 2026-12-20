@@ -1,0 +1,14 @@
+{
+  "tests": ["tools/maint_tools/tests/test_submodule_check.py"],
+  "pytest_args": ["-x", "-q", "--noconftest", "-p", "no:randomly", "--rootdir=.", "-k", "Skipped"],
+  "mutations": [
+    {"label": "the count is not read", "file": "tools/maint_tools/submodule_check.py",
+     "old": "    return int(found.group(1)) if found else 0\n", "new": "    return 0\n"},
+    {"label": "a word ending in skipped counts", "file": "tools/maint_tools/submodule_check.py",
+     "old": "_SKIPPED = re.compile(r\"\\b(\\d+) skipped\\b\")", "new": "_SKIPPED = re.compile(r\"\\b(\\d+) skipped\")"},
+    {"label": "the note shows without a survivor", "file": "tools/maint_tools/submodule_check.py",
+     "old": "        if survived and skipped:\n", "new": "        if skipped:\n"},
+    {"label": "the JSON report drops the count", "file": "tools/maint_tools/submodule_check.py",
+     "old": "\"survived\": survived, \"baseline_skipped\": skipped}", "new": "\"survived\": survived}"}
+  ]
+}
