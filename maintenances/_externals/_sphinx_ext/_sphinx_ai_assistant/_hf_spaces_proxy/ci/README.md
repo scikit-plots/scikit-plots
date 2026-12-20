@@ -10,7 +10,7 @@ Commands and code paths here are relative to the extension folder,
 The portable entrypoint is:
 
 ```bash
-python -I _hf_spaces_proxy/gate.py ci.run_redis_chaos --mode all
+python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py ci.run_redis_chaos --mode all
 ```
 
 It is intentionally **fail closed**: Redis 7/8 `redis-server`, `pytest`, and the
@@ -47,7 +47,7 @@ loopback inside the disposable CI container.
 For release CI, invoke the same gate with a destination outside the source tree:
 
 ```bash
-python -I _hf_spaces_proxy/gate.py ci.run_redis_chaos --mode all \
+python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py ci.run_redis_chaos --mode all \
   --attestation-dir /secure/evidence \
   --source-revision "$SOURCE_REVISION" \
   --redis-image 'redis:8.2.9-bookworm@sha256:7d1e4ce8b9395088377ab382d1f6cfdbd13b3690795198a0399ab8d683064d6d'

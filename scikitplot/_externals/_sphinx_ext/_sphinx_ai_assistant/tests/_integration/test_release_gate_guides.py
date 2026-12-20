@@ -1,8 +1,8 @@
 """
 The release-gate guides live in the maintenance plane, indexed in one table.
 
-The gates (``_hf_spaces_proxy/security/``, ``ci/``) ship with the library;
-their guides do not. ``maintenances/.../_hf_spaces_proxy/security/README.md``
+The gates (``_hf_spaces_proxy/security/``, ``ci/``) ship with the library
+for now; their guides and the bootstrap that starts them do not. ``maintenances/.../_hf_spaces_proxy/security/README.md``
 maps every module ``gate.py --list`` prints to its guide. These tests keep the
 table, the folder and the gate list in step, so a new gate or guide cannot be
 added without its row and a moved guide cannot leave a dead link.
@@ -12,13 +12,25 @@ from __future__ import annotations
 
 import re
 
+import subprocess
+import sys
+
+from .. import _paths
 from .._paths import RUNTIME_ROOT, proxy_guide
-from ..._hf_spaces_proxy import gate
 
 PROXY = RUNTIME_ROOT / "_hf_spaces_proxy"
 #: ``| `security.x` | [`GUIDE.md`](GUIDE.md) | ... |``
 _ROW = re.compile(r"^\| `((?:security|ci)\.[a-z][a-z0-9_]*)` \| \[`[^`]+`\]\(([^)\s]+)\) \|", re.M)
 _LINK = re.compile(r"\]\(([^)\s#]+)\)")
+
+
+def _runnable() -> list[str]:
+    """The gates the bootstrap can start, as ``gate.py --list`` prints them."""
+    done = subprocess.run(
+        [sys.executable, "-I", str(_paths.RELEASE_BOOTSTRAP), "--list"],
+        capture_output=True, encoding="utf-8", timeout=60, check=True,
+    )  # fmt: skip
+    return done.stdout.split()
 
 
 def _index() -> str:
@@ -32,7 +44,7 @@ def _index() -> str:
 def test_every_gate_module_has_exactly_one_row() -> None:
     rows = [module for module, _ in _ROW.findall(_index())]
     assert len(rows) == len(set(rows)), "a module is listed twice"
-    assert sorted(rows) == sorted(gate.runnable())
+    assert sorted(rows) == sorted(_runnable())
 
 
 def test_every_link_in_the_index_resolves() -> None:

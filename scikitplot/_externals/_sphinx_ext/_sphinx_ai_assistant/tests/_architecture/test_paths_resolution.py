@@ -137,3 +137,4 @@ def test_every_exported_repository_path_exists_in_a_checkout():
         path = getattr(_paths, name)
         assert path.is_dir(), f"{name} -> {path.relative_to(repository)} does not exist"
     assert (_paths.SKILL_ROOT / "SKILL.md").is_file()
+    assert _paths.RELEASE_BOOTSTRAP.is_file(), _paths.RELEASE_BOOTSTRAP.relative_to(repository)

@@ -3,6 +3,7 @@
 """Package/deployment layout owned by :mod:`_hf_spaces_proxy.__init__`."""
 from __future__ import annotations
 
+from .. import _paths
 from .._paths import RUNTIME_ROOT
 
 from pathlib import Path
@@ -17,13 +18,14 @@ CONNECTOR = PROXY / "_space"
 UTILS = PROXY / "_space" / "_utils"
 PROVIDERS = PROXY / "_space" / "_providers"
 PAGE_FEEDBACK = PROXY / "_space" / "_page_feedback"
-EXPECTED_PACKAGE_ROOT_PY = {"__init__.py", "app.py", "gate.py"}
+EXPECTED_PACKAGE_ROOT_PY = {"__init__.py", "app.py"}
 EXPECTED_DEPLOY_ENTRYPOINTS = {"app.py"}
 #: Packages the image copies whole beside ``app.py``.
 EXPECTED_DEPLOY_PACKAGES = {"_space", "_dataset"}
 DATASET = PROXY / "_dataset"
-#: Run from a checkout or an installed copy, never deployed: the release-gate
-#: bootstrap (``gate.py security.<gate>``).
+#: Never deployed: the release-gate bootstrap. It lives in the maintenance
+#: plane (``maintenances/.../_hf_spaces_proxy/gate.py``), not in this folder,
+#: and the image must never copy a file of that name.
 RELEASE_ENTRYPOINTS = {"gate.py"}
 
 
@@ -192,3 +194,42 @@ def test_docker_runtime_copy_set_is_standalone_importable(tmp_path: Path) -> Non
         text=True,
     )
     assert tuple(int(part) for part in proc.stdout.strip().split(".")) >= (7, 4, 0)
+
+
+def _gates() -> list[str]:
+    """The proxy's runnable gates, read from the runtime folder (no checkout needed)."""
+    names = []
+    for package in ("security", "ci"):
+        for path in sorted((PROXY / package).glob("[a-z]*.py")):
+            if 'if __name__ == "__main__":' in path.read_text(encoding="utf-8"):
+                names.append(f"{package}.{path.stem}")
+    return names
+
+
+def test_the_bootstrap_lists_exactly_the_gates_of_this_folder(tmp_path) -> None:
+    done = subprocess.run(
+        [sys.executable, "-I", str(_paths.RELEASE_BOOTSTRAP), "--list"],
+        cwd=tmp_path, capture_output=True, encoding="utf-8", timeout=60, check=False,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.split() == _gates()
+
+
+@pytest.mark.parametrize("name", _gates())
+def test_every_gate_starts_through_the_bootstrap_in_an_isolated_process(tmp_path, name) -> None:
+    """Each gate imports, with the proxy's dependencies, in a fresh ``python -I``.
+
+    A module in the working directory and on ``PYTHONPATH`` must not be seen:
+    ``-I`` drops both, and the bootstrap adds nothing to ``sys.path``.
+    """
+    import os
+
+    for shadow in ("source_tree.py", "verify_release_evidence.py", "_space.py"):
+        (tmp_path / shadow).write_text("raise RuntimeError('shadow')\n", encoding="utf-8")
+    done = subprocess.run(
+        [sys.executable, "-I", str(_paths.RELEASE_BOOTSTRAP), name, "--help"],
+        cwd=tmp_path, env=dict(os.environ, PYTHONPATH=str(tmp_path)),
+        capture_output=True, encoding="utf-8", timeout=120, check=False,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stderr
+    assert "shadow" not in done.stderr

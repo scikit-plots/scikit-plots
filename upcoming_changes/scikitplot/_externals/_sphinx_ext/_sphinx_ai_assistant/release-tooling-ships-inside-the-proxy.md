@@ -117,6 +117,20 @@ copy of the proxy.
 4. The gate tests move with the gates and run in CI as maintenance-plane
    tests (`maintenances/**/_maintenance/tests`, which CI finds at run time).
 
+## Progress
+
+- Step 1, one root for runtime paths: done in PR 1236
+  (`security/_runtime.py`: `proxy_root`, `extension_root`, `import_root`).
+- Step 2, the bootstrap: done in PR 1239. `gate.py` lives in
+  `maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/`
+  and registers `_hf_spaces_proxy` with `__path__ == [runtime, maintenance]`,
+  refusing a module name present in both folders. Its tests are in
+  `maintenances/.../_sphinx_ai_assistant/_maintenance/tests/test_gate.py`
+  (standard library only); "every real gate starts through it" is checked in
+  `tests/_hf_spaces_proxy/test___init__.py`.
+- Next: move `ci/` and the compose reference into the maintenance folder,
+  then `security/`.
+
 ## Verification / acceptance criteria
 
 - `{p.name for p in _hf_spaces_proxy.iterdir()}` is exactly the deploy unit
@@ -127,8 +141,10 @@ copy of the proxy.
   re-anchored and still kill every mutant.
 - The runtime-source digest of an unchanged tree is the same before and after
   the move.
-- `sweep_static.py --fail-on import-*` passes; the only `entry-point` is the
-  moved `gate.py`.
+- `sweep_static.py --fail-on import-*` passes. The sweep reads only
+  `scikitplot/`, so the moved bootstrap needs no `entry-point` entry; its
+  path-based load is held by its own tests
+  (`maintenances/.../_maintenance/tests/test_gate.py`) and a mutation spec.
 
 ## Documentation impact
 

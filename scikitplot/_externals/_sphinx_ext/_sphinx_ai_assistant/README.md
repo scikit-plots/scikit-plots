@@ -717,7 +717,7 @@ _sphinx_ai_assistant/
 │   │   ├── storage.md                 # Storage targets, mirrors, migration
 │   │   ├── contributions.md           # Contribution lifecycle and review
 │   │   └── feedback-review.md         # Ratings, Q&A review, page feedback
-│   ├── security/  ci/  gate.py        # Release gates (never deployed)
+│   ├── security/  ci/                 # Release gates (never deployed)
 │   └── README.md                      # Proxy deployment / Variables / Secrets
 ├── _cf_worker/                        # Cloudflare Worker proxy alternative
 ├── tests/                             # Python + registered Node/browser harnesses
@@ -1222,7 +1222,7 @@ real-Redis test gate can be made mandatory in Redis-enabled CI with
 portable reconnect/cluster/security doctor still runs.
 
 Run 147 makes that live authority gate reproducible in parent CI without adding a new runtime
-contract. `python -I _hf_spaces_proxy/gate.py ci.run_redis_chaos --mode all` requires Redis 7/8 and the
+contract. `python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py ci.run_redis_chaos --mode all` requires Redis 7/8 and the
 pinned redis-py client, executes the Run 146 standalone real-Lua/restart doctor, then builds a real
 six-node Redis Cluster in loopback. The cluster doctor races two OS processes for one ZIP provenance
 reservation, kills the primary that owns the `{provider-artifact}` slot, waits for replica
