@@ -11,7 +11,7 @@
     "no:randomly",
     "--rootdir=.",
     "-k",
-    "keeps_its_package or live_cluster"
+    "keeps_its_package or live_cluster or start_rule"
   ],
   "mutations": [
     {
@@ -19,6 +19,18 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/_cases/lifecycle/redis_cluster.py",
       "old": "        \"-m\",\n        __spec__.name,\n",
       "new": "        str(_THIS),\n"
+    },
+    {
+      "label": "one command by package name is enough again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_test_layout.py",
+      "old": "    return bool(commands) and all(_is_by_package_name(c) for c in commands)\n",
+      "new": "    return bool(commands) and any(_is_by_package_name(c) for c in commands)\n"
+    },
+    {
+      "label": "a module with no command passes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_test_layout.py",
+      "old": "    return bool(commands) and all(_is_by_package_name(c) for c in commands)\n",
+      "new": "    return all(_is_by_package_name(c) for c in commands)\n"
     }
   ]
 }
