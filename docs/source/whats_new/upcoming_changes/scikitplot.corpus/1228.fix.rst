@@ -1,0 +1,8 @@
+- :class:`~scikitplot.corpus.ZipReader` extracts every member before it
+  reads any, as :class:`~scikitplot.corpus.TarReader` does, so a video or
+  audio member finds the subtitle or transcript file stored beside it
+  (``clip.mp4`` with ``clip.srt``). The same files now give the same chunks
+  from a folder, a zip or a tar. As in a tar, a zip keeps the last copy of
+  each name (letter case ignored) and counts the others as ``"duplicate"``,
+  and with ``on_text_limit="truncate"`` the members left out by the
+  extraction budget are counted as ``"over-budget"``.

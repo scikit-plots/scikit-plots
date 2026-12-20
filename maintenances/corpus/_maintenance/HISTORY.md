@@ -1,5 +1,25 @@
 # Corpus maintenance history
 
+## 2026-12-20 - zip members extracted before any is read, PR 1228
+
+- **CX-55 (fixed): a video in a zip gave no text from its subtitle file.**
+  `ZipReader` extracted and read one member at a time, so `clip.mp4` was
+  read before `clip.srt` existed (natural order puts media first). Both
+  archive readers now extract through `ZipReader._extract_selected` and read
+  through `_read_extracted`: every selected member is extracted, then read
+  in natural order. A zip keeps the last copy of each name (case ignored,
+  `"duplicate"`) and, with `on_text_limit="truncate"`, counts the members
+  the budget leaves out (`"over-budget"`), as a tar does; the members kept
+  are still the natural-order prefix.
+- Evidence: 10 of 11 new tests fail on the old readers (the eleventh pins a
+  nested archive's own limit, which no test covered); 11 planted mutations
+  are all killed. Corpus suite in the stand-in: 7157 passed, the 9
+  Levenshtein failures of a stand-in without compiled parts. Real files
+  (gallery data as zip and tar, and the gallery MP3 with a transcript):
+  0 errors, 0 unstable; only the MP3-and-transcript zip changed, and its
+  text now equals the tar's.
+- `area_evidence.py refresh corpus`: `maintenance=PASS release=PASS`.
+
 ## 2026-12-05 - records refreshed after Rule 175 batches 1 and 3
 
 - Runtime change (PR 1101, PR 1106): typing-only imports under

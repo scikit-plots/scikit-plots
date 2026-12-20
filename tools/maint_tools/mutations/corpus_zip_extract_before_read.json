@@ -1,0 +1,90 @@
+{
+ "package": "corpus",
+ "with": [
+  "lean",
+  "logging",
+  "_distributions"
+ ],
+ "warnings_as_errors": true,
+ "test_paths": [
+  "_readers/tests/test__zip_companions.py",
+  "_readers/tests/test__tar.py",
+  "_readers/tests/test__text_and_zip.py",
+  "tests/test__text_limit.py",
+  "tests/test__archive_budget.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "zip: reads in stored order, not natural order",
+   "file": "_readers/_zip.py",
+   "old": "                for info in sorted(\n                    last.values(), key=lambda m: _natural_key(m.filename)\n                ):\n",
+   "new": "                for info in last.values():\n"
+  },
+  {
+   "label": "zip: duplicate names compared with letter case",
+   "file": "_readers/_zip.py",
+   "old": "                    key = info.filename.casefold()\n",
+   "new": "                    key = info.filename\n"
+  },
+  {
+   "label": "zip: duplicate copies not counted",
+   "file": "_readers/_zip.py",
+   "old": "                    if key in last:\n                        coverage.skip(\"duplicate\")\n",
+   "new": ""
+  },
+  {
+   "label": "extract: truncate never keeps what was extracted",
+   "file": "_readers/_zip.py",
+   "old": "ctx is not None and ctx[0] == 1 and self.on_text_limit == \"truncate\"",
+   "new": "False"
+  },
+  {
+   "label": "extract: members left by the budget not counted",
+   "file": "_readers/_zip.py",
+   "old": "            coverage.skip(\"over-budget\", len(selected) - len(extracted) - unwritable)\n",
+   "new": "            pass\n"
+  },
+  {
+   "label": "extract: declared size not checked",
+   "file": "_readers/_zip.py",
+   "old": "                if size > allowed:\n",
+   "new": "                if False:\n"
+  },
+  {
+   "label": "extract: shared budget not reduced",
+   "file": "_readers/_zip.py",
+   "old": "            budget.remaining -= copied\n            extracted.add(member)\n",
+   "new": "            extracted.add(member)\n"
+  },
+  {
+   "label": "extract: own limit not reduced",
+   "file": "_readers/_zip.py",
+   "old": "            used += copied\n",
+   "new": ""
+  },
+  {
+   "label": "read: members not extracted are read too",
+   "file": "_readers/_zip.py",
+   "old": "            if member in extracted:\n",
+   "new": "            if True:\n"
+  },
+  {
+   "label": "read: the budget error is not raised after the kept members",
+   "file": "_readers/_zip.py",
+   "old": "        if stopped is not None:\n            raise stopped\n",
+   "new": ""
+  },
+  {
+   "label": "tar: no longer goes through the shared extraction (reads nothing)",
+   "file": "_readers/_tar.py",
+   "old": "        extracted, stopped = self._extract_selected(\n            sorted(chosen, key=lambda c: c[4].offset_data),\n",
+   "new": "        extracted, stopped = self._extract_selected(\n            [],\n"
+  }
+ ]
+}
