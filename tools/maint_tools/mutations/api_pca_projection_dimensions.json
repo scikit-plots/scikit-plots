@@ -1,0 +1,52 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/api/decomposition/tests/test__projection.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-k",
+  "TestDimensions"
+ ],
+ "mutations": [
+  {
+   "label": "the default is a shared list again",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "    dimensions=None,\n",
+   "new": "    dimensions=[0, 1],\n"
+  },
+  {
+   "label": "the caller's list is normalised in place",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "        result.append(index % n_components)\n",
+   "new": "        result.append(index % n_components)\n        if isinstance(dimensions, list):\n            dimensions[len(result) - 1] = result[-1]\n"
+  },
+  {
+   "label": "any count of indices accepted",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "    if len(indices) != 2:\n",
+   "new": "    if len(indices) < 2:\n"
+  },
+  {
+   "label": "booleans count as indices",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "        if isinstance(index, (bool, np.bool_)):\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "the range is not checked",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "        if not -n_components <= index < n_components:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "a negative index keeps its wrong label",
+   "file": "scikitplot/api/decomposition/_projection.py",
+   "old": "        result.append(index % n_components)\n",
+   "new": "        result.append(index)\n"
+  }
+ ]
+}
