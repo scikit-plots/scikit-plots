@@ -16,6 +16,8 @@ import json
 from pathlib import Path
 import re
 
+import pytest
+
 from .._paths import (
     MAINTENANCE_ROOT,
     RUNTIME_ROOT,
@@ -328,22 +330,59 @@ def _has_main_guard(path: Path) -> bool:
     return False
 
 
+def _self_commands(tree: ast.AST) -> list[ast.AST]:
+    """Return every command list or tuple whose first item is ``sys.executable``."""
+    return [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.List, ast.Tuple))
+        and node.elts
+        and isinstance(node.elts[0], ast.Attribute)
+        and node.elts[0].attr == "executable"
+        and isinstance(node.elts[0].value, ast.Name)
+        and node.elts[0].value.id == "sys"
+    ]
+
+
+def _is_by_package_name(command: ast.AST) -> bool:
+    """Return whether ``command`` is ``[sys.executable, "-m", __spec__.name, ...]``."""
+    elts = command.elts
+    return (
+        len(elts) >= 3
+        and isinstance(elts[1], ast.Constant)
+        and elts[1].value == "-m"
+        and isinstance(elts[2], ast.Attribute)
+        and elts[2].attr == "name"
+        and isinstance(elts[2].value, ast.Name)
+        and elts[2].value.id == "__spec__"
+    )
+
+
 def _starts_itself_by_package_name(tree: ast.AST) -> bool:
-    """Return whether a command list holds ``"-m", __spec__.name`` in that order."""
-    for node in ast.walk(tree):
-        if not isinstance(node, (ast.List, ast.Tuple)):
-            continue
-        for flag, name in zip(node.elts, node.elts[1:]):
-            if (
-                isinstance(flag, ast.Constant)
-                and flag.value == "-m"
-                and isinstance(name, ast.Attribute)
-                and name.attr == "name"
-                and isinstance(name.value, ast.Name)
-                and name.value.id == "__spec__"
-            ):
-                return True
-    return False
+    """Return whether every ``sys.executable`` command is ``"-m", __spec__.name``.
+
+    One such command is not enough: a module can start itself correctly in
+    one place (a check of its own identity) and as a file in another (the
+    workers of a race), and the second is the one that fails late.
+    """
+    commands = _self_commands(tree)
+    return bool(commands) and all(_is_by_package_name(c) for c in commands)
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ('cmd = [sys.executable, "-m", __spec__.name, "--x"]', True),
+        ('a = [sys.executable, "-m", __spec__.name]\nb = [sys.executable, str(_THIS), "--w"]', False),
+        ('cmd = [sys.executable, __file__]', False),
+        ('cmd = [sys.executable, "-m", "pkg.mod"]', False),
+        ('cmd = ["python", "-m", __spec__.name]', False),
+        ("x = 1", False),
+    ],
+    ids=["by-name", "one-of-two-as-a-file", "as-a-file", "fixed-name", "not-this-interpreter", "no-command"],
+)
+def test_the_start_rule_checks_every_command(source: str, expected: bool) -> None:
+    assert _starts_itself_by_package_name(ast.parse(source)) is expected
 
 
 def test_a_test_module_that_runs_as_a_program_keeps_its_package() -> None:
