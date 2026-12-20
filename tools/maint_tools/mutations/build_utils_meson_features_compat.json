@@ -1,0 +1,62 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/_build_utils/tests/test__meson_features_compat.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "noKwargs checks positional arguments too",
+   "file": "scikitplot/_build_utils/_meson_features/_compat.py",
+   "old": "return TypedArgs(f.__name__, process_posargs=False)(f)",
+   "new": "return TypedArgs(f.__name__)(f)"
+  },
+  {
+   "label": "noPosargs refuses keyword arguments",
+   "file": "scikitplot/_build_utils/_meson_features/_compat.py",
+   "old": "return TypedArgs(f.__name__, unknown_kwargs=True)(f)",
+   "new": "return TypedArgs(f.__name__)(f)"
+  },
+  {
+   "label": "typed_pos_args refuses keyword arguments",
+   "file": "scikitplot/_build_utils/_meson_features/_compat.py",
+   "old": "            var_types=var,\n            unknown_kwargs=True,\n",
+   "new": "            var_types=var,\n"
+  },
+  {
+   "label": "min_varargs dropped",
+   "file": "scikitplot/_build_utils/_meson_features/_compat.py",
+   "old": "VarArgInfo(varargs, min_args=min_varargs, max_args=max_varargs)",
+   "new": "VarArgInfo(varargs, max_args=max_varargs)"
+  },
+  {
+   "label": "max_varargs dropped",
+   "file": "scikitplot/_build_utils/_meson_features/_compat.py",
+   "old": "VarArgInfo(varargs, min_args=min_varargs, max_args=max_varargs)",
+   "new": "VarArgInfo(varargs, min_args=min_varargs)"
+  },
+  {
+   "label": "optional arguments dropped",
+   "file": "scikitplot/_build_utils/_meson_features/_compat.py",
+   "old": "opt_types=[OptArgInfo(t) for t in optargs or []],",
+   "new": "opt_types=[],"
+  },
+  {
+   "label": "allow_unknown ignored",
+   "file": "scikitplot/_build_utils/_meson_features/_compat.py",
+   "old": "            unknown_kwargs=allow_unknown,\n            process_posargs=False,\n",
+   "new": "            process_posargs=False,\n"
+  },
+  {
+   "label": "typed_kwargs checks positional arguments too",
+   "file": "scikitplot/_build_utils/_meson_features/_compat.py",
+   "old": "            unknown_kwargs=allow_unknown,\n            process_posargs=False,\n",
+   "new": "            unknown_kwargs=allow_unknown,\n"
+  }
+ ]
+}
