@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from ... import _paths
 from ..._paths import RUNTIME_ROOT
 
 import importlib
@@ -25,7 +26,7 @@ def test_offline_supply_chain_verifier_and_locked_advisory_floors():
     # The documented route: the release-gate bootstrap runs the gate as a
     # module of the proxy package (``python -I gate.py security.<gate>``).
     proc = subprocess.run(
-        [sys.executable, "-I", str(PROXY / "gate.py"), "security.verify_supply_chain"],
+        [sys.executable, "-I", str(_paths.RELEASE_BOOTSTRAP), "security.verify_supply_chain"],
         cwd=PROXY,
         text=True,
         stdout=subprocess.PIPE,

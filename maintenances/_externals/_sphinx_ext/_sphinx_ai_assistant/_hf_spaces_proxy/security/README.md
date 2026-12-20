@@ -12,8 +12,8 @@ Run every command from the extension folder,
 guides are relative to it.
 
 ```bash
-python -I _hf_spaces_proxy/gate.py --list
-python -I _hf_spaces_proxy/gate.py security.<gate> --help
+python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py --list
+python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py security.<gate> --help
 ```
 
 `-I` keeps a gate hermetic: no working directory, `PYTHONPATH` or user site

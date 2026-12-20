@@ -101,6 +101,13 @@ def _maintenance_root() -> Path:
     )
 
 
+def _release_bootstrap() -> Path:
+    # The proxy's release gates start only through this maintenance file,
+    # which joins the runtime proxy folder and its maintenance mirror into one
+    # package; a wheel has no maintenance plane and so no release gates.
+    return _maintenance_root() / "_hf_spaces_proxy" / "gate.py"
+
+
 def _skill_root() -> Path:
     # The development skill ships in the scikitplot-dev plugin; the old
     # top-level ``skills/`` folder is gone.
@@ -177,12 +184,14 @@ def proxy_guide(*parts: str) -> Path:
 _LAZY = {
     "REPOSITORY_ROOT": _find_repository_root,
     "MAINTENANCE_ROOT": _maintenance_root,
+    "RELEASE_BOOTSTRAP": _release_bootstrap,
     "SKILL_ROOT": _skill_root,
 }
 
 # Declare the lazily resolved exports for static analyzers such as Flake8.
 REPOSITORY_ROOT: Path
 MAINTENANCE_ROOT: Path
+RELEASE_BOOTSTRAP: Path
 SKILL_ROOT: Path
 
 
@@ -204,6 +213,7 @@ __all__ = [
     "DOCS_SOURCE_ROOT",
     "MAINTENANCE_ROOT",
     "NO_CHECKOUT_REASON",
+    "RELEASE_BOOTSTRAP",
     "REPOSITORY_ROOT",
     "RUNTIME_ROOT",
     "SKILL_ROOT",

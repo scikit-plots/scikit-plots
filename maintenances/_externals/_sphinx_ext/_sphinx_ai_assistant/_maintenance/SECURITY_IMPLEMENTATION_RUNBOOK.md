@@ -594,7 +594,7 @@ Before shipping contribution UI/schema changes:
 
 ## Run 20 — production release evidence
 
-1. Run `python -I gate.py security.release_subjects` from the exact release source.
+1. Run `python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py security.release_subjects` from the exact release source.
 2. In networked CI install/build from the exact hash lock and run fresh dependency
    scanning.
 3. Build the exact linux/amd64 image and record its immutable digest plus the
@@ -614,7 +614,7 @@ Before shipping contribution UI/schema changes:
    telemetry for this service.
 9. Build `release-evidence.json` beside the external evidence files. Use only
    relative paths + SHA-256 + explicit subjects; include no secrets/topology.
-10. Run `python -I gate.py security.verify_release_gate release-evidence.json`. Any
+10. Run `python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py security.verify_release_gate release-evidence.json`. Any
     non-zero result blocks promotion. Never downgrade this command to warning.
 11. Retain the final manifest and external evidence outside the application image
     according to the organization's security evidence policy.

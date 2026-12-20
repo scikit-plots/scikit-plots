@@ -52,7 +52,7 @@ read-only snapshots made after the Run 149 receipt has been rebound.
 The production publication entrypoint is:
 
 ```bash
-python -I _hf_spaces_proxy/gate.py security.publish_release \
+python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py security.publish_release \
   --promotion-dir /secure/promoted/run150 \
   --output-dir /secure/publication-evidence/run150 \
   --publisher github-release \

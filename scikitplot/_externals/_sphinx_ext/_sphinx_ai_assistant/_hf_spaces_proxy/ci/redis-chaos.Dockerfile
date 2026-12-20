@@ -15,5 +15,5 @@ COPY . /workspace
 ENV PYTHONPATH=/workspace \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
-ENTRYPOINT ["python", "-I", "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py", "ci.run_redis_chaos"]
+ENTRYPOINT ["python", "-I", "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py", "ci.run_redis_chaos"]
 CMD ["--mode", "all"]

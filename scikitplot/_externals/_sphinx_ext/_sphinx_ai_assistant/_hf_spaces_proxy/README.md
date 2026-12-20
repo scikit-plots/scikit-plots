@@ -238,8 +238,7 @@ on the same proxy without interfering.
 | `.dockerignore` | Deny-by-default Docker build-context allowlist |
 | `requirements.txt` | Human-readable exact direct-dependency manifest |
 | `requirements.lock` | Complete Linux/amd64 CPython 3.11 binary-wheel closure with SHA-256 hashes |
-| `security/` | Offline lock/SBOM verifier, policy, CycloneDX Python SBOM, and networked release gates (run through `gate.py`; never deployed). Their guides are maintainer documents: `maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/README.md` |
-| `gate.py` | Starts one release gate or CI runner inside its package: `python -I gate.py security.<gate>` |
+| `security/` | Offline lock/SBOM verifier, policy, CycloneDX Python SBOM, and networked release gates (run through the maintenance bootstrap `maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py`; never deployed). Their guides are maintainer documents: `maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/README.md` |
 | `docker-compose.hardened.reference.yml` | Operator reference for read-only/rootless/capability-dropped deployment |
 | `README.md` | This file — HF Space metadata + full documentation |
 | `./_dataset/feedback-review.md` | Local ratings, generic page feedback, maintainer Q&A review, update/withdraw semantics, and reviewer operations |
@@ -2024,7 +2023,7 @@ Run 147 promotes the optional Run 146 live Redis check into a portable CI contra
 any provider-artifact request, receipt, lifecycle, or ZIP API. The standard-library entrypoint is:
 
 ```bash
-python -I _hf_spaces_proxy/gate.py ci.run_redis_chaos --mode all
+python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py ci.run_redis_chaos --mode all
 ```
 
 The runner refuses to continue unless `redis-server` reports major 7 or 8 and the selected Python

@@ -30,15 +30,18 @@ def test_no_gate_tries_a_sibling_under_its_bare_name(tmp_path):
     import subprocess
     import sys
 
+    from ... import _paths
     from ...._hf_spaces_proxy import security as mod
 
     folder = Path(mod.__file__).resolve().parent
     proxy = folder.parent
+    bootstrap = _paths.RELEASE_BOOTSTRAP  # skips outside a checkout
     code = (
-        "import importlib, json, sys\n"
+        "import importlib, importlib.util, json, sys\n"
         f"sys.path.insert(0, {str(folder)!r})\n"
         f"sys.path.insert(0, {str(proxy)!r})\n"
-        "import gate\n"
+        f"spec = importlib.util.spec_from_file_location('gate', {str(bootstrap)!r})\n"
+        "gate = importlib.util.module_from_spec(spec); spec.loader.exec_module(gate)\n"
         "gate.register()\n"
         "stems = sorted(n.split('.', 1)[1] for n in gate.runnable() if n.startswith('security.'))\n"
         "asked = set()\n"

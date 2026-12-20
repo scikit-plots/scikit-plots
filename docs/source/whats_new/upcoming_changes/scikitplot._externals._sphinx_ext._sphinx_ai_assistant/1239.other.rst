@@ -1,0 +1,8 @@
+- The HF Spaces proxy's release-gate bootstrap moved out of the proxy folder
+  into the maintenance plane. Run a gate from a source checkout as
+  ``python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py security.<gate>``
+  (it was ``_hf_spaces_proxy/gate.py``; gates, options, exit codes and output
+  are unchanged). It joins the runtime proxy folder and its maintenance mirror
+  into one package and refuses a module that exists in both, so the gates can
+  move out of the shipped folder one step at a time. The proxy folder no
+  longer has a ``gate.py``.

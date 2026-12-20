@@ -93,7 +93,7 @@ active log key, checkpoint, policy authority, and revoked-key set.
 Offline verification requires no network access:
 
 ```bash
-python -I _hf_spaces_proxy/gate.py security.preserve_release_history verify \
+python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py security.preserve_release_history verify \
   --bundle release-history-bundle.json \
   --state trusted-history-state.json
 ```
@@ -190,7 +190,7 @@ for both replicas and archives so quorum membership cannot be discovered or subs
 implicitly at runtime.
 
 ```bash
-python -I _hf_spaces_proxy/gate.py security.preserve_release_history advance \
+python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py security.preserve_release_history advance \
   --witnessed-dir /secure/run152-witnessed \
   --previous-state /secure/history/trusted-history-state.json \
   --previous-bundle /secure/history/release-history-bundle.json \

@@ -1,11 +1,12 @@
 {
   "tests": [
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test_gate.py"
+    "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/test_gate.py"
   ],
   "pytest_args": [
     "-x",
     "-q",
-    "--noconftest",
+    "-c",
+    "/dev/null",
     "-p",
     "no:randomly",
     "--rootdir=."
@@ -13,39 +14,69 @@
   "mutations": [
     {
       "label": "any module name is started",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
-      "old": "    if not _NAME.fullmatch(name) or name not in runnable():",
-      "new": "    if not _NAME.fullmatch(name):"
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
+      "old": "    if not _NAME.fullmatch(name) or name not in names:",
+      "new": "    if False:"
     },
     {
       "label": "a held name is reused",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
-      "old": "        if paths != [HERE]:\n",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
+      "old": "        if current != paths:\n",
       "new": "        if False:\n"
     },
     {
       "label": "gate body not run",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
       "old": "    runpy.run_module(f\"{PACKAGE}.{name}\", run_name=\"__main__\", alter_sys=True)",
       "new": "    runpy.run_module(f\"{PACKAGE}.{name}\", run_name=\"gate\", alter_sys=True)"
     },
     {
       "label": "arguments dropped",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
-      "old": "    sys.argv = [str(HERE / package / f\"{module}.py\"), *argv[1:]]",
-      "new": "    sys.argv = [str(HERE / package / f\"{module}.py\")]"
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
+      "old": "    sys.argv = [str(path), *argv[1:]]",
+      "new": "    sys.argv = [str(path)]"
     },
     {
       "label": "usage exits zero",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
       "old": "        return 0 if argv else 2",
       "new": "        return 0"
     },
     {
       "label": "list omits ci",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
       "old": "RUNNABLE_PACKAGES = (\"security\", \"ci\")",
       "new": "RUNNABLE_PACKAGES = (\"security\",)"
+    },
+    {
+      "label": "a module in both folders is resolved by order",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
+      "old": "    if twice:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "any mirror is taken as the runtime folder",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
+      "old": "    if not (runtime / \"__init__.py\").is_file() or not (runtime / \"_space\" / \"__init__.py\").is_file():\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a folder outside a checkout gets a misleading error",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
+      "old": "    if plane is None:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "the maintenance folder is left out of the package",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
+      "old": "    return [runtime_folder(maintenance), maintenance]\n",
+      "new": "    return [runtime_folder(maintenance)]\n"
+    },
+    {
+      "label": "the listing loses its package order",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py",
+      "old": "    return names\n\n\ndef register",
+      "new": "    return sorted(names)\n\n\ndef register"
     }
   ]
 }

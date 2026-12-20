@@ -26,13 +26,6 @@
         "why": "present when the area was enforced; fix it, or record the kind and why"
       }
     },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py": {
-      "import-by-file-path": {
-        "kind": "entry-point",
-        "count": 1,
-        "why": "the one reviewed bootstrap of the proxy's release gates: registers the proxy folder as the package _hf_spaces_proxy by its path so the gates under security/ and ci/ run by module name under python -I without any sys.path edit"
-      }
-    },
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/dev_proxy.py": {
       "import-sys-path-edit": {
         "kind": "ratchet",

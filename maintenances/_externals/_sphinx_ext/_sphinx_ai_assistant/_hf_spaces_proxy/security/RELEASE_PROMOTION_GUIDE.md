@@ -56,7 +56,7 @@ CI. See `RELEASE_PUBLICATION_GUIDE.md`.
 Run from the extension source tree while the fresh schema-v2 evidence is still valid:
 
 ```bash
-python -I _hf_spaces_proxy/gate.py security.promote_release prepare \
+python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py security.promote_release prepare \
   --evidence /secure/evidence/release-evidence.json \
   --baseline-zip /secure/baselines/scikitplot__sphinx_ai_assistant_run148.zip \
   --patch /secure/staging/scikitplot__sphinx_ai_assistant_run148_to_run149.patch \
@@ -73,7 +73,7 @@ release trust root. Keep the actual verifier output outside the source tree. Aft
 verification succeeds, emit the sanitized binding record:
 
 ```bash
-python -I _hf_spaces_proxy/gate.py security.promote_release signature-record \
+python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py security.promote_release signature-record \
   --statement /secure/staging/run149-prepared/release-statement.json \
   --verifier-evidence /secure/evidence/release-statement.verifier-output.json \
   --source-revision "$SOURCE_REVISION" \
@@ -89,7 +89,7 @@ verifier output only after its approved cryptographic identity/workflow checks p
 ## Finalize — one-shot promotion
 
 ```bash
-python -I _hf_spaces_proxy/gate.py security.promote_release finalize \
+python -I maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py security.promote_release finalize \
   --evidence /secure/evidence/release-evidence.json \
   --prepared-dir /secure/staging/run149-prepared \
   --baseline-zip /secure/baselines/scikitplot__sphinx_ai_assistant_run148.zip \

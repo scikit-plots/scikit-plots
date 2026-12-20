@@ -9,7 +9,7 @@ from __future__ import annotations
 # see ``_worker_command``), never as a file: run as a file it would have no
 # parent package, and these relative imports would fail in the worker, long
 # after collection has succeeded.
-from ..._paths import REPOSITORY_ROOT, RUNTIME_ROOT
+from ..._paths import RELEASE_BOOTSTRAP, REPOSITORY_ROOT, RUNTIME_ROOT
 
 import asyncio
 import binascii
@@ -470,7 +470,7 @@ def test_run147_ci_runner_is_standard_library_importable_without_redis_runtime()
     # Started the way CI starts it: a fresh, isolated process with only the
     # standard library, through the proxy's bootstrap.
     done = subprocess.run(
-        [sys.executable, "-I", str(_EXTENSION / "_hf_spaces_proxy" / "gate.py"),
+        [sys.executable, "-I", str(RELEASE_BOOTSTRAP),
          "ci.run_redis_chaos", "--help"],
         capture_output=True, text=True, timeout=60, check=False,
     )  # fmt: skip
