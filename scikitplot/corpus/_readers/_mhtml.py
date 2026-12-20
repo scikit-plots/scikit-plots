@@ -28,9 +28,8 @@ from .._base import (
     ReadCoverage,
     _valid_warn_share,
 )
-from .._schema import SourceType
-from ._text import _bom_encoding, _decodes, _is_codec
-from ._web import _declared_html_codec, _html_chunks, _load_beautifulsoup
+from ._html import HTMLPageOptions, _html_chunks, _load_beautifulsoup, page_codec
+from ._text import _is_codec
 
 if TYPE_CHECKING:
     from email.message import Message
@@ -45,34 +44,6 @@ _DEFAULT_MAX_PARTS = 10_000
 #: Deepest multipart nesting accepted; browsers write one or two levels.
 _MAX_DEPTH = 32
 _HTML_TYPES = ("text/html", "application/xhtml+xml")
-
-
-def _part_codec(raw: bytes, declared: str | None) -> str:
-    r"""
-    Return the codec for one HTML part.
-
-    Order: byte-order mark, the part's ``Content-Type`` charset (the saver
-    wrote the bytes in it), strict UTF-8, the ``<meta>`` charset, then
-    ``cp1252`` and ``latin-1``. Each is used only when it decodes the bytes.
-
-    Examples
-    --------
-    >>> _part_codec(b"caf\xe9", "iso-8859-1")
-    'iso-8859-1'
-    >>> _part_codec("caf\u00e9".encode(), "ascii")
-    'utf-8'
-    """
-    bom = _bom_encoding(raw)
-    if bom is not None:
-        return bom
-    if declared and _is_codec(declared) and _decodes(raw, declared):
-        return declared
-    if _decodes(raw, "utf-8"):
-        return "utf-8"
-    meta = _declared_html_codec(raw)
-    if meta is not None:
-        return meta
-    return "cp1252" if _decodes(raw, "cp1252") else "latin-1"
 
 
 def _walk(message: Message, depth: int = 0) -> Generator[Message, None, None]:
@@ -97,7 +68,7 @@ def _root_first(parts: list[Message], start: str | None) -> list[Message]:
 
 
 @dataclass
-class MHTMLReader(DocumentReader):
+class MHTMLReader(HTMLPageOptions, DocumentReader):
     """
     Read a saved web page (``.mhtml``, ``.mht``) into one chunk per element.
 
@@ -115,8 +86,8 @@ class MHTMLReader(DocumentReader):
         charset, ``cp1252``. The codec used is in each chunk's
         ``encoding``.
     extract_tags : list of str or None, optional
-        HTML tags to extract; ``None`` uses the
-        :class:`~scikitplot.corpus._readers.WebReader` set.
+        HTML elements to extract; ``None`` uses the default set. Checked as
+        :class:`~scikitplot.corpus._readers._html.HTMLPageOptions` checks it.
     max_file_bytes : int, optional
         Larger files are refused. Default: 256 MiB.
     max_parts : int, optional
@@ -142,7 +113,7 @@ class MHTMLReader(DocumentReader):
         If ``beautifulsoup4`` is not installed.
     ValueError
         If the file is too large, has no HTML part, nests too deeply or has
-        too many parts.
+        too many parts, or ``extract_tags`` is not a list of element names.
 
     See Also
     --------
@@ -176,9 +147,6 @@ class MHTMLReader(DocumentReader):
 
     encoding: str | None = field(default=None)
     """Codec for every HTML part; ``None`` decides per part."""
-
-    extract_tags: list[str] | None = field(default=None)
-    """HTML tags to extract. ``None`` uses the :class:`WebReader` set."""
 
     max_file_bytes: int = field(default=_DEFAULT_MAX_FILE_BYTES)
     """Larger files are refused. Default: 256 MiB."""
@@ -270,12 +238,13 @@ class MHTMLReader(DocumentReader):
             if len(raw) > self.max_part_bytes:
                 coverage.skip("too-large")
                 continue
-            codec = self.encoding or _part_codec(raw, part.get_content_charset())
+            codec = self.encoding or page_codec(
+                raw, declared=part.get_content_charset()
+            )
             text = raw.decode(codec, errors="replace").replace("\r\n", "\n")
             location = (part.get("Content-Location") or "").strip()
             n_chunks = 0
             for chunk in _html_chunks(text, self.extract_tags, soup):
-                chunk["source_type"] = SourceType.WEB.value
                 chunk["encoding"] = codec
                 chunk["mhtml_part"] = location
                 chunk["part_index"] = index

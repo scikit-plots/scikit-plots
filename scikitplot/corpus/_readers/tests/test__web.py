@@ -63,9 +63,9 @@ from scikitplot.corpus._readers._web import (   # noqa: E402
     WebReader,
     YouTubeReader,
     _extract_youtube_id,
-    _section_type_for_tag,
     validate_url_safety,
 )
+from scikitplot.corpus._readers._html import _section_type_for_tag  # noqa: E402
 from scikitplot.corpus._schema import (        # noqa: E402
     SectionType,
     SourceType,

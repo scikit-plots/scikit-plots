@@ -1,5 +1,23 @@
 # Corpus maintenance history
 
+## 2026-12-20 - one HTML page family, PR 1231
+
+- `HTMLReader`, `WebReader`, `MHTMLReader` and `CHMReader` derive from
+  `HTMLPageOptions` in the new `_readers/_html.py`, which also holds the
+  shared parse path (`_html_chunks`) and one encoding rule (`page_codec`:
+  BOM, container charset, UTF-8, `<meta>`, container default, cp1252,
+  latin-1), replacing MHTML's `_part_codec` and CHM's `_page_codec`.
+  `HTMLReader` moved from `_web.py`; `_web.py` keeps the network readers.
+- `extract_tags` failed silently (a string read letter by letter, capital
+  names, `script`, an empty list meaning the default); it is now checked
+  once for all four readers and lowercased.
+- Evidence: `page_codec` equals both old functions on 20 000 generated
+  inputs; 12 planted mutations killed; real pages (40 learn-site pages and
+  5 saved by Chrome as MHTML) give identical snapshots on `main` and the
+  branch, 0 errors.
+- Found, not changed: the default tag set has no `div`, so text held only
+  in `<div>` elements is not read.
+
 ## 2026-12-20 - zip members extracted before any is read, PR 1228
 
 - **CX-55 (fixed): a video in a zip gave no text from its subtitle file.**
