@@ -1,22 +1,23 @@
-# scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/test_dev_proxy.py
-#
 # Authors: The scikit-plots developers
 # SPDX-License-Identifier: BSD-3-Clause
 
 """
 Tests of ``dev_proxy.py``: what importing it does, and what starting it needs.
 
-``dev_proxy.py`` is a script (``python dev_proxy.py``) that ships inside the
-``scikitplot`` package. Being in a package, it is also imported by anything
-that walks the package. Its start-up check for ``HF_TOKEN`` used to be a
-module-level statement, so importing it without the variable ended the
-interpreter with ``SystemExit(1)``.
+``_maintenance/tools/dev_proxy.py`` is a developer script (``python
+maintenances/.../_maintenance/tools/dev_proxy.py``) for a local proxy on port
+8787. It does not ship with the library. Its start-up check for ``HF_TOKEN``
+used to be a module-level statement, so loading it without the variable
+ended the interpreter with ``SystemExit(1)``; it also checks the size of
+upstream responses before and while reading them.
 
 Notes
 -----
-**Developer.** The module is loaded from its file under a private name, with
-``sys.path`` restored afterwards: at import it puts the sibling
-``_hf_spaces_proxy`` directory on the path, which must not outlive the test.
+**Developer.** A script has no package, so it is loaded from its file under a
+private name, fresh for each ``HF_TOKEN`` it must read, with ``sys.path``
+restored afterwards: at import it puts the runtime ``_hf_spaces_proxy``
+folder on the path, and the ``_space`` modules it imports by that name are
+dropped again, so this process keeps one copy of the server.
 """
 
 from __future__ import annotations
@@ -24,13 +25,14 @@ from __future__ import annotations
 import importlib.util
 import sys
 
+import httpx
 import pytest
 
-from ._paths import RUNTIME_ROOT
+from ._paths import MAINTENANCE_ROOT
 
 #: Located through the tests' path authority, never by counting parents of
 #: this file (``_architecture/test_test_layout.py`` enforces that).
-SOURCE = RUNTIME_ROOT / "dev_proxy.py"
+SOURCE = MAINTENANCE_ROOT / "_maintenance" / "tools" / "dev_proxy.py"
 
 
 def _load(monkeypatch, token):
@@ -109,3 +111,40 @@ def test_the_stub_responder_is_available_from_a_checkout():
     )  # fmt: skip
     assert done.returncode == 0, done.stderr
     assert done.stdout.split() == ["True", "scikitplot-chat-v1"]
+
+
+class _SyncChunks(httpx.SyncByteStream):
+    def __init__(self, chunks: list[bytes]):
+        self._chunks = chunks
+
+    def __iter__(self):
+        yield from self._chunks
+
+
+def test_b43_dev_proxy_enforces_declared_and_streamed_limits(monkeypatch):
+    dev = _load(monkeypatch, "hf_test_token")
+    declared = httpx.Response(
+        200,
+        headers={"content-length": "4097"},
+        stream=_SyncChunks([b"ok"]),
+        request=httpx.Request("GET", "https://upstream.example"),
+    )
+    with pytest.raises(dev._UpstreamResponseTooLarge):
+        dev._read_upstream_limited(declared, 4096)
+
+    invalid = httpx.Response(
+        200,
+        headers={"content-length": "+12"},
+        stream=_SyncChunks([b"ok"]),
+        request=httpx.Request("GET", "https://upstream.example"),
+    )
+    with pytest.raises(dev._UpstreamResponseTooLarge):
+        dev._read_upstream_limited(invalid, 4096)
+
+    chunked = httpx.Response(
+        200,
+        stream=_SyncChunks([b"a" * 2048, b"b" * 2049]),
+        request=httpx.Request("GET", "https://upstream.example"),
+    )
+    with pytest.raises(dev._UpstreamResponseTooLarge):
+        dev._read_upstream_limited(chunked, 4096)

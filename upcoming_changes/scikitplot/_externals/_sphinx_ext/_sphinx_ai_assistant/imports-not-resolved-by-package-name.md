@@ -1,5 +1,5 @@
 ---
-title: "_sphinx_ext/_sphinx_ai_assistant: the model Space, the dataset CLI and dev_proxy still resolve 5 imports by exception, sys.path or file path"
+title: "_sphinx_ext/_sphinx_ai_assistant: the model Space and its chat-contract copy still resolve 4 imports by exception or file path"
 status: blocked
 kind: "reliability"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant"
@@ -10,11 +10,11 @@ towncrier_type: "unknown"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ext/_sphinx_ai_assistant: the model Space, the dataset CLI and dev_proxy still resolve 5 imports by exception, sys.path or file path
+# _sphinx_ext/_sphinx_ai_assistant: the model Space and its chat-contract copy still resolve 4 imports by exception or file path
 
 ## Summary
 
-The proxy Space runs as one package: the Docker image copies `app.py` and `_space/`, and every server module imports its siblings relatively (no fallback is left in `_space/`). Five sites remain, each a `ratchet` entry in `tools/maint_tools/import_resolution_policy.json`: `_hf_spaces_model/app.py` (2 `import-fallback-by-exception`), `_hf_spaces_model/_chat_contract.py` and its byte-identical mirror `_hf_spaces_proxy/_space/_utils/_chat_contract.py` (1 `import-by-file-path` each), `_hf_spaces_proxy/deduplicate_dataset.py` (1 fallback) and `dev_proxy.py` (1 `import-sys-path-edit`). Status `blocked`: the model Space change alters a deployed Docker image, and an image cannot be built from the Claude sandbox (see Acceptance).
+The proxy Space runs as one package: the Docker image copies `app.py`, `_space/` and `_dataset/`, and every server module imports its siblings relatively (no fallback is left in `_space/` or `_dataset/`). Four sites remain, each a `ratchet` entry in `tools/maint_tools/import_resolution_policy.json`: `_hf_spaces_model/app.py` (2 `import-fallback-by-exception`), and `_hf_spaces_model/_chat_contract.py` with its byte-identical mirror `_hf_spaces_proxy/_space/_utils/_chat_contract.py` (1 `import-by-file-path` each). Status `blocked`: the model Space change alters a deployed Docker image, and an image cannot be built from the Claude sandbox (see Acceptance).
 
 ## Why it matters
 
@@ -22,8 +22,9 @@ A relative import retried absolute on an exception replaces any error the import
 
 ## Current evidence
 
-- `python -B tools/maint_tools/sweep_static.py --list import-fallback-by-exception` lists `_hf_spaces_model/app.py` (2) and `_hf_spaces_proxy/deduplicate_dataset.py` (1).
-- `--list import-by-file-path` lists the two `_chat_contract.py` copies; `--list import-sys-path-edit` lists `dev_proxy.py`.
+- `python -B tools/maint_tools/sweep_static.py --list import-fallback-by-exception` lists `_hf_spaces_model/app.py` (2).
+- `--list import-by-file-path` lists the two `_chat_contract.py` copies; `--list import-sys-path-edit` lists nothing in the area.
+- Done since the note was opened: the dataset CLI moved to `_dataset/` with no fallback (PR 1233); the duplicate `dev_proxy.py` inside the package, the only `sys.path` edit, was deleted in favour of the maintenance copy (PR 1248).
 
 ## Expected
 
@@ -31,7 +32,7 @@ Modules name each other with relative imports; where a module also runs without 
 
 ## Direction
 
-The maintainer chose a true package layout (2026-12-13) and, later, no commented legacy copies of replaced code. Next steps: move `deduplicate_dataset.py` into a `dataset/` folder that imports `.._space` by package; give the model Space the same `app.py` + package layout; let both `dev_proxy.py` scripts import by package. Lower the policy counts with `sweep_static.py --write-import-policy`.
+The maintainer chose a true package layout (2026-12-13) and, later, no commented legacy copies of replaced code. Next step: give the model Space the same `app.py` + package layout as the proxy, so its `_chat_contract.py` is imported by package rather than by path. Lower the policy counts with `sweep_static.py --write-import-policy`.
 
 ## Acceptance
 

@@ -1,0 +1,14 @@
+{
+ "tests": ["maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/test_dev_proxy.py"],
+ "pytest_args": ["-x", "-q", "-p", "no:randomly", "--rootdir=."],
+ "mutations": [
+  {"label": "loading without a token exits again", "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tools/dev_proxy.py",
+   "old": "HF_TOKEN: str = os.environ.get(\"HF_TOKEN\", \"\").strip()\n", "new": "HF_TOKEN: str = os.environ.get(\"HF_TOKEN\", \"\").strip()\nif not HF_TOKEN:\n    raise SystemExit(1)\n"},
+  {"label": "the server starts without a token", "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tools/dev_proxy.py",
+   "old": "    _require_token()\n", "new": ""},
+  {"label": "a declared length is trusted", "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tools/dev_proxy.py",
+   "old": "    if raw_length and (not raw_length.isdigit() or int(raw_length) > limit):\n", "new": "    if False:\n"},
+  {"label": "a streamed body is not counted", "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tools/dev_proxy.py",
+   "old": "        if total > limit:\n", "new": "        if False:\n"}
+ ]
+}
