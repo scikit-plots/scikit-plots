@@ -4,19 +4,21 @@
 
 Primary package:
 
-`docs/source/scikitplot/_externals/_sphinx_ext/_sphinx_feedback/`
+`scikitplot/_externals/_sphinx_ext/_sphinx_feedback/` (vendored into `scikit-plots/learn` at
+`docs/source/scikitplot/_externals/_sphinx_ext/`, hash-checked by `vendor.lock.json`)
 
 The extension provides privacy-minimal page feedback for Sphinx/static HTML. Its dependency-free request/event helpers can be imported without Sphinx; Sphinx integration is loaded lazily.
 
 ## Core modules
 
-- `_contracts.py` — request validation, canonical event bytes, request hashes, conflict/validation errors.
-- `_config.py` — extension/service configuration helpers.
-- `_aggregate.py` — aggregate/count projection.
-- `_sphinx.py` — Sphinx directive, configuration, assets, and page-context integration.
-- `_service/` — standalone service core plus SQLite/GitHub provider implementations.
+- `_contracts.py` — request/event contracts (v2, with `channel`), canonical event bytes, request hashes, `tally_pages`, `is_contained_relative_path`, conflict/validation errors.
+- `_routes.py` — the route table (`page.feedback-routes.v1`): `(site_id, channel)` to storage targets.
+- `_config.py` — Sphinx configuration, docs channel (`channel_for_release`), `resolve_events_dir`.
+- `_aggregate.py` — counts the stored event files a build shows (`count_event_files`).
+- `_sphinx.py` — Sphinx configuration, assets, page context, and rewriting pages whose count changed.
+- `_service/` — standalone service core, per-event route resolution, and the SQLite, git, GitHub, GitLab, Bitbucket, webhook and custom providers.
 - `_static/sphinx-feedback.js` / `.css` — reader UI.
-- `_static/page-feedback-aggregate.json` — packaged aggregate snapshot fallback when configured.
+- `_cli.py` — `init`, `check-provider`, `export` (a store into the event-file layout).
 
 ## Privacy model
 
@@ -44,7 +46,8 @@ Important configuration lives in `_sphinx.py`, including:
 - counter enable/source settings;
 - `feedback_endpoint`;
 - `feedback_site_id`;
-- page revision and aggregate-file configuration;
+- `feedback_channel` (blank: derived from `release`) and `feedback_page_revision`;
+- `feedback_events_dir` (the folder of stored events the build counts);
 - include/exclude and selector settings.
 
 
@@ -70,35 +73,54 @@ Server code should distinguish:
 - provider/storage failure;
 - invalid/unbounded input.
 
-## Aggregate snapshots
+## Where feedback is stored
 
-Counter data can come from embedded/packaged aggregate snapshots or configured runtime sources. A snapshot marked complete is authoritative for the included scope; incomplete data must not be presented as a complete zero.
+Every request and event carries `site_id` and `channel` (`dev`, `0.5`, `latest`). A
+service with `FEEDBACK_ROUTES_FILE` resolves each event's storage from the route table:
+the first route whose `site_id` matches and whose channel pattern matches. Targets may
+use `{site_id}` and `{channel}` in repository, branch, database, path and URL. An
+unrouted pair is refused (`422 route_not_found`) before rate admission and is never
+stored somewhere by default. Routes are the only topology when set: a static topology
+setting beside them stops the service at start.
 
-Zero is a real value only when the selected authoritative snapshot/source says the count is zero. Missing/unavailable state should remain distinguishable from zero.
+The proxy ships `_space/page_feedback_routes.json`: `scikit-plots` to
+`scikit-plots/scikit-plots`, `scikit-plots-learn` to `scikit-plots/learn`, each under
+`docs/source/_feedback/{channel}` on `main`, as reviewed pull requests.
+
+## Counters
+
+A build counts the reviewed event files under `feedback_events_dir` (relative to
+`conf.py`; both sites use `_feedback/{channel}`, the folder their routes write). The
+folder is the complete reviewed set: a page without an event is a known zero, a channel
+without a folder is all zeros, and blank `feedback_events_dir` hides counters (unknown).
+An invalid, misfiled, duplicated or oversized event, or a symbolic link, stops the
+build. There is no counter snapshot to regenerate; a store outside the docs repository
+is exported into the layout with `export`.
 
 ## Service/provider boundary
 
 The service layer is deliberately small and does not require a specific web framework. Provider implementations own provider-specific persistence/review behavior while the contract/core remains provider-neutral.
 
-GitHub/provider tokens are server authority. Never serialize them into Sphinx config, static assets, feedback events, or public aggregate files.
+GitHub/provider tokens are server authority. Never serialize them into Sphinx config, static assets, feedback events, or the route table (`token_env` names an environment variable; secret-shaped fields are refused).
 
 ## Files to inspect first
 
 - `__init__.py` — dependency-free public API and version.
 - `_contracts.py` — canonical request/event semantics.
-- `_aggregate.py` — counter/aggregate projection.
+- `_routes.py` — route table.
+- `_aggregate.py` — build-time counting.
 - `_sphinx.py` — Sphinx configuration and rendering.
 - `_service/_core.py` — service behavior.
 - `_service/_sqlite.py` / `_github.py` — storage/provider adapters.
 - `_static/sphinx-feedback.js` — browser behavior.
-- `tests/test_contracts.py`, `test_service.py`, `test_github_provider.py`, `test_static.py` — required invariants.
+- `tests/test_contracts.py`, `test_service.py`, `test_service_routes.py`, `test__aggregate.py`, `test_feedback_site_builds.py`, `test_static.py` — required invariants.
 
 ## Safe editing rules
 
 1. Keep page feedback independent from Assistant rating/contribution flows.
 2. Preserve explicit reader action before transport.
 3. Avoid stable personal tracking identifiers.
-4. Treat missing aggregate data differently from a verified zero.
+4. Treat unknown counters (no `feedback_events_dir`) differently from a verified zero.
 5. Keep provider credentials out of static/browser data.
 6. Preserve canonical hashing/retry semantics across transports.
 7. Keep this file present-tense and focused on the active contract.
