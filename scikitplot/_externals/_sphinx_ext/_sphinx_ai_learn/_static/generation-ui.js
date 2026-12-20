@@ -27,7 +27,7 @@
     if (!raw) return '';
     try {
       var url = new URL(raw);
-      if (url.protocol !== 'https:' || !url.hostname || url.username || url.password || url.hash) return '';
+      if (url.protocol !== 'https:' || !url.hostname || url.username || url.password || url.hash || (url.port && url.port !== '443')) return '';
       var host = String(url.hostname || '').replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
       if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return '';
       if (/^(?:127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(host)) return '';

@@ -26,6 +26,8 @@
         {% set context_prompt_help = 'Required generation content. The AI must not invent source metadata or claim the URL was fetched.' %}
       {% else %}
         {% set context_default_tab = 'topic' %}
+        {% set context_one_of = 'topic source prompt' %}
+        {% set context_also = '[data-record-brief]' %}
         {% set context_url_label = 'Reference URL' %}
         {% set context_url_help = 'Optional public HTTPS reference. A URL is context metadata only unless retrieval is explicitly supported elsewhere.' %}
         {% set context_prompt_label = 'Prompt / notes' %}

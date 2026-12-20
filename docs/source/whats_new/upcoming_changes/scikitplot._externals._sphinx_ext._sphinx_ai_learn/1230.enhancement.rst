@@ -1,0 +1,10 @@
+- The Topic / Source / URL / Prompt tabs of every AI Learn studio show
+  whether each is ready. A tab that is required and empty is red with a
+  "!", a URL that is not a public HTTPS address is red too, a tab that is
+  one of a group where one is needed (Topic, Source or Prompt, or a brief,
+  on a new Topic, Open Problem, Skill or Topic Prompt) has a dashed amber
+  border, and a filled-in tab is green with a check or a count. The
+  summary line names what is still needed, and screen readers hear each
+  tab's state. The record studios now check URLs with the same rule as the
+  other studios, so a site whose name starts with ``fc`` or ``fd``
+  (``fdic.gov``) is no longer refused as a private address.
