@@ -12,7 +12,12 @@ from types import MappingProxyType
 from typing import Any, Mapping
 from urllib.parse import urlsplit
 
-from .._contracts import normalize_page_id, normalize_page_revision, normalize_site_id
+from .._contracts import (
+    is_contained_relative_path,
+    normalize_page_id,
+    normalize_page_revision,
+    normalize_site_id,
+)
 from .._network import is_loopback_host, is_private_host
 
 #: Storage providers, grouped by where an event goes.
@@ -327,7 +332,7 @@ def _safe_feedback_path(value: Any) -> str:
         raise FeedbackServiceConfigError("feedback path is invalid")
     path = PurePosixPath(text)
     if (
-        path.is_absolute()
+        not is_contained_relative_path(text)
         or any(part in {"", ".", ".."} for part in path.parts)
         or str(path) != text
     ):

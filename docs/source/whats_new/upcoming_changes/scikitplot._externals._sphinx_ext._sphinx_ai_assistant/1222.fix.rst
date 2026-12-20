@@ -1,0 +1,6 @@
+- Relative paths read from manifests, archives, patches and storage settings
+  are refused when they name a drive or a root on Windows (``"/x"``,
+  ``"\\x"``, ``"C:x"``), not only when they are absolute on the running
+  platform. This covers the AI Learn materializer and review bundle, the HF
+  Space release gates and the page-feedback storage path, so a path that one
+  machine accepts stays inside its folder on every machine.

@@ -23,7 +23,7 @@ from ._publication import (
     publication_plan,
     suggested_artifact_id,
 )
-from ._schema import LearnValidationError
+from ._schema import LearnValidationError, is_contained_relative_path
 
 _MAX_DRAFT_BYTES = 512 * 1024
 logger = logging.getLogger(__name__)
@@ -77,7 +77,7 @@ def _write_bundle(plan, destination, repo_prefix):
     hashes = {}
     for relative, raw in sorted(plan["files"].items()):
         source_path = PurePosixPath(relative)
-        if source_path.is_absolute() or ".." in source_path.parts:
+        if not is_contained_relative_path(relative):
             raise LearnValidationError("publication plan: unsafe file path")
         if source_path.suffix != ".json":
             raise LearnValidationError(

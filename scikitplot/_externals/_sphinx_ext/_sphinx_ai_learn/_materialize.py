@@ -41,6 +41,7 @@ from ._schema import (
     MAX_SUBJECT_SECTIONS,
     LearnValidationError,
     canonical_bytes,
+    is_contained_relative_path,
     validate_catalog,
     validate_subject,
 )
@@ -2251,7 +2252,7 @@ def render_materialized(  # ruff: ignore[too-many-branches]
 
 
 def _safe_target(root: Path, rel: Path):
-    if rel.is_absolute() or ".." in rel.parts or rel.suffix != ".rst":
+    if not is_contained_relative_path(rel.as_posix()) or rel.suffix != ".rst":
         raise LearnValidationError("AI Learn: unsafe materialized RST path")
     target = root / rel
     for part in (target, *target.parents):

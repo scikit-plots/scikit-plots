@@ -15,6 +15,7 @@ from .._contracts import (
     feedback_event_request_hash,
     feedback_request_from_event,
     feedback_request_hash,
+    is_contained_relative_path,
     normalize_channel,
     page_digest,
     parse_feedback_event,
@@ -380,3 +381,27 @@ def test_channel_is_part_of_the_event_and_its_commitment():
     # The same feedback id on two channels is two different requests: a
     # retry can never be replayed into another docs line.
     assert feedback_request_hash(dev) != feedback_request_hash(release)
+
+
+#: Paths that leave a folder on POSIX, on Windows, or on both.
+ESCAPING_PATHS = (
+    "/x", "\\x", "C:x", "C:\\x", "c:/x", "//server/share/x", "\\\\server\\share\\x",
+    "..", "a/../../x", "a\\..\\..\\x",
+)
+#: Paths that stay inside a folder under both rules.
+CONTAINED_PATHS = ("x", "a/b.json", "a\\b", "a..b", ".hidden", "a/./b")
+
+
+@pytest.mark.parametrize("value", ESCAPING_PATHS)
+def test_a_path_that_leaves_the_folder_under_either_rule_is_refused(value):
+    assert is_contained_relative_path(value) is False
+
+
+@pytest.mark.parametrize("value", CONTAINED_PATHS)
+def test_a_path_that_stays_inside_under_both_rules_is_accepted(value):
+    assert is_contained_relative_path(value) is True
+
+
+@pytest.mark.parametrize("value", [None, 7, b"x", "", "a\x00b"])
+def test_a_non_string_empty_or_nul_path_is_refused(value):
+    assert is_contained_relative_path(value) is False

@@ -425,3 +425,16 @@ def test_run149_finalize_rejects_fresh_signature_that_predates_statement(tmp_pat
     sig, verifier_evidence = _signature(tmp_path, prepared / "release-statement.json", verified_at=NOW - timedelta(hours=1))
     with pytest.raises(promote.PromotionError, match="SIGNATURE_RECORD_PREDATES_STATEMENT"):
         promote.finalize_release(evidence=evidence, prepared_dir=prepared, baseline_zip=baseline, signature_record=sig, signature_verifier_evidence=verifier_evidence, promotion_dir=tmp_path / "promoted", source_root=new, evidence_verifier=verifier, now=NOW)
+
+
+@pytest.mark.parametrize("name", ["C:x", "c:/x", "//server/share/x", "/x"])
+def test_baseline_entries_that_leave_the_folder_on_windows_are_refused(name):
+    with pytest.raises(promote.PromotionError, match="BASELINE_ZIP_PATH_INVALID"):
+        promote._zip_rel(name)
+
+
+def test_patch_paths_that_leave_the_folder_on_windows_are_refused(tmp_path: Path):
+    patch = tmp_path / "change.patch"
+    patch.write_text("diff --git a/C:x b/C:x\n", encoding="utf-8")
+    with pytest.raises(promote.PromotionError, match="PATCH_PATH_INVALID"):
+        promote._validate_patch_headers(patch)
