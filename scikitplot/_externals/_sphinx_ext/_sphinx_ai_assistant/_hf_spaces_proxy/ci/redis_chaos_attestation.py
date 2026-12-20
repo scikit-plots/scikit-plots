@@ -13,9 +13,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-HERE = Path(__file__).resolve().parent
-EXTENSION_ROOT = HERE.parents[1]
+from ..security._runtime import extension_root
 from ..security.source_tree import source_tree_sha256
+
+EXTENSION_ROOT = extension_root()
 
 logger = logging.getLogger(__name__)
 

@@ -9,8 +9,10 @@ import logging
 import os
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-EXTENSION_ROOT = HERE.parents[1]
+from ._runtime import extension_root
+
+#: The extension folder whose source the release binds.
+EXTENSION_ROOT = extension_root()
 _IGNORED_DIRS = {".git", ".pytest_cache", "__pycache__"}
 _IGNORED_SUFFIXES = {".pyc", ".pyo"}
 logger = logging.getLogger(__name__)

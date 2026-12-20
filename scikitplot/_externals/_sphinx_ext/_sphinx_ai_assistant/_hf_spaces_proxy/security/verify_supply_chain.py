@@ -13,16 +13,17 @@ import json
 import logging
 import re
 import sys
-from pathlib import Path
 
 try:
     import tomllib  # the standard library, Python >= 3.11
 except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # the same parser, as the package it came from
 
+from ._runtime import proxy_root
+
 logger = logging.getLogger(__name__)
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = proxy_root()
 POLICY = tomllib.loads(
     (ROOT / "security/supply_chain_policy.toml").read_text(encoding="utf-8")
 )

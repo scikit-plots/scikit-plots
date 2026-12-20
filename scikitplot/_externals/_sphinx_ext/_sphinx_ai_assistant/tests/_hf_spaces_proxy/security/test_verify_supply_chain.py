@@ -22,8 +22,10 @@ from ...._hf_spaces_proxy._space._utils import _contribution_ledger as ledger
 
 
 def test_offline_supply_chain_verifier_and_locked_advisory_floors():
+    # The documented route: the release-gate bootstrap runs the gate as a
+    # module of the proxy package (``python -I gate.py security.<gate>``).
     proc = subprocess.run(
-        [sys.executable, str(PROXY / "security/verify_supply_chain.py")],
+        [sys.executable, "-I", str(PROXY / "gate.py"), "security.verify_supply_chain"],
         cwd=PROXY,
         text=True,
         stdout=subprocess.PIPE,

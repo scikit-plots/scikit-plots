@@ -29,6 +29,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from ..security._runtime import extension_root, import_root
 from .redis_chaos_attestation import write_attestation
 
 _SUPPORTED_REDIS_MAJORS = {7, 8}
@@ -37,13 +38,12 @@ logger = logging.getLogger(__name__)
 
 
 def _extension_root() -> Path:
-    return Path(__file__).resolve().parents[2]
+    return extension_root()
 
 
 def _repo_pythonpath() -> Path:
     # .../scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/ci
-    # parents[6] is the directory containing the top-level scikitplot package.
-    return Path(__file__).resolve().parents[6]
+    return import_root()
 
 
 def _resolve_binary(explicit: str, env_name: str, default_name: str) -> str:

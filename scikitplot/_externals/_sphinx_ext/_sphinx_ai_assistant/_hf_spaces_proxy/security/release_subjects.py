@@ -8,13 +8,13 @@ import hashlib
 import json
 import logging
 import sys
-from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
 from .._space._utils._shared_logic import PROXY_VERSION
 from . import verify_release_evidence
+from ._runtime import proxy_root
 from .source_tree import EXTENSION_ROOT, source_tree_sha256
+
+ROOT = proxy_root()
 
 logger = logging.getLogger(__name__)
 

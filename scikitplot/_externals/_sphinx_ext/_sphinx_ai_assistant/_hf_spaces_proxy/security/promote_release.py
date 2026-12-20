@@ -24,10 +24,12 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # the same parser, as the package it came from
 
-HERE = Path(__file__).resolve().parent
-EXTENSION_ROOT = HERE.parents[1]
 from . import verify_release_evidence
+from ._runtime import extension_root
 from .source_tree import SourceTreeError, source_tree_sha256
+
+HERE = Path(__file__).resolve().parent
+EXTENSION_ROOT = extension_root()
 
 POLICY = tomllib.loads(
     (HERE / "release_promotion_policy.toml").read_text(encoding="utf-8")
