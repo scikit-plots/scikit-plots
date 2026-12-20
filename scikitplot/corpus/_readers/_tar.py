@@ -32,10 +32,9 @@ Design invariants (beyond :class:`ZipReader`'s):
 * **Regular files only.** Directories are structure; symbolic and hard
   links, devices and FIFOs are skipped (``"not-a-file"``), so a link cannot
   point a member outside the archive or repeat another member's bytes.
-* **One member per name.** A tar may store a path more than once (an
-  appended update); the last copy wins, as when the archive is unpacked.
-  Names that differ only in case are one name, so the result is the same on
-  case-insensitive file systems. Earlier copies are skipped (``"duplicate"``).
+* **Appended updates.** A tar may store a path more than once; as in
+  :class:`ZipReader`, the last copy wins (letter case ignored), as when the
+  archive is unpacked, and earlier copies are skipped (``"duplicate"``).
 * **Bounded scan.** A compressed tar has no index: reaching a member means
   decompressing everything stored before it, read or not. The sizes of all
   members, skipped ones included, count against the archive's extraction
@@ -58,16 +57,18 @@ import tempfile
 import zlib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, ClassVar, Generator, Optional  # noqa: F401
+from typing import TYPE_CHECKING, Any, ClassVar, Generator, Optional  # noqa: F401
 
 from .._base import DocumentReader, ReadCoverage
 from ._zip import (
     ArchiveBudgetError,
     ZipReader,
-    _archive_ctx,
     _ExtractBudget,
     _natural_key,
 )
+
+if TYPE_CHECKING:
+    from ._zip import _Selected
 
 logger = logging.getLogger(__name__)
 
@@ -345,6 +346,7 @@ class TarReader(ZipReader):
         ".bz2",
         ".xz",
     ]
+    _BOMB: ClassVar[str] = "tar"
 
     def _iter_members(  # noqa: PLR0912
         self,
@@ -554,62 +556,25 @@ class TarReader(ZipReader):
                 coverage.skip("duplicate")
             last[key] = info
         supported = set(DocumentReader.supported_types())
-        chosen: list[tuple[tarfile.TarInfo, Path, str]] = []
+        chosen: list[_Selected] = []
         for info in sorted(last.values(), key=lambda m: _natural_key(m.name)):
             placed = self._member_target(
                 info.name, tmp_dir, supported, coverage, self.file_name
             )
             if placed is not None:
-                chosen.append((info, *placed))
+                chosen.append((info.name, info.size, *placed, info))
 
-        # 3. Extract in stored order, in one pass. Creating a file is kept
-        # out of the damage handler: a full disk is not a damaged archive.
-        ctx = _archive_ctx.get()
-        keep_partial = (
-            ctx is not None and ctx[0] == 1 and self.on_text_limit == "truncate"
+        # 3. Extract in stored order, in one forward pass over the stream.
+        extracted, stopped = self._extract_selected(
+            sorted(chosen, key=lambda c: c[4].offset_data),
+            open_source=tar.extractfile,
+            damaged=damaged,
+            own_limit=own_limit,
+            own_described=own_described,
+            budget=budget,
+            coverage=coverage,
         )
-        extracted: set[str] = set()
-        stopped: ArchiveBudgetError | None = None
-        used = 0
-        unwritable = 0
-        for info, target, _ext in sorted(chosen, key=lambda c: c[0].offset_data):
-            allowed, described = self._allowance(own_limit, own_described, used, budget)
-            try:
-                if info.size > allowed:
-                    raise ArchiveBudgetError(
-                        f"TarReader: member {info.name!r} of {name!r} declares"
-                        f" {info.size:,} bytes, {allowed:,} left of {described}."
-                        " Possible tar bomb."
-                    )
-                dst = self._open_target(target, info.name, coverage)
-                if dst is None:  # a name this file system cannot hold
-                    unwritable += 1
-                    continue
-                try:
-                    with dst, tar.extractfile(info) as src:
-                        copied = self._copy_into(
-                            src, dst, allowed, described, info.name
-                        )
-                except damaged as exc:
-                    raise ValueError(f"TarReader: {name!r} is damaged: {exc}") from exc
-            except ArchiveBudgetError as exc:
-                if not keep_partial:
-                    raise
-                stopped = exc
-                break
-            used += copied
-            budget.remaining -= copied
-            extracted.add(info.name)
-        if stopped is not None:
-            coverage.skip("over-budget", len(chosen) - len(extracted) - unwritable)
 
-        def chunks() -> Generator[dict[str, Any], None, None]:
-            for info, target, ext in chosen:
-                if info.name in extracted:
-                    yield from self._read_member(
-                        target, info.name, ext, tmp_dir, coverage
-                    )
-            if stopped is not None:
-                raise stopped
-
-        return len(entries), chunks()
+        return len(entries), self._read_extracted(
+            chosen, extracted, stopped, tmp_dir, coverage
+        )

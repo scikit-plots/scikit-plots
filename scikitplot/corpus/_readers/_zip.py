@@ -47,6 +47,13 @@ Design invariants:
   registry (which will return another :class:`ZipReader`, effectively
   recursing one level at a time).
 * **Symlink rejection** — symbolic links inside ZIP entries are skipped.
+* **Extract, then read** — every selected member is extracted before any
+  is read, so a member's reader finds the files stored beside it (a video's
+  subtitle file): the same files give the same chunks from a folder, a zip
+  or a tar (CX-55).
+* **One member per name** — the last copy of a name wins, letter case
+  ignored, so the result is the same on a case-insensitive file system;
+  earlier copies are skipped (``"duplicate"``).
 * **Hidden-file filtering** — members starting with ``"."`` or inside
   ``__MACOSX`` / ``__pycache__`` are excluded.
 * **Caller owns cleanup** — extracted files are written to a temporary
@@ -70,7 +77,14 @@ import tempfile
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, ClassVar, Generator, Optional  # noqa: F401
+from typing import TYPE_CHECKING, Any, ClassVar, Generator, Optional  # noqa: F401
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+    #: A member chosen for extraction: ``(name, declared size, target,
+    #: extension, handle)``; the handle is what the format opens it by.
+    _Selected = tuple[str, int, Path, str, Any]
 
 from .._base import (
     _TEXT_RATIO_FLOOR,
@@ -413,6 +427,8 @@ class ZipReader(DocumentReader):
 
     # BUG-03 fix: file_type removed — file_types used for registration.
     file_types: ClassVar[list[str] | None] = [".zip"]
+    #: How a refused member is described: ``"Possible zip bomb."``.
+    _BOMB: ClassVar[str] = "zip"
 
     max_files: int = field(default=_DEFAULT_MAX_FILES)
     """Maximum file count inside the archive. Default: 10,000."""
@@ -669,11 +685,21 @@ class ZipReader(DocumentReader):
 
         Notes
         -----
-        Temporary extraction happens inside a ``tempfile.mkdtemp()``
-        directory that is removed on exit (even on exception) via a
-        ``try/finally`` block.  The extracted files are read and their
-        chunks forwarded; the files themselves are not streamed — each
-        member is fully extracted before its reader is called.
+        Three stages, as :class:`~scikitplot.corpus._readers.TarReader`
+        takes them, so the same files give the same chunks from a folder,
+        a zip or a tar (CX-55):
+
+        1. **Select.** Every file member, the last copy of each name (letter
+           case ignored, as a case-insensitive file system keeps one), with
+           hidden, unsafe and unsupported members skipped and counted.
+        2. **Extract** every selected member, in natural order, before any
+           is read: a member's reader finds the files stored beside it (a
+           video's subtitle file, read by
+           :class:`~scikitplot.corpus._readers.VideoReader`).
+        3. **Read** the extracted members in natural order.
+
+        Members are extracted into a ``tempfile.mkdtemp()`` folder that is
+        removed when the archive is done, even on an exception.
         """
         archive_path = self.input_path
         # ``file_name`` preserves a parent ZipReader's filename_override for
@@ -692,65 +718,55 @@ class ZipReader(DocumentReader):
         self.coverage = coverage
         try:
             with zipfile.ZipFile(archive_path, "r") as zf:
-                # Natural order of the member paths (page_2 before page_10),
-                # not the order the archiving tool happened to store them in:
-                # reading order and outputs are then the same for any copy.
-                members = sorted(
-                    (m for m in zf.infolist() if not m.is_dir()),
-                    key=lambda m: _natural_key(m.filename),
-                )
-                members_count = len(members)
+                files = [m for m in zf.infolist() if not m.is_dir()]
+                members_count = len(files)
 
                 # ── File count guard ──────────────────────────────────
-                if len(members) > self.max_files:
+                if len(files) > self.max_files:
                     raise ValueError(
                         f"ZipReader: archive {archive_path.name!r} contains "
-                        f"{len(members)} files (max_files={self.max_files}). "
+                        f"{len(files)} files (max_files={self.max_files}). "
                         f"Increase max_files or split the archive."
                     )
 
-                total_bytes = 0
-                # This archive's own bound, and the tree's shared budget.
+                # 1. Select: the last copy of each name, then natural order
+                # of the member paths (page_2 before page_10), not the order
+                # the archiving tool happened to store them in.
+                last: dict[str, zipfile.ZipInfo] = {}
+                for info in files:
+                    key = info.filename.casefold()
+                    if key in last:
+                        coverage.skip("duplicate")
+                    last[key] = info
+                chosen: list[_Selected] = []
+                for info in sorted(
+                    last.values(), key=lambda m: _natural_key(m.filename)
+                ):
+                    placed = self._member_target(
+                        info.filename, tmp_dir, supported, coverage, archive_name
+                    )
+                    if placed is not None:
+                        chosen.append((info.filename, info.file_size, *placed, info))
+
+                # 2. Extract all, in natural order: with a random-access
+                # archive the order is free, and this one keeps the same
+                # members as reading does when the budget runs out.
                 own_limit, own_described = self._extract_limit(
                     archive_path.stat().st_size
                 )
-
-                for info in members:
-                    member_path = info.filename
-                    placed = self._member_target(
-                        member_path, tmp_dir, supported, coverage, archive_name
-                    )
-                    if placed is None:
-                        continue
-                    target, ext = placed
-
-                    # ── Bomb guard: declared pre-check + actual-byte budget ──
-                    allowed, described = self._allowance(
-                        own_limit, own_described, total_bytes, budget
-                    )
-                    if info.file_size > allowed:
-                        raise ArchiveBudgetError(
-                            f"{type(self).__name__}: member {member_path!r} of"
-                            f" {archive_path.name!r} declares {info.file_size:,}"
-                            f" bytes, {allowed:,} left of {described}."
-                            " Possible zip bomb."
-                        )
-
-                    # ── Extract single member (streamed, memory-bounded) ──
-                    dst = self._open_target(target, member_path, coverage)
-                    if dst is None:  # a name this file system cannot hold
-                        continue
-                    with dst, zf.open(info) as src:
-                        copied = self._copy_into(
-                            src, dst, allowed, described, member_path
-                        )
-                    total_bytes += copied
-                    budget.remaining -= copied
-
-                    yield from self._read_member(
-                        target, member_path, ext, tmp_dir, coverage
-                    )
-
+                extracted, stopped = self._extract_selected(
+                    chosen,
+                    open_source=zf.open,
+                    damaged=(),
+                    own_limit=own_limit,
+                    own_described=own_described,
+                    budget=budget,
+                    coverage=coverage,
+                )
+            # 3. Read, with the archive closed.
+            yield from self._read_extracted(
+                chosen, extracted, stopped, tmp_dir, coverage
+            )
         finally:
             # Always remove the temporary directory
             import shutil  # noqa: PLC0415
@@ -833,6 +849,116 @@ class ZipReader(DocumentReader):
         if own_limit - used <= budget.remaining:
             return own_limit - used, own_described
         return budget.remaining, budget.described
+
+    def _extract_selected(
+        self,
+        selected: Sequence[_Selected],
+        *,
+        open_source: Callable[[Any], Any],
+        damaged: tuple[type[BaseException], ...],
+        own_limit: int,
+        own_described: str,
+        budget: _ExtractBudget,
+        coverage: ReadCoverage,
+    ) -> tuple[set[str], ArchiveBudgetError | None]:
+        """
+        Extract every *selected* member, in the order given, before any is read.
+
+        Parameters
+        ----------
+        selected : sequence of tuple
+            ``(name, declared_size, target, ext, handle)`` per member, in
+            extraction order; ``open_source(handle)`` opens its content.
+        open_source : callable
+            Returns a readable binary file object (a context manager).
+        damaged : tuple of exception types
+            Errors that mean the archive is damaged; each becomes a
+            :exc:`ValueError` naming the archive. Empty: none is translated.
+        own_limit, own_described : int, str
+            This archive's own extraction limit and how a message names it.
+        budget : _ExtractBudget
+            The archive tree's shared budget; reduced by every member.
+        coverage : ReadCoverage
+            Counts members whose name the file system cannot hold
+            (``"unwritable-name"``) and, when the budget stops the archive,
+            the members not extracted (``"over-budget"``).
+
+        Returns
+        -------
+        tuple of (set of str, ArchiveBudgetError or None)
+            The names extracted, and the error that stopped extraction when
+            the top-level reader keeps what it has (``on_text_limit=
+            "truncate"``); the caller raises it after reading those members.
+
+        Raises
+        ------
+        ArchiveBudgetError
+            If a member exceeds the budget and the archive is nested or
+            ``on_text_limit`` is not ``"truncate"``.
+        ValueError
+            If the archive is damaged (one of *damaged*).
+
+        Notes
+        -----
+        **Developer note.** Both archive readers extract through here, so
+        the budget, the bomb checks and what truncation keeps are one rule
+        (CX-41, CX-55). Creating a file is kept out of the damage handler:
+        a full disk is not a damaged archive.
+        """
+        name = type(self).__name__
+        archive = self.input_path.name
+        ctx = _archive_ctx.get()
+        keep_partial = (
+            ctx is not None and ctx[0] == 1 and self.on_text_limit == "truncate"
+        )
+        extracted: set[str] = set()
+        stopped: ArchiveBudgetError | None = None
+        used = 0
+        unwritable = 0
+        for member, size, target, _ext, handle in selected:
+            allowed, described = self._allowance(own_limit, own_described, used, budget)
+            try:
+                if size > allowed:
+                    raise ArchiveBudgetError(
+                        f"{name}: member {member!r} of {archive!r} declares"
+                        f" {size:,} bytes, {allowed:,} left of {described}."
+                        f" Possible {self._BOMB} bomb."
+                    )
+                dst = self._open_target(target, member, coverage)
+                if dst is None:  # a name this file system cannot hold
+                    unwritable += 1
+                    continue
+                try:
+                    with dst, open_source(handle) as src:
+                        copied = self._copy_into(src, dst, allowed, described, member)
+                except damaged as exc:
+                    raise ValueError(f"{name}: {archive!r} is damaged: {exc}") from exc
+            except ArchiveBudgetError as exc:
+                if not keep_partial:
+                    raise
+                stopped = exc
+                break
+            used += copied
+            budget.remaining -= copied
+            extracted.add(member)
+        if stopped is not None:
+            coverage.skip("over-budget", len(selected) - len(extracted) - unwritable)
+        return extracted, stopped
+
+    def _read_extracted(
+        self,
+        chosen: Sequence[_Selected],
+        extracted: set[str],
+        stopped: ArchiveBudgetError | None,
+        tmp_dir: Path,
+        coverage: ReadCoverage,
+    ) -> Generator[dict[str, Any], None, None]:
+        """Read the *extracted* members of *chosen*, in its order; then raise *stopped*."""
+        for member, _size, target, ext, _handle in chosen:
+            if member in extracted:
+                yield from self._read_member(target, member, ext, tmp_dir, coverage)
+        if stopped is not None:
+            raise stopped
 
     def _open_target(
         self, target: Path, member_path: str, coverage: ReadCoverage
