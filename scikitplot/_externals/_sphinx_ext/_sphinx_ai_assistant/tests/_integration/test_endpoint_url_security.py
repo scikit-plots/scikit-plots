@@ -1,15 +1,8 @@
 from __future__ import annotations
 
-from .._paths import RUNTIME_ROOT
+import pytest
 
-import importlib.util
-from pathlib import Path
-
-_ROOT = RUNTIME_ROOT
-_SPEC = importlib.util.spec_from_file_location("_endpoint_security_target", _ROOT / "__init__.py")
-_MOD = importlib.util.module_from_spec(_SPEC)
-assert _SPEC and _SPEC.loader
-_SPEC.loader.exec_module(_MOD)
+from .... import _sphinx_ai_assistant as _MOD  # the extension, by package
 
 
 class _TestLogger:
@@ -20,7 +13,10 @@ class _TestLogger:
         self.messages.append((args, kwargs))
 
 
-_MOD._logger = _TestLogger()
+@pytest.fixture(autouse=True)
+def _quiet_logger(monkeypatch):
+    """Warnings go to a test logger; the module's own is restored after each test."""
+    monkeypatch.setattr(_MOD, "_logger", _TestLogger())
 
 
 def test_buildtime_absolute_and_relative_endpoint_security():

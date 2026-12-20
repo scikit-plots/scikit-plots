@@ -16,25 +16,13 @@ from __future__ import annotations
 
 from ..._paths import RUNTIME_ROOT
 
-import importlib.util
-import sys
-from pathlib import Path
 
 import pytest
 
 _INIT = RUNTIME_ROOT / "__init__.py"
 
 
-def _load():
-    """Import the extension module directly from its path."""
-    spec = importlib.util.spec_from_file_location("_aia_llms_probe", _INIT)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-aia = _load()
+from ..... import _sphinx_ai_assistant as aia  # the extension, by package
 
 
 # ---------------------------------------------------------------- titles

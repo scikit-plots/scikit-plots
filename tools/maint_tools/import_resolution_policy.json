@@ -49,71 +49,22 @@
     },
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_logging_privacy_mutations.py": {
       "import-by-file-path": {
-        "kind": "ratchet",
+        "kind": "isolation",
         "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
+        "why": "loads deliberately mutated proxy source under its own name, so each mutant runs as a separate module and the real proxy is never changed"
       }
     },
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_paths_resolution.py": {
       "import-by-file-path": {
-        "kind": "ratchet",
+        "kind": "isolation",
         "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_release_gate_process_hermeticity.py": {
-      "import-by-file-path": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_cases/init/conversion_rules.py": {
-      "import-by-file-path": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_cases/init/llms_txt.py": {
-      "import-by-file-path": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
+        "why": "loads a copy of tests/_paths.py placed in a temporary checkout layout, to test how it resolves roots in a layout that is not this checkout"
       }
     },
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_bounded_remote_response.py": {
       "import-by-file-path": {
         "kind": "ratchet",
         "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_client_secret_boundary.py": {
-      "import-by-file-path": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_endpoint_url_security.py": {
-      "import-by-file-path": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_model_service_authority.py": {
-      "import-by-file-path": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/conftest.py": {
-      "import-by-file-path": {
-        "kind": "ratchet",
-        "count": 2,
         "why": "present when the area was enforced; fix it, or record the kind and why"
       }
     },

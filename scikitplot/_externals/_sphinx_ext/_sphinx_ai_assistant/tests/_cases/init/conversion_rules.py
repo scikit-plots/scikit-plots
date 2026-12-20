@@ -16,10 +16,6 @@ from __future__ import annotations
 
 from ..._paths import RUNTIME_ROOT
 
-import importlib.util
-import re
-import sys
-from pathlib import Path
 
 import pytest
 
@@ -32,15 +28,7 @@ bs4 = pytest.importorskip("bs4", reason="build-time conversion needs beautifulso
 pytest.importorskip("markdownify", reason="build-time conversion needs markdownify")
 
 
-def _load():
-    spec = importlib.util.spec_from_file_location("_aia_rules_probe", _INIT)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-aia = _load()
+from ..... import _sphinx_ai_assistant as aia  # the extension, by package
 
 
 # ---------------------------------------------------------------- table shape

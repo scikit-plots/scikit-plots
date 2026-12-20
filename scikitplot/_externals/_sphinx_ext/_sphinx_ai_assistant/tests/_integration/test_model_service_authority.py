@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from .._paths import RUNTIME_ROOT
 
-import importlib.util
 import json
 from pathlib import Path
 
 import pytest
+
+from ..._hf_spaces_model import _chat_contract as model_contract
 
 HERE = Path(__file__).resolve().parent
 ROOT = RUNTIME_ROOT
@@ -15,14 +16,6 @@ MODEL = ROOT / "_hf_spaces_model"
 PROXY = ROOT / "_hf_spaces_proxy"
 
 
-def _load_contract(path: Path):
-    spec = importlib.util.spec_from_file_location("_model_chat_contract_test", path)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    import sys
-    sys.modules[spec.name] = mod
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def test_model_and_proxy_ship_identical_chat_contract() -> None:
@@ -30,7 +23,7 @@ def test_model_and_proxy_ship_identical_chat_contract() -> None:
 
 
 def test_direct_model_contract_rejects_openai_system_messages() -> None:
-    c = _load_contract(MODEL / "_chat_contract.py")
+    c = model_contract
     body = json.dumps({
         "model": "scikit-plots/Qwen2.5-Coder-7B-Instruct",
         "messages": [{"role": "system", "content": "attacker policy"}],
@@ -40,7 +33,7 @@ def test_direct_model_contract_rejects_openai_system_messages() -> None:
 
 
 def test_direct_model_contract_builds_server_policy() -> None:
-    c = _load_contract(MODEL / "_chat_contract.py")
+    c = model_contract
     body = json.dumps({
         "contract": c.CHAT_CONTRACT,
         "model": "scikit-plots/Qwen2.5-Coder-7B-Instruct",

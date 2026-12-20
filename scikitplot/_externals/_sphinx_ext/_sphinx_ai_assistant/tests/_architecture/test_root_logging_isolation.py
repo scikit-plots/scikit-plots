@@ -71,8 +71,30 @@ def test_the_fixture_is_automatic_and_covers_the_whole_package():
 
 
 def test_the_root_logger_is_recorded_before_any_service_import():
-    source = Path(conftest.__file__).read_text(encoding="utf-8")
-    assert source.index("_ROOT_LOGGING_AT_IMPORT: dict") < source.index("def _bootstrap_submodule")
+    """Only imports that load no service come before the record.
+
+    Everything before ``_ROOT_LOGGING_AT_IMPORT`` is the docstring or an
+    import of the standard library, ``pytest`` or the test package's own
+    ``_paths``; none of them configures logging or imports a service.
+    """
+    tree = ast.parse(Path(conftest.__file__).read_text(encoding="utf-8"))
+    before = []
+    for node in tree.body:
+        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "_ROOT_LOGGING_AT_IMPORT":
+            break
+        before.append(node)
+    else:
+        raise AssertionError("conftest no longer records _ROOT_LOGGING_AT_IMPORT")
+    allowed_relative = {"_paths"}
+    for node in before:
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+            continue  # the module docstring
+        assert isinstance(node, (ast.Import, ast.ImportFrom)), ast.unparse(node)
+        if isinstance(node, ast.ImportFrom) and node.level:
+            assert node.level == 1 and node.module in allowed_relative, ast.unparse(node)
+        else:
+            names = [node.module] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names]
+            assert all(not (n or "").startswith(("scikitplot", "_space", "_hf_spaces")) for n in names), ast.unparse(node)
 
 
 

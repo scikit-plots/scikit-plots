@@ -25,7 +25,6 @@ sphinx_app
 from __future__ import annotations
 
 import ast
-import importlib.util
 import os
 import sys
 import types
@@ -215,86 +214,6 @@ def pytest_unconfigure(config: Any) -> None:
     while _AMBIENT_SERVICE_ENVIRONMENT:
         name, value = _AMBIENT_SERVICE_ENVIRONMENT.popitem()
         os.environ.setdefault(name, value)
-
-# ---------------------------------------------------------------------------
-# Bootstrap: make the submodule importable under its canonical dotted name
-# even when running in isolation (full scikitplot package NOT installed).
-# ---------------------------------------------------------------------------
-
-_CANONICAL_NAME: str = "scikitplot._externals._sphinx_ext._sphinx_ai_assistant"
-_STATIC_NAME: str = _CANONICAL_NAME + "._static"
-
-_PARENT_PACKAGES: tuple[str, ...] = (
-    "scikitplot",
-    "scikitplot._externals",
-    "scikitplot._externals._sphinx_ext",
-)
-
-
-def _bootstrap_submodule() -> None:
-    """
-    Register the local package files under the canonical dotted path.
-
-    Safe to call multiple times — exits immediately if the module is already
-    present in :data:`sys.modules`.
-
-    Notes
-    -----
-    The function:
-
-    1. Registers stub :class:`types.ModuleType` objects for every missing
-       parent package so ``import scikitplot._externals…`` does not raise
-       :exc:`ImportError`.
-    2. Loads ``_static/__init__.py`` as ``…._sphinx_ai_assistant._static``.
-    3. Loads the main ``__init__.py`` as ``…._sphinx_ai_assistant``.
-
-    Attaching ``_static`` as an attribute of the parent module makes
-    relative imports (``from ._static import …``) work inside the loaded
-    code.
-    """
-    if _CANONICAL_NAME in sys.modules:
-        return  # full package is installed — nothing to do
-
-    # ---- Step 1: stub parent packages ----------------------------------------
-    for pkg in _PARENT_PACKAGES:
-        if pkg not in sys.modules:
-            stub = types.ModuleType(pkg)
-            stub.__path__ = []  # type: ignore[attr-defined]
-            stub.__package__ = pkg
-            sys.modules[pkg] = stub
-
-    _root = Path(__file__).parent.parent  # …/_sphinx_ai_assistant/
-
-    # ---- Step 2: load _static subpackage first --------------------------------
-    _static_init = _root / "_static" / "__init__.py"
-    if _STATIC_NAME not in sys.modules and _static_init.exists():
-        static_spec = importlib.util.spec_from_file_location(
-            _STATIC_NAME, str(_static_init)
-        )
-        static_mod = importlib.util.module_from_spec(static_spec)  # type: ignore[arg-type]
-        static_mod.__package__ = _STATIC_NAME
-        sys.modules[_STATIC_NAME] = static_mod
-        static_spec.loader.exec_module(static_mod)  # type: ignore[union-attr]
-
-    # ---- Step 3: load main __init__.py ----------------------------------------
-    main_spec = importlib.util.spec_from_file_location(
-        _CANONICAL_NAME,
-        str(_root / "__init__.py"),
-        submodule_search_locations=[str(_root)],
-    )
-    main_mod = importlib.util.module_from_spec(main_spec)  # type: ignore[arg-type]
-    main_mod.__package__ = _CANONICAL_NAME
-    sys.modules[_CANONICAL_NAME] = main_mod
-    main_spec.loader.exec_module(main_mod)  # type: ignore[union-attr]
-
-    # Attach _static as attribute so relative imports inside main module work
-    if _STATIC_NAME in sys.modules:
-        main_mod._static = sys.modules[_STATIC_NAME]  # type: ignore[attr-defined]
-        sys.modules[_CANONICAL_NAME + "._static"] = sys.modules[_STATIC_NAME]
-
-
-# _bootstrap_submodule()
-
 
 # ---------------------------------------------------------------------------
 # Sphinx mock builder / app helpers
