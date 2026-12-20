@@ -748,14 +748,18 @@ class NonBlankFilter(FilterBase):
 
 class CodeAwareFilter(FilterBase):
     """
-    Keep code that is not blank; filter everything else as prose.
+    Keep code and timed text that are not blank; filter the rest as prose.
 
-    The default filter of every reader. A document whose ``section_type``
-    is :attr:`SectionType.CODE` (a block of source code, a notebook code
-    cell or its output) is kept when it holds a non-whitespace character:
-    in code a short block is content. Any other document is judged by
-    *prose*. The rule follows the document, not the reader, so code read
-    from inside an archive is treated as code.
+    The default filter of every reader. A document is kept when it holds a
+    non-whitespace character and either its ``section_type`` is
+    :attr:`SectionType.CODE` (a block of source code, a notebook code cell
+    or its output) or it carries a ``timecode_start`` (a subtitle cue, a
+    transcript segment of audio or video): in code a short block is content,
+    and in timed media a short cue ("Yes.", "Okay.") is part of what was
+    said, which :class:`DefaultFilter`'s word count would drop. Any other
+    document is judged by *prose*. The rule follows the document, not the
+    reader, so code or subtitles read from inside an archive are kept the
+    same way.
 
     Parameters
     ----------
@@ -770,6 +774,12 @@ class CodeAwareFilter(FilterBase):
     True
     >>> f.include(CorpusDocument.create("f.txt", 0, "}"))
     False
+    >>> f.include(
+    ...     CorpusDocument.create(
+    ...         "talk.srt", 0, "Yes.", timecode_start=1.0, timecode_end=1.5
+    ...     )
+    ... )
+    True
     """
 
     def __init__(self, prose: FilterBase | None = None) -> None:
@@ -781,9 +791,9 @@ class CodeAwareFilter(FilterBase):
         self._code = NonBlankFilter()
 
     def include(self, doc: CorpusDocument) -> bool:
-        """Return ``True`` when *doc* is non-blank code, or prose *prose* keeps."""
+        """Return ``True`` when *doc* is non-blank code or timed text, or prose *prose* keeps."""
         kind = getattr(doc.section_type, "value", doc.section_type)
-        if kind == SectionType.CODE.value:
+        if kind == SectionType.CODE.value or doc.timecode_start is not None:
             return self._code.include(doc)
         return self.prose.include(doc)
 

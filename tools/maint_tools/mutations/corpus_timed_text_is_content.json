@@ -1,0 +1,41 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/corpus/tests/test__default_filter.py",
+  "scikitplot/corpus/_readers/tests/test__subtitle.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-k",
+  "TimedText or short_cue"
+ ],
+ "mutations": [
+  {
+   "label": "timed text judged as prose again",
+   "file": "scikitplot/corpus/_base.py",
+   "old": "        if kind == SectionType.CODE.value or doc.timecode_start is not None:\n",
+   "new": "        if kind == SectionType.CODE.value:\n"
+  },
+  {
+   "label": "a cue at 0.0 treated as untimed",
+   "file": "scikitplot/corpus/_base.py",
+   "old": "        if kind == SectionType.CODE.value or doc.timecode_start is not None:\n",
+   "new": "        if kind == SectionType.CODE.value or doc.timecode_start:\n"
+  },
+  {
+   "label": "every document kept, blank or untimed",
+   "file": "scikitplot/corpus/_base.py",
+   "old": "        if kind == SectionType.CODE.value or doc.timecode_start is not None:\n            return self._code.include(doc)\n",
+   "new": "        return True\n"
+  },
+  {
+   "label": "timed text kept without the blank check",
+   "file": "scikitplot/corpus/_base.py",
+   "old": "        if kind == SectionType.CODE.value or doc.timecode_start is not None:\n            return self._code.include(doc)\n",
+   "new": "        if doc.timecode_start is not None:\n            return True\n        if kind == SectionType.CODE.value:\n            return self._code.include(doc)\n"
+  }
+ ]
+}

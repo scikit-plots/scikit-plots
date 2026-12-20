@@ -1,0 +1,6 @@
+- The default reader filter keeps short timed text: a subtitle cue or a
+  transcript segment such as ``Yes.`` is kept when it is not blank, as code
+  is. Before, :class:`~scikitplot.corpus.CodeAwareFilter` judged it as
+  prose and dropped every document under the minimum word count, so a
+  subtitle file of short cues gave no documents at all, also inside an
+  archive.

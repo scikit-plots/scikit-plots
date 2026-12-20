@@ -1,5 +1,21 @@
 # Corpus maintenance history
 
+## 2026-12-20 - short timed cues are content, PR 1251
+
+- `CodeAwareFilter`, the default filter of every reader, judged subtitle
+  cues and transcript segments as prose, so a cue under the minimum word
+  count (`Yes.`, `Okay.`) was dropped: a `.srt` file of three short cues
+  gave 0 documents, inside an archive too. A non-blank document with a
+  `timecode_start` (tested against `None`, so a cue at 0.0 counts) is now
+  kept, as code is. Untimed short prose is still filtered.
+- Evidence: 6 new tests fail on `main` (4) or pin the unchanged rules (2)
+  and pass on the branch; the corpus suite gives 6786 passed both before
+  and after; the mutation spec `corpus_timed_text_is_content.json` kills
+  every mutant.
+- `subtitle-files-reader.md` narrowed: the reader exists; what is left is
+  the contract for a malformed file (two warnings and no documents today,
+  where the acceptance asked for a clear error), which needs a decision.
+
 ## 2026-12-20 - one HTML page family, PR 1231
 
 - `HTMLReader`, `WebReader`, `MHTMLReader` and `CHMReader` derive from
