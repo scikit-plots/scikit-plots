@@ -904,7 +904,6 @@ exclude_patterns = [  # glob-style
     "**/.cockle_temp/**",
     ".cockle_temp",
 
-    # "_page_feedback",
     # "learn/hands-on/edtech/_sources_cache/**",   # raw source cache — never a doc
     # "learn/hands-on/edtech/**/urls.rst",
     # "learn/hands-on/edtech/**/*-urls.rst",
@@ -2954,19 +2953,13 @@ feedback_buttons_ratings = {
     "left_button_rating": "left",
     "right_button_rating": "right",
 }
-# Generic page-feedback counters are build-time reviewed data, and the snapshot
-# must carry this site's feedback_site_id. The packaged
-# "/page-feedback-aggregate.json" (leading slash = inside _sphinx_feedback/_static)
-# belongs to the scikit-plots-learn site, so this site keeps its own snapshot
-# beside conf.py (no leading slash = inside this directory). It is a complete
-# V4 snapshot with no rows for channel "dev" (feedback_channel is blank, so the
-# channel comes from release 0.5.devN): no reviewed "scikit-plots" event exists
-# yet. Regenerate it from the full reviewed "scikit-plots" event set of this
-# channel as feedback is merged;
-# never mark a partial export complete merely to make zero counters visible.
-# The proxy must list this site_id in FEEDBACK_ALLOWED_SITE_IDS (its default
-# lists "scikit-plots-learn,scikit-plots").
-feedback_aggregate_file = "_page_feedback/aggregate.json"
+# Counters are the reviewed events this build counts at build time: the
+# proxy's route for site "scikit-plots" stores each merged review at
+# docs/source/_feedback/<channel>/pages/<digest>/<id>.json in this repository,
+# so this checkout holds every reviewed event of this channel (the channel is
+# derived from release: 0.5.devN -> "dev"). A channel with no folder yet has
+# zero reviewed events. Nothing to regenerate by hand.
+feedback_events_dir = "_feedback/{channel}"
 feedback_include = ["**"]
 feedback_exclude = ["search", "genindex", "py-modindex", "404"]
 

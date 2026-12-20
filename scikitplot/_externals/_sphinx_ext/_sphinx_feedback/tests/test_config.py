@@ -7,7 +7,7 @@ import pytest
 from .._config import (
     FeedbackConfigError,
     channel_for_release,
-    load_aggregate,
+    resolve_events_dir,
     page_enabled,
     resolve_endpoint,
     validate_buttons_ratings,
@@ -48,8 +48,6 @@ def config(**overrides):
     )
     values.update(overrides)
     return SimpleNamespace(**values)
-
-
 
 
 def test_button_rating_positions_default_to_balanced_outer_counts():
@@ -167,123 +165,6 @@ def test_invalid_selector_payload_rejected():
         validate_config(config(feedback_sidebar_selectors=["</script>"]))
 
 
-
-
-def write_aggregate(path, *, site_id="docs", channel="dev", pages=None, **extra):
-    import json
-    payload = {
-        "contract": "page.feedback-aggregate.v4",
-        "site_id": site_id,
-        "channel": channel,
-        "pages": pages if pages is not None else {"guide/install": {
-            "count": 2, "score": 1,
-            "positive_count": 1, "negative_count": 0, "neutral_count": 1,
-        }},
-    }
-    payload.update(extra)
-    path.write_text(json.dumps(payload), encoding="utf-8")
-
-
-def test_missing_aggregate_means_unknown_not_zero(tmp_path):
-    assert load_aggregate(tmp_path, "", expected_site_id="docs", expected_channel="dev") == {}
-
-
-def test_site_scoped_aggregate_loads(tmp_path):
-    path = tmp_path / "feedback.json"
-    write_aggregate(path)
-    assert load_aggregate(tmp_path, "/feedback.json", expected_site_id="docs", expected_channel="dev") == {
-        "guide/install": {
-            "count": 2, "score": 1,
-            "positive_count": 1, "negative_count": 0, "neutral_count": 1,
-        }
-    }
-
-
-def test_aggregate_site_mismatch_fails_closed(tmp_path):
-    path = tmp_path / "feedback.json"
-    write_aggregate(path, site_id="other")
-    with pytest.raises(FeedbackConfigError, match="site_id"):
-        load_aggregate(tmp_path, "/feedback.json", expected_site_id="docs", expected_channel="dev")
-
-
-def test_aggregate_path_must_be_root_relative_and_cannot_escape_asset_root(tmp_path):
-    for configured in (
-        "feedback.json",
-        "../outside.json",
-        "/../outside.json",
-        "//outside.json",
-        "/x/../outside.json",
-        "/feedback.json?x=1",
-        "/feedback.json#x",
-        "/x\\feedback.json",
-    ):
-        with pytest.raises(FeedbackConfigError):
-            load_aggregate(tmp_path, configured, expected_site_id="docs", expected_channel="dev")
-
-
-def test_source_relative_aggregate_loads_only_inside_source_root(tmp_path):
-    packaged = tmp_path / "packaged"
-    source = tmp_path / "source"
-    (source / "_feedback").mkdir(parents=True)
-    packaged.mkdir()
-    write_aggregate(source / "_feedback" / "agg.json", site_id="site-b")
-    write_aggregate(tmp_path / "outside.json", site_id="site-b")
-    rows = load_aggregate(
-        packaged, "_feedback/agg.json", expected_site_id="site-b", expected_channel="dev", source_root=source
-    )
-    assert rows["guide/install"]["count"] == 2
-    # The packaged form still resolves under the packaged root only.
-    with pytest.raises(FeedbackConfigError, match="Unable to read"):
-        load_aggregate(
-            packaged, "/_feedback/agg.json", expected_site_id="site-b", expected_channel="dev", source_root=source
-        )
-    for configured in ("../outside.json", "_feedback/../../outside.json", "C:x.json"):
-        with pytest.raises(FeedbackConfigError, match="feedback_aggregate_file"):
-            load_aggregate(
-                packaged, configured, expected_site_id="site-b", expected_channel="dev", source_root=source
-            )
-
-
-def test_aggregate_rejects_impossible_score(tmp_path):
-    path = tmp_path / "feedback.json"
-    write_aggregate(path, pages={"x": {"count": 1, "score": 6, "positive_count": 1, "negative_count": 0, "neutral_count": 0}})
-    with pytest.raises(FeedbackConfigError, match="impossible"):
-        load_aggregate(tmp_path, "/feedback.json", expected_site_id="docs", expected_channel="dev")
-
-
-def test_aggregate_rejects_unknown_top_level_field(tmp_path):
-    path = tmp_path / "feedback.json"
-    write_aggregate(path, telemetry=True)
-    with pytest.raises(FeedbackConfigError, match="unsupported field"):
-        load_aggregate(tmp_path, "/feedback.json", expected_site_id="docs", expected_channel="dev")
-
-
-
-
-def test_aggregate_rejects_duplicate_json_fields(tmp_path):
-    path = tmp_path / "feedback.json"
-    path.write_text(
-        '{"contract":"page.feedback-aggregate.v4","site_id":"docs","channel":"dev",'
-        '"pages":{"guide/install":{"count":1,"count":2,"score":1,'
-        '"positive_count":1,"negative_count":0,"neutral_count":0}}}',
-        encoding="utf-8",
-    )
-    with pytest.raises(FeedbackConfigError, match="duplicate field"):
-        load_aggregate(tmp_path, "/feedback.json", expected_site_id="docs", expected_channel="dev")
-
-
-def test_aggregate_rejects_nonfinite_json_numbers(tmp_path):
-    path = tmp_path / "feedback.json"
-    path.write_text(
-        '{"contract":"page.feedback-aggregate.v4","site_id":"docs","channel":"dev",'
-        '"pages":{"guide/install":{"count":1,"score":NaN,'
-        '"positive_count":1,"negative_count":0,"neutral_count":0}}}',
-        encoding="utf-8",
-    )
-    with pytest.raises(FeedbackConfigError, match="non-finite"):
-        load_aggregate(tmp_path, "/feedback.json", expected_site_id="docs", expected_channel="dev")
-
-
 @pytest.mark.parametrize("path", ["/feedback", "feedback/", "../feedback", "feedback/../x", "feedback//x", "feedback/./x"])
 def test_feedback_storage_path_rejects_absolute_trailing_and_traversal_forms(path):
     raw = [{
@@ -316,202 +197,10 @@ def test_sqlite_memory_database_is_rejected_because_connections_are_per_operatio
         }])
 
 
-def test_aggregate_pathological_integer_is_wrapped_as_config_error(tmp_path):
-    path = tmp_path / "feedback.json"
-    path.write_text(
-        '{"contract":"page.feedback-aggregate.v4","site_id":"docs","channel":"dev",'
-        '"pages":{"guide/install":{"count":1,"score":' + "9" * 5000 + ','
-        '"positive_count":1,"negative_count":0,"neutral_count":0}}}',
-        encoding="utf-8",
-    )
-    with pytest.raises(FeedbackConfigError, match="not valid UTF-8 JSON"):
-        load_aggregate(tmp_path, "/feedback.json", expected_site_id="docs", expected_channel="dev")
-
-
 def test_public_config_rejects_invalid_unicode_early():
     cfg = config(feedback_page_revision="\ud800")
     with pytest.raises(FeedbackConfigError, match="invalid Unicode"):
         validate_config(cfg)
-
-
-def test_aggregate_loader_validates_expected_site_id_even_when_file_is_disabled(tmp_path):
-    with pytest.raises(FeedbackConfigError, match="site_id"):
-        load_aggregate(tmp_path, "", expected_site_id="../bad", expected_channel="dev")
-
-
-def test_revisioned_aggregate_requires_exact_current_revision(tmp_path):
-    path = tmp_path / "feedback.json"
-    write_aggregate(
-        path,
-        pages={"guide/install": {
-            "count": 2, "score": 1,
-            "positive_count": 1, "negative_count": 0, "neutral_count": 1,
-        }},
-        page_revision="rev-2",
-    )
-    assert load_aggregate(
-        tmp_path,
-        "/feedback.json",
-        expected_site_id="docs", expected_channel="dev",
-        expected_page_revision="rev-2",
-    )["guide/install"]["positive_count"] == 1
-
-    with pytest.raises(FeedbackConfigError, match="does not match"):
-        load_aggregate(
-            tmp_path,
-            "/feedback.json",
-            expected_site_id="docs", expected_channel="dev",
-            expected_page_revision="rev-3",
-        )
-    with pytest.raises(FeedbackConfigError, match="requires feedback_page_revision"):
-        load_aggregate(tmp_path, "/feedback.json", expected_site_id="docs", expected_channel="dev")
-
-
-@pytest.mark.parametrize("contract", ["page.feedback-aggregate.v1", "page.feedback-aggregate.v2"])
-def test_retired_aggregate_contracts_are_rejected(tmp_path, contract):
-    path = tmp_path / "feedback.json"
-    path.write_text(
-        '{"contract":"' + contract + '","site_id":"docs","pages":{}}\n',
-        encoding="utf-8",
-    )
-    with pytest.raises(FeedbackConfigError, match="contract must be page.feedback-aggregate.v4"):
-        load_aggregate(tmp_path, "/feedback.json", expected_site_id="docs", expected_channel="dev")
-
-
-def test_distribution_v3_complete_snapshot_metadata_is_explicit(tmp_path):
-    path = tmp_path / "feedback-v3-complete.json"
-    path.write_text(
-        '{"contract":"page.feedback-aggregate.v4","site_id":"docs","channel":"dev",'
-        '"complete":true,"pages":{}}\n',
-        encoding="utf-8",
-    )
-    pages, metadata = load_aggregate(
-        tmp_path,
-        "/feedback-v3-complete.json",
-        expected_site_id="docs", expected_channel="dev",
-        return_metadata=True,
-    )
-    assert pages == {}
-    assert metadata == {"contract": "page.feedback-aggregate.v4", "complete": True}
-
-
-def test_distribution_v3_sparse_snapshot_defaults_to_unknown_coverage(tmp_path):
-    path = tmp_path / "feedback-v3-sparse.json"
-    path.write_text(
-        '{"contract":"page.feedback-aggregate.v4","site_id":"docs","channel":"dev","pages":{}}\n',
-        encoding="utf-8",
-    )
-    pages, metadata = load_aggregate(
-        tmp_path,
-        "/feedback-v3-sparse.json",
-        expected_site_id="docs", expected_channel="dev",
-        return_metadata=True,
-    )
-    assert pages == {}
-    assert metadata == {"contract": "page.feedback-aggregate.v4", "complete": False}
-
-
-def test_distribution_v3_rejects_non_boolean_complete_marker(tmp_path):
-    path = tmp_path / "feedback-v3-bad-complete.json"
-    path.write_text(
-        '{"contract":"page.feedback-aggregate.v4","site_id":"docs","channel":"dev",'
-        '"complete":"yes","pages":{}}\n',
-        encoding="utf-8",
-    )
-    with pytest.raises(FeedbackConfigError, match="complete must be a boolean"):
-        load_aggregate(tmp_path, "/feedback-v3-bad-complete.json", expected_site_id="docs", expected_channel="dev")
-
-
-def test_distribution_v3_loads_exact_sign_counts(tmp_path):
-    path = tmp_path / "feedback-v3.json"
-    path.write_text(
-        '{"contract":"page.feedback-aggregate.v4","site_id":"docs","channel":"dev",'
-        '"pages":{"guide/install":{"count":6,"score":2,'
-        '"positive_count":3,"negative_count":2,"neutral_count":1}}}\n',
-        encoding="utf-8",
-    )
-    assert load_aggregate(tmp_path, "/feedback-v3.json", expected_site_id="docs", expected_channel="dev") == {
-        "guide/install": {
-            "count": 6,
-            "score": 2,
-            "positive_count": 3,
-            "negative_count": 2,
-            "neutral_count": 1,
-        }
-    }
-
-
-@pytest.mark.parametrize(
-    "entry,match",
-    [
-        ({"count": 3, "score": 0, "positive_count": 1, "negative_count": 1, "neutral_count": 0}, "sum exactly"),
-        ({"count": 2, "score": 10, "positive_count": 1, "negative_count": 1, "neutral_count": 0}, "impossible"),
-        ({"count": 1, "score": 1, "positive_count": -1, "negative_count": 1, "neutral_count": 1}, "non-negative"),
-    ],
-)
-def test_distribution_v3_rejects_inconsistent_counts(tmp_path, entry, match):
-    import json
-    path = tmp_path / "bad-v3.json"
-    path.write_text(
-        json.dumps({
-            "contract": "page.feedback-aggregate.v4",
-            "site_id": "docs",
-            "channel": "dev",
-            "pages": {"guide/install": entry},
-        }),
-        encoding="utf-8",
-    )
-    with pytest.raises(FeedbackConfigError, match=match):
-        load_aggregate(tmp_path, "/bad-v3.json", expected_site_id="docs", expected_channel="dev")
-
-
-def test_distribution_v3_can_be_revision_pinned(tmp_path):
-    path = tmp_path / "feedback-v3.json"
-    path.write_text(
-        '{"contract":"page.feedback-aggregate.v4","site_id":"docs","channel":"dev",'
-        '"page_revision":"rev-2","pages":{"guide/install":{"count":2,"score":0,'
-        '"positive_count":1,"negative_count":1,"neutral_count":0}}}\n',
-        encoding="utf-8",
-    )
-    assert load_aggregate(
-        tmp_path, "/feedback-v3.json", expected_site_id="docs", expected_channel="dev", expected_page_revision="rev-2"
-    )["guide/install"]["positive_count"] == 1
-
-
-def test_distribution_v3_rejects_javascript_unsafe_numbers(tmp_path):
-    import json
-    path = tmp_path / "unsafe-v3.json"
-    path.write_text(
-        json.dumps({
-            "contract": "page.feedback-aggregate.v4",
-            "site_id": "docs",
-            "channel": "dev",
-            "pages": {
-                "guide/install": {
-                    "count": 9007199254740992,
-                    "score": 0,
-                    "positive_count": 0,
-                    "negative_count": 0,
-                    "neutral_count": 9007199254740992,
-                }
-            },
-        }),
-        encoding="utf-8",
-    )
-    with pytest.raises(FeedbackConfigError, match="JavaScript-safe"):
-        load_aggregate(tmp_path, "/unsafe-v3.json", expected_site_id="docs", expected_channel="dev")
-
-
-def test_distribution_v3_rejects_present_but_empty_page_revision(tmp_path):
-    path = tmp_path / "empty-revision-v3.json"
-    path.write_text(
-        '{"contract":"page.feedback-aggregate.v4","site_id":"docs","channel":"dev",'
-        '"page_revision":"","pages":{"guide/install":{"count":1,"score":1,'
-        '"positive_count":1,"negative_count":0,"neutral_count":0}}}\n',
-        encoding="utf-8",
-    )
-    with pytest.raises(FeedbackConfigError, match="non-empty and canonical"):
-        load_aggregate(tmp_path, "/empty-revision-v3.json", expected_site_id="docs", expected_channel="dev")
 
 
 @pytest.mark.parametrize(
@@ -562,28 +251,51 @@ def test_disabled_site_needs_no_channel():
     assert validate_config(config(feedback_page_enabled=False, release=""))["channel"] == ""
 
 
-def test_aggregate_of_another_channel_is_refused(tmp_path):
-    write_aggregate(tmp_path / "feedback.json", channel="0.5")
-    with pytest.raises(FeedbackConfigError, match="channel does not match"):
-        load_aggregate(
-            tmp_path, "/feedback.json", expected_site_id="docs", expected_channel="dev"
-        )
+# -- feedback_events_dir -------------------------------------------------------
 
 
-def test_aggregate_without_channel_is_refused(tmp_path):
-    import json
-
-    path = tmp_path / "feedback.json"
-    write_aggregate(path)
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    del payload["channel"]
-    path.write_text(json.dumps(payload), encoding="utf-8")
-    with pytest.raises(FeedbackConfigError, match="channel does not match"):
-        load_aggregate(
-            tmp_path, "/feedback.json", expected_site_id="docs", expected_channel="dev"
-        )
+def test_a_blank_events_dir_means_no_counters(tmp_path):
+    assert resolve_events_dir("", site_id="docs", channel="dev", source_root=tmp_path) is None
 
 
-def test_loader_refuses_an_invalid_expected_channel(tmp_path):
-    with pytest.raises(FeedbackConfigError, match="expected feedback aggregate channel"):
-        load_aggregate(tmp_path, "", expected_site_id="docs", expected_channel="Dev")
+def test_the_events_dir_renders_site_and_channel_inside_the_source(tmp_path):
+    folder = resolve_events_dir(
+        "_feedback/{site_id}/{channel}", site_id="docs", channel="0.5", source_root=tmp_path
+    )
+    assert folder == tmp_path / "_feedback" / "docs" / "0.5"
+
+
+@pytest.mark.parametrize("value", ["_feedback/{branch}", "_feedback/{channel", "a/}b", "{0}"])
+def test_the_events_dir_may_use_only_site_and_channel(tmp_path, value):
+    with pytest.raises(FeedbackConfigError, match="only {site_id} and {channel}"):
+        resolve_events_dir(value, site_id="docs", channel="dev", source_root=tmp_path)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["/abs", "C:feedback", "\\feedback", "../outside", "a/../../x", "a\\b", "a//b", "a/./b", "a/"],
+)
+def test_the_events_dir_must_stay_inside_the_source(tmp_path, value):
+    with pytest.raises(FeedbackConfigError, match="relative folder inside"):
+        resolve_events_dir(value, site_id="docs", channel="dev", source_root=tmp_path)
+
+
+def test_the_events_dir_needs_a_source_directory():
+    with pytest.raises(FeedbackConfigError, match="needs the documentation source"):
+        resolve_events_dir("_feedback", site_id="docs", channel="dev", source_root=None)
+
+
+def test_the_events_dir_may_not_leave_the_source_through_a_link(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    try:
+        (source / "_feedback").symlink_to(tmp_path, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symbolic links are not permitted here")
+    with pytest.raises(FeedbackConfigError, match="through a symbolic link"):
+        resolve_events_dir("_feedback/dev", site_id="docs", channel="dev", source_root=source)
+
+
+def test_the_events_dir_must_be_a_string(tmp_path):
+    with pytest.raises(FeedbackConfigError):
+        resolve_events_dir(["_feedback"], site_id="docs", channel="dev", source_root=tmp_path)

@@ -86,10 +86,10 @@ def test_generic_quick_counts_match_ai_learn_dom_contract_when_distribution_is_k
     assert "'data-feedback-count': hasDistribution ? String(negativeCount) : null" in JS
     assert "'data-feedback-count': hasDistribution ? String(positiveCount) : null" in JS
     assert "'data-sphinx-feedback-quick-count': kind === 'down' ? '-1' : '1'" in JS
-    assert 'aggregate_meta.get("complete") is True' in SPHINX
+    assert "counter = dict(counts.get(pagename) or _ZERO_COUNTER)" in SPHINX
     assert '"positive_count": 0' in SPHINX
     assert '"negative_count": 0' in SPHINX
-    assert '`"complete": true`' in README
+    assert "a page without an event shows `0`" in README
 
 
 def test_empty_status_has_zero_geometry():
@@ -252,7 +252,9 @@ def test_quick_counts_use_logical_divider_and_require_consistent_distribution():
     assert "counter.negative_count + counter.positive_count + counter.neutral_count === counter.count" in JS
     assert "fillQuickButton(down, 'down', negativeCount, quickCountPosition(this.config, 'down'))" in JS
     assert "fillQuickButton(up, 'up', positiveCount, quickCountPosition(this.config, 'up'))" in JS
-    assert 'for field in ("positive_count", "negative_count", "neutral_count")' in SPHINX
+    # The build passes the stored sign counts through; it never derives them.
+    assert '"neutral_count": 0' in SPHINX
+    assert "counter = dict(counts.get(pagename) or _ZERO_COUNTER)" in SPHINX
 
 
 def test_quick_count_position_is_configurable_per_button_with_balanced_fallback():

@@ -4,10 +4,10 @@ Real Sphinx builds: any site, with or without the AI assistant.
 Notes
 -----
 The other tests check the adapter's pieces; these run ``sphinx.application``
-end to end, because the failure they guard only appears in a build: a site
-whose ``feedback_site_id`` differs from the packaged snapshot stopped at
-``config-inited`` ("feedback aggregate site_id does not match
-feedback_site_id"), so one Scikit-Plots site built and the other did not.
+end to end, because what they guard only appears in a build: counters come
+from the event files a storage route writes into the docs source, counted at
+``config-inited``, and a later build must rewrite a page whose count changed
+even when its source did not.
 """
 
 from __future__ import annotations
@@ -25,6 +25,12 @@ from sphinx.errors import ConfigError  # noqa: E402
 from sphinx.util.docutils import docutils_namespace  # noqa: E402
 
 from ... import _sphinx_feedback as _package  # noqa: E402
+from .._contracts import (  # noqa: E402
+    build_feedback_event,
+    page_digest,
+    parse_feedback_request,
+    repository_event_bytes,
+)
 
 PACKAGE = Path(_package.__file__).resolve().parent
 EXAMPLE = PACKAGE / "_example_conf.py"
@@ -48,21 +54,59 @@ def _example_values() -> dict:
 ENDPOINT = "https://feedback.example.org/v1/feedback"
 
 
-def _build(tmp_path: Path, conf: dict, *, extensions=(EXTENSION,), files=None):
+def _event(digit: str, *, rating: int = 1, channel: str = "dev", site_id: str = "scikit-plots"):
+    return build_feedback_event(
+        parse_feedback_request(
+            {
+                "contract": "page.feedback-request.v2",
+                "channel": channel,
+                "action": "submit",
+                "site_id": site_id,
+                "page_id": "index",
+                "feedback_id": "feedback-" + digit * 48,
+                "rating": rating,
+                "mode": "quick",
+                "contributor": {"display_name": ""},
+            }
+        )
+    )
+
+
+def _store(folder: Path, *events) -> None:
+    """Write *events* where the git and GitHub providers write them."""
+    for item in events:
+        target = folder / "pages" / page_digest(item["site_id"], "index")
+        target.mkdir(parents=True, exist_ok=True)
+        (target / f"{item['feedback']['id']}.json").write_bytes(repository_event_bytes(item))
+
+
+def _build(
+    tmp_path: Path,
+    conf: dict,
+    *,
+    extensions=(EXTENSION,),
+    files=None,
+    freshenv=True,
+    pages=("index.rst",),
+):
     """Build a one-page HTML site and return ``(page_config, html)``."""
     # Every real conf.py has a ``release`` (Sphinx defaults it to ""); this
     # one matches the library's development docs, whose channel is ``dev``.
     conf = {"release": "0.5.dev0", "feedback_endpoint": ENDPOINT, **conf}
     src = tmp_path / "src"
     out = tmp_path / "out"
-    src.mkdir()
+    src.mkdir(exist_ok=True)
     lines = [
         f"extensions = {list(extensions)!r}",
         'html_theme = "basic"',
         *(f"{key} = {value!r}" for key, value in conf.items()),
     ]
-    (src / "conf.py").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    (src / "index.rst").write_text("Title\n=====\n\nBody.\n", encoding="utf-8")
+    sources = {"conf.py": "\n".join(lines) + "\n", **dict.fromkeys(pages, "Title\n=====\n\nBody.\n")}
+    for name, text in sources.items():
+        path = src / name
+        # An unchanged file keeps its time, so a rebuild sees no source change.
+        if not path.is_file() or path.read_text(encoding="utf-8") != text:
+            path.write_text(text, encoding="utf-8")
     for relative, payload in (files or {}).items():
         target = src / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -80,22 +124,12 @@ def _build(tmp_path: Path, conf: dict, *, extensions=(EXTENSION,), files=None):
             "html",
             status=None,
             warning=io.StringIO(),
-            freshenv=True,
+            freshenv=freshenv,
         )
         app.build()
     html = (out / "index.html").read_text(encoding="utf-8")
     match = CONFIG_SCRIPT.search(html)
     return (json.loads(match.group(1)) if match else None), html
-
-
-def _snapshot(site_id: str, *, channel: str = "dev", complete: bool = True) -> dict:
-    return {
-        "contract": "page.feedback-aggregate.v4",
-        "site_id": site_id,
-        "channel": channel,
-        "complete": complete,
-        "pages": {},
-    }
 
 
 def test_example_conf_builds_a_standalone_site(tmp_path):
@@ -104,13 +138,13 @@ def test_example_conf_builds_a_standalone_site(tmp_path):
     assert config["site_id"] == values["feedback_site_id"]
     assert config["endpoint"] == values["feedback_endpoint"]
     assert config["page_id"] == "index"
-    assert config["counter"] is None  # no snapshot: unknown, not zero
+    assert config["counter"] is None  # no events folder: unknown, not zero
     assert "sphinx-feedback.js" in html
     assert "ai-assistant" not in html
 
 
 @pytest.mark.parametrize("site_id", ["scikit-plots", "my-docs"])
-def test_any_site_id_builds_without_a_snapshot(tmp_path, site_id):
+def test_any_site_id_builds_without_counters(tmp_path, site_id):
     config, _ = _build(
         tmp_path,
         {"feedback_page_enabled": True, "feedback_site_id": site_id},
@@ -119,16 +153,36 @@ def test_any_site_id_builds_without_a_snapshot(tmp_path, site_id):
     assert config["counter"] is None
 
 
-def test_site_snapshot_beside_conf_py_gives_known_zero(tmp_path):
-    config, _ = _build(
-        tmp_path,
-        {
-            "feedback_page_enabled": True,
-            "feedback_site_id": "scikit-plots",
-            "feedback_aggregate_file": "_page_feedback/aggregate.json",
-        },
-        files={"_page_feedback/aggregate.json": _snapshot("scikit-plots")},
+#: A site that counts the events its route stores beside ``conf.py``.
+COUNTING = {
+    "feedback_page_enabled": True,
+    "feedback_site_id": "scikit-plots",
+    "feedback_events_dir": "_feedback/{channel}",
+}
+
+
+def test_the_build_counts_the_events_its_route_stored(tmp_path):
+    _store(
+        tmp_path / "src" / "_feedback" / "dev",
+        _event("1", rating=1),
+        _event("2", rating=-1),
+        _event("3", rating=1),
+        _event("4", channel="0.5"),  # another channel's folder in practice
+        _event("5", site_id="other"),
     )
+    config, _ = _build(tmp_path, COUNTING)
+    assert config["counter"] == {
+        "count": 3,
+        "score": 1,
+        "positive_count": 2,
+        "negative_count": 1,
+        "neutral_count": 0,
+    }
+
+
+def test_a_channel_with_no_events_yet_shows_known_zero(tmp_path):
+    config, _ = _build(tmp_path, {**COUNTING, "release": "0.6.0"})
+    assert config["channel"] == "0.6"
     assert config["counter"] == {
         "count": 0,
         "score": 0,
@@ -138,86 +192,47 @@ def test_site_snapshot_beside_conf_py_gives_known_zero(tmp_path):
     }
 
 
-def test_packaged_snapshot_still_serves_its_own_site(tmp_path):
-    packaged = json.loads(
-        (PACKAGE / "_static" / "page-feedback-aggregate.json").read_text("utf-8")
-    )
-    config, _ = _build(
-        tmp_path,
-        {
-            "feedback_page_enabled": True,
-            "feedback_site_id": packaged["site_id"],
-            "feedback_channel": packaged["channel"],
-            "feedback_aggregate_file": "/page-feedback-aggregate.json",
-        },
-    )
-    assert config["site_id"] == packaged["site_id"]
-    assert config["channel"] == packaged["channel"]
-    assert config["counter"]["count"] == 0
+def test_an_incremental_build_rewrites_only_the_pages_whose_count_changed(tmp_path):
+    folder = tmp_path / "src" / "_feedback" / "dev"
+    pages = ("index.rst", "other.rst")
+    _store(folder, _event("1"))
+    config, _ = _build(tmp_path, COUNTING, pages=pages)
+    assert config["counter"]["count"] == 1
+    other = tmp_path / "out" / "other.html"
+    other_written = other.stat().st_mtime_ns
+    # Same sources, one more merged review of "index": only its events changed.
+    _store(folder, _event("2", rating=-1))
+    config, _ = _build(tmp_path, COUNTING, freshenv=False, pages=pages)
+    assert config["counter"]["count"] == 2
+    assert config["counter"]["negative_count"] == 1
+    assert other.stat().st_mtime_ns == other_written
 
 
-def test_packaged_snapshot_of_another_site_fails_closed(tmp_path):
-    with pytest.raises(ConfigError, match="site_id does not match"):
-        _build(
-            tmp_path,
-            {
-                "feedback_page_enabled": True,
-                "feedback_site_id": "scikit-plots",
-                "feedback_aggregate_file": "/page-feedback-aggregate.json",
-            },
-        )
+def test_an_invalid_event_file_stops_the_build(tmp_path):
+    bucket = tmp_path / "src" / "_feedback" / "dev" / "pages" / ("a" * 24)
+    bucket.mkdir(parents=True)
+    (bucket / ("feedback-" + "6" * 48 + ".json")).write_text('{"not": "an event"}', "utf-8")
+    with pytest.raises(ConfigError, match="invalid feedback event file"):
+        _build(tmp_path, COUNTING)
 
 
-@pytest.mark.parametrize(
-    "selector",
-    ["../outside.json", "a/../../outside.json", "a\\b.json", "C:/x.json", "a//b.json"],
-)
-def test_site_snapshot_cannot_leave_the_source_directory(tmp_path, selector):
-    (tmp_path / "outside.json").write_text(
-        json.dumps(_snapshot("my-docs")), encoding="utf-8"
-    )
-    with pytest.raises(ConfigError, match="feedback_aggregate_file"):
-        _build(
-            tmp_path,
-            {
-                "feedback_page_enabled": True,
-                "feedback_site_id": "my-docs",
-                "feedback_aggregate_file": selector,
-            },
-        )
+@pytest.mark.parametrize("folder", ["../outside", "a/../../outside", "C:/x", "a//b"])
+def test_the_events_folder_cannot_leave_the_source_directory(tmp_path, folder):
+    with pytest.raises(ConfigError, match="feedback_events_dir"):
+        _build(tmp_path, {**COUNTING, "feedback_events_dir": folder})
 
 
-def test_site_snapshot_symlink_out_of_the_source_directory_is_refused(tmp_path):
-    outside = tmp_path / "outside.json"
-    outside.write_text(json.dumps(_snapshot("my-docs")), encoding="utf-8")
+def test_an_events_folder_linked_out_of_the_source_directory_is_refused(tmp_path):
+    outside = tmp_path / "outside"
+    _store(outside, _event("1"))
     src = tmp_path / "src"
     src.mkdir()
     try:
-        (src / "link.json").symlink_to(outside)
+        (src / "_feedback").symlink_to(outside, target_is_directory=True)
     except OSError:
         pytest.skip("this platform cannot create symlinks")
-    # No conf.py: Sphinx then uses the source directory as confdir (-C).
-    with docutils_namespace(), pytest.raises(
-        ConfigError, match="stay inside the documentation source"
-    ):
-        sphinx_application.Sphinx(
-            str(src),
-            None,
-            str(tmp_path / "out"),
-            str(tmp_path / "doctrees"),
-            "html",
-            confoverrides={
-                "extensions": EXTENSION,
-                "feedback_page_enabled": True,
-                "feedback_site_id": "my-docs",
-                "release": "0.5.dev0",
-                "feedback_aggregate_file": "link.json",
-                "feedback_endpoint": ENDPOINT,
-            },
-            status=None,
-            warning=io.StringIO(),
-            freshenv=True,
-        )
+    with pytest.raises(ConfigError, match="symbolic link"):
+        _build(tmp_path, {**COUNTING, "feedback_events_dir": "_feedback"})
 
 
 def test_builds_alongside_the_ai_assistant(tmp_path):
@@ -271,17 +286,4 @@ def test_unversioned_site_without_a_channel_stops_the_build(tmp_path):
         _build(
             tmp_path,
             {"feedback_page_enabled": True, "feedback_site_id": "my-docs", "release": ""},
-        )
-
-
-def test_snapshot_of_another_channel_stops_the_build(tmp_path):
-    with pytest.raises(ConfigError, match="channel does not match"):
-        _build(
-            tmp_path,
-            {
-                "feedback_page_enabled": True,
-                "feedback_site_id": "scikit-plots",
-                "feedback_aggregate_file": "_page_feedback/aggregate.json",
-            },
-            files={"_page_feedback/aggregate.json": _snapshot("scikit-plots", channel="0.5")},
         )

@@ -15,13 +15,11 @@ if TYPE_CHECKING:
 REQUEST_CONTRACT = "page.feedback-request.v2"
 EVENT_CONTRACT = "page.feedback-event.v2"
 RECEIPT_CONTRACT = "page.feedback-receipt.v1"
-AGGREGATE_CONTRACT = "page.feedback-aggregate.v4"
 
 # A 2,000-code-point Unicode comment can exceed 8 KiB once encoded. Keep the
 # canonical envelope and transport limits aligned so the documented comment
 # limit remains usable for non-ASCII text as well as ASCII prose.
 MAX_REQUEST_BYTES = 16 * 1024
-MAX_AGGREGATE_BYTES = 2 * 1024 * 1024
 MAX_SITE_ID = 96
 MAX_CHANNEL = 64
 MAX_PAGE_ID = 512
@@ -694,9 +692,8 @@ def tally_pages(events: Iterable[dict]) -> dict[str, dict[str, int]]:
 
     Notes
     -----
-    **Developer notes.** The one counting rule, shared by
-    :func:`_aggregate.write_aggregate` and the SQLite store, so a snapshot and a direct
-    query can never disagree. The sign counts are stored, never derived:
+    **Developer notes.** The one counting rule; the docs build uses it
+    through :func:`_aggregate.count_event_files`. The sign counts are stored, never derived:
     a ``-5..+5`` score and a total cannot be inverted into them.
 
     Examples

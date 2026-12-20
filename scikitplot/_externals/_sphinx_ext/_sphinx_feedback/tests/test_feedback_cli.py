@@ -1,12 +1,15 @@
-"""Generators: snapshot from reviewed events, and conf/env snippets."""
+"""Generators: event export for the build, and conf/env snippets."""
 
 from __future__ import annotations
 
 import json
 from types import SimpleNamespace
 
-from .._cli import main
-from .._config import validate_config
+import pytest
+
+from .._aggregate import count_event_files
+from .._cli import export_events, main
+from .._config import resolve_events_dir, validate_config
 from .._contracts import (
     build_feedback_event,
     feedback_event_request_hash,
@@ -38,7 +41,7 @@ def _write_event(root, event):
     (folder / f"{event['feedback']['id']}.json").write_bytes(repository_event_bytes(event))
 
 
-def test_aggregate_reads_provider_layout_and_sqlite_and_skips_other_sites(tmp_path, capsys):
+def test_export_writes_one_scope_in_the_layout_the_build_counts(tmp_path, capsys):
     events_root = tmp_path / "review-repo"
     _write_event(events_root, _event("scikit-plots", "index", "1", 1))
     _write_event(events_root, _event("scikit-plots", "index", "2", -1))
@@ -52,46 +55,66 @@ def test_aggregate_reads_provider_layout_and_sqlite_and_skips_other_sites(tmp_pa
         request_hash=feedback_event_request_hash(extra),
         event=extra,
     )
-    out = tmp_path / "docs" / "_feedback" / "aggregate.json"
-    status = main(
-        [
-            "aggregate",
-            "--site-id", "scikit-plots",
-            "--channel", "dev",
-            "--out", str(out),
-            "--events", str(events_root),
-            "--sqlite", str(tmp_path / "f.sqlite3"),
-            "--complete",
-        ]
-    )
-    assert status == 0
-    snapshot = json.loads(out.read_text(encoding="utf-8"))
-    assert snapshot["complete"] is True
-    assert (snapshot["site_id"], snapshot["channel"]) == ("scikit-plots", "dev")
-    # The 0.5 rating on the same page is read but not counted for dev.
-    assert snapshot["pages"]["index"]["count"] == 2
-    assert snapshot["pages"]["api"]["neutral_count"] == 1
-    out_text = capsys.readouterr().out
-    assert "channel=dev events=4 counted=3" in out_text
-    assert "other_sites_skipped=1" in out_text
+    out = tmp_path / "docs" / "_feedback" / "dev"
+    argv = [
+        "export",
+        "--site-id", "scikit-plots",
+        "--channel", "dev",
+        "--out", str(out),
+        "--events", str(events_root),
+        "--sqlite", str(tmp_path / "f.sqlite3"),
+    ]
+    assert main(argv) == 0
+    assert "events=3 written=3 unchanged=0 other_scope_skipped=2" in capsys.readouterr().out
+    # The exported files are exactly what a provider writes.
+    first = _event("scikit-plots", "index", "1", 1)
+    exported = out / "pages" / page_digest("scikit-plots", "index") / f"{first['feedback']['id']}.json"
+    assert exported.read_bytes() == repository_event_bytes(first)
+    counted = count_event_files(out, site_id="scikit-plots", channel="dev")
+    assert counted.pages["index"]["count"] == 2
+    assert counted.pages["api"]["neutral_count"] == 1
+    # Running it again changes nothing.
+    assert main(argv) == 0
+    assert "written=0 unchanged=3" in capsys.readouterr().out
 
 
-def test_aggregate_is_partial_unless_certified(tmp_path):
+def test_export_refuses_an_id_already_exported_with_other_content(tmp_path, capsys):
+    out = tmp_path / "out"
+    first = _event("docs", "index", "5", 1)
+    export_events([first], out)
+    changed = _event("docs", "index", "5", -1)
     root = tmp_path / "events"
-    _write_event(root, _event("docs", "index", "5", 1))
-    out = tmp_path / "agg.json"
-    assert main(["aggregate", "--site-id", "docs", "--channel", "dev", "--out", str(out), "--events", str(root)]) == 0
-    assert "complete" not in json.loads(out.read_text(encoding="utf-8"))
+    _write_event(root, changed)
+    status = main(["export", "--site-id", "docs", "--channel", "dev", "--out", str(out), "--events", str(root / "feedback")])
+    assert status == 2
+    assert "already stored with other content" in capsys.readouterr().err
 
 
-def test_aggregate_refuses_a_corrupt_event_file(tmp_path, capsys):
+def test_export_refuses_a_corrupt_event_file(tmp_path, capsys):
     root = tmp_path / "events"
     bad = root / "pages" / ("a" * 24)
     bad.mkdir(parents=True)
     (bad / ("feedback-" + "6" * 48 + ".json")).write_text('{"not": "an event"}', "utf-8")
-    status = main(["aggregate", "--site-id", "docs", "--channel", "dev", "--out", str(tmp_path / "x.json"), "--events", str(root)])
+    status = main(["export", "--site-id", "docs", "--channel", "dev", "--out", str(tmp_path / "x"), "--events", str(root)])
     assert status == 2
     assert "invalid feedback event file" in capsys.readouterr().err
+
+
+def test_export_needs_a_source(tmp_path, capsys):
+    status = main(["export", "--site-id", "docs", "--channel", "dev", "--out", str(tmp_path / "x")])
+    assert status == 2
+    assert "at least one --events" in capsys.readouterr().err
+
+
+def test_export_refuses_a_linked_output_folder(tmp_path):
+    (tmp_path / "real").mkdir()
+    link = tmp_path / "link"
+    try:
+        link.symlink_to(tmp_path / "real", target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symbolic links are not permitted here")
+    with pytest.raises(ValueError, match="symbolic link"):
+        export_events([_event("docs", "index", "5", 1)], link)
 
 
 def test_init_prints_settings_the_build_accepts(capsys):
@@ -115,7 +138,6 @@ def test_init_prints_settings_the_build_accepts(capsys):
     conf = out.split("\n\n")[0]
     exec(conf, namespace)  # noqa: S102 - generated, test-local text
     values = {k: v for k, v in namespace.items() if k.startswith("feedback_")}
-    values["feedback_aggregate_file"] = ""
     # Sphinx always sets ``release``; the blank channel is derived from it.
     normalized = validate_config(SimpleNamespace(release="1.2.0", **values))
     assert normalized["endpoint"] == "http://feedback.internal:8080/v1/feedback"
@@ -128,8 +150,11 @@ def test_init_writes_a_fixed_channel_that_the_build_accepts(capsys):
     namespace: dict = {"extensions": []}
     exec(capsys.readouterr().out.split("\n\n")[0], namespace)  # noqa: S102 - generated text
     values = {k: v for k, v in namespace.items() if k.startswith("feedback_")}
-    values["feedback_aggregate_file"] = ""
     assert validate_config(SimpleNamespace(release="", **values))["channel"] == "latest"
+    folder = resolve_events_dir(
+        values["feedback_events_dir"], site_id="docs", channel="latest", source_root="/src"
+    )
+    assert folder is not None
 
 
 def test_init_refuses_an_invalid_channel(capsys):

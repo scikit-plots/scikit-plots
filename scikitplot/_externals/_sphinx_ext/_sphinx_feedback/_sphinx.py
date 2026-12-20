@@ -14,11 +14,19 @@ from sphinx.util import logging as sphinx_logging
 from sphinx.util.docutils import SphinxDirective
 
 from . import __version__
-from ._config import FeedbackConfigError, load_aggregate, page_enabled, validate_config
+from ._aggregate import count_event_files
+from ._config import (
+    FeedbackConfigError,
+    page_enabled,
+    resolve_events_dir,
+    validate_config,
+)
 
 _ASSETS = Path(__file__).parent / "_static"
 logger = sphinx_logging.getLogger(__name__)
-_ENV_VERSION = 3
+_ENV_VERSION = 4
+#: Counted pages kept in the environment, to rewrite pages whose count changed.
+_ENV_COUNTS = "sphinx_feedback_counts"
 
 
 class FeedbackMount(nodes.General, nodes.Element):
@@ -67,44 +75,52 @@ def _append_unique_config_path(config, name: str, path: Path) -> None:
 
 
 def _configure(app, config) -> None:
+    folder = None
+    counts = None
     try:
         normalized = validate_config(config)
-        aggregate = {}
-        aggregate_meta = {"contract": "", "complete": False}
         if (
             normalized["page_enabled"]
             and normalized["counter_enabled"]
             and normalized["counter_source"] == "embedded"
         ):
-            aggregate, aggregate_meta = load_aggregate(
-                _ASSETS,
-                config.feedback_aggregate_file,
-                expected_site_id=normalized["site_id"],
-                expected_channel=normalized["channel"],
-                expected_page_revision=normalized["page_revision"],
-                return_metadata=True,
-                # A site's own snapshot lives beside its conf.py; the packaged
-                # one is shared by every site and fits only one site_id.
+            folder = resolve_events_dir(
+                config.feedback_events_dir,
+                site_id=normalized["site_id"],
+                channel=normalized["channel"],
                 source_root=getattr(app, "confdir", None),
             )
+            if folder is not None:
+                try:
+                    counts = count_event_files(
+                        folder,
+                        site_id=normalized["site_id"],
+                        channel=normalized["channel"],
+                        page_revision=normalized["page_revision"],
+                    )
+                except ValueError as exc:
+                    raise FeedbackConfigError(str(exc)) from exc
     except FeedbackConfigError as exc:
         raise ConfigError(str(exc)) from exc
     if normalized["page_enabled"]:
         # Visible with ``sphinx-build -v``; one line answers "what did this
         # build publish?" without opening the HTML.
         logger.verbose(
-            "[feedback] site_id=%s channel=%s endpoint=%s counters=%s snapshot=%s "
-            "complete=%s",
+            "[feedback] site_id=%s channel=%s endpoint=%s counters=%s events=%s "
+            "files=%s counted=%s skipped=%s",
             normalized["site_id"],
             normalized["channel"],
             normalized["endpoint"] or "-",
             normalized["counter_source"] if normalized["counter_enabled"] else "off",
-            str(getattr(config, "feedback_aggregate_file", "") or "-"),
-            aggregate_meta.get("complete", False),
+            folder if folder is not None else "-",
+            counts.files if counts else 0,
+            counts.counted if counts else 0,
+            counts.skipped if counts else 0,
         )
     app._sphinx_feedback_config = normalized
-    app._sphinx_feedback_aggregate = aggregate
-    app._sphinx_feedback_aggregate_meta = aggregate_meta
+    # ``None``: counters unknown (hidden). A dict: every reviewed event of
+    # this site and channel, so a page absent from it has zero.
+    app._sphinx_feedback_counts = counts.pages if counts is not None else None
     if normalized["page_enabled"]:
         _append_unique_config_path(config, "html_static_path", _ASSETS)
 
@@ -149,30 +165,16 @@ def _page_context(app, pagename, templatename, context, doctree) -> None:
         exclude=normalized["exclude"],
     ):
         return
-    aggregate = getattr(app, "_sphinx_feedback_aggregate", {}) or {}
+    counts = getattr(app, "_sphinx_feedback_counts", None)
     counter = None
-    if normalized["counter_enabled"] and normalized["counter_source"] == "embedded":
-        item = aggregate.get(pagename)
-        aggregate_meta = getattr(app, "_sphinx_feedback_aggregate_meta", {}) or {}
-        if item is None and aggregate_meta.get("complete") is True:
-            # A complete V3 snapshot is the only safe basis for converting an
-            # absent page row into an authoritative reviewed zero. Sparse
-            # snapshots keep absence == unknown and therefore hide the counters.
-            item = {
-                "count": 0,
-                "score": 0,
-                "positive_count": 0,
-                "negative_count": 0,
-                "neutral_count": 0,
-            }
-        if item is not None:
-            counter = {"count": int(item["count"]), "score": int(item["score"])}
-            # V3 aggregates carry exact sign-distribution counts. Never infer
-            # positive/negative counts from score+count because -5..+5 ratings
-            # and neutral 0 make that mathematically ambiguous.
-            for field in ("positive_count", "negative_count", "neutral_count"):
-                if field in item:
-                    counter[field] = int(item[field])
+    if (
+        counts is not None
+        and normalized["counter_enabled"]
+        and normalized["counter_source"] == "embedded"
+    ):
+        # Exact sign counts: positive/negative are never inferred from
+        # score and count, which -5..+5 ratings and neutral 0 make ambiguous.
+        counter = dict(counts.get(pagename) or _ZERO_COUNTER)
     page_revision = normalized["page_revision"]
     payload = {
         "contract": "page.feedback-config.v2",
@@ -201,6 +203,41 @@ def _page_context(app, pagename, templatename, context, doctree) -> None:
     )
     context["metatags"] = str(context.get("metatags", "")) + script
     return
+
+
+_ZERO_COUNTER = {
+    "count": 0,
+    "score": 0,
+    "positive_count": 0,
+    "negative_count": 0,
+    "neutral_count": 0,
+}
+
+
+def _outdated_counts(app, env, added, changed, removed):
+    """
+    Return the pages whose counter changed since the last build.
+
+    Notes
+    -----
+    **Developer notes.** Counters come from event files, not from page
+    sources, so Sphinx would not rewrite a page whose count changed. The
+    counted pages are kept in the environment; every page whose tally (or
+    whose counter being shown at all) differs is returned as outdated.
+    """
+    current = getattr(app, "_sphinx_feedback_counts", None)
+    previous = getattr(env, _ENV_COUNTS, None)
+    setattr(env, _ENV_COUNTS, current)
+    if previous == current:
+        return []
+    if previous is None or current is None:
+        return sorted(env.found_docs)
+    keys = set(previous) | set(current)
+    return sorted(
+        docname
+        for docname in keys
+        if previous.get(docname) != current.get(docname) and docname in env.found_docs
+    )
 
 
 def setup_extension(app):
@@ -238,7 +275,9 @@ def setup_extension(app):
     # Blank: derived from ``release`` (``0.5.dev0`` -> ``dev``, ``0.5.1`` -> ``0.5``).
     app.add_config_value("feedback_channel", "", "html")
     app.add_config_value("feedback_page_revision", "", "html")
-    app.add_config_value("feedback_aggregate_file", "", "html")
+    # Folder of stored event files, relative to conf.py; may use {site_id}
+    # and {channel} (for example "_feedback/{channel}"). Blank: no counters.
+    app.add_config_value("feedback_events_dir", "", "html")
     app.add_config_value("feedback_include", ["**"], "html")
     app.add_config_value(
         "feedback_exclude", ["search", "genindex", "py-modindex", "404"], "html"
@@ -257,6 +296,7 @@ def setup_extension(app):
     app.connect("config-inited", _configure)
     app.connect("builder-inited", _builder_inited)
     app.connect("html-page-context", _page_context, priority=880)
+    app.connect("env-get-outdated", _outdated_counts)
     app._sphinx_feedback_registered = True
     return {
         "version": __version__,

@@ -1,0 +1,9 @@
+- Page-feedback counters are counted at build time from the reviewed event
+  files that a storage route writes into the documentation source
+  (``feedback_events_dir``, for example ``"_feedback/{channel}"``), so a
+  merged review shows up in the next build with nothing to regenerate. An
+  incremental build rewrites the pages whose count changed. This replaces
+  ``feedback_aggregate_file`` and the ``page.feedback-aggregate.v4`` snapshot,
+  which are removed with the packaged snapshot; the ``aggregate`` command is
+  replaced by ``export``, which writes SQLite or other stores into the same
+  event-file layout.
