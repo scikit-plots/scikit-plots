@@ -1,7 +1,8 @@
 {
  "tests": [
   "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test___init__.py",
-  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_release_evidence.py"
+  "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_verify_release_evidence.py",
+  "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/test_release_tooling.py"
  ],
  "pytest_args": [
   "-x",
@@ -16,7 +17,7 @@
  "mutations": [
   {
    "label": "release digest leaves out the dataset package",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+   "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
    "old": "RUNTIME_SOURCE_PACKAGES = (\"_space\", \"_dataset\")",
    "new": "RUNTIME_SOURCE_PACKAGES = (\"_space\",)"
   },
@@ -52,7 +53,7 @@
   },
   {
    "label": "release digest drops the dependency lock",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+   "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
    "old": "    \"requirements.lock\",\n    \"app.py\",\n)",
    "new": "    \"app.py\",\n)"
   }

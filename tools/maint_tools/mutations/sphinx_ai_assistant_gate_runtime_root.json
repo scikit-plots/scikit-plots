@@ -1,6 +1,6 @@
 {
  "tests": [
-  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test__runtime.py"
+  "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test__runtime.py"
  ],
  "pytest_args": [
   "-x",
@@ -13,37 +13,37 @@
  "mutations": [
   {
    "label": "proxy root one level too high",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_runtime.py",
+   "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_runtime.py",
    "old": "    return Path(_space.__file__).resolve().parent.parent\n",
    "new": "    return Path(_space.__file__).resolve().parent.parent.parent\n"
   },
   {
    "label": "extension root is the proxy",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_runtime.py",
+   "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_runtime.py",
    "old": "    return proxy_root().parent\n",
    "new": "    return proxy_root()\n"
   },
   {
    "label": "import root one level off",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_runtime.py",
+   "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_runtime.py",
    "old": "    return extension_root().parents[3]\n",
    "new": "    return extension_root().parents[2]\n"
   },
   {
    "label": "a gate walks up from its own path again",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+   "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
    "old": "ROOT = proxy_root()\n",
    "new": "ROOT = HERE.parent\n"
   },
   {
    "label": "the chaos runner walks up again",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/ci/run_redis_chaos.py",
+   "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/ci/run_redis_chaos.py",
    "old": "    return import_root()\n",
    "new": "    return Path(__file__).resolve().parents[6]\n"
   },
   {
    "label": "supply chain checks the wrong folder",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_supply_chain.py",
+   "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_supply_chain.py",
    "old": "ROOT = proxy_root()\n",
    "new": "ROOT = proxy_root().parent\n"
   }

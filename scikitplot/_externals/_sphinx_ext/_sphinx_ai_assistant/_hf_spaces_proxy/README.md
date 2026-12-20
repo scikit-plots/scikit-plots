@@ -238,8 +238,7 @@ on the same proxy without interfering.
 | `.dockerignore` | Deny-by-default Docker build-context allowlist |
 | `requirements.txt` | Human-readable exact direct-dependency manifest |
 | `requirements.lock` | Complete Linux/amd64 CPython 3.11 binary-wheel closure with SHA-256 hashes |
-| `security/` | Offline lock/SBOM verifier, policy, CycloneDX Python SBOM, and networked release gates (run through the maintenance bootstrap `maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py`; never deployed). Their guides are maintainer documents: `maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/README.md` |
-| `docker-compose.hardened.reference.yml` | Operator reference for read-only/rootless/capability-dropped deployment |
+| *(release tooling)* | Not in this folder: the release gates (`security/`), the Redis chaos runner (`ci/`), the bootstrap `gate.py` and `docker-compose.hardened.reference.yml` live in `maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/`. They are maintainer tools; neither the library nor the Space image carries them. |
 | `README.md` | This file — HF Space metadata + full documentation |
 | `./_dataset/feedback-review.md` | Local ratings, generic page feedback, maintainer Q&A review, update/withdraw semantics, and reviewer operations |
 | `./_dataset/contributions.md` | Reader + maintainer contribution lifecycle, native review, receipt management, and scenario guide |
@@ -2039,7 +2038,7 @@ proves exactly one winner, commits terminal `applied`, kills the primary that ow
 still non-replayable, and creates new lifecycle work after failover. This turns the single-slot Lua
 assumption, replica promotion path, and reconnect behavior into executable evidence.
 
-`_hf_spaces_proxy/ci/redis-chaos.Dockerfile` makes Redis-major testing reproducible by copying the
+`maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/ci/redis-chaos.Dockerfile` makes Redis-major testing reproducible by copying the
 server binary from an official Redis bookworm image into an isolated Python test image. Reference
 GitHub Actions and CircleCI fragments run the same gate against Redis 7.4.11 and Redis 8.2.9. The
 reference containers are read-only, use bounded tmpfs for disposable Redis state, drop Linux

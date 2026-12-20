@@ -1,6 +1,6 @@
 {
   "tests": [
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test__gate_output.py"
+    "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test__gate_output.py"
   ],
   "pytest_args": [
     "-x",
@@ -13,79 +13,79 @@
   "mutations": [
     {
       "label": "helper: keys not sorted",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_gate_output.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_gate_output.py",
       "old": "            sort_keys=True,\n",
       "new": "            sort_keys=False,\n"
     },
     {
       "label": "helper: spaced separators",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_gate_output.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_gate_output.py",
       "old": "            separators=(\",\", \":\"),\n",
       "new": ""
     },
     {
       "label": "helper: non-ASCII written raw",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_gate_output.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_gate_output.py",
       "old": "            ensure_ascii=True,\n",
       "new": "            ensure_ascii=False,\n"
     },
     {
       "label": "helper: NaN written",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_gate_output.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_gate_output.py",
       "old": "            allow_nan=False,\n",
       "new": "            allow_nan=True,\n"
     },
     {
       "label": "helper: unserialisable result not refused",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_gate_output.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_gate_output.py",
       "old": "        fail(f\"{code}_RESULT_NOT_JSON\")\n        raise",
       "new": "        return"
     },
     {
       "label": "helper: no newline",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_gate_output.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_gate_output.py",
       "old": "    target.write(text + \"\\n\")\n",
       "new": "    target.write(text)\n"
     },
     {
       "label": "anchor_archive_health: result dropped again",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/anchor_archive_health.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/anchor_archive_health.py",
       "old": "    write_result(out, fail=_fail, code=\"ARCHIVE_ANCHOR\")\n",
       "new": ""
     },
     {
       "label": "archive_native_status_evidence: result dropped again",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/archive_native_status_evidence.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/archive_native_status_evidence.py",
       "old": "    write_result(result, fail=_fail, code=\"NATIVE_ARCHIVE\")\n",
       "new": ""
     },
     {
       "label": "continue_archive_merkle_authority: result dropped again",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/continue_archive_merkle_authority.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/continue_archive_merkle_authority.py",
       "old": "    write_result(result, fail=_fail, code=\"ARCHIVE_MERKLE_CONTINUITY\")\n",
       "new": ""
     },
     {
       "label": "verify_archive_merkle_transparency: result dropped again",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_archive_merkle_transparency.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_archive_merkle_transparency.py",
       "old": "    write_result(result, fail=_fail, code=\"ARCHIVE_MERKLE\")\n",
       "new": ""
     },
     {
       "label": "govern_release_history: result dropped again",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/govern_release_history.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/govern_release_history.py",
       "old": "        write_result(result, fail=_fail, code=\"GOVERNANCE\")\n",
       "new": ""
     },
     {
       "label": "maintain_release_trust: result dropped again",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/maintain_release_trust.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/maintain_release_trust.py",
       "old": "        write_result(out, fail=_fail, code=\"DELEGATION\")\n",
       "new": ""
     },
     {
       "label": "govern_release_history: unserialisable result escapes the try",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/govern_release_history.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/govern_release_history.py",
       "old": "        write_result(result, fail=_fail, code=\"GOVERNANCE\")\n    except (GovernanceError, history.HistoryError, OSError) as exc:\n        logger.error(\"governance command failed: %s\", exc)\n        return 2\n",
       "new": "    except (GovernanceError, history.HistoryError, OSError) as exc:\n        logger.error(\"governance command failed: %s\", exc)\n        return 2\n    write_result(result, fail=_fail, code=\"GOVERNANCE\")\n"
     }

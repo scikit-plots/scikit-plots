@@ -51,11 +51,18 @@ def _run(gate: Path, *args: str, cwd: Path, env=None):
 
 
 def _gates() -> list[str]:
+    """Read independently of the bootstrap: each ``__main__`` module of either folder."""
     names = []
     for package in ("security", "ci"):
-        for path in sorted((PROXY / package).glob("[a-z]*.py")):
-            if 'if __name__ == "__main__":' in path.read_text(encoding="utf-8"):
-                names.append(f"{package}.{path.stem}")
+        stems = set()
+        for folder in (PROXY, GATE.parent):
+            if (folder / package / "__init__.py").is_file():
+                stems.update(
+                    path.stem
+                    for path in sorted((folder / package).glob("[a-z]*.py"))
+                    if 'if __name__ == "__main__":' in path.read_text(encoding="utf-8")
+                )
+        names += [f"{package}.{stem}" for stem in sorted(stems)]
     return names
 
 
@@ -203,7 +210,7 @@ def test_a_sibling_that_fails_to_import_fails_the_gate_with_its_own_error(tmp_pa
 
 def test_a_gate_run_as_a_bare_file_does_not_fall_back(tmp_path):
     done = subprocess.run(
-        [sys.executable, "-I", str(PROXY / "security" / "verify_release_gate.py"), "--help"],
+        [sys.executable, "-I", str(GATE.parent / "security" / "verify_release_gate.py"), "--help"],
         cwd=tmp_path, capture_output=True, encoding="utf-8", timeout=120, check=False,
     )  # fmt: skip
     assert done.returncode != 0

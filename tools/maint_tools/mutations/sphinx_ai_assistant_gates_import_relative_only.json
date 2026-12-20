@@ -1,7 +1,7 @@
 {
   "tests": [
     "tools/maint_tools/tests/test_sweep_static.py",
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test___init__.py"
+    "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test___init__.py"
   ],
   "pytest_args": [
     "-x",
@@ -26,7 +26,7 @@
     },
     {
       "label": "gate imports a sibling flat first",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/rebridge_archive_merkle_authority.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/rebridge_archive_merkle_authority.py",
       "old": "from . import continue_archive_merkle_authority as run166\n",
       "new": "try:\n    import continue_archive_merkle_authority as run166\nexcept ImportError:\n    from . import continue_archive_merkle_authority as run166\n"
     }

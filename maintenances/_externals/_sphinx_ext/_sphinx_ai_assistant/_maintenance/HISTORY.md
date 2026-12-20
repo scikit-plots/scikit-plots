@@ -769,3 +769,25 @@ the source that the stale tests had stopped reaching.
   `tools/maint_tools/mutations/sphinx_ai_assistant_paths.json`: 5 killed.
 - Not changed: `SKILL_ROOT` still names `skills/scikitplot-sphinx-ai-assistant-dev`,
   a folder that no longer exists; nothing reads it.
+
+## 2026-12-20 — the proxy's release tooling leaves the shipped folder (PR 1240)
+
+- Closed the ledger note *the proxy's release gates ship in the wheel and sit
+  beside the Space it deploys* (`release-tooling-ships-inside-the-proxy.md`),
+  in four pull requests: one root for runtime paths (PR 1236), the two-folder
+  bootstrap (PR 1239), and the move of `security/`, `ci/` and
+  `docker-compose.hardened.reference.yml` with their tests (PR 1240).
+- `scikitplot/.../_hf_spaces_proxy/` now holds the deploy unit only; the
+  tooling is in `maintenances/.../_hf_spaces_proxy/` beside its guides, and its
+  tests in `_maintenance/tests/` (`security/`, `ci/`, `_architecture/`,
+  `_integration/`), which CI's maintenance-test job runs after installing
+  `_maintenance/tests/requirements.txt`.
+- Unchanged: every gate's checks, exit codes and output; the runtime-source,
+  lock and SBOM digests. `sourceTreeSha256` still hashes the extension, which
+  no longer contains the gates; `sourceRevision` binds their code.
+- Split on the way: the live Redis cluster tests check Space code, so they
+  moved to `tests/_hf_spaces_proxy/_space/_utils/_cases/lifecycle/redis_cluster.py`;
+  the chaos runner's standalone mode named a test file that no longer existed
+  and now runs `test__provider_artifact_lifecycle.py`.
+- Opened: `release-gates-walk-folders-unsorted.md` (the walk-order rule now
+  reaches the gates) and `proxy-extra-keeps-release-tooling-dependencies.md`.

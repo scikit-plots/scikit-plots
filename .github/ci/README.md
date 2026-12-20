@@ -433,7 +433,7 @@ SKPLT_TEST_PERF_DIR=build/test-perf python -m pytest scikitplot/_externals
 # hand: the report lists what each fixture called, and for how long.
 SKPLT_TEST_PERF_DIR=build/test-perf \
 SKPLT_TEST_PERF_PROFILE='test_run168_preserves_three_generation' \
-python -m pytest scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security
+python -m pytest maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security
 
 # Python allocation peaks per test (slower while it is on).
 SKPLT_TEST_PERF_DIR=build/test-perf SKPLT_TEST_PERF_TRACEMALLOC=1 python -m pytest <paths>

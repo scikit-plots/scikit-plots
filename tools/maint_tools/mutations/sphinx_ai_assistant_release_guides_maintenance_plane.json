@@ -1,6 +1,6 @@
 {
   "tests": [
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_release_gate_guides.py",
+    "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/_integration/test_release_gate_guides.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_paths_resolution.py",
     "maintenances/_repo/_maintenance/tests/test_records.py"
   ],

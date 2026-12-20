@@ -1,0 +1,21 @@
+{
+  "generatedAt": "2026-12-20T16:35:57Z",
+  "predicateType": "https://scikit-plots.org/attestations/provider-artifact-redis-chaos/v1",
+  "redis": {
+    "image": "redis:7.4.11-bookworm@sha256:71da9275c5f3fcb97d0fa0c8c5b36cc995327265420f17a04bfd544f458059f7",
+    "major": 7,
+    "mode": "standalone"
+  },
+  "result": {
+    "status": "pass"
+  },
+  "schemaVersion": 1,
+  "subject": {
+    "sourceRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sourceTreeSha256": "408f693ca71cf9f327f1278c45f67c5fe40a74f513af38e5f4826e7b540e9781"
+  },
+  "tool": {
+    "name": "scikitplot-provider-artifact-redis-chaos",
+    "version": "148"
+  }
+}

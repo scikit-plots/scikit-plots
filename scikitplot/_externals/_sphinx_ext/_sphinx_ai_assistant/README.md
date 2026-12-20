@@ -717,7 +717,6 @@ _sphinx_ai_assistant/
 │   │   ├── storage.md                 # Storage targets, mirrors, migration
 │   │   ├── contributions.md           # Contribution lifecycle and review
 │   │   └── feedback-review.md         # Ratings, Q&A review, page feedback
-│   ├── security/  ci/                 # Release gates (never deployed)
 │   └── README.md                      # Proxy deployment / Variables / Secrets
 ├── _cf_worker/                        # Cloudflare Worker proxy alternative
 ├── tests/                             # Python + registered Node/browser harnesses

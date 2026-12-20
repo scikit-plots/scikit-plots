@@ -24,7 +24,7 @@ from .._paths import (
 
 _EXECUTABLE_SUFFIXES = {".py", ".mjs", ".js"}
 _HISTORICAL_RUN_FILE = re.compile(r"^test_run\d+", re.IGNORECASE)
-_ALLOWED_RUN_SOURCE_TESTS = {"test_run_redis_chaos.py"}  # mirrors ci/run_redis_chaos.py
+_ALLOWED_RUN_SOURCE_TESTS: set = set()  # ci/run_redis_chaos.py and its test moved to the maintenance plane
 _BACKUP_MARKERS = (".bak", ".orig", ".rej", "~", ".pre-", ".backup")
 
 
@@ -223,12 +223,15 @@ def test_recorded_python_migration_targets_exist_and_old_flat_files_are_gone() -
     assert doc["schemaVersion"] >= 1
     missing: list[str] = []
     stale: list[str] = []
-    for old, new in doc.get("pythonMoves", {}).items():
-        if not (TESTS_ROOT / new).is_file():
-            missing.append(new)
-        old_path = TESTS_ROOT / old
-        if old != new and old_path.exists():
-            stale.append(old)
+    # Release-tooling tests moved to the maintenance plane with the tooling;
+    # their old flat names must not come back here either.
+    maintenance_tests = MAINTENANCE_ROOT / "_maintenance" / "tests"
+    for key, root in (("pythonMoves", TESTS_ROOT), ("maintenancePythonMoves", maintenance_tests)):
+        for old, new in doc.get(key, {}).items():
+            if not (root / new).is_file():
+                missing.append(f"{key}:{new}")
+            if old != new and (TESTS_ROOT / old).exists():
+                stale.append(old)
     assert missing == [], "recorded migration target missing: " + ", ".join(missing)
     assert stale == [], "stale pre-migration flat tests remain: " + ", ".join(stale)
 
@@ -249,7 +252,7 @@ _SCRIPT_RUN_TEST_MODULES: tuple = ()
 #: Test modules that also run as programs, started by package name
 #: (``[sys.executable, "-m", __spec__.name, ...]``): they keep their package,
 #: so they import relatively like every other test.
-_MODULE_RUN_TEST_MODULES = ("_hf_spaces_proxy/ci/test_run_redis_chaos.py",)
+_MODULE_RUN_TEST_MODULES = ("_hf_spaces_proxy/_space/_utils/_cases/lifecycle/redis_cluster.py",)
 
 _CANONICAL_STACK = "scikitplot._externals._sphinx_ext"
 _SOURCE_STACK = "_sphinx_ext"
