@@ -22,7 +22,7 @@ Users write ad-hoc crawlers that ignore robots.txt or hammer servers; the SSRF a
 
 ## Current evidence
 
-- `grep -rEil 'robotparser|sitemap' scikitplot --include=*.py` finds nothing in the public submodules (the documentation extensions under `_externals/` and build helpers left out).
+- `grep -rEil 'robotparser|sitemap\.xml|<urlset' scikitplot --include=*.py` finds nothing in the public submodules (the documentation extensions under `_externals/` and build helpers left out).
 
 ## Root cause / current understanding
 

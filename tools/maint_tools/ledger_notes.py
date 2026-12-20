@@ -53,6 +53,9 @@ evidence sentence is appended to ``evidence``. Probe kinds (``PROBES``):
   and vendored code left out; ``public`` also leaves out the documentation
   extensions and build helpers.
 * ``ext-unregistered``: ``{"ext": ".dcm"}``; no corpus reader for it.
+* ``ext-generic``: ``{"ext": ".tex", "reader": "CodeReader"}``; no reader for
+  the format's own structure: the extension is unregistered or read only by
+  the named generic reader. Holds again if a format reader later takes it.
 * ``api-absent`` / ``api-present``: ``{"module": "corpus", "pattern": REGEX}``
   against ``python -m scikitplot api scikitplot.<module>``.
 
@@ -113,7 +116,8 @@ class Context:
     root : Path
         Repository checkout to search.
     snapshot : Path or None
-        Directory written by ``snapshot``: ``registry.json`` and ``api/*.txt``.
+        Directory written by ``snapshot``: ``registry.json``, ``readers.json``
+        and ``api/*.txt``.
     """
 
     def __init__(self, root: Path, snapshot: Optional[Path] = None) -> None:
@@ -144,6 +148,13 @@ class Context:
     def registry(self) -> List[str]:
         """Return the reader extensions recorded by ``snapshot``."""
         return sorted(json.loads(self._need("registry.json").read_text(encoding="utf-8")))
+
+    def readers(self) -> Dict[str, str]:
+        """Return ``{extension: reader class name}`` recorded by ``snapshot``."""
+        data = json.loads(self._need("readers.json").read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in data.items()):
+            raise CatalogError("snapshot readers.json is not an {extension: class name} map; rerun the snapshot command")
+        return data
 
     def api(self, module: str) -> str:
         """Return the recorded ``api`` listing of ``scikitplot.<module>``."""
@@ -197,6 +208,18 @@ def _p_ext(p: Probe, ctx: Context) -> Tuple[bool, str]:
     )
 
 
+def _p_ext_generic(p: Probe, ctx: Context) -> Tuple[bool, str]:
+    ext, generic = p["ext"], p["reader"]
+    owner = ctx.readers().get(ext)
+    if owner is None:
+        return True, f"`DocumentReader.create('file{ext}')` finds no reader: the registry on main has no `{ext}`."
+    return owner == generic, (
+        f"`{ext}` is read by the generic `{generic}`, so its own structure is not kept"
+        if owner == generic
+        else f"`{ext}` is read by `{owner}`, not by the generic `{generic}`"
+    ) + " (`DocumentReader._registry` on main)."
+
+
 def _api_names(listing: str, pattern: str) -> List[str]:
     rx = _regex(pattern)
     return [
@@ -221,6 +244,7 @@ PROBES: Dict[str, Tuple[Tuple[str, ...], Callable[[Probe, Context], Tuple[bool, 
     "absent": (("pattern",), _p_absent),
     "present": (("pattern",), _p_present),
     "ext-unregistered": (("ext",), _p_ext),
+    "ext-generic": (("ext", "reader"), _p_ext_generic),
     "api-absent": (("module", "pattern"), _p_api_absent),
     "api-present": (("module", "pattern"), _p_api_present),
 }
@@ -518,14 +542,18 @@ def snapshot(notes: Sequence[Note], python: str, out: Path) -> Dict[str, Any]:
     python : str
         Interpreter with scikit-plots installed.
     out : Path
-        Directory to write ``registry.json`` and ``api/<module>.txt`` into.
+        Directory to write ``registry.json``, ``readers.json`` and
+        ``api/<module>.txt`` into.
 
     Returns
     -------
     dict
         ``{"registry": count, "api": {module: status}}``.
     """
-    code = "import json,sys,scikitplot.corpus as c; json.dump(c.DocumentReader.supported_types(), sys.stdout)"
+    code = (
+        "import json,sys,scikitplot.corpus as c; "
+        "json.dump({k: v.__name__ for k, v in c.DocumentReader._registry.items()}, sys.stdout)"
+    )
     # Run from an empty directory: from the checkout, ``-m scikitplot`` would
     # import the unbuilt source tree instead of the installed package.
     with tempfile.TemporaryDirectory() as cwd:
@@ -537,14 +565,18 @@ def _snapshot(notes: Sequence[Note], python: str, out: Path, code: str, cwd: str
     if reg.returncode:
         raise CatalogError(f"reader registry: {reg.stderr.strip().splitlines()[-1:]}")
     (out / "api").mkdir(parents=True, exist_ok=True)
-    (out / "registry.json").write_text(json.dumps(sorted(json.loads(reg.stdout))) + "\n", encoding="utf-8")
+    readers = json.loads(reg.stdout)
+    if not isinstance(readers, dict):
+        raise CatalogError("reader registry: expected an {extension: class name} map")
+    (out / "registry.json").write_text(json.dumps(sorted(readers)) + "\n", encoding="utf-8")
+    (out / "readers.json").write_text(json.dumps(dict(sorted(readers.items()))) + "\n", encoding="utf-8")
     modules = sorted({p["module"] for n in notes for p in n["probes"] if p.get("kind", "").startswith("api-")})
     status = {}
     for m in modules:
         r = subprocess.run([python, "-m", "scikitplot", "api", f"scikitplot.{m}"], cwd=cwd, capture_output=True, text=True, timeout=600)
         status[m] = "ok" if r.returncode == 0 else f"exit {r.returncode}"
         (out / "api" / f"{m}.txt").write_text(r.stdout, encoding="utf-8")
-    return dict(registry=len(json.loads(reg.stdout)), api=status)
+    return dict(registry=len(readers), api=status)
 
 
 EXAMPLE = {
