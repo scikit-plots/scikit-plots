@@ -1,5 +1,5 @@
 ---
-title: "_sphinx_ai_assistant: 12 tests still load a module from its file path"
+title: "_sphinx_ai_assistant: 2 tests still load dev_proxy.py from its file path"
 status: open
 kind: "reliability"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant"
@@ -10,11 +10,11 @@ towncrier_type: "enhancement"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ai_assistant: 12 tests still load a module from its file path
+# _sphinx_ai_assistant: 2 tests still load dev_proxy.py from its file path
 
 ## Summary
 
-Since the proxy became one package (`_hf_spaces_proxy/_space/`), no test edits `sys.path` and no test loads a proxy module from its file. Twelve `import-by-file-path` sites remain in 11 test files; they load other modules: the extension `__init__.py` (4), the two `dev_proxy.py` scripts (2), `tests/_paths.py` (1), a release script (1), the model Space contract (1), the `_static` package and the extension itself in `tests/conftest.py` (2) and mutated proxy source (1).
+Since the proxy became one package (`_hf_spaces_proxy/_space/`), no test edits `sys.path` and no test loads a proxy module from its file. Of the twelve `import-by-file-path` sites this note listed, PR 1232 replaced eight with package imports (the extension `__init__.py` in four tests, a release gate, the model Space contract, and the unused bootstrap in `tests/conftest.py`, two sites) and recorded two as `isolation` (mutated proxy source; a copy of `tests/_paths.py` in a temporary checkout layout). Two remain, both loading a `dev_proxy.py` script: `tests/test_dev_proxy.py` and `tests/_integration/test_bounded_remote_response.py`.
 
 ## Why it matters
 
@@ -22,8 +22,7 @@ A module loaded from its file under a made-up name is a second copy: its module-
 
 ## Current evidence
 
-- `python -B tools/maint_tools/sweep_static.py --list import-by-file-path` lists the 12 sites under `tests/`; `--list import-sys-path-edit` lists none.
-- `tests/_architecture/test_logging_privacy_mutations.py` loads deliberately mutated proxy source; that one is an isolation by design.
+- `python -B tools/maint_tools/sweep_static.py --list import-by-file-path` lists the two `dev_proxy.py` loads under `tests/` as `ratchet` entries in `tools/maint_tools/import_resolution_policy.json`; `--list import-sys-path-edit` lists none under `tests/`.
 
 ## Root cause / current understanding
 
@@ -48,7 +47,7 @@ The `dev_proxy.py` loads wait for the dev proxies to be importable by package (`
 
 ## Proposed direction
 
-Replace each extension `__init__.py` load with a package import; record the mutated-source and script loads as `isolation`; lower the policy counts.
+When the dev proxies import by package name (`imports-not-resolved-by-package-name.md`), import `dev_proxy` by package in both tests. A dev proxy reads `HF_TOKEN` when it is imported, so a test that needs a fresh read reloads the package module (`importlib.reload`) rather than loading a second copy from the file.
 
 ## Verification / acceptance criteria
 

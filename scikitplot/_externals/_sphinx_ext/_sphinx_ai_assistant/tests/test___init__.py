@@ -77,8 +77,7 @@ from .conftest import (
 )
 from bs4 import BeautifulSoup
 
-# conftest._bootstrap_submodule() has already run before this import;
-# the module is registered under its canonical dotted path.
+# The extension, imported by package.
 from ... import _sphinx_ai_assistant as _mod
 
 

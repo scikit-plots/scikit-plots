@@ -4,10 +4,8 @@ from .._paths import RUNTIME_ROOT, TESTS_ROOT, proxy_guide
 from .._platform import POSIX_RELEASE_GATE
 
 import ast
-import importlib.util
 import os
 from pathlib import Path
-import shutil
 import sys
 
 import pytest
@@ -197,11 +195,7 @@ def test_run170_all_release_subprocesses_have_explicit_secret_free_environment()
 
 
 def test_run170_command_adapter_cannot_read_parent_secret(tmp_path: Path, monkeypatch):
-    path = SEC / "publish_release.py"
-    spec = importlib.util.spec_from_file_location("run170_publish_release", path)
-    module = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(module)
+    from ..._hf_spaces_proxy.security import publish_release as module  # noqa: PLC0415
 
     script = tmp_path / "env-check.py"
     script.write_text(
