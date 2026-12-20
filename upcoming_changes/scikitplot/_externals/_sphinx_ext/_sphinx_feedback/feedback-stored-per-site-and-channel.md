@@ -98,13 +98,14 @@ Increments, one pull request each:
    controller and its session keys; SQLite schema version 2; Cloudflare
    receiver; CLI `aggregate --channel`. Storage paths are unchanged: a route
    template decides them in increment 3.
-3. The service resolves targets per event from the route table; the proxy
-   ships routes for both Scikit-Plots sites. Waits for
-   `relative-path-checks-miss-windows-roots.md`, which changes
-   `_service/_config.py`, and reuses its stays-inside-the-base check for
-   rendered `paths.feedback`. GitHub, GitLab (nested groups) and Bitbucket
-   (Cloud and Data Center) already exist as providers; each route may name
-   any of them.
+3. Done (PR 1223): the service resolves targets per event from
+   `FEEDBACK_ROUTES_FILE` (unrouted pair: `422 route_not_found` before rate
+   admission; a target a channel renders invalid: `503 route_target_invalid`);
+   every route is rendered once at start; a static topology setting beside
+   routes stops start; `custom` is not routable. The proxy ships
+   `_space/page_feedback_routes.json` (each site to its own repository under
+   `docs/source/_feedback/{channel}`), mirrors `_routes.py`, and `/health`
+   reports `route_count` and `default_site_ids_routed`.
 4. Sphinx `feedback_channel` and counters read from the route.
 5. learn: generated vendored copy and verified Read the Docs build.
 6. `docs/source/conf.py`, README and records.

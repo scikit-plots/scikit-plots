@@ -9,7 +9,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
-from typing import Any, Mapping
+from typing import TYPE_CHECKING, Any, Mapping
 from urllib.parse import urlsplit
 
 from .._contracts import (
@@ -19,6 +19,10 @@ from .._contracts import (
     normalize_site_id,
 )
 from .._network import is_loopback_host, is_private_host
+from .._routes import RouteConfigError, RouteTable, load_routes
+
+if TYPE_CHECKING:
+    from .._routes import Route
 
 #: Storage providers, grouped by where an event goes.
 #:
@@ -197,6 +201,35 @@ class StorageTarget:
 
 @dataclass(frozen=True)
 class FeedbackServiceConfig:
+    """
+    Validated policy of one feedback service.
+
+    Attributes
+    ----------
+    review_mode : str
+        One of :data:`REVIEW_MODES`.
+    targets : tuple of StorageTarget
+        The one topology every site and channel uses; empty when *routes* is
+        set.
+    allowed_site_ids : tuple of str
+        Sites the service accepts; empty means any site (static topology
+        only: with *routes*, the routed sites).
+    page_authority : tuple or None
+        Optional ``(site_id, page_id, revision)`` rows.
+    max_body_bytes, rate_limit_per_hour, mirror_timeout_seconds
+        Request limits.
+    routes : RouteTable or None
+        Where each ``(site_id, channel)`` is stored (``FEEDBACK_ROUTES_FILE``).
+    route_probes : tuple of (str, tuple of StorageTarget)
+        Each route's targets rendered for one sample channel at start, so
+        ``feedback check`` and the status report can name them.
+
+    Notes
+    -----
+    **Developer notes.** Use :meth:`targets_for`; *targets*, :attr:`primary`
+    and :attr:`mirrors` describe the static topology only.
+    """
+
     review_mode: str
     targets: tuple[StorageTarget, ...]
     allowed_site_ids: tuple[str, ...]
@@ -204,6 +237,8 @@ class FeedbackServiceConfig:
     max_body_bytes: int
     rate_limit_per_hour: int
     mirror_timeout_seconds: float
+    routes: RouteTable | None = None
+    route_probes: tuple[tuple[str, tuple[StorageTarget, ...]], ...] = ()
 
     @property
     def primary(self) -> StorageTarget | None:
@@ -215,6 +250,47 @@ class FeedbackServiceConfig:
     @property
     def mirrors(self) -> tuple[StorageTarget, ...]:
         return tuple(target for target in self.targets if target.role == "mirror")
+
+    @property
+    def all_targets(self) -> tuple[StorageTarget, ...]:
+        """Static targets, or every route's probe targets, in order."""
+        if self.routes is None:
+            return self.targets
+        return tuple(t for _route_id, targets in self.route_probes for t in targets)
+
+    def targets_for(
+        self, site_id: str, channel: str
+    ) -> tuple[str, tuple[StorageTarget, ...]]:
+        """
+        Return the route id and storage targets of one event.
+
+        Parameters
+        ----------
+        site_id, channel : str
+            The validated request's site and docs channel.
+
+        Returns
+        -------
+        tuple of (str, tuple of StorageTarget)
+            ``("", targets)`` for the static topology; the matching route's
+            id and its rendered targets otherwise, primary first in file
+            order.
+
+        Raises
+        ------
+        FeedbackValidationError
+            ``route_not_found`` when no route serves the pair.
+        FeedbackServiceConfigError
+            When a rendered target breaks a target rule (for example a
+            channel that makes a branch name too long). Nothing is stored.
+        """
+        if self.routes is None:
+            return "", self.targets
+        resolved = self.routes.resolve(site_id, channel)
+        # The review mode was checked per route at start: ``provider`` is not
+        # a template field, so a route's providers are the same for every
+        # channel. Only the rendered values can differ, and they are parsed.
+        return resolved.route_id, parse_storage_targets(list(resolved.targets))
 
 
 def _token_envs(value: Any, provider: str) -> tuple[str, ...]:
@@ -1068,29 +1144,111 @@ def _env_bool(value: Any, *, name: str) -> bool:
     raise FeedbackServiceConfigError(f"{name} must be true or false")
 
 
-def load_service_config(
-    env: Mapping[str, str] = os.environ,
-) -> FeedbackServiceConfig:
-    mode = (
-        str(
-            env.get("FEEDBACK_REVIEW_MODE", "disabled") or "disabled",
-        )
-        .strip()
-        .lower()
-    )
-    if mode not in REVIEW_MODES:
+#: Settings that define a static topology; each conflicts with routes.
+STATIC_TOPOLOGY_ENVS = (
+    "FEEDBACK_STORAGE_TARGETS",
+    "FEEDBACK_SQLITE_PATH",
+    "FEEDBACK_GITHUB_REPOSITORY",
+    "FEEDBACK_GITHUB_DEFAULT_BRANCH",
+    "FEEDBACK_GITHUB_PATH",
+    "FEEDBACK_GITHUB_API_URL",
+    "FEEDBACK_GIT_REPOSITORY_PATH",
+    "FEEDBACK_GIT_PATH",
+    "FEEDBACK_WEBHOOK_URL",
+    "FEEDBACK_WEBHOOK_ALLOW_HTTP",
+)
+
+
+def _configured_routes(
+    mode: str, env: Mapping[str, str]
+) -> tuple[RouteTable | None, tuple[tuple[str, tuple[StorageTarget, ...]], ...]]:
+    """
+    Load ``FEEDBACK_ROUTES_FILE`` and check every route's targets once.
+
+    Parameters
+    ----------
+    mode : str
+        The validated review mode.
+    env : mapping
+        Service settings.
+
+    Returns
+    -------
+    tuple
+        ``(None, ())`` when the setting is blank; otherwise the table and,
+        per route, its targets rendered for :meth:`Route.sample_channel`.
+
+    Raises
+    ------
+    FeedbackServiceConfigError
+        If routes are set while the mode is ``disabled`` or a static
+        topology setting is also set; if the file is invalid; if a route
+        serves no valid channel, names the ``custom`` provider, or renders a
+        target that breaks a target rule or the mode.
+
+    Notes
+    -----
+    **User notes.** A route table is the one source of where feedback goes,
+    so every static setting (``FEEDBACK_STORAGE_TARGETS`` and the one-target
+    shorthands) must be blank beside it: a setting that would be ignored is
+    an error, not a silent no-op.
+
+    **Developer notes.** Each route is rendered for one sample channel, so a
+    template that can never produce a valid target fails at start. A channel
+    can still make a rendered value too long; :meth:`FeedbackServiceConfig.targets_for`
+    checks every event's targets again. ``custom`` is refused because its
+    adapter is imported once per target at start and could not follow a
+    template.
+    """
+    raw = str(env.get("FEEDBACK_ROUTES_FILE", "") or "").strip()
+    if not raw:
+        return None, ()
+    if mode == "disabled":
         raise FeedbackServiceConfigError(
-            f"FEEDBACK_REVIEW_MODE must be one of {sorted(REVIEW_MODES)}",
+            "FEEDBACK_ROUTES_FILE must be blank when FEEDBACK_REVIEW_MODE=disabled"
         )
-    targets = _configured_targets(mode, env)
-    if mode == "disabled" and targets:
+    conflicting = [
+        name for name in STATIC_TOPOLOGY_ENVS if str(env.get(name, "") or "").strip()
+    ]
+    if conflicting:
         raise FeedbackServiceConfigError(
-            "feedback storage targets must be empty when FEEDBACK_REVIEW_MODE=disabled"
+            "FEEDBACK_ROUTES_FILE decides where feedback is stored; leave "
+            + ", ".join(conflicting)
+            + " blank"
         )
-    if mode != "disabled" and not targets:
+    try:
+        table = load_routes(raw)
+    except RouteConfigError as exc:
+        raise FeedbackServiceConfigError(f"FEEDBACK_ROUTES_FILE: {exc}") from exc
+    probes = tuple((route.id, _probe_targets(mode, route)) for route in table.routes)
+    return table, probes
+
+
+def _probe_targets(mode: str, route: Route) -> tuple[StorageTarget, ...]:
+    """Render *route* for its sample channel and validate the targets."""
+    channel = route.sample_channel()
+    if channel is None:
         raise FeedbackServiceConfigError(
-            "enabled feedback review mode requires one primary storage target"
+            f"route {route.id!r}: no channel pattern names a valid channel"
         )
+    rendered = route.render(channel)
+    if any(target.get("provider") == "custom" for target in rendered):
+        raise FeedbackServiceConfigError(
+            f"route {route.id!r}: the custom provider cannot be routed; use it "
+            "in FEEDBACK_STORAGE_TARGETS"
+        )
+    try:
+        targets = parse_storage_targets(list(rendered))
+        _check_mode_targets(mode, targets)
+    except FeedbackServiceConfigError as exc:
+        raise FeedbackServiceConfigError(
+            f"route {route.id!r} (channel {channel!r}): {exc}"
+        ) from exc
+    return targets
+
+
+def _check_mode_targets(mode: str, targets: tuple[StorageTarget, ...]) -> None:
+    """Refuse *targets* that the review *mode* does not allow."""
     primary = next((target for target in targets if target.role == "primary"), None)
     if mode == "sqlite" and primary and primary.provider != "sqlite":
         raise FeedbackServiceConfigError(
@@ -1123,10 +1281,48 @@ def load_service_config(
                     for name in unavailable
                 )
             )
+
+
+def load_service_config(
+    env: Mapping[str, str] = os.environ,
+) -> FeedbackServiceConfig:
+    mode = (
+        str(
+            env.get("FEEDBACK_REVIEW_MODE", "disabled") or "disabled",
+        )
+        .strip()
+        .lower()
+    )
+    if mode not in REVIEW_MODES:
+        raise FeedbackServiceConfigError(
+            f"FEEDBACK_REVIEW_MODE must be one of {sorted(REVIEW_MODES)}",
+        )
+    routes, route_probes = _configured_routes(mode, env)
+    targets = () if routes is not None else _configured_targets(mode, env)
+    if mode == "disabled" and targets:
+        raise FeedbackServiceConfigError(
+            "feedback storage targets must be empty when FEEDBACK_REVIEW_MODE=disabled"
+        )
+    if mode != "disabled" and routes is None and not targets:
+        raise FeedbackServiceConfigError(
+            "enabled feedback review mode requires one primary storage target"
+        )
+    _check_mode_targets(mode, targets)
+    allowed = _allowed_site_ids(env.get("FEEDBACK_ALLOWED_SITE_IDS"))
+    if routes is not None:
+        unrouted = [site_id for site_id in allowed if site_id not in routes.site_ids]
+        if unrouted:
+            raise FeedbackServiceConfigError(
+                "FEEDBACK_ALLOWED_SITE_IDS lists site(s) with no route: "
+                + ", ".join(unrouted)
+            )
+        allowed = allowed or routes.site_ids
     return FeedbackServiceConfig(
         review_mode=mode,
         targets=targets,
-        allowed_site_ids=_allowed_site_ids(env.get("FEEDBACK_ALLOWED_SITE_IDS")),
+        routes=routes,
+        route_probes=route_probes,
+        allowed_site_ids=allowed,
         page_authority=_load_page_authority(env.get("FEEDBACK_PAGE_AUTHORITY_FILE")),
         max_body_bytes=_bounded_int(
             env.get("FEEDBACK_PAGE_MAX_BODY_BYTES"),

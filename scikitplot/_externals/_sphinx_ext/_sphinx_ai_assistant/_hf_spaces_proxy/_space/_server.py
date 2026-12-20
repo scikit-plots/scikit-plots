@@ -241,6 +241,7 @@ import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -263,6 +264,9 @@ from ._page_feedback._contracts import (
 )
 from ._page_feedback._contracts import (
     feedback_request_hash as page_feedback_request_hash,
+)
+from ._page_feedback._service import (
+    STATIC_TOPOLOGY_ENVS as PAGE_FEEDBACK_STATIC_TOPOLOGY_ENVS,
 )
 from ._page_feedback._service import (
     FeedbackServiceConfigError as PageFeedbackServiceConfigError,
@@ -1282,41 +1286,46 @@ if (
     )
 
 # Generic page feedback has its own strict contract/storage authority even when
-# hosted by this public proxy. The adapter defaults to reviewed GitHub PRs in
-# the AI Learn repository; invalid configuration fails startup instead of
-# silently disabling or falling through to another feedback protocol.
+# hosted by this public proxy. By default every site and docs channel is stored
+# where ``page_feedback_routes.json`` (contract ``page.feedback-routes.v1``)
+# says: feedback on https://scikit-plots.github.io (``scikit-plots``) opens a
+# reviewed pull request in scikit-plots/scikit-plots, feedback on
+# https://scikit-plots-learn.readthedocs.io (``scikit-plots-learn``) one in
+# scikit-plots/learn, each under ``docs/source/_feedback/<channel>``. A site or
+# channel with no route is refused (422 ``route_not_found``), never stored
+# somewhere by default. A Space that sets FEEDBACK_ROUTES_FILE, or any static
+# topology variable (FEEDBACK_STORAGE_TARGETS or a one-target shorthand), uses
+# that instead; invalid configuration fails startup.
+#: The route table this proxy ships.
+PAGE_FEEDBACK_ROUTES_FILE = (
+    Path(__file__).resolve().with_name("page_feedback_routes.json")
+)
+#: Site IDs of the shipped routes, reported by ``/health``.
+_PAGE_FEEDBACK_DEFAULT_SITE_IDS: tuple[str, ...] = (
+    "scikit-plots",
+    "scikit-plots-learn",
+)
 _page_feedback_env = dict(os.environ)
 _page_feedback_env.setdefault(
     "FEEDBACK_REVIEW_MODE",
     "provider-pr",
 )
-_page_feedback_env.setdefault(
-    "FEEDBACK_GITHUB_REPOSITORY",
-    AI_LEARN_GITHUB_REPOSITORY,
+_PAGE_FEEDBACK_OPERATOR_TOPOLOGY = any(
+    str(_page_feedback_env.get(name, "") or "").strip()
+    for name in ("FEEDBACK_ROUTES_FILE", *PAGE_FEEDBACK_STATIC_TOPOLOGY_ENVS)
 )
-_page_feedback_env.setdefault(
-    "FEEDBACK_GITHUB_DEFAULT_BRANCH",
-    AI_LEARN_GITHUB_DEFAULT_BRANCH,
-)
-_page_feedback_env.setdefault(
-    "FEEDBACK_GITHUB_PATH",
-    "docs/source/_feedback",
-)
-# Every public site that posts to this proxy must be listed: the service
-# answers 422 ``site_not_allowed`` for any other ``feedback_site_id``. The
-# two Scikit-Plots sites are https://scikit-plots-learn.readthedocs.io
-# (``scikit-plots-learn``) and https://scikit-plots.github.io (``scikit-plots``);
-# both origins are already in ``_DEFAULT_ALLOWED_ORIGINS``. A deployment that
-# hosts other sites sets FEEDBACK_ALLOWED_SITE_IDS (and ALLOWED_ORIGINS) itself.
-#: Site IDs this proxy accepts when the Space sets no FEEDBACK_ALLOWED_SITE_IDS.
-_PAGE_FEEDBACK_DEFAULT_SITE_IDS: tuple[str, ...] = (
-    "scikit-plots",
-    "scikit-plots-learn",
-)
-_page_feedback_env.setdefault(
-    "FEEDBACK_ALLOWED_SITE_IDS",
-    ",".join(_PAGE_FEEDBACK_DEFAULT_SITE_IDS),
-)
+if (
+    not _PAGE_FEEDBACK_OPERATOR_TOPOLOGY
+    and str(_page_feedback_env["FEEDBACK_REVIEW_MODE"]).strip().lower() != "disabled"
+):
+    _page_feedback_env["FEEDBACK_ROUTES_FILE"] = str(PAGE_FEEDBACK_ROUTES_FILE)
+elif not str(_page_feedback_env.get("FEEDBACK_ROUTES_FILE", "") or "").strip():
+    # A static topology serves any site_id unless it is bound; keep the
+    # public Space bound to the two Scikit-Plots sites.
+    _page_feedback_env.setdefault(
+        "FEEDBACK_ALLOWED_SITE_IDS",
+        ",".join(_PAGE_FEEDBACK_DEFAULT_SITE_IDS),
+    )
 try:
     PAGE_FEEDBACK_SERVICE_CONFIG = load_page_feedback_service_config(_page_feedback_env)
 except PageFeedbackServiceConfigError as exc:
@@ -4121,19 +4130,43 @@ def _page_feedback_public_status() -> dict[str, Any]:
     change needs. Like ``_cors_public_status``, it names only the built-in
     defaults; a deployment's other site IDs are counted, not listed.
     """
-    allowed = tuple(PAGE_FEEDBACK_SERVICE_CONFIG.allowed_site_ids)
-    primary = PAGE_FEEDBACK_SERVICE_CONFIG.primary
+    config = PAGE_FEEDBACK_SERVICE_CONFIG
+    allowed = tuple(config.allowed_site_ids)
+    if config.routes is None:
+        primary = config.primary
+        primary_providers = [primary.provider] if primary else []
+        mirror_count = len(config.mirrors)
+    else:
+        # Rendered for each route's sample channel at start: providers and
+        # counts only, never repositories, paths or URLs.
+        probes = [targets for _route_id, targets in config.route_probes]
+        primary_providers = sorted(
+            {t.provider for targets in probes for t in targets if t.role == "primary"}
+        )
+        mirror_count = max(
+            (sum(t.role == "mirror" for t in targets) for targets in probes),
+            default=0,
+        )
     return {
-        "review_mode": PAGE_FEEDBACK_SERVICE_CONFIG.review_mode,
-        "primary_provider": primary.provider if primary else None,
-        "mirror_count": len(PAGE_FEEDBACK_SERVICE_CONFIG.mirrors),
+        "review_mode": config.review_mode,
+        "primary_provider": (
+            primary_providers[0]
+            if len(primary_providers) == 1
+            else ("mixed" if primary_providers else None)
+        ),
+        "mirror_count": mirror_count,
+        "route_count": None if config.routes is None else len(config.routes.routes),
+        "default_site_ids_routed": {
+            site_id: config.routes is not None and site_id in config.routes.site_ids
+            for site_id in _PAGE_FEEDBACK_DEFAULT_SITE_IDS
+        },
         "any_site_id": not allowed,
         "default_site_ids_allowed": {
             site_id: (not allowed) or site_id in allowed
             for site_id in _PAGE_FEEDBACK_DEFAULT_SITE_IDS
         },
         "allowed_site_id_count": len(allowed) if allowed else None,
-        "page_authority": PAGE_FEEDBACK_SERVICE_CONFIG.page_authority is not None,
+        "page_authority": config.page_authority is not None,
     }
 
 

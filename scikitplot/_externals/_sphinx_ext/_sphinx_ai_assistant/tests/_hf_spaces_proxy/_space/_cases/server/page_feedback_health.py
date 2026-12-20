@@ -58,3 +58,22 @@ def test_health_reports_any_site_when_the_allowlist_is_blank(monkeypatch):
     assert status["any_site_id"] is True
     assert status["allowed_site_id_count"] is None
     assert all(status["default_site_ids_allowed"].values())
+
+
+def test_health_reports_the_shipped_routes_without_naming_their_storage():
+    # The Space's default: feedback of each Scikit-Plots site goes where the
+    # shipped route table says (``page_feedback_routes.json``).
+    assert proxy.PAGE_FEEDBACK_SERVICE_CONFIG.routes is not None
+    with TestClient(proxy.app) as client:
+        status = client.get("/health").json()["page_feedback"]
+    assert status["route_count"] == 2
+    assert status["default_site_ids_routed"] == {
+        "scikit-plots": True,
+        "scikit-plots-learn": True,
+    }
+    assert status["primary_provider"] == "github"
+    assert status["mirror_count"] == 0
+    # Providers and counts only: no repository, branch or folder.
+    text = str(status)
+    assert "scikit-plots/" not in text
+    assert "_feedback" not in text

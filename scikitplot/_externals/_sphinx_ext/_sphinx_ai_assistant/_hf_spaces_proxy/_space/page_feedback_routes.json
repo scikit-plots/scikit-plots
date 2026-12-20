@@ -1,0 +1,41 @@
+{
+  "contract": "page.feedback-routes.v1",
+  "routes": [
+    {
+      "id": "scikit-plots-docs",
+      "site_id": "scikit-plots",
+      "channels": ["*"],
+      "storage": [
+        {
+          "id": "github-review",
+          "label": "Scikit-Plots docs feedback review",
+          "authority": "feedback",
+          "provider": "github",
+          "role": "primary",
+          "repo": "scikit-plots/scikit-plots",
+          "branch": "main",
+          "paths": {"feedback": "docs/source/_feedback/{channel}"},
+          "expose_links": false
+        }
+      ]
+    },
+    {
+      "id": "scikit-plots-learn-docs",
+      "site_id": "scikit-plots-learn",
+      "channels": ["*"],
+      "storage": [
+        {
+          "id": "github-review",
+          "label": "Scikit-Plots Learn feedback review",
+          "authority": "feedback",
+          "provider": "github",
+          "role": "primary",
+          "repo": "scikit-plots/learn",
+          "branch": "main",
+          "paths": {"feedback": "docs/source/_feedback/{channel}"},
+          "expose_links": false
+        }
+      ]
+    }
+  ]
+}

@@ -293,7 +293,7 @@ async def check_targets(config, env, *, client) -> list[tuple[str, str, str]]:
 
     forge_ops = {"github": GitHubOps, "gitlab": GitLabOps, "bitbucket": bitbucket_ops}
     results: list[tuple[str, str, str]] = []
-    for target in config.targets:
+    for target in config.all_targets:
         if target.provider in forge_ops:
             token, name = target.resolve_token(env)
             if not token:

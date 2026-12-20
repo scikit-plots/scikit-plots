@@ -46,7 +46,10 @@ is not part of the feedback event or provider review.
 
 ## Storage and provider review
 
-Generic page feedback uses `FEEDBACK_STORAGE_TARGETS` and `FEEDBACK_REVIEW_MODE`.
+Generic page feedback uses `FEEDBACK_REVIEW_MODE` and a route table
+(`_space/page_feedback_routes.json` by default, or `FEEDBACK_ROUTES_FILE`) that sends
+each site's and docs channel's events to its own repository folder; a Space may instead
+set one static topology with `FEEDBACK_STORAGE_TARGETS`.
 Assistant Q&A review and dataset contribution use the record-storage/review authorities
 owned by the HF Space proxy. Provider credentials are server-only; static Sphinx pages
 never receive GitHub/Hugging Face/GitLab/Bitbucket write tokens.
@@ -59,6 +62,8 @@ a degraded mirror cannot turn a committed Primary write into an uncommitted even
 ### Generic page feedback returns 422
 
 Inspect the request contract. `/v1/feedback` accepts only `page.feedback-request.v2`.
+`route_not_found` means no route serves the page's `site_id` and `channel`: add one to
+the route table, or check the site's `feedback_channel`.
 If the caller is trying to share an Assistant Q&A with maintainers, it is using the
 wrong route; use `/v1/feedback/review` through the Assistant review workflow.
 

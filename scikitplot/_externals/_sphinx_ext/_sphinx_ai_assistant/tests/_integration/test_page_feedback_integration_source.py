@@ -26,6 +26,13 @@ GENERIC_FEEDBACK_AGGREGATE = (
 )
 
 PROXY_TEXT = PROXY_APP.read_text(encoding="utf-8")
+#: Where the proxy stores each site's and channel's feedback by default.
+PROXY_ROUTES = RUNTIME_ROOT / "_hf_spaces_proxy" / "_space" / "page_feedback_routes.json"
+#: The repository that owns each public site, and so reviews its feedback.
+SITE_REPOSITORIES = {
+    "scikit-plots": "scikit-plots/scikit-plots",
+    "scikit-plots-learn": "scikit-plots/learn",
+}
 
 
 def _site_conf_text() -> str:
@@ -110,9 +117,6 @@ def test_site_feedback_counter_reads_the_embedded_snapshot():
 
 def test_generic_feedback_snapshot_is_the_complete_v4_reviewed_one():
     assert GENERIC_FEEDBACK_AGGREGATE.is_file()
-    # Reviewed event PRs still use docs/source/_feedback/pages/...; moving the
-    # build snapshot must not redirect submission/review storage into _static.
-    assert '"FEEDBACK_GITHUB_PATH",\n    "docs/source/_feedback",' in PROXY_TEXT
 
     payload = json.loads(GENERIC_FEEDBACK_AGGREGATE.read_text(encoding="utf-8"))
     assert payload == {
@@ -154,3 +158,28 @@ def test_proxy_has_no_legacy_assistant_feedback_telemetry_fallback():
     assert 'FEEDBACK_TELEMETRY_SCHEMA_VERSION' not in PROXY_TEXT
     assert 'FEEDBACK_PERSIST_ENABLED' not in PROXY_TEXT
     assert 'normalize_feedback_record' not in PROXY_TEXT
+
+
+def test_shipped_routes_send_each_sites_feedback_to_its_own_repository():
+    payload = json.loads(PROXY_ROUTES.read_text(encoding="utf-8"))
+    assert payload["contract"] == "page.feedback-routes.v1"
+    routes = {route["site_id"]: route for route in payload["routes"]}
+    assert set(routes) == set(SITE_REPOSITORIES) == _proxy_default_site_ids()
+    for site_id, route in routes.items():
+        assert route["channels"] == ["*"]
+        (primary,) = route["storage"]
+        assert primary["provider"] == "github"
+        assert primary["role"] == "primary"
+        assert primary["repo"] == SITE_REPOSITORIES[site_id]
+        # One folder per channel, beside the docs source and outside _static,
+        # so dev and release feedback never mix and never ship as an asset.
+        assert primary["paths"]["feedback"] == "docs/source/_feedback/{channel}"
+        assert "token" not in json.dumps(primary).lower()
+
+
+def test_proxy_defaults_to_the_shipped_routes_only_without_an_operator_topology():
+    assert 'with_name("page_feedback_routes.json")' in PROXY_TEXT
+    assert '("FEEDBACK_ROUTES_FILE", *PAGE_FEEDBACK_STATIC_TOPOLOGY_ENVS)' in PROXY_TEXT
+    # The old single-target defaults would conflict with the routes file.
+    assert "FEEDBACK_GITHUB_REPOSITORY" not in PROXY_TEXT
+    assert "FEEDBACK_GITHUB_PATH" not in PROXY_TEXT

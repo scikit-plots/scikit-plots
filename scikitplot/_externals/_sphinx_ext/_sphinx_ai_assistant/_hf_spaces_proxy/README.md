@@ -431,7 +431,7 @@ The dedicated **Contribute to dataset** sheet also supports **This Q&A** and
 **Rated answers** scopes. Those produce `recordType="qa"` records using the
 historical `query` / `answer` shape. The current contribution envelope requires `schemaVersion=4` and `consentVersion="2.0.0"`. Older contribution schemas are rejected rather than migrated at intake.
 
-`POST /v1/feedback` belongs to `_sphinx_feedback` and accepts only `page.feedback-request.v2`. Assistant ratings stay local; explicit content-bearing Assistant review uses `/v1/feedback/review`.
+`POST /v1/feedback` belongs to `_sphinx_feedback` and accepts only `page.feedback-request.v2`. Assistant ratings stay local; explicit content-bearing Assistant review uses `/v1/feedback/review`. Where each site's and docs channel's page feedback is stored comes from `_space/page_feedback_routes.json` (scikit-plots → `scikit-plots/scikit-plots`, scikit-plots-learn → `scikit-plots/learn`, under `docs/source/_feedback/<channel>`); a Space overrides it with `FEEDBACK_ROUTES_FILE` or a static topology, and `/health` reports `route_count` and `default_site_ids_routed`. The page-feedback token (`FEEDBACK_GITHUB_TOKEN`, then `GITHUB_TOKEN`, then `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR`) needs pull-request write access to both repositories.
 
 Each accepted contribution record receives a server receipt-scoped dedup key,
 but raw accepted content is **not** written to provider repositories immediately.
