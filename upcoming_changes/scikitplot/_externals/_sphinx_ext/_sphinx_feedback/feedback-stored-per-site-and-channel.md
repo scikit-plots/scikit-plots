@@ -113,8 +113,22 @@ Increments, one pull request each:
    changed. Removed: `feedback_aggregate_file`, `load_aggregate`, the v4
    snapshot contract, both snapshot files, `write_aggregate`,
    `SQLiteFeedbackStore.aggregate`; CLI `aggregate` became `export`.
-5. learn: generated vendored copy and verified Read the Docs build.
-6. `docs/source/conf.py`, README and records.
+5. Done (learn PR 57): learn vendors scikit-plots `dcdeb4f` (hash-checked by
+   `vendor.lock.json` and its `vendor-check` workflow) and sets
+   `feedback_events_dir = "_feedback/{channel}"`; a local build with the
+   Read the Docs requirements exits 0, publishes channel `latest` with a
+   known 0 / 0, and counts a provider-written event (1 / +1).
+6. Done (PR 1225): area notes (`_notes/SPHINX_FEEDBACK.md`) describe routes
+   and build-time counting. `docs/source/conf.py` and the READMEs were
+   updated with increments 3 and 4.
+
+Remaining (operator, then the final check below): upload the HF Space
+`_space/` from `main` (live `/health` on 2026-12-20 still has no
+`route_count`, so the Space predates increment 3), give its feedback token
+pull-request write access to `scikit-plots/scikit-plots`, close learn PR 54
+(a v1 event in the retired layout). Then submit one rating on each site and
+confirm the pull request in that site's repository under
+`docs/source/_feedback/<channel>/`; after merging, the next build shows it.
 
 Cutover after increment 2 (maintainer's decision: no v1 fallback): upload the
 HF Space `_space/` and merge the learn resync the same day; until then a site
