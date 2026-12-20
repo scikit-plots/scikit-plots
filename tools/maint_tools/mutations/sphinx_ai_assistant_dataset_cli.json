@@ -56,6 +56,12 @@
    "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
    "old": "    \"requirements.lock\",\n    \"app.py\",\n)",
    "new": "    \"app.py\",\n)"
+  },
+  {
+   "label": "the help is not ASCII again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_dataset/deduplicate.py",
+   "old": "* **Local snapshot mode**: ``--local-dir``",
+   "new": "* **Local snapshot mode** \u2014 ``--local-dir``"
   }
  ]
 }

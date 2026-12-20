@@ -125,6 +125,10 @@ def test_dataset_cli_runs_from_the_space_root_with_one_copy_of_its_utils() -> No
     The schema, the share-page sanitizer and the log redactor are required
     imports (no silent fallback), and they come from ``_space``: the same
     modules the server uses, not a second copy.
+
+    Both children run with ``-X utf8``, so they write the UTF-8 this test
+    decodes on every platform. Without it a Windows child writes the console
+    code page, the reader thread's decode fails, and ``stdout`` is ``None``.
     """
     code = (
         "import sys, _dataset.deduplicate as d; "
@@ -133,7 +137,7 @@ def test_dataset_cli_runs_from_the_space_root_with_one_copy_of_its_utils() -> No
         "sorted(m for m in sys.modules if m.split('.')[0] in ('_utils', 'scikitplot')))"
     )
     proc = subprocess.run(
-        [sys.executable, "-I", "-c", "import sys; sys.path.insert(0, ''); " + code],
+        [sys.executable, "-X", "utf8", "-I", "-c", "import sys; sys.path.insert(0, ''); " + code],
         cwd=PROXY, check=True, capture_output=True, text=True, encoding="utf-8",
     )  # fmt: skip
     assert proc.stdout.split() == [
@@ -141,10 +145,12 @@ def test_dataset_cli_runs_from_the_space_root_with_one_copy_of_its_utils() -> No
         "_space._utils._shared_logic", "[]",
     ]  # fmt: skip
     cli = subprocess.run(
-        [sys.executable, "-m", "_dataset.deduplicate", "--help"],
+        [sys.executable, "-X", "utf8", "-m", "_dataset.deduplicate", "--help"],
         cwd=PROXY, check=True, capture_output=True, text=True, encoding="utf-8",
     )  # fmt: skip
     assert "--from-storage-config" in cli.stdout
+    # The help prints the same in any console code page or pipe.
+    assert cli.stdout.isascii(), sorted({c for c in cli.stdout if not c.isascii()})
 
 
 def test_the_dataset_cli_imports_without_a_fallback() -> None:
