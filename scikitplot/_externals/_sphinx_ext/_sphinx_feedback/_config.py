@@ -3,19 +3,14 @@
 from __future__ import annotations
 
 import fnmatch
-import json
 import re
 from pathlib import Path
 from typing import Any
 
 from ._contracts import (
-    AGGREGATE_CONTRACT,
-    MAX_AGGREGATE_BYTES,
     FeedbackValidationError,
+    is_contained_relative_path,
     normalize_channel,
-    normalize_page_id,
-    normalize_page_revision,
-    normalize_site_id,
 )
 from ._network import (
     NetworkPolicyError,
@@ -55,23 +50,6 @@ DEFAULT_BUTTONS_RATINGS = {
 
 class FeedbackConfigError(ValueError):
     """Raised for unsafe or internally inconsistent public config."""
-
-
-def _reject_duplicate_json_keys(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise FeedbackConfigError(
-                f"feedback aggregate contains duplicate field: {key}",
-            )
-        result[key] = value
-    return result
-
-
-def _reject_nonfinite_json(value: str) -> None:
-    raise FeedbackConfigError(
-        f"feedback aggregate contains a non-finite JSON number: {value}"
-    )
 
 
 def _plain_string(value: Any, *, name: str, maximum: int, empty: bool = True) -> str:
@@ -457,332 +435,96 @@ def validate_config(config: Any) -> dict[str, Any]:
     }
 
 
-def _resolve_aggregate_path(
-    raw: str,
-    asset_root: str | Path,
-    source_root: str | Path | None,
-) -> Path:
-    """
-    Resolve a configured aggregate selector to a file confined to its root.
-
-    Parameters
-    ----------
-    raw : str
-        Non-empty ``feedback_aggregate_file`` value.
-    asset_root : str or pathlib.Path
-        The extension's packaged ``_static`` directory. A selector with a
-        leading ``/`` resolves beneath it.
-    source_root : str or pathlib.Path or None
-        The documentation source directory (Sphinx ``confdir``). A selector
-        without a leading ``/`` resolves beneath it. ``None`` disables that
-        form, so callers that do not pass it keep the packaged-only contract.
-
-    Returns
-    -------
-    pathlib.Path
-        The resolved file path, inside the selected root after symlinks are
-        resolved.
-
-    Raises
-    ------
-    FeedbackConfigError
-        If the selector is not one of the two forms, contains an empty,
-        ``.``, ``..``, backslash, drive, query or fragment component, or
-        resolves outside its root.
-
-    Notes
-    -----
-    The packaged form is shared by every site that installs the extension,
-    so it can hold only one site's snapshot. The source-relative form lets
-    each site keep its own reviewed snapshot beside its ``conf.py``. Both
-    forms are build-time reads; neither becomes a browser fetch URL.
-    """
-    packaged = raw.startswith("/")
-    if packaged:
-        body = raw[1:]
-        if body.startswith("/"):
-            raise FeedbackConfigError(
-                "feedback_aggregate_file must be a root-relative packaged asset path",
-            )
-        root_value: str | Path = asset_root
-    else:
-        if source_root is None:
-            raise FeedbackConfigError(
-                "feedback_aggregate_file must be a root-relative packaged asset path "
-                "('/name.json'); a relative path needs the documentation source "
-                "directory",
-            )
-        body = raw
-        root_value = source_root
-    if any(marker in raw for marker in ("?", "#", "\\", ":")):
-        raise FeedbackConfigError(
-            (
-                "feedback_aggregate_file must be a root-relative packaged asset path"
-                if packaged
-                else "feedback_aggregate_file must be a relative path inside the "
-                "documentation source directory"
-            ),
-        )
-    parts = body.split("/")
-    if not parts or any(part in {"", ".", ".."} for part in parts):
-        raise FeedbackConfigError(
-            "feedback_aggregate_file contains an unsafe asset path",
-        )
-    root = Path(root_value).resolve()
-    path = root.joinpath(*parts).resolve()
-    try:
-        path.relative_to(root)
-    except ValueError as exc:
-        raise FeedbackConfigError(
-            (
-                "feedback_aggregate_file must stay inside the packaged feedback asset root"
-                if packaged
-                else "feedback_aggregate_file must stay inside the documentation "
-                "source directory"
-            ),
-        ) from exc
-    return path
+_EVENTS_DIR_FIELDS = ("{site_id}", "{channel}")
 
 
-def load_aggregate(  # ruff: ignore[too-many-branches]
-    asset_root: str | Path,
+def resolve_events_dir(
     configured: Any,
     *,
-    expected_site_id: str,
-    expected_channel: str,
-    expected_page_revision: str = "",
-    return_metadata: bool = False,
-    source_root: str | Path | None = None,
-):
+    site_id: str,
+    channel: str,
+    source_root: str | Path | None,
+) -> Path | None:
     """
-    Load the bounded V4 aggregate of one site and one docs channel.
+    Resolve ``feedback_events_dir`` to the folder of stored event files.
 
     Parameters
     ----------
-    asset_root : str or pathlib.Path
-        The extension's packaged ``_static`` directory.
     configured : str
-        ``feedback_aggregate_file``. Blank means unknown: no counters.
-        ``/name.json`` (leading slash) is a packaged asset beneath
-        ``asset_root``. ``dir/name.json`` (no leading slash) is a file beneath
-        ``source_root``, the site's own documentation source directory.
-    expected_site_id : str
-        ``feedback_site_id``; the aggregate's ``site_id`` must equal it.
-    expected_channel : str
-        The build's channel; the aggregate's ``channel`` must equal it, so
-        counts collected on one docs line are never shown on another.
-    expected_page_revision : str, default ""
-        ``feedback_page_revision``; must match a revision-pinned aggregate.
-    return_metadata : bool, default False
-        Also return ``{"contract": ..., "complete": ...}``.
-    source_root : str or pathlib.Path or None, default None
-        The documentation source directory (Sphinx ``confdir``). ``None``
-        rejects the source-relative form.
+        ``feedback_events_dir``: a folder relative to the documentation
+        source directory, which may use ``{site_id}`` and ``{channel}``, for
+        example ``"_feedback/{channel}"``. Blank means no counters.
+    site_id : str
+        ``feedback_site_id``.
+    channel : str
+        The build's channel.
+    source_root : str or pathlib.Path or None
+        The documentation source directory (Sphinx ``confdir``).
 
     Returns
     -------
-    dict or tuple of (dict, dict)
-        Page rows keyed by page ID, and the metadata when requested.
+    pathlib.Path or None
+        The folder (it may not exist yet), or ``None`` when blank.
 
     Raises
     ------
     FeedbackConfigError
-        If the selector is unsafe, the file is unreadable or oversized, or
-        its contract, site, channel, revision or rows are invalid.
+        If the value uses another placeholder, is not a relative folder
+        inside *source_root* under POSIX and Windows rules, leaves it through
+        a symbolic link, or *source_root* is ``None``.
 
     Notes
     -----
-    Neither form reads outside its root, and neither is a browser fetch URL.
-    The packaged form is one file shared by every site that installs the
-    extension; a site whose ``feedback_site_id`` differs from that file's
-    ``site_id`` must use its own source-relative snapshot or a blank value.
+    **User notes.** Point it at the folder your route stores into, as seen
+    from ``conf.py``: the Scikit-Plots routes store under
+    ``docs/source/_feedback/{channel}``, so ``conf.py`` in ``docs/source``
+    sets ``"_feedback/{channel}"``.
 
-    ``page.feedback-aggregate.v4`` is the only supported aggregate contract.
-    Every page row carries total score/count plus explicit positive, negative,
-    and neutral counts, so the UI never infers a distribution from an ambiguous
-    score. ``complete=true`` is valid only for a full reviewed snapshot; then a
-    page absent from ``pages`` is an authoritative zero rather than unknown.
+    **Developer notes.** The rendered value is checked, not the template:
+    site IDs and channels cannot contain ``/``, so a placeholder never adds a
+    path level, but the check does not rely on that.
+
+    Examples
+    --------
+    >>> resolve_events_dir("", site_id="docs", channel="dev", source_root=".") is None
+    True
+    >>> resolve_events_dir(
+    ...     "_feedback/{channel}", site_id="docs", channel="dev", source_root="/src"
+    ... ).as_posix()
+    '/src/_feedback/dev'
     """
-    try:
-        expected_site_id = normalize_site_id(expected_site_id)
-    except ValueError as exc:
-        raise FeedbackConfigError(
-            "expected feedback aggregate site_id is invalid",
-        ) from exc
-    try:
-        expected_channel = normalize_channel(expected_channel)
-    except ValueError as exc:
-        raise FeedbackConfigError(
-            "expected feedback aggregate channel is invalid",
-        ) from exc
-    try:
-        expected_page_revision = normalize_page_revision(expected_page_revision)
-    except ValueError as exc:
-        raise FeedbackConfigError(
-            "expected feedback aggregate page_revision is invalid"
-        ) from exc
-    raw = _plain_string(configured or "", name="feedback_aggregate_file", maximum=512)
+    raw = _plain_string(configured or "", name="feedback_events_dir", maximum=512)
     if not raw:
-        empty = {}
-        metadata = {"contract": "", "complete": False}
-        return (empty, metadata) if return_metadata else empty
-    path = _resolve_aggregate_path(raw, asset_root, source_root)
-    try:
-        data = path.read_bytes()
-    except OSError as exc:
+        return None
+    bare = raw
+    for field in _EVENTS_DIR_FIELDS:
+        bare = bare.replace(field, "")
+    if "{" in bare or "}" in bare:
         raise FeedbackConfigError(
-            f"Unable to read feedback aggregate: {exc}",
-        ) from exc
-    if len(data) > MAX_AGGREGATE_BYTES:
-        raise FeedbackConfigError(
-            "feedback aggregate exceeds 2 MiB",
+            "feedback_events_dir may use only {site_id} and {channel}"
         )
-    try:
-        payload = json.loads(
-            data,
-            object_pairs_hook=_reject_duplicate_json_keys,
-            parse_constant=_reject_nonfinite_json,
-        )
-    except FeedbackConfigError:
-        raise
-    except (
-        UnicodeDecodeError,
-        json.JSONDecodeError,
-        ValueError,
-        RecursionError,
-    ) as exc:
+    rendered = raw.replace("{site_id}", site_id).replace("{channel}", channel)
+    parts = rendered.split("/")
+    if (
+        not is_contained_relative_path(rendered)
+        or "\\" in rendered
+        or any(part in {"", "."} for part in parts)
+    ):
         raise FeedbackConfigError(
-            "feedback aggregate is not valid UTF-8 JSON",
-        ) from exc
-    if not isinstance(payload, dict) or payload.get("contract") != AGGREGATE_CONTRACT:
-        raise FeedbackConfigError(
-            f"feedback aggregate contract must be {AGGREGATE_CONTRACT}"
+            "feedback_events_dir must be a relative folder inside the documentation "
+            "source directory"
         )
-    unknown = sorted(
-        set(payload)
-        - {"contract", "site_id", "channel", "pages", "page_revision", "complete"}
-    )
-    if unknown:
+    if source_root is None:
         raise FeedbackConfigError(
-            "feedback aggregate contains unsupported field(s): " + ", ".join(unknown)
+            "feedback_events_dir needs the documentation source directory"
         )
-
-    if "page_revision" in payload:
-        raw_revision = payload.get("page_revision")
-        try:
-            aggregate_revision = normalize_page_revision(raw_revision)
-        except ValueError as exc:
-            raise FeedbackConfigError(
-                "feedback aggregate page_revision is invalid",
-            ) from exc
-        if not aggregate_revision or aggregate_revision != raw_revision:
-            raise FeedbackConfigError(
-                "feedback aggregate page_revision must be non-empty and canonical",
-            )
-        if not expected_page_revision:
-            raise FeedbackConfigError(
-                "revision-scoped feedback aggregate requires feedback_page_revision",
-            )
-        if aggregate_revision != expected_page_revision:
-            raise FeedbackConfigError(
-                "feedback aggregate page_revision does not match feedback_page_revision",
-            )
-    elif expected_page_revision:
+    base = Path(source_root)
+    folder = base.joinpath(*parts)
+    resolved_base = base.resolve()
+    resolved = folder.resolve()
+    if resolved != resolved_base and resolved_base not in resolved.parents:
         raise FeedbackConfigError(
-            "revisioned page feedback requires an aggregate pinned to feedback_page_revision",
+            "feedback_events_dir leaves the documentation source directory "
+            "through a symbolic link"
         )
-
-    complete = payload.get("complete", False)
-    if not isinstance(complete, bool):
-        raise FeedbackConfigError(
-            "feedback aggregate complete must be a boolean",
-        )
-    if payload.get("site_id") != expected_site_id:
-        raise FeedbackConfigError(
-            "feedback aggregate site_id does not match feedback_site_id",
-        )
-    if payload.get("channel") != expected_channel:
-        raise FeedbackConfigError(
-            "feedback aggregate channel does not match this build's channel",
-        )
-    pages = payload.get("pages")
-    _len = len(pages) > 200_000  # ruff: ignore[magic-value-comparison]
-    if not isinstance(pages, dict) or _len:
-        raise FeedbackConfigError(
-            "feedback aggregate pages must be a bounded object",
-        )
-
-    distribution_fields = {"positive_count", "negative_count", "neutral_count"}
-    allowed_page = {"count", "score"} | distribution_fields
-    result: dict[str, dict[str, int]] = {}
-    for page_id, value in pages.items():
-        if not isinstance(value, dict):
-            raise FeedbackConfigError(
-                "feedback aggregate contains an invalid page entry",
-            )
-        try:
-            canonical_page_id = normalize_page_id(page_id)
-        except ValueError as exc:
-            raise FeedbackConfigError(
-                "feedback aggregate contains an invalid page_id",
-            ) from exc
-        if canonical_page_id != page_id:
-            raise FeedbackConfigError(
-                "feedback aggregate page_id must already be canonicalized",
-            )
-        unknown_page = sorted(set(value) - allowed_page)
-        if unknown_page:
-            raise FeedbackConfigError(
-                "feedback aggregate page entry contains unsupported field(s): "
-                + ", ".join(unknown_page)
-            )
-        count = value.get("count")
-        score = value.get("score")
-        if (
-            isinstance(count, bool)
-            or not isinstance(count, int)
-            or count < 0
-            or count > 9_007_199_254_740_991  # ruff: ignore[magic-value-comparison]
-        ):
-            raise FeedbackConfigError(
-                "feedback aggregate count must be a JavaScript-safe non-negative integer"
-            )
-        if (
-            isinstance(score, bool)
-            or not isinstance(score, int)  # lint
-            or abs(score)  # lint
-            > 9_007_199_254_740_991  # ruff: ignore[magic-value-comparison]
-        ):
-            raise FeedbackConfigError(
-                "feedback aggregate score must be a JavaScript-safe integer"
-            )
-        if abs(score) > count * 5:
-            raise FeedbackConfigError(
-                "feedback aggregate score is impossible for its rating count",
-            )
-        counts: dict[str, int] = {}
-        for field in sorted(distribution_fields):
-            item = value.get(field)
-            if (
-                isinstance(item, bool)
-                or not isinstance(item, int)
-                or item < 0
-                or item > 9_007_199_254_740_991  # ruff: ignore[magic-value-comparison]
-            ):
-                raise FeedbackConfigError(
-                    f"feedback aggregate {field} must be a JavaScript-safe non-negative integer"
-                )
-            counts[field] = item
-        if sum(counts.values()) != count:
-            raise FeedbackConfigError(
-                "feedback aggregate sign counts must sum exactly to count"
-            )
-        min_score = counts["positive_count"] - 5 * counts["negative_count"]
-        max_score = 5 * counts["positive_count"] - counts["negative_count"]
-        if score < min_score or score > max_score:
-            raise FeedbackConfigError(
-                "feedback aggregate score is impossible for its sign distribution"
-            )
-        result[page_id] = {"count": count, "score": score, **counts}
-    metadata = {"contract": AGGREGATE_CONTRACT, "complete": complete}
-    return (result, metadata) if return_metadata else result
+    return folder

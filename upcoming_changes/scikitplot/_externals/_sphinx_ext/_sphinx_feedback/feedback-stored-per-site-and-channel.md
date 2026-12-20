@@ -106,7 +106,13 @@ Increments, one pull request each:
    `_space/page_feedback_routes.json` (each site to its own repository under
    `docs/source/_feedback/{channel}`), mirrors `_routes.py`, and `/health`
    reports `route_count` and `default_site_ids_routed`.
-4. Sphinx `feedback_channel` and counters read from the route.
+4. Done (PR 1224): the build counts the reviewed event files in
+   `feedback_events_dir` (`_feedback/{channel}` for both sites, the folder
+   their routes write), strictly (layout, location, size, duplicate ids,
+   symbolic links); an incremental build rewrites the pages whose count
+   changed. Removed: `feedback_aggregate_file`, `load_aggregate`, the v4
+   snapshot contract, both snapshot files, `write_aggregate`,
+   `SQLiteFeedbackStore.aggregate`; CLI `aggregate` became `export`.
 5. learn: generated vendored copy and verified Read the Docs build.
 6. `docs/source/conf.py`, README and records.
 

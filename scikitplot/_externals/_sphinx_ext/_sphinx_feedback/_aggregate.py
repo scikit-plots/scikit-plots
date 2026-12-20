@@ -1,167 +1,248 @@
-"""Offline aggregate helpers shared by build tooling and tests."""
+"""
+Count the reviewed page feedback a docs build shows, from stored event files.
+
+The GitHub and git providers store one reviewed event per file at
+``<folder>/pages/<page digest>/<feedback id>.json``, where ``<folder>`` is the
+route's ``paths.feedback``. A docs build of the repository that holds that
+folder therefore has every reviewed event of its site and channel in its own
+checkout: this module counts them, and nothing else.
+
+Notes
+-----
+**User notes.** There is no snapshot to regenerate: a merged review pull
+request adds an event file, and the next build counts it. A store that is
+not a folder in the docs repository (SQLite, a webhook, another repository)
+is exported into the same layout first (``python -m ... export``).
+
+**Developer notes.** Only the exact provider layout is read; any other file
+under the folder is ignored, except that a symbolic link anywhere below it is
+an error (a link could count files from outside the repository). Every event
+file is decoded with the durable-event contract and must sit at the path its
+own site, page and id give; one invalid or misfiled file stops the build, so
+a count is never silently partial. Events of other sites or channels are
+skipped and counted, because a route may keep several in one folder.
+"""
 
 from __future__ import annotations
 
-import json
 import os
-import tempfile
+import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ._contracts import (
-    AGGREGATE_CONTRACT,
-    MAX_AGGREGATE_BYTES,
-    canonical_event_bytes,
+    FeedbackValidationError,
+    decode_feedback_event,
     normalize_channel,
     normalize_page_revision,
     normalize_site_id,
-    parse_feedback_event,
+    page_digest,
     tally_pages,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterator
+
+__all__ = [
+    "MAX_EVENT_FILES",
+    "MAX_EVENT_FILE_BYTES",
+    "EventCount",
+    "count_event_files",
+    "iter_event_files",
+    "read_event_file",
+]
+
+#: Largest event file read; a reviewed event is a few kilobytes.
+MAX_EVENT_FILE_BYTES = 64 * 1024
+#: Most event files counted in one folder.
+MAX_EVENT_FILES = 1_000_000
+
+_EVENT_FILE_RE = re.compile(r"(feedback-[0-9a-f]{48})\.json\Z")
+_BUCKET_RE = re.compile(r"[0-9a-f]{24}\Z")
 
 
-def _fsync_directory(path: Path) -> None:
-    if not hasattr(os, "O_DIRECTORY"):
-        return
-    fd = None
+@dataclass(frozen=True)
+class EventCount:
+    """
+    The counted feedback of one site and channel.
+
+    Attributes
+    ----------
+    pages : dict
+        Page ID to ``count``, ``score``, ``positive_count``,
+        ``negative_count`` and ``neutral_count`` (see :func:`tally_pages`).
+    files : int
+        Event files read.
+    counted : int
+        Events counted for the site, channel and page revision.
+    skipped : int
+        Valid events of another site, channel or page revision.
+    """
+
+    pages: dict[str, dict[str, int]]
+    files: int
+    counted: int
+    skipped: int
+
+
+def iter_event_files(root: Path) -> Iterator[Path]:
+    """
+    Yield the provider event files under *root* in a stable order.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        An existing folder.
+
+    Yields
+    ------
+    pathlib.Path
+        Files at ``pages/<24 hex>/feedback-<48 hex>.json`` below *root*.
+
+    Raises
+    ------
+    ValueError
+        If *root* or anything below it is a symbolic link, or more than
+        :data:`MAX_EVENT_FILES` event files are found.
+    """
+    root = Path(root)
+    if root.is_symlink():
+        raise ValueError(f"feedback event folder must not be a symbolic link: {root}")
+    found = 0
+    for current, directories, files in os.walk(root, followlinks=False):
+        directories.sort()
+        here = Path(current)
+        for name in (*directories, *files):
+            if (here / name).is_symlink():
+                raise ValueError(
+                    f"feedback event folder contains a symbolic link: {here / name}"
+                )
+        if not (_BUCKET_RE.fullmatch(here.name) and here.parent.name == "pages"):
+            continue
+        for name in sorted(files):
+            if _EVENT_FILE_RE.fullmatch(name):
+                found += 1
+                if found > MAX_EVENT_FILES:
+                    raise ValueError(
+                        f"feedback event folder holds more than {MAX_EVENT_FILES} events"
+                    )
+                yield here / name
+
+
+def read_event_file(path: Path) -> dict:
+    """
+    Decode one event file and check that it sits where its content says.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        A file yielded by :func:`iter_event_files`.
+
+    Returns
+    -------
+    dict
+        The validated durable event.
+
+    Raises
+    ------
+    ValueError
+        If the file is larger than :data:`MAX_EVENT_FILE_BYTES`, is not a
+        valid durable event, or its folder or name differs from the page
+        digest and feedback id of its content.
+    """
+    if path.stat().st_size > MAX_EVENT_FILE_BYTES:
+        raise ValueError(f"feedback event file is larger than 64 KiB: {path}")
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
-        os.fsync(fd)
-    except OSError:
-        # The file itself is already fsync'd and atomically replaced. Directory
-        # fsync is an additional durability guarantee where the platform permits.
-        pass
-    finally:
-        if fd is not None:
-            os.close(fd)
+        event = decode_feedback_event(path.read_bytes())
+    except FeedbackValidationError as exc:
+        raise ValueError(f"invalid feedback event file {path}: {exc}") from exc
+    expected_bucket = page_digest(event["site_id"], event["page_id"])
+    if path.stem != event["feedback"]["id"] or path.parent.name != expected_bucket:
+        raise ValueError(
+            f"feedback event file {path} is not where its site, page and id put it "
+            f"(pages/{expected_bucket}/{event['feedback']['id']}.json)"
+        )
+    return event
 
 
-def write_aggregate(  # ruff: ignore[too-many-branches]
-    path: str | Path,
-    rows: Iterable[dict],
+def count_event_files(
+    root: str | Path,
     *,
     site_id: str,
     channel: str,
-    page_revision: str | None = None,
-    complete_snapshot: bool = False,
-) -> None:
+    page_revision: str = "",
+) -> EventCount:
     """
-    Write one deterministic aggregate of one site and one channel, atomically.
+    Count the reviewed events of one site and channel stored under *root*.
 
-    Every row must belong to ``site_id`` (another site's row is an error).
-    Rows of other channels are skipped: one storage target may hold every
-    channel of a site, so an export of it legitimately mixes them, and the
-    snapshot of one channel counts only that channel's events.
+    Parameters
+    ----------
+    root : str or pathlib.Path
+        The folder a route's ``paths.feedback`` names, as checked out. A
+        folder that does not exist holds no events (a new channel).
+    site_id : str
+        Site whose events are counted.
+    channel : str
+        Docs channel whose events are counted.
+    page_revision : str, default ""
+        When not empty, only events of this page revision are counted, so a
+        rebuilt page does not inherit an older revision's feedback.
 
-    ``page_revision`` is optional for page-lifetime aggregates. When a non-empty
-    revision is supplied, output includes only events from that
-    exact revision so a rebuilt page cannot inherit stale feedback from an older
-    document revision. Duplicate copies of the exact same event are ignored so a
-    caller can safely aggregate a de-duplicated union of primary/mirror exports.
-    Reusing one feedback id for different durable content remains a hard conflict.
+    Returns
+    -------
+    EventCount
+        Page tallies and file counts.
 
-    ``complete_snapshot=True`` is an explicit coverage statement: ``rows`` contains
-    every reviewed event for this site/channel/revision scope. Sphinx may therefore treat a
-    page missing from ``pages`` as a reviewed zero-count page. Leave it false for
-    partial exports, mirrors, samples, or any input whose completeness is unknown.
+    Raises
+    ------
+    ValueError
+        If an argument is invalid, *root* is not a folder, or an event file
+        is invalid, misfiled, too large, a symbolic link, or reuses a
+        feedback id with other content.
+
+    Notes
+    -----
+    **Developer notes.** The folder is the complete reviewed set of its
+    route by construction (only merged reviews add files), so a page absent
+    from :attr:`EventCount.pages` has zero reviewed events. Events are
+    tallied as they are read; only their ids are kept, to refuse a reused id.
+
+    Examples
+    --------
+    >>> count_event_files("missing-folder", site_id="docs", channel="dev").pages
+    {}
     """
-    if not isinstance(complete_snapshot, bool):
-        raise ValueError(  # ruff: ignore[type-check-without-type-error]
-            "complete_snapshot must be a boolean",
-        )
-    try:
-        site_id = normalize_site_id(site_id)
-        channel = normalize_channel(channel)
-    except ValueError as exc:
-        raise ValueError(str(exc)) from exc
-    revision_filter: str | None = None
-    if page_revision not in (None, ""):
-        try:
-            revision_filter = normalize_page_revision(page_revision)
-        except ValueError as exc:
-            raise ValueError(str(exc)) from exc
-        if not revision_filter:
-            raise ValueError(
-                "revision-scoped aggregate requires a non-empty page_revision",
-            )
+    site_id = normalize_site_id(site_id)
+    channel = normalize_channel(channel)
+    revision = normalize_page_revision(page_revision) if page_revision else ""
+    root = Path(root)
+    if root.is_symlink():
+        raise ValueError(f"feedback event folder must not be a symbolic link: {root}")
+    if not root.exists():
+        return EventCount(pages={}, files=0, counted=0, skipped=0)
+    if not root.is_dir():
+        raise ValueError(f"feedback event folder is not a folder: {root}")
+    seen: set[str] = set()
+    tally = {"files": 0, "counted": 0, "skipped": 0}
 
-    counted: list[dict] = []
-    seen: dict[str, bytes] = {}
-    for raw_event in rows:
-        try:
-            event = parse_feedback_event(raw_event)
-        except ValueError as exc:
-            raise ValueError(str(exc)) from exc
-        if event["site_id"] != site_id:
-            raise ValueError("aggregate rows must all belong to the requested site_id")
-        event_id = event["feedback"]["id"]
-        canonical = canonical_event_bytes(event)
-        previous = seen.get(event_id)
-        if previous is not None:
-            if previous != canonical:
-                raise ValueError(
-                    "duplicate feedback id has conflicting durable content",
-                )
-            continue
-        seen[event_id] = canonical
-        if event["channel"] != channel:
-            continue
-        if (
-            revision_filter is not None
-            and event.get("page_revision", "") != revision_filter
-        ):
-            continue
-        counted.append(event)
-    payload = {
-        "contract": AGGREGATE_CONTRACT,
-        "site_id": site_id,
-        "channel": channel,
-        "pages": tally_pages(counted),
-    }
-    if complete_snapshot:
-        payload["complete"] = True
-    if revision_filter is not None:
-        payload["page_revision"] = revision_filter
-    encoded = (
-        json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-        + "\n"
-    ).encode("utf-8")
-    if len(encoded) > MAX_AGGREGATE_BYTES:
-        raise ValueError("feedback aggregate exceeds 2 MiB")
-    target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if target.is_symlink():
-        raise ValueError("feedback aggregate target must not be a symlink")
-    if target.exists() and not target.is_file():
-        raise ValueError("feedback aggregate target must be a regular file")
-    if target.is_file():
-        try:
-            if target.read_bytes() == encoded:
-                return
-        except OSError as exc:
-            raise ValueError("unable to read existing feedback aggregate") from exc
-    temp_name = ""
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="wb",
-            dir=target.parent,
-            prefix=target.name + ".",
-            suffix=".tmp",
-            delete=False,
-        ) as handle:
-            temp_name = handle.name
-            handle.write(encoded)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temp_name, target)
-        temp_name = ""
-        _fsync_directory(target.parent)
-    finally:
-        if temp_name:
-            try:  # ruff: ignore[suppressible-exception]
-                os.unlink(temp_name)
-            except FileNotFoundError:
-                pass
+    def selected() -> Iterator[dict]:
+        for path in iter_event_files(root):
+            tally["files"] += 1
+            event = read_event_file(path)
+            event_id = event["feedback"]["id"]
+            if event_id in seen:
+                raise ValueError(f"feedback id {event_id} is stored twice under {root}")
+            seen.add(event_id)
+            if (
+                event["site_id"] != site_id
+                or event["channel"] != channel
+                or (revision and event.get("page_revision", "") != revision)
+            ):
+                tally["skipped"] += 1
+                continue
+            tally["counted"] += 1
+            yield event
+
+    pages = tally_pages(selected())
+    return EventCount(pages=pages, **tally)

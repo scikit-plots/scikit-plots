@@ -1,10 +1,10 @@
 """
 Command-line generators for page feedback.
 
-``aggregate``
-    Build the reviewed counter snapshot a site's ``feedback_aggregate_file``
-    names, from the event files the GitHub and git providers write and/or
-    from SQLite stores.
+``export``
+    Write the events of one site and channel from SQLite stores or other
+    event folders into the provider file layout, so a docs build counts
+    them with ``feedback_events_dir``.
 ``init``
     Print a ready-to-paste ``conf.py`` block and the matching service
     environment for one site, after validating them with the same rules the
@@ -17,35 +17,35 @@ Run as ``python -m scikitplot._externals._sphinx_ext._sphinx_feedback <command>`
 
 Notes
 -----
-**User notes.** ``aggregate`` never marks a snapshot complete unless asked
-with ``--complete``; pass it only when the inputs hold every reviewed event
-for the site (for example, the merged ``feedback`` directory of the review
-repository). Events of other sites in the same directory are counted and
-skipped, so one review repository can serve several sites.
+**User notes.** A store that is a folder of the docs repository needs no
+export: the build counts it directly. ``export`` is for the others (SQLite,
+a separate review repository); re-running it is safe, and an event already
+exported with other content stops it.
 
 **Developer notes.** Only files at ``.../pages/<24 hex>/feedback-<48 hex>.json``
-are read, the exact layout the providers write; any other JSON (including a
-snapshot kept nearby) is ignored rather than guessed at. Every event file is
-validated with the durable-event contract; one invalid file stops the run.
+are read, the exact layout the providers write; any other file is ignored
+rather than guessed at. Every event file is validated with the durable-event
+contract and must sit at the path its content gives; one invalid file stops
+the run.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
-import json
-import re
+import os
 import subprocess  # noqa: S404 - fixed argument vectors
 import sys
 from pathlib import Path
-from typing import Iterable, Iterator, Sequence
+from typing import Iterable, Sequence
 
-from ._aggregate import write_aggregate
+from ._aggregate import iter_event_files, read_event_file
 from ._contracts import (
-    FeedbackValidationError,
-    decode_feedback_event,
+    canonical_event_bytes,
     normalize_channel,
     normalize_site_id,
+    page_digest,
+    repository_event_bytes,
 )
 from ._network import (
     NETWORK_POLICIES,
@@ -54,61 +54,48 @@ from ._network import (
     validate_endpoint_url,
 )
 
-_EVENT_FILE = re.compile(r"feedback-[0-9a-f]{48}\.json\Z")
-_BUCKET = re.compile(r"[0-9a-f]{24}\Z")
-
-
-def iter_event_files(root: Path) -> Iterator[Path]:
-    """Yield provider event files under *root* in a stable order."""
-    for path in sorted(Path(root).rglob("feedback-*.json")):
-        if (
-            _EVENT_FILE.fullmatch(path.name)
-            and _BUCKET.fullmatch(path.parent.name)
-            and path.parent.parent.name == "pages"
-        ):
-            yield path
-
 
 def collect_events(
-    *, site_id: str, directories: Iterable[Path] = (), sqlite: Iterable[Path] = ()
+    *,
+    site_id: str,
+    channel: str,
+    directories: Iterable[Path] = (),
+    sqlite: Iterable[Path] = (),
 ) -> tuple[list[dict], int]:
     """
-    Load the events of one site from directories and SQLite stores.
+    Load the events of one site and channel from folders and SQLite stores.
 
     Parameters
     ----------
-    site_id : str
-        Site to keep.
+    site_id, channel : str
+        The scope to keep.
     directories : iterable of pathlib.Path
-        Roots searched for provider event files.
+        Folders in the provider layout (see :func:`iter_event_files`).
     sqlite : iterable of pathlib.Path
         SQLite stores written by the ``sqlite`` provider.
 
     Returns
     -------
     events : list of dict
-        Validated events of *site_id* (duplicates are resolved by
-        :func:`write_aggregate`).
+        Validated events of the scope, in source order.
     skipped : int
-        Valid events that belong to other sites.
+        Valid events of another site or channel.
 
     Raises
     ------
     ValueError
-        If an event file is not a valid durable event, or a path is missing.
+        If a source is missing, or an event file is invalid or misfiled.
     """
     site_id = normalize_site_id(site_id)
+    channel = normalize_channel(channel)
     events: list[dict] = []
     skipped = 0
     for root in directories:
         if not Path(root).is_dir():
             raise ValueError(f"event directory does not exist: {root}")
         for path in iter_event_files(Path(root)):
-            try:
-                event = decode_feedback_event(path.read_bytes())
-            except FeedbackValidationError as exc:
-                raise ValueError(f"invalid feedback event file {path}: {exc}") from exc
-            if event["site_id"] == site_id:
+            event = read_event_file(path)
+            if event["site_id"] == site_id and event["channel"] == channel:
                 events.append(event)
             else:
                 skipped += 1
@@ -117,32 +104,95 @@ def collect_events(
             raise ValueError(f"SQLite store does not exist: {database}")
         from ._service._sqlite import SQLiteFeedbackStore  # noqa: PLC0415
 
-        events.extend(SQLiteFeedbackStore(Path(database)).events(site_id=site_id))
+        events.extend(
+            SQLiteFeedbackStore(Path(database)).events(site_id=site_id, channel=channel)
+        )
     return events, skipped
 
 
-def _cmd_aggregate(args: argparse.Namespace) -> int:
+def export_events(events: Iterable[dict], out: Path) -> tuple[int, int]:
+    """
+    Write events into the provider layout under *out*.
+
+    Parameters
+    ----------
+    events : iterable of dict
+        Validated durable events.
+    out : pathlib.Path
+        Folder to write; created when missing.
+
+    Returns
+    -------
+    written : int
+        New event files.
+    unchanged : int
+        Events already stored with the same content.
+
+    Raises
+    ------
+    ValueError
+        If *out*, a folder below it or an event file in it is a symbolic
+        link, or a feedback id is already stored with other content.
+
+    Notes
+    -----
+    **Developer notes.** Files are written as the git providers write them
+    (:func:`repository_event_bytes`), each to a temporary file then renamed,
+    so a docs build reading *out* never sees a half-written event.
+    """
+    out = Path(out)
+    if out.is_symlink():
+        raise ValueError(f"export folder must not be a symbolic link: {out}")
+    written = unchanged = 0
+    for event in events:
+        bucket = page_digest(event["site_id"], event["page_id"])
+        target = out / "pages" / bucket / f"{event['feedback']['id']}.json"
+        if target.is_symlink():
+            raise ValueError(f"export target must not be a symbolic link: {target}")
+        data = repository_event_bytes(event)
+        if target.exists():
+            existing = read_event_file(target)
+            if canonical_event_bytes(existing) != canonical_event_bytes(event):
+                raise ValueError(
+                    f"feedback id {event['feedback']['id']} is already stored with "
+                    f"other content: {target}"
+                )
+            unchanged += 1
+            continue
+        # A link at pages/ or at the page folder would put the file elsewhere;
+        # check before anything is created.
+        for folder in (out / "pages", target.parent):
+            if folder.is_symlink():
+                raise ValueError(f"export target leaves the export folder: {folder}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        partial = target.with_name(target.name + ".partial")
+        if partial.is_symlink():
+            raise ValueError(f"export target must not be a symbolic link: {partial}")
+        if partial.exists():
+            partial.unlink()  # left by an interrupted run
+        # O_EXCL: never write through a file or link created in between.
+        descriptor = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(data)
+        os.replace(partial, target)
+        written += 1
+    return written, unchanged
+
+
+def _cmd_export(args: argparse.Namespace) -> int:
     if not args.events and not args.sqlite:
         raise ValueError("give at least one --events directory or --sqlite store")
     events, skipped = collect_events(
         site_id=args.site_id,
+        channel=args.channel,
         directories=[Path(item) for item in args.events],
         sqlite=[Path(item) for item in args.sqlite],
     )
-    write_aggregate(
-        args.out,
-        events,
-        site_id=args.site_id,
-        channel=args.channel,
-        page_revision=args.revision or None,
-        complete_snapshot=args.complete,
-    )
-    pages = json.loads(Path(args.out).read_text(encoding="utf-8"))["pages"]
-    counted = sum(page["count"] for page in pages.values())
+    written, unchanged = export_events(events, Path(args.out))
     sys.stdout.write(
-        f"wrote {args.out}: site_id={args.site_id} channel={args.channel} "
-        f"events={len(events)} counted={counted} pages={len(pages)} "
-        f"other_sites_skipped={skipped} complete={args.complete}\n"
+        f"exported to {args.out}: site_id={args.site_id} channel={args.channel} "
+        f"events={len(events)} written={written} unchanged={unchanged} "
+        f"other_scope_skipped={skipped}\n"
     )
     return 0
 
@@ -190,8 +240,12 @@ def _cmd_init(args: argparse.Namespace) -> int:
     ]
     if args.policy != "strict":
         conf.append(f'feedback_endpoint_policy = "{args.policy}"')
-    conf.append(
-        'feedback_aggregate_file = "_feedback/aggregate.json"  # or "" for no counters'
+    conf.extend(
+        [
+            "# The folder your storage writes event files to, relative to this",
+            '# file; a route per channel writes "_feedback/{channel}". "" = no counters.',
+            'feedback_events_dir = "_feedback"',
+        ]
     )
     env = [
         "# --- feedback service environment (generated) ---",
@@ -367,35 +421,30 @@ def build_parser() -> argparse.ArgumentParser:
         description="Page-feedback generators.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    agg = commands.add_parser("aggregate", help="build a reviewed counter snapshot")
-    agg.add_argument("--site-id", required=True)
-    agg.add_argument(
-        "--channel",
-        required=True,
-        help="docs channel to count (dev, 0.5, ...); other channels are skipped",
+    export = commands.add_parser(
+        "export",
+        help="write one site's and channel's events as event files for the build",
     )
-    agg.add_argument("--out", required=True, help="snapshot file to write")
-    agg.add_argument(
+    export.add_argument("--site-id", required=True)
+    export.add_argument("--channel", required=True, help="docs channel (dev, 0.5, ...)")
+    export.add_argument(
+        "--out", required=True, help="folder a site's feedback_events_dir names"
+    )
+    export.add_argument(
         "--events",
         action="append",
         default=[],
         metavar="DIR",
-        help="directory holding provider event files (repeatable)",
+        help="folder holding provider event files (repeatable)",
     )
-    agg.add_argument(
+    export.add_argument(
         "--sqlite",
         action="append",
         default=[],
         metavar="DB",
         help="SQLite store (repeatable)",
     )
-    agg.add_argument("--revision", default="", help="keep only this page_revision")
-    agg.add_argument(
-        "--complete",
-        action="store_true",
-        help="certify the inputs hold every reviewed event of the site and channel",
-    )
-    agg.set_defaults(func=_cmd_aggregate)
+    export.set_defaults(func=_cmd_export)
     init = commands.add_parser("init", help="print conf.py and service settings")
     init.add_argument("--site-id", required=True)
     init.add_argument(
@@ -436,4 +485,4 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
 
-__all__ = ["build_parser", "collect_events", "iter_event_files", "main"]
+__all__ = ["build_parser", "collect_events", "export_events", "main"]

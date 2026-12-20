@@ -104,7 +104,6 @@
     ],
     "scikitplot/_externals/_sphinx_ext/_sphinx_feedback": [
       "tests-file:__main__.py",
-      "tests-file:_aggregate.py",
       "tests-file:_cli.py",
       "tests-file:_config.py",
       "tests-file:_contracts.py",

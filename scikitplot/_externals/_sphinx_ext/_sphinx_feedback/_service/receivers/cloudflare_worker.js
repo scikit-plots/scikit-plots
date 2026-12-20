@@ -37,11 +37,12 @@
 //   FEEDBACK_WEBHOOK_URL=https://page-feedback-ingest.<account>.workers.dev/v1/events
 //   FEEDBACK_WEBHOOK_TOKEN=<secret>
 //
-// Export the rows for a counter snapshot with
+// Counters: export the reviewed rows with
 //   wrangler d1 execute page-feedback --remote --json \
 //     --command "SELECT event_json FROM feedback_events WHERE site_id = 'my-docs' AND channel = 'dev'"
-// then write each event_json to a file in the provider layout, or feed the
-// events to `write_aggregate` from Python.
+// then write each event_json to a file in the provider layout
+// (pages/<page digest>/<feedback id>.json, see `export`), the folder a
+// site's feedback_events_dir names.
 //
 // Contract: see _service/_webhook.py (page.feedback-delivery.v1). The Worker
 // keeps no IP address, header or timestamp; the event already carries only

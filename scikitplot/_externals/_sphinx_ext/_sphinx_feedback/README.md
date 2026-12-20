@@ -52,7 +52,9 @@ feedback_buttons_ratings = {
 }
 feedback_counter_enabled = True
 feedback_counter_source = "embedded"
-feedback_aggregate_file = "_feedback/aggregate.json"  # beside conf.py; "" = no counters
+feedback_events_dir = (
+    "_feedback/{channel}"  # where your storage writes; "" = no counters
+)
 feedback_endpoint = "https://feedback.example.org/v1/feedback"
 ```
 
@@ -62,7 +64,7 @@ service variants; the test suite builds a site from it.
 
 ### Docs channels
 
-Every request, event and counter snapshot names its docs **channel**: the line of
+Every request and event names its docs **channel**: the line of
 documentation a page belongs to, such as `dev` or the release series `0.5`. One site
 (`feedback_site_id`) usually publishes several channels at once (`/dev/` and
 `/stable/`), and a rating given on one must never be counted on another.
@@ -80,19 +82,29 @@ Name a channel after a line that keeps its meaning (`0.5`), not after an alias t
 moves (`stable`), so feedback on 0.5 stays with 0.5 after 0.6 becomes stable. An
 unversioned site sets a fixed channel, for example `feedback_channel = "latest"`.
 
-`feedback_aggregate_file` is a build-time snapshot selector, not a browser fetch
-URL. It has two forms, and neither may leave its directory:
+### Counters
 
-- `/name.json` (leading `/`) resolves beneath this extension's `_static/` asset
-  root. That file is shipped with the extension and therefore shared by every
-  site that installs it; the shipped `page-feedback-aggregate.json` is the
-  `scikit-plots-learn` snapshot, channel `latest`.
-- `dir/name.json` (no leading `/`) resolves beneath the site's own
-  documentation source directory (Sphinx `confdir`; the source directory when
-  the build has no `conf.py`). Use this for any other site.
+The counters on a page are the reviewed events the build counts, at build time,
+from the folder `feedback_events_dir` names: relative to `conf.py`, it may use
+`{site_id}` and `{channel}`, and it may not leave the documentation source
+directory (POSIX and Windows rules, symbolic links refused). The git and GitHub
+providers write one file per merged review at
+`<paths.feedback>/pages/<page digest>/<feedback id>.json`, so a route whose folder is
+in the docs repository (`docs/source/_feedback/{channel}` with `conf.py` in
+`docs/source`: `feedback_events_dir = "_feedback/{channel}"`) gives the build every
+reviewed event of its channel, and there is nothing to regenerate.
 
-Blank means no snapshot: counters stay hidden. The snapshot's `site_id` must
-equal `feedback_site_id`, or the build stops with a configuration error.
+- The folder is the complete reviewed set: a page without an event shows `0`, and a
+  channel without a folder yet (a new release line) shows `0` everywhere.
+- Every file must be a valid `page.feedback-event.v2` event at the path its own site,
+  page and id give; an invalid, misfiled, duplicated or oversized file (64 KiB) stops
+  the build, so a count is never silently partial. Events of other sites, channels or
+  (with `feedback_page_revision`) revisions are skipped.
+- Blank means no counters (hidden, unknown).
+- An incremental build rewrites the pages whose count changed, even when their source
+  did not.
+- A store outside the docs repository (SQLite, a webhook, another repository) is
+  exported into such a folder first with `export` (below).
 
 Automatic placement uses semantic/theme-compatible candidates and falls back to the
 main content/body rather than disappearing on an unknown theme. `.. feedback::` is an
@@ -105,22 +117,10 @@ Deployments that colocate services may point both systems at the same public bas
 others can use a dedicated feedback service. AI Learn pages can be excluded to avoid
 duplicating their section/generation feedback.
 
-Embedded counters are offline build data. Sparse V4 aggregates keep a missing
-page as unknown, so no counter is shown. A producer that knows it has a complete
-reviewed snapshot may write `"complete": true`; only then may Sphinx safely render a
-missing page as `0` negative, `0` positive, and `0 ratings`, matching AI Learn's known-zero
-experience without fabricating zeros from incomplete data. The default design intentionally
-has no live page-view counter fetch. The only supported aggregate contract is
-`page.feedback-aggregate.v4`: one site and one channel (`site_id`, `channel`), storing
-`count`, `score`, `positive_count`,
-`negative_count`, and `neutral_count` directly from reviewed events. This is required
-for trustworthy per-button counts because a `-5..+5` score plus total count cannot be
-reverse-engineered into positive/negative event counts. `write_aggregate(..., complete_snapshot=True)` emits
-`"complete": true` only when the caller explicitly certifies full site/channel/revision
-coverage. The build refuses a snapshot whose `site_id` or `channel` differs from its own.
-V4 may optionally carry `page_revision`; when
-`feedback_page_revision` is configured it must match exactly, so older-revision feedback
-is not silently presented as current feedback.
+Counters are counted from reviewed events only, with the exact sign counts
+(`positive_count`, `negative_count`, `neutral_count`) kept beside `count` and `score`:
+a `-5..+5` score plus a total cannot be turned back into per-button counts. There is
+no live page-view counter fetch.
 
 
 ### Quick-button counter placement
@@ -253,14 +253,14 @@ imports neither the AI assistant nor AI Learn, and a build may list both extensi
 | --- | --- | --- |
 | `feedback_site_id` | listed in `FEEDBACK_ALLOWED_SITE_IDS` (when set) | `422 site_not_allowed` on submit |
 | site origin, e.g. `https://user.github.io` (no path) | listed in the CORS allowlist | browser blocks the response |
-| `feedback_site_id` | `site_id` in the `feedback_aggregate_file` snapshot | build stops at `config-inited` |
+| `feedback_events_dir` | the folder the storage route writes, seen from `conf.py` | every page shows `0` |
 
 The Scikit-Plots sites are configured this way:
 
-| Site | `feedback_site_id` | `feedback_aggregate_file` |
+| Site | `feedback_site_id` | `feedback_events_dir` |
 | --- | --- | --- |
-| `https://scikit-plots-learn.readthedocs.io/en/latest/` | `scikit-plots-learn` | `/page-feedback-aggregate.json` (packaged) |
-| `https://scikit-plots.github.io/dev/` | `scikit-plots` | `_page_feedback/aggregate.json` (in `docs/source`) |
+| `https://scikit-plots-learn.readthedocs.io/en/latest/` | `scikit-plots-learn` | `_feedback/{channel}` (scikit-plots/learn) |
+| `https://scikit-plots.github.io/dev/` | `scikit-plots` | `_feedback/{channel}` (scikit-plots/scikit-plots) |
 
 Whether the deployed proxy accepts each site is visible without a submission:
 `GET https://scikit-plots-ai.hf.space/health` returns `page_feedback.default_site_ids_allowed`
@@ -501,17 +501,16 @@ uvicorn scikitplot._externals._sphinx_ext._sphinx_feedback._service.app:app --lo
 ```
 
 The Sphinx adapter prints one line per build with `sphinx-build -v`: site ID, endpoint,
-counter source, snapshot selector and whether the snapshot is complete.
+counter source, events folder, and the files read, counted and skipped.
 
 ## Generators (CLI)
 
 ```bash
 python -m scikitplot._externals._sphinx_ext._sphinx_feedback init \
     --site-id my-docs --endpoint /v1/feedback --mode sqlite
-python -m scikitplot._externals._sphinx_ext._sphinx_feedback aggregate \
+python -m scikitplot._externals._sphinx_ext._sphinx_feedback export \
     --site-id my-docs --channel dev --events review-repo/feedback \
-    --sqlite feedback.sqlite3 --out docs/source/_feedback/aggregate.json \
-    [--complete] [--revision REV]
+    --sqlite feedback.sqlite3 --out docs/source/_feedback/dev
 ```
 
 ```bash
@@ -530,10 +529,11 @@ repository before enabling a forge.
 
 `init` prints a `conf.py` block and the service environment, validated with the same
 rules as the build and the service (`--channel` writes a fixed `feedback_channel` for an
-unversioned site). `aggregate` reads the provider event layout
-(`pages/<digest>/feedback-<nonce>.json`) and SQLite stores, keeps one site, skips other
-sites' events, counts only `--channel`, and writes a snapshot that is complete only with
-`--complete`. Its report line gives the events read and the events counted.
+unversioned site). `export` reads the provider event layout
+(`pages/<digest>/feedback-<nonce>.json`) and SQLite stores, keeps one site and one
+channel, and writes their events into `--out` in the same layout, for
+`feedback_events_dir`. Re-running it is safe; an event already exported with other
+content stops it. Its report line gives the events written, unchanged and skipped.
 
 ## Idempotency and broken-pipe recovery
 

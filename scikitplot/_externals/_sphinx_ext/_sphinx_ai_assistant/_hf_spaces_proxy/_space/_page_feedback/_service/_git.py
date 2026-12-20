@@ -5,13 +5,13 @@ For sites with no hosting service and no network egress (intranet, air-gapped,
 a laptop): every accepted event becomes one reviewed-by-commit JSON file in a
 git working tree the operator owns. Pushing, review and publishing stay with
 the operator's own tooling (a cron ``git push``, a pull request from that
-branch, ``python -m ..._sphinx_feedback aggregate`` over the directory).
+branch; a docs build of that tree counts the folder with ``feedback_events_dir``).
 
 Notes
 -----
 **Layout.** ``<repository_path>/<paths.feedback>/pages/<page digest>/<feedback_id>.json``,
 the same layout and the same human-readable bytes the GitHub provider writes,
-so one aggregate command reads either.
+so a docs build counts either.
 
 **Idempotency.** The file name is the event nonce. An existing file with the
 same event is a replay (committed now if a crash left it uncommitted); with

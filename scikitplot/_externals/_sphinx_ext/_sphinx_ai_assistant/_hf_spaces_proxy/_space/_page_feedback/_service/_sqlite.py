@@ -14,10 +14,8 @@ from .._contracts import (
     canonical_event_bytes,
     feedback_event_request_hash,
     normalize_channel,
-    normalize_page_revision,
     normalize_site_id,
     parse_feedback_event,
-    tally_pages,
     validate_request_hash,
 )
 
@@ -266,22 +264,3 @@ class SQLiteFeedbackStore:
                 )
             events.append(event)
         return events
-
-    def aggregate(
-        self, *, site_id: str, channel: str, page_revision: str | None = None
-    ) -> dict[str, dict[str, int]]:
-        """Return the page tally of one site and channel (see ``tally_pages``)."""
-        revision_filter: str | None = None
-        if page_revision not in (None, ""):
-            revision_filter = normalize_page_revision(page_revision)
-            if not revision_filter:
-                raise ValueError(
-                    "revision-scoped aggregate requires a non-empty page_revision",
-                )
-        events = self.events(site_id=site_id, channel=channel)
-        return tally_pages(
-            event
-            for event in events
-            if revision_filter is None
-            or event.get("page_revision", "") == revision_filter
-        )

@@ -36,8 +36,8 @@ The smallest configuration that renders working controls::
 
 All three are required: an enabled page with quick or detailed controls and
 no ``feedback_endpoint`` stops the build with a configuration error. No
-counters are shown until ``feedback_aggregate_file`` names a reviewed
-snapshot for this site.
+counters are shown until ``feedback_events_dir`` names the folder your
+storage writes reviewed events to.
 
 Notes
 -----
@@ -50,8 +50,9 @@ to be accepted, and two for the build to succeed:
 2. The site's origin (scheme + host, no path: ``https://user.github.io``,
    not ``https://user.github.io/dev/``) must be in the service's CORS
    allowlist; otherwise the browser blocks the response.
-3. The snapshot named by ``feedback_aggregate_file`` must carry the same
-   ``site_id``; otherwise the build stops with a configuration error.
+3. ``feedback_events_dir`` must name the folder the service's storage route
+   writes this site's events to, as seen from this ``conf.py``; otherwise
+   every page shows zero.
 
 **Privacy.** No request is made on page view, and the browser keeps no
 cookies or visitor IDs. ``conf.py`` values are published in every page's HTML,
@@ -88,21 +89,21 @@ extensions = [
 feedback_page_enabled = True
 
 # str, default "docs". A stable ASCII identifier for this logical site. It
-# is event data and the key the service's FEEDBACK_ALLOWED_SITE_IDS and the
-# snapshot's "site_id" are checked against. Give every public site its own
+# is event data, the key the service's FEEDBACK_ALLOWED_SITE_IDS and routes
+# are checked against, and the site whose events are counted. Give every public site its own
 # value; two sites that share a value share counters.
 feedback_site_id = "my-docs"
 
 # str, default "". The docs line this build publishes; it is event data, and
-# the snapshot's "channel" must equal it. Blank derives it from Sphinx
+# only events of this channel are counted. Blank derives it from Sphinx
 # ``release``: "0.5.dev0" -> "dev", "0.5.1" or "0.5.0rc1" -> "0.5". A release
 # that is not canonical PEP 440 ("" or "v0.5") stops the build, so an
 # unversioned site sets a fixed value, for example "latest". Name a line that
 # keeps its meaning ("0.5"), never a moving alias ("stable").
 feedback_channel = ""
 
-# str, default "". When set, the snapshot must be pinned to the same
-# revision, so feedback on an older revision is not shown as current.
+# str, default "". When set, only events given on this page revision are
+# counted, so feedback on an older revision is not shown as current.
 feedback_page_revision = ""
 
 # ---------------------------------------------------------------------------
@@ -185,29 +186,30 @@ feedback_buttons_ratings = {
 }
 
 # bool, default True; "embedded" | "none", default "embedded". Counters are
-# build-time data from a reviewed snapshot; nothing is fetched on page view.
+# counted from reviewed event files at build time; nothing is fetched on
+# page view.
 feedback_counter_enabled = True
 feedback_counter_source = "embedded"
 
-# str, default "". Where the reviewed snapshot (contract
-# "page.feedback-aggregate.v4", one site and one channel) is read from at
-# build time:
+# str, default "". The folder of reviewed event files the build counts,
+# relative to this conf.py's directory. It may use {site_id} and {channel}:
 #
-#   ""                      no snapshot: counters stay hidden (unknown).
-#   "_feedback/agg.json"    no leading slash: a file inside this conf.py's
-#                           directory. Use this for your own site.
-#   "/page-feedback-aggregate.json"
-#                           leading slash: a file shipped inside the
-#                           extension's _static directory. That one file is
-#                           shared by every site that installs the extension
-#                           and holds the scikit-plots-learn snapshot, so
-#                           other sites must not point at it.
+#   ""                      no counters (hidden, unknown).
+#   "_feedback/{channel}"   the folder a route per channel writes to, e.g. a
+#                           route with paths.feedback
+#                           "docs/source/_feedback/{channel}" and this file
+#                           in docs/source.
 #
-# Neither form may leave its directory, and neither is a browser URL. The
-# snapshot's "site_id" must equal feedback_site_id. Mark it "complete": true
-# only when it covers every reviewed event for this site; then a page without
-# a row shows 0 / 0, otherwise it shows nothing.
-feedback_aggregate_file = ""
+# The folder holds the files the git providers write after a review is
+# merged (pages/<digest>/<feedback id>.json), so it is the complete reviewed
+# set: a page with no event shows 0 / 0, and a channel with no folder yet
+# shows 0 everywhere. Events of other sites or channels in it are skipped.
+# It may not leave this directory. A store that is not a folder of this
+# repository (SQLite, another repository) is exported into one first:
+#   python -m scikitplot._externals._sphinx_ext._sphinx_feedback export \
+#       --site-id my-docs --channel dev --sqlite feedback.sqlite3 \
+#       --out docs/source/_feedback/dev
+feedback_events_dir = ""
 
 # ---------------------------------------------------------------------------
 # 7. With the AI assistant
@@ -230,18 +232,18 @@ feedback_aggregate_file = ""
 # 8. The two Scikit-Plots sites (one shared proxy)
 # ---------------------------------------------------------------------------
 # Both post to https://scikit-plots-ai.hf.space/v1/feedback. The proxy's
-# default FEEDBACK_ALLOWED_SITE_IDS is "scikit-plots-learn,scikit-plots" and
-# both origins are in its default CORS list.
+# shipped routes store each site's reviewed events in its own repository under
+# docs/source/_feedback/<channel>, and both origins are in its CORS list.
 #
 #   https://scikit-plots-learn.readthedocs.io/en/latest/
 #       feedback_site_id = "scikit-plots-learn"
 #       feedback_channel = "latest"                                 # unversioned
-#       feedback_aggregate_file = "/page-feedback-aggregate.json"   # packaged
+#       feedback_events_dir = "_feedback/{channel}"   # scikit-plots/learn
 #
 #   https://scikit-plots.github.io/dev/
 #       feedback_site_id = "scikit-plots"
 #       feedback_channel = ""          # from release 0.5.devN: "dev"
-#       feedback_aggregate_file = "_page_feedback/aggregate.json"   # docs/source
+#       feedback_events_dir = "_feedback/{channel}"   # scikit-plots/scikit-plots
 
 # ---------------------------------------------------------------------------
 # 9. Your own service (environment of the service, never conf.py)
@@ -288,11 +290,9 @@ feedback_aggregate_file = ""
 #
 #   python -m scikitplot._externals._sphinx_ext._sphinx_feedback check-provider
 #
-# Counters: after reviewed events are merged, rebuild this site's snapshot:
-#
-#   python -m scikitplot._externals._sphinx_ext._sphinx_feedback aggregate \
-#       --site-id my-docs --events review-repo/feedback \
-#       --out docs/source/_feedback/aggregate.json --complete
+# Counters: a merged review adds an event file that the next build counts
+# (feedback_events_dir); a store outside the docs repository is exported
+# into that folder first with the "export" command (section 6).
 #
 # On the Scikit-Plots Hugging Face proxy the same FEEDBACK_ALLOWED_SITE_IDS
 # variable overrides its default, and ALLOWED_ORIGINS adds browser origins.

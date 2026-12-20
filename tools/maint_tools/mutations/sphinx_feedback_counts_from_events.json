@@ -1,0 +1,144 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test__aggregate.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_config.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_feedback_site_builds.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_feedback_cli.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "count: links below the folder followed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_aggregate.py",
+      "old": "            if (here / name).is_symlink():\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "count: broken link folder read as empty",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_aggregate.py",
+      "old": "    if root.is_symlink():\n        raise ValueError(f\"feedback event folder must not be a symbolic link: {root}\")\n    if not root.exists():",
+      "new": "    if not root.exists():"
+    },
+    {
+      "label": "count: any folder is a page bucket",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_aggregate.py",
+      "old": "        if not (_BUCKET_RE.fullmatch(here.name) and here.parent.name == \"pages\"):",
+      "new": "        if not (here.parent.name == \"pages\"):"
+    },
+    {
+      "label": "count: no file limit",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_aggregate.py",
+      "old": "                if found > MAX_EVENT_FILES:\n",
+      "new": "                if False:\n"
+    },
+    {
+      "label": "count: no size limit",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_aggregate.py",
+      "old": "    if path.stat().st_size > MAX_EVENT_FILE_BYTES:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "count: file name not checked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_aggregate.py",
+      "old": "    if path.stem != event[\"feedback\"][\"id\"] or path.parent.name != expected_bucket:",
+      "new": "    if path.parent.name != expected_bucket:"
+    },
+    {
+      "label": "count: page bucket not checked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_aggregate.py",
+      "old": "    if path.stem != event[\"feedback\"][\"id\"] or path.parent.name != expected_bucket:",
+      "new": "    if path.stem != event[\"feedback\"][\"id\"]:"
+    },
+    {
+      "label": "count: reused id accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_aggregate.py",
+      "old": "            if event_id in seen:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "count: other sites counted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_aggregate.py",
+      "old": "                event[\"site_id\"] != site_id\n                or event[\"channel\"]",
+      "new": "                False\n                or event[\"channel\"]"
+    },
+    {
+      "label": "count: other channels counted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_aggregate.py",
+      "old": "                or event[\"channel\"] != channel\n",
+      "new": "                or False\n"
+    },
+    {
+      "label": "count: other revisions counted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_aggregate.py",
+      "old": "                or (revision and event.get(\"page_revision\", \"\") != revision)\n",
+      "new": "                or False\n"
+    },
+    {
+      "label": "events dir: any placeholder accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_config.py",
+      "old": "    if \"{\" in bare or \"}\" in bare:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "events dir: POSIX-only containment",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_config.py",
+      "old": "        not is_contained_relative_path(rendered)\n",
+      "new": "        rendered.startswith(\"/\")\n"
+    },
+    {
+      "label": "events dir: link out of the source accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_config.py",
+      "old": "    if resolved != resolved_base and resolved_base not in resolved.parents:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "events dir: no source directory accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_config.py",
+      "old": "    if source_root is None:\n        raise FeedbackConfigError(",
+      "new": "    if False:\n        raise FeedbackConfigError("
+    },
+    {
+      "label": "build: changed counts never rewrite pages",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_sphinx.py",
+      "old": "    if previous == current:\n        return []\n",
+      "new": "    return []\n"
+    },
+    {
+      "label": "build: every page rewritten when one count changed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_sphinx.py",
+      "old": "    keys = set(previous) | set(current)\n    return sorted(\n",
+      "new": "    keys = set(previous) | set(current)\n    return sorted(env.found_docs)\n    return sorted(\n"
+    },
+    {
+      "label": "export: other content overwritten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_cli.py",
+      "old": "            if canonical_event_bytes(existing) != canonical_event_bytes(event):\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "export: writes through a linked folder",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_cli.py",
+      "old": "            if folder.is_symlink():\n                raise ValueError(f\"export target leaves",
+      "new": "            if False:\n                raise ValueError(f\"export target leaves"
+    },
+    {
+      "label": "export: writes through a planted partial link",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_cli.py",
+      "old": "        if partial.is_symlink():\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "export: interrupted partial blocks the run",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_cli.py",
+      "old": "        if partial.exists():\n            partial.unlink()  # left by an interrupted run\n",
+      "new": ""
+    }
+  ]
+}
