@@ -26,13 +26,6 @@
         "why": "present when the area was enforced; fix it, or record the kind and why"
       }
     },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/deduplicate_dataset.py": {
-      "import-fallback-by-exception": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/gate.py": {
       "import-by-file-path": {
         "kind": "entry-point",

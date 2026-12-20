@@ -734,7 +734,7 @@ browser renders the provider review state as **NOT ACCEPTED**.
 For analysis/export across canonical provider contribution rows, use:
 
 ```bash
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --from-storage-config \
   --contribution-cloud-merged
 ```
@@ -799,7 +799,7 @@ After approval, raw contributed content is cleared from the receipt ledger;
 lifecycle metadata, server-owned dedup keys, provider paths, and the
 delete-capability hash remain. The same receipt capability then means **withdraw
 from training use**: the proxy writes privacy-minimal withdrawal tombstones and
-attempts current-view deletion. `deduplicate_dataset.py` applies the later
+attempts current-view deletion. `python -m _dataset.deduplicate` applies the later
 withdrawal through last-write-wins and does not emit the tombstone itself.
 
 For restart durability on a single writable instance, configure:
@@ -889,7 +889,7 @@ feedback/<unix-ms>.jsonl
 contributions/<unix-ms>.jsonl
 ```
 
-`deduplicate_dataset.py` reads recursively, so old flat files and new dated
+`python -m _dataset.deduplicate` reads recursively, so old flat files and new dated
 files can coexist during migration.
 
 ### Custom folder paths
@@ -977,14 +977,14 @@ rating the user explicitly withdrew.
 
 ---
 
-# Part IV — `deduplicate_dataset.py`: old and new workflows
+# Part IV — `python -m _dataset.deduplicate`: old and new workflows
 
 ## 16. Legacy HF command remains supported
 
 Existing automation can continue using:
 
 ```bash
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --repo-id scikit-plots/ai-assistant-contributions \
   --output clean_dataset.jsonl
 ```
@@ -997,7 +997,7 @@ credential on the command line:
 ```bash
 export HF_DATASET_READ_TOKEN=<hf-repo-write-token>
 
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --repo-id scikit-plots/ai-assistant-contributions \
   --token-env HF_DATASET_READ_TOKEN \
   --output clean_dataset.jsonl
@@ -1017,7 +1017,7 @@ record-write permission.
 New simplified form:
 
 ```bash
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --local-dir /tmp/ai-assistant-records \
   --output clean_dataset.jsonl
 ```
@@ -1025,7 +1025,7 @@ python deduplicate_dataset.py \
 The old form is still accepted:
 
 ```bash
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --repo-id scikit-plots/ai-assistant-contributions \
   --local-dir /tmp/ai-assistant-records \
   --output clean_dataset.jsonl
@@ -1045,7 +1045,7 @@ read** if practical. Training/dedup does not need the write token used by
 ```bash
 export GITHUB_DATASET_READ_TOKEN=<github-repo-token>
 
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --provider github \
   --repo-id scikit-plots/ai-assistant-records \
   --branch main \
@@ -1073,7 +1073,7 @@ AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR
 Then:
 
 ```bash
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --from-storage-config \
   --output clean_dataset.jsonl
 ```
@@ -1097,7 +1097,7 @@ Useful for confirming that the GitHub mirror can independently produce the same
 clean dataset:
 
 ```bash
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --from-storage-config \
   --target-id github-mirror \
   --output clean_from_github.jsonl
@@ -1119,7 +1119,7 @@ identical, the clean outputs should match.
 For audit/recovery:
 
 ```bash
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --from-storage-config \
   --all-targets \
   --stats-only
@@ -1128,7 +1128,7 @@ python deduplicate_dataset.py \
 Or produce a union:
 
 ```bash
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --from-storage-config \
   --all-targets \
   --output clean_union.jsonl
@@ -1154,7 +1154,7 @@ Multi-source safeguards:
 You may keep the non-secret JSON in a file:
 
 ```bash
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --targets-file record_storage.json \
   --output clean_dataset.jsonl
 ```
@@ -1184,7 +1184,7 @@ Never put raw tokens in that JSON file.
 For GitLab self-managed direct reads:
 
 ```bash
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --provider gitlab \
   --repo-id group/subgroup/project \
   --api-base https://gitlab.example.com/api/v4 \
@@ -1213,7 +1213,7 @@ Remote archive handling includes:
 Tune the limits only when you understand the expected repository size:
 
 ```bash
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --from-storage-config \
   --max-archive-mb 1024 \
   --max-extract-mb 4096 \
@@ -1537,7 +1537,7 @@ idempotent retries.
 
 ## 35. Cleaner says mirrors disagree
 
-`deduplicate_dataset.py --all-targets` intentionally fails if the same canonical
+`python -m _dataset.deduplicate --all-targets` intentionally fails if the same canonical
 record-file ID has different bytes on two stores.
 
 Treat this as an integrity incident:
@@ -1571,7 +1571,7 @@ conflict resolution could hide corruption or unauthorized modification.
 - [ ] Provider current-view removal is inspected separately from repository-history/backups; no global erasure claim is made.
 - [ ] Authorized promotion creates `trainingStatus="eligible"` rows in Primary/Mirrors.
 - [ ] Generic page-feedback test writes only the current page-feedback event contract to its configured feedback authority.
-- [ ] `deduplicate_dataset.py --from-storage-config --stats-only` succeeds and excludes quarantined/unreviewed rows.
+- [ ] `python -m _dataset.deduplicate --from-storage-config --stats-only` succeeds and excludes quarantined/unreviewed rows.
 - [ ] Raw/quarantined records are never used directly for training.
 
 ---
@@ -1617,7 +1617,7 @@ conflict resolution could hide corruption or unauthorized modification.
 - credentials excluded from discovery;
 - multi-target config suppresses obsolete legacy HF-token warnings.
 
-### `deduplicate_dataset.py`
+### `python -m _dataset.deduplicate`
 
 - old `--repo-id` HF command remains valid;
 - old `--repo-id + --local-dir` remains valid;
@@ -1787,7 +1787,7 @@ Store actual tokens only as Space **Secrets**. Store the topology JSON as a
 For training:
 
 ```bash
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --from-storage-config \
   --output clean_dataset.jsonl
 ```
@@ -1799,7 +1799,7 @@ the clean NDJSON artifact to feed downstream training/analysis.
 For periodic mirror audit:
 
 ```bash
-python deduplicate_dataset.py \
+python -m _dataset.deduplicate \
   --from-storage-config \
   --all-targets \
   --stats-only

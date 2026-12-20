@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT
 
 import importlib.util
 import json
@@ -12,7 +12,7 @@ import pytest
 ROOT = RUNTIME_ROOT
 PROXY = ROOT / "_hf_spaces_proxy"
 
-from ..._hf_spaces_proxy import deduplicate_dataset as dd
+from ...._hf_spaces_proxy._dataset import deduplicate as dd
 
 
 def _row(*, key="c:0", source="feedback", ts=1, action="rate"):

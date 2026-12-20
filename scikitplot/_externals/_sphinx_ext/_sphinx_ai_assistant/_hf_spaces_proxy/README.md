@@ -225,7 +225,7 @@ on the same proxy without interfering.
 | `_space/_server.py` | FastAPI proxy application: routes, guards and settings |
 | `_space/_providers/` | Upstream model adapters (OpenAI, Anthropic, Gemini, Hugging Face, ...) |
 | `_space/_page_feedback/` | Byte-identical deployment mirror of the `_sphinx_feedback` backend |
-| `deduplicate_dataset.py` | Canonical dataset reader/deduplicator CLI |
+| `_dataset/deduplicate.py` | Canonical dataset reader/deduplicator CLI (`python -m _dataset.deduplicate`) |
 | `_space/_utils/` | Contracts, stores, rate limits, catalogs and telemetry used by the server and the deduplication CLI |
 | `_space/_utils/_shared_logic.py` | Shared proxy/service routing, validation, and redaction helpers |
 | `_space/_utils/_share_contract.py` | Global Share schema validation, rendering, and edit-capability helpers |
@@ -242,16 +242,17 @@ on the same proxy without interfering.
 | `gate.py` | Starts one release gate or CI runner inside its package: `python -I gate.py security.<gate>` |
 | `docker-compose.hardened.reference.yml` | Operator reference for read-only/rootless/capability-dropped deployment |
 | `README.md` | This file — HF Space metadata + full documentation |
-| `./FEEDBACK_REVIEW_GUIDE.md` | Local ratings, generic page feedback, maintainer Q&A review, update/withdraw semantics, and reviewer operations |
-| `./DATASET_CONTRIBUTION_GUIDE.md` | Reader + maintainer contribution lifecycle, native review, receipt management, and scenario guide |
-| `DATASET_COLLECTION_GUIDANCE.md` | Deep multi-store operations, provider topology, migration, deduplication, and training-data assembly |
+| `./_dataset/feedback-review.md` | Local ratings, generic page feedback, maintainer Q&A review, update/withdraw semantics, and reviewer operations |
+| `./_dataset/contributions.md` | Reader + maintainer contribution lifecycle, native review, receipt management, and scenario guide |
+| `./_dataset/storage.md` | Deep multi-store operations, provider topology, migration, deduplication, and training-data assembly |
 
 > **Critical** — commit the complete `_space/` package with `app.py`. The Dockerfile
 > copies it as one directory, so no runtime module can be omitted one by one, and every
 > module in it imports its siblings relatively: the Space runs the same code, under one
 > name, as the tests do. `_space/_page_feedback/` is a deterministic deployment mirror of
 > the authoritative `_sphinx_feedback` backend and must remain byte-matched by tests. The
-> only supported root-level Python entrypoints are `app.py` and `deduplicate_dataset.py`.
+> only supported root-level Python entrypoint is `app.py`; the dataset tools run as
+> `python -m _dataset.deduplicate` from the same folder.
 
 ---
 
@@ -284,10 +285,10 @@ on the same proxy without interfering.
 | `DELETE` | `/v1/contribute/{receipt}` | Delete still-pending intake or withdraw an already-promoted contribution from training use | Requires `X-Contribution-Delete-Token`; never claims repository-history erasure |
 | `POST` | `/v1/contribute/{receipt}/promote` | Optional API-driven merge/promotion | Requires `CONTRIBUTION_REVIEW_TOKEN`; in `provider-pr` mode it merges the native PR/MR instead of creating a second direct commit |
 
-> **Feedback operators:** start with [`./FEEDBACK_REVIEW_GUIDE.md`](./FEEDBACK_REVIEW_GUIDE.md)
+> **Feedback operators:** start with [`./_dataset/feedback-review.md`](./_dataset/feedback-review.md)
 > for local ratings, generic page feedback, one-Q&A maintainer review, revisions, and withdrawal.
-> **Dataset operators:** continue with [`./DATASET_CONTRIBUTION_GUIDE.md`](./DATASET_CONTRIBUTION_GUIDE.md)
-> for the contribution lifecycle. Use [`DATASET_COLLECTION_GUIDANCE.md`](./DATASET_COLLECTION_GUIDANCE.md)
+> **Dataset operators:** continue with [`./_dataset/contributions.md`](./_dataset/contributions.md)
+> for the contribution lifecycle. Use [`./_dataset/storage.md`](./_dataset/storage.md)
 > for deep provider-storage, migration, deduplication, and multi-store operations.
 
 ### Global Share security contract
@@ -458,7 +459,7 @@ For operator/developer analysis, keep each `ct_<record-id>.jsonl` file authorita
 and generate a non-authoritative deterministic merged view instead:
 
 ```bash
-python deduplicate_dataset.py --from-storage-config --contribution-cloud-merged
+python -m _dataset.deduplicate --from-storage-config --contribution-cloud-merged
 ```
 
 The generated `ai-contribution-cloud-merged-jsonl-<timestamp>.jsonl` has a manifest
@@ -607,7 +608,7 @@ The proxy never reads provider token values from `RECORD_STORAGE_TARGETS`; it re
 configured `token_env` name(s) and resolves them in order server-side. Keep token values out of
 `conf.py`, generated Sphinx HTML, JavaScript, logs, repository URLs, and commit metadata.
 
-Start with [./FEEDBACK_REVIEW_GUIDE.md](./FEEDBACK_REVIEW_GUIDE.md) for local ratings, generic page feedback, and maintainer feedback review. Continue with [./DATASET_CONTRIBUTION_GUIDE.md](./DATASET_CONTRIBUTION_GUIDE.md) for contribution review and lifecycle behavior. Then use [DATASET_COLLECTION_GUIDANCE.md](./DATASET_COLLECTION_GUIDANCE.md) for exact HF/GitHub/GitLab/Bitbucket storage, Primary+Mirror, migration, testing, and deduplication recipes.
+Start with [./_dataset/feedback-review.md](./_dataset/feedback-review.md) for local ratings, generic page feedback, and maintainer feedback review. Continue with [./_dataset/contributions.md](./_dataset/contributions.md) for contribution review and lifecycle behavior. Then use [_dataset/storage.md](./_dataset/storage.md) for exact HF/GitHub/GitLab/Bitbucket storage, Primary+Mirror, migration, testing, and deduplication recipes.
 
 ### Tokens
 
@@ -737,7 +738,7 @@ Effort / Thinking fields and opens a per-model in-memory fallback circuit.
 
 Actual provider credentials belong in Space **Secrets** referenced by each target's `token_env`. For example, `AI_RECORD_STORAGE_TOKEN_HF_PRIMARY` and `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR`.
 
-> **Recommended for the bundled Scikit-plots deployment:** keep the code-owned default record topology and set only its referenced Secrets. Use `RECORD_STORAGE_TARGETS` when you intentionally need a different record Primary/Mirror topology; keep legacy variables only for an existing single-HF-repo deployment or rollback path. Full recipes and security notes are in [DATASET_COLLECTION_GUIDANCE.md](./DATASET_COLLECTION_GUIDANCE.md).
+> **Recommended for the bundled Scikit-plots deployment:** keep the code-owned default record topology and set only its referenced Secrets. Use `RECORD_STORAGE_TARGETS` when you intentionally need a different record Primary/Mirror topology; keep legacy variables only for an existing single-HF-repo deployment or rollback path. Full recipes and security notes are in [_dataset/storage.md](./_dataset/storage.md).
 
 ### Timeouts
 
@@ -1167,7 +1168,7 @@ The proxy supports a legacy single-Hugging-Face dataset and provider-neutral sto
 
 For a complete setup and operations walkthrough, use:
 
-**[DATASET_COLLECTION_GUIDANCE.md](./DATASET_COLLECTION_GUIDANCE.md)**
+**[_dataset/storage.md](./_dataset/storage.md)**
 
 It includes:
 
@@ -1176,7 +1177,7 @@ It includes:
 - HF-only, GitHub-only, HF→GitHub and GitHub→HF examples;
 - exact live-write and mirror-failure tests;
 - folder/path tuning and sanitized diagnostics;
-- `deduplicate_dataset.py` legacy and provider-neutral commands;
+- `python -m _dataset.deduplicate` legacy and provider-neutral commands;
 - mirror-aware audit/recovery and conflict handling;
 - migration/rollback checklists and official provider references.
 
@@ -1324,7 +1325,7 @@ PATH3_TIMEOUT              = 120
 TRAINING_DATASET_REPO      = scikit-plots/ai-assistant-contributions
 HF_DATASET_TOKEN_TYPE      = fine-grained
 HF_DATASET_TOKEN           = hf_<fine-grained-dataset-token>
-# For Primary + Mirrors, use RECORD_STORAGE_TARGETS instead; see DATASET_COLLECTION_GUIDANCE.md.
+# For Primary + Mirrors, use RECORD_STORAGE_TARGETS instead; see _dataset/storage.md.
 
 # Security
 # The project's origins are built in:
@@ -1698,7 +1699,7 @@ the custom ZeroGPU Space that actually has the weights loaded.  This is why
 
 ## References
 
-- [DATASET_COLLECTION_GUIDANCE.md](./DATASET_COLLECTION_GUIDANCE.md) — End-to-end single/multi-store setup, testing, deduplication, migration, and provider references
+- [_dataset/storage.md](./_dataset/storage.md) — End-to-end single/multi-store setup, testing, deduplication, migration, and provider references
 - [HuggingFace fine-grained tokens](https://huggingface.co/docs/hub/security-tokens)
 - [HTTPX exception hierarchy](https://www.python-httpx.org/exceptions/) — `LocalProtocolError` vs `RemoteProtocolError` semantics used by the stream bridge
 - [Hugging Face streaming](https://huggingface.co/docs/text-generation-inference/conceptual/streaming) — OpenAI-compatible `stream=True` / SSE behavior
@@ -1740,7 +1741,7 @@ so the two authorities cannot be confused. By default its backend/durability pol
 inherits the contribution ledger configuration, but it may be configured
 independently. Redis URLs and feedback ledger key secrets belong in Space Secrets.
 
-Read [FEEDBACK_REVIEW_GUIDE.md](./FEEDBACK_REVIEW_GUIDE.md) for the browser UX,
+Read [_dataset/feedback-review.md](./_dataset/feedback-review.md) for the browser UX,
 reviewer workflow, generic page-feedback boundary, update/no-op semantics, and troubleshooting.
 
 ### Native provider review quarantine (`CONTRIBUTION_REVIEW_MODE=provider-pr`)

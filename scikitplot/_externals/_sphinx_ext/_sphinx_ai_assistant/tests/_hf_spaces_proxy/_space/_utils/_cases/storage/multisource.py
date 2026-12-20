@@ -420,7 +420,7 @@ def test_proxy_requirements_enable_modern_hf_write_preflight():
 
 def test_dataset_collection_guide_matches_secret_variable_contract():
     root = RUNTIME_ROOT
-    guide = (root / "_hf_spaces_proxy" / "DATASET_COLLECTION_GUIDANCE.md").read_text(encoding="utf-8")
+    guide = (root / "_hf_spaces_proxy" / "_dataset" / "storage.md").read_text(encoding="utf-8")
     assert "`RECORD_STORAGE_TARGETS` | **Variable**" in guide
     assert "`AI_RECORD_STORAGE_TOKEN_HF_PRIMARY` | **Secret**" in guide
     assert "`TRAINING_DATASET_REPO` | **Variable**" in guide

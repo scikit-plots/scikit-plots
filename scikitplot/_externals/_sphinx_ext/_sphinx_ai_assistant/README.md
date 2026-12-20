@@ -14,7 +14,7 @@ Choose the path that matches what you are trying to do:
 | Run real models securely | [Endpoint profiles](#endpoint-profiles--one-service-flexible-routes) + proxy README | Yes |
 | Let readers share one-Q&A feedback with maintainers | [Feedback and maintainer review](#feedback-and-maintainer-review) | Yes |
 | Let readers submit reviewed dataset content | [Dataset contribution and review](#dataset-contribution-and-review) | Yes |
-| Configure HF/GitHub/GitLab/Bitbucket storage | [`_hf_spaces_proxy/DATASET_CONTRIBUTION_GUIDE.md`](_hf_spaces_proxy/DATASET_CONTRIBUTION_GUIDE.md) | Yes |
+| Configure HF/GitHub/GitLab/Bitbucket storage | [`_hf_spaces_proxy/_dataset/contributions.md`](_hf_spaces_proxy/_dataset/contributions.md) | Yes |
 | Deploy the bundled Hugging Face Space proxy | [`_hf_spaces_proxy/README.md`](./_hf_spaces_proxy/README.md) | Yes |
 | Run a separate-origin assistant frame | [`ISOLATION_DEPLOYMENT.md`](./ISOLATION_DEPLOYMENT.md) | Optional |
 
@@ -296,7 +296,7 @@ state so old button selections do not remain visible.
 Assistant rating controls are local-only. Generic page feedback is owned by `_sphinx_feedback` on `/v1/feedback`; explicit content-bearing Assistant review remains a separate reader action on `/v1/feedback/review`.
 
 For provider setup, reviewer behavior, update/no-op rules, withdrawal, persistence,
-and troubleshooting, read [`FEEDBACK_REVIEW_GUIDE.md`](_hf_spaces_proxy/FEEDBACK_REVIEW_GUIDE.md).
+and troubleshooting, read [`_hf_spaces_proxy/_dataset/feedback-review.md`](_hf_spaces_proxy/_dataset/feedback-review.md).
 
 ## Dataset contribution and review
 
@@ -356,11 +356,11 @@ provider review can survive a proxy restart while a `memory` receipt ledger cann
 For production use, configure restart-durable SQLite for one persistent instance or
 a shared Redis receipt authority for multiple replicas.
 
-Read [`_hf_spaces_proxy/DATASET_CONTRIBUTION_GUIDE.md`](_hf_spaces_proxy/DATASET_CONTRIBUTION_GUIDE.md) for the
+Read [`_hf_spaces_proxy/_dataset/contributions.md`](_hf_spaces_proxy/_dataset/contributions.md) for the
 complete user + maintainer workflow, provider-specific review locations, Variables
 vs Secrets, topology examples, approval/rejection/withdrawal scenarios, and
 troubleshooting. For deep storage/deduplication operations, continue with
-[`_hf_spaces_proxy/DATASET_COLLECTION_GUIDANCE.md`](./_hf_spaces_proxy/DATASET_COLLECTION_GUIDANCE.md).
+[`_hf_spaces_proxy/_dataset/storage.md`](./_hf_spaces_proxy/_dataset/storage.md).
 
 
 ### Re-submission without reviewer queue spam
@@ -711,9 +711,14 @@ _sphinx_ai_assistant/
 │   │   ├── _utils/                    # Contracts, stores, limits, telemetry
 │   │   ├── _providers/                # Upstream model adapters
 │   │   └── _page_feedback/            # Mirror of the feedback backend
+│   ├── _dataset/                      # `python -m _dataset.deduplicate`
+│   │   ├── deduplicate.py             # Read, deduplicate, export records
+│   │   ├── README.md                  # Which dataset guide to read when
+│   │   ├── storage.md                 # Storage targets, mirrors, migration
+│   │   ├── contributions.md           # Contribution lifecycle and review
+│   │   └── feedback-review.md         # Ratings, Q&A review, page feedback
 │   ├── security/  ci/  gate.py        # Release gates (never deployed)
-│   ├── README.md                      # Proxy deployment / Variables / Secrets
-│   └── DATASET_COLLECTION_GUIDANCE.md # Deep storage + dedup operations
+│   └── README.md                      # Proxy deployment / Variables / Secrets
 ├── _cf_worker/                        # Cloudflare Worker proxy alternative
 ├── tests/                             # Python + registered Node/browser harnesses
 ├── ISOLATION_DEPLOYMENT.md            # Separate-origin deployment contract
@@ -795,7 +800,7 @@ CONTRIBUTION_REVIEW_MODE=provider-pr
 
 and restart/redeploy the proxy. If it already reports `provider-pr`, verify the
 Primary repository token and branch permissions. See
-[`_hf_spaces_proxy/DATASET_CONTRIBUTION_GUIDE.md`](_hf_spaces_proxy/DATASET_CONTRIBUTION_GUIDE.md).
+[`_hf_spaces_proxy/_dataset/contributions.md`](_hf_spaces_proxy/_dataset/contributions.md).
 
 ### A provider review exists but Check status returns 404 after restart
 
@@ -825,7 +830,7 @@ This adapted copy contains MIT-origin upstream code and BSD-3-Clause scikit-plot
 ## Questions or Issues?
 
 - Check [`_example_conf.py`](_example_conf.py)
-- Read [`_hf_spaces_proxy/DATASET_CONTRIBUTION_GUIDE.md`](_hf_spaces_proxy/DATASET_CONTRIBUTION_GUIDE.md) for dataset review
+- Read [`_hf_spaces_proxy/_dataset/contributions.md`](_hf_spaces_proxy/_dataset/contributions.md) for dataset review
 - Open a scikit-plots issue: https://github.com/scikit-plots/scikit-plots/issues
 - For the original upstream project, see https://github.com/mlazag/sphinx-ai-assistant
 

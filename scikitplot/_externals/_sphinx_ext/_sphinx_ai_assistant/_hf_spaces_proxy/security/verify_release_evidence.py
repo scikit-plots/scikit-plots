@@ -48,10 +48,10 @@ RUNTIME_SOURCE_FILES = (
     ".dockerignore",
     "requirements.lock",
     "app.py",
-    "deduplicate_dataset.py",
 )
-#: The package the image copies whole next to ``app.py``.
-RUNTIME_SOURCE_PACKAGE = "_space"
+#: The packages the image copies whole next to ``app.py``: the server and
+#: the dataset tools (``python -m _dataset.deduplicate``).
+RUNTIME_SOURCE_PACKAGES = ("_space", "_dataset")
 PROXY_VERSION_RE = re.compile(
     r'^PROXY_VERSION: str = "([0-9]+\.[0-9]+\.[0-9]+)"$', re.MULTILINE
 )
@@ -93,23 +93,24 @@ def _fail(code: str) -> None:
 def _runtime_source_sha256(root: Path = ROOT) -> str:
     """Hash exact application/container inputs with stable names and lengths.
 
-    The image runs ``app.py`` and the whole ``_space`` package
-    (server, utils, providers, feedback mirror), so every file of that
-    package is bound, not only its utils.
+    The image runs ``app.py`` and copies two packages whole: ``_space``
+    (server, utils, providers, feedback mirror) and ``dataset`` (the dataset
+    tools). Every file of each package is bound, in a fixed order.
     """
     paths = [root / name for name in RUNTIME_SOURCE_FILES]
-    package_root = root / RUNTIME_SOURCE_PACKAGE
-    if not package_root.is_dir() or package_root.is_symlink():
-        _fail("RUNTIME_SOURCE_PACKAGE_INVALID")
-    paths.extend(
-        sorted(
-            path
-            for path in package_root.rglob("*")
-            if path.is_file()
-            and "__pycache__" not in path.parts
-            and path.suffix not in {".pyc", ".pyo"}
+    for package in RUNTIME_SOURCE_PACKAGES:
+        package_root = root / package
+        if not package_root.is_dir() or package_root.is_symlink():
+            _fail("RUNTIME_SOURCE_PACKAGE_INVALID")
+        paths.extend(
+            sorted(
+                path
+                for path in package_root.rglob("*")
+                if path.is_file()
+                and "__pycache__" not in path.parts
+                and path.suffix not in {".pyc", ".pyo"}
+            )
         )
-    )
     h = hashlib.sha256()
     for path in paths:
         if not path.is_file() or path.is_symlink():
@@ -181,7 +182,7 @@ def _tool(value: Any, code: str) -> None:
 
 
 def _current_proxy_version() -> str:
-    shared = ROOT / RUNTIME_SOURCE_PACKAGE / "_utils" / "_shared_logic.py"
+    shared = ROOT / "_space" / "_utils" / "_shared_logic.py"
     try:
         text = shared.read_text(encoding="utf-8")
     except OSError:

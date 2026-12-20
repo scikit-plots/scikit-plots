@@ -4,9 +4,13 @@
 !requirements.txt
 !requirements.lock
 !app.py
-!deduplicate_dataset.py
 !_space/
 !_space/**
 _space/**/__pycache__/
 _space/**/*.pyc
 _space/**/*.pyo
+!_dataset/
+!_dataset/**
+_dataset/**/__pycache__/
+_dataset/**/*.pyc
+_dataset/**/*.pyo
