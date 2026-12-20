@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from ..._paths import RUNTIME_ROOT
+from ..._paths import RUNTIME_ROOT, STACK_ROOT
 
+import ast
 import hashlib
 import json
 import os
@@ -582,3 +583,35 @@ def test_redis_probe_without_redis_counts_no_error_as_a_denial(monkeypatch):
     monkeypatch.setenv("TEST_REDIS_URL", "rediss://runtime-user:pw@cache.internal.example:6380/4")
     with pytest.raises(RuntimeError, match="REDIS_ACL_WHOAMI_FAILED"):
         probe_mod.collect(plane="share", url_env="TEST_REDIS_URL", client=_WhoamiFails(ValueError("x")))
+
+
+#: Every copy of the "stays inside the folder" check. The packages stay
+#: self-contained (the feedback runtime is mirrored into the Space), so the
+#: function is copied, and this test keeps the copies one function.
+RELATIVE_PATH_COPIES = (
+    STACK_ROOT / "_sphinx_feedback" / "_contracts.py",
+    STACK_ROOT / "_sphinx_ai_learn" / "_schema.py",
+    Path(verify_mod.__file__),
+)
+
+
+def _function_source(path: Path, name: str) -> str:
+    text = path.read_text(encoding="utf-8")
+    for node in ast.parse(text).body:
+        if isinstance(node, ast.FunctionDef) and node.name == name:
+            return ast.get_source_segment(text, node)
+    raise AssertionError(f"{path} defines no {name}")
+
+
+def test_every_copy_of_the_relative_path_check_is_the_same_function():
+    copies = {
+        str(path): _function_source(path, "is_contained_relative_path")
+        for path in RELATIVE_PATH_COPIES
+    }
+    assert len(set(copies.values())) == 1, sorted(copies)
+
+
+@pytest.mark.parametrize("raw", ["C:x", "C:evidence.json", "a/../x"])
+def test_artifact_paths_that_leave_the_folder_on_windows_are_traversal(tmp_path, raw):
+    with pytest.raises(verify_mod.EvidenceError, match="ARTIFACT_PATH_TRAVERSAL"):
+        verify_mod._artifact_path(tmp_path, raw)

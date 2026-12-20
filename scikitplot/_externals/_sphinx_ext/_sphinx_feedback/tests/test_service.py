@@ -597,6 +597,8 @@ def test_github_environment_shorthand_does_not_expose_review_link_by_default():
         ({"paths": []}, "paths must be an object"),
         ({"paths": ""}, "paths must be an object"),
         ({"paths": {"feedback": 7}}, "feedback path must be a string"),
+        # Safe on POSIX, but on Windows it names another drive.
+        ({"paths": {"feedback": "C:feedback"}}, "canonical safe relative POSIX"),
     ],
 )
 def test_storage_target_json_types_fail_closed_instead_of_coercing(patch, message):

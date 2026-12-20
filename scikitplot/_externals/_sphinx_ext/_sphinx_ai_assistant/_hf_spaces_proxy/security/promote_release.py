@@ -182,7 +182,9 @@ def _zip_rel(name: str) -> PurePosixPath:
     if not isinstance(name, str) or not name or "\\" in name or "\x00" in name:
         _fail("BASELINE_ZIP_PATH_INVALID")
     rel = PurePosixPath(name)
-    if rel.is_absolute() or any(part in {"", ".", ".."} for part in rel.parts):
+    if not verify_release_evidence.is_contained_relative_path(name) or any(
+        part in {"", ".", ".."} for part in rel.parts
+    ):
         _fail("BASELINE_ZIP_PATH_INVALID")
     return rel
 
@@ -262,7 +264,9 @@ def _validate_patch_headers(patch: Path) -> None:
                 _fail("PATCH_HEADER_INVALID")
             path = raw[2:]
             rel = PurePosixPath(path)
-            if rel.is_absolute() or any(part in {"", ".", ".."} for part in rel.parts):
+            if not verify_release_evidence.is_contained_relative_path(path) or any(
+                part in {"", ".", ".."} for part in rel.parts
+            ):
                 _fail("PATCH_PATH_INVALID")
             if (
                 any(part in _IGNORED_DIRS for part in rel.parts)

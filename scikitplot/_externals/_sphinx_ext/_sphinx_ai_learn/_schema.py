@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.parse import urlsplit
 
 CATALOG_CONTRACT = "learn.catalog.v3"
@@ -70,6 +70,53 @@ DOMAINS = (
 
 class LearnValidationError(ValueError):
     """A stable contract error with a field path, without echoing input."""
+
+
+def is_contained_relative_path(value: object) -> bool:
+    r"""
+    Tell whether joining *value* to a folder keeps the result inside it.
+
+    Parameters
+    ----------
+    value : str
+        A relative path from untrusted input, for example ``"docs/a.json"``.
+
+    Returns
+    -------
+    bool
+        ``False`` when *value* is not a non-empty string without NUL, has a
+        drive or a root under POSIX or Windows rules, or has a ``..`` part
+        under either; ``True`` otherwise.
+
+    Notes
+    -----
+    **User notes.** A path that is safe on Linux can still leave the folder
+    on Windows: ``"/x"`` and ``"\x"`` go to the drive root, ``"C:x"`` to
+    another drive. Such a path is refused on every platform, so a manifest
+    or archive that one machine accepts is accepted by every machine.
+
+    **Developer notes.** ``Path.is_absolute`` is the wrong question: it asks
+    whether a path needs a base, not whether joining it keeps it inside the
+    base, and on Windows ``"/x"`` and ``"C:x"`` are not absolute. The check
+    is lexical. A caller that writes or reads the joined path still refuses
+    symbolic links on the way. The same function, with the same text, lives
+    in each package that must stay self-contained; a shared test runs every
+    copy against one case table.
+
+    Examples
+    --------
+    >>> is_contained_relative_path("docs/a.json")
+    True
+    >>> [is_contained_relative_path(v) for v in ("/x", "C:x", "a\\..\\..\\x")]
+    [False, False, False]
+    """
+    if not isinstance(value, str) or not value or "\x00" in value:
+        return False
+    for flavour in (PurePosixPath, PureWindowsPath):
+        pure = flavour(value)
+        if pure.anchor or ".." in pure.parts:
+            return False
+    return True
 
 
 def _object(value, allowed, required, path):
