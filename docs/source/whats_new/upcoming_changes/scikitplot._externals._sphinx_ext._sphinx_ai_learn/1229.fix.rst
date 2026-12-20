@@ -1,0 +1,5 @@
+- The "Advanced ... options" section of every AI Learn studio shows a
+  chevron again (right when closed, down when open). Its flex layout had
+  removed the browser's disclosure triangle, so the section did not look
+  expandable. A test now checks that every AI Learn summary whose layout
+  removes that triangle draws its own marker.

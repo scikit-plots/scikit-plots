@@ -1,0 +1,32 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__disclosure_markers.py"
+ ],
+ "pytest_args": ["-x", "-q", "--noconftest", "-p", "no:randomly", "--rootdir=."],
+ "mutations": [
+  {
+   "label": "chevron not drawn",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": ".learn-generation-advanced>summary::after { content:\"\"; ",
+   "new": ".learn-generation-advanced>summary::after { "
+  },
+  {
+   "label": "chevron does not turn when open",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": ".learn-generation-advanced[open]>summary::after { transform:translateY(-.15rem) rotate(45deg); }\n",
+   "new": ""
+  },
+  {
+   "label": "another flex summary without a marker",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": ".learn-generation-advanced-body { display:grid;",
+   "new": ".learn-evidence>summary { display:flex; }\n.learn-generation-advanced-body { display:grid;"
+  },
+  {
+   "label": "icon summary rule removed but still listed",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.css",
+   "old": ".learn-generation-library-menu>summary { list-style:none; display:grid;",
+   "new": ".learn-generation-library-menu>summary { display:list-item;"
+  }
+ ]
+}
