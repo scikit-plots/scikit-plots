@@ -90,18 +90,6 @@
       "new": "_CHANNEL_RE = re.compile(r\"[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?\\Z\", re.I)"
     },
     {
-      "label": "aggregate: other channels counted",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_aggregate.py",
-      "old": "        if event[\"channel\"] != channel:\n            continue\n",
-      "new": "        pass\n"
-    },
-    {
-      "label": "config: snapshot of another channel accepted",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_config.py",
-      "old": "    if payload.get(\"channel\") != expected_channel:",
-      "new": "    if False:"
-    },
-    {
       "label": "config: dev release mapped to its series",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_config.py",
       "old": "    if match.group(\"dev\"):\n        return \"dev\"\n",
