@@ -1,0 +1,7 @@
+- ``tools/maint_tools/submodule_check.py mutate`` can mutation-test code that
+  needs compiled extensions (most of ``scikitplot``), which a checkout copy or a
+  stand-in does not have: a ``tests`` spec with ``"against": "installed"`` edits
+  the files of a regular install and runs the installed tests. Every named file
+  must first match the checkout byte for byte, or the run stops and asks for a
+  rebuild; each mutated file is restored, and no bytecode is written into the
+  install.

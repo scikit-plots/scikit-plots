@@ -1,0 +1,18 @@
+{
+  "tests": ["tools/maint_tools/tests/test_submodule_check.py"],
+  "pytest_args": ["-x", "-q", "--noconftest", "-p", "no:randomly", "--rootdir=.", "-k", "InstalledTests"],
+  "mutations": [
+    {"label": "a stale install is used", "file": "tools/maint_tools/submodule_check.py",
+     "old": "        elif not source.is_file() or built.read_bytes() != source.read_bytes():\n", "new": "        elif not source.is_file():\n"},
+    {"label": "a mutated install is left behind", "file": "tools/maint_tools/submodule_check.py",
+     "old": "        finally:\n            target.write_bytes(original)\n", "new": "        finally:\n            pass\n"},
+    {"label": "the checkout is mutated instead", "file": "tools/maint_tools/submodule_check.py",
+     "old": "        target, text = site / item[\"file\"], texts[item[\"file\"]]\n", "new": "        target, text = Path(root) / item[\"file\"], texts[item[\"file\"]]\n"},
+    {"label": "files outside the package accepted", "file": "tools/maint_tools/submodule_check.py",
+     "old": "            if not str(path).startswith(\"scikitplot/\")\n", "new": "            if False\n"},
+    {"label": "any against value accepted", "file": "tools/maint_tools/submodule_check.py",
+     "old": "    if against not in AGAINST:\n", "new": "    if False:\n"},
+    {"label": "a missing install passes the lookup", "file": "tools/maint_tools/submodule_check.py",
+     "old": "    if len(folders) != 1:\n", "new": "    if len(folders) > 1:\n"}
+  ]
+}

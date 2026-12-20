@@ -103,6 +103,24 @@ copy and puts it back, and pytest runs without the root ``pytest.ini``
 (``-c`` the null device) and without writing bytecode. ``with`` and
 ``warnings_as_errors`` apply to packages only.
 
+Code that needs compiled extensions (most of ``scikitplot``: ``api``,
+``metrics``, ...) cannot run from a copy or a stand-in, which have none. For
+it, add ``"against": "installed"`` to a ``tests`` spec, build and install the
+branch, and pass that interpreter as ``--python``: the mutations then edit
+the installed files and pytest runs the installed copies of ``tests`` (the
+wheel ships them), from a folder outside the checkout. Every named file must
+first equal its checkout copy byte for byte, or the run stops with "rebuild
+and reinstall" (:func:`_mutate_installed`)::
+
+    {
+      "against": "installed",
+      "tests": ["scikitplot/api/decomposition/tests/test__projection.py"],
+      "mutations": [
+        {"label": "...", "file": "scikitplot/api/decomposition/_projection.py",
+         "old": "...", "new": "..."}
+      ]
+    }
+
 Notes
 -----
 **User notes.** Committed specs live in ``tools/maint_tools/mutations/``;
@@ -869,6 +887,22 @@ def load_spec(path: Path) -> dict:
             )
     else:
         _package_tests(spec["package"], spec.setdefault("test_paths", ["tests"]))
+    against = spec.setdefault("against", "checkout")
+    if against not in AGAINST:
+        raise ValueError(f"'against' must be one of {sorted(AGAINST)}, got {against!r}")
+    if against == "installed":
+        if "tests" not in spec:
+            raise ValueError("'against': 'installed' applies to a 'tests' spec only")
+        outside = [
+            path
+            for path in [*spec["tests"], *(m.get("file", "") for m in spec.get("mutations") or [])]
+            if not str(path).startswith("scikitplot/")
+        ]
+        if outside:
+            raise ValueError(
+                f"'against': 'installed' mutates and runs files of the installed package "
+                f"only; these are not under scikitplot/: {outside}"
+            )
     spec.setdefault("with", [])
     spec.setdefault("pytest_args", ["-x", "-q"])
     spec.setdefault("memory_mib", None)
@@ -951,6 +985,9 @@ def mutate(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=Non
         once in its file, or ``python`` has an editable install that would
         import the checkout instead of the copy (:func:`refuse_editable`).
     """
+    if spec.get("against") == "installed":
+        return _mutate_installed(spec, root=root, python=python, workdir=workdir,
+                                 memory_mib=memory_mib)
     if "tests" in spec:
         return _mutate_tool(spec, root=root, python=python, workdir=workdir,
                             memory_mib=memory_mib)
@@ -1031,6 +1068,162 @@ def _mutate_tool(spec: dict, *, root: Path, python: str, workdir: Path, memory_m
         )
     return {"baseline": baseline, "results": results}
 
+
+
+#: Where a spec's tests run and its mutations land: a copy of the checkout
+#: (the default) or the files of an installed build (``"installed"``).
+AGAINST = frozenset({"checkout", "installed"})
+#: Prints, as JSON, the folders the top-level package is found in, without
+#: importing it (``find_spec`` of a top-level name runs none of its code).
+_FIND_PACKAGE = (
+    "import importlib.util, json, sys\n"
+    "spec = importlib.util.find_spec(sys.argv[1])\n"
+    "print(json.dumps(list(spec.submodule_search_locations or []) if spec else []))\n"
+)
+
+
+def installed_root(python: str, root: Path, *, package: str = "scikitplot") -> Path:
+    """
+    Return the folder that holds ``python``'s regular install of ``package``.
+
+    Parameters
+    ----------
+    python : str
+        The interpreter whose install is used.
+    root : Path
+        The checkout, which the install must not be.
+    package : str, optional
+        The top-level package.
+
+    Returns
+    -------
+    Path
+        The folder containing ``package/`` (``site-packages``, usually).
+
+    Raises
+    ------
+    ValueError
+        If ``python`` has no install of ``package``, has an editable one, or
+        finds it in the checkout itself.
+
+    Notes
+    -----
+    The lookup runs under ``-I`` in a fresh temporary folder, so neither the
+    working directory nor ``PYTHONPATH`` can make the checkout look installed.
+    """
+    refuse_editable(python, [f"{package}/"])
+    with tempfile.TemporaryDirectory(prefix="submodule-check-find-") as neutral:
+        done = subprocess.run(
+            [python, "-I", "-c", _FIND_PACKAGE, package],
+            cwd=neutral, capture_output=True, text=True, check=False,
+        )  # fmt: skip
+    try:
+        folders = json.loads(done.stdout.strip().splitlines()[-1]) if done.returncode == 0 else []
+    except (ValueError, IndexError):
+        folders = []
+    if len(folders) != 1:
+        raise ValueError(
+            f"{python} has no regular install of {package} (found {folders or 'none'}); "
+            "'against': 'installed' needs a built wheel or a non-editable install"
+        )
+    found = Path(folders[0]).resolve()
+    if found == (Path(root) / package).resolve():
+        raise ValueError(f"{python} finds {package} in the checkout itself, not an install")
+    return found.parent
+
+
+def _mutate_installed(spec: dict, *, root: Path, python: str, workdir: Path,
+                      memory_mib=None, site: Path | None = None):
+    """
+    Run an ``"against": "installed"`` spec on an installed build (see :func:`mutate`).
+
+    Parameters
+    ----------
+    spec : dict
+        A ``tests`` spec from :func:`load_spec`.
+    root : Path
+        The checkout: every named file of the install must equal its copy here.
+    python : str
+        Interpreter with the regular install and pytest.
+    workdir : Path
+        An empty folder outside the checkout: the runs' working directory.
+    memory_mib : int or None, optional
+        Address-space cap per run.
+    site : Path, optional
+        The install's folder; found from ``python`` by default
+        (:func:`installed_root`). Given in tests.
+
+    Returns
+    -------
+    dict
+        As :func:`mutate`.
+
+    Raises
+    ------
+    ValueError
+        If a named file is missing from the install or differs from the
+        checkout (the build is stale, or an earlier run was interrupted), a
+        mutation's ``old`` does not occur exactly once, or the baseline fails.
+
+    Notes
+    -----
+    **User notes.** For code that needs compiled extensions (most of
+    ``scikitplot``), which a checkout copy or a stand-in does not have: build
+    and install the branch, then run the spec with that interpreter. The
+    wheel ships the ``tests/`` folders, so the installed copy of each test
+    runs against the installed code.
+
+    **Developer notes.** Each mutated file is restored in a ``finally`` block
+    and checked byte for byte afterwards; the comparison with the checkout
+    before the baseline also catches a file a killed run left mutated. pytest
+    runs with ``-I -B``: nothing from the working directory or the
+    environment is imported, and no bytecode is written into the install.
+    """
+    site = Path(site) if site is not None else installed_root(python, root)
+    names = sorted({*spec["tests"], *(item["file"] for item in spec["mutations"])})
+    stale = []
+    for name in names:
+        built, source = site / name, Path(root) / name
+        if not built.is_file():
+            stale.append(f"{name} (not installed)")
+        elif not source.is_file() or built.read_bytes() != source.read_bytes():
+            stale.append(name)
+    if stale:
+        raise ValueError(
+            "the install does not match the checkout; rebuild and reinstall it first: "
+            + ", ".join(stale)
+        )
+    texts = {}
+    for item in spec["mutations"]:
+        text = texts.setdefault(item["file"], (site / item["file"]).read_text(encoding="utf-8"))
+        count = text.count(item["old"])
+        if count != 1:
+            raise ValueError(
+                f"mutation {item['label']!r}: 'old' occurs {count} times in "
+                f"{item['file']}; it must occur exactly once"
+            )
+    dest = Path(workdir) / "installed-run"
+    dest.mkdir(parents=True, exist_ok=True)
+    targets = [str(site / name) for name in spec["tests"]]
+    args = spec["pytest_args"]
+    baseline = run_tests(dest, None, python=python, args=args, memory_mib=memory_mib,
+                         targets=targets)
+    if baseline["status"] != 0:
+        raise ValueError(f"the unmutated suite does not pass: {baseline['summary']}")
+    results = []
+    for item in spec["mutations"]:
+        target, text = site / item["file"], texts[item["file"]]
+        original = target.read_bytes()
+        target.write_text(text.replace(item["old"], item["new"]), encoding="utf-8")
+        try:
+            run = run_tests(dest, None, python=python, args=args, memory_mib=memory_mib,
+                            targets=targets)
+        finally:
+            target.write_bytes(original)
+        results.append(
+            {"label": item["label"], "killed": run["status"] != 0, "summary": run["summary"]}
+        )
+    return {"baseline": baseline, "results": results}
 
 #: A lane's Python ("3.10") and its pinned NumPy release ("1.21.2").
 _LANE = re.compile(r"[0-9]+\.[0-9]+")
