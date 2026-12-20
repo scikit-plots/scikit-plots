@@ -50,8 +50,8 @@ RUNTIME_SOURCE_FILES = (
     "app.py",
 )
 #: The packages the image copies whole next to ``app.py``: the server and
-#: the dataset tools (``python -m dataset.deduplicate``).
-RUNTIME_SOURCE_PACKAGES = ("_space", "dataset")
+#: the dataset tools (``python -m _dataset.deduplicate``).
+RUNTIME_SOURCE_PACKAGES = ("_space", "_dataset")
 PROXY_VERSION_RE = re.compile(
     r'^PROXY_VERSION: str = "([0-9]+\.[0-9]+\.[0-9]+)"$', re.MULTILINE
 )

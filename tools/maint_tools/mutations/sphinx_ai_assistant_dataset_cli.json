@@ -11,38 +11,50 @@
   "no:randomly",
   "--rootdir=.",
   "-k",
-  "dataset or runtime_source or docker or dockerignore or root_contains"
+  "dataset or runtime_source or docker or dockerignore or root_contains or release_evidence_binds"
  ],
  "mutations": [
   {
    "label": "release digest leaves out the dataset package",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
-   "old": "RUNTIME_SOURCE_PACKAGES = (\"_space\", \"dataset\")",
+   "old": "RUNTIME_SOURCE_PACKAGES = (\"_space\", \"_dataset\")",
    "new": "RUNTIME_SOURCE_PACKAGES = (\"_space\",)"
   },
   {
-   "label": "image does not copy dataset/",
+   "label": "image does not copy _dataset/",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/Dockerfile",
-   "old": "COPY --chown=1000:1000 dataset ./dataset\n",
+   "old": "COPY --chown=1000:1000 _dataset ./_dataset\n",
    "new": ""
   },
   {
-   "label": "build context drops dataset/",
+   "label": "build context drops _dataset/",
    "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/.dockerignore",
-   "old": "!dataset/\n!dataset/**\n",
+   "old": "!_dataset/\n!_dataset/**\n",
    "new": ""
   },
   {
    "label": "Space mode takes the package branch",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/dataset/deduplicate.py",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_dataset/deduplicate.py",
    "old": "if __package__ and \".\" in __package__:\n    from .._space._utils._dataset_schema import (",
    "new": "if True:\n    from .._space._utils._dataset_schema import ("
   },
   {
    "label": "a silent schema fallback comes back",
-   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/dataset/deduplicate.py",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_dataset/deduplicate.py",
    "old": "# The record schema, the share-page sanitizer and the log redactor are required:\n",
    "new": "_SCHEMA_AVAILABLE = True\n# The record schema, the share-page sanitizer and the log redactor are required:\n"
+  },
+  {
+   "label": "image copies a file the release digest leaves out",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/Dockerfile",
+   "old": "COPY --chown=1000:1000 app.py ./\n",
+   "new": "COPY --chown=1000:1000 app.py robots.txt ./\n"
+  },
+  {
+   "label": "release digest drops the dependency lock",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+   "old": "    \"requirements.lock\",\n    \"app.py\",\n)",
+   "new": "    \"app.py\",\n)"
   }
  ]
 }

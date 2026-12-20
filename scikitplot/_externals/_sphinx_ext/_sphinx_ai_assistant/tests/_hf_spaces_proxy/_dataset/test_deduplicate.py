@@ -12,7 +12,7 @@ import pytest
 ROOT = RUNTIME_ROOT
 PROXY = ROOT / "_hf_spaces_proxy"
 
-from ...._hf_spaces_proxy.dataset import deduplicate as dd
+from ...._hf_spaces_proxy._dataset import deduplicate as dd
 
 
 def _row(*, key="c:0", source="feedback", ts=1, action="rate"):

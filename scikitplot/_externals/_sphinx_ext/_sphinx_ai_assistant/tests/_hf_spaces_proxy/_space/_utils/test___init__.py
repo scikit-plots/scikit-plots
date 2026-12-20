@@ -34,7 +34,6 @@ EXPECTED_HELPERS = {
     "_video_generation.py",
     "_zip_artifact.py",
     "_zip_workspace.py",
-    "deduplicate_dataset_v1.py",
     # Maintainer script: rewrites ``_page_feedback`` from ``_sphinx_feedback``.
     # ``tests/_hf_spaces_proxy/_space/_page_feedback/test___init__.py`` checks the
     # result, so the mirror cannot drift even if this is never run.

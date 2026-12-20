@@ -8,8 +8,8 @@ from pathlib import Path
 
 ROOT = RUNTIME_ROOT
 README = ROOT / "README.md"
-GUIDE = ROOT / "_hf_spaces_proxy" / "dataset" / "contributions.md"
-DEEP_GUIDE = ROOT / "_hf_spaces_proxy" / "dataset" / "storage.md"
+GUIDE = ROOT / "_hf_spaces_proxy" / "_dataset" / "contributions.md"
+DEEP_GUIDE = ROOT / "_hf_spaces_proxy" / "_dataset" / "storage.md"
 PROXY_README = ROOT / "_hf_spaces_proxy" / "README.md"
 
 
@@ -55,7 +55,7 @@ def test_readme_has_beginner_path_to_dataset_and_proxy_guides():
     text = README.read_text(encoding="utf-8")
     assert "## Start here" in text
     assert "## Dataset contribution and review" in text
-    assert "_hf_spaces_proxy/dataset/contributions.md" in text
+    assert "_hf_spaces_proxy/_dataset/contributions.md" in text
     assert "_hf_spaces_proxy/README.md" in text
     assert "CONTRIBUTION_REVIEW_MODE=provider-pr" in text
 
@@ -87,8 +87,8 @@ def test_deep_guide_no_longer_claims_review_token_is_only_approval_path():
 
 def test_proxy_readme_routes_operators_to_the_right_guide_depth():
     text = PROXY_README.read_text(encoding="utf-8")
-    assert "./dataset/contributions.md" in text
-    assert "./dataset/storage.md" in text
+    assert "./_dataset/contributions.md" in text
+    assert "./_dataset/storage.md" in text
     assert "CONTRIBUTION_REVIEW_MODE" in text
     assert "DEFAULT_TARGET_REGISTRY" in text
     assert "github-learn-ai" in text

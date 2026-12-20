@@ -17,7 +17,7 @@ Schema v5 stores explicit reviewed-feedback lineage and contribution records:
   training-eligible only after an authorised review promotes them.
 
 Client IP addresses are never dataset fields.  See the proxy's
-``dataset/storage.md`` for lifecycle and retention policy.
+``_dataset/storage.md`` for lifecycle and retention policy.
 """
 
 from __future__ import annotations
@@ -197,7 +197,7 @@ def _safe_id(value: Any) -> str | None:
         does not fail an otherwise-valid submission — see Principle 2 (no
         silent failures): truncation is itself loud in the sense that a
         truncated UUID will simply never match anything in
-        ``dataset/deduplicate.py``'s join logic, which is the correct,
+        ``_dataset/deduplicate.py``'s join logic, which is the correct,
         self-healing outcome for a corrupted ID.
 
     Examples

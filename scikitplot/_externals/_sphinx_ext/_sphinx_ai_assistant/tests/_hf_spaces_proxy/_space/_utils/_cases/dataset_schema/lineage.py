@@ -10,7 +10,7 @@ from ......._hf_spaces_proxy._space._utils import _dataset_schema as schema
 
 # deduplicate_dataset is deployed as a sibling script and intentionally supports
 # direct execution, so import it through its package-local module path.
-from ......._hf_spaces_proxy.dataset import deduplicate as dd
+from ......._hf_spaces_proxy._dataset import deduplicate as dd
 
 
 def _eligible(

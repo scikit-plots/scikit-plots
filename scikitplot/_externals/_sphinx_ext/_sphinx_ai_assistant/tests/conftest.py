@@ -739,7 +739,7 @@ def _root_logging_restored_after_each_test():
     Notes
     -----
     **Developer notes.** Some code under test configures the root logger as a
-    side effect: ``dataset.deduplicate.main()`` installs CLI handlers, and
+    side effect: ``_dataset.deduplicate.main()`` installs CLI handlers, and
     importing a service app replaces the handlers outright. Inside a test that
     change outlived the test, so the next test on the same xdist worker ran
     with the wrong handlers; ``test_root_logging_isolation`` failed whenever

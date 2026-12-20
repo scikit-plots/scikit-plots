@@ -3,7 +3,7 @@
 """
 Dataset tools of the HF Spaces proxy, run from the Space root.
 
-``python -m dataset.deduplicate`` reads, deduplicates and exports the feedback
+``python -m _dataset.deduplicate`` reads, deduplicates and exports the feedback
 and contribution records the proxy stored (:mod:`.deduplicate`). The Space
 image copies this package beside ``app.py`` and ``_space``.
 """

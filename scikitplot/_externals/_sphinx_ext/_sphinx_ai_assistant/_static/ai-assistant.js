@@ -21567,7 +21567,7 @@
                 // FORMAT differ by ratingMode — a composite string for quick,
                 // a plain UUID for panel (see the `sid` computation in the
                 // panel submit handler below) — even though
-                // _hf_spaces_proxy/dataset/storage.md (section 15) documents feedbackId as a
+                // _hf_spaces_proxy/_dataset/storage.md (section 15) documents feedbackId as a
                 // plain "per-rating event UUID".  A bare UUID is globally
                 // unique on its own, so it satisfies the original "unique on
                 // every click, including edits" requirement without the

@@ -154,7 +154,7 @@ For analysis, maintainers can generate one deterministic derived view without
 turning a monolithic file into the mutation authority:
 
 ```bash
-python -m dataset.deduplicate \
+python -m _dataset.deduplicate \
   --from-storage-config \
   --contribution-cloud-merged
 ```
@@ -783,7 +783,7 @@ Before inviting real contributions:
 - [ ] Pending deletion closes the open review.
 - [ ] Post-merge withdrawal removes the record from ordinary training output.
 - [ ] Receipt storage is durable enough for your deployment (`sqlite` or `redis` for production use).
-- [ ] `python -m dataset.deduplicate` produces training output only from eligible, non-withdrawn records.
+- [ ] `python -m _dataset.deduplicate` produces training output only from eligible, non-withdrawn records.
 
 ---
 
@@ -875,7 +875,7 @@ These are architecture requirements, not optional UX preferences:
 - [The proxy README](../README.md) — proxy deployment and Variables/Secrets.
 - [`storage.md`](./storage.md) — deep multi-store operations, migration, deduplication, and provider details.
 - [`feedback-review.md`](./feedback-review.md) — local ratings, Q&A review and page feedback.
-- [`deduplicate.py`](./deduplicate.py) — canonical dataset reader/deduplicator (`python -m dataset.deduplicate`).
+- [`deduplicate.py`](./deduplicate.py) — canonical dataset reader/deduplicator (`python -m _dataset.deduplicate`).
 
 ## Release archive witness boundary
 

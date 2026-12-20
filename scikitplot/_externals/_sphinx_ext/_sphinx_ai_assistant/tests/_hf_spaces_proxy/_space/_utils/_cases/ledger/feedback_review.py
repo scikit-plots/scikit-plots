@@ -254,7 +254,7 @@ def test_feedback_normalizer_enters_training_builder_only_with_explicit_training
     assert record["trainingStatus"] == "eligible"
     assert record["qualityScore"] == 1.0
     assert record["qualityPercent"] == 100.0
-    from ......._hf_spaces_proxy.dataset import deduplicate as dd
+    from ......._hf_spaces_proxy._dataset import deduplicate as dd
     clean = dd.deduplicate([record])
     assert clean == [record]
 

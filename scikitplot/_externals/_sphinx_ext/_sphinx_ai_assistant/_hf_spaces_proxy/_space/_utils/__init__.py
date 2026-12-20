@@ -9,7 +9,7 @@
 Private implementation helpers for the Hugging Face proxy service.
 
 The public/deployment entrypoints intentionally remain at the parent level:
-``app.py`` and ``dataset/deduplicate.py``.  Keep this package import-light: do
+``app.py`` and ``_dataset/deduplicate.py``.  Keep this package import-light: do
 not eagerly import helper modules here, because several helpers have optional
 runtime dependencies and deployment-specific initialization.
 """

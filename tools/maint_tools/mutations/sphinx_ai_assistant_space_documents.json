@@ -37,7 +37,7 @@
     },
     {
       "label": "dead link back in a guide",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/dataset/contributions.md",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_dataset/contributions.md",
       "old": "- [The proxy README](../README.md) — proxy deployment",
       "new": "- [The proxy README](./_hf_spaces_proxy/README.md) — proxy deployment"
     }

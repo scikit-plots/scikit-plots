@@ -1,4 +1,4 @@
-# scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/dataset/deduplicate.py
+# scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_dataset/deduplicate.py
 #
 # flake8: noqa: D213
 #
@@ -6,7 +6,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 r"""
-dataset.deduplicate
+_dataset.deduplicate
 ===================
 Canonical dataset reader/deduplicator for AI-assistant feedback and contribution
 records.
@@ -31,20 +31,20 @@ Examples
 --------
 Legacy Hugging Face command (unchanged)::
 
-    python -m dataset.deduplicate \\
+    python -m _dataset.deduplicate \\
         --repo-id scikit-plots/ai-assistant-contributions \\
         --output clean_dataset.jsonl
 
 Local clone/snapshot::
 
-    python -m dataset.deduplicate \\
+    python -m _dataset.deduplicate \\
         --local-dir /tmp/ai-assistant-records \\
         --output clean_dataset.jsonl
 
 GitHub-only primary::
 
     export GITHUB_DATASET_READ_TOKEN=github_pat_...
-    python -m dataset.deduplicate \\
+    python -m _dataset.deduplicate \\
         --provider github \\
         --repo-id scikit-plots/ai-assistant-records \\
         --token-env GITHUB_DATASET_READ_TOKEN \\
@@ -55,11 +55,11 @@ Use the exact app.py storage topology; primary is selected automatically::
     export RECORD_STORAGE_TARGETS='[...]'
     export AI_RECORD_STORAGE_TOKEN_HF_PRIMARY='hf_...'
     export AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR='github_pat_...'
-    python -m dataset.deduplicate --from-storage-config --output clean_dataset.jsonl
+    python -m _dataset.deduplicate --from-storage-config --output clean_dataset.jsonl
 
 Read a specific mirror instead of the primary::
 
-    python -m dataset.deduplicate \\
+    python -m _dataset.deduplicate \\
         --from-storage-config \\
         --target-id github-mirror \\
         --output clean_dataset.jsonl
@@ -67,7 +67,7 @@ Read a specific mirror instead of the primary::
 Generate the deterministic derived cloud feedback-review view while keeping individual
 provider records authoritative::
 
-    python -m dataset.deduplicate \
+    python -m _dataset.deduplicate \
         --from-storage-config \
         --feedback-review-cloud-merged
 
@@ -77,7 +77,7 @@ integrity/authority ``.manifest.json`` sidecar.
 Generate the deterministic derived cloud contribution view while keeping individual
 provider contribution records authoritative::
 
-    python -m dataset.deduplicate \
+    python -m _dataset.deduplicate \
         --from-storage-config \
         --contribution-cloud-merged
 
@@ -88,7 +88,7 @@ authority.
 
 Audit/recovery union across all configured targets::
 
-    python -m dataset.deduplicate \\
+    python -m _dataset.deduplicate \\
         --from-storage-config \\
         --all-targets \\
         --stats-only
@@ -148,8 +148,8 @@ logger = logging.getLogger(__name__)
 # without them rows would not be normalized, page URLs would not be sanitized
 # and credentials could reach the log. The import is chosen by ``__package__``,
 # never by catching an import error: inside scikit-plots this module is
-# ``..._hf_spaces_proxy.dataset.deduplicate``; on the Space it runs as
-# ``python -m dataset.deduplicate`` beside the top-level ``_space`` package.
+# ``..._hf_spaces_proxy._dataset.deduplicate``; on the Space it runs as
+# ``python -m _dataset.deduplicate`` beside the top-level ``_space`` package.
 if __package__ and "." in __package__:
     from .._space._utils._dataset_schema import (
         normalize_model_attribution as _normalize_model_attribution,

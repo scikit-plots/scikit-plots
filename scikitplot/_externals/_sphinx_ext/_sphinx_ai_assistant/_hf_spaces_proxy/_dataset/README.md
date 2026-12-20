@@ -18,11 +18,11 @@ meet. Variables and Secrets for the whole Space are in the
 ## The dataset tool
 
 Run it from the Space root (the folder that holds `app.py`, `_space/` and
-`dataset/`):
+`_dataset/`):
 
 ```bash
-python -m dataset.deduplicate --help
-python -m dataset.deduplicate --from-storage-config --stats-only
+python -m _dataset.deduplicate --help
+python -m _dataset.deduplicate --from-storage-config --stats-only
 ```
 
 It reads the stored records, keeps the eligible ones, removes duplicates and
@@ -35,6 +35,6 @@ import error rather than writing unnormalized rows or logging credentials.
 
 ## What ships where
 
-- The Space image copies `dataset/` beside `app.py` and `_space/`; the
+- The Space image copies `_dataset/` beside `app.py` and `_space/`; the
   release evidence binds every file in it.
 - The guides here are documentation only: the tool reads none of them.

@@ -17,7 +17,7 @@ from .._paths import RUNTIME_ROOT
 from ..._hf_spaces_proxy._space._utils._shared_logic import _validate_env
 
 SPACES = ("_hf_spaces_proxy", "_hf_spaces_model")
-#: A document named in code, with its folder when it has one (``dataset/storage.md``).
+#: A document named in code, with its folder when it has one (``_dataset/storage.md``).
 _NAMED = re.compile(r"\b([A-Za-z0-9_][A-Za-z0-9_./-]*\.md)\b")
 _LINK = re.compile(r"\]\(([^)\s#]+\.md)(?:#[^)\s]*)?\)")
 
@@ -25,7 +25,7 @@ _LINK = re.compile(r"\]\(([^)\s#]+\.md)(?:#[^)\s]*)?\)")
 def _code(space: str) -> list:
     folder = RUNTIME_ROOT / space
     if space == "_hf_spaces_proxy":
-        return [folder / "app.py", *sorted((folder / "dataset").rglob("*.py")),
+        return [folder / "app.py", *sorted((folder / "_dataset").rglob("*.py")),
                 *sorted((folder / "_space").rglob("*.py"))]  # fmt: skip
     return sorted(folder.glob("*.py"))
 

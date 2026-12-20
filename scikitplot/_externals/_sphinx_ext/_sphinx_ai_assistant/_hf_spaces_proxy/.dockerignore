@@ -9,8 +9,8 @@
 _space/**/__pycache__/
 _space/**/*.pyc
 _space/**/*.pyo
-!dataset/
-!dataset/**
-dataset/**/__pycache__/
-dataset/**/*.pyc
-dataset/**/*.pyo
+!_dataset/
+!_dataset/**
+_dataset/**/__pycache__/
+_dataset/**/*.pyc
+_dataset/**/*.pyo

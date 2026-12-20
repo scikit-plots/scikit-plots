@@ -1,13 +1,13 @@
 - The HF Spaces proxy's dataset tool and its guides now live in one
   ``dataset`` folder. Run the tool from the Space root as
-  ``python -m dataset.deduplicate`` (it was ``deduplicate_dataset.py``; the
+  ``python -m _dataset.deduplicate`` (it was ``deduplicate_dataset.py``; the
   options are unchanged). It no longer runs without its record schema,
   share-page sanitizer or log redactor: before, a missing one was skipped
   silently, so rows went unnormalized, page URLs unsanitized and
   credential-like strings unredacted in the log. The guides are named by
-  task, ``dataset/storage.md`` (was ``DATASET_COLLECTION_GUIDANCE.md``),
-  ``dataset/contributions.md`` (was ``DATASET_CONTRIBUTION_GUIDE.md``) and
-  ``dataset/feedback-review.md`` (was ``FEEDBACK_REVIEW_GUIDE.md``), and
-  ``dataset/README.md`` says which to read for which job. The Space image
-  copies ``dataset/`` beside ``app.py`` and ``_space/``, and the release
+  task, ``_dataset/storage.md`` (was ``DATASET_COLLECTION_GUIDANCE.md``),
+  ``_dataset/contributions.md`` (was ``DATASET_CONTRIBUTION_GUIDE.md``) and
+  ``_dataset/feedback-review.md`` (was ``FEEDBACK_REVIEW_GUIDE.md``), and
+  ``_dataset/README.md`` says which to read for which job. The Space image
+  copies ``_dataset/`` beside ``app.py`` and ``_space/``, and the release
   evidence binds every file of both packages.

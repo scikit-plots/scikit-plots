@@ -490,13 +490,13 @@ def test_runtime_source_digest_binds_every_file_the_image_ships(tmp_path):
     """The image copies the whole server package: each of its files is bound."""
     root = tmp_path / "runtime"
     root.mkdir()
-    assert verify_mod.RUNTIME_SOURCE_PACKAGES == ("_space", "dataset")
+    assert verify_mod.RUNTIME_SOURCE_PACKAGES == ("_space", "_dataset")
     assert "deduplicate_dataset.py" not in verify_mod.RUNTIME_SOURCE_FILES
     for name in verify_mod.RUNTIME_SOURCE_FILES:
         (root / name).write_text(f"{name}\n", encoding="utf-8")
     shipped = ("_space/_server.py", "_space/_utils/module.py", "_space/_utils/runtime-policy.dat",
                "_space/_providers/openai.py", "_space/_page_feedback/_contracts.py",
-               "dataset/__init__.py", "dataset/deduplicate.py")  # fmt: skip
+               "_dataset/__init__.py", "_dataset/deduplicate.py")  # fmt: skip
     for rel in shipped:
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text("a\n", encoding="utf-8")
@@ -528,7 +528,7 @@ def test_runtime_source_digest_binds_every_file_the_image_ships(tmp_path):
     # Each package is required: the dataset tools missing fail closed too.
     package.mkdir()
     (package / "_server.py").write_text("a\n", encoding="utf-8")
-    shutil.rmtree(root / "dataset")
+    shutil.rmtree(root / "_dataset")
     with pytest.raises(verify_mod.EvidenceError, match="RUNTIME_SOURCE_PACKAGE_INVALID"):
         verify_mod._runtime_source_sha256(root)
 
