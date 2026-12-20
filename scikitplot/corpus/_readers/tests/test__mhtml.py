@@ -24,7 +24,8 @@ from ... import _readers  # noqa: F401  (registers the readers)
 from ..._base import DocumentReader
 from ..._schema import SourceType
 from .. import _mhtml
-from .._mhtml import MHTMLReader, _part_codec
+from .._html import page_codec
+from .._mhtml import MHTMLReader
 
 pytest.importorskip("bs4")
 
@@ -209,4 +210,4 @@ def test_documents_are_built(tmp_path):
 
 
 def test_part_codec_bom_wins():
-    assert _part_codec(b"\xef\xbb\xbf<p>x</p>", "koi8-r") == "utf-8-sig"
+    assert page_codec(b"\xef\xbb\xbf<p>x</p>", declared="koi8-r") == "utf-8-sig"

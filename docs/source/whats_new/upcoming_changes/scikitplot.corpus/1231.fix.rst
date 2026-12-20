@@ -1,0 +1,12 @@
+- The four HTML readers, :class:`~scikitplot.corpus.HTMLReader`,
+  :class:`~scikitplot.corpus.WebReader`,
+  :class:`~scikitplot.corpus.MHTMLReader` and
+  :class:`~scikitplot.corpus.CHMReader`, now derive from one HTML page
+  family that checks ``extract_tags`` and decodes pages by one rule.
+  ``extract_tags`` used to fail silently: a single string such as
+  ``"div"`` was read letter by letter, ``["P"]`` matched nothing because
+  the parser lowercases names, ``["script"]`` matched nothing because
+  scripts are removed first, and ``[]`` meant the default set. A string or
+  a non-string item now raises ``TypeError``; an empty list, a name that is
+  not an element name, or ``script``, ``style`` or ``noscript`` raises
+  ``ValueError``; names are lowercased. Pages read as before.

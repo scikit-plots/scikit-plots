@@ -181,6 +181,7 @@ from . import (
     _chm,
     _code,
     _custom,
+    _html,
     _image,
     _lean,
     _mhtml,
@@ -203,6 +204,7 @@ from ._audio import *  # noqa: F403
 from ._chm import *  # noqa: F403
 from ._code import *  # noqa: F403
 from ._custom import *  # noqa: F403  # CustomReader + normalize_extractor_output
+from ._html import *  # noqa: F403  # HTMLReader and the HTML page family
 from ._image import *  # noqa: F403
 from ._lean import *  # noqa: F403
 from ._mhtml import *  # noqa: F403
@@ -226,6 +228,7 @@ __all__ += _audio.__all__
 __all__ += _chm.__all__
 __all__ += _code.__all__
 __all__ += _custom.__all__
+__all__ += _html.__all__
 __all__ += _image.__all__
 __all__ += _lean.__all__
 __all__ += _mhtml.__all__

@@ -1,0 +1,94 @@
+{
+ "package": "corpus",
+ "with": [
+  "lean",
+  "logging",
+  "_distributions"
+ ],
+ "warnings_as_errors": true,
+ "test_paths": [
+  "_readers/tests/test__html.py",
+  "_readers/tests/test__mhtml.py",
+  "_readers/tests/test__chm.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:cacheprovider"
+ ],
+ "mutations": [
+  {
+   "label": "extract_tags not checked",
+   "file": "_readers/_html.py",
+   "old": "        self.extract_tags = _valid_extract_tags(self.extract_tags, type(self).__name__)\n",
+   "new": ""
+  },
+  {
+   "label": "names not lowercased",
+   "file": "_readers/_html.py",
+   "old": "        name = item.strip().lower()\n",
+   "new": "        name = item.strip()\n"
+  },
+  {
+   "label": "a string is accepted",
+   "file": "_readers/_html.py",
+   "old": "    if isinstance(value, (str, bytes)) or not isinstance(value, (list, tuple)):\n",
+   "new": "    if not isinstance(value, (str, bytes, list, tuple)):\n"
+  },
+  {
+   "label": "script and style accepted",
+   "file": "_readers/_html.py",
+   "old": "        if name in _DROPPED_TAGS:\n",
+   "new": "        if False:\n"
+  },
+  {
+   "label": "an empty list means the default set",
+   "file": "_readers/_html.py",
+   "old": "    if not value:\n        raise ValueError(",
+   "new": "    if not value:\n        return None\n        raise ValueError("
+  },
+  {
+   "label": "duplicates kept",
+   "file": "_readers/_html.py",
+   "old": "        if name not in names:\n            names.append(name)\n",
+   "new": "        names.append(name)\n"
+  },
+  {
+   "label": "the reader's own checks are skipped",
+   "file": "_readers/_html.py",
+   "old": "        if parent is not None:\n            parent()\n",
+   "new": "        pass\n"
+  },
+  {
+   "label": "container charset tried after UTF-8",
+   "file": "_readers/_html.py",
+   "old": "    if declared and _is_codec(declared) and _decodes(raw, declared):\n        return declared\n    if _decodes(raw, \"utf-8\"):\n        return \"utf-8\"\n",
+   "new": "    if _decodes(raw, \"utf-8\"):\n        return \"utf-8\"\n    if declared and _is_codec(declared) and _decodes(raw, declared):\n        return declared\n"
+  },
+  {
+   "label": "container default tried before <meta>",
+   "file": "_readers/_html.py",
+   "old": "    meta = _declared_html_codec(raw)\n    if meta is not None:\n        return meta\n    if fallback and _is_codec(fallback) and _decodes(raw, fallback):\n        return fallback\n",
+   "new": "    if fallback and _is_codec(fallback) and _decodes(raw, fallback):\n        return fallback\n    meta = _declared_html_codec(raw)\n    if meta is not None:\n        return meta\n"
+  },
+  {
+   "label": "MHTML ignores the part's charset",
+   "file": "_readers/_mhtml.py",
+   "old": "page_codec(\n                raw, declared=part.get_content_charset()\n            )",
+   "new": "page_codec(raw)"
+  },
+  {
+   "label": "CHM ignores the archive's locale",
+   "file": "_readers/_chm.py",
+   "old": "codec = self.encoding or page_codec(raw, fallback=_ansi_code_page(lcid))",
+   "new": "codec = self.encoding or page_codec(raw)"
+  },
+  {
+   "label": "WebReader leaves the family",
+   "file": "_readers/_web.py",
+   "old": "class WebReader(HTMLPageOptions, DocumentReader):\n",
+   "new": "class WebReader(DocumentReader):\n    extract_tags = None\n"
+  }
+ ]
+}

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 """
-Tests for :class:`~scikitplot.corpus._readers._web.HTMLReader` (CX-50).
+Tests for :mod:`scikitplot.corpus._readers._html`: :class:`HTMLReader` (CX-50) and the HTML page family.
 
 Local HTML is read offline through the parse path :class:`WebReader` uses.
 The encoding order is BOM, UTF-8, a declared ``<meta>`` charset that
@@ -25,8 +25,8 @@ pytest.importorskip("bs4")
 from ... import _readers  # noqa: F401  (registers the readers)
 from ..._base import DocumentReader
 from ..._schema import SectionType, SourceType
-from .. import _web
-from .._web import HTMLReader, _declared_charset, _html_chunks
+from .. import _html
+from .._html import HTMLReader, _declared_charset, _html_chunks
 
 _PAGE = (
     "<html><head><title>Guide</title><style>p{}</style>"
@@ -165,7 +165,7 @@ def test_the_default_size_limit_is_lower_than_for_text():
 
 def test_a_page_without_text_warns_once(tmp_path):
     path = _write(tmp_path, b"<html><body><script>x()</script><div></div></body></html>")
-    with mock.patch.object(_web, "logger") as logger:
+    with mock.patch.object(_html, "logger") as logger:
         assert _chunks(path) == []
     logger.warning.assert_called_once()
     assert "no extractable text" in logger.warning.call_args.args[0]
@@ -203,3 +203,97 @@ def test_missing_beautifulsoup_names_the_reader(tmp_path):
 )
 def test_declared_charset(raw, expected):
     assert _declared_charset(raw) == expected
+
+
+# ---------------------------------------------------------------------------
+# The HTML page family: one option set, one parse path, one encoding rule.
+# ---------------------------------------------------------------------------
+
+from .._chm import CHMReader  # noqa: E402
+from .._html import HTMLPageOptions, page_codec  # noqa: E402
+from .._mhtml import MHTMLReader  # noqa: E402
+from .._web import WebReader  # noqa: E402
+
+_FAMILY = (HTMLReader, WebReader, MHTMLReader, CHMReader)
+
+
+def _family_kwargs(cls, tmp_path: Path) -> dict:
+    if cls is WebReader:
+        url = "https://example.com/page"
+        return {"input_path": Path(url), "source_uri": url}
+    path = tmp_path / {HTMLReader: "p.html", MHTMLReader: "p.mhtml", CHMReader: "p.chm"}[cls]
+    path.write_bytes(b"x")
+    return {"input_path": path}
+
+
+@pytest.mark.parametrize("cls", _FAMILY, ids=lambda c: c.__name__)
+def test_every_html_reader_derives_from_the_family(cls):
+    assert issubclass(cls, HTMLPageOptions)
+    assert cls.__mro__.index(HTMLPageOptions) == 1  # first base: its check runs first
+
+
+@pytest.mark.parametrize("cls", _FAMILY, ids=lambda c: c.__name__)
+@pytest.mark.parametrize(
+    ("value", "error", "match"),
+    [
+        ("div", TypeError, "list of tag names"),
+        (b"div", TypeError, "list of tag names"),
+        ({"p"}, TypeError, "list of tag names"),
+        (["p", 3], TypeError, "every tag must be a str"),
+        ([], ValueError, "pass None for the default set"),
+        (["p q"], ValueError, "not an HTML element name"),
+        (["<p>"], ValueError, "not an HTML element name"),
+        (["script"], ValueError, "always removed"),
+        (["STYLE"], ValueError, "always removed"),
+    ],
+)
+def test_every_html_reader_refuses_extract_tags_that_match_nothing(cls, tmp_path, value, error, match):
+    with pytest.raises(error, match=f"{cls.__name__}: extract_tags.*{match}"):
+        cls(extract_tags=value, **_family_kwargs(cls, tmp_path))
+
+
+@pytest.mark.parametrize("cls", _FAMILY, ids=lambda c: c.__name__)
+def test_extract_tags_are_lowercased_and_deduplicated(cls, tmp_path):
+    reader = cls(extract_tags=("P", " li ", "p"), **_family_kwargs(cls, tmp_path))
+    assert reader.extract_tags == ["p", "li"]
+    assert cls(**_family_kwargs(cls, tmp_path)).extract_tags is None
+
+
+def test_a_capital_tag_name_extracts_what_the_lowercase_one_does(tmp_path):
+    """``["P"]`` gave nothing before: the parser lowercases element names."""
+    path = _write(tmp_path, _PAGE.encode())
+    upper = [c["text"] for c in HTMLReader(input_path=path, extract_tags=["P", "LI"]).get_raw_chunks()]
+    lower = [c["text"] for c in HTMLReader(input_path=path, extract_tags=["p", "li"]).get_raw_chunks()]
+    assert upper == lower == ["Run the installer now.", "one", "two"]
+
+
+@pytest.mark.parametrize(
+    ("raw", "declared", "fallback", "codec"),
+    [
+        pytest.param(b"\xef\xbb\xbfx", "koi8-r", "cp1251", "utf-8-sig", id="bom-first"),
+        pytest.param(b"caf\xe9", "iso-8859-1", None, "iso-8859-1", id="declared-before-utf8"),
+        pytest.param(b"\xc3\xa9", "iso-8859-1", None, "iso-8859-1", id="declared-wins-over-valid-utf8"),
+        pytest.param("caf\u00e9".encode(), "ascii", None, "utf-8", id="declared-that-fails-is-skipped"),
+        pytest.param("caf\u00e9".encode(), None, "cp1251", "utf-8", id="utf8-before-fallback"),
+        pytest.param(b'<meta charset="koi8-r">\xc1', None, "cp1251", "koi8-r", id="meta-before-fallback"),
+        pytest.param(b"\xc7\xe0", None, "cp1251", "cp1251", id="fallback-before-cp1252"),
+        pytest.param(b"\xc7\xe0", "no-such-codec", "nor-this", "cp1252", id="unknown-hints-ignored"),
+        pytest.param(b"\x81", None, None, "latin-1", id="latin1-last"),
+    ],
+)
+def test_page_codec_order(raw, declared, fallback, codec):
+    assert page_codec(raw, declared=declared, fallback=fallback) == codec
+    raw.decode(codec)  # the codec returned always decodes the bytes
+
+
+def test_a_page_gives_the_same_chunks_from_a_file_and_from_an_mhtml_part(tmp_path):
+    """The family's point: where a page comes from does not change its chunks."""
+    page = _PAGE.encode()
+    from .test__mhtml import _message, _part  # noqa: PLC0415  (the MHTML builders)
+
+    saved = tmp_path / "page.mhtml"
+    saved.write_bytes(_message([_part(page, ctype="text/html", location="https://e.x/")]))
+    keys = ("text", "section_type", "html_tag", "element_index", "source_type")
+    from_file = [{k: c[k] for k in keys} for c in HTMLReader(input_path=_write(tmp_path, page)).get_raw_chunks()]
+    from_part = [{k: c[k] for k in keys} for c in MHTMLReader(input_path=saved).get_raw_chunks()]
+    assert from_file == from_part and from_file

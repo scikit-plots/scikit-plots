@@ -34,8 +34,8 @@ from .._base import (
 )
 from .._schema import SourceType
 from ._chm_format import ChmArchive, ChmEntry
-from ._text import _bom_encoding, _decodes, _is_codec
-from ._web import _declared_html_codec, _html_chunks, _load_beautifulsoup
+from ._html import HTMLPageOptions, _html_chunks, _load_beautifulsoup, page_codec
+from ._text import _is_codec
 
 logger = logging.getLogger(__name__)
 
@@ -125,27 +125,6 @@ def _ansi_code_page(lcid: int) -> str | None:
     return _ANSI_CODE_PAGE.get(lcid & 0x3FF)
 
 
-def _page_codec(raw: bytes, lcid: int) -> str:
-    """
-    Return the codec for one page: BOM, UTF-8, ``<meta>``, locale, cp1252.
-
-    Each candidate is used only when it decodes the bytes, so the result
-    depends on the bytes and the archive's locale alone.
-    """
-    bom = _bom_encoding(raw)
-    if bom is not None:
-        return bom
-    if _decodes(raw, "utf-8"):
-        return "utf-8"
-    declared = _declared_html_codec(raw)
-    if declared is not None:
-        return declared
-    ansi = _ansi_code_page(lcid)
-    if ansi is not None and _decodes(raw, ansi):
-        return ansi
-    return "cp1252" if _decodes(raw, "cp1252") else "latin-1"
-
-
 def _object_blocks(text: str) -> list[str]:
     """
     Return the inside of each ``<object>...</object>`` block, in order.
@@ -217,7 +196,7 @@ def _toc(text: str, base: str) -> list[tuple[str, str]]:
 
 
 @dataclass
-class CHMReader(DocumentReader):
+class CHMReader(HTMLPageOptions, DocumentReader):
     """
     Read a Compiled HTML Help (``.chm``) file into chunks, page by page.
 
@@ -238,8 +217,8 @@ class CHMReader(DocumentReader):
         Windows code page, then ``cp1252``. The codec used is in each
         chunk's ``encoding``.
     extract_tags : list of str or None, optional
-        HTML tags to extract; ``None`` uses the
-        :class:`~scikitplot.corpus._readers.WebReader` set.
+        HTML elements to extract; ``None`` uses the default set. Checked as
+        :class:`~scikitplot.corpus._readers._html.HTMLPageOptions` checks it.
     max_file_bytes : int, optional
         Larger files are refused. Default: 1 GiB.
     max_pages : int, optional
@@ -310,9 +289,6 @@ class CHMReader(DocumentReader):
 
     encoding: str | None = field(default=None)
     """Codec for every page; ``None`` decides per page."""
-
-    extract_tags: list[str] | None = field(default=None)
-    """HTML tags to extract. ``None`` uses the :class:`WebReader` set."""
 
     max_file_bytes: int = field(default=_DEFAULT_MAX_FILE_BYTES)
     """Larger files are refused. Default: 1 GiB."""
@@ -399,7 +375,10 @@ class CHMReader(DocumentReader):
                     exc,
                 )
             else:
-                text = raw.decode(_page_codec(raw, archive.lcid), errors="replace")
+                text = raw.decode(
+                    page_codec(raw, fallback=_ansi_code_page(archive.lcid)),
+                    errors="replace",
+                )
                 base = posixpath.dirname(contents.name) or "/"
                 for key, title in _toc(text, base):
                     order.append(key)
@@ -459,7 +438,7 @@ class CHMReader(DocumentReader):
                 raise
         for index, entry in enumerate(wanted):
             raw = content[entry]
-            codec = self.encoding or _page_codec(raw, lcid)
+            codec = self.encoding or page_codec(raw, fallback=_ansi_code_page(lcid))
             text = raw.decode(codec, errors="replace").replace("\r\n", "\n")
             key = entry.name.lower()
             n_chunks = 0
