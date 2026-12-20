@@ -114,17 +114,17 @@ def _patch(old: Path, new: Path, output: Path) -> Path:
     template = repo.parent / "git-template"
     template.mkdir(exist_ok=True)
     _git(repo, "init", "-q", f"--template={template}")
-    for p in old.rglob("*"):
+    for p in sorted(old.rglob("*")):
         if p.is_file():
             dest = repo / p.relative_to(old)
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(p.read_bytes())
             os.chmod(dest, p.stat().st_mode & 0o777)
     _git(repo, "add", "-A")
-    for p in list(repo.rglob("*")):
+    for p in list(sorted(repo.rglob("*"))):
         if p.is_file() and ".git" not in p.parts:
             p.unlink()
-    for p in new.rglob("*"):
+    for p in sorted(new.rglob("*")):
         if p.is_file():
             dest = repo / p.relative_to(new)
             dest.parent.mkdir(parents=True, exist_ok=True)

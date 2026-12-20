@@ -123,7 +123,7 @@ def _release_files(root: Path) -> list[Path]:
     root = root.resolve()
     files: list[Path] = []
     total = 0
-    for path in root.rglob("*"):
+    for path in sorted(root.rglob("*")):
         rel = path.relative_to(root)
         rendered = rel.as_posix()
         if "\\" in rendered or any(

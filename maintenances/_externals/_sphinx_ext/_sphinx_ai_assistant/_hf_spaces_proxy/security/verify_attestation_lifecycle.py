@@ -1206,7 +1206,7 @@ def initialize_lifecycle(  # ruff: ignore[undocumented-public-function]
     )
     if target.exists() or target.is_symlink():
         _fail("ATTESTATION_OUTPUT_ALREADY_EXISTS")
-    inputs = [p for p in cont.rglob("*") if p.is_file()] + [
+    inputs = [p for p in sorted(cont.rglob("*")) if p.is_file()] + [
         ca_set_path,
         status_snapshot_path,
     ]
@@ -1566,7 +1566,7 @@ def advance_lifecycle(  # ruff: ignore[undocumented-public-function]
     if target.exists() or target.is_symlink():
         _fail("ATTESTATION_ADVANCE_OUTPUT_ALREADY_EXISTS")
     inputs = (
-        [p for p in prev.rglob("*") if p.is_file()]
+        [p for p in sorted(prev.rglob("*")) if p.is_file()]
         + [status_snapshot_path]
         + ([next_ca_set_path] if next_ca_set_path else [])
     )

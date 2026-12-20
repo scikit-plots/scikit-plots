@@ -96,9 +96,10 @@ def frozen_copy(
         files = 0
         total = 0
         for current, dirnames, filenames in os.walk(root, followlinks=False):
+            dirnames.sort()
+            filenames.sort()
             here = Path(current)
             out = dest / here.relative_to(root)
-            dirnames.sort()
             for name in dirnames:
                 if (here / name).is_symlink():
                     stop("_INVALID")

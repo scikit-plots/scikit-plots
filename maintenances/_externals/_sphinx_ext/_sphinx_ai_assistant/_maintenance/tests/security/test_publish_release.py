@@ -200,7 +200,7 @@ def test_run150_is_resumable_when_exact_remote_objects_already_exist(tmp_path: P
     out = publish.publish_release(promotion_dir=promoted, output_dir=second_out, publisher="test-publisher", target_id="release/run150-test", adapter=adapter, now=NOW)
     assert out["publication_id"] == json.loads((first_out / "publication-receipt.json").read_text(encoding="utf-8"))["publicationId"]
     assert all(call["operation"] in {"publish", "verify"} for call in adapter.calls)
-    publish_results = [json.loads(p.read_text(encoding="utf-8")) for p in (second_out / "publisher-results").glob("*.publish.json")]
+    publish_results = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((second_out / "publisher-results").glob("*.publish.json"))]
     assert {item["status"] for item in publish_results} == {"present"}
 
 

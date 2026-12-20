@@ -849,7 +849,7 @@ def refresh_delegated_metadata(  # ruff: ignore[too-many-branches, undocumented-
     input_files = [delegation_root_path, snapshot_path, timestamp_path]
     if previous_state_path is not None:
         input_files += [previous_state_path, previous_bundle_path]
-    before = {"sealed/" + p.name: _artifact(p) for p in sealed.iterdir()}
+    before = {"sealed/" + p.name: _artifact(p) for p in sorted(sealed.iterdir())}
     before.update({"input/" + str(i): _artifact(p) for i, p in enumerate(input_files)})
     tmp = Path(tempfile.mkdtemp(prefix="run156-delegated-", dir=str(target.parent)))
     try:
@@ -870,7 +870,7 @@ def refresh_delegated_metadata(  # ruff: ignore[too-many-branches, undocumented-
             "state": _artifact(tmp / _DOC_DELEGATED_METADATA_STATE),
         }
         _write(tmp / "release-delegated-metadata-receipt.json", receipt)
-        after = {"sealed/" + p.name: _artifact(p) for p in sealed.iterdir()}
+        after = {"sealed/" + p.name: _artifact(p) for p in sorted(sealed.iterdir())}
         after.update(
             {"input/" + str(i): _artifact(p) for i, p in enumerate(input_files)}
         )
@@ -1242,7 +1242,7 @@ def recover_root(  # ruff: ignore[too-many-branches, undocumented-public-functio
         replacement_root_path,
         *list(recovery_signature_paths),
     ]
-    before = {"sealed/" + p.name: _artifact(p) for p in sealed.iterdir()}
+    before = {"sealed/" + p.name: _artifact(p) for p in sorted(sealed.iterdir())}
     before.update(
         {"input/" + str(i): _artifact(p) for i, p in enumerate(recovery_inputs)}
     )
@@ -1261,7 +1261,7 @@ def recover_root(  # ruff: ignore[too-many-branches, undocumented-public-functio
             "revokedRootKeyIds": compromised,
         }
         _write(tmp / "release-root-recovery-receipt.json", receipt)
-        after = {"sealed/" + p.name: _artifact(p) for p in sealed.iterdir()}
+        after = {"sealed/" + p.name: _artifact(p) for p in sorted(sealed.iterdir())}
         after.update(
             {"input/" + str(i): _artifact(p) for i, p in enumerate(recovery_inputs)}
         )

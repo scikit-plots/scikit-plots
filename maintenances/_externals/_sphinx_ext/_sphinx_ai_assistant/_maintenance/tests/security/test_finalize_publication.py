@@ -311,7 +311,7 @@ def test_run151_end_to_end_attests_reverifies_and_binds_final_record(tmp_path: P
     }
     assert record["verification"]["independentRemoteReadbackVerifiedAfterSignature"] is True
     assert record["target"] == {"publisher": "test-publisher", "targetId": "release/run151-test"}
-    text = "\n".join(p.read_text(encoding="utf-8") for p in output.rglob("*.json"))
+    text = "\n".join(p.read_text(encoding="utf-8") for p in sorted(output.rglob("*.json")))
     assert str(tmp_path) not in text and "localPath" not in text
     assert (output / "publication-transparency.json").read_bytes() == (publication / "publication-transparency.json").read_bytes()
     assert (output / "publication-attestation.json").read_bytes() == (prepared / "publication-attestation.json").read_bytes()
@@ -349,7 +349,7 @@ def test_run151_final_record_is_deterministic_and_binding_retry_is_resumable(tmp
         now=FINAL_NOW + timedelta(minutes=1),
     )
     assert _sha(second / finalize.RECORD_NAME) == first_sha
-    bind_results = [json.loads(p.read_text(encoding="utf-8")) for p in (second / "binding-results").glob("*.bind.json")]
+    bind_results = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((second / "binding-results").glob("*.bind.json"))]
     assert bind_results[0]["status"] == "present"
 
 
@@ -378,7 +378,7 @@ def test_run151_rejects_tampered_noncanonical_or_extra_publication_evidence(tmp_
         )
 
     publication3, _ = _publication(tmp_path / "publisher-drift")
-    result_path = next((publication3 / "publisher-results").glob("*.verify.json"))
+    result_path = sorted((publication3 / "publisher-results").glob("*.verify.json"))[0]
     result_path.write_bytes(result_path.read_bytes() + b" ")
     with pytest.raises(finalize.TransparencyError, match="PUBLICATION_PUBLISHER_RESULT_NOT_CANONICAL|PUBLICATION_PUBLISHER_RESULT_HASH_MISMATCH"):
         finalize.prepare_attestation(

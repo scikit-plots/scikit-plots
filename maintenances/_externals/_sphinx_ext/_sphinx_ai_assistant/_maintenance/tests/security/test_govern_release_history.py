@@ -421,7 +421,7 @@ def test_run154_rejects_archive_mutation_locator_collision_and_credential_reuse(
 
 def test_run154_detects_run153_sidecar_tamper_before_governance(tmp_path: Path):
     history_dir = _history(tmp_path / "history")
-    sidecar = next((history_dir / "archive-results").glob("*.verify.json"))
+    sidecar = sorted((history_dir / "archive-results").glob("*.verify.json"))[0]
     doc = json.loads(sidecar.read_text(encoding="utf-8")); doc["verifiedAt"] = "2026-09-05T09:00:00Z"; sidecar.write_bytes(_canonical(doc))
     genesis, expected = _genesis(tmp_path, history_dir)
     with pytest.raises(gov.GovernanceError, match="RUN153_ARCHIVE_EVIDENCE_REBIND_FAILED"):

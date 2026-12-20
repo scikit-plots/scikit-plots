@@ -944,7 +944,7 @@ def test_run161_duplicate_json_keys_are_rejected(tmp_path):
 
 def test_run161_outputs_contain_no_private_keys_or_local_paths(tmp_path):
     *_, out, _ = _audit(tmp_path)
-    text = "\n".join(p.read_text(encoding="utf-8") for p in out.iterdir()).lower()
+    text = "\n".join(p.read_text(encoding="utf-8") for p in sorted(out.iterdir())).lower()
     assert "privatekey" not in text and "private key" not in text and str(tmp_path).lower() not in text
     # The Run 160 inputs live in a shared stage directory, not under tmp_path.
     for root in _stages.stage_roots():
