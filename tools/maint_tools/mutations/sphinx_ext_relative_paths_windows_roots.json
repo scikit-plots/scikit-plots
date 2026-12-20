@@ -4,8 +4,8 @@
     "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_service.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__materialize_paths.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__publication_cli.py",
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_release_evidence.py",
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_promote_release.py"
+    "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_verify_release_evidence.py",
+    "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_promote_release.py"
   ],
   "pytest_args": [
     "-x",
@@ -68,25 +68,25 @@
     },
     {
       "label": "release evidence helper: POSIX flavour only",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
       "old": "    for flavour in (PurePosixPath, PureWindowsPath):",
       "new": "    for flavour in (PurePosixPath,):"
     },
     {
       "label": "release evidence helper: drive or root not refused",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
       "old": "        if pure.anchor or \"..\" in pure.parts:",
       "new": "        if \"..\" in pure.parts:"
     },
     {
       "label": "release evidence helper: '..' not refused",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
       "old": "        if pure.anchor or \"..\" in pure.parts:",
       "new": "        if pure.anchor:"
     },
     {
       "label": "release evidence helper: NUL accepted",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
       "old": "    if not isinstance(value, str) or not value or \"\\x00\" in value:",
       "new": "    if not isinstance(value, str) or not value:"
     },
@@ -110,19 +110,19 @@
     },
     {
       "label": "promote baseline entry: back to is_absolute",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/promote_release.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/promote_release.py",
       "old": "    if not verify_release_evidence.is_contained_relative_path(name) or any(",
       "new": "    if rel.is_absolute() or any("
     },
     {
       "label": "promote patch path: back to is_absolute",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/promote_release.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/promote_release.py",
       "old": "            if not verify_release_evidence.is_contained_relative_path(path) or any(",
       "new": "            if rel.is_absolute() or any("
     },
     {
       "label": "release evidence artifact path: back to is_absolute",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
       "old": "    if not is_contained_relative_path(raw) or any(",
       "new": "    if rel.is_absolute() or any("
     }

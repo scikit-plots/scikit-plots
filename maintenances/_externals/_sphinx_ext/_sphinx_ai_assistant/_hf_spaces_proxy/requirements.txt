@@ -1,0 +1,13 @@
+# What the HF Spaces proxy's release tooling (security/, ci/, gate.py) needs,
+# beyond the standard library. Install it to run a gate:
+#
+#     python -m pip install -r maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/requirements.txt
+#
+# The gates import the Space code they check (_space), so the Space's own
+# direct dependencies come first, from the one file that pins them.
+-r ../../../../../scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/requirements.txt
+# Signatures and keys of the release records (Ed25519, X.509). No floor is
+# declared, as elsewhere in this repository (pyproject.toml); none is tested.
+cryptography
+# tomllib is in the standard library from Python 3.11.
+tomli; python_version < "3.11"

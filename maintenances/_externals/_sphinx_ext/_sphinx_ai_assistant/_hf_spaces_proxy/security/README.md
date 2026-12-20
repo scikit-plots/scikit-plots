@@ -42,7 +42,7 @@ with frozen_copy(previous_dir, fail=_fail, code="MY_GATE_PREVIOUS") as frozen:
 Keep naming the original directory where the gate protects it (`_outside`
 checks, the input hashes re-checked before committing). The copy is private to
 the user, refuses links and special files, and is bounded in size.
-`tests/_architecture/test_release_gate_reads_what_it_verified.py` fails when a
+`tests/_architecture/test_gate_reads_what_it_verified.py` fails when a
 gate reads a directory again after verifying it.
 
 ## Gates and their guides

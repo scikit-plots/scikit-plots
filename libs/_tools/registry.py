@@ -482,16 +482,12 @@ PACKAGES: tuple[Package, ...] = (
             (
                 "proxy",
                 (
-                    "cryptography",
                     "fastapi",
                     "httpx",
                     "huggingface_hub",
                     "pandas",
                     "redis",
                     "starlette",
-                    # The release tooling reads TOML; before Python 3.11 the
-                    # parser is this package instead of the standard library.
-                    'tomli; python_version < "3.11"',
                     "typing_extensions",
                 ),
             ),
@@ -557,7 +553,6 @@ PACKAGES: tuple[Package, ...] = (
             for path in (
                 "_architecture/test_test_layout.py",
                 "_hf_spaces_proxy/_space/_utils/test__provider_artifact_lifecycle.py",
-                "_hf_spaces_proxy/ci/test_run_redis_chaos.py",
                 "_integration/test_bounded_remote_response.py",
                 "_integration/test_logging_privacy.py",
                 "_integration/test_release_security_boundary.py",

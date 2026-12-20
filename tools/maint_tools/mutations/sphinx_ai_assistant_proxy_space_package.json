@@ -1,9 +1,10 @@
 {
   "tests": [
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_release_evidence.py",
+    "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_verify_release_evidence.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test_app.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test___init__.py",
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test_sync_page_feedback_runtime.py"
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test_sync_page_feedback_runtime.py",
+    "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/test_release_tooling.py"
   ],
   "pytest_args": [
     "-x",
@@ -16,19 +17,19 @@
   "mutations": [
     {
       "label": "server modules unbound",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
       "old": "                if path.is_file()\n                and \"__pycache__\"",
       "new": "                if path.is_file()\n                and path.parent.name == \"_utils\"\n                and \"__pycache__\""
     },
     {
       "label": "bytecode bound",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
       "old": "            and path.suffix not in {\".pyc\", \".pyo\"}",
       "new": "            and path.suffix not in {\".pyo\"}"
     },
     {
       "label": "symlinked package accepted",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+      "file": "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
       "old": "    if not package_root.is_dir() or package_root.is_symlink():",
       "new": "    if not package_root.is_dir():"
     },

@@ -690,7 +690,7 @@ advance during a Run 165 authority chain. See `RELEASE_ARCHIVE_LOG_AUTHORITY_GUI
 
 ## Run 166 — RFC6962 continuity after log-key rotation/recovery
 
-A release using post-Run-165 archive transparency MUST pass `tests/_hf_spaces_proxy/security/test_continue_archive_merkle_authority.py`. The gate requires the first new checkpoint to extend Run 165's exact preserved Run 164 tree state with a valid RFC6962 consistency proof, verifies signatures under the active Run 165 authority, rejects split views and authority rebinding, and verifies cumulative offline replay without requiring the retired key.
+A release using post-Run-165 archive transparency MUST pass `maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_continue_archive_merkle_authority.py`. The gate requires the first new checkpoint to extend Run 165's exact preserved Run 164 tree state with a valid RFC6962 consistency proof, verifies signatures under the active Run 165 authority, rejects split views and authority rebinding, and verifies cumulative offline replay without requiring the retired key.
 
 ## Run 167 — recursive Merkle authority re-bridge gate
 Require an exact latest-checkpoint handoff for every post-Run-166 authority change. Scheduled rotation must verify old + new log/gossip signatures; compromise recovery must use the independent recovery quorum and forbid old signatures. The first replacement-key append must prove RFC6962 consistency from the latest accepted tree, and all Run 167 history must replay offline before promotion.

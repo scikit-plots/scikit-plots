@@ -1,0 +1,8 @@
+- The HF Spaces proxy's release tooling no longer ships in the library or in
+  the proxy folder an operator uploads. The release gates (``security/``), the
+  live Redis chaos runner (``ci/``) and ``docker-compose.hardened.reference.yml``
+  moved to ``maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/``
+  beside their guides, and run from a source checkout as before through that
+  folder's ``gate.py``; install its ``requirements.txt`` first. Gates, options,
+  exit codes, output and the runtime digests are unchanged. The proxy folder
+  holds the deploy unit only.

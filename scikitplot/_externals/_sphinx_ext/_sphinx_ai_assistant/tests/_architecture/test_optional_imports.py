@@ -55,9 +55,11 @@ def test_the_list_matches_the_partial_distribution_extras():
     [
         (ModuleNotFoundError("x", name="fastapi"), "fastapi"),
         (
-            ModuleNotFoundError("x", name="cryptography.hazmat.primitives"),
-            "cryptography",
+            ModuleNotFoundError("x", name="redis.asyncio.cluster"),
+            "redis",
         ),
+        # A test requirement, not an extra: missing, it is an error, not a skip.
+        (ModuleNotFoundError("x", name="cryptography.hazmat.primitives"), None),
         (ModuleNotFoundError("x", name="scikitplot._nope"), None),
         (
             ModuleNotFoundError("x", name="fastapi_extra"),
@@ -74,6 +76,7 @@ def test_the_list_matches_the_partial_distribution_extras():
     ids=[
         "direct",
         "submodule",
+        "test-requirement",
         "first-party",
         "prefix",
         "unnamed",

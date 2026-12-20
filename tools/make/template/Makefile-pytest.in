@@ -46,7 +46,7 @@
 
 # python -m cProfile -o /tmp/release-evidence-slow.prof \
 #   -m pytest -q \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_release_evidence.py::test_release_evidence_rejects_logging_telemetry_and_redis_paper_claims
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_verify_release_evidence.py::test_release_evidence_rejects_logging_telemetry_and_redis_paper_claims
 
 ## Then inspect the cumulative hotspots:
 
@@ -135,10 +135,10 @@ profile:
 ######################################################################
 
 # grep -n -E 'json\.dumps|_canonical\(|json\.dump|_sha_bytes\(' \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_archive_merkle_transparency.py \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/anchor_archive_health.py
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_archive_merkle_transparency.py \
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/anchor_archive_health.py
 
-# nl -ba scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_archive_merkle_transparency.py | sed -n '642,735p'
+# nl -ba maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_archive_merkle_transparency.py | sed -n '642,735p'
 
 # python - <<'PY'
 # import pstats
@@ -174,27 +174,27 @@ profile:
 # PY
 
 # rg -n '_fixture\(|_anchored\(|_witnessed\(|_preserved\(' \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_archive_merkle_transparency.py \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_anchor_archive_health.py \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_witness_archive_health.py
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_verify_archive_merkle_transparency.py \
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_anchor_archive_health.py \
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_witness_archive_health.py
 
 # rg -n 'write_text|write_bytes|unlink\(|rename\(|replace\(|rmtree|chmod|mutat|corrupt|tamper' \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_archive_merkle_transparency.py
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_verify_archive_merkle_transparency.py
 
 # grep -nE '_fixture\(|_anchored\(|_witnessed\(|_preserved\(' \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_archive_merkle_transparency.py \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_anchor_archive_health.py \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_witness_archive_health.py
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_verify_archive_merkle_transparency.py \
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_anchor_archive_health.py \
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_witness_archive_health.py
 
-# nl -ba scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_archive_merkle_transparency.py | sed -n '1270,1415p'
-# nl -ba scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_archive_merkle_transparency.py | sed -n '600,710p'
+# nl -ba maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_archive_merkle_transparency.py | sed -n '1270,1415p'
+# nl -ba maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_archive_merkle_transparency.py | sed -n '600,710p'
 
-# nl -ba scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_anchor_archive_health.py | sed -n '130,210p'
+# nl -ba maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_anchor_archive_health.py | sed -n '130,210p'
 # grep -nE '^def (_fixture|_anchored|_setup|_run160|_run161|_witnessed|_preserved)|^def _membership' \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_archive_merkle_transparency.py \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_anchor_archive_health.py \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_witness_archive_health.py \
-#   scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_audit_archive_retention.py
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_verify_archive_merkle_transparency.py \
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_anchor_archive_health.py \
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_witness_archive_health.py \
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_audit_archive_retention.py
 
 ######################################################################
 ##

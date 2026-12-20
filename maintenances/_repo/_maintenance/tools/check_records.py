@@ -2138,13 +2138,47 @@ _ORDER_FREE = frozenset(
 #: whose file has no finding left is itself an error, so it cannot outlive
 #: the fix.
 _WALK_ORDER_PENDING = {
-    path: "native evidence must be re-recorded with the edit "
-    "(upcoming_changes/tools/maint_tools/annoy-maintenance-walk-order.md)"
-    for path in (
-        "maintenances/cexternals/_annoy/_maintenance/maintenance.py",
-        "maintenances/cexternals/_annoy/_maintenance/tests/test_contract.py",
-        "maintenances/cexternals/_annoy/_maintenance/tools/bench_kernels.py",
-    )
+    **{
+        path: "native evidence must be re-recorded with the edit "
+        "(upcoming_changes/tools/maint_tools/annoy-maintenance-walk-order.md)"
+        for path in (
+            "maintenances/cexternals/_annoy/_maintenance/maintenance.py",
+            "maintenances/cexternals/_annoy/_maintenance/tests/test_contract.py",
+            "maintenances/cexternals/_annoy/_maintenance/tools/bench_kernels.py",
+        )
+    },
+    **{
+        path: "release gates keep their logic in a move; sorting is its own change "
+        "(upcoming_changes/scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/"
+        "release-gates-walk-folders-unsorted.md)"
+        for path in (
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/_frozen_input.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/audit_archive_retention.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/continue_recovered_trust.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/govern_release_history.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/maintain_release_trust.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/preserve_release_history.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/promote_release.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/seal_release_governance.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/source_tree.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_attestation_lifecycle.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_native_status_provenance.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/witness_archive_health.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/witness_publication.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/_stages.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_archive_native_status_evidence.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_audit_archive_retention.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_continue_recovered_trust.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_finalize_publication.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_govern_release_history.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_maintain_release_trust.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_preserve_release_history.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_promote_release.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_publish_release.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_rebridge_archive_merkle_authority.py",
+            "maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tests/security/test_seal_release_governance.py",
+        )
+    },
 }
 #: Calls that pass their input's order on unchanged.
 _ORDER_KEEPING = frozenset({"list", "tuple", "filter", "map"})

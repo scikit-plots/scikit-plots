@@ -1,0 +1,3 @@
+# Installed by CI's maintenance-test job before it runs this folder
+# (.github/workflows/pr_check_records.yml): the release tooling's own needs.
+-r ../../_hf_spaces_proxy/requirements.txt

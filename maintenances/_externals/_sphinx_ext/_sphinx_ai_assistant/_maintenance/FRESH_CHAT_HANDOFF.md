@@ -118,7 +118,7 @@ environment.
 The second user-local failure is also closed:
 
 ```text
-node  tests/_hf_spaces_proxy/security/test_anchor_archive_health.py::
+node  _maintenance/tests/security/test_anchor_archive_health.py::
       test_run163_anchor_bootstrap_and_offline_verify
 class canonical test-fixture namespace drift
 root  _threshold_root() generated with-key-* / with-identity-* / with-op-*
@@ -134,7 +134,7 @@ namespace.
 The third user-local failure is closed:
 
 ```text
-node  tests/_hf_spaces_proxy/security/test_anchor_archive_health.py::
+node  _maintenance/tests/security/test_anchor_archive_health.py::
       test_run163_command_adapter_bounds_output
 class production subprocess resource-ownership defect
 root  child was killed/reaped on overflow but parent stdout/stderr readers were
@@ -148,7 +148,7 @@ proof bounded-output family 7/7; Run151 14/14; Run159 33/33; Run160 34/34;
 The fourth user-local failure is closed:
 
 ```text
-node  tests/_hf_spaces_proxy/security/test_archive_native_status_evidence.py::
+node  _maintenance/tests/security/test_archive_native_status_evidence.py::
       test_run160_command_adapter_bounds_output_while_produced
 class environment/isolation test mismatch
 root  the test passed a Python script directly and relied on
@@ -166,7 +166,7 @@ Production hermeticity remains unchanged; do not restore the parent PATH.
 The fifth user-local failure is closed:
 
 ```text
-node  tests/_hf_spaces_proxy/security/test_audit_archive_retention.py::
+node  _maintenance/tests/security/test_audit_archive_retention.py::
       test_run161_rejects_archive_auditor_operator_overlap
 class canonical test-fixture destructuring / path-ownership typo
 root  _setup() returns membership Path as slot 10 and targets list as slot 11;
@@ -183,7 +183,7 @@ APIs to accommodate the malformed test.
 The sixth user-local failure is closed:
 
 ```text
-node  tests/_hf_spaces_proxy/security/test_verify_attestation_lifecycle.py::
+node  _maintenance/tests/security/test_verify_attestation_lifecycle.py::
       test_run158_status_versions_cannot_skip
 class canonical test fixture/path-ownership typo
 root  _initialized() returned the valid previous lifecycle directory as `out`, but

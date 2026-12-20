@@ -32,7 +32,7 @@ Optional extras:
 - `pip install "scikit-plots-skinny @ git+https://github.com/scikit-plots/scikit-plots.git@main#subdirectory=libs/skinny" "scikit-plots-sphinx-ext[gallery-jupyterlite] @ git+https://github.com/scikit-plots/scikit-plots.git@main#subdirectory=libs/sphinx-ext"`: `sphinx-gallery`
 - `pip install "scikit-plots-skinny @ git+https://github.com/scikit-plots/scikit-plots.git@main#subdirectory=libs/skinny" "scikit-plots-sphinx-ext[llm] @ git+https://github.com/scikit-plots/scikit-plots.git@main#subdirectory=libs/sphinx-ext"`: `sphinx-markdown-builder`
 - `pip install "scikit-plots-skinny @ git+https://github.com/scikit-plots/scikit-plots.git@main#subdirectory=libs/skinny" "scikit-plots-sphinx-ext[youtube-gallery] @ git+https://github.com/scikit-plots/scikit-plots.git@main#subdirectory=libs/sphinx-ext"`: `defusedxml`, `pyyaml`
-- `pip install "scikit-plots-skinny @ git+https://github.com/scikit-plots/scikit-plots.git@main#subdirectory=libs/skinny" "scikit-plots-sphinx-ext[proxy] @ git+https://github.com/scikit-plots/scikit-plots.git@main#subdirectory=libs/sphinx-ext"`: `cryptography`, `fastapi`, `httpx`, `huggingface_hub`, `pandas`, `redis`, `starlette`, `tomli; python_version < "3.11"`, `typing_extensions`
+- `pip install "scikit-plots-skinny @ git+https://github.com/scikit-plots/scikit-plots.git@main#subdirectory=libs/skinny" "scikit-plots-sphinx-ext[proxy] @ git+https://github.com/scikit-plots/scikit-plots.git@main#subdirectory=libs/sphinx-ext"`: `fastapi`, `httpx`, `huggingface_hub`, `pandas`, `redis`, `starlette`, `typing_extensions`
 
 Every spelling an installer accepts names the same project, so `scikit_plots_sphinx_ext` installs it too.
 
