@@ -1,0 +1,8 @@
+- The HF Spaces proxy's release gates (``security/`` and ``ci/``) now find
+  the files the Space runs through the ``_space`` package, by one helper,
+  ``security/_runtime.py``, instead of each gate walking up from its own
+  file. The gates check the same folders and give the same digests as
+  before; this is the first step to keeping the release tooling out of the
+  folder the Space ships. A test fails if a gate walks up from its own path
+  again, and the supply-chain test now runs the gate the documented way,
+  ``python -I gate.py security.verify_supply_chain``.

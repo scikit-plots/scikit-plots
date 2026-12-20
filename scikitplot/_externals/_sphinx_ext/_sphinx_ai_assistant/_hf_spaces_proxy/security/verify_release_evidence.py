@@ -25,12 +25,13 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # the same parser, as the package it came from
 
+from ._runtime import proxy_root
+from .source_tree import EXTENSION_ROOT, source_tree_sha256
+
 logger = logging.getLogger(__name__)
 
 HERE = Path(__file__).resolve().parent
-from .source_tree import EXTENSION_ROOT, source_tree_sha256
-
-ROOT = HERE.parent
+ROOT = proxy_root()
 POLICY = tomllib.loads(
     (HERE / "release_evidence_policy.toml").read_text(encoding="utf-8")
 )
