@@ -1,0 +1,5 @@
+- ``tools/maint_tools/submodule_check.py mutate`` reports how many tests its
+  unmutated baseline skipped (``baseline_skipped`` with ``--json``), and when a
+  mutant survives while tests were skipped, it says that a survivor may be one
+  only a skipped test kills: rerun with a ``--python`` that has the suite's
+  optional dependencies before calling the test weak.

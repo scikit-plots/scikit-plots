@@ -953,3 +953,55 @@ class LaneCommandLineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SkippedInTests(unittest.TestCase):
+    """A survivor is only a weak test once the baseline skipped nothing."""
+
+    def test_the_skipped_count_is_read_from_the_summary(self) -> None:
+        for summary, expected in (
+            ("40 passed, 3 skipped in 1.20s", 3),
+            ("1 failed, 2538 passed, 15 skipped, 5 xfailed in 39s", 15),
+            ("12 passed in 0.5s", 0),
+            ("", 0),
+            (None, 0),
+            ("3 skippedx", 0),
+        ):
+            with self.subTest(summary=summary):
+                self.assertEqual(MODULE.skipped_in(summary), expected)
+
+
+class SkippedNoteTests(unittest.TestCase):
+    """The text and JSON reports carry the baseline's skips."""
+
+    def _main(self, results, summary, *argv):
+        import contextlib
+        import io
+        from unittest import mock
+
+        report = {"baseline": {"status": 0, "summary": summary, "tail": []}, "results": results}
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(MODULE, "load_spec", return_value={"memory_mib": None}), \
+                mock.patch.object(MODULE, "mutate", return_value=report), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):  # fmt: skip
+            status = MODULE.main(["mutate", "spec.json", *argv])
+        return status, out.getvalue(), err.getvalue()
+
+    def test_a_survivor_with_skips_in_the_baseline_says_so(self) -> None:
+        status, out, err = self._main([{"label": "m", "killed": False, "summary": ""}], "9 passed, 2 skipped in 1s")
+        self.assertEqual(status, 1)
+        self.assertIn("1 survived", out)
+        self.assertIn("skipped 2 test(s)", err)
+
+    def test_no_note_without_a_survivor_or_without_skips(self) -> None:
+        for results, summary in (
+            ([{"label": "m", "killed": True, "summary": ""}], "9 passed, 2 skipped in 1s"),
+            ([{"label": "m", "killed": False, "summary": ""}], "9 passed in 1s"),
+        ):
+            with self.subTest(summary=summary):
+                _, _, err = self._main(results, summary)
+                self.assertEqual(err, "")
+
+    def test_json_reports_the_count(self) -> None:
+        _, out, _ = self._main([{"label": "m", "killed": False, "summary": ""}], "9 passed, 4 skipped in 1s", "--json")
+        self.assertEqual(json.loads(out)["baseline_skipped"], 4)

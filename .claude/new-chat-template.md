@@ -213,6 +213,9 @@ one line.
   adds, run with `submodule_check.py mutate SPEC`: every mutation killed.
   For a maintenance tool, the spec names its `tests` instead of a `package`
   (the checkout is copied once; `maint_*.json` are examples).
+  A survivor with a note that the baseline skipped tests is not yet a weak
+  test: rerun with `--python` set to an interpreter that has the optional
+  dependencies.
 - The submodule's probes under `_maintenance/evidence/`, and a check that
   default output is byte-identical when the change is opt-in.
 - A change to a corpus reader or filter: snapshot a real folder of files

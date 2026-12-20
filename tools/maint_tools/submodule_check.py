@@ -53,7 +53,11 @@ interpreter is unusable.
 ``mutate`` reads a spec (see :func:`load_spec`), runs the unmutated suite
 once (it must pass, or nothing is concluded), then each mutation in a fresh
 stand-in. Exit status: 0 when every mutation is killed, 1 when one survives,
-2 when the spec or the baseline is unusable.
+2 when the spec or the baseline is unusable. A test that skips kills
+nothing, so when a mutant survives and the baseline skipped tests (a missing
+optional dependency, say), the output says so (``baseline_skipped`` with
+``--json``): rerun with a ``--python`` that has the dependencies before
+calling the test weak.
 
 Spec format
 -----------
@@ -890,6 +894,34 @@ def load_spec(path: Path) -> dict:
     return spec
 
 
+_SKIPPED = re.compile(r"\b(\d+) skipped\b")
+
+
+def skipped_in(summary: str) -> int:
+    """
+    Return how many tests a pytest summary line reports as skipped.
+
+    Parameters
+    ----------
+    summary : str
+        pytest's last line, for example ``"40 passed, 3 skipped in 1.2s"``.
+
+    Returns
+    -------
+    int
+        The skipped count, ``0`` when the line names none.
+
+    Notes
+    -----
+    A test that skips (``pytest.importorskip``, a missing server) kills no
+    mutant, so a mutant only it would catch is reported as a survivor. The
+    count in the baseline is what tells a weak test from a missing optional
+    dependency.
+    """
+    found = _SKIPPED.search(summary or "")
+    return int(found.group(1)) if found else 0
+
+
 def mutate(spec: dict, *, root: Path, python: str, workdir: Path, memory_mib=None):
     """
     Run the baseline and every mutation of ``spec``.
@@ -1466,13 +1498,21 @@ def main(argv=None) -> int:
         print(f"submodule_check: {exc}", file=sys.stderr)
         return 2
     survived = [r["label"] for r in report["results"] if not r["killed"]]
+    skipped = skipped_in(report["baseline"]["summary"])
     if args.json:
-        print(json.dumps({**report, "survived": survived}, indent=2))
+        print(json.dumps({**report, "survived": survived, "baseline_skipped": skipped}, indent=2))
     else:
         for result in report["results"]:
             state = "KILLED  " if result["killed"] else "SURVIVED"
             print(f"{state} {result['label']}")
         print(f"{len(report['results']) - len(survived)} killed, {len(survived)} survived")
+        if survived and skipped:
+            print(
+                f"note: the unmutated suite skipped {skipped} test(s); a survivor may be "
+                "a mutant only a skipped test kills. Rerun with --python set to an "
+                "interpreter that has the suite's optional dependencies.",
+                file=sys.stderr,
+            )
     return 1 if survived else 0
 
 
