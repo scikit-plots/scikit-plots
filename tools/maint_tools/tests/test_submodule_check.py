@@ -1005,3 +1005,93 @@ class SkippedNoteTests(unittest.TestCase):
     def test_json_reports_the_count(self) -> None:
         _, out, _ = self._main([{"label": "m", "killed": False, "summary": ""}], "9 passed, 4 skipped in 1s", "--json")
         self.assertEqual(json.loads(out)["baseline_skipped"], 4)
+
+
+_FAKE_CORE = "def double(x):\n    return 2 * x\n"
+#: The installed test reads the installed module next to it: under ``-I`` the
+#: fake install is not on ``sys.path``, which is exactly what is under test.
+_FAKE_TEST = (
+    "from pathlib import Path\n"
+    "ns = {}\n"
+    "exec((Path(__file__).parent.parent / 'core.py').read_text(), ns)\n"
+    "def test_double():\n"
+    "    assert ns['double'](3) == 6\n"
+)
+
+
+class InstalledTests(unittest.TestCase):
+    """``"against": "installed"``: mutate a build, never the checkout."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = Path(self._tmp.name)
+        self.root, self.site = self.tmp / "checkout", self.tmp / "site"
+        for base in (self.root, self.site):
+            (base / "scikitplot" / "fake" / "tests").mkdir(parents=True)
+            (base / "scikitplot" / "fake" / "core.py").write_text(_FAKE_CORE, encoding="utf-8")
+            (base / "scikitplot" / "fake" / "tests" / "test_core.py").write_text(_FAKE_TEST, encoding="utf-8")
+        self.spec = {
+            "against": "installed",
+            "tests": ["scikitplot/fake/tests/test_core.py"],
+            "pytest_args": ["-q"],
+            "mutations": [
+                {"label": "doubles wrongly", "file": "scikitplot/fake/core.py",
+                 "old": "2 * x", "new": "3 * x"},
+                {"label": "same value", "file": "scikitplot/fake/core.py",
+                 "old": "2 * x", "new": "x + x"},
+            ],
+        }  # fmt: skip
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def _run(self, spec=None):
+        return MODULE._mutate_installed(
+            spec or self.spec, root=self.root, python=sys.executable,
+            workdir=self.tmp / "work", site=self.site,
+        )  # fmt: skip
+
+    def test_mutations_edit_the_install_and_are_restored(self) -> None:
+        report = self._run()
+        self.assertEqual([r["killed"] for r in report["results"]], [True, False])
+        self.assertEqual((self.site / "scikitplot/fake/core.py").read_text(encoding="utf-8"), _FAKE_CORE)
+        self.assertEqual((self.root / "scikitplot/fake/core.py").read_text(encoding="utf-8"), _FAKE_CORE)
+        self.assertEqual(list((self.site / "scikitplot/fake").rglob("*.pyc")), [])
+
+    def test_a_stale_install_is_refused_before_anything_runs(self) -> None:
+        (self.site / "scikitplot/fake/core.py").write_text(_FAKE_CORE + "# old build\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "rebuild and reinstall.*scikitplot/fake/core.py"):
+            self._run()
+        (self.site / "scikitplot/fake/tests/test_core.py").unlink()
+        with self.assertRaisesRegex(ValueError, "not installed"):
+            self._run()
+
+    def test_an_anchor_must_occur_once_in_the_installed_file(self) -> None:
+        spec = dict(self.spec, mutations=[{"label": "m", "file": "scikitplot/fake/core.py", "old": "nope", "new": "x"}])
+        with self.assertRaisesRegex(ValueError, "occurs 0 times"):
+            self._run(spec)
+
+    def test_the_lookup_refuses_a_missing_install(self) -> None:
+        with self.assertRaisesRegex(ValueError, "no regular install"):
+            MODULE.installed_root(sys.executable, self.root, package="no_such_package_xyz_123")
+
+    def test_the_spec_says_where_it_runs(self) -> None:
+        def load(extra):
+            path = self.tmp / "spec.json"
+            path.write_text(json.dumps({**self.spec, **extra}), encoding="utf-8")
+            return MODULE.load_spec(path)
+
+        self.assertEqual(load({})["against"], "installed")
+        self.assertEqual(load({"against": "checkout"})["against"], "checkout")
+        bad = (
+            ({"against": "wheel"}, "must be one of"),
+            ({"tests": ["tools/maint_tools/tests/test_x.py"]}, "not under scikitplot/"),
+        )
+        for extra, message in bad:
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, message):
+                load(extra)
+        package = self.tmp / "package.json"
+        package.write_text(json.dumps({"package": "fakepkg", "against": "installed",
+                                       "mutations": self.spec["mutations"]}), encoding="utf-8")  # fmt: skip
+        with self.assertRaisesRegex(ValueError, "applies to a 'tests' spec only"):
+            MODULE.load_spec(package)

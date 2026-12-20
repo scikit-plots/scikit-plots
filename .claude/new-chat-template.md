@@ -213,6 +213,9 @@ one line.
   adds, run with `submodule_check.py mutate SPEC`: every mutation killed.
   For a maintenance tool, the spec names its `tests` instead of a `package`
   (the checkout is copied once; `maint_*.json` are examples).
+  For code that needs compiled extensions, build and install the branch and
+  give the spec `"against": "installed"`, with `--python` set to that
+  interpreter.
   A survivor with a note that the baseline skipped tests is not yet a weak
   test: rerun with `--python` set to an interpreter that has the optional
   dependencies.
