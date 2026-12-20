@@ -1,0 +1,6 @@
+- The video directive's HTML visitor ``visit_video_node_html`` now uses a
+  ``platform_url_privacy`` passed to it; the value was overwritten by the
+  node's before use (inherited from sphinxcontrib-youtube 1.4.1), so the
+  argument had no effect. ``additional_attr`` defaults to ``None`` instead of
+  a shared ``{}`` and refuses a value that is not a mapping. The built pages
+  are unchanged: no caller passes a privacy URL.

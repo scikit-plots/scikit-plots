@@ -1,0 +1,38 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/tests/test_utils.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "the explicit privacy URL ignored again (upstream)",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/utils.py",
+   "old": "    if platform_url_privacy is None:\n        platform_url_privacy = node[\"platform_url_privacy\"]\n",
+   "new": "    platform_url_privacy = node[\"platform_url_privacy\"]\n"
+  },
+  {
+   "label": "a shared dict default again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/utils.py",
+   "old": "def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr=None):",
+   "new": "def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr={}):"
+  },
+  {
+   "label": "a non-mapping accepted",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/utils.py",
+   "old": "    elif not isinstance(additional_attr, Mapping):",
+   "new": "    elif False:"
+  },
+  {
+   "label": "privacy mode ignored",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/utils.py",
+   "old": "    if _privacy_enabled(node.get(\"privacy_mode\")) and platform_url_privacy:",
+   "new": "    if False and platform_url_privacy:"
+  }
+ ]
+}
