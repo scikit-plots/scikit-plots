@@ -37,7 +37,6 @@
       "tests-file:gcc_build_bitness.py",
       "tests-file:process_src_template.py",
       "tests-file:system_info.py",
-      "tests-file:tempita.py",
       "tests-file:version.py",
       "tests-init"
     ],

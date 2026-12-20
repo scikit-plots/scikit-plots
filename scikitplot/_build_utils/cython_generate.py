@@ -57,29 +57,25 @@ import argparse
 from typing import Dict, List, Optional, Tuple, Any
 
 # ---------------------------------------------------------------------------
-# Import Tempita – Cython ships its own copy; fall back to standalone package
+# Tempita comes from Cython, a build dependency (pyproject.toml).
 # ---------------------------------------------------------------------------
+# There is no fallback to the standalone ``tempita`` package: run as a script,
+# this folder is first on ``sys.path``, so ``import tempita`` finds the sibling
+# ``tempita.py`` build script instead of the package, and the import "worked"
+# with no ``Template`` in it. The fallback never ran as intended.
 try:
     from Cython import Tempita as _tempita_mod
+except ImportError:  # pragma: no cover - Cython is a build dependency
+    print(
+        "ERROR: Cython is required: it ships the Tempita template engine these\n"
+        "build scripts use (a build dependency, see pyproject.toml):\n"
+        "    pip install 'cython>=3.0.8'",
+        file=sys.stderr,
+    )
+    sys.exit(1)
 
-    _Template = _tempita_mod.Template
-    _tempita_source = "Cython.Tempita"
-except ImportError:
-    try:
-        import tempita as _tempita_mod  # type: ignore[no-redef]
-
-        _Template = _tempita_mod.Template
-        _tempita_source = "tempita (standalone)"
-    except ImportError:
-        print(
-            "ERROR: Tempita not available.\n"
-            "Install Cython (preferred) or the standalone tempita package:\n"
-            "    pip install cython\n"
-            "    # or\n"
-            "    pip install tempita",
-            file=sys.stderr,
-        )
-        sys.exit(1)
+_Template = _tempita_mod.Template
+_tempita_source = "Cython.Tempita"
 
 
 def validate_template_content(
