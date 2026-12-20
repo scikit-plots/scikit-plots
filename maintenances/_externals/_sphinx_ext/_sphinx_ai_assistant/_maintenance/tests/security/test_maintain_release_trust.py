@@ -479,7 +479,7 @@ def test_run156_offline_recovery_verifier_detects_signature_mutation(tmp_path: P
 
 def test_run156_outputs_contain_no_private_key_material(tmp_path: Path):
     _, out, *_ = _recover(tmp_path)
-    text = "\n".join(p.read_text(encoding="utf-8") for p in out.iterdir())
+    text = "\n".join(p.read_text(encoding="utf-8") for p in sorted(out.iterdir()))
     for needle in ("privateKey", "private key", "seed", "hsmHandle", "secretKey"):
         assert needle.lower() not in text.lower()
 

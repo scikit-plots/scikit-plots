@@ -533,7 +533,7 @@ def test_run160_duplicate_json_keys_are_rejected(tmp_path: Path):
 
 
 def test_run160_persistent_output_contains_no_local_paths_or_private_key_markers(tmp_path: Path):
-    _, native_dir, out, _, _ = _preserved(tmp_path); raw = b"\n".join(p.read_bytes() for p in out.iterdir()).lower()
+    _, native_dir, out, _, _ = _preserved(tmp_path); raw = b"\n".join(p.read_bytes() for p in sorted(out.iterdir())).lower()
     assert str(native_dir).encode().lower() not in raw
     assert b"private_key" not in raw and b"privatekey" not in raw and b"localpath" not in raw and b"seed" not in raw
 

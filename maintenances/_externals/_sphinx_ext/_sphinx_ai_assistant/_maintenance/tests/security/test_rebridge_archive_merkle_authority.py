@@ -345,7 +345,7 @@ def test_run167_live_epoch_expires_but_historical_replay_survives(base, tmp_path
 def test_run167_output_is_canonical_and_allowlisted(base, tmp_path):
     out, _, _, _, _ = _advance(base, tmp_path)
     assert {p.name for p in out.iterdir()} == rb._OUTPUT_NAMES
-    for p in out.iterdir():
+    for p in sorted(out.iterdir()):
         assert p.read_bytes() == rb._canonical(json.loads(p.read_bytes()))
 
 

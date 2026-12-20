@@ -719,7 +719,7 @@ def _validate_run154_dir(  # ruff: ignore[too-many-branches]
         d = root / dirname
         if d.is_symlink() or not d.is_dir() or not any(d.iterdir()):
             _fail("RUN154_EVIDENCE_DIRECTORY_INVALID")
-        for item in d.iterdir():
+        for item in sorted(d.iterdir()):
             if item.is_symlink() or not item.is_file():
                 _fail("RUN154_EVIDENCE_ENTRY_INVALID")
             _read(item, "RUN154_EVIDENCE_ENTRY")
@@ -818,7 +818,7 @@ def _validate_run154_dir(  # ruff: ignore[too-many-branches]
         _sha_bytes(_canonical_bytes(x)) for x in entry.get("approvals", [])
     ) != sorted(approval_hashes):
         _fail("RUN154_APPROVAL_ENTRY_REBIND_FAILED")
-    archive_hash_list = [_sha(p) for p in (root / "archive-results").iterdir()]
+    archive_hash_list = [_sha(p) for p in sorted((root / "archive-results").iterdir())]
     archive_hashes = set(archive_hash_list)
     archives = receipt.get("archives")
     if not isinstance(archives, list) or not archives:

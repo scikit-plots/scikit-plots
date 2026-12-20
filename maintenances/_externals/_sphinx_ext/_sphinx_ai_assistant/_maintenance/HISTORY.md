@@ -794,3 +794,15 @@ the source that the stale tests had stopped reaching.
   test requirements, and `tests/_optional.py` no longer treats them as optional.
 - Opened: `release-gates-walk-folders-unsorted.md` (the walk-order rule now
   reaches the gates).
+
+## 2026-12-20 — the release gates walk folders in sorted order (PR 1242)
+
+- Closed `release-gates-walk-folders-unsorted.md`: 42 directory walks in 13
+  gates and 12 of their test modules now sort (`sorted(...)`, or
+  `dirnames.sort(); filenames.sort()` in `os.walk`), and
+  `_WALK_ORDER_PENDING` lists none of them.
+- Order mattered in places: `seal_release_governance.py` recorded
+  `archive_hash_list` in listing order, several gates built the input lists
+  they hash in listing order, and four tests took `next(...)` of an unsorted
+  listing. `source_tree_sha256` gives the same digest as before (it already
+  sorted its result).

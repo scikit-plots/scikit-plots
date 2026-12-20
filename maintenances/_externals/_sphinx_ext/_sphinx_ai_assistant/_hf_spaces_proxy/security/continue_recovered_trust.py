@@ -1066,8 +1066,8 @@ def activate_recovery(  # ruff: ignore[undocumented-public-function]
     if target.exists() or target.is_symlink():
         _fail("CONTINUITY_OUTPUT_ALREADY_EXISTS")
     inputs = (
-        [p for p in sealed.rglob("*") if p.is_file()]
-        + [p for p in recovery.rglob("*") if p.is_file()]
+        [p for p in sorted(sealed.rglob("*")) if p.is_file()]
+        + [p for p in sorted(recovery.rglob("*")) if p.is_file()]
         + attestation_paths
         + attestation_trust_root_paths
     )
@@ -1605,8 +1605,8 @@ def advance_governance(  # ruff: ignore[undocumented-public-function]
     if target.exists() or target.is_symlink():
         _fail("CONTINUITY_ADVANCE_OUTPUT_ALREADY_EXISTS")
     inputs = (
-        [p for p in prev.rglob("*") if p.is_file()]
-        + [p for p in candidate["root"].rglob("*") if p.is_file()]
+        [p for p in sorted(prev.rglob("*")) if p.is_file()]
+        + [p for p in sorted(candidate["root"].rglob("*")) if p.is_file()]
         + authorization_signature_paths
         + ([next_root_path] if next_root_path else [])
         + list(root_attestation_paths or [])

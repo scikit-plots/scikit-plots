@@ -242,7 +242,7 @@ def _file_fingerprint(path: Path, code: str) -> tuple[str, int, int]:
 def _dir_fingerprint(root: Path, code: str) -> dict[str, tuple[str, int, int]]:
     root = _regular_dir(root, code)
     out = {}
-    for p in root.iterdir():
+    for p in sorted(root.iterdir()):
         if p.is_symlink() or not p.is_file():
             _fail(code)
         out[p.name] = _file_fingerprint(p, code)

@@ -297,7 +297,7 @@ def _validate_witnessed(  # ruff: ignore[too-many-branches]
         directory = root / dirname
         if directory.is_symlink() or not directory.is_dir():
             _fail("RUN152_EVIDENCE_DIRECTORY_INVALID")
-        for item in directory.iterdir():
+        for item in sorted(directory.iterdir()):
             if item.is_symlink() or not item.is_file():
                 _fail("RUN152_EVIDENCE_ENTRY_INVALID")
             _read_json(item, "RUN152_EVIDENCE_ENTRY")

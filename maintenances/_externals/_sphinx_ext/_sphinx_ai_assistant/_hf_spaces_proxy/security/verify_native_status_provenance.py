@@ -1186,7 +1186,7 @@ def initialize_native_status(  # ruff: ignore[undocumented-public-function]
     if target.exists() or target.is_symlink():
         _fail("NATIVE_OUTPUT_ALREADY_EXISTS")
     inputs = (
-        [p for p in pred.rglob("*") if p.is_file()]
+        [p for p in sorted(pred.rglob("*")) if p.is_file()]
         + list(crl_paths)
         + list(ocsp_paths)
         + list(vendor_manifest_paths or [])
@@ -1509,7 +1509,7 @@ def advance_native_status(  # ruff: ignore[undocumented-public-function]
     if target.exists() or target.is_symlink():
         _fail("NATIVE_ADVANCE_OUTPUT_ALREADY_EXISTS")
     inputs = (
-        [p for p in prev.rglob("*") if p.is_file()] + list(crl_paths) + list(ocsp_paths)
+        [p for p in sorted(prev.rglob("*")) if p.is_file()] + list(crl_paths) + list(ocsp_paths)
     )
     before = _input_hashes(inputs)
     _write_output(

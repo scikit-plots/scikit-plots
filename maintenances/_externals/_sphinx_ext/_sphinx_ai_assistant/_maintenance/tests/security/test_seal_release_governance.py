@@ -252,7 +252,7 @@ def test_run155_signature_subject_binds_exact_candidate_snapshot(tmp_path: Path)
     root_path, pin = _bootstrap(tmp_path, envelope)
     sigs = _authorization_files(tmp_path / "sigs", candidate, envelope, private)
     # Mutating any Run 154 sidecar causes candidate validation/rebinding failure before sealing.
-    archive = next((candidate / "archive-results").iterdir())
+    archive = sorted((candidate / "archive-results").iterdir())[0]
     changed = json.loads(archive.read_text(encoding="utf-8"))
     changed["verifiedAt"] = "2026-09-05T09:00:01Z"
     archive.write_bytes(_canonical(changed))
@@ -489,8 +489,8 @@ def test_run155_seal_is_deterministic_for_identical_authority_bytes(tmp_path: Pa
             bootstrap_root_path=root_path, expected_bootstrap_root_sha256=pin, now=NOW,
         )
         outputs.append(out)
-    left = {p.relative_to(outputs[0]): p.read_bytes() for p in outputs[0].rglob("*") if p.is_file()}
-    right = {p.relative_to(outputs[1]): p.read_bytes() for p in outputs[1].rglob("*") if p.is_file()}
+    left = {p.relative_to(outputs[0]): p.read_bytes() for p in sorted(outputs[0].rglob("*")) if p.is_file()}
+    right = {p.relative_to(outputs[1]): p.read_bytes() for p in sorted(outputs[1].rglob("*")) if p.is_file()}
     assert left == right
 
 

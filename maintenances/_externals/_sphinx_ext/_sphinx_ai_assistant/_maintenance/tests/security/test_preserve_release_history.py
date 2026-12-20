@@ -365,7 +365,7 @@ def test_run153_rejects_previous_history_tamper(tmp_path: Path):
 def test_run153_rejects_run152_sidecar_tamper_before_gossip(tmp_path: Path):
     witnessed = _witnessed(tmp_path / "source")
     state, bundle = _genesis(tmp_path, witnessed)
-    sidecar = next((witnessed / "witness-results").iterdir())
+    sidecar = sorted((witnessed / "witness-results").iterdir())[0]
     sidecar.write_bytes(_canonical({"tampered": True}))
     replicas = [(identity, operator, FakeReplica(identity, operator)) for identity, operator in REPLICAS]
     archives = [(identity, operator, FakeArchive(identity, operator)) for identity, operator in ARCHIVES]

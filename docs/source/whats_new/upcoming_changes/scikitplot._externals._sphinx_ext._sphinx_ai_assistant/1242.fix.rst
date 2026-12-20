@@ -1,0 +1,5 @@
+- The HF Spaces proxy's release gates walk folders in sorted order, so they
+  record and hash the same lists on every machine. Before,
+  ``security.seal_release_governance`` recorded its archive hashes, and several
+  gates built the input lists they hash, in the order the file system listed
+  the files.

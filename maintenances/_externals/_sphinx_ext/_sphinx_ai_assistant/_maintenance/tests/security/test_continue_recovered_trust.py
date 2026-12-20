@@ -269,7 +269,7 @@ def test_run157_activation_is_deterministic(tmp_path: Path):
     base = setup["activated"]
     copy = tmp_path / "copy"
     copy.mkdir()
-    for p in base.iterdir():
+    for p in sorted(base.iterdir()):
         (copy / p.name).write_bytes(p.read_bytes())
     assert (copy / "release-root-continuity-bundle.json").read_bytes() == (base / "release-root-continuity-bundle.json").read_bytes()
     assert continuity.verify_continuity(output_dir=copy, expected_bootstrap_root_sha256=setup["pin"], expected_recovery_root_sha256=setup["rr_pin"], expected_attestation_root_sha256=[setup["ca_pin"]], now=NOW)["ok"]
@@ -532,7 +532,7 @@ def test_run157_duplicate_json_keys_are_rejected(tmp_path: Path):
 
 def test_run157_outputs_contain_no_private_keys(tmp_path: Path):
     setup = _recovered_setup(tmp_path)
-    raw = b"\n".join(p.read_bytes() for p in setup["activated"].iterdir())
+    raw = b"\n".join(p.read_bytes() for p in sorted(setup["activated"].iterdir()))
     lowered = raw.lower()
     assert b"privatekey" not in lowered and b"private_key" not in lowered and b"seed" not in lowered
 

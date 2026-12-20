@@ -46,29 +46,30 @@ def _source_files(root: Path) -> list[Path]:
     while pending:
         directory = pending.pop()
 
-        with os.scandir(directory) as entries:
-            for entry in entries:
-                # Match the existing rule: ignore any path containing
-                # an ignored directory name before checking for symlinks.
-                if entry.name in _IGNORED_DIRS:
-                    continue
+        # Sorted by name, so the walk is the same on every file system;
+        # sorted() exhausts the iterator, which closes its directory handle.
+        for entry in sorted(os.scandir(directory), key=lambda item: item.name):
+            # Match the existing rule: ignore any path containing
+            # an ignored directory name before checking for symlinks.
+            if entry.name in _IGNORED_DIRS:
+                continue
 
-                path = Path(entry.path)
+            path = Path(entry.path)
 
-                # Preserve the existing suffix exclusion. Directories
-                # with these suffixes are still traversed, as with rglob.
-                if path.suffix in _IGNORED_SUFFIXES:
-                    if entry.is_dir(follow_symlinks=False):
-                        pending.append(path)
-                    continue
-
-                if entry.is_symlink():
-                    raise SourceTreeError("SOURCE_TREE_SYMLINK_FORBIDDEN")
-
+            # Preserve the existing suffix exclusion. Directories
+            # with these suffixes are still traversed, as with rglob.
+            if path.suffix in _IGNORED_SUFFIXES:
                 if entry.is_dir(follow_symlinks=False):
                     pending.append(path)
-                elif entry.is_file(follow_symlinks=False):
-                    files.append(path)
+                continue
+
+            if entry.is_symlink():
+                raise SourceTreeError("SOURCE_TREE_SYMLINK_FORBIDDEN")
+
+            if entry.is_dir(follow_symlinks=False):
+                pending.append(path)
+            elif entry.is_file(follow_symlinks=False):
+                files.append(path)
 
     return sorted(files, key=lambda item: item.relative_to(root).as_posix())
 

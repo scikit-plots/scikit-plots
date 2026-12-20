@@ -376,7 +376,7 @@ def _validate_run153_dir(  # ruff: ignore[too-many-branches]
         d = root / dirname
         if d.is_symlink() or not d.is_dir():
             _fail("RUN153_EVIDENCE_DIRECTORY_INVALID")
-        for item in d.iterdir():
+        for item in sorted(d.iterdir()):
             if item.is_symlink() or not item.is_file():
                 _fail("RUN153_EVIDENCE_ENTRY_INVALID")
             _read(item, "RUN153_EVIDENCE_ENTRY")
@@ -935,7 +935,7 @@ def initialize_governance(  # ruff: ignore[undocumented-public-function]
     if _sha_bytes(genesis_raw) != expected_genesis_sha256:
         _fail("GOVERNANCE_GENESIS_PIN_MISMATCH")
     g = _validate_genesis(genesis, history_info=current)
-    init_inputs = [p for p in current["root"].rglob("*") if p.is_file()] + [
+    init_inputs = [p for p in sorted(current["root"].rglob("*")) if p.is_file()] + [
         genesis_path
     ]
     init_hashes = {str(p.resolve()): _sha(p) for p in init_inputs}

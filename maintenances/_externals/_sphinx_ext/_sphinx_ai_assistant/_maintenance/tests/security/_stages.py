@@ -114,11 +114,11 @@ def fingerprint(root: Path) -> str:
         symlink target and file bytes, in sorted path order.
     """
     digest = hashlib.sha256()
-    entries = [
-        Path(directory) / name
-        for directory, dirnames, filenames in os.walk(root, followlinks=False)
-        for name in dirnames + filenames
-    ]
+    entries = []
+    for directory, dirnames, filenames in os.walk(root, followlinks=False):
+        dirnames.sort()
+        filenames.sort()
+        entries += [Path(directory) / name for name in dirnames + filenames]
     for path in sorted(entries, key=lambda p: p.relative_to(root).as_posix()):
         info = os.lstat(path)
         rel = path.relative_to(root).as_posix()
