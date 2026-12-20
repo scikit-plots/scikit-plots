@@ -24,7 +24,7 @@ _LINK = re.compile(r"\]\(([^)\s#]+\.md)(?:#[^)\s]*)?\)")
 def _code(space: str) -> list:
     folder = RUNTIME_ROOT / space
     if space == "_hf_spaces_proxy":
-        return [folder / "app.py", folder / "deduplicate_dataset.py",
+        return [folder / "app.py", *sorted((folder / "dataset").rglob("*.py")),
                 *sorted((folder / "_space").rglob("*.py"))]  # fmt: skip
     return sorted(folder.glob("*.py"))
 

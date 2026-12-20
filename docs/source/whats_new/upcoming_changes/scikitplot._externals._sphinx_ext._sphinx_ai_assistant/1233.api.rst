@@ -1,0 +1,9 @@
+- The HF Spaces proxy's dataset tool moved from ``deduplicate_dataset.py`` at
+  the Space root to the ``dataset`` package: run
+  ``python -m dataset.deduplicate`` from the Space root (the options are
+  unchanged). It no longer runs without its record schema, share-page
+  sanitizer or log redactor: before, a missing one was skipped silently, so
+  rows went unnormalized, page URLs unsanitized and credential-like strings
+  unredacted in the log. The Space image copies ``dataset/`` beside
+  ``app.py`` and ``_space/``, and the release evidence binds every file of
+  both packages.

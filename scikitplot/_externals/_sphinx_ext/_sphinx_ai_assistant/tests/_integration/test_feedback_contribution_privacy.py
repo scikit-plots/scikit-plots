@@ -16,7 +16,7 @@ ROOT = RUNTIME_ROOT
 PROXY = ROOT / "_hf_spaces_proxy"
 
 from ..._hf_spaces_proxy._space._utils import _dataset_schema as schema
-from ..._hf_spaces_proxy import deduplicate_dataset as dd
+from ..._hf_spaces_proxy.dataset import deduplicate as dd
 from ..._hf_spaces_proxy._space import _server as proxy_app
 
 

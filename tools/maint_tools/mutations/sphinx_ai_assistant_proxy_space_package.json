@@ -17,8 +17,8 @@
     {
       "label": "server modules unbound",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
-      "old": "            if path.is_file()\n            and \"__pycache__\"",
-      "new": "            if path.is_file()\n            and path.parent.name == \"_utils\"\n            and \"__pycache__\""
+      "old": "                if path.is_file()\n                and \"__pycache__\"",
+      "new": "                if path.is_file()\n                and path.parent.name == \"_utils\"\n                and \"__pycache__\""
     },
     {
       "label": "bytecode bound",

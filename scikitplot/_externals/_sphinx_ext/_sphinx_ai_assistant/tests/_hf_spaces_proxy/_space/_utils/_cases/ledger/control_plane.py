@@ -23,7 +23,7 @@ from ......._hf_spaces_proxy._space._utils._contribution_ledger import (
 )
 
 from ......._hf_spaces_proxy._space._utils import _dataset_schema as schema
-from ......._hf_spaces_proxy import deduplicate_dataset as dd
+from ......._hf_spaces_proxy.dataset import deduplicate as dd
 from ......._hf_spaces_proxy._space import _server as proxy_app
 
 

@@ -225,7 +225,7 @@ on the same proxy without interfering.
 | `_space/_server.py` | FastAPI proxy application: routes, guards and settings |
 | `_space/_providers/` | Upstream model adapters (OpenAI, Anthropic, Gemini, Hugging Face, ...) |
 | `_space/_page_feedback/` | Byte-identical deployment mirror of the `_sphinx_feedback` backend |
-| `deduplicate_dataset.py` | Canonical dataset reader/deduplicator CLI |
+| `dataset/deduplicate.py` | Canonical dataset reader/deduplicator CLI (`python -m dataset.deduplicate`) |
 | `_space/_utils/` | Contracts, stores, rate limits, catalogs and telemetry used by the server and the deduplication CLI |
 | `_space/_utils/_shared_logic.py` | Shared proxy/service routing, validation, and redaction helpers |
 | `_space/_utils/_share_contract.py` | Global Share schema validation, rendering, and edit-capability helpers |
@@ -251,7 +251,8 @@ on the same proxy without interfering.
 > module in it imports its siblings relatively: the Space runs the same code, under one
 > name, as the tests do. `_space/_page_feedback/` is a deterministic deployment mirror of
 > the authoritative `_sphinx_feedback` backend and must remain byte-matched by tests. The
-> only supported root-level Python entrypoints are `app.py` and `deduplicate_dataset.py`.
+> only supported root-level Python entrypoint is `app.py`; the dataset tools run as
+> `python -m dataset.deduplicate` from the same folder.
 
 ---
 
@@ -458,7 +459,7 @@ For operator/developer analysis, keep each `ct_<record-id>.jsonl` file authorita
 and generate a non-authoritative deterministic merged view instead:
 
 ```bash
-python deduplicate_dataset.py --from-storage-config --contribution-cloud-merged
+python -m dataset.deduplicate --from-storage-config --contribution-cloud-merged
 ```
 
 The generated `ai-contribution-cloud-merged-jsonl-<timestamp>.jsonl` has a manifest
@@ -1176,7 +1177,7 @@ It includes:
 - HF-only, GitHub-only, HF→GitHub and GitHub→HF examples;
 - exact live-write and mirror-failure tests;
 - folder/path tuning and sanitized diagnostics;
-- `deduplicate_dataset.py` legacy and provider-neutral commands;
+- `python -m dataset.deduplicate` legacy and provider-neutral commands;
 - mirror-aware audit/recovery and conflict handling;
 - migration/rollback checklists and official provider references.
 

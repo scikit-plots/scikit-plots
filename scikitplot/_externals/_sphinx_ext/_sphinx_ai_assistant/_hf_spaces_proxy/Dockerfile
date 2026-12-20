@@ -50,7 +50,8 @@ ENV PATH=/opt/venv/bin:$PATH \
 
 WORKDIR /home/user/app
 COPY --chown=1000:1000 _space ./_space
-COPY --chown=1000:1000 app.py deduplicate_dataset.py ./
+COPY --chown=1000:1000 dataset ./dataset
+COPY --chown=1000:1000 app.py ./
 
 USER 1000:1000
 EXPOSE 7860

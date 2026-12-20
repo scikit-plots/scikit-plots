@@ -1,0 +1,48 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/test___init__.py",
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/security/test_verify_release_evidence.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "--noconftest",
+  "-p",
+  "no:randomly",
+  "--rootdir=.",
+  "-k",
+  "dataset or runtime_source or docker or dockerignore or root_contains"
+ ],
+ "mutations": [
+  {
+   "label": "release digest leaves out the dataset package",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/security/verify_release_evidence.py",
+   "old": "RUNTIME_SOURCE_PACKAGES = (\"_space\", \"dataset\")",
+   "new": "RUNTIME_SOURCE_PACKAGES = (\"_space\",)"
+  },
+  {
+   "label": "image does not copy dataset/",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/Dockerfile",
+   "old": "COPY --chown=1000:1000 dataset ./dataset\n",
+   "new": ""
+  },
+  {
+   "label": "build context drops dataset/",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/.dockerignore",
+   "old": "!dataset/\n!dataset/**\n",
+   "new": ""
+  },
+  {
+   "label": "Space mode takes the package branch",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/dataset/deduplicate.py",
+   "old": "if __package__ and \".\" in __package__:\n    from .._space._utils._dataset_schema import (",
+   "new": "if True:\n    from .._space._utils._dataset_schema import ("
+  },
+  {
+   "label": "a silent schema fallback comes back",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/dataset/deduplicate.py",
+   "old": "# The record schema, the share-page sanitizer and the log redactor are required:\n",
+   "new": "_SCHEMA_AVAILABLE = True\n# The record schema, the share-page sanitizer and the log redactor are required:\n"
+  }
+ ]
+}

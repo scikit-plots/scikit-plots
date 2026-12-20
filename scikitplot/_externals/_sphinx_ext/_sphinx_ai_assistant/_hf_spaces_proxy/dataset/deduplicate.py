@@ -1,4 +1,4 @@
-# scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/deduplicate_dataset.py
+# scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/dataset/deduplicate.py
 #
 # flake8: noqa: D213
 #
@@ -6,8 +6,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 r"""
-deduplicate_dataset.py
-======================
+dataset.deduplicate
+===================
 Canonical dataset reader/deduplicator for AI-assistant feedback and contribution
 records.
 
@@ -31,20 +31,20 @@ Examples
 --------
 Legacy Hugging Face command (unchanged)::
 
-    python deduplicate_dataset.py \\
+    python -m dataset.deduplicate \\
         --repo-id scikit-plots/ai-assistant-contributions \\
         --output clean_dataset.jsonl
 
 Local clone/snapshot::
 
-    python deduplicate_dataset.py \\
+    python -m dataset.deduplicate \\
         --local-dir /tmp/ai-assistant-records \\
         --output clean_dataset.jsonl
 
 GitHub-only primary::
 
     export GITHUB_DATASET_READ_TOKEN=github_pat_...
-    python deduplicate_dataset.py \\
+    python -m dataset.deduplicate \\
         --provider github \\
         --repo-id scikit-plots/ai-assistant-records \\
         --token-env GITHUB_DATASET_READ_TOKEN \\
@@ -55,11 +55,11 @@ Use the exact app.py storage topology; primary is selected automatically::
     export RECORD_STORAGE_TARGETS='[...]'
     export AI_RECORD_STORAGE_TOKEN_HF_PRIMARY='hf_...'
     export AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR='github_pat_...'
-    python deduplicate_dataset.py --from-storage-config --output clean_dataset.jsonl
+    python -m dataset.deduplicate --from-storage-config --output clean_dataset.jsonl
 
 Read a specific mirror instead of the primary::
 
-    python deduplicate_dataset.py \\
+    python -m dataset.deduplicate \\
         --from-storage-config \\
         --target-id github-mirror \\
         --output clean_dataset.jsonl
@@ -67,7 +67,7 @@ Read a specific mirror instead of the primary::
 Generate the deterministic derived cloud feedback-review view while keeping individual
 provider records authoritative::
 
-    python deduplicate_dataset.py \
+    python -m dataset.deduplicate \
         --from-storage-config \
         --feedback-review-cloud-merged
 
@@ -77,7 +77,7 @@ integrity/authority ``.manifest.json`` sidecar.
 Generate the deterministic derived cloud contribution view while keeping individual
 provider contribution records authoritative::
 
-    python deduplicate_dataset.py \
+    python -m dataset.deduplicate \
         --from-storage-config \
         --contribution-cloud-merged
 
@@ -88,7 +88,7 @@ authority.
 
 Audit/recovery union across all configured targets::
 
-    python deduplicate_dataset.py \\
+    python -m dataset.deduplicate \\
         --from-storage-config \\
         --all-targets \\
         --stats-only
@@ -144,75 +144,34 @@ from urllib.parse import quote
 
 logger = logging.getLogger(__name__)
 
-# Optional: import _RedactingFilter from _shared_logic when available so that
-# credential-looking strings embedded in dependency exceptions are scrubbed.
-try:
-    from ._space._utils._shared_logic import _RedactingFilter as _REDACTING_FILTER_CLS
-except (ImportError, ValueError):
-    try:
-        from _space._utils._shared_logic import (
-            _RedactingFilter as _REDACTING_FILTER_CLS,
-        )
-    except ImportError:
-        _REDACTING_FILTER_CLS = None  # type: ignore[assignment,misc]
-
-# Optional: normalize records from v1 to v2 schema when _dataset_schema is
-# available alongside this script (standard _hf_spaces_proxy/ deployment).
-try:
-    from ._space._utils._dataset_schema import (
+# The record schema, the share-page sanitizer and the log redactor are required:
+# without them rows would not be normalized, page URLs would not be sanitized
+# and credentials could reach the log. The import is chosen by ``__package__``,
+# never by catching an import error: inside scikit-plots this module is
+# ``..._hf_spaces_proxy.dataset.deduplicate``; on the Space it runs as
+# ``python -m dataset.deduplicate`` beside the top-level ``_space`` package.
+if __package__ and "." in __package__:
+    from .._space._utils._dataset_schema import (
         normalize_model_attribution as _normalize_model_attribution,
     )
-    from ._space._utils._dataset_schema import (
-        normalize_record as _normalize_record,
-    )
-    from ._space._utils._share_contract import (
+    from .._space._utils._dataset_schema import normalize_record as _normalize_record
+    from .._space._utils._share_contract import (
         sanitize_share_page_url as _sanitize_dataset_page,
     )
-
-    _SCHEMA_AVAILABLE = True
-except (ImportError, ValueError):
-    try:
-        from _space._utils._dataset_schema import (
-            normalize_model_attribution as _normalize_model_attribution,
-        )
-        from _space._utils._dataset_schema import (
-            normalize_record as _normalize_record,
-        )
-        from _space._utils._share_contract import (
-            sanitize_share_page_url as _sanitize_dataset_page,
-        )
-
-        _SCHEMA_AVAILABLE = True
-    except ImportError:
-
-        def _normalize_record(raw: dict) -> dict:
-            return raw
-
-        def _normalize_model_attribution(raw: Any) -> dict[str, Any] | None:
-            if not isinstance(raw, dict):
-                return None
-            provider = raw.get("provider")
-            model = raw.get("model")
-            if not isinstance(provider, str) or not provider.strip():
-                return None
-            if not isinstance(model, str) or not model.strip():
-                return None
-            raw_id = raw.get("id")
-            return {
-                "id": raw_id[:256] if isinstance(raw_id, str) and raw_id else None,
-                "provider": provider.strip()[:128],
-                "model": model.strip()[:512],
-                "label": None,
-                "endpoint": None,
-                "info_url": None,
-                "description": None,
-                "default": None,
-            }
-
-        def _sanitize_dataset_page(_value: Any) -> str:
-            return ""
-
-        _SCHEMA_AVAILABLE = False
+    from .._space._utils._shared_logic import (
+        _RedactingFilter as _REDACTING_FILTER_CLS,
+    )
+else:  # the Space: ``dataset`` and ``_space`` are top-level packages
+    from _space._utils._dataset_schema import (
+        normalize_model_attribution as _normalize_model_attribution,
+    )
+    from _space._utils._dataset_schema import normalize_record as _normalize_record
+    from _space._utils._share_contract import (
+        sanitize_share_page_url as _sanitize_dataset_page,
+    )
+    from _space._utils._shared_logic import (
+        _RedactingFilter as _REDACTING_FILTER_CLS,
+    )
 
 
 _SOURCE_PRIORITY: dict[str, int] = {
@@ -1141,10 +1100,9 @@ def _configure_logging() -> None:
     err_handler.setFormatter(level_fmt)
     err_handler.setLevel(logging.WARNING)
 
-    if _REDACTING_FILTER_CLS is not None:
-        redactor = _REDACTING_FILTER_CLS()
-        out_handler.addFilter(redactor)
-        err_handler.addFilter(redactor)
+    redactor = _REDACTING_FILTER_CLS()
+    out_handler.addFilter(redactor)
+    err_handler.addFilter(redactor)
 
     root = logging.getLogger()
     root.handlers = [out_handler, err_handler]
@@ -1168,11 +1126,11 @@ def _storage_sources(
 ) -> list[DatasetSource]:
     """Parse app.py's storage config through the shared _storage implementation."""
     try:
-        try:
-            from ._space._utils._storage import load_storage_targets  # noqa: PLC0415
-        except (ImportError, ValueError):
+        if __package__ and "." in __package__:  # inside scikit-plots
+            from .._space._utils._storage import load_storage_targets  # noqa: PLC0415
+        else:  # the Space: ``_space`` is a top-level package
             from _space._utils._storage import load_storage_targets  # noqa: PLC0415
-    except ImportError as exc:
+    except ImportError as exc:  # a dependency of the storage layer is missing
         raise DatasetSourceError("STORAGE_MODULE_MISSING") from exc
 
     legacy_token, legacy_type = _effective_hf_legacy_token()
@@ -1617,11 +1575,6 @@ def main(  # ruff: ignore[too-many-branches, too-many-return-statements]
         for token in raw_argv
     )
     _configure_logging()
-
-    if not _SCHEMA_AVAILABLE:
-        logger.warning(
-            "_utils/_dataset_schema.py not found; records will not be normalized to the canonical schema."
-        )
 
     if args.max_archive_mb < 1 or args.max_archive_mb > (
         16_384  # ruff: ignore[magic-value-comparison]

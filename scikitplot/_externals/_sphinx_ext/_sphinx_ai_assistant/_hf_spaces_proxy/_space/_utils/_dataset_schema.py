@@ -197,7 +197,7 @@ def _safe_id(value: Any) -> str | None:
         does not fail an otherwise-valid submission — see Principle 2 (no
         silent failures): truncation is itself loud in the sense that a
         truncated UUID will simply never match anything in
-        ``deduplicate_dataset.py``'s join logic, which is the correct,
+        ``dataset/deduplicate.py``'s join logic, which is the correct,
         self-healing outcome for a corrupted ID.
 
     Examples
