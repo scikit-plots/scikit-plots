@@ -1,0 +1,4 @@
+- The HF Spaces proxy's dataset tool, ``python -m _dataset.deduplicate``, prints
+  ASCII help. Its three em dashes came out in the console code page on Windows,
+  and the test that reads the help failed there: the bytes were not the UTF-8
+  it decoded.

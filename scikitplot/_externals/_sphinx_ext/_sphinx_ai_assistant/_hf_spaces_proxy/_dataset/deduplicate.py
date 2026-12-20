@@ -13,13 +13,13 @@ records.
 
 The script supports both deployment generations:
 
-* **Legacy Hugging Face mode** — ``--repo-id`` continues to mean a Hugging Face
+* **Legacy Hugging Face mode**: ``--repo-id`` continues to mean a Hugging Face
   Dataset repo unless ``--provider`` is explicitly changed.
-* **Provider-neutral storage mode** — ``--from-storage-config`` or
+* **Provider-neutral storage mode**: ``--from-storage-config`` or
   ``--targets-file`` consumes the same ``RECORD_STORAGE_TARGETS`` schema used by
   ``app.py``.  The primary target is selected by default; ``--target-id`` can
   select a mirror; ``--all-targets`` can safely union primary + mirrors.
-* **Local snapshot mode** — ``--local-dir`` works with snapshots/clones from any
+* **Local snapshot mode**: ``--local-dir`` works with snapshots/clones from any
   supported provider and no longer requires a dummy ``--repo-id``.
 
 Direct remote downloads are supported for Hugging Face, GitHub, GitLab, and
