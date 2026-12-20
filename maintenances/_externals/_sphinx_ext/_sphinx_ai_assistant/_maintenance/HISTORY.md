@@ -806,3 +806,20 @@ the source that the stale tests had stopped reaching.
   they hash in listing order, and four tests took `next(...)` of an unsorted
   listing. `source_tree_sha256` gives the same digest as before (it already
   sorted its result).
+
+## 2026-12-20 — one `dev_proxy.py`, in the maintenance plane (PR 1248)
+
+- Closed `tests-reach-the-proxy-through-sys-path.md`. Two copies of the local
+  development proxy existed: `_maintenance/tools/dev_proxy.py`, which every
+  document points to, and a leftover inside the package that shipped in the
+  wheel. They had drifted: only the packaged copy had the fix that stops
+  `HF_TOKEN`'s absence from ending the interpreter at import. The fix moved
+  to the maintenance copy and the packaged copy was deleted, with its
+  `sys.path` edit (the area's last).
+- The tests that executed `dev_proxy` (`tests/test_dev_proxy.py`, and the
+  B43 size-limit test with its loader from
+  `tests/_integration/test_bounded_remote_response.py`) moved beside it to
+  `_maintenance/tests/test_dev_proxy.py`. No `ratchet` entry is left under
+  `tests/`; the two file-path loads there are recorded `isolation`.
+- `imports-not-resolved-by-package-name.md` narrowed to the model Space's 4
+  sites (the dataset CLI was done in PR 1233).

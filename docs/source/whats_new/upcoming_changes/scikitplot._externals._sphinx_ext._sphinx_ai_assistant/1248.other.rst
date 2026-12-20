@@ -1,0 +1,6 @@
+- The local development proxy no longer ships inside the package: the copy at
+  ``scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/dev_proxy.py`` was a
+  stale duplicate of
+  ``maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tools/dev_proxy.py``,
+  which the documentation already names. That copy now also loads without
+  ``HF_TOKEN``; only starting the server needs it.

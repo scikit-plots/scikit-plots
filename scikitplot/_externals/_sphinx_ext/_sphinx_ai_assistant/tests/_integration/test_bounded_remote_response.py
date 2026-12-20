@@ -3,10 +3,7 @@ from __future__ import annotations
 from .._paths import MAINTENANCE_ROOT, RUNTIME_ROOT
 
 import asyncio
-import importlib.util
 import json
-import os
-from pathlib import Path
 
 import httpx
 import pytest
@@ -32,35 +29,10 @@ class _AsyncChunks(httpx.AsyncByteStream):
             yield chunk
 
 
-class _SyncChunks(httpx.SyncByteStream):
-    def __init__(self, chunks: list[bytes]):
-        self._chunks = chunks
-
-    def __iter__(self):
-        yield from self._chunks
-
-
 def _proxy_app():
     from ..._hf_spaces_proxy._space import _server as app
 
     return app
-
-
-def _dev_proxy():
-    key = "HF_TOKEN"
-    previous = os.environ.get(key)
-    os.environ[key] = "hf_test_token"
-    try:
-        spec = importlib.util.spec_from_file_location("sphinx_ai_assistant_maintenance_dev_proxy", DEV)
-        assert spec and spec.loader
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return module
-    finally:
-        if previous is None:
-            os.environ.pop(key, None)
-        else:
-            os.environ[key] = previous
 
 
 def test_b43_browser_remote_reads_are_stream_bounded_and_fail_closed():
@@ -132,35 +104,6 @@ def test_b43_hf_proxy_imports_and_enforces_declared_and_streamed_limits():
     health_doc = json.loads(health.body)
     assert health_doc["limits"] == {"max_upstream_response_bytes": app.MAX_UPSTREAM_RESPONSE_BYTES}
     assert "HF_TOKEN" not in health.body.decode("utf-8")
-
-
-def test_b43_dev_proxy_enforces_declared_and_streamed_limits():
-    dev = _dev_proxy()
-    declared = httpx.Response(
-        200,
-        headers={"content-length": "4097"},
-        stream=_SyncChunks([b"ok"]),
-        request=httpx.Request("GET", "https://upstream.example"),
-    )
-    with pytest.raises(dev._UpstreamResponseTooLarge):
-        dev._read_upstream_limited(declared, 4096)
-
-    invalid = httpx.Response(
-        200,
-        headers={"content-length": "+12"},
-        stream=_SyncChunks([b"ok"]),
-        request=httpx.Request("GET", "https://upstream.example"),
-    )
-    with pytest.raises(dev._UpstreamResponseTooLarge):
-        dev._read_upstream_limited(invalid, 4096)
-
-    chunked = httpx.Response(
-        200,
-        stream=_SyncChunks([b"a" * 2048, b"b" * 2049]),
-        request=httpx.Request("GET", "https://upstream.example"),
-    )
-    with pytest.raises(dev._UpstreamResponseTooLarge):
-        dev._read_upstream_limited(chunked, 4096)
 
 
 def test_b43_hf_and_dev_proxy_use_streamed_upstream_transport():

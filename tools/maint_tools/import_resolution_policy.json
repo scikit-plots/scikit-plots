@@ -26,13 +26,6 @@
         "why": "present when the area was enforced; fix it, or record the kind and why"
       }
     },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/dev_proxy.py": {
-      "import-sys-path-edit": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_logging_privacy_mutations.py": {
       "import-by-file-path": {
         "kind": "isolation",
@@ -45,20 +38,6 @@
         "kind": "isolation",
         "count": 1,
         "why": "loads a copy of tests/_paths.py placed in a temporary checkout layout, to test how it resolves roots in a layout that is not this checkout"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_bounded_remote_response.py": {
-      "import-by-file-path": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
-      }
-    },
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/test_dev_proxy.py": {
-      "import-by-file-path": {
-        "kind": "ratchet",
-        "count": 1,
-        "why": "present when the area was enforced; fix it, or record the kind and why"
       }
     }
   }
