@@ -1,0 +1,6 @@
+- Removed superseded copies: ``tools/cython/cython_generate_v1.py``,
+  ``_v2.py``, ``_v3.py`` and ``test_template.py`` (the generator is
+  ``scikitplot/_build_utils/cython_generate.py``, which the build and its
+  maintenance contract use), and ``tools/circle/.circleci/_backup/config.yml``
+  (CircleCI reads the repository's ``.circleci/``). Nothing referenced them; the
+  ``tools/cython`` changelog section went with the folder.
