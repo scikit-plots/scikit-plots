@@ -553,9 +553,9 @@ class ModelPlotPy:
     def plotting_scope(  # noqa: D417, PLR0912
         self,
         scope="no_comparison",
-        select_model_label=[],
-        select_dataset_label=[],
-        select_targetclass=[],
+        select_model_label=None,
+        select_dataset_label=None,
+        select_targetclass=None,
         select_smallest_targetclass=True,
     ) -> "pandas.DataFrame":
         """
@@ -603,14 +603,22 @@ class ModelPlotPy:
                 - 1 dataset
                 - 1 model
 
-        select_model_label : list of str
+        select_model_label : list of str, optional, default=None
             List of one or more elements from the model_name parameter.
+            ``None`` (or an empty list) lets the scope choose: every model
+            for ``compare_models``, the first one otherwise.
 
-        select_dataset_label : list of str
+        select_dataset_label : list of str, optional, default=None
             List of one or more elements from the description parameter.
+            ``None`` (or an empty list) lets the scope choose, as above.
 
-        select_targetclass : list of str
-            List of one or more elements from the label data.
+        select_targetclass : list of str, optional, default=None
+            List of one or more elements from the label data. ``None`` (or an
+            empty list) lets the scope choose: the smallest class when
+            ``select_smallest_targetclass`` is true.
+
+        The three lists are read, never modified: each call works on its own
+        copy, so passing the same list twice gives the same result.
 
         select_smallest_targetclass : bool, default = True
             Should the plot only contain the results of the smallest targetclass.
@@ -644,6 +652,10 @@ class ModelPlotPy:
             )
 
         # check parameters
+        # None means "let the scope choose", as an empty list always did.
+        select_model_label = [] if select_model_label is None else select_model_label
+        select_dataset_label = [] if select_dataset_label is None else select_dataset_label
+        select_targetclass = [] if select_targetclass is None else select_targetclass
         select_model_label = _check_input(
             select_model_label, self.model_labels, "select_model_label"
         )

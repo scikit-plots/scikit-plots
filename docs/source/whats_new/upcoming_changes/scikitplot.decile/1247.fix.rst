@@ -1,0 +1,4 @@
+- ``ModelPlotPy.plotting_scope`` no longer shares its ``select_model_label``,
+  ``select_dataset_label`` and ``select_targetclass`` list defaults between
+  calls: they default to ``None``, which, like an empty list, lets the scope
+  choose. Results are unchanged.

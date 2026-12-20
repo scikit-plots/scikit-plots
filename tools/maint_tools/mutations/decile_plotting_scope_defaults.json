@@ -1,0 +1,28 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/decile/modelplotpy/tests/test__modelplotpy.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-k",
+  "TestPlottingScope"
+ ],
+ "mutations": [
+  {
+   "label": "a shared list default again",
+   "file": "scikitplot/decile/modelplotpy/_modelplotpy.py",
+   "old": "        select_model_label=None,\n",
+   "new": "        select_model_label=[],\n"
+  },
+  {
+   "label": "None reaches the checks",
+   "file": "scikitplot/decile/modelplotpy/_modelplotpy.py",
+   "old": "        select_model_label = [] if select_model_label is None else select_model_label\n",
+   "new": ""
+  }
+ ]
+}

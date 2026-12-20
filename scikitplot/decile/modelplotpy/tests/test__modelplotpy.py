@@ -679,6 +679,34 @@ class TestPlottingScope(unittest.TestCase):
     def tearDown(self):
         plt.close("all")
 
+    def test_the_selection_defaults_are_none_not_shared_lists(self):
+        import inspect
+
+        params = inspect.signature(self.mp.plotting_scope).parameters
+        for name in ("select_model_label", "select_dataset_label", "select_targetclass"):
+            self.assertIsNone(params[name].default, name)
+
+    def test_two_calls_in_a_row_give_the_same_scope(self):
+        first = self.mp2m.plotting_scope(scope="compare_models")
+        self.mp2m.plotting_scope(scope="compare_models", select_model_label=["lr1", "lr2"])
+        again = self.mp2m.plotting_scope(scope="compare_models")
+        pd.testing.assert_frame_equal(first, again)
+
+    def test_a_list_passed_twice_is_read_not_modified(self):
+        chosen = ["lr1", "lr2"]
+        empty = []
+        one = self.mp2m.plotting_scope(scope="compare_models", select_model_label=chosen, select_dataset_label=empty)
+        two = self.mp2m.plotting_scope(scope="compare_models", select_model_label=chosen, select_dataset_label=empty)
+        pd.testing.assert_frame_equal(one, two)
+        self.assertEqual(chosen, ["lr1", "lr2"])
+        self.assertEqual(empty, [])
+
+    def test_an_empty_list_still_lets_the_scope_choose(self):
+        pd.testing.assert_frame_equal(
+            self.mp2m.plotting_scope(scope="compare_models", select_model_label=[]),
+            self.mp2m.plotting_scope(scope="compare_models"),
+        )
+
     def test_no_comparison_returns_dataframe(self):
         pi = self.mp.plotting_scope(scope="no_comparison")
         self.assertIsInstance(pi, pd.DataFrame)

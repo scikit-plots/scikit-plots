@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "subsystem": "scikitplot.decile",
-  "runtime_fingerprint": "0ea401f60aaf825068a6e0668264a513e79e11d053583fd06dcf54e983f4fe44",
+  "runtime_fingerprint": "da82ddf4059f3cdf332e628feefa9c0fbd944ca096e988304635d422f86bfdc8",
   "gates": {
     "structural_runtime": {
       "status": "GREEN",
@@ -13,7 +13,7 @@
       "status": "GREEN",
       "log": "maintenances/decile/_maintenance/evidence/maintenance-tests.log",
       "note": "Maintenance contract (19) and probe-tool (2) tests pass.",
-      "sha256": "11906da143ecd88fefe79e0b1ee487bac6cee93cbbec4d0aaf42962f7b9b79fe"
+      "sha256": "b7d40097e6cbaba6e09755a8dd1f204863356605c4a3a5e7f157c03a41dbada5"
     },
     "current_modelplotpy_harness": {
       "status": "GREEN",
