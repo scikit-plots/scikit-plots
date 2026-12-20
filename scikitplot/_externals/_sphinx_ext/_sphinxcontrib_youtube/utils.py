@@ -14,6 +14,7 @@
 """Skeleton of the video directive ready to be extended for specific providers."""
 
 import re
+from collections.abc import Mapping
 from hashlib import sha256
 from pathlib import Path
 from typing import ClassVar
@@ -363,14 +364,51 @@ def _privacy_enabled(value):
     return value is not None and value not in (False, "false", "off", "no", "0")
 
 
-def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr={}):
-    """Visit html video node."""
+def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr=None):
+    """
+    Visit an html video node: write the responsive wrapper and its iframe.
+
+    Parameters
+    ----------
+    self : sphinx.writers.html.HTMLTranslator
+        The translator whose ``body`` receives the markup.
+    node : video
+        The node built by the directive: ``id``, ``aspect``, ``width``,
+        ``height``, ``align``, ``url_parameters``, ``privacy_mode``,
+        ``platform``, ``platform_url``, ``platform_url_privacy`` and ``title``.
+    platform_url_privacy : str or None, default=None
+        Privacy-enhanced embed URL used when the node's privacy mode is on.
+        ``None`` uses the node's ``platform_url_privacy``.
+    additional_attr : mapping of str to str or None, default=None
+        Extra iframe attributes, such as ``referrerpolicy``. ``None`` adds none.
+
+    Raises
+    ------
+    TypeError
+        If *additional_attr* is not a mapping.
+
+    Notes
+    -----
+    **Developer notes.** Upstream (sphinxcontrib-youtube 1.4.1) overwrote the
+    *platform_url_privacy* argument with the node's value before using it, so
+    the argument never had an effect; here an explicit value takes precedence.
+    *additional_attr* is read, never stored, and defaults to ``None`` rather
+    than a shared ``{}``.
+    """
+    if additional_attr is None:
+        additional_attr = {}
+    elif not isinstance(additional_attr, Mapping):
+        raise TypeError(
+            "visit_video_node_html: additional_attr must be a mapping of attribute "
+            f"names to values or None, got {type(additional_attr).__name__}"
+        )
     aspect = node["aspect"]
     width = node["width"]
     height = node["height"]
     url_parameters = node["url_parameters"]
     platform_url = node["platform_url"]
-    platform_url_privacy = node["platform_url_privacy"]
+    if platform_url_privacy is None:
+        platform_url_privacy = node["platform_url_privacy"]
     if _privacy_enabled(node.get("privacy_mode")) and platform_url_privacy:
         platform_url = platform_url_privacy
 
