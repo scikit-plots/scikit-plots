@@ -210,3 +210,10 @@ selected governance/emergency key IDs under a pinned, versioned release-root cha
 Accordingly, production release policy should treat Run 154 output as **candidate state**
 until the Run 155 cryptographic seal succeeds. Authority membership changes also require
 a dual-threshold old-root/new-root rotation. See `RELEASE_ROOT_GUIDE.md`.
+
+## Command output
+
+On success the command prints its verified result as one line of canonical JSON
+on standard output, and nothing else; logs go to standard error. A failure prints
+nothing on standard output and exits non-zero. See "How to run a gate" in
+[`README.md`](README.md).

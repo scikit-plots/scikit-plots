@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 
 from . import witness_archive_health as run162
 from ._frozen_input import frozen_copy
+from ._gate_output import write_result
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -1617,7 +1618,7 @@ def main(argv=None):  # ruff: ignore[undocumented-public-function]
             historical=ns.historical,
         )
     logger.info("completed archive-anchor command: %s", ns.cmd)
-    # sys.stdout.write(json.dumps(out, sort_keys=True, separators=(",", ":")) + "\n")
+    write_result(out, fail=_fail, code="ARCHIVE_ANCHOR")
     return 0
 
 

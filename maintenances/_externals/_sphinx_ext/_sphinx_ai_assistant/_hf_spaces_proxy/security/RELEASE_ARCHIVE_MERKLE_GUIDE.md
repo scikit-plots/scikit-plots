@@ -97,6 +97,10 @@ The bundle is cumulative. `merkleConsensusHeadSha256` hash-links the complete ca
 event history, while each individual log separately provides its own Merkle consistency
 proof chain.
 
+The command also prints its verified result as one line of canonical JSON on standard
+output, and nothing else; logs go to standard error, and a failure prints nothing there
+and exits non-zero. See "How to run a gate" in [`README.md`](README.md).
+
 ## Offline verification
 
 `verify_archive_merkle_transparency.py verify` replays the saved signatures, RFC6962

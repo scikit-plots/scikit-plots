@@ -19,6 +19,14 @@ python -I _hf_spaces_proxy/gate.py security.<gate> --help
 `-I` keeps a gate hermetic: no working directory, `PYTHONPATH` or user site
 on `sys.path`. A gate run as a bare file stops with an import error.
 
+What a gate prints is a contract. On success, standard output holds exactly one
+line: the verified result as canonical JSON (keys sorted, no spaces, ASCII), so
+two runs over the same release print the same bytes and the line can be kept,
+compared or piped (`... > result.json`, `jq`). Progress and errors go to the log
+on standard error. A failing gate prints nothing on standard output and exits
+non-zero; so does a gate whose result JSON cannot represent
+(`<GATE>_RESULT_NOT_JSON`). The writer is `security/_gate_output.write_result`.
+
 ## Writing a gate: act on the bytes you verified
 
 A gate that verifies an input directory and then reads its documents must

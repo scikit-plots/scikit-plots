@@ -36,6 +36,7 @@ logger = logging.getLogger(__name__)
 
 from . import anchor_archive_health as run163
 from ._frozen_input import frozen_copy
+from ._gate_output import write_result
 
 HERE = Path(__file__).resolve().parent
 POLICY = tomllib.loads(
@@ -1620,6 +1621,7 @@ def main(argv=None) -> int:  # ruff: ignore[undocumented-public-function]
             **kwargs, adapters=adapters, previous_output_dir=ns.previous_output_dir
         )
     logger.info("Archive Merkle transparency %s completed", ns.command)
+    write_result(result, fail=_fail, code="ARCHIVE_MERKLE")
     return 0
 
 

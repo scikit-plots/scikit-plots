@@ -107,3 +107,10 @@ storage-provider retention/version keys and independent auditor keys, periodical
 re-challenges each current copy, and creates explicit migration/retirement authorization
 only after the complete successor durable set is proven. See
 `RELEASE_ARCHIVE_HEALTH_GUIDE.md`.
+
+## Command output
+
+On success the command prints its verified result as one line of canonical JSON
+on standard output, and nothing else; logs go to standard error. A failure prints
+nothing on standard output and exits non-zero. See "How to run a gate" in
+[`README.md`](README.md).
