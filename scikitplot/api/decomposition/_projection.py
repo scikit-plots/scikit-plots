@@ -20,6 +20,8 @@ The imports below ensure consistent behavior across different Python versions by
 enforcing Python 3-like behavior in Python 2.
 """
 
+import operator
+
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -41,6 +43,64 @@ __all__ = [
 ]
 
 
+def _two_components(dimensions, n_components):
+    """
+    Return the two component indices to plot, as a new list.
+
+    Parameters
+    ----------
+    dimensions : sequence of two int or None
+        The caller's choice; ``None`` means ``(0, 1)``.
+    n_components : int
+        The number of columns of the transformed data.
+
+    Returns
+    -------
+    list of int
+        Two non-negative indices below ``n_components``, a fresh list on every
+        call, so no call can change what the next one uses.
+
+    Raises
+    ------
+    TypeError
+        If ``dimensions`` is not a sequence of integers (``bool`` included).
+    ValueError
+        If it does not hold exactly two indices, or one is out of range.
+
+    Notes
+    -----
+    A negative index counts from the last component, as in NumPy indexing,
+    and is returned non-negative, so the axis labels name the component
+    actually plotted (``-1`` used to be labelled "Component 0").
+    """
+    if dimensions is None:
+        return [0, 1]
+    try:
+        indices = list(dimensions)
+    except TypeError:
+        raise TypeError(
+            f"dimensions must be a sequence of two integers, not {type(dimensions).__name__}"
+        ) from None
+    if len(indices) != 2:
+        raise ValueError(
+            f"dimensions must hold exactly two component indices, got {len(indices)}"
+        )
+    result = []
+    for index in indices:
+        if isinstance(index, (bool, np.bool_)):
+            raise TypeError(f"dimensions must be integers, not {index!r}")
+        try:
+            index = operator.index(index)
+        except TypeError:
+            raise TypeError(f"dimensions must be integers, not {index!r}") from None
+        if not -n_components <= index < n_components:
+            raise ValueError(
+                f"dimension {index} is out of range for {n_components} components"
+            )
+        result.append(index % n_components)
+    return result
+
+
 @validate_plotting_kwargs_decorator
 @save_plot_decorator
 @_docstring.interpd
@@ -52,7 +112,7 @@ def plot_pca_2d_projection(
     *,
     biplot=False,
     feature_labels=None,
-    dimensions=[0, 1],
+    dimensions=None,
     label_dots=False,
     model_type=None,  # 'PCA' or 'LDA'
     ## plotting params
@@ -87,6 +147,12 @@ def plot_pca_2d_projection(
         must also be relative to the features. If None is given, labels will
         be automatically generated for each feature (e.g. "variable1", "variable2",
         "variable3" ...).
+
+    dimensions : sequence of two int, optional, default=None
+        The two components to plot, as indices into the columns of
+        ``clf.transform(X)``; a negative index counts from the last component.
+        ``None`` means ``(0, 1)``: the first two components. The sequence is
+        read, never modified.
 
     title : str, optional, default='PCA 2-D Projection'
         Title of the generated plot.
@@ -164,6 +230,7 @@ def plot_pca_2d_projection(
     ##################################################################
     # Proceed with your preprocess logic here
     transformed_x = clf.transform(X)
+    dimensions = _two_components(dimensions, np.shape(transformed_x)[1])
     # Get unique classes from y, preserving order of class occurrence in y (pd.unique)
     _, class_indexes = np.unique(np.asanyarray(y), return_index=True)
     classes = np.asanyarray(y)[np.sort(class_indexes)]
