@@ -106,6 +106,46 @@ def test_export_needs_a_source(tmp_path, capsys):
     assert "at least one --events" in capsys.readouterr().err
 
 
+def test_export_does_not_write_through_a_link_below_the_folder(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    out = tmp_path / "out"
+    out.mkdir()
+    try:
+        (out / "pages").symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symbolic links are not permitted here")
+    with pytest.raises(ValueError, match="leaves the export folder"):
+        export_events([_event("docs", "index", "5", 1)], out)
+    assert not any(outside.rglob("*"))
+
+
+def test_export_does_not_write_through_a_planted_partial_link(tmp_path):
+    out = tmp_path / "out"
+    item = _event("docs", "index", "5", 1)
+    folder = out / "pages" / page_digest("docs", "index")
+    folder.mkdir(parents=True)
+    victim = tmp_path / "victim"
+    try:
+        (folder / f"{item['feedback']['id']}.json.partial").symlink_to(victim)
+    except (OSError, NotImplementedError):
+        pytest.skip("symbolic links are not permitted here")
+    with pytest.raises(ValueError, match="symbolic link"):
+        export_events([item], out)
+    assert not victim.exists()
+
+
+def test_export_replaces_a_partial_file_left_by_an_interrupted_run(tmp_path):
+    out = tmp_path / "out"
+    item = _event("docs", "index", "5", 1)
+    folder = out / "pages" / page_digest("docs", "index")
+    folder.mkdir(parents=True)
+    (folder / f"{item['feedback']['id']}.json.partial").write_bytes(b"half")
+    assert export_events([item], out) == (1, 0)
+    assert (folder / f"{item['feedback']['id']}.json").read_bytes() == repository_event_bytes(item)
+    assert not (folder / f"{item['feedback']['id']}.json.partial").exists()
+
+
 def test_export_refuses_a_linked_output_folder(tmp_path):
     (tmp_path / "real").mkdir()
     link = tmp_path / "link"

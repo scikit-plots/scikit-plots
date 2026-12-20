@@ -131,8 +131,8 @@ def export_events(events: Iterable[dict], out: Path) -> tuple[int, int]:
     Raises
     ------
     ValueError
-        If *out* or an event file in it is a symbolic link, or a feedback id
-        is already stored with other content.
+        If *out*, a folder below it or an event file in it is a symbolic
+        link, or a feedback id is already stored with other content.
 
     Notes
     -----
@@ -159,9 +159,21 @@ def export_events(events: Iterable[dict], out: Path) -> tuple[int, int]:
                 )
             unchanged += 1
             continue
+        # A link at pages/ or at the page folder would put the file elsewhere;
+        # check before anything is created.
+        for folder in (out / "pages", target.parent):
+            if folder.is_symlink():
+                raise ValueError(f"export target leaves the export folder: {folder}")
         target.parent.mkdir(parents=True, exist_ok=True)
         partial = target.with_name(target.name + ".partial")
-        partial.write_bytes(data)
+        if partial.is_symlink():
+            raise ValueError(f"export target must not be a symbolic link: {partial}")
+        if partial.exists():
+            partial.unlink()  # left by an interrupted run
+        # O_EXCL: never write through a file or link created in between.
+        descriptor = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(data)
         os.replace(partial, target)
         written += 1
     return written, unchanged

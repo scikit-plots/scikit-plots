@@ -121,6 +121,24 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_cli.py",
       "old": "            if canonical_event_bytes(existing) != canonical_event_bytes(event):\n",
       "new": "            if False:\n"
+    },
+    {
+      "label": "export: writes through a linked folder",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_cli.py",
+      "old": "            if folder.is_symlink():\n                raise ValueError(f\"export target leaves",
+      "new": "            if False:\n                raise ValueError(f\"export target leaves"
+    },
+    {
+      "label": "export: writes through a planted partial link",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_cli.py",
+      "old": "        if partial.is_symlink():\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "export: interrupted partial blocks the run",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_cli.py",
+      "old": "        if partial.exists():\n            partial.unlink()  # left by an interrupted run\n",
+      "new": ""
     }
   ]
 }
