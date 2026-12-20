@@ -17,7 +17,8 @@ from .._paths import RUNTIME_ROOT
 from ..._hf_spaces_proxy._space._utils._shared_logic import _validate_env
 
 SPACES = ("_hf_spaces_proxy", "_hf_spaces_model")
-_NAMED = re.compile(r"\b([A-Za-z0-9_][A-Za-z0-9_.-]*\.md)\b")
+#: A document named in code, with its folder when it has one (``dataset/storage.md``).
+_NAMED = re.compile(r"\b([A-Za-z0-9_][A-Za-z0-9_./-]*\.md)\b")
 _LINK = re.compile(r"\]\(([^)\s#]+\.md)(?:#[^)\s]*)?\)")
 
 
@@ -46,7 +47,7 @@ def test_document_links_resolve_inside_the_space(space: str) -> None:
     folder = RUNTIME_ROOT / space
     broken = sorted(
         f"{doc.name}: {target}"
-        for doc in folder.glob("*.md")
+        for doc in folder.rglob("*.md")
         for target in _LINK.findall(doc.read_text(encoding="utf-8"))
         if "://" not in target
         and not (doc.parent / target).resolve().is_file()

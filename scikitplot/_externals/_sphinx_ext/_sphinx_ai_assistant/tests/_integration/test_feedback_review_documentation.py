@@ -3,10 +3,10 @@ from __future__ import annotations
 from .._paths import RUNTIME_ROOT
 
 ROOT = RUNTIME_ROOT
-GUIDE = ROOT / "_hf_spaces_proxy" / "FEEDBACK_REVIEW_GUIDE.md"
+GUIDE = ROOT / "_hf_spaces_proxy" / "dataset" / "feedback-review.md"
 README = ROOT / "README.md"
 PROXY_README = ROOT / "_hf_spaces_proxy" / "README.md"
-DATASET_GUIDE = ROOT / "_hf_spaces_proxy" / "DATASET_CONTRIBUTION_GUIDE.md"
+DATASET_GUIDE = ROOT / "_hf_spaces_proxy" / "dataset" / "contributions.md"
 
 
 def test_feedback_review_guide_defines_current_feedback_authorities():
@@ -61,7 +61,7 @@ def test_proxy_readme_advertises_feedback_review_routes_and_config():
         "`FEEDBACK_REVIEW_MODE`",
         "`FEEDBACK_REVIEW_LEDGER_BACKEND`",
         "`FEEDBACK_REVIEW_RATE_LIMIT_PER_HOUR`",
-        "./FEEDBACK_REVIEW_GUIDE.md",
+        "./dataset/feedback-review.md",
     ):
         assert item in text
     assert "FEEDBACK_PERSIST_ENABLED" not in text
@@ -71,7 +71,7 @@ def test_readme_exposes_shared_workspace_and_feedback_guide():
     text = README.read_text(encoding="utf-8")
     assert "## Feedback and maintainer review" in text
     assert "[ Feedback ] [ Dataset contribution ] [ Activity ]" in text
-    assert "FEEDBACK_REVIEW_GUIDE.md" in text
+    assert "_hf_spaces_proxy/dataset/feedback-review.md" in text
     assert "training-eligible" in text
     assert "qualityScore" in text
 

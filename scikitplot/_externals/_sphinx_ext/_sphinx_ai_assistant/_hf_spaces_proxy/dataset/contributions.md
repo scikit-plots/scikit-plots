@@ -8,7 +8,7 @@ maps to Hugging Face, GitHub, GitLab, and Bitbucket Cloud.
 Use this guide when you see **Contribute to dataset**, **Submit for review**,
 `Status: QUARANTINED`, or `Status: IN REVIEW` in the assistant UI.
 
-For local ratings, generic page feedback, and one-Q&A maintainer feedback review, see [`FEEDBACK_REVIEW_GUIDE.md`](./FEEDBACK_REVIEW_GUIDE.md). For low-level storage topology, deduplication, migration, and provider API details, see [`DATASET_COLLECTION_GUIDANCE.md`](./DATASET_COLLECTION_GUIDANCE.md).
+For local ratings, generic page feedback, and one-Q&A maintainer feedback review, see [`feedback-review.md`](./feedback-review.md). For low-level storage topology, deduplication, migration, and provider API details, see [`storage.md`](./storage.md).
 
 ---
 
@@ -870,11 +870,12 @@ These are architecture requirements, not optional UX preferences:
 
 ## 15. Related documentation
 
-- [`README.md`](./README.md) — extension overview and first setup.
-- [`_example_conf.py`](./_example_conf.py) — Sphinx configuration reference.
-- [`README.md`](./README.md) — proxy deployment and Variables/Secrets.
-- [`DATASET_COLLECTION_GUIDANCE.md`](./DATASET_COLLECTION_GUIDANCE.md) — deep multi-store operations, migration, deduplication, and provider details.
-- [`_hf_spaces_proxy/dataset/deduplicate.py`](./dataset/deduplicate.py) — canonical dataset reader/deduplicator.
+- [The extension README](../../README.md) — extension overview and first setup.
+- [`_example_conf.py`](../../_example_conf.py) — Sphinx configuration reference.
+- [The proxy README](../README.md) — proxy deployment and Variables/Secrets.
+- [`storage.md`](./storage.md) — deep multi-store operations, migration, deduplication, and provider details.
+- [`feedback-review.md`](./feedback-review.md) — local ratings, Q&A review and page feedback.
+- [`deduplicate.py`](./deduplicate.py) — canonical dataset reader/deduplicator (`python -m dataset.deduplicate`).
 
 ## Release archive witness boundary
 

@@ -16,8 +16,8 @@ Schema v5 stores explicit reviewed-feedback lineage and contribution records:
   array. Both carry versioned consent, enter ``quarantined`` state, and are
   training-eligible only after an authorised review promotes them.
 
-Client IP addresses are never dataset fields.  See ``DATASET_COLLECTION_GUIDANCE.md``
-for lifecycle and retention policy.
+Client IP addresses are never dataset fields.  See the proxy's
+``dataset/storage.md`` for lifecycle and retention policy.
 """
 
 from __future__ import annotations
