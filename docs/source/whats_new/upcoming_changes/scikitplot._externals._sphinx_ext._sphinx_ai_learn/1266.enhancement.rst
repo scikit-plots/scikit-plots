@@ -1,0 +1,10 @@
+- Publishing an AI Learn draft never duplicates a subject: a draft of a record
+  that already exists (same kind, and the same source URL or the same full
+  title, compared in any script without case or punctuation) is published as new
+  generations of that record's sections, kept beside the accepted ones;
+  ``as_new_record: true`` asks for a separate record. A draft made from an older
+  catalog is planned against the current one and fails only on a real conflict
+  (a context record that no longer exists, a taken explicit ID), so contributors
+  publishing to one subject or to different ones no longer invalidate each
+  other. The review bundle records the decision (``review``: identity, the
+  revision generated against, whether the catalog moved).

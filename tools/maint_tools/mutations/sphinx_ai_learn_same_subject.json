@@ -1,0 +1,100 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__publication_request_cli.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "identity rule disabled",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "    if kind not in _SUMMARY_SECTION or not key:\n        return None\n",
+      "new": "    return None\n"
+    },
+    {
+      "label": "title compared truncated",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "    return \" \".join(words)\n",
+      "new": "    return \" \".join(words)[:40]\n"
+    },
+    {
+      "label": "title keeps only ASCII",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "    words = \"\".join(ch if ch.isalnum() else \" \" for ch in text).split()\n",
+      "new": "    words = \"\".join(ch if (ch.isascii() and ch.isalnum()) else \" \" for ch in text).split()\n"
+    },
+    {
+      "label": "case kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "    text = unicodedata.normalize(\"NFKC\", str(value or \"\")).casefold()\n",
+      "new": "    text = unicodedata.normalize(\"NFKC\", str(value or \"\"))\n"
+    },
+    {
+      "label": "source URL ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "    url = _normalized_url(draft.get(\"url\")) if kind == \"source\" else \"\"\n",
+      "new": "    url = \"\"\n"
+    },
+    {
+      "label": "stale base fails again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "    review[\"stale_base\"] = tree.catalog[\"revision\"] != base_revision\n",
+      "new": "    review[\"stale_base\"] = tree.catalog[\"revision\"] != base_revision\n    if review[\"stale_base\"]:\n        raise LearnValidationError(\"publication request.base_revision: catalog changed\")\n"
+    },
+    {
+      "label": "context check skipped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "    review[\"context_ids\"] = _check_context(tree, draft)\n",
+      "new": "    review[\"context_ids\"] = []\n"
+    },
+    {
+      "label": "as_new_record ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "        and not as_new_record\n    ):\n",
+      "new": "    ):\n"
+    },
+    {
+      "label": "explicit id overwrite allowed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "        if artifact_id in existing_ids:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "source summary into wrong section",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "_SUMMARY_SECTION = {\"topic\": \"summary\", \"problem\": \"statement\", \"source\": \"overview\"}\n",
+      "new": "_SUMMARY_SECTION = {\"topic\": \"summary\", \"problem\": \"statement\", \"source\": \"summary\"}\n"
+    },
+    {
+      "label": "tree revision not validated",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "    if not _TREE_REVISION.fullmatch(base_revision):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "operation cap removed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "    if len(bodies) > MAX_OPERATIONS:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "review left out of bundle",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_cli.py",
+      "old": "    if plan.get(\"review\"):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "source review gate skipped in generations",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_request_cli.py",
+      "old": "    if draft.get(\"kind\") == \"source\" and request.get(\"metadata_reviewed\") is not True:\n",
+      "new": "    if False:\n"
+    }
+  ]
+}
