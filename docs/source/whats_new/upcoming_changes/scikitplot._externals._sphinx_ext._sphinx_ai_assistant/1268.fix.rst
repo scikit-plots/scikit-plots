@@ -1,0 +1,8 @@
+- The AI proxy sends an AI Learn publication to the calling site's own target
+  instead of one global repository: the request's site profile names a
+  publication target (``github-learn-ai`` for scikit-plots/learn, the new
+  ``github-template-ai`` for scikit-plots/sphinx-ai-learn-template, whose pull
+  requests are drafts), optionally with its own ``repository`` and ``branch``.
+  A site whose publication is off, or a request from no configured site, is
+  refused and dispatches nothing, so a template draft can no longer open a
+  pull request in scikit-plots/learn.

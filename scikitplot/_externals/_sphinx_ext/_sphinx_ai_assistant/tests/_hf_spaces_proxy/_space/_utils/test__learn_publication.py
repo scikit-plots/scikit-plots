@@ -5,12 +5,19 @@ import json
 import pytest
 
 from ....._hf_spaces_proxy._space._utils._learn_publication import (
+    PUBLICATION_CAPABILITY_CONTRACT,
+    UNAVAILABLE_REASONS,
     LearnPublicationTransportError,
     build_publication_policy,
     capability_document,
     parse_publication_request,
+    policy_for_target,
     publication_request_id,
+    unavailable_capability,
     workflow_dispatch_body,
+)
+from ....._hf_spaces_proxy._space._utils._shared_logic import (
+    DEFAULT_AI_LEARN_PUBLICATION_TARGETS,
 )
 
 
@@ -22,6 +29,9 @@ def policy(mode="stub"):
         canonical_prefix="docs/source/learn-ai",
         workflow="ai-learn-publish.yml",
         max_request_bytes=49_152,
+        site_id="scikit-plots-learn",
+        target_id="github-learn-ai",
+        draft_pull_requests=False,
     )
 
 
@@ -254,3 +264,109 @@ def test_feedback_transport_requires_opaque_random_shaped_event_ids():
         "ip", "client_ip", "user_agent", "browser", "device", "timezone",
         "language", "session_id", "account_id", "telemetry",
     ))
+
+
+# --- one policy per site ------------------------------------------------------
+
+LEARN = DEFAULT_AI_LEARN_PUBLICATION_TARGETS["github-learn-ai"]
+TEMPLATE = DEFAULT_AI_LEARN_PUBLICATION_TARGETS["github-template-ai"]
+
+
+def test_each_target_gives_its_own_destination():
+    learn = policy_for_target(LEARN, site_id="scikit-plots-learn", mode="github")
+    template = policy_for_target(
+        TEMPLATE, site_id="sphinx-ai-learn-template", mode="github"
+    )
+    assert (learn.repository, learn.canonical_prefix, learn.draft_pull_requests) == (
+        "scikit-plots/learn",
+        "docs/source/learn-ai",
+        False,
+    )
+    assert (
+        template.repository,
+        template.canonical_prefix,
+        template.draft_pull_requests,
+    ) == ("scikit-plots/sphinx-ai-learn-template", "docs/learn-ai", True)
+    assert (learn.site_id, learn.target_id) == ("scikit-plots-learn", "github-learn-ai")
+
+
+def test_profile_overrides_change_only_repository_and_branch():
+    clone = policy_for_target(
+        TEMPLATE,
+        site_id="my-site",
+        mode="github",
+        repository="someone/my-learn-site",
+        branch="publish",
+    )
+    assert (clone.repository, clone.default_branch) == (
+        "someone/my-learn-site",
+        "publish",
+    )
+    assert (clone.workflow, clone.canonical_prefix, clone.draft_pull_requests) == (
+        TEMPLATE["workflow"],
+        TEMPLATE["paths"]["prefix"],
+        True,
+    )
+    _, body = workflow_dispatch_body(clone, overview_request())
+    assert body["ref"] == "publish"
+
+
+@pytest.mark.parametrize(
+    ("override", "message"),
+    [
+        ({"repository": "not a repo"}, "repository"),
+        ({"branch": "../main"}, "branch"),
+        ({"max_request_bytes": 100}, "max request bytes"),
+    ],
+)
+def test_unsafe_overrides_are_refused(override, message):
+    with pytest.raises(LearnPublicationTransportError, match=message):
+        policy_for_target(LEARN, site_id="s", mode="github", **override)
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {k: v for k, v in LEARN.items() if k != "workflow"},
+        {k: v for k, v in LEARN.items() if k != "paths"},
+        {**LEARN, "draft_pull_requests": "yes"},
+        {**LEARN, "paths": {"root": "docs/source"}},
+    ],
+)
+def test_incomplete_targets_are_refused(broken):
+    with pytest.raises(LearnPublicationTransportError):
+        policy_for_target(broken, site_id="s", mode="github")
+
+
+def test_capability_names_site_target_and_draft_behaviour():
+    template = policy_for_target(
+        TEMPLATE, site_id="sphinx-ai-learn-template", mode="github"
+    )
+    cap = capability_document(template, credential_ready=False)
+    assert cap["contract"] == PUBLICATION_CAPABILITY_CONTRACT
+    assert (cap["site_id"], cap["target"], cap["enabled"]) == (
+        "sphinx-ai-learn-template",
+        "github-template-ai",
+        True,
+    )
+    assert cap["draft_pull_requests"] is True
+    assert cap["ready"] is False  # github mode without a credential
+
+
+@pytest.mark.parametrize("reason", sorted(UNAVAILABLE_REASONS))
+@pytest.mark.parametrize("site_id", [None, "some-site"])
+def test_unavailable_capability_names_no_destination(site_id, reason):
+    cap = unavailable_capability(site_id, reason)
+    assert (cap["site_id"], cap["enabled"], cap["ready"], cap["reason"]) == (
+        site_id,
+        False,
+        False,
+        reason,
+    )
+    for key in ("repository", "workflow", "default_branch", "target"):
+        assert key not in cap
+
+
+def test_unknown_unavailable_reason_is_a_programming_error():
+    with pytest.raises(ValueError, match="unknown reason"):
+        unavailable_capability("s", "maybe")

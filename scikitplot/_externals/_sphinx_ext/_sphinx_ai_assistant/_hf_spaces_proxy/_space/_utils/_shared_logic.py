@@ -110,8 +110,12 @@ DEFAULT_HF_SPACES_MODEL_URL : str
     Default URL for the custom ai-model HF Space (Path 2).
 DEFAULT_HF_SPACES_MODEL_NAMESPACES : tuple[str, ...]
     Default model owner namespaces routed to the model Space (Path 2).
+DEFAULT_AI_LEARN_PUBLICATION_TARGETS : dict[str, dict]
+    Reviewed AI Learn publication targets by ID (one per site that publishes).
+DEFAULT_AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR : int
+    Publication requests one client may send per hour.
 DEFAULT_AI_LEARN_GITHUB_TOKEN_ENVS : tuple[str, ...]
-    Ordered server-side credential aliases for AI Learn publication.
+    Ordered server-side credential aliases shared by every publication target.
 DEFAULT_AI_LEARN_PUBLICATION_MODE : str
     Default reviewed AI Learn publication transport.
 DEFAULT_CONTRIBUTION_REVIEW_MODE : str
@@ -186,12 +190,7 @@ __all__ = [  # noqa: RUF022
     "DEFAULT_HF_SPACES_MODEL_URL",
     "DEFAULT_TARGET_REGISTRY",
     "DEFAULT_RECORD_STORAGE_TARGETS",
-    "DEFAULT_AI_LEARN_PUBLICATION_TARGET",
-    "DEFAULT_AI_LEARN_GITHUB_REPOSITORY",
-    "DEFAULT_AI_LEARN_GITHUB_DEFAULT_BRANCH",
-    "DEFAULT_AI_LEARN_GITHUB_WORKFLOW",
-    "DEFAULT_AI_LEARN_CANONICAL_PREFIX",
-    "DEFAULT_AI_LEARN_PUBLICATION_MAX_BODY_BYTES",
+    "DEFAULT_AI_LEARN_PUBLICATION_TARGETS",
     "DEFAULT_AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR",
     "DEFAULT_AI_LEARN_GITHUB_TOKEN_ENVS",
     "DEFAULT_AI_LEARN_PUBLICATION_MODE",
@@ -311,10 +310,14 @@ DEFAULT_HF_SPACES_MODEL_NAMESPACES: tuple[str, ...] = ("scikit-plots",)
 #: Code-owned provider/authority registry. This is the single source of truth
 #: for the bundled record topology and reviewed AI Learn publication target.
 #:
-#: ``role`` is scoped by ``authority``. Therefore the records authority and the
-#: publication authority may each have one ``primary`` without making the Learn
-#: repository a feedback/contribution destination. Browser input never mutates
-#: this registry, and token entries are environment-variable names only.
+#: ``role`` is scoped by ``authority``: the records authority has exactly one
+#: ``primary``. Each ``learn-ai-publication`` target is one site's reviewed
+#: publication destination (a site profile names it); none of them is a
+#: feedback or contribution destination. ``draft_pull_requests`` declares
+#: whether that repository's publication workflow opens draft pull requests;
+#: the workflow itself decides, and the flag is what the proxy reports to
+#: browsers. Browser input never mutates this registry, and token entries are
+#: environment-variable names only.
 DEFAULT_TARGET_REGISTRY: str = r"""
 [
   {
@@ -362,7 +365,28 @@ DEFAULT_TARGET_REGISTRY: str = r"""
       "prefix": "docs/source/learn-ai"
     },
     "max_body_bytes": 49152,
-    "rate_limit_per_hour": 6,
+    "draft_pull_requests": false,
+    "token_env": [
+      "AI_LEARN_GITHUB_TOKEN",
+      "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR"
+    ],
+    "expose_links": true
+  },
+  {
+    "id": "github-template-ai",
+    "label": "GitHub AI Learn template",
+    "authority": "learn-ai-publication",
+    "provider": "github",
+    "role": "primary",
+    "repo": "scikit-plots/sphinx-ai-learn-template",
+    "branch": "main",
+    "workflow": "ai-learn-publish.yml",
+    "paths": {
+      "root": "docs",
+      "prefix": "docs/learn-ai"
+    },
+    "max_body_bytes": 49152,
+    "draft_pull_requests": true,
     "token_env": [
       "AI_LEARN_GITHUB_TOKEN",
       "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR"
@@ -405,13 +429,14 @@ _DEFAULT_AI_LEARN_TARGETS = tuple(
 )
 if len([t for t in _DEFAULT_RECORD_TARGETS if t.get("role") == "primary"]) != 1:
     raise RuntimeError("default records authority must contain exactly one primary")
-if (
-    len(_DEFAULT_AI_LEARN_TARGETS) != 1
-    or _DEFAULT_AI_LEARN_TARGETS[0].get("role") != "primary"
-):
-    raise RuntimeError(
-        "default AI Learn publication authority must contain one primary"
-    )
+if not _DEFAULT_AI_LEARN_TARGETS:
+    raise RuntimeError("default AI Learn publication authority has no target")
+for _target in _DEFAULT_AI_LEARN_TARGETS:
+    if not isinstance(_target.get("draft_pull_requests"), bool):
+        raise RuntimeError(  # ruff: ignore[type-check-without-type-error]
+            f"AI Learn publication target {_target['id']!r}: "
+            "draft_pull_requests must be true or false"
+        )
 
 #: JSON consumed by the record-storage parser. Publication entries are projected
 #: out before this value reaches StorageCoordinator, preserving the historical
@@ -422,41 +447,34 @@ DEFAULT_RECORD_STORAGE_TARGETS: str = json.dumps(
     sort_keys=True,
 )
 
-#: Code-owned reviewed-publication target projected from the same registry.
-DEFAULT_AI_LEARN_PUBLICATION_TARGET: dict[str, Any] = dict(_DEFAULT_AI_LEARN_TARGETS[0])
-DEFAULT_AI_LEARN_GITHUB_REPOSITORY: str = str(
-    DEFAULT_AI_LEARN_PUBLICATION_TARGET["repo"]
-)
-DEFAULT_AI_LEARN_GITHUB_DEFAULT_BRANCH: str = str(
-    DEFAULT_AI_LEARN_PUBLICATION_TARGET["branch"]
-)
-DEFAULT_AI_LEARN_GITHUB_WORKFLOW: str = str(
-    DEFAULT_AI_LEARN_PUBLICATION_TARGET["workflow"]
-)
-DEFAULT_AI_LEARN_CANONICAL_PREFIX: str = str(
-    DEFAULT_AI_LEARN_PUBLICATION_TARGET["paths"]["prefix"]
-)
-DEFAULT_AI_LEARN_PUBLICATION_MAX_BODY_BYTES: int = int(
-    DEFAULT_AI_LEARN_PUBLICATION_TARGET["max_body_bytes"]
-)
-DEFAULT_AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR: int = int(
-    DEFAULT_AI_LEARN_PUBLICATION_TARGET["rate_limit_per_hour"]
-)
+#: Code-owned reviewed-publication targets projected from the same registry,
+#: by ID. A site profile's ``learn_publication.target`` names one of them.
+DEFAULT_AI_LEARN_PUBLICATION_TARGETS: dict[str, dict[str, Any]] = {
+    str(target["id"]): dict(target) for target in _DEFAULT_AI_LEARN_TARGETS
+}
+
+#: Publication requests one client may send per hour (all sites share one
+#: limiter); ``AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR`` overrides it.
+DEFAULT_AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR: int = 6
 
 #: Ordered server-side credential aliases for reviewed AI Learn publication.
 #: The dedicated publication secret wins. The record-storage GitHub credential
-#: is a compatibility fallback only; it still must be authorized for the fixed
-#: AI Learn repository/workflow. Neither name nor value is browser-controlled.
-_raw_ai_learn_token_env = DEFAULT_AI_LEARN_PUBLICATION_TARGET["token_env"]
-if isinstance(_raw_ai_learn_token_env, str):
-    DEFAULT_AI_LEARN_GITHUB_TOKEN_ENVS: tuple[str, ...] = (_raw_ai_learn_token_env,)
-else:
-    DEFAULT_AI_LEARN_GITHUB_TOKEN_ENVS = tuple(str(v) for v in _raw_ai_learn_token_env)
-if DEFAULT_AI_LEARN_GITHUB_TOKEN_ENVS != (
+#: is a fallback only. One credential serves every publication target, so it
+#: needs permission to dispatch the workflow of each target repository.
+#: Neither name nor value is browser-controlled.
+DEFAULT_AI_LEARN_GITHUB_TOKEN_ENVS: tuple[str, ...] = (
     "AI_LEARN_GITHUB_TOKEN",
     "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR",
-):
-    raise RuntimeError("default AI Learn credential precedence is invalid")
+)
+for _target in _DEFAULT_AI_LEARN_TARGETS:
+    _raw = _target["token_env"]
+    if (tuple(_raw) if isinstance(_raw, list) else (_raw,)) != (
+        DEFAULT_AI_LEARN_GITHUB_TOKEN_ENVS
+    ):
+        raise RuntimeError(
+            f"AI Learn publication target {_target['id']!r}: credential "
+            "precedence differs from the shared publication credential"
+        )
 
 #: Default reviewed-publication transport. A missing credential still leaves the
 #: public capability unready and all publish attempts fail closed.

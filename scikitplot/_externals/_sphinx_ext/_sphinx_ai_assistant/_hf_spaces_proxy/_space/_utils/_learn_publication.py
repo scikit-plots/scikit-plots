@@ -11,6 +11,13 @@ This module deliberately knows nothing about canonical AI Learn repository
 projection.  The browser/proxy boundary validates and transports a reviewed
 private draft; the repository-local workflow reruns ``_sphinx_ai_learn``'s
 publication planner against the current canonical JSON tree.
+
+Each site that publishes has its own :class:`LearnPublicationPolicy`, built by
+:func:`policy_for_target` from a code-owned publication target and the site
+profile's optional ``repository`` and ``branch``. The browser never chooses
+the destination: the proxy picks the policy from the site the request comes
+from, and a site without one gets :func:`unavailable_capability` and no
+dispatch.
 """
 
 from __future__ import annotations
@@ -21,11 +28,16 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import PurePosixPath
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 PUBLICATION_REQUEST_CONTRACT = "learn.publication-request.v1"
 PUBLICATION_RECEIPT_CONTRACT = "learn.publication-receipt.v1"
-PUBLICATION_CAPABILITY_CONTRACT = "learn.publication-capability.v1"
+PUBLICATION_CAPABILITY_CONTRACT = "learn.publication-capability.v2"
+#: Why a calling site cannot publish (``unavailable_capability``).
+UNAVAILABLE_REASONS = frozenset({"site-not-configured", "site-publication-off"})
 SUPPORTED_PUBLICATION_MODES = frozenset({"disabled", "stub", "github"})
 SUPPORTED_DRAFT_CONTRACTS = frozenset(
     {
@@ -57,7 +69,29 @@ class LearnPublicationTransportError(ValueError):
 
 @dataclass(frozen=True)
 class LearnPublicationPolicy:
-    """Server-owned publication destination and transport authority."""
+    """One site's server-owned publication destination and transport authority.
+
+    Attributes
+    ----------
+    mode : str
+        ``disabled``, ``stub`` or ``github`` (one switch for every site).
+    repository : str
+        ``owner/name`` whose workflow receives the dispatch.
+    default_branch : str
+        Git ref the workflow runs on and publishes against.
+    canonical_prefix : str
+        Repository path of the site's ``learn-ai`` tree.
+    workflow : str
+        Workflow file name in ``repository``.
+    max_request_bytes : int
+        Largest accepted request body.
+    site_id : str
+        Site profile this policy serves.
+    target_id : str
+        Code-owned publication target it was built from.
+    draft_pull_requests : bool
+        Whether the repository's workflow opens draft pull requests.
+    """
 
     mode: str
     repository: str
@@ -65,6 +99,9 @@ class LearnPublicationPolicy:
     canonical_prefix: str
     workflow: str
     max_request_bytes: int
+    site_id: str
+    target_id: str
+    draft_pull_requests: bool
 
 
 def _strict_json_loads(raw: bytes, *, max_bytes: int) -> dict[str, Any]:
@@ -173,7 +210,7 @@ def _normalized_workflow(value: str) -> str:
     return text
 
 
-def build_publication_policy(
+def build_publication_policy(  # noqa: PLR0913
     *,
     mode: str,
     repository: str,
@@ -181,6 +218,9 @@ def build_publication_policy(
     canonical_prefix: str,
     workflow: str,
     max_request_bytes: int,
+    site_id: str,
+    target_id: str,
+    draft_pull_requests: bool,
 ) -> LearnPublicationPolicy:
     selected = str(mode or "disabled").strip().lower() or "disabled"
     if selected not in SUPPORTED_PUBLICATION_MODES:
@@ -201,6 +241,8 @@ def build_publication_policy(
     # ceiling. The repository workflow revalidates the same request again.
     if not 4096 <= limit <= 60_000:  # ruff: ignore[magic-value-comparison]
         raise LearnPublicationTransportError("max request bytes: out of range")
+    if not isinstance(draft_pull_requests, bool):
+        raise LearnPublicationTransportError("draft_pull_requests: expected boolean")
     return LearnPublicationPolicy(
         mode=selected,
         repository=repo,
@@ -208,7 +250,75 @@ def build_publication_policy(
         canonical_prefix=prefix,
         workflow=workflow_name,
         max_request_bytes=limit,
+        site_id=_bounded_text(site_id, name="site_id", limit=64),
+        target_id=_bounded_text(target_id, name="target_id", limit=64),
+        draft_pull_requests=draft_pull_requests,
     )
+
+
+def policy_for_target(
+    target: Mapping[str, Any],
+    *,
+    site_id: str,
+    mode: str,
+    repository: str | None = None,
+    branch: str | None = None,
+    max_request_bytes: int | None = None,
+) -> LearnPublicationPolicy:
+    """
+    Build one site's publication policy from a code-owned target.
+
+    Parameters
+    ----------
+    target : mapping
+        A ``learn-ai-publication`` entry of the code-owned target registry
+        (``id``, ``repo``, ``branch``, ``workflow``, ``paths.prefix``,
+        ``max_body_bytes``, ``draft_pull_requests``).
+    site_id : str
+        The site profile the policy serves.
+    mode : str
+        Proxy-wide publication mode.
+    repository, branch : str or None, optional
+        The site profile's overrides of the target's repository and branch.
+        None keeps the target's.
+    max_request_bytes : int or None, optional
+        Operator override of the target's request size limit.
+
+    Returns
+    -------
+    LearnPublicationPolicy
+
+    Raises
+    ------
+    LearnPublicationTransportError
+        If the target lacks a field or any value is unsafe.
+
+    Notes
+    -----
+    The override keeps the target's workflow file and path prefix: a
+    repository override names a clone of the same site layout.
+    """
+    try:
+        paths = target["paths"]
+        return build_publication_policy(
+            mode=mode,
+            repository=target["repo"] if repository is None else repository,
+            default_branch=target["branch"] if branch is None else branch,
+            canonical_prefix=paths["prefix"],
+            workflow=target["workflow"],
+            max_request_bytes=(
+                target["max_body_bytes"]
+                if max_request_bytes is None
+                else max_request_bytes
+            ),
+            site_id=site_id,
+            target_id=target["id"],
+            draft_pull_requests=target["draft_pull_requests"],
+        )
+    except (KeyError, TypeError) as exc:
+        raise LearnPublicationTransportError(
+            f"publication target: missing or invalid field {exc}"
+        ) from None
 
 
 def capability_document(
@@ -216,16 +326,57 @@ def capability_document(
     *,
     credential_ready: bool,
 ) -> dict[str, Any]:
+    """Return the public, credential-free capability of one site's policy."""
     ready = policy.mode == "stub" or (policy.mode == "github" and credential_ready)
     return {
         "contract": PUBLICATION_CAPABILITY_CONTRACT,
+        "site_id": policy.site_id,
+        "enabled": True,
         "mode": policy.mode,
         "ready": bool(ready),
+        "target": policy.target_id,
         "repository": policy.repository,
         "default_branch": policy.default_branch,
         "canonical_prefix": policy.canonical_prefix,
         "workflow": policy.workflow,
+        "draft_pull_requests": policy.draft_pull_requests,
         "max_request_bytes": policy.max_request_bytes,
+        "review_required": True,
+        "browser_repository_override": False,
+        "browser_credentials": False,
+    }
+
+
+def unavailable_capability(site_id: str | None, reason: str) -> dict[str, Any]:
+    """
+    Return the capability of a calling site that cannot publish.
+
+    Parameters
+    ----------
+    site_id : str or None
+        The matched site profile, or None when the request's origin matches
+        no profile.
+    reason : str
+        One of :data:`UNAVAILABLE_REASONS`.
+
+    Returns
+    -------
+    dict
+        ``enabled`` and ``ready`` false, no destination fields.
+
+    Raises
+    ------
+    ValueError
+        If ``reason`` is unknown.
+    """
+    if reason not in UNAVAILABLE_REASONS:
+        raise ValueError(f"unknown reason {reason!r}")
+    return {
+        "contract": PUBLICATION_CAPABILITY_CONTRACT,
+        "site_id": site_id,
+        "enabled": False,
+        "ready": False,
+        "reason": reason,
         "review_required": True,
         "browser_repository_override": False,
         "browser_credentials": False,

@@ -503,12 +503,14 @@ actually sensitive.
 | `SITE_PROFILES_FILE` | No | bundled `_space/site_profiles.json` | Path to a site-profile registry (contract `proxy.site-profiles.v1`) that replaces the bundled one whole. Validated at startup; an invalid file stops the proxy. See [Site profiles](#site-profiles). |
 | `CONTRIBUTION_REVIEW_MODE` | No | `provider-pr` or `ledger` | Native provider PR/MR review or historical ledger review. Defaults to `provider-pr`; an invalid explicit value fails closed to `ledger`. |
 | `AI_LEARN_PUBLICATION_MODE` | No | `github`, `stub`, or `disabled` | Reviewed AI Learn publication transport. Defaults to `github`; a missing/unauthorized server credential keeps publication unready and fails closed. `stub` never writes GitHub. |
-| `AI_LEARN_GITHUB_REPOSITORY` | No | `scikit-plots/learn` | Fixed server-owned publication repository. Never accepted from browser requests. |
-| `AI_LEARN_GITHUB_DEFAULT_BRANCH` | No | `main` | Fixed workflow dispatch/base branch. |
-| `AI_LEARN_GITHUB_WORKFLOW` | No | `ai-learn-publish.yml` | Fixed workflow file dispatched by the proxy. |
-| `AI_LEARN_CANONICAL_PREFIX` | No | `docs/source/learn-ai` | Fixed canonical JSON subtree revalidated by the repository workflow. |
-| `AI_LEARN_PUBLICATION_MAX_BODY_BYTES` | No | `49152` | Bounded reviewed handoff size; capped below the workflow input ceiling. |
-| `AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR` | No | `6` | Per-client publication abuse bound. |
+| `AI_LEARN_PUBLICATION_MAX_BODY_BYTES` | No | each target's (`49152`) | Overrides every publication target's request size limit (4096-60000, below the workflow input ceiling). |
+| `AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR` | No | `6` | Publication requests per client per hour, shared by all sites. |
+
+Where each site publishes is not an environment variable: the site profile names a
+publication target ([Where AI Learn publications go](#where-ai-learn-publications-go)).
+`AI_LEARN_GITHUB_REPOSITORY`, `AI_LEARN_GITHUB_DEFAULT_BRANCH`, `AI_LEARN_GITHUB_WORKFLOW`
+and `AI_LEARN_CANONICAL_PREFIX` are removed; if one is still set the proxy refuses to start
+with `[AI_LEARN_DESTINATION_ENV_REMOVED]`.
 
 | `HF_TOKEN_TYPE` | Recommended | `fine-grained` / `read` / `write` | Non-secret classification label for `HF_TOKEN`; avoids `unknown` startup diagnostics. |
 | `HF_DATASET_TOKEN_TYPE` | Legacy HF persistence | `fine-grained` | Non-secret classification label for the dataset-persistence token. |
@@ -608,7 +610,7 @@ Every non-empty combination is valid: 3 singles, 3 pairs and the triple. Order d
       "features": ["learn"],
       "capabilities": {
         "learn_publication": {
-          "target": "github-learn-ai",
+          "target": "github-template-ai",
           "repository": "my-org/my-learn",
           "branch": "main"
         }
@@ -638,9 +640,11 @@ Rules:
 - With `features`, `capabilities` may only turn off or tune capabilities of those features.
   Without `features` (a custom profile), exactly the listed capabilities are on.
 - `learn_publication` may set `repository` (`owner/name`) and `branch` to publish somewhere
-  other than the target's defaults. The target still supplies the credential and workflow,
-  so the target's token must be able to write to that repository; a profile never names a
-  token.
+  other than the target's defaults. The target still supplies the workflow file, the
+  `learn-ai` path and whether pull requests are drafts, so the repository must have the
+  target's layout: a clone of the template uses `github-template-ai`, a clone of
+  scikit-plots/learn `github-learn-ai`. The shared publication credential must be able to
+  dispatch workflows in that repository; a profile never names a token.
 - `note` is free text (1-200 printable ASCII characters) for people reading the file; no
   logic reads it.
 - A profile with nothing enabled is refused; leave that site out instead.
@@ -650,6 +654,28 @@ Rules:
 - Feedback route IDs must exist in the feedback route table and serve the same `site_id`;
   publication targets must be `learn-ai-publication` storage targets.
 - `self`, `anonymous` and `opaque` are reserved site IDs.
+
+### Where AI Learn publications go
+
+Each site publishes to its own target, chosen by the server:
+
+| Site (`site_id`) | `learn_publication` | Repository | Pull requests |
+|---|---|---|---|
+| `scikit-plots` | `github-learn-ai` | scikit-plots/learn | reviewed, then merged |
+| `scikit-plots-learn` | `github-learn-ai` | scikit-plots/learn | reviewed, then merged |
+| `sphinx-ai-learn-template` | off (until its publication workflow exists) | (`github-template-ai`: scikit-plots/sphinx-ai-learn-template) | drafts, never merged automatically |
+
+- The request's `Origin` selects the site profile; its `learn_publication` names the target.
+  One policy per site is built at startup, so a bad override stops startup
+  (`[SITE_PROFILES_INVALID]`).
+- `GET /v1/learn` answers for the calling site (`learn.publication-capability.v2`):
+  `site_id`, `enabled`, `target`, `repository`, `draft_pull_requests`, or `enabled: false`
+  with `reason` `site-publication-off` or `site-not-configured`, and no destination.
+- `POST /v1/learn` from a site that does not publish, or with no site profile, is refused
+  with 403 before the body is read; nothing is dispatched. Receipts name the site, target
+  and repository.
+- Origin chooses a destination; it is not authentication. A forged Origin can only pick
+  among configured targets, and each turns the request into a reviewed pull request.
 
 Check a file before deploying it, from the Space root (the folder holding `_space/`):
 
@@ -690,7 +716,7 @@ new contract version, so a deployed file never gains a capability it did not ask
 | `AI_RECORD_STORAGE_TOKEN_*` | Per configured target | Provider-specific HF/GitHub/GitLab/Bitbucket write credential. Only names with this prefix are accepted by storage target configuration. |
 | `HF_DATASET_TOKEN` | Legacy HF-only persistence | Preferred legacy dataset token; fine-grained to the target dataset repository. |
 | `CONTRIBUTION_REVIEW_TOKEN` | Optional | API-driven review/promotion capability. Not required when maintainers review entirely through provider-native PR/MR UI. |
-| `AI_LEARN_GITHUB_TOKEN` | Preferred when `AI_LEARN_PUBLICATION_MODE=github` | Server-only fine-grained GitHub credential used only to dispatch the fixed AI Learn publication workflow. It has precedence. If unset, the proxy may reuse `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR` as an ordered compatibility fallback. Same-organization membership is not sufficient: the selected token must actually be authorized for the fixed `scikit-plots/learn` repository and workflow dispatch. Do not grant content/PR write if Actions-dispatch permission is sufficient. |
+| `AI_LEARN_GITHUB_TOKEN` | Preferred when `AI_LEARN_PUBLICATION_MODE=github` | Server-only fine-grained GitHub credential used only to dispatch AI Learn publication workflows. One credential serves every publication target, so select every target repository when creating it (scikit-plots/learn, and scikit-plots/sphinx-ai-learn-template once the template publishes) with **Actions: read and write**. It has precedence. If unset, the proxy may reuse `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR` as an ordered fallback with the same requirement. Same-organization membership is not sufficient. Do not grant content/PR write if Actions-dispatch permission is sufficient. |
 | `RATE_LIMIT_IDENTITY_SECRET` | Redis rate limiting | HMAC key used to pseudonymize shared rate-limit identities. |
 | `CONTRIBUTION_LEDGER_KEY_SECRET` | Redis contribution ledger | HMAC key used to pseudonymize receipt identifiers. |
 | `FEEDBACK_REVIEW_LEDGER_KEY_SECRET` | Redis feedback-review ledger | Optional dedicated HMAC key for feedback-review receipt identifiers; inherits the contribution ledger key secret when omitted. |
@@ -1134,9 +1160,11 @@ than one repository provider.  The browser never receives write credentials;
 all tokens remain server-side.
 
 The code-owned `DEFAULT_TARGET_REGISTRY` is the bundled source of truth for
-provider destinations. It contains three authority-scoped entries: the HF record
-Primary, GitHub record Mirror, and GitHub AI Learn publication Primary. A `role`
-is unique only inside its `authority`, so the two `primary` entries do not compete.
+provider destinations. It contains four authority-scoped entries: the HF record
+Primary, the GitHub record Mirror, and one AI Learn publication target per
+destination (`github-learn-ai`, `github-template-ai`). The records authority has
+exactly one `primary`; each publication target is the destination of the sites
+whose profile names it.
 
 `DEFAULT_RECORD_STORAGE_TARGETS` is derived from that registry and contains only
 the `authority: "records"` projection. That is what `StorageCoordinator` receives.
@@ -1186,7 +1214,25 @@ here for review; operators normally do not need to set it):
     "workflow": "ai-learn-publish.yml",
     "paths": {"root": "docs/source", "prefix": "docs/source/learn-ai"},
     "max_body_bytes": 49152,
-    "rate_limit_per_hour": 6,
+    "draft_pull_requests": false,
+    "token_env": [
+      "AI_LEARN_GITHUB_TOKEN",
+      "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR"
+    ],
+    "expose_links": true
+  },
+  {
+    "id": "github-template-ai",
+    "label": "GitHub AI Learn template",
+    "authority": "learn-ai-publication",
+    "provider": "github",
+    "role": "primary",
+    "repo": "scikit-plots/sphinx-ai-learn-template",
+    "branch": "main",
+    "workflow": "ai-learn-publish.yml",
+    "paths": {"root": "docs", "prefix": "docs/learn-ai"},
+    "max_body_bytes": 49152,
+    "draft_pull_requests": true,
     "token_env": [
       "AI_LEARN_GITHUB_TOKEN",
       "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR"
@@ -1249,11 +1295,11 @@ so record storage still cannot borrow unrelated process secrets. For example:
 
 Do not place `AI_LEARN_GITHUB_TOKEN` in an operator-supplied
 `RECORD_STORAGE_TARGETS` entry. AI Learn publication is a separate authority.
-Its `github-learn-ai` Primary lives in the code-owned `DEFAULT_TARGET_REGISTRY`,
-where `token_env` is the fixed ordered list `AI_LEARN_GITHUB_TOKEN` then
+Its targets live in the code-owned `DEFAULT_TARGET_REGISTRY`, where every
+`token_env` is the same fixed ordered list `AI_LEARN_GITHUB_TOKEN` then
 `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR`. The publication projection is never
-passed to `StorageCoordinator`, so feedback/contribution writes cannot reach the
-`scikit-plots/learn` repository through the record-storage loop.
+passed to `StorageCoordinator`, so feedback/contribution writes cannot reach a
+publication repository through the record-storage loop.
 
 Use **private repositories** for feedback/contribution records unless you have an
 explicit public-data policy. Set `"expose_links": false` on a target when its
@@ -1537,13 +1583,15 @@ retaining compatibility aliases for older clients:
 | Document | ``POST /v1/document`` | ``/v1/document-generations`` alias |
 | AI Learn reviewed publication | ``GET/POST /v1/learn`` | explicit reviewed workflow dispatch; ``/v1/learn-publication`` alias |
 
-``GET /v1/learn`` exposes only non-secret fixed policy. ``GET/POST /v1/learn-publication`` is the long-form alias. The default
+``GET /v1/learn`` exposes only the calling site's non-secret policy (see
+[Where AI Learn publications go](#where-ai-learn-publications-go)). ``GET/POST /v1/learn-publication`` is the long-form alias. The default
 transport mode is ``github``; publication is still unavailable until a valid
 server-side dispatch credential is resolved. Credential precedence is fixed in
 code: ``AI_LEARN_GITHUB_TOKEN`` first, then
 ``AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR`` as a compatibility fallback. The
 fallback does not gain cross-repository rights merely because both repositories
-share an organization; its GitHub permissions must include the fixed Learn repo.
+share an organization; its GitHub permissions must include every publication
+target's repository.
 
 ``POST`` with ``action=test`` verifies disabled/stub/GitHub workflow readiness
 without writing. ``action=publish`` accepts a bounded reviewed draft envelope.
@@ -1551,8 +1599,8 @@ without writing. ``action=publish`` accepts a bounded reviewed draft envelope.
 feedback uses ``-1/+1`` while the detailed panel may submit any integer from ``-5``
 through ``+5`` plus optional bounded public comment/credit. Both actions use the same
 reviewed JSON-only workflow; in ``stub`` mode they return simulated receipts with no
-GitHub write, and in ``github`` mode they may dispatch only the server-configured
-repository workflow. Feedback is append-only and targets an immutable generation id,
+GitHub write, and in ``github`` mode they may dispatch only the calling site's
+server-configured repository workflow. Feedback is append-only and targets an immutable generation id,
 so the repository may accept it from an older static page revision only when that
 exact generation still exists. Repository projection remains inside
 ``_sphinx_ai_learn`` in the checked-out repository.
@@ -1873,6 +1921,10 @@ the custom ZeroGPU Space that actually has the weights loaded.  This is why
 | The Space does not start; the log shows `[SITE_PROFILES_INVALID]` | `site_profiles.json` (or `SITE_PROFILES_FILE`) breaks `proxy.site-profiles.v1`, or names a feedback route or publication target that does not exist | The log line names the field. Check the file with `python -m _space._utils._site_profiles validate <file>` from the Space root; see [Site profiles](#site-profiles) |
 | The Space does not start; the log shows `[ROUTE_CLASSES_INVALID]` | A route was added or removed without updating `ROUTE_CAPABILITY_CLASSES` in `_space/_server.py` | Give the route a capability class (or drop the stale entry); the log line lists them |
 | Startup log shows `[SITE_PROFILES_LOCAL_DEV]` | A `local_dev` profile is loaded, so loopback browser origins are trusted | Remove it outside local development |
+| The Space does not start; the log shows `[AI_LEARN_DESTINATION_ENV_REMOVED]` | A removed variable (`AI_LEARN_GITHUB_REPOSITORY`, `AI_LEARN_GITHUB_DEFAULT_BRANCH`, `AI_LEARN_GITHUB_WORKFLOW`, `AI_LEARN_CANONICAL_PREFIX`) is still set in the Space settings | Delete it. To publish a site somewhere else, set `repository`/`branch` in its `learn_publication` ([Where AI Learn publications go](#where-ai-learn-publications-go)) |
+| AI Learn **Publish** answers 403 "not enabled for this site"; `GET /v1/learn` shows `enabled: false`, `reason: site-publication-off` | The site's profile has `learn_publication: false` (the template does until its publication workflow exists) | Expected for that site. To enable it, point `learn_publication` at a target whose repository has the workflow |
+| 403 "needs a request from a configured site"; `reason: site-not-configured` | The request has no `Origin`, or its origin is allowed but has no site profile | Publish from the site's own pages, or add a site profile for that origin |
+| Publication queues but the run appears in another repository than expected | The site's profile or target points there | `GET /v1/learn` from the site shows `target` and `repository`; fix the profile |
 
 ---
 

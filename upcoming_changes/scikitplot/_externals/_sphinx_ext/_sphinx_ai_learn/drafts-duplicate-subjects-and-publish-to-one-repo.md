@@ -192,6 +192,17 @@ Increments, one root cause each:
 2. Proxy: per-site publication targets from the site profiles (the
    site-profiles increment 5), a `draft_pull_requests` target flag, a
    template target, and `GET /v1/learn` answering for the calling site.
+   Design: the request `Origin` selects the site profile, its
+   `learn_publication` names a code-owned target, and the profile's
+   optional `repository`/`branch` override it; one policy per site is built
+   and validated at startup. Origin is routing, not authentication: a forged
+   Origin can only pick among configured targets, each of which opens a
+   reviewed pull request. A request with no matching site, or from a site
+   whose publication is off, is refused and dispatches nothing. The four
+   global destination variables (`AI_LEARN_GITHUB_REPOSITORY`,
+   `AI_LEARN_GITHUB_DEFAULT_BRANCH`, `AI_LEARN_GITHUB_WORKFLOW`,
+   `AI_LEARN_CANONICAL_PREFIX`) are removed and stop startup when set. The
+   template profile stays off until its workflow exists (increment 3).
 3. Repositories: learn's workflow prints the drift list (records changed
    between the draft's base and the current catalog, from git history) in
    the PR body; the template gains a publication workflow opening draft PRs.

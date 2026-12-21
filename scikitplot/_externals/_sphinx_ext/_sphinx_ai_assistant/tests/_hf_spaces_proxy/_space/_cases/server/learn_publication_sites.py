@@ -1,0 +1,305 @@
+"""AI Learn publication goes to the calling site's own target, or nowhere."""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from ....._paths import RUNTIME_ROOT
+
+PROXY = RUNTIME_ROOT / "_hf_spaces_proxy"
+
+from ......_hf_spaces_proxy._space import _server as proxy
+from ......_hf_spaces_proxy._space._utils import _site_profiles as sp
+from ......_hf_spaces_proxy._space._utils._learn_publication import policy_for_target
+from ......_hf_spaces_proxy._space._utils._shared_logic import (
+    DEFAULT_AI_LEARN_PUBLICATION_TARGETS as TARGETS,
+)
+
+MAIN = "https://scikit-plots.github.io"
+LEARN = "https://scikit-plots-learn.readthedocs.io"
+TEMPLATE = "https://sphinx-ai-learn-template.readthedocs.io"
+
+
+def overview_request():
+    return {
+        "contract": "learn.publication-request.v1",
+        "action": "publish",
+        "draft": {
+            "contract": "learn.page-overview-draft.v1",
+            "body": "Reviewed overview.",
+            "model": "stub/test",
+            "generated_at": "2026-12-21T00:00:00.000Z",
+            "base_revision": "tree-0123456789abcdef",
+            "profile": {},
+            "contexts": [],
+            "source_ids": [],
+            "guidance": "",
+        },
+        "base_revision": "tree-0123456789abcdef",
+        "subject_id": "topic-example",
+    }
+
+
+class FakeGitHub:
+    """Record workflow dispatches instead of sending them."""
+
+    def __init__(self):
+        self.calls = []
+
+    async def post(self, url, *, headers, content, timeout):
+        self.calls.append((url, json.loads(content)))
+        return httpx.Response(204, request=httpx.Request("POST", url))
+
+
+def _policy(target, site_id, mode="github", **override):
+    return policy_for_target(TARGETS[target], site_id=site_id, mode=mode, **override)
+
+
+@pytest.fixture
+def github(monkeypatch):
+    """Publication in github mode for every shipped site, plus the template."""
+    fake = FakeGitHub()
+    policies = {
+        "scikit-plots": _policy("github-learn-ai", "scikit-plots"),
+        "scikit-plots-learn": _policy("github-learn-ai", "scikit-plots-learn"),
+        "sphinx-ai-learn-template": _policy(
+            "github-template-ai", "sphinx-ai-learn-template"
+        ),
+    }
+    monkeypatch.setattr(proxy, "AI_LEARN_SITE_POLICIES", policies)
+    monkeypatch.setattr(proxy, "AI_LEARN_GITHUB_TOKEN", "test-token")
+    monkeypatch.setattr(proxy, "_http_client", fake)
+    proxy._learn_publication_rl.clear()
+    yield fake
+    proxy._learn_publication_rl.clear()
+
+
+def _post(origin, body=None):
+    headers = {"Content-Type": "application/json"}
+    if origin is not None:
+        headers["Origin"] = origin
+    return TestClient(proxy.app).post(
+        "/v1/learn",
+        content=json.dumps(body or overview_request()),
+        headers=headers,
+    )
+
+
+def _get(origin):
+    headers = {} if origin is None else {"Origin": origin}
+    return TestClient(proxy.app).get("/v1/learn", headers=headers)
+
+
+# --- the shipped configuration ---------------------------------------------------
+
+
+def test_shipped_sites_publish_to_learn_and_the_template_does_not_publish():
+    policies = proxy.AI_LEARN_SITE_POLICIES
+    assert sorted(policies) == ["scikit-plots", "scikit-plots-learn"]
+    assert {p.repository for p in policies.values()} == {"scikit-plots/learn"}
+    # The template keeps learn_publication off until its own workflow exists.
+    profile = proxy.SITE_REGISTRY.profile_for_origin(TEMPLATE)
+    assert profile.site_id == "sphinx-ai-learn-template"
+    assert not profile.allows("learn_publication")
+
+
+def test_every_publication_target_is_a_valid_policy():
+    for target_id in TARGETS:
+        assert _policy(target_id, "probe").target_id == target_id
+
+
+# --- GET answers for the calling site -------------------------------------------
+
+
+def test_capability_names_the_calling_sites_destination(github):
+    learn, template = _get(LEARN), _get(TEMPLATE)
+    assert learn.status_code == template.status_code == 200
+    # Each site gets its own answer, so no cache may reuse one.
+    assert learn.headers["cache-control"] == template.headers["cache-control"] == "no-store"
+    assert (learn.json()["repository"], learn.json()["draft_pull_requests"]) == (
+        "scikit-plots/learn",
+        False,
+    )
+    assert (template.json()["repository"], template.json()["draft_pull_requests"]) == (
+        "scikit-plots/sphinx-ai-learn-template",
+        True,
+    )
+
+
+def test_capability_of_a_site_that_does_not_publish_names_no_destination():
+    doc = _get(TEMPLATE).json()  # the shipped template profile is off
+    assert (doc["site_id"], doc["enabled"], doc["reason"]) == (
+        "sphinx-ai-learn-template",
+        False,
+        "site-publication-off",
+    )
+    assert "repository" not in doc
+
+
+def test_an_origin_outside_the_allow_list_is_refused_before_publication():
+    assert _get("https://unknown.example.test").status_code == 403
+    assert _post("https://unknown.example.test").status_code == 403
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [None, "https://allowed-without-profile.example.test"],
+    ids=["no-origin", "allowed-origin-without-profile"],
+)
+def test_capability_without_a_site_profile(origin, monkeypatch, github):
+    # An operator may allow an origin (ALLOWED_ORIGINS) without giving it a
+    # site profile; it can read the capability but never publish.
+    monkeypatch.setattr(proxy, "_allowed_origins", [*proxy._allowed_origins, origin])
+    doc = _get(origin).json()
+    assert (doc["site_id"], doc["enabled"], doc["reason"]) == (
+        None,
+        False,
+        "site-not-configured",
+    )
+    assert _post(origin).status_code == 403
+    assert github.calls == []
+
+
+# --- POST dispatches only to the calling site's target ---------------------------
+
+
+def test_each_site_dispatches_to_its_own_repository(github):
+    template, learn = _post(TEMPLATE), _post(LEARN)
+    assert template.status_code == learn.status_code == 200, template.text
+    (template_url, template_body), (learn_url, learn_body) = github.calls
+    assert template_url == (
+        "https://api.github.com/repos/scikit-plots/sphinx-ai-learn-template"
+        "/actions/workflows/ai-learn-publish.yml/dispatches"
+    )
+    assert learn_url == (
+        "https://api.github.com/repos/scikit-plots/learn"
+        "/actions/workflows/ai-learn-publish.yml/dispatches"
+    )
+    # The same reviewed request is the same request everywhere.
+    assert template_body["inputs"] == learn_body["inputs"]
+    receipt = template.json()
+    assert receipt["contract"] == "learn.publication-receipt.v1"
+    assert (receipt["site_id"], receipt["target"], receipt["draft_pull_requests"]) == (
+        "sphinx-ai-learn-template",
+        "github-template-ai",
+        True,
+    )
+    assert receipt["repository"] == "scikit-plots/sphinx-ai-learn-template"
+
+
+def test_a_site_whose_publication_is_off_dispatches_nothing(github, monkeypatch):
+    policies = dict(proxy.AI_LEARN_SITE_POLICIES)
+    del policies["sphinx-ai-learn-template"]
+    monkeypatch.setattr(proxy, "AI_LEARN_SITE_POLICIES", policies)
+    response = _post(TEMPLATE)
+    assert response.status_code == 403
+    assert "not enabled for this site" in response.json()["detail"]
+    assert github.calls == []
+
+
+def test_a_request_from_no_known_site_dispatches_nothing(github):
+    response = _post(None)
+    assert response.status_code == 403
+    assert "configured site" in response.json()["detail"]
+    assert github.calls == []
+
+
+def test_a_profile_override_redirects_only_that_site(github, monkeypatch):
+    policies = dict(proxy.AI_LEARN_SITE_POLICIES)
+    policies["sphinx-ai-learn-template"] = _policy(
+        "github-template-ai",
+        "sphinx-ai-learn-template",
+        repository="someone/my-learn-site",
+        branch="publish",
+    )
+    monkeypatch.setattr(proxy, "AI_LEARN_SITE_POLICIES", policies)
+    assert _post(TEMPLATE).status_code == _post(MAIN).status_code == 200
+    (clone_url, clone_body), (main_url, main_body) = github.calls
+    assert "/repos/someone/my-learn-site/" in clone_url
+    assert clone_body["ref"] == "publish"
+    assert "/repos/scikit-plots/learn/" in main_url
+    assert main_body["ref"] == "main"
+
+
+def test_test_action_probes_the_calling_sites_workflow(github):
+    response = _post(TEMPLATE, {"contract": "learn.publication-request.v1", "action": "test"})
+    assert response.status_code == 200, response.text
+    ((url, body),) = github.calls
+    assert "/repos/scikit-plots/sphinx-ai-learn-template/" in url
+    assert body == {"ref": "main", "inputs": {"operation": "test"}}
+
+
+def test_stub_mode_receipt_names_the_sites_destination(monkeypatch):
+    monkeypatch.setattr(
+        proxy,
+        "AI_LEARN_SITE_POLICIES",
+        {"sphinx-ai-learn-template": _policy(
+            "github-template-ai", "sphinx-ai-learn-template", mode="stub"
+        )},
+    )
+    proxy._learn_publication_rl.clear()
+    receipt = _post(TEMPLATE).json()
+    assert (receipt["mode"], receipt["state"], receipt["repository"]) == (
+        "stub",
+        "simulated",
+        "scikit-plots/sphinx-ai-learn-template",
+    )
+
+
+# --- startup ------------------------------------------------------------------------
+
+
+def test_profiles_build_one_policy_per_publishing_site():
+    registry = sp.parse_site_profiles({
+        "contract": "proxy.site-profiles.v1",
+        "profiles": [
+            {
+                "site_id": "a",
+                "origins": ["https://a.example.test"],
+                "features": ["learn"],
+                "capabilities": {"learn_publication": {
+                    "target": "github-template-ai",
+                    "repository": "someone/a-site",
+                    "branch": "publish",
+                }},
+            },
+            {
+                "site_id": "b",
+                "origins": ["https://b.example.test"],
+                "features": ["learn"],
+                "capabilities": {"learn_publication": False},
+            },
+        ],
+    })
+    policies = proxy._build_site_policies(registry)
+    assert list(policies) == ["a"]
+    assert (policies["a"].repository, policies["a"].default_branch) == (
+        "someone/a-site",
+        "publish",
+    )
+
+
+@pytest.mark.parametrize("name", proxy.REMOVED_AI_LEARN_DESTINATION_ENVS)
+def test_a_removed_destination_variable_stops_startup(name):
+    with pytest.raises(RuntimeError, match=r"\[AI_LEARN_DESTINATION_ENV_REMOVED\]"):
+        proxy._check_removed_destination_envs({name: "scikit-plots/learn"})
+    proxy._check_removed_destination_envs({name: ""})  # empty means unset
+
+
+def test_the_proxy_refuses_to_start_with_a_removed_variable():
+    env = {**os.environ, "AI_LEARN_GITHUB_REPOSITORY": "scikit-plots/learn"}
+    proc = subprocess.run(
+        [sys.executable, "-c", "from _space import _server"],
+        cwd=PROXY,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode != 0
+    assert "AI_LEARN_DESTINATION_ENV_REMOVED" in proc.stderr

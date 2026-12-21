@@ -1,0 +1,10 @@
+- ``GET /v1/learn`` now answers for the calling site with
+  ``learn.publication-capability.v2`` (``site_id``, ``enabled``, ``target``,
+  ``draft_pull_requests``, or ``reason`` when the site cannot publish).
+  Publication receipts keep ``learn.publication-receipt.v1`` and add
+  ``site_id``, ``target`` and ``draft_pull_requests``. The proxy variables
+  ``AI_LEARN_GITHUB_REPOSITORY``, ``AI_LEARN_GITHUB_DEFAULT_BRANCH``,
+  ``AI_LEARN_GITHUB_WORKFLOW`` and ``AI_LEARN_CANONICAL_PREFIX`` are removed;
+  if one is still set the proxy refuses to start
+  (``[AI_LEARN_DESTINATION_ENV_REMOVED]``). Set ``repository``/``branch`` in a
+  site profile's ``learn_publication`` instead.
