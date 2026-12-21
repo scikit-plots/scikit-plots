@@ -400,7 +400,9 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           set -Eeuo pipefail
-          args=(check --python python)
+          args=(check --python python --json "$RUNNER_TEMP/doctest-ratchet/results.json"
+                --baseline-out "$RUNNER_TEMP/doctest-ratchet/doctest_baseline.json")
+          mkdir -p "$RUNNER_TEMP/doctest-ratchet"
           if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_REF" ]; then
             args+=(--changed-from "origin/$BASE_REF")
           fi
@@ -412,6 +414,19 @@ jobs:
             grep -E "^(WORSE|BETTER|GONE|MEASURE|modules:|no first-party)" "$RUNNER_TEMP/doctest-ratchet.txt" || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: "⬆️ Keep the docstring examples' results and baseline"
+        # The baseline is measured where it is enforced: optional
+        # dependencies and versions change some counts. After fixing examples,
+        # commit this run's doctest_baseline.json, or run
+        #   doctest_ratchet.py write --results results.json
+        if: ${{ !cancelled() && strategy.job-index == 0 }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: doctest-ratchet-${{ matrix.name }}
+          path: ${{ runner.temp }}/doctest-ratchet/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: "⬆️ Keep coverage data, the test report and the performance record"
         # Also when tests failed, or the job was stopped at its time limit:

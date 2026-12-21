@@ -780,7 +780,18 @@ python -B tools/maint_tools/doctest_ratchet.py write --python VENV/bin/python   
   change the helper or the baseline; pushes to main and the weekly run check
   all of them, since dependency upgrades break examples too.
 
+The baseline is measured where it is enforced: optional dependencies and
+versions change some counts (a module that cannot be imported locally may run,
+and fail, in CI). The test job therefore uploads an artifact, `doctest-ratchet-<shard>`,
+holding this run's `results.json` and `doctest_baseline.json` lowered to it.
 To fix a submodule's examples: `scan --submodule NAME` to see them, fix them,
-then `write`, and commit the smaller baseline with the fix. Tests:
+push, then commit the artifact's `doctest_baseline.json`, or run
+`write --results results.json`, which reads the saved scan instead of scanning.
+`init --results results.json` writes a first baseline from a saved scan.
+CI is the environment that enforces the baseline: with fewer optional
+dependencies a local `check` can report a module as worse because an example
+needs a library that is missing; such an example should skip cleanly without
+it (`# doctest: +SKIP`, or a guarded import), which is part of fixing that
+submodule. Tests:
 `tests/test_doctest_ratchet.py` (no build needed; it runs a small fake package
 through real child interpreters).

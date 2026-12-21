@@ -84,6 +84,18 @@
    "file": "tools/maint_tools/doctest_ratchet.py",
    "old": "    if any(path in SELF for path in diff):\n        return None\n",
    "new": ""
+  },
+  {
+   "label": "--results ignored by write",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "        if getattr(args, \"results\", None):\n            results = _saved_results(args.results)\n",
+   "new": "        if False:\n            results = _saved_results(args.results)\n"
+  },
+  {
+   "label": "--baseline-out writes the unlowered baseline",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "        new = lowered(results, baseline, only)\n        args.baseline_out.write_text(",
+   "new": "        new = baseline\n        args.baseline_out.write_text("
   }
  ]
 }

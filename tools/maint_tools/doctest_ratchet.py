@@ -32,6 +32,9 @@ count, and each module that cannot be imported there as ``null`` (pending,
 count not measured), which ``check`` lets pass and ``write`` measures where
 the module imports. ``--changed-from``
 checks only the top-level submodules with files changed since that git ref.
+``--results FILE`` makes ``init`` and ``write`` use a saved scan, such as the
+one CI publishes, because the baseline is meant to be measured where it is
+enforced: optional dependencies and versions change some counts.
 Exit status: 0 clean, 1 findings, 2 usage or environment errors.
 
 Notes
@@ -61,6 +64,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
@@ -129,7 +133,11 @@ def run(submodule, skip, walk=True):
 
 request = json.loads(sys.argv[1])
 offline()
-sys.stdout.write("\n@@RESULT@@" + json.dumps(run(request["submodule"], request["skip"], request["walk"])))
+result = run(request["submodule"], request["skip"], request["walk"])
+# A file, not stdout: whatever a module prints (at import or at exit) cannot
+# corrupt the result.
+with open(request["out"], "w", encoding="utf-8") as handle:
+    json.dump(result, handle)
 '''
 
 
@@ -169,21 +177,23 @@ def run_submodule(python: str, submodule: str, skip: Sequence[str], cwd: Optiona
     ``walk=False`` only *submodule* itself is run, not its children (the top
     package, whose children are their own units).
     """
-    request = json.dumps({"submodule": submodule, "skip": list(skip), "walk": walk})
     env = dict(os.environ, MPLBACKEND="Agg", PYTHONHASHSEED="0")
-    try:
-        proc = subprocess.run(
-            [python, "-B", "-c", _CHILD, request],
-            capture_output=True, text=True, timeout=CHILD_TIMEOUT,
-            cwd=str(cwd if cwd is not None else ROOT.parent), env=env,
-        )
-    except subprocess.TimeoutExpired:
-        return {submodule: {"state": "error", "error": f"timed out after {CHILD_TIMEOUT} s"}}
-    marker = proc.stdout.rfind("\n@@RESULT@@")
-    if marker < 0:
-        tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["no output"]
-        return {submodule: {"state": "error", "error": f"exit {proc.returncode}: {tail[0][:200]}"}}
-    return json.loads(proc.stdout[marker + len("\n@@RESULT@@"):])
+    with tempfile.TemporaryDirectory() as folder:
+        out = Path(folder) / "result.json"
+        request = json.dumps({"submodule": submodule, "skip": list(skip), "walk": walk, "out": str(out)})
+        try:
+            proc = subprocess.run(
+                [python, "-B", "-c", _CHILD, request],
+                capture_output=True, text=True, timeout=CHILD_TIMEOUT,
+                cwd=str(cwd if cwd is not None else ROOT.parent), env=env,
+            )
+        except subprocess.TimeoutExpired:
+            return {submodule: {"state": "error", "error": f"timed out after {CHILD_TIMEOUT} s"}}
+        try:
+            return json.loads(out.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["no output"]
+            return {submodule: {"state": "error", "error": f"exit {proc.returncode}: {tail[0][:200]}"}}
 
 
 def scan(python: str, only: Optional[Iterable[str]] = None, root: Path = ROOT,
@@ -336,6 +346,15 @@ def changed_submodules(ref: str, root: Path = ROOT, package: str = PACKAGE) -> O
     return sorted(found)
 
 
+def _saved_results(path: Path) -> Dict[str, Any]:
+    """Read the ``results`` of a ``--json`` file written by an earlier run."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    results = data.get("results") if isinstance(data, dict) else None
+    if not isinstance(results, dict) or not all(isinstance(r, dict) and "state" in r for r in results.values()):
+        raise ValueError(f"{path}: not a results file written by `check --json` or `scan --json`")
+    return results
+
+
 # --------------------------------------------------------------- command line
 def _print_report(report: Dict[str, List]) -> None:
     for name, failed, allowed in report["worse"]:
@@ -363,6 +382,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if name == "init":
             p.add_argument("--exclude", action="append", default=[], metavar="NAME",
                            help="vendored root without a vendor.lock.json (repeatable)")
+        if name in ("init", "write"):
+            p.add_argument("--results", type=Path, metavar="JSON",
+                           help="use a saved scan (`check --json`, e.g. CI's artifact) instead of scanning here")
+        if name == "check":
+            p.add_argument("--baseline-out", type=Path, metavar="PATH",
+                           help="also write the baseline lowered to this run's results (CI publishes it)")
         if name == "check":
             p.add_argument("--changed-from", metavar="REF", help="check only submodules changed since REF")
             p.add_argument("--strict", action="store_true", help="also fail when the baseline can be lowered")
@@ -371,7 +396,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.baseline.exists():
             print(f"doctest_ratchet: {args.baseline} exists; `init` writes the first baseline only", file=sys.stderr)
             return 2
-        results = scan(args.python, args.submodule, root=ROOT, baseline={"exclude": args.exclude}, package=PACKAGE)
+        try:
+            if args.results:
+                results = _saved_results(args.results)
+            else:
+                results = scan(args.python, args.submodule, root=ROOT, baseline={"exclude": args.exclude}, package=PACKAGE)
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            print(f"doctest_ratchet: {exc}", file=sys.stderr)
+            return 2
         new = initial(results, args.exclude)
         args.baseline.write_text(json.dumps(new, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         print(f"wrote {args.baseline.name}: {len(new['pending'])} pending")
@@ -386,7 +418,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             elif not only:
                 print("no first-party submodule changed: nothing to check")
                 return 0
-        results = scan(args.python, only, root=ROOT, baseline=baseline, package=PACKAGE)
+        if getattr(args, "results", None):
+            results = _saved_results(args.results)
+        else:
+            results = scan(args.python, only, root=ROOT, baseline=baseline, package=PACKAGE)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"doctest_ratchet: {exc}", file=sys.stderr)
         return 2
@@ -404,6 +439,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         args.baseline.write_text(json.dumps(new, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         print(f"wrote {args.baseline.name}: {len(new['pending'])} pending (was {len(baseline.get('pending', {}))})")
         return 0
+    if args.baseline_out:
+        new = lowered(results, baseline, only)
+        args.baseline_out.write_text(json.dumps(new, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     _print_report(report)
     worse = report["worse"]
     stale = report["better"] or report["gone"]

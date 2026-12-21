@@ -46,7 +46,9 @@ The workflow has three stages:
    below it.
 3. **A changed file listed in `full_run_globs`** (build files,
    `pyproject.toml`, `pytest.ini`, the planner, this workflow, the install
-   scripts), **or a file directly in `scikitplot/`**, selects everything.
+   scripts, the docstring ratchet `tools/maint_tools/doctest_ratchet.py`,
+   whose step runs in the test job), **or a file directly in `scikitplot/`**,
+   selects everything.
 4. **Anything else** (documentation, galleries, maintenance notes) selects
    nothing. No test job starts and the run succeeds.
 

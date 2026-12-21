@@ -24,6 +24,7 @@
     ".github/workflows/ci_codecov_test_coverage.yml",
     ".github/scripts/ci_test_plan.py",
     ".github/ci/test_plan.json",
+  "tools/maint_tools/doctest_ratchet.py",
     "docker/scripts/install_nltk.sh",
     "docker/scripts/install_spacy.sh"
   ],
