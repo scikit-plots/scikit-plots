@@ -823,3 +823,19 @@ the source that the stale tests had stopped reaching.
   `tests/`; the two file-path loads there are recorded `isolation`.
 - `imports-not-resolved-by-package-name.md` narrowed to the model Space's 4
   sites (the dataset CLI was done in PR 1233).
+
+## 2026-12-21 — site profiles: one registry, every route classified (PR 1262)
+
+- Opened `proxy-capabilities-not-scoped-per-site.md` and landed increment 1
+  of 7. `_space/site_profiles.json` (contract `proxy.site-profiles.v1`) maps
+  each site's exact origins to capabilities, chosen as features (`assistant`,
+  `learn`, `feedback`; any of the 7 non-empty combinations) or listed as a
+  custom profile. `_utils/_site_profiles.py` parses it strictly into an
+  immutable registry and offers `validate`, `explain` and `presets`.
+- The proxy loads the registry at startup, checks its feedback-route and
+  publication-target references, and stops on any error. All 65 served
+  routes map to one capability class; an unclassified or stale entry stops
+  startup. Requests are not gated yet.
+- `/v1/feedback/review*` is classed `contribute` (the assistant's review of
+  its own answers). `/openapi.json` is served by default and unused; its
+  removal is planned with the other dead routes in increment 2.

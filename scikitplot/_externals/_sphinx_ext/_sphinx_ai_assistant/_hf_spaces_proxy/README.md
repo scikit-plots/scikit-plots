@@ -500,6 +500,7 @@ actually sensitive.
 | `ALLOWED_ORIGINS` | Custom sites only | comma-separated origins | Exact browser origins such as `https://docs.example.org`. Origins contain only scheme + host (+ optional port): no path, query, fragment, or trailing page URL. |
 | `ALLOWED_ORIGINS_MODE` | No | `additive` | `additive` keeps the bundled Scikit-plots origins and adds `ALLOWED_ORIGINS`; `replace` trusts only `ALLOWED_ORIGINS` and is the recommended mode for forks/downstream sites that want their own CORS boundary. |
 | `LOCAL_DEV_ORIGINS` | Local browser development only | empty | Comma-separated **exact loopback origins** such as `http://127.0.0.1:8000` or `http://localhost:8000`. Non-loopback/public hosts are ignored. This is intentionally separate from `ALLOWED_ORIGINS` so local testing does not widen the public-site trust boundary. |
+| `SITE_PROFILES_FILE` | No | bundled `_space/site_profiles.json` | Path to a site-profile registry (contract `proxy.site-profiles.v1`) that replaces the bundled one whole. Validated at startup; an invalid file stops the proxy. See [Site profiles](#site-profiles). |
 | `CONTRIBUTION_REVIEW_MODE` | No | `provider-pr` or `ledger` | Native provider PR/MR review or historical ledger review. Defaults to `provider-pr`; an invalid explicit value fails closed to `ledger`. |
 | `AI_LEARN_PUBLICATION_MODE` | No | `github`, `stub`, or `disabled` | Reviewed AI Learn publication transport. Defaults to `github`; a missing/unauthorized server credential keeps publication unready and fails closed. `stub` never writes GitHub. |
 | `AI_LEARN_GITHUB_REPOSITORY` | No | `scikit-plots/learn` | Fixed server-owned publication repository. Never accepted from browser requests. |
@@ -561,6 +562,86 @@ opt-in. Remove it when local browser testing is no longer needed.
 
 Never use `ALLOWED_ORIGINS=*` in production. CORS is a browser abuse boundary, not authentication;
 server-to-server clients without an `Origin` header still rely on their own token/capability controls.
+
+#### Site profiles
+
+One proxy serves several documentation sites, and each site gets its own capabilities.
+`_space/site_profiles.json` (contract `proxy.site-profiles.v1`) maps each site's exact browser
+origins to the capabilities it may use. `SITE_PROFILES_FILE` replaces it whole; there is no
+merging. The proxy validates the registry at startup and refuses to start when it is invalid.
+
+> Current state: the registry is loaded and checked, and every route has a capability class,
+> but requests are not yet gated by it; `ALLOWED_ORIGINS` still decides CORS. Gating per site
+> follows in a later change.
+
+A profile picks **features**. Each feature switches on a fixed group of capabilities:
+
+| Feature | Capabilities |
+|---|---|
+| `assistant` | `chat`, `share`, `contribute` (contributions and answer-feedback review) |
+| `learn` | `learn_generation`, `learn_publication` |
+| `feedback` | `feedback` (page feedback, `POST /v1/feedback`) |
+
+Every non-empty combination is valid: 3 singles, 3 pairs and the triple. Order does not matter.
+
+```json
+{
+  "contract": "proxy.site-profiles.v1",
+  "defaults": {"chat": {"requests_per_hour": 30}},
+  "profiles": [
+    {
+      "site_id": "docs-feedback-only",
+      "origins": ["https://docs.example.org"],
+      "features": ["feedback"],
+      "capabilities": {"feedback": {"routes": ["docs-example"]}}
+    },
+    {
+      "site_id": "learn-demo",
+      "origins": ["https://learn.example.org"],
+      "features": ["learn"],
+      "capabilities": {"learn_publication": false}
+    },
+    {
+      "site_id": "chat-only",
+      "origins": ["https://chat.example.org"],
+      "capabilities": {"chat": {"requests_per_day": 200}}
+    },
+    {
+      "site_id": "local-docs",
+      "origins": ["http://127.0.0.1:8000", "http://localhost:8000"],
+      "local_dev": true,
+      "features": ["assistant"]
+    }
+  ]
+}
+```
+
+Rules:
+
+- A capability value is `false` (off), `true` (on, using `defaults`) or a policy object
+  (`requests_per_hour`, `requests_per_day`). `learn_publication` needs
+  `{"target": "<storage target id>"}` and `feedback` needs
+  `{"routes": ["<feedback route id>", ...]}`; they never accept `true`.
+- With `features`, `capabilities` may only turn off or tune capabilities of those features.
+  Without `features` (a custom profile), exactly the listed capabilities are on.
+- A profile with nothing enabled is refused; leave that site out instead.
+- Origins are exact `https` origins (no `*`, path, query or user info; hosts in punycode).
+  Loopback `http` origins are allowed only in a `"local_dev": true` profile, which may hold
+  nothing else. One origin belongs to one site.
+- Feedback route IDs must exist in the feedback route table and serve the same `site_id`;
+  publication targets must be `learn-ai-publication` storage targets.
+- `self`, `anonymous` and `opaque` are reserved site IDs.
+
+Check a file before deploying it, from the Space root (the folder holding `_space/`):
+
+```bash
+python -m _space._utils._site_profiles validate my_profiles.json
+python -m _space._utils._site_profiles explain my_profiles.json https://docs.example.org
+python -m _space._utils._site_profiles presets
+```
+
+`validate` and `explain` check the file itself; the references to feedback routes and storage
+targets are checked when the proxy starts.
 
 #### Secrets — private / server-only
 

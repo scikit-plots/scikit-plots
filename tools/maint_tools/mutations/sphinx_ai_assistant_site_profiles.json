@@ -1,0 +1,118 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__site_profiles.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/test__server.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "feature table drops a capability",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "        \"learn\": (\"learn_generation\", \"learn_publication\"),\n",
+      "new": "        \"learn\": (\"learn_generation\",),\n"
+    },
+    {
+      "label": "preset may add a capability outside its features",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    if outside:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "reference capability accepts true",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "        if name in _REQUIRED_REFERENCE:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "site with nothing enabled accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    if not resolved:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "reserved site id accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    if site_id in RESERVED_SITE_IDS:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "loopback origin without local_dev",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "        if loopback and not local_dev:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "plain http public origin",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "        if origin.startswith(\"http://\") and not loopback:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "origin claimed by two sites",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "            if owner is not None:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "default port kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    if port is not None and port != _DEFAULT_PORTS[scheme]:\n",
+      "new": "    if port is not None:\n"
+    },
+    {
+      "label": "wildcard origin accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    if text in {\"\", \"*\", \"null\"}:\n",
+      "new": "    if text in {\"\", \"null\"}:\n"
+    },
+    {
+      "label": "feedback route of another site accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "            if served != profile.site_id:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "unclassified route accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    missing = sorted(f\"{m} {p}\" for m, p in served - set(classified))\n",
+      "new": "    missing = []\n"
+    },
+    {
+      "label": "stale route class accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    stale = sorted(f\"{m} {p}\" for m, p in set(classified) - served)\n",
+      "new": "    stale = []\n"
+    },
+    {
+      "label": "hourly above daily accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    if hourly is not None and daily is not None and hourly > daily:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "disabled feedback skips the reference check",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        if routes is None:\n            routes = load_page_feedback_routes(PAGE_FEEDBACK_ROUTES_FILE)\n",
+      "new": "        if routes is None:\n            return registry\n"
+    },
+    {
+      "label": "chat alias filed as public",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    **_classes(\"chat\", (\"POST\", \"/\"), (\"POST\", \"/v1/chat/completions\")),\n",
+      "new": "    **_classes(\"chat\", (\"POST\", \"/v1/chat/completions\")),\n    **_classes(\"public\", (\"POST\", \"/\")),\n"
+    },
+    {
+      "label": "merged limits not re-checked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    _check_limits(policy.requests_per_hour, policy.requests_per_day, where)\n",
+      "new": ""
+    }
+  ]
+}
