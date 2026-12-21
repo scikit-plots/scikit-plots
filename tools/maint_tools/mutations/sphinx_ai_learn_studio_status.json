@@ -1,0 +1,155 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_studio_status_js.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+  ],
+  "mutations": [
+    {
+      "label": "a failed request counts as connected",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "facts.reachable = /^HTTP \\d/.test(String((error && error.message) || ''));",
+      "new": "facts.reachable = true;"
+    },
+    {
+      "label": "an HTTP error counts as unreachable",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "facts.reachable = /^HTTP \\d/.test(String((error && error.message) || ''));",
+      "new": "facts.reachable = false;"
+    },
+    {
+      "label": "the test model is not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "if (backend.execution === 'test') return",
+      "new": "if (false) return"
+    },
+    {
+      "label": "an unlisted model counts as ready",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "    if (!backend) return describe('pending', 'Model not listed'",
+      "new": "    if (!backend) return describe('ready', 'Ready'"
+    },
+    {
+      "label": "a wildcard matches any prefix",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "b.id.slice(0, -1)) === 0",
+      "new": "b.id.slice(0, -2)) === 0"
+    },
+    {
+      "label": "the capability contract is not checked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "doc.contract !== CAPABILITY_CONTRACT || ",
+      "new": ""
+    },
+    {
+      "label": "the repository name is not checked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "if (!REPOSITORY_RE.test(repository)) {",
+      "new": "if (false) {"
+    },
+    {
+      "label": "not ready is shown as ready",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "if (doc.ready !== true) return",
+      "new": "if (false) return"
+    },
+    {
+      "label": "draft pull requests are not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "doc.draft_pull_requests === true ? 'draft pull request' : 'pull request'",
+      "new": "'pull request'"
+    },
+    {
+      "label": "a media studio asks where it publishes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "      if (!publishes) return;\n",
+      "new": ""
+    },
+    {
+      "label": "a page without a runtime waits",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "list.dataset.studioRuntime !== 'none' && ",
+      "new": ""
+    },
+    {
+      "label": "a missing panel is waited for forever",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "if (!endpointApi()) refresh(); }, AUTHORITY_WAIT_MS",
+      "new": "}, AUTHORITY_WAIT_MS"
+    },
+    {
+      "label": "a model change asks the proxy again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "unsubscribe.push(models.onChange(render))",
+      "new": "unsubscribe.push(models.onChange(refresh))"
+    },
+    {
+      "label": "the button ignores the site's answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+      "old": "button.disabled=publishing||info?.canPublish===false",
+      "new": "button.disabled=publishing"
+    },
+    {
+      "label": "the button is disabled on an unknown answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+      "old": "button.disabled=publishing||info?.canPublish===false",
+      "new": "button.disabled=publishing||info?.canPublish!==true"
+    },
+    {
+      "label": "a click publishes on a site that cannot",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+      "old": "if(target?.canPublish===false){announce(target.detail,'warning');return;}",
+      "new": ""
+    },
+    {
+      "label": "the question does not name the target",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+      "old": "(target?.canPublish?target.detail:",
+      "new": "(false?target.detail:"
+    },
+    {
+      "label": "whiteboard: the shadowing bug returns",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/whiteboard-generation.js",
+      "old": "        generator = contractOk && typeof",
+      "new": "        var ui = window.AI_LEARN_GENERATION_UI || {};\n        generator = contractOk && typeof"
+    },
+    {
+      "label": "video: endpoint pages are disabled again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/video-generation.js",
+      "old": "if(data.runtime==='none'){",
+      "new": "if(data.runtime!=='assistant'){"
+    },
+    {
+      "label": "video: the service's own route skips discovery",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/video-generation.js",
+      "old": "&&String(profile.video).replace(/\\/+$/,'')!==base+'/v1/video'",
+      "new": ""
+    },
+    {
+      "label": "the media header loses the mode",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/generation-studio-header.html",
+      "old": "    <span role=\"listitem\" data-studio-mode data-state=\"pending\"><span>Mode</span><strong>Checking</strong></span>\n    <span role=\"listitem\" data-{{ generation_kind|e }}-ready-endpoint",
+      "new": "    <span role=\"listitem\" data-{{ generation_kind|e }}-ready-endpoint"
+    },
+    {
+      "label": "audio: the service's own route counts as explicit",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/audio-generation.js",
+      "old": "var explicit = !!explicitRoute && explicitRoute !== ",
+      "new": "var explicit = !!explicitRoute || explicitRoute !== "
+    },
+    {
+      "label": "document: the service's own route counts as explicit",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/document-generation.js",
+      "old": "var explicit = !!explicitRoute && explicitRoute !== ",
+      "new": "var explicit = !!explicitRoute || explicitRoute !== "
+    }
+  ]
+}

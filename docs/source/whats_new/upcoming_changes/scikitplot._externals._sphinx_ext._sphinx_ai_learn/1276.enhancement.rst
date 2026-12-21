@@ -1,0 +1,7 @@
+- The AI Learn studios show live status. All nine say whether they run online,
+  locally, offline, or against a service that does not answer. The Topic,
+  Source, Open Problem, Skill and Topic Prompt studios also show whether the
+  selected model can write a draft and which repository a reviewed draft goes
+  to, and whether as a draft pull request. When the AI service says the site
+  cannot publish, the publish button is disabled with the reason; before
+  sending, the question names the repository.

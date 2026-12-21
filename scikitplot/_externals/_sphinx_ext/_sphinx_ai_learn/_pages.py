@@ -601,6 +601,7 @@ class RecordGenerationDirective(SphinxDirective):
         )
         context = {
             "creation_kind": kind,
+            "runtime": self.config.ai_learn_runtime,
             "site_id": self.config.ai_learn_site_id,
             "revision": self.env.app._ai_learn_catalog["revision"],
             "topics": topics,
@@ -1991,6 +1992,9 @@ def setup_pages(app):
     app.add_js_file("topic.js", defer="defer", priority=611)
     app.add_js_file("generation-feedback.js", defer="defer", priority=612)
     app.add_js_file("generation-context.js", defer="defer", priority=613)
+    # After generation-ui.js (606), whose discovery it shares; before the
+    # studios (615-619), which read the publication answer.
+    app.add_js_file("studio-status.js", defer="defer", priority=614)
     app.add_js_file("video-generation.js", defer="defer", priority=615)
     app.add_js_file("audio-generation.js", defer="defer", priority=616)
     app.add_js_file("document-generation.js", defer="defer", priority=617)

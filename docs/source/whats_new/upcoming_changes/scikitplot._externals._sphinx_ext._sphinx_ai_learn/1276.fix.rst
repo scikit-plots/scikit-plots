@@ -1,0 +1,5 @@
+- The Whiteboard studio no longer stops at "Checking" on every page with an AI
+  endpoint, and the Video studio works with ``ai_learn_runtime = "endpoint"``.
+  The Audio, Document and Video studios no longer show generation as ready
+  when the service does not answer, and the Audio, Document and Whiteboard
+  studios no longer claim a publishing step they do not have.
