@@ -1,0 +1,9 @@
+- One workflow connects the docs stack: ``CD 📚 Docs stack``
+  (``ci_docs_stack.yml``) reports where learn, sphinx-ai-learn-template and the
+  Hugging Face Space stand against a scikit-plots commit (daily, and on
+  demand), asks learn and the template to re-vendor that commit through their
+  own one-click workflows (on demand, or on every extension change when
+  ``DOCS_STACK_AUTO_PROPOSE`` is ``true``), and deploys the Space only when
+  both already run the same extensions. ``tools/maint_tools/docs_stack_status.py``
+  prints the same table from any checkout: a target behind ``main`` still
+  counts as current when nothing it copies changed.
