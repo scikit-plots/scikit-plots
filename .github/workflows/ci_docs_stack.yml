@@ -146,7 +146,7 @@ jobs:
       contents: read
     # No secrets are passed: the called deploy job reads HF_SPACE_TOKEN from
     # its own `hf-space` environment.
-    uses: ./.github/workflows/ci_hf_space_deploy.yml
+    uses: $/.github/workflows/ci_hf_space_deploy.yml
     with:
       deploy: true
 
