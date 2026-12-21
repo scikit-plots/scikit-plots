@@ -1,0 +1,52 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/corpus/tests/test__default_filter.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly",
+  "-k",
+  "MinChars"
+ ],
+ "mutations": [
+  {
+   "label": "main's behaviour: inner whitespace counted",
+   "file": "scikitplot/corpus/_base.py",
+   "old": "        return self._has_min_chars(stripped)\n",
+   "new": "        return len(stripped) >= self.min_chars\n"
+  },
+  {
+   "label": "the whole text read",
+   "file": "scikitplot/corpus/_base.py",
+   "old": "                if seen >= self.min_chars:\n                    return True\n        return False\n",
+   "new": "        return seen >= self.min_chars\n"
+  },
+  {
+   "label": "off by one at the threshold",
+   "file": "scikitplot/corpus/_base.py",
+   "old": "                if seen >= self.min_chars:",
+   "new": "                if seen > self.min_chars:"
+  },
+  {
+   "label": "zero not a disable",
+   "file": "scikitplot/corpus/_base.py",
+   "old": "        if self.min_chars <= 0:\n            return True\n",
+   "new": ""
+  },
+  {
+   "label": "a bool accepted",
+   "file": "scikitplot/corpus/_base.py",
+   "old": "            if not isinstance(value, int) or isinstance(value, bool):",
+   "new": "            if not isinstance(value, int):"
+  },
+  {
+   "label": "a float accepted",
+   "file": "scikitplot/corpus/_base.py",
+   "old": "            if not isinstance(value, int) or isinstance(value, bool):",
+   "new": "            if isinstance(value, bool):"
+  }
+ ]
+}
