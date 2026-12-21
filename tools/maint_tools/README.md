@@ -787,6 +787,11 @@ holding this run's `results.json` and `doctest_baseline.json` lowered to it.
 To fix a submodule's examples: `scan --submodule NAME` to see them, fix them,
 push, then commit the artifact's `doctest_baseline.json`, or run
 `write --results results.json`, which reads the saved scan instead of scanning.
-`init --results results.json` writes a first baseline from a saved scan. Tests:
+`init --results results.json` writes a first baseline from a saved scan.
+CI is the environment that enforces the baseline: with fewer optional
+dependencies a local `check` can report a module as worse because an example
+needs a library that is missing; such an example should skip cleanly without
+it (`# doctest: +SKIP`, or a guarded import), which is part of fixing that
+submodule. Tests:
 `tests/test_doctest_ratchet.py` (no build needed; it runs a small fake package
 through real child interpreters).
