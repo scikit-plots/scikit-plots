@@ -1,12 +1,16 @@
 # Deploy the AI proxy to its Hugging Face Space in one click.
 #
-#   Actions > "CD 🤗 HF Space proxy" > Run workflow
-#     ref     a commit, branch or tag that is on main (default: main)
+#   Actions > "CD 🤗 HF Space proxy" > Run workflow (from branch main)
 #     deploy  false (default): verify and build only, a dry run
 #             true: also upload to the Space and wait until it serves
 #
+# It deploys the commit it runs on, and runs only from main, so the
+# environment's "main only" rule covers the deployed code itself. To roll
+# back, re-run the `deploy` job of an earlier run (its verified unit is kept
+# for 7 days), or revert on main and run again.
+#
 # `build` runs this repository's code with `contents: read` and no secret:
-# it refuses a ref that is not on main, installs the Space's hash-locked
+# it installs the Space's hash-locked
 # dependencies on the Space's Python, validates the site profiles, imports the
 # server (which runs every startup check: site profiles, references, route
 # classes), runs the supply-chain release gate, and uploads the deploy unit
@@ -28,11 +32,6 @@ name: "CD 🤗 HF Space proxy"
 on:
   workflow_dispatch:
     inputs:
-      ref:
-        description: "Commit, branch or tag on main to deploy"
-        type: string
-        default: main
-        required: true
       space:
         description: "Target Space"
         type: choice
@@ -59,7 +58,8 @@ jobs:
     name: "Verify and build the deploy unit"
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: github.repository == 'scikit-plots/scikit-plots'
+    # Only the default branch: the deployed code is the reviewed main.
+    if: github.repository == 'scikit-plots/scikit-plots' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
     outputs:
@@ -67,25 +67,14 @@ jobs:
       fingerprint: ${{ steps.profiles.outputs.fingerprint }}
       digest: ${{ steps.pack.outputs.digest }}
     steps:
-      - name: "📥 Check out the requested ref"
+      - name: "📥 Check out the dispatched commit on main"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
-          fetch-depth: 0
-          filter: blob:none
           persist-credentials: false
 
-      - name: "🔒 Only a commit on main is deployed"
+      - name: "🔒 Record the commit"
         id: ref
-        run: |
-          set -euo pipefail
-          commit="$(git rev-parse HEAD)"
-          git fetch --quiet --filter=blob:none origin main
-          if ! git merge-base --is-ancestor "${commit}" origin/main; then
-            echo "::error::${commit} is not on main; merge it first"
-            exit 1
-          fi
-          echo "commit=${commit}" >> "${GITHUB_OUTPUT}"
+        run: echo "commit=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
 
       - name: "🐍 The Space's Python"
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -162,7 +151,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: build
-    if: github.repository == 'scikit-plots/scikit-plots' && inputs.deploy
+    if: github.repository == 'scikit-plots/scikit-plots' && github.ref == 'refs/heads/main' && inputs.deploy
     environment: hf-space
     permissions: {}
     steps:

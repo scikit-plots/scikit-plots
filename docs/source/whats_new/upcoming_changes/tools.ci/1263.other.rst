@@ -1,6 +1,6 @@
 - The AI proxy deploys to its Hugging Face Space in one click: the manual
-  workflow ``CD 🤗 HF Space proxy`` (``ci_hf_space_deploy.yml``) takes a ref on
-  ``main``, verifies it on the Space's Python with its hash-locked
+  workflow ``CD 🤗 HF Space proxy`` (``ci_hf_space_deploy.yml``), run from
+  ``main``, verifies that commit on the Space's Python with its hash-locked
   dependencies (site profiles, a server import that runs every startup check,
   the supply-chain gate), and builds a reproducible deploy unit. With
   ``deploy`` set, a second job that runs no repository code uploads exactly

@@ -38,7 +38,9 @@ walking up from their own path.
 One click: **Actions > "CD 🤗 HF Space proxy" > Run workflow**
 (`.github/workflows/ci_hf_space_deploy.yml`).
 
-- `ref`: a commit, branch or tag that is already on `main`; anything else is refused.
+- Run it from `main` (the default "Use workflow from"); it deploys that commit and does
+  nothing on any other branch. To roll back, re-run the `deploy` job of an earlier run (its
+  verified unit is kept for 7 days), or revert on `main` and run again.
 - `deploy`: off by default (a dry run: verify and build only). On, it also uploads.
 
 The first job runs on the Space's Python (3.11) with `requirements.lock` installed
