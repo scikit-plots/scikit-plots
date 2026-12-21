@@ -209,6 +209,12 @@ The current file comes from the run of 5 October 2026 (23 049 tests).
   time limit.
 - The report job combines them into `coverage.xml`, kept as the artifact
   `coverage-report` for 14 days, and writes the total in the run summary.
+- The report job is the required check, so it always runs and gives the
+  verdict (a job skipped by its condition would count as passing). Its work
+  depends on the tests: all succeeded, it combines, analyses and uploads;
+  one failed or reached its time limit, it combines and analyses (the
+  failing shards' durations and evidence) without uploading; the run was
+  cancelled, it does no work and only fails the check.
 - **Codecov receives a report only from a complete, successful `all` run.**
   Codecov reads a report as the coverage of the whole project, so a partial
   run would look like a collapse.
@@ -312,6 +318,7 @@ Only the report job uses a secret: `CODECOV_TOKEN`, for the upload.
 | `ERROR: every test costs at least ... s before it does any work`, all tests passed | something that runs once per test became expensive: a hook or an `autouse` fixture | see *The check that keeps it from coming back*; find it with `pytest --durations=0 -vv` on a few skipped tests. If the selection really has slow tests only, raise `SKPLT_TEST_FLOOR_BUDGET` in the workflow for that case |
 | A test passes on the pull request and fails after the merge, on `main` | the two runs did not have the same environment | see section 9; compare the `env:` block at the top of the two *Run tests* steps |
 | The report job fails with *at least one test job did not succeed* | a test job failed or was cancelled | open that test job; its `coverage-<job>` artifact still has the JUnit report and the performance record |
+| The report job fails with *did not succeed (cancelled; ...)* and its combine and analysis steps are skipped | the whole run was cancelled (by hand, or a newer push replaced it); a shard that only hit its time limit still gets combined and analysed | nothing to fix; re-run the workflow if that commit needs a verdict |
 | A test job reached its time limit | the shard took longer than `shard_timeout_minutes` | the `test-perf` artifact lists every test that finished in that shard, and the last one; see section 12 |
 | `Segmentation fault (core dumped)`, exit status 139, and `::error::the test process ended by signal 11` | native code crashed the test process; it is not a test failure and not `--maxfail` | read the `Fatal Python error: Segmentation fault` stack printed just above it (pytest's faulthandler; `scikitplot/tests/test_session_diagnostics.py` keeps tests from silencing it). A `WARNING TensorFlow was loaded into this test process by <test>` line earlier names a cause seen before: see *TensorFlow and triton* below |
 | `MISSING: <model> does not load offline` in *Fetch the models the tests load* | the model is not in the cache and could not be fetched, or does not load | the library's own error follows the line; the header line `model cache:` of the test step lists what is cached |

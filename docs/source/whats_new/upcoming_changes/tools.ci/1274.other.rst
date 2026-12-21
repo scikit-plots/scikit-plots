@@ -1,0 +1,4 @@
+- The coverage workflow's report job does no work after a cancelled run: it
+  still runs and fails the required check, but no longer downloads, combines
+  or analyses partial data. Failed or timed-out shards are still combined and
+  analysed, and Codecov still receives only complete, successful runs.
