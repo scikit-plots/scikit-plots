@@ -4,6 +4,8 @@
   const one=(root,selector)=>root?.querySelector?.(selector)||null;
   const all=(root,selector)=>root?.querySelectorAll?[...root.querySelectorAll(selector)]:[];
   const text=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el;};
+  // A URL from the catalog or the proxy is used only when it is http(s).
+  const safeHref=value=>{if(typeof value!=='string'||!value)return '';try{const url=new URL(value,document.baseURI);return url.protocol==='https:'||url.protocol==='http:'?url.href:'';}catch{return '';}};
   const REQUEST_CONTRACT='learn.video-generation-request.v1';
   const JOB_CONTRACT='learn.video-generation-job.v1';
   const STATUSES=new Set(['draft','submitted','queued','running','ready','failed','cancelled','archived']);
@@ -114,7 +116,7 @@
       context?.applyQuery?.(params);
       if(from==='video'&&videoMap.has(id)){
         const video=videoMap.get(id);derived.hidden=false;derived.dataset.videoId=id;derived.replaceChildren();
-        const strong=text('strong','Variant of: '+video.title);const link=text('a','Open existing video');link.href=video.href;derived.append(strong,text('span',' · '),link);
+        const strong=text('strong','Variant of: '+video.title);const href=safeHref(video.href);derived.append(strong);if(href){const link=text('a','Open existing video');link.href=href;derived.append(text('span',' · '),link);}
         const relatedTopic=(video.related||[]).find(target=>topicMap.has(target));
         const relatedSource=(video.related||[]).find(target=>sourceMap.has(target));
         if(relatedTopic)context?.selectId?.('topic',relatedTopic);
@@ -236,14 +238,16 @@
     function renderJob(job){
       const card=document.createElement('article');card.className='learn-generation-library-card';card.dataset.status=job.status;
       const media=document.createElement('div');media.className='learn-generation-library-preview';
-      if(job.result?.thumbnail_url){const img=document.createElement('img');img.src=job.result.thumbnail_url;img.alt='';img.loading='lazy';media.append(img);}
+      const thumbnail=safeHref(job.result?.thumbnail_url);
+      if(thumbnail){const img=document.createElement('img');img.src=thumbnail;img.alt='';img.loading='lazy';media.append(img);}
       else{const spinner=document.createElement('div');spinner.className='learn-generation-library-spinner';spinner.setAttribute('aria-hidden','true');for(let i=0;i<8;i++)spinner.append(document.createElement('span'));media.append(spinner);}
       const body=document.createElement('div');body.className='learn-generation-library-body';
       const h=text('h3',job.title);const meta=text('p',stageLabel(job)+(formatProgress(job.progress)?' · '+formatProgress(job.progress):''));meta.className='learn-meta';
       body.append(h,meta);
       if(job.progress!==null&&ACTIVE_STATUSES.has(job.status)){const progress=document.createElement('progress');progress.max=1;progress.value=job.progress;progress.setAttribute('aria-label','Generation progress');body.append(progress);}
       if(job.error){const err=text('p',job.error.message);err.className='learn-generation-library-error';body.append(err);}
-      if(job.status==='ready'&&job.result?.url){const open=text('a','Open video');open.className='learn-button learn-primary';open.href=job.result.url;open.target='_blank';open.rel='noopener noreferrer';body.append(open);}
+      const videoHref=job.status==='ready'?safeHref(job.result?.url):'';
+      if(videoHref){const open=text('a','Open video');open.className='learn-button learn-primary';open.href=videoHref;open.target='_blank';open.rel='noopener noreferrer';body.append(open);}
       else if(job.status==='ready'&&job.result?.test_mode){const note=text('p','Test backend completed the lifecycle. No media was published.');note.className='learn-meta';body.append(note);}
       const menu=document.createElement('details');menu.className='learn-generation-library-menu';const summary=text('summary','⋯');summary.setAttribute('aria-label','More options for '+job.title);summary.title='More options';menu.append(summary);
       const menuBody=document.createElement('div');menuBody.className='learn-generation-library-menu-body';

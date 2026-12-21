@@ -246,18 +246,19 @@
                 if (href) { a.href = href; a.rel = "noopener noreferrer"; }
                 content.append(a);
             }
-            if (subject.kind === "whiteboard") {
+            const mediaHref = safeHref(subject.url);  // http(s) only, like every link here
+            if (subject.kind === "whiteboard" && mediaHref) {
                 const preview = button("Load external whiteboard image", () => {
                     const img = node("img", null, "la-media");
                     img.alt = subject.title; img.referrerPolicy = "no-referrer";
-                    img.src = subject.url;
+                    img.src = mediaHref;
                     img.addEventListener("error", () => announce("The image could not be loaded. Use the resource link."), {once: true});
                     preview.replaceWith(img);
                 });
                 content.append(preview, node("p", "Loading contacts the image host.", "la-note"));
             }
-            if (subject.kind === "video") {
-                const url = new URL(subject.url);
+            if (subject.kind === "video" && mediaHref) {
+                const url = new URL(mediaHref);
                 const videoId = url.hostname === "youtu.be" ? url.pathname.slice(1) :
                     (["youtube.com", "www.youtube.com"].includes(url.hostname) && url.pathname === "/watch" ? url.searchParams.get("v") : "");
                 if (videoId && /^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
@@ -271,9 +272,10 @@
                     content.append(play, node("p", "Loading contacts YouTube. Playback availability depends on the source.", "la-note"));
                 }
             }
-            if (subject.kind === "audio" && subject.media && subject.media.type === "audio") {
+            const audioSrc = subject.media && subject.media.type === "audio" ? safeHref(subject.media.src) : "";
+            if (subject.kind === "audio" && audioSrc) {
                 const audio = document.createElement("audio");
-                audio.controls = true; audio.preload = "metadata"; audio.src = subject.media.src;
+                audio.controls = true; audio.preload = "metadata"; audio.src = audioSrc;
                 content.append(audio);
             }
             if (subject.kind === "document" && subject.media && subject.media.type === "document") {
