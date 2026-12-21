@@ -153,8 +153,8 @@
     {
       "label": "branch lock suffix accepted",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
-      "old": "        any(not part or part.startswith(\".\") or part.endswith(\".lock\") for part in parts)\n",
-      "new": "        any(not part or part.startswith(\".\") for part in parts)\n"
+      "old": "            not part or part.startswith(\".\") or part.endswith(\".lock\") for part in parts\n",
+      "new": "            not part or part.startswith(\".\") for part in parts\n"
     },
     {
       "label": "repository dropped by merge",
