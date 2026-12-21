@@ -937,6 +937,57 @@ Do not reuse API/provider tokens as `RATE_LIMIT_IDENTITY_SECRET`. The HMAC key e
 
 ## Protecting a public Space (cost and abuse)
 
+### Owner control in five steps (first-time Space owners)
+
+If the status page says **"Owner control is not configured"**, the Space has no owner token yet:
+the owner routes (`/admin/*`) answer 404 and real (billed) models stay in standby. That is the
+safe default. To control it yourself:
+
+1. **Make a token** on your own computer: at least 32 characters with at least 12 different ones.
+
+   ```sh
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+   From a scikit-plots checkout, `python maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tools/space_owner.py new`
+   does the same and checks the token against the proxy's own rule.
+2. **Add it to the Space** as a *secret*: open the Space > **Settings** > **Variables and
+   secrets** > **New secret**. Name: `PROXY_ADMIN_TOKEN`. Value: the token, with no quotes, spaces
+   or newline. Use a *secret*, never a *variable*: variables are public.
+3. **Restart the Space** (Settings > **Restart**) and wait until it shows **Running**. A running
+   Space reads secrets only when it starts.
+4. **Check it.** Put the token in your shell. Never type it on the command line itself, where it
+   would be saved in your history.
+
+   ```sh
+   read -rs PROXY_ADMIN_TOKEN && export PROXY_ADMIN_TOKEN   # paste, then Enter
+   curl -i https://<owner>-<space>.hf.space/admin/paid-access          # expect 401
+   curl https://<owner>-<space>.hf.space/admin/paid-access \
+     -H "Authorization: Bearer $PROXY_ADMIN_TOKEN"                    # expect the JSON status
+   ```
+
+   PowerShell: `$env:PROXY_ADMIN_TOKEN = Read-Host -MaskInput`, then the same `curl.exe` commands
+   with `$env:PROXY_ADMIN_TOKEN`.
+
+   Or, from a scikit-plots checkout: `python .../_maintenance/tools/space_owner.py check --space <owner>/<space>`.
+   It walks the same steps and says what to fix at the first one that fails.
+5. **Keep the token** in a password manager. Never put it in a chat, an issue, a commit or a
+   docs `conf.py`. Lost it? Make a new one, replace the secret, and restart.
+
+| You see | It means | Do |
+|---|---|---|
+| `curl -i .../admin/paid-access` → **404** | no `PROXY_ADMIN_TOKEN` reached the running Space | add it as a *secret* (step 2) and restart (step 3) |
+| → **401** with your token | the Space holds a different token, or a pasted space or newline | paste it again, restart |
+| → **429** | too many owner requests, or locked after repeated failures | restart the Space from its settings, then check once |
+| no answer, or **503** | the Space is asleep or still building | open it in a browser, wait for **Running** |
+| startup log `PROXY_ADMIN_TOKEN_TOO_SHORT` or `_TOO_SIMPLE` | the token is ignored: under 32 characters, or under 12 different ones | make a new one (step 1) |
+
+Each wrong token counts toward the lock, so check once, fix, then check again. With the token
+working, open or close billed access from the status page (**Owner**) or with the commands in
+[Opening and closing billed access](#opening-and-closing-billed-access).
+
+### What protects the bill
+
 This proxy's source is public, so assume every limit and default is known to
 anyone looking for a free model. What bounds your bill is configuration, not
 secrecy:

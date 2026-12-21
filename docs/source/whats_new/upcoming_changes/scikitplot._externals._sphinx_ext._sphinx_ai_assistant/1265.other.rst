@@ -1,0 +1,7 @@
+- First-time Space owners have a five-step guide to owner control in the AI
+  proxy's README (make a token, add it as a Space *secret*, restart, check,
+  keep it), with a table from each ``/admin/paid-access`` answer to its fix.
+  ``_maintenance/tools/space_owner.py`` makes a token that passes the
+  proxy's own rule (``new``) and walks the same checks against a Space
+  (``check``), taking the token from the environment only and never
+  printing it.
