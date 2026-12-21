@@ -7,6 +7,7 @@ import json
 
 import httpx
 import pytest
+from starlette.requests import Request
 
 ROOT = RUNTIME_ROOT
 STATIC = ROOT / "_static"
@@ -100,7 +101,7 @@ def test_b43_hf_proxy_imports_and_enforces_declared_and_streamed_limits():
     )
     assert asyncio.run(app._read_upstream_limited(valid, 2048)) == b"a" * 1024 + b"b" * 1024
 
-    health = asyncio.run(app.health())
+    health = asyncio.run(app.health(Request({"type": "http", "headers": []})))
     health_doc = json.loads(health.body)
     assert health_doc["limits"] == {"max_upstream_response_bytes": app.MAX_UPSTREAM_RESPONSE_BYTES}
     assert "HF_TOKEN" not in health.body.decode("utf-8")

@@ -29,6 +29,7 @@ from ....._hf_spaces_proxy._space._utils._resource_contract import (
     VerifiedResource,
 )
 from ....._hf_spaces_proxy._space._utils._resource_transport import ResourceUpload
+from .._serving import serving
 
 
 def _chat(*, model: str = "claude-sonnet-4-6", stream: bool = False) -> ChatRequest:
@@ -359,8 +360,8 @@ def test_health_capability_keeps_execution_and_model_tool_support_separate(monke
     monkeypatch.setattr(app, "BACKEND_AUTH_TOKEN", "anth-secret-token")
     app._configure_resource_executors(object())
     try:
-        unknown = app._resource_capability_doc("claude-x")
-        supported = app._resource_capability_doc("claude-sonnet-4-6")
+        unknown = app._resource_capability_doc("claude-x", serving(app, "claude-x"))
+        supported = app._resource_capability_doc("claude-sonnet-4-6", serving(app, "claude-sonnet-4-6"))
         assert unknown["adapter"] == "anthropic" and unknown["execution"] == "enabled"
         assert unknown["routes"]["archive"] == ["unsupported"]
         assert supported["routes"]["archive"] == ["tool"]

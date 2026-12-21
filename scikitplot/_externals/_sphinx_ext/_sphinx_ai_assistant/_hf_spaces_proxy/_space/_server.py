@@ -9,23 +9,24 @@
 #
 # Server-authoritative chat proxy for sphinx-ai-assistant.
 #
-# THREE-PATH ROUTING  (evaluated in order)
-# ─────────────────────────────────────────
-#   Path 1 — BACKEND_URL set  (explicit custom backend override)
-#     Forward the server-constructed provider request to BACKEND_URL.
-#     Only BACKEND_AUTH_TOKEN may be attached; HF_TOKEN is never reused here.
-#     Read timeout: PROXY_TIMEOUT (default 600 s).
+# WHICH PROVIDER ANSWERS  (_utils/_model_endpoints.py)
+# ────────────────────────────────────────────────────
+# A site profile lists its model endpoints in order; the first one that has its
+# key and serves the model answers. An endpoint only ever receives its own key.
+# Endpoints beyond these three are declared in site_profiles.json, with their
+# keys in AI_MODEL_TOKEN_* secrets.
 #
-#   Path 2 — Model namespace in HF_SPACES_MODEL_NAMESPACES
-#     Model owner matches a custom namespace (default: "scikit-plots").
-#     Forward to HF_SPACES_MODEL_URL (the scikit-plots/ai-model HF Space).
-#     CPU inference on a 7B model takes 4-5 minutes.
-#     Read timeout: PATH2_TIMEOUT (default 600 s).
-#
-#   Path 3 — HF Serverless Inference API (default fallback)
-#     Model has a registered HF Inference Provider (openai/*, Qwen/*, etc.).
-#     Build {HF_BASE}/{model}/v1/chat/completions and inject HF_TOKEN.
-#     Read timeout: PATH3_TIMEOUT (default 120 s).
+#   backend      (Path 1)  BACKEND_URL, key BACKEND_AUTH_TOKEN.
+#                          The deployment default when set: it serves every site
+#                          whose profile lists no endpoints, and no other.
+#                          Read timeout: PROXY_TIMEOUT (default 600 s), also for
+#                          declared endpoints.
+#   model-space  (Path 2)  HF_SPACES_MODEL_URL, key HF_SPACES_AUTH_TOKEN, for
+#                          model owners in HF_SPACES_MODEL_NAMESPACES.
+#                          CPU inference on a 7B model takes 4-5 minutes.
+#                          Read timeout: PATH2_TIMEOUT (default 600 s).
+#   huggingface  (Path 3)  HF_BASE, key HF_TOKEN.
+#                          Read timeout: PATH3_TIMEOUT (default 120 s).
 #
 # WHY PER-PATH TIMEOUTS MATTER  (root cause of the "network error" in v4)
 # ─────────────────────────────────────────────────────────────────────────
@@ -55,7 +56,9 @@
 #                       Default: https://scikit-plots-ai-model.hf.space/v1/chat/completions
 #   HF_SPACES_MODEL_NAMESPACES  Comma-separated owner namespaces for Path 2.
 #                       Default: scikit-plots
-#   BACKEND_URL         Path 1 override (server-constructed requests go here).
+#   AI_MODEL_TOKEN_*    Secrets of the model endpoints declared in the site
+#                       registry, for example AI_MODEL_TOKEN_NEBIUS.
+#   BACKEND_URL         The "backend" endpoint (Path 1), for sites that list none.
 #   BACKEND_AUTH_TOKEN  Optional bearer token bound only to BACKEND_URL.
 #   PROVIDER_ARTIFACT_OPENAI_TOKEN Separate server-only OpenAI token for binary artifact output.
 #   PROVIDER_ARTIFACT_IMAGE_URL / _MODEL / _PROVIDER / _TOKEN / _SIZES  An operator-chosen
@@ -196,10 +199,11 @@
 """
 FastAPI reverse proxy for sphinx-ai-assistant (scikit-plots/ai HF Space).
 
-Routes browser POST requests through three ordered paths with independent
-per-path read timeouts:
+Sends each chat request to one of the calling site's model endpoints, in the
+site's own order, with independent read timeouts. Three are built in, and the
+site registry may declare more:
 
-* **Path 1** — ``BACKEND_URL`` set: explicit custom backend.
+* **Path 1** — ``BACKEND_URL``: the default of sites that list no endpoints.
 * **Path 2** — Model namespace in ``HF_SPACES_MODEL_NAMESPACES``:
   forward to ``HF_SPACES_MODEL_URL`` (the ``scikit-plots/ai-model`` Space,
   CPU inference — read timeout 600 s by default).
@@ -208,8 +212,8 @@ per-path read timeouts:
 Notes
 -----
 Developer note — per-path timeouts
-    ``_resolve_upstream_url`` returns ``(url, headers, read_timeout_s)``.
-    ``_forward`` builds an ``httpx.Timeout`` from *read_timeout_s* and
+    Each :class:`ModelEndpoint` carries its own ``timeout_s``.
+    ``_forward`` builds an ``httpx.Timeout`` from it and
     the shared connect/write/pool values, then passes it **per-request**
     so the shared client never imposes a global ceiling.  This means
     concurrent slow (Path 2) and fast (Path 3) requests never block each
@@ -244,11 +248,11 @@ import re
 import secrets
 import time as _time
 import uuid
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -392,6 +396,13 @@ from ._utils._learn_publication import (
 from ._utils._learn_publication import (
     capability_document as _learn_publication_capability_document,
 )
+from ._utils._model_endpoints import (
+    ModelEndpoint,
+    accepted_models,
+    accepted_namespaces,
+    build_endpoint,
+    select_endpoint,
+)
 from ._utils._paid_access import (
     PaidAccessGate,
     PaidAccessSettings,
@@ -464,7 +475,6 @@ from ._utils._shared_logic import (
     _mask_ip,
     _RedactingFilter,
     _resolve_first_env_value,
-    _resolve_upstream_url,
     _safe_float,
     _safe_int,
     _validate_credential_destination,
@@ -917,9 +927,6 @@ _handler.addFilter(_RedactingFilter())
 logging.root.handlers = [_handler]
 logging.root.setLevel(logging.INFO)
 
-if TYPE_CHECKING:
-    from collections.abc import Mapping
-
 logger = logging.getLogger(__name__)
 
 
@@ -1217,9 +1224,132 @@ _BACKEND_MODELS: BackendModelCatalog | None = (
 )
 
 
-def _allowed_models() -> tuple[str, ...]:
-    """Return the models chat accepts now: the live list, else ALLOWED_MODELS."""
-    return _BACKEND_MODELS.models() if _BACKEND_MODELS is not None else ALLOWED_MODELS
+def _builtin_endpoints() -> dict[str, ModelEndpoint]:
+    """
+    Return the environment-configured model endpoints, by id.
+
+    Returns
+    -------
+    dict of str to ModelEndpoint
+        ``backend``, ``model-space`` and ``huggingface``. One whose address is
+        not configured accepts nothing.
+
+    Notes
+    -----
+    **Developer note** -- ``ALLOWED_MODELS`` describes the deployment default:
+    ``BACKEND_URL`` when it is set, otherwise the Hugging Face endpoints. With
+    ``BACKEND_URL`` set, the Hugging Face endpoints a site profile may still
+    name keep the shipped model list.
+    """
+    namespaces = HF_SPACES_MODEL_NAMESPACES
+    hf_models = _DEFAULT_ALLOWED_MODELS if BACKEND_URL else ALLOWED_MODELS
+    space_models = (
+        tuple(m for m in hf_models if m.split("/", 1)[0] in namespaces)
+        if HF_SPACES_MODEL_URL
+        else ()
+    )
+    return {
+        "backend": ModelEndpoint(
+            id="backend",
+            provider=BACKEND_RESOURCE_ADAPTER,
+            url=BACKEND_URL,
+            timeout_s=_proxy_timeout_secs,
+            token=BACKEND_AUTH_TOKEN,
+            static_models=ALLOWED_MODELS if BACKEND_URL else (),
+            catalog=_BACKEND_MODELS,
+            namespaces=namespaces if BACKEND_URL else (),
+            # The Hugging Face executor holds HF_TOKEN and its own address, so
+            # it never acts for a custom backend that carries the same name.
+            executor=(
+                None
+                if BACKEND_RESOURCE_ADAPTER == "huggingface"
+                else BACKEND_RESOURCE_ADAPTER
+            ),
+            ready=bool(BACKEND_URL),
+        ),
+        "huggingface": ModelEndpoint(
+            id="huggingface",
+            provider="huggingface",
+            url=f"{HF_BASE.rstrip('/')}/v1/chat/completions",
+            timeout_s=_path3_timeout_secs,
+            token=HF_TOKEN,
+            static_models=tuple(m for m in hf_models if m not in space_models),
+            executor="huggingface",
+            ready=bool(HF_TOKEN),
+        ),
+        "model-space": ModelEndpoint(
+            id="model-space",
+            provider="self_hosted",
+            url=HF_SPACES_MODEL_URL,
+            timeout_s=_path2_timeout_secs,
+            token=HF_SPACES_AUTH_TOKEN,
+            static_models=space_models,
+            namespaces=namespaces if HF_SPACES_MODEL_URL else (),
+            relays_contract=True,
+            ready=bool(HF_SPACES_MODEL_URL),
+        ),
+    }
+
+
+def _default_endpoints() -> tuple[ModelEndpoint, ...]:
+    """Return the endpoints of a caller whose site names none."""
+    builtin = _builtin_endpoints()
+    if BACKEND_URL:
+        return (builtin["backend"],)
+    return (builtin["huggingface"], builtin["model-space"])
+
+
+def _site_endpoints(headers: Mapping[str, str]) -> tuple[ModelEndpoint, ...]:
+    """
+    Return the model endpoints of the calling site, in its order.
+
+    Parameters
+    ----------
+    headers : mapping of str to str
+        The request headers; only ``Origin`` is read.
+
+    Returns
+    -------
+    tuple of ModelEndpoint
+        The deployment default for an origin without a profile, a profile
+        without ``endpoints`` and a request without an ``Origin``.
+    """
+    profile = SITE_REGISTRY.profile_for_origin(headers.get("origin") or "")
+    if profile is None or profile.endpoints is None:
+        return _default_endpoints()
+    known = {**DECLARED_ENDPOINTS, **_builtin_endpoints()}
+    return tuple(known[endpoint_id] for endpoint_id in profile.endpoints)
+
+
+def _default_model(endpoints: Sequence[ModelEndpoint]) -> str:
+    """
+    Return the model used when a request names none.
+
+    Parameters
+    ----------
+    endpoints : sequence of ModelEndpoint
+        The calling site's model endpoints.
+
+    Returns
+    -------
+    str
+        ``DEFAULT_MODEL`` when this site can use it, otherwise the first
+        model of its first ready endpoint, or an empty string.
+    """
+    if select_endpoint(endpoints, DEFAULT_MODEL) is not None:
+        return DEFAULT_MODEL
+    ready = accepted_models([e for e in endpoints if e.ready])
+    return ready[0] if ready else ""
+
+
+def _endpoint_for_model(
+    model: str, endpoints: Sequence[ModelEndpoint]
+) -> ModelEndpoint:
+    """Return the endpoint that answers for *model*, or refuse the request."""
+    endpoint = select_endpoint(endpoints, model)
+    if endpoint is None:
+        raise ChatContractError("requested model is not allowed by this proxy")
+    return endpoint
 
 
 #: AI Learn reviewed-publication transport. GitHub is the default transport.
@@ -1364,6 +1494,7 @@ def _load_site_registry(path: Path) -> SiteRegistry:
             registry,
             feedback_routes={route.id: route.site_id for route in routes.routes},
             publication_targets=tuple(DEFAULT_AI_LEARN_PUBLICATION_TARGETS),
+            model_providers=provider_names(),
         )
     except (SiteProfileError, PageFeedbackRouteConfigError) as exc:
         raise RuntimeError(f"AI proxy [SITE_PROFILES_INVALID]: {exc}") from None
@@ -1376,6 +1507,55 @@ logger.info(
     "AI proxy [SITE_PROFILES_LOADED]: %s",
     json.dumps(SITE_REGISTRY.summary(), sort_keys=True),
 )
+
+
+def _build_declared_endpoints(registry: SiteRegistry) -> dict[str, ModelEndpoint]:
+    """
+    Return the registry's model endpoints by id, or stop startup.
+
+    Parameters
+    ----------
+    registry : SiteRegistry
+        The loaded site registry.
+
+    Returns
+    -------
+    dict of str to ModelEndpoint
+        Every declared endpoint; one whose key is not set accepts nothing.
+
+    Raises
+    ------
+    RuntimeError
+        ``[SITE_PROFILES_INVALID]`` when a key would go to an unsafe address.
+    """
+    endpoints: dict[str, ModelEndpoint] = {}
+    for spec in registry.endpoints:
+        try:
+            endpoints[spec.id] = build_endpoint(
+                spec,
+                os.environ,
+                timeout_s=_safe_int(
+                    os.environ.get("PROXY_TIMEOUT"), DEFAULT_PROXY_TIMEOUT
+                ),
+                catalog_ttl_s=BACKEND_MODEL_CATALOG_TTL,
+            )
+        except RuntimeError as exc:
+            raise RuntimeError(
+                f"AI proxy [SITE_PROFILES_INVALID]: endpoint {spec.id}: {exc}"
+            ) from None
+        used = any(spec.id in (p.endpoints or ()) for p in registry.profiles)
+        if used and not endpoints[spec.id].ready:
+            logger.warning(
+                "AI proxy [MODEL_ENDPOINT_NOT_READY]: %s is off until the secret "
+                "%s is set; its sites use their next endpoint.",
+                spec.id,
+                spec.token_env,
+            )
+    return endpoints
+
+
+#: Model endpoints declared in the site registry, by id.
+DECLARED_ENDPOINTS: dict[str, ModelEndpoint] = _build_declared_endpoints(SITE_REGISTRY)
 
 
 def _build_site_policies(registry: SiteRegistry) -> dict[str, LearnPublicationPolicy]:
@@ -1540,9 +1720,7 @@ def _gemini_resource_executor_configured() -> bool:
 
 def _huggingface_resource_executor_configured() -> bool:
     """Return whether Path-3 grants the official HF Chat/VLM executor."""
-    return bool(
-        not BACKEND_URL and HF_TOKEN and official_huggingface_router_base(HF_BASE)
-    )
+    return bool(HF_TOKEN and official_huggingface_router_base(HF_BASE))
 
 
 def _configure_resource_executors(client: httpx.AsyncClient) -> None:
@@ -1625,14 +1803,11 @@ def _configure_provider_artifact_outputs(client: httpx.AsyncClient) -> None:
         )
 
 
-def _resource_adapter_name_for_model(model: str) -> str:
-    """Return the resource adapter matching the actual upstream routing path."""
-    if BACKEND_URL:
-        return BACKEND_RESOURCE_ADAPTER
-    owner = str(model or "").split("/", 1)[0]
-    if HF_SPACES_MODEL_URL and owner in set(HF_SPACES_MODEL_NAMESPACES):
-        return "self_hosted"
-    return "huggingface"
+def _executor_state(endpoint: ModelEndpoint) -> str:
+    """Return the state of the provider-native executor for one endpoint."""
+    if endpoint.executor is None:
+        return "plan-only"
+    return _RESOURCE_EXECUTOR_REGISTRY.execution_state(endpoint.executor)
 
 
 def _sanitize_public_route_constraint(spec: object) -> dict[str, Any]:
@@ -1684,7 +1859,9 @@ def _sanitize_public_route_constraint(spec: object) -> dict[str, Any]:
     return out
 
 
-def _resource_capability_doc(model: str) -> dict[str, Any]:
+def _resource_capability_doc(
+    model: str, endpoints: Sequence[ModelEndpoint]
+) -> dict[str, Any]:
     """Return non-secret resource routes for one already-authorized model id."""
     if model == "stub/mirror" and STUB_ENABLED:
         # Mirror terminates at this proxy and can inspect every verified resource
@@ -1708,9 +1885,10 @@ def _resource_capability_doc(model: str) -> dict[str, Any]:
                 )
             },
         }
-    adapter_name = _resource_adapter_name_for_model(model)
+    endpoint = _endpoint_for_model(model, endpoints)
+    adapter_name = endpoint.provider
     caps = _RESOURCE_PROVIDER_REGISTRY.get(adapter_name).capabilities(model)
-    execution = _RESOURCE_EXECUTOR_REGISTRY.execution_state(adapter_name)
+    execution = _executor_state(endpoint)
     routes = {k: list(v) for k, v in sorted(caps.modality_routes.items())}
     route_constraints: dict[str, Any] = {}
     if execution == "enabled":
@@ -1756,15 +1934,13 @@ def _resource_capability_doc(model: str) -> dict[str, Any]:
     }
 
 
-def _resource_model_allowed(model: str) -> bool:
+def _resource_model_allowed(model: str, endpoints: Sequence[ModelEndpoint]) -> bool:
+    """Return whether one of *endpoints* (or the mirror stub) serves *model*."""
     if not model or len(model) > 256:  # ruff: ignore[magic-value-comparison]
         return False
     if model == "stub/mirror" and STUB_ENABLED:
         return True
-    if model in _allowed_models():
-        return True
-    owner = model.split("/", 1)[0] if "/" in model else ""
-    return bool(owner and owner in set(HF_SPACES_MODEL_NAMESPACES))
+    return select_endpoint(endpoints, model) is not None
 
 
 #: Maximum decoded upstream response bytes accepted before the proxy aborts the
@@ -2939,21 +3115,25 @@ async def _lifespan(  # ruff: ignore[too-many-branches]
             "Provider artifact lifecycle backend unavailable: code=%s", exc.code
         )
     _configure_provider_artifact_outputs(_http_client)
-    backend_models_task = None
-    if _BACKEND_MODELS is not None:
-        # First read before serving; a failure leaves the list empty (fail closed)
-        # and the background task keeps trying every TTL.
-        await _BACKEND_MODELS.refresh(_http_client)
+    # Read every live model list before serving; a failure leaves that list empty
+    # (fail closed) and its background task keeps trying every TTL. The first
+    # reads run together, so one slow provider does not add to another's wait.
+    catalogs = _live_catalogs()
+    await asyncio.gather(*(c.refresh(_http_client) for c in catalogs.values()))
+    for endpoint_id, catalog in catalogs.items():
         logger.info(
-            "Backend model catalog: state=%s models=%d",
-            _BACKEND_MODELS.state(),
-            len(_BACKEND_MODELS.models()),
+            "Model catalog: endpoint=%s state=%s models=%d",
+            endpoint_id,
+            catalog.state(),
+            len(catalog.models()),
         )
-        backend_models_task = asyncio.create_task(_BACKEND_MODELS.run(_http_client))
+    catalog_tasks = [
+        asyncio.create_task(c.run(_http_client)) for c in catalogs.values()
+    ]
     global _AUDIO_GENERATION_SERVICE  # ruff: ignore[global-statement]
     _AUDIO_GENERATION_SERVICE = AudioGenerationService(
         registry=_PROVIDER_ARTIFACT_OUTPUT_REGISTRY,
-        model_allowed=_resource_model_allowed,
+        model_allowed=_any_site_model_allowed,
     )
     if _RESOURCE_EXECUTOR_REGISTRY.execution_state("openai") == "enabled":
         logger.info(
@@ -3169,10 +3349,10 @@ async def _lifespan(  # ruff: ignore[too-many-branches]
     try:
         yield
     finally:
-        if backend_models_task is not None:
-            backend_models_task.cancel()
+        for catalog_task in catalog_tasks:
+            catalog_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
-                await backend_models_task
+                await catalog_task
         await _STORAGE.close()
         await _CONTRIBUTION_LEDGER.close()
         _CONTRIBUTION_LEDGER_READY = False
@@ -3286,44 +3466,26 @@ async def _browser_origin_guard(request: Request, call_next):
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def _resolve_url(body: bytes) -> tuple[str, dict[str, str], float]:
+def _live_catalogs() -> dict[str, BackendModelCatalog]:
+    """Return every live model list this deployment keeps, by endpoint id."""
+    catalogs = {
+        endpoint_id: endpoint.catalog
+        for endpoint_id, endpoint in DECLARED_ENDPOINTS.items()
+        if endpoint.catalog is not None
+    }
+    if _BACKEND_MODELS is not None:
+        catalogs["backend"] = _BACKEND_MODELS
+    return catalogs
+
+
+def _any_site_model_allowed(model: str) -> bool:
+    """Return whether any site of this deployment may name *model*.
+
+    The audio job service has no request to read a site from; its route checks
+    the calling site first (:func:`_resource_model_allowed`).
     """
-    Thin wrapper around :func:`_resolve_upstream_url`.
-
-    Closes over module-level config globals so route handlers need not pass
-    environment variables explicitly.
-
-    Parameters
-    ----------
-    body : bytes
-        Raw JSON request body from the browser.
-
-    Returns
-    -------
-    url : str
-        Fully-qualified upstream endpoint URL.
-    headers : dict[str, str]
-        HTTP headers for the upstream POST request.
-    read_timeout_s : float
-        Per-path read timeout in seconds.
-
-    See Also
-    --------
-    _shared_logic._resolve_upstream_url : Full three-path routing logic.
-    """
-    return _resolve_upstream_url(
-        body,
-        backend_url=BACKEND_URL,
-        hf_token=HF_TOKEN,
-        backend_auth_token=BACKEND_AUTH_TOKEN,
-        hf_spaces_auth_token=HF_SPACES_AUTH_TOKEN,
-        hf_base=HF_BASE,
-        default_model=DEFAULT_MODEL,
-        hf_spaces_model_url=HF_SPACES_MODEL_URL,
-        hf_spaces_model_namespaces=HF_SPACES_MODEL_NAMESPACES,
-        proxy_timeout=_proxy_timeout_secs,
-        path2_read_timeout=_path2_timeout_secs,
-        path3_read_timeout=_path3_timeout_secs,
+    return _resource_model_allowed(
+        model, (*DECLARED_ENDPOINTS.values(), *_builtin_endpoints().values())
     )
 
 
@@ -3399,7 +3561,9 @@ def _local_protocol_reason(exc: BaseException) -> str:
     return "unspecified"
 
 
-def _stub_mirror_context(body: bytes) -> dict[str, Any]:
+def _stub_mirror_context(
+    body: bytes, endpoints: Sequence[ModelEndpoint]
+) -> dict[str, Any]:
     """Return raw-wire identity plus the server-derived effective AI payload.
 
     ``stub/mirror`` is a chain-of-custody inspector.  The raw body proves what
@@ -3422,8 +3586,8 @@ def _stub_mirror_context(body: bytes) -> dict[str, Any]:
     try:
         req = parse_chat_request(
             body,
-            allowed_models=(*_allowed_models(), "stub/mirror"),
-            allowed_namespaces=HF_SPACES_MODEL_NAMESPACES,
+            allowed_models=(*accepted_models(endpoints), "stub/mirror"),
+            allowed_namespaces=accepted_namespaces(endpoints),
         )
         effective = build_upstream_payload(
             req,
@@ -3495,7 +3659,7 @@ async def _stub_intercept(
 
     mode_context: dict[str, Any] | None = None
     if mode == "mirror":
-        mode_context = _stub_mirror_context(body)
+        mode_context = _stub_mirror_context(body, _site_endpoints(headers))
         if wire_stats:
             mode_context.update(
                 {
@@ -3555,6 +3719,7 @@ async def _stub_intercept(
 async def _forward(  # ruff: ignore[too-many-branches, too-many-return-statements]
     body: bytes,
     *,
+    endpoint: ModelEndpoint,
     structured_body: bytes | None = None,
 ) -> Response:
     """Forward one OpenAI-compatible request with mode-aware stream bridging.
@@ -3579,7 +3744,8 @@ async def _forward(  # ruff: ignore[too-many-branches, too-many-return-statement
             "FastAPI lifespan may not have started correctly."
         )
 
-    url, headers, read_timeout_s = _resolve_url(body)
+    url, headers = endpoint.url, endpoint.headers()
+    read_timeout_s = endpoint.timeout_s
     req_timeout = _make_timeout(read_timeout_s)
 
     # Path 2 is another bundled server-authoritative service.  Preserve the
@@ -3587,12 +3753,7 @@ async def _forward(  # ruff: ignore[too-many-branches, too-many-return-statement
     # constructs its system policy instead of trusting proxy-authored messages.
     # Path 1 custom backends and Path 3 provider APIs still receive the
     # server-constructed provider body.
-    _path2_contract = bool(
-        structured_body is not None
-        and not BACKEND_URL
-        and HF_SPACES_MODEL_URL
-        and url.rstrip("/") == HF_SPACES_MODEL_URL.rstrip("/")
-    )
+    _path2_contract = structured_body is not None and endpoint.relays_contract
     wire_body = structured_body if _path2_contract else body
 
     stream_requested = False
@@ -4290,7 +4451,7 @@ async def root(request: Request) -> Response:
             "service": "sphinx-ai-assistant proxy",
             "version": PROXY_VERSION,
             "deployment": _deployment_public_status(),
-            "capabilities": _public_capabilities(),
+            "capabilities": _public_capabilities(_site_endpoints(request.headers)),
             "training": {
                 "dataset_repo": None,
                 "contribute_ready": _contribution_pipeline_ready(),
@@ -4451,14 +4612,22 @@ def _chat_request_capability() -> dict:
     }
 
 
-def _public_capabilities() -> dict:
-    """Return browser-visible proxy capabilities with no provider credentials."""
+def _public_capabilities(endpoints: Sequence[ModelEndpoint]) -> dict:
+    """
+    Return browser-visible proxy capabilities with no provider credentials.
+
+    Parameters
+    ----------
+    endpoints : sequence of ModelEndpoint
+        The calling site's model endpoints; the model facts describe them.
+    """
     caps = dict(_reasoning_capability())
     model_routes = {
-        model: _resource_capability_doc(model) for model in _allowed_models()[:32]
+        model: _resource_capability_doc(model, endpoints)
+        for model in accepted_models(endpoints)[:32]
     }
     if STUB_ENABLED:
-        model_routes["stub/mirror"] = _resource_capability_doc("stub/mirror")
+        model_routes["stub/mirror"] = _resource_capability_doc("stub/mirror", endpoints)
     caps["resource_transport"] = {
         "version": 3,
         "multipart": True,
@@ -4628,7 +4797,7 @@ def _public_capabilities() -> dict:
     }
     caps["document_generation"] = {
         "version": DOCUMENT_GENERATION_CAPABILITY_VERSION,
-        "enabled": bool(_allowed_models()),
+        "enabled": bool(accepted_models(endpoints)),
         "contract": DOCUMENT_GENERATION_REQUEST_CONTRACT,
         "endpoint": "/v1/document",
         "formats": ["markdown", "rst", "text"],
@@ -4652,51 +4821,86 @@ def _public_capabilities() -> dict:
     }
     # One answer per modality, derived from the sections above; added last so
     # it is computed from the finished document.
-    caps["model_catalog"] = (
-        _BACKEND_MODELS.public_status()
-        if _BACKEND_MODELS is not None
-        else {"source": "static", "models": len(ALLOWED_MODELS)}
-    )
+    caps["model_catalog"] = _model_catalog_status(endpoints)
     caps["spend_guard"] = _spend_guard_status()
     caps["generation_catalog"] = build_generation_catalog(
-        caps, _generation_text_backends()
+        caps, _generation_text_backends(endpoints)
     )
     return caps
 
 
-def _generation_text_backends() -> list[dict[str, Any]]:
-    """Return the chat backends the router serves, for the generation catalog.
+def _model_catalog_status(endpoints: Sequence[ModelEndpoint]) -> dict[str, Any]:
+    """
+    Return where the calling site's model list comes from.
 
-    The provider of each row is the adapter ``_resource_adapter_name_for_model``
-    resolves from the configured upstream path, never from the model's name.
+    Parameters
+    ----------
+    endpoints : sequence of ModelEndpoint
+        The calling site's model endpoints.
+
+    Returns
+    -------
+    dict
+        The first live list's status, or the static count. No address, key,
+        endpoint id or model id.
+    """
+    for endpoint in endpoints:
+        if endpoint.catalog is not None:
+            return endpoint.catalog.public_status()
+    return {"source": "static", "models": len(accepted_models(endpoints))}
+
+
+def _generation_text_backends(
+    endpoints: Sequence[ModelEndpoint],
+) -> list[dict[str, Any]]:
+    """Return the chat backends one site can use, for the generation catalog.
+
+    The provider of each row is the endpoint that would answer, never a guess
+    from the model's name.
+
+    Parameters
+    ----------
+    endpoints : sequence of ModelEndpoint
+        The calling site's model endpoints.
 
     Returns
     -------
     list of dict
-        ``{"id", "provider", "test", "ready"}`` rows: the allowlisted models,
-        one ``<namespace>/*`` row per HF Space namespace when that path is in
-        use, and the ``stub/<mode>`` models when the stub rig is enabled.
-        ``ready`` is false for the HF provider path without ``HF_TOKEN``
-        (the same condition the startup warning reports).
+        ``{"id", "provider", "test", "ready", "rank"}`` rows: each accepted
+        model once, under the endpoint that answers for it; one
+        ``<namespace>/*`` row per namespace of the model Space; and the
+        ``stub/<mode>`` models when the stub rig is enabled. ``rank`` is the
+        endpoint's place in the site's order. An endpoint without its key
+        adds one row with ``ready: False``.
     """
     rows: list[dict[str, Any]] = []
-    for model in _allowed_models():
-        provider = _resource_adapter_name_for_model(model)
-        ready = bool(BACKEND_URL) or provider != "huggingface" or bool(HF_TOKEN)
-        rows.append({"id": model, "provider": provider, "test": False, "ready": ready})
-    if HF_SPACES_MODEL_URL and not BACKEND_URL:
+    for rank, endpoint in enumerate(endpoints):
+        served = [
+            m for m in endpoint.models() if select_endpoint(endpoints, m) is endpoint
+        ]
+        if endpoint.relays_contract:
+            served += [f"{namespace}/*" for namespace in endpoint.namespaces]
+        if not endpoint.ready and not served:
+            served = [endpoint.id]
         rows += [
             {
-                "id": f"{namespace}/*",
-                "provider": "self_hosted",
+                "id": model,
+                "provider": endpoint.provider,
                 "test": False,
-                "ready": True,
+                "ready": endpoint.ready,
+                "rank": rank,
             }
-            for namespace in HF_SPACES_MODEL_NAMESPACES
+            for model in served
         ]
     if STUB_ENABLED:
         rows += [
-            {"id": f"stub/{mode}", "provider": "stub", "test": True, "ready": True}
+            {
+                "id": f"stub/{mode}",
+                "provider": "stub",
+                "test": True,
+                "ready": True,
+                "rank": len(endpoints),
+            }
             for mode in sorted(stub_modes())
         ]
     return rows
@@ -4797,7 +5001,10 @@ async def settings_report_route(request: Request) -> Response:
             "allowed_models_count": len(ALLOWED_MODELS),
             "backend_model_catalog": BACKEND_MODEL_CATALOG,
             "billed_backend": bool(
-                BACKEND_URL or HF_TOKEN or PROVIDER_ARTIFACT_OUTPUT_ADAPTERS
+                BACKEND_URL
+                or HF_TOKEN
+                or PROVIDER_ARTIFACT_OUTPUT_ADAPTERS
+                or any(e.ready for e in DECLARED_ENDPOINTS.values())
             ),
             "trust_x_forwarded_for": TRUST_X_FORWARDED_FOR,
             "share_opaque_write": SHARE_ALLOW_OPAQUE_ORIGIN_WRITE,
@@ -4836,7 +5043,7 @@ async def paid_access_open(request: Request) -> Response:
 
 
 @app.get("/health")
-async def health() -> JSONResponse:
+async def health(request: Request) -> JSONResponse:
     """
     Minimal liveness probe for container orchestrators and uptime monitors.
 
@@ -4850,7 +5057,7 @@ async def health() -> JSONResponse:
             "status": "ok",
             "version": PROXY_VERSION,
             "deployment": _deployment_public_status(),
-            "capabilities": _public_capabilities(),
+            "capabilities": _public_capabilities(_site_endpoints(request.headers)),
             "share": _share_store_public_status(),
             "rate_limit": {
                 "backend": RATE_LIMIT_BACKEND,
@@ -4917,12 +5124,12 @@ def _upstream_public_error_code(status: int) -> str:
     return "UPSTREAM_REQUEST_REJECTED"
 
 
-def _server_owned_chat_body(body: bytes) -> bytes:
+def _server_owned_chat_body(body: bytes, endpoints: Sequence[ModelEndpoint]) -> bytes:
     """Validate the public chat envelope and build the provider request."""
     req = parse_chat_request(
         body,
-        allowed_models=_allowed_models(),
-        allowed_namespaces=HF_SPACES_MODEL_NAMESPACES,
+        allowed_models=accepted_models(endpoints),
+        allowed_namespaces=accepted_namespaces(endpoints),
     )
     if req.resources:
         raise ChatContractError("resources require multipart/form-data transport")
@@ -4973,15 +5180,16 @@ async def _chat_request_transport(
     :data:`STANDBY_MAX_REQUEST_BYTES` before anything is parsed, so a caller
     cannot make the Space read large uploads that only a stub could answer.
     """
+    endpoints = _site_endpoints(request.headers)
     standby = _PAID_ACCESS.state() == "standby"
     cap = STANDBY_MAX_REQUEST_BYTES if standby else None
     content_type = request.headers.get("content-type", "").lower()
     if content_type.startswith("multipart/form-data"):
         body, chat, uploads, stats = await parse_resource_chat_request(
             request,
-            allowed_models=_allowed_models()
+            allowed_models=accepted_models(endpoints)
             + tuple("stub/" + mode for mode in stub_modes()),
-            allowed_namespaces=HF_SPACES_MODEL_NAMESPACES,
+            allowed_namespaces=accepted_namespaces(endpoints),
             max_request_bytes=min(
                 RESOURCE_MAX_REQUEST_BYTES, cap or RESOURCE_MAX_REQUEST_BYTES
             ),
@@ -4998,9 +5206,9 @@ async def _chat_request_transport(
         body = await _validated_body(request)
     chat = parse_chat_request(
         body,
-        allowed_models=_allowed_models()
+        allowed_models=accepted_models(endpoints)
         + tuple("stub/" + mode for mode in stub_modes()),
-        allowed_namespaces=HF_SPACES_MODEL_NAMESPACES,
+        allowed_namespaces=accepted_namespaces(endpoints),
     )
     if chat.resources:
         raise ResourceTransportError("declared resources require multipart/form-data")
@@ -5133,13 +5341,14 @@ async def _execute_resource_chat(  # ruff: ignore[too-many-return-statements]
     *,
     chat_req: Any,
     uploads: tuple[ResourceUpload, ...],
+    endpoint: ModelEndpoint,
 ) -> Response:
     """Plan, prepare, execute and clean one first-class provider resource chat."""
-    adapter_name = _resource_adapter_name_for_model(chat_req.model)
+    adapter_name = endpoint.provider
     adapter = _RESOURCE_PROVIDER_REGISTRY.get(adapter_name)
     routes = tuple(await adapter.route_resources(chat_req.model, uploads))
     executor = _RESOURCE_EXECUTOR_REGISTRY.get(adapter_name)
-    if not bool(getattr(executor, "enabled", False)):
+    if endpoint.executor is None or not bool(getattr(executor, "enabled", False)):
         return _resource_execution_error_response(
             ResourceExecutionError(f"{adapter_name} resource executor is not enabled"),
             adapter_name=adapter_name,
@@ -5917,6 +6126,10 @@ async def audio_generation_create(request: Request) -> Response:
         # Fast replay path: submit() returns the original job when the key/body match.
         # Rate admission remains bounded for genuinely new requests.
         existing = getattr(_AUDIO_GENERATION_SERVICE, "_idempotency", {}).get(idem)
+        if existing is None and not _resource_model_allowed(
+            parsed.selected_model, _site_endpoints(request.headers)
+        ):
+            raise AudioGenerationError("MODEL_UNKNOWN")
         if existing is None and any(
             spec.kind == "audio" and not spec.diagnostic
             for spec in _PROVIDER_ARTIFACT_OUTPUT_REGISTRY.public_specs()
@@ -6049,8 +6262,9 @@ async def document_generation_create(request: Request) -> Response:
             "Document generation request",
         )
         parsed = parse_document_generation_request(body)
-        model = parsed.selected_model or DEFAULT_MODEL
-        if not _resource_model_allowed(model):
+        endpoints = _site_endpoints(request.headers)
+        model = parsed.selected_model or _default_model(endpoints)
+        if not _resource_model_allowed(model, endpoints):
             raise DocumentGenerationError(
                 "MODEL_UNKNOWN", "selected model is not available"
             )
@@ -6075,8 +6289,12 @@ async def document_generation_create(request: Request) -> Response:
         response = stubbed
         if response is None:
             await _admit_paid_request(request, operation="document")
-            upstream_body = _server_owned_chat_body(public_chat)
-            response = await _forward(upstream_body, structured_body=public_chat)
+            upstream_body = _server_owned_chat_body(public_chat, endpoints)
+            response = await _forward(
+                upstream_body,
+                endpoint=_endpoint_for_model(model, endpoints),
+                structured_body=public_chat,
+            )
         if response.status_code != 200:  # ruff: ignore[magic-value-comparison]
             # Preserve bounded status semantics without reflecting arbitrary upstream bodies.
             return JSONResponse(
@@ -6766,14 +6984,18 @@ async def resource_capabilities(request: Request) -> Response:
     included.
     """
     model = str(request.query_params.get("model", "")).strip()
-    if not _resource_model_allowed(model):
+    endpoints = _site_endpoints(request.headers)
+    if not _resource_model_allowed(model, endpoints):
         return JSONResponse(
             status_code=404,
             content={"code": "RESOURCE_MODEL_NOT_AVAILABLE"},
             headers={"Cache-Control": "no-store"},
         )
     return JSONResponse(
-        content={"model": model, "capability": _resource_capability_doc(model)},
+        content={
+            "model": model,
+            "capability": _resource_capability_doc(model, endpoints),
+        },
         headers={"Cache-Control": "no-store"},
     )
 
@@ -6835,12 +7057,11 @@ async def chat_completions(  # ruff: ignore[undocumented-param]
         if stubbed is not None:
             return stubbed
         await _admit_paid_request(request, operation="chat")
-        adapter_name = _resource_adapter_name_for_model(chat_req.model)
-        if (
-            uploads
-            or _RESOURCE_EXECUTOR_REGISTRY.execution_state(adapter_name) == "enabled"
-        ):
-            return await _execute_resource_chat(chat_req=chat_req, uploads=uploads)
+        endpoint = _endpoint_for_model(chat_req.model, _site_endpoints(request.headers))
+        if uploads or _executor_state(endpoint) == "enabled":
+            return await _execute_resource_chat(
+                chat_req=chat_req, uploads=uploads, endpoint=endpoint
+            )
         upstream_body = encode_upstream_payload(
             chat_req,
             reasoning_enabled=REASONING_ENABLED,
@@ -6850,7 +7071,7 @@ async def chat_completions(  # ruff: ignore[undocumented-param]
             budget_min=REASONING_BUDGET_MIN,
             budget_max=REASONING_BUDGET_MAX,
         )
-        return await _forward(upstream_body, structured_body=body)
+        return await _forward(upstream_body, endpoint=endpoint, structured_body=body)
     except ResourceTransportError as exc:
         return _resource_transport_error_response(exc)
     except ChatContractError as exc:

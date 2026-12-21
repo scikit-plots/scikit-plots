@@ -10,6 +10,7 @@ import json
 import pytest
 
 from ....._hf_spaces_proxy._space._page_feedback._routes import load_routes
+from ....._hf_spaces_proxy._space._providers.policy import provider_names
 from ....._hf_spaces_proxy._space._utils import _site_profiles as sp
 from ....._hf_spaces_proxy._space._utils._shared_logic import (
     DEFAULT_AI_LEARN_PUBLICATION_TARGETS,
@@ -23,6 +24,9 @@ SHIPPED_ROUTES = SPACE / "page_feedback_routes.json"
 SHIPPED_SITES = 3
 #: Non-empty subsets of the three features: 3 singles, 3 pairs, 1 triple.
 COMBINATIONS = 2 ** 3 - 1
+
+#: Provider names an endpoint may carry.
+PROVIDERS = provider_names()
 
 PUBLICATION = {"target": "github-learn-ai"}
 FEEDBACK = {"routes": ["docs"]}
@@ -471,16 +475,16 @@ def test_as_dict_marks_every_capability():
 def test_references_must_resolve_to_this_site():
     reg = registry(preset(["feedback", "learn"]))
     sp.check_references(
-        reg, feedback_routes={"docs": "docs"}, publication_targets=["github-learn-ai"]
+        reg, feedback_routes={"docs": "docs"}, publication_targets=["github-learn-ai"], model_providers=PROVIDERS
     )
     with pytest.raises(sp.SiteProfileError, match="route 'docs' does not exist"):
-        sp.check_references(reg, feedback_routes={}, publication_targets=["github-learn-ai"])
+        sp.check_references(reg, feedback_routes={}, publication_targets=["github-learn-ai"], model_providers=PROVIDERS)
     with pytest.raises(sp.SiteProfileError, match="serves site 'other'"):
         sp.check_references(
-            reg, feedback_routes={"docs": "other"}, publication_targets=["github-learn-ai"]
+            reg, feedback_routes={"docs": "other"}, publication_targets=["github-learn-ai"], model_providers=PROVIDERS
         )
     with pytest.raises(sp.SiteProfileError, match="not a learn-ai-publication target"):
-        sp.check_references(reg, feedback_routes={"docs": "docs"}, publication_targets=[])
+        sp.check_references(reg, feedback_routes={"docs": "docs"}, publication_targets=[], model_providers=PROVIDERS)
 
 
 def test_route_classes_must_match_the_served_routes_exactly():
@@ -527,7 +531,7 @@ def test_shipped_registry_references_resolve():
     sp.check_references(
         sp.load_site_profiles(SHIPPED),
         feedback_routes={r.id: r.site_id for r in routes.routes},
-        publication_targets=tuple(DEFAULT_AI_LEARN_PUBLICATION_TARGETS),
+        publication_targets=tuple(DEFAULT_AI_LEARN_PUBLICATION_TARGETS), model_providers=PROVIDERS,
     )
 
 
@@ -764,7 +768,7 @@ def test_feedback_can_live_in_a_dedicated_repository_per_site():
     sp.check_references(
         sp.load_site_profiles(SHIPPED),
         feedback_routes={r.id: r.site_id for r in routes.routes},
-        publication_targets=tuple(DEFAULT_AI_LEARN_PUBLICATION_TARGETS),
+        publication_targets=tuple(DEFAULT_AI_LEARN_PUBLICATION_TARGETS), model_providers=PROVIDERS,
     )
     resolved = {r.site_id: r.render("dev")[0]["repo"] for r in routes.routes}
     assert resolved == dedicated

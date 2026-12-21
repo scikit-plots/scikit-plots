@@ -1,0 +1,8 @@
+- One documentation proxy can now use a different AI provider for each site. The
+  site-profile registry declares model endpoints (``endpoints``: address, key
+  variable ``AI_MODEL_TOKEN_*``, live or fixed model list) and each profile
+  lists the ones it uses, in order of preference; ``backend``, ``model-space``
+  and ``huggingface`` are built in. In the shipped profiles
+  sphinx-ai-learn-template uses Nebius Token Factory, then Hugging Face, and
+  the other sites use Hugging Face. ``/health``, ``/`` and
+  ``/v1/resource-capabilities`` list the calling site's models only.

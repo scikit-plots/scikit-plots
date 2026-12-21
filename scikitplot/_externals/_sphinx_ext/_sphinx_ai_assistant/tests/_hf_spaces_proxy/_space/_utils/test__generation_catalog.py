@@ -158,7 +158,7 @@ def test_health_and_root_publish_the_catalog_of_their_own_capabilities(monkeypat
         health = client.get("/health").json()["capabilities"]
         root = client.get("/").json()["capabilities"]
     assert health["generation_catalog"] == root["generation_catalog"]
-    expected = build_generation_catalog(_without_catalog(health), app._generation_text_backends())
+    expected = build_generation_catalog(_without_catalog(health), app._generation_text_backends(app._default_endpoints()))
     assert health["generation_catalog"] == expected
     text = _by_modality(health["generation_catalog"])["text"]
     stub_ids = {b["id"] for b in text["backends"] if b["execution"] == "test"}
@@ -170,14 +170,41 @@ def test_text_backends_follow_the_router_not_the_model_name(monkeypatch):
     monkeypatch.setattr(app, "ALLOWED_MODELS", ("openai/gpt-oss-20b",))
     monkeypatch.setattr(app, "BACKEND_URL", "")
     monkeypatch.setattr(app, "HF_TOKEN", "")
-    rows = {row["id"]: row for row in app._generation_text_backends()}
-    assert rows["openai/gpt-oss-20b"] == {"id": "openai/gpt-oss-20b", "provider": "huggingface", "test": False, "ready": False}
+    rows = {row["id"]: row for row in app._generation_text_backends(app._default_endpoints())}
+    assert rows["openai/gpt-oss-20b"] == {
+        "id": "openai/gpt-oss-20b", "provider": "huggingface", "test": False, "ready": False, "rank": 0
+    }
     monkeypatch.setattr(app, "HF_TOKEN", "hf_test")
-    assert {row["id"]: row for row in app._generation_text_backends()}["openai/gpt-oss-20b"]["ready"] is True
+    assert {row["id"]: row for row in app._generation_text_backends(app._default_endpoints())}["openai/gpt-oss-20b"]["ready"] is True
     # A custom backend (Path 1) serves every model, whatever its namespace.
     monkeypatch.setattr(app, "BACKEND_URL", "https://backend.example/v1/chat/completions")
     monkeypatch.setattr(app, "BACKEND_RESOURCE_ADAPTER", "custom")
-    rows = app._generation_text_backends()
+    rows = app._generation_text_backends(app._default_endpoints())
     assert {row["provider"] for row in rows} == {"custom"}
     assert all(row["ready"] for row in rows)
     assert not any(row["id"].endswith("/*") for row in rows)
+
+
+def test_a_long_provider_list_never_hides_the_next_provider():
+    rows = [
+        {"id": f"a/{n:03d}", "provider": "one", "test": False, "ready": True, "rank": 0}
+        for n in range(200)
+    ] + [
+        {"id": f"b/{n}", "provider": "two", "test": False, "ready": True, "rank": 1}
+        for n in range(3)
+    ] + [{"id": "stub/echo", "provider": "stub", "test": True, "ready": True, "rank": 2}]
+    text = _by_modality(build_generation_catalog({}, rows))["text"]
+    ids = [b["id"] for b in text["backends"]]
+    assert len(ids) == 64
+    assert ids[0] == "a/000" == text["preferred"]
+    assert ids[-4:] == ["b/0", "b/1", "b/2", "stub/echo"]
+    assert ids[:60] == [f"a/{n:03d}" for n in range(60)]
+
+
+def test_the_providers_order_beats_the_alphabet():
+    rows = [
+        {"id": "z/first", "provider": "one", "test": False, "ready": True, "rank": 0},
+        {"id": "a/second", "provider": "two", "test": False, "ready": True, "rank": 1},
+    ]
+    text = _by_modality(build_generation_catalog({}, rows))["text"]
+    assert [b["id"] for b in text["backends"]] == ["z/first", "a/second"]

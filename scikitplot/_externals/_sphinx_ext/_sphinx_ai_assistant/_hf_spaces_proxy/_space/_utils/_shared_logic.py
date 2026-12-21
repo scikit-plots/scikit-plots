@@ -45,11 +45,6 @@
 #   ai-model HF Space, causing every request to return a network error.
 # + DEFAULT_PATH2_READ_TIMEOUT added (600 s) — ai-model space per-path timeout.
 # + DEFAULT_PATH3_READ_TIMEOUT added (120 s) — HF API per-path timeout.
-# + _resolve_upstream_url now accepts path2_read_timeout, path3_read_timeout,
-#   and proxy_timeout keyword-only parameters.
-# + _resolve_upstream_url return type changed from tuple[str, dict] to
-#   tuple[str, dict, float] — the third element is the per-path read timeout.
-#   Callers must unpack all three values.
 # + load_proxy_env extended with path2_read_timeout and path3_read_timeout.
 #
 # Breaking changes v5.0.0 → v6.0.0
@@ -124,17 +119,10 @@ _resolve_first_env_value : callable
     Resolve the first non-empty value from one env name or an ordered list.
 _safe_int : callable
     Parse an integer environment variable with a safe fallback.
-_parse_model : callable
-    Extract the ``model`` field from a raw JSON request body.
-_is_custom_model_namespace : callable
-    Return True when a model's owner namespace is in the custom list.
 _build_cors_headers : callable
     Return the CORS response-header mapping.
 _token_log_fragment : callable
     Produce a safely-truncated token string for log output.
-_resolve_upstream_url : callable
-    Centralised three-path routing: choose upstream URL, auth headers,
-    and per-path read timeout.
 _validate_env : callable
     Fail-fast startup check with actionable error messages.
 load_proxy_env : callable
@@ -146,11 +134,6 @@ Notes
 Tests can import this module without a running event loop or any network.
 The proxy (FastAPI / asyncio) and dev_proxy (stdlib HTTPServer) both import
 from here so that routing and CORS logic are *never* duplicated.
-
-**Breaking change v5.0.0** — ``_resolve_upstream_url`` now returns a
-3-tuple ``(url, headers, read_timeout_s: float)`` instead of the previous
-2-tuple ``(url, headers)``.  All callers must unpack the third element or
-the per-path timeout falls through to the old flat-timeout behaviour.
 
 **Breaking change v6.0.0** — :data:`DEFAULT_HF_BASE` migrated from
 ``https://api-inference.huggingface.co/models`` to
@@ -210,8 +193,6 @@ __all__ = [  # noqa: RUF022
     "HF_WRITE_TOKEN_TYPES",
     # Helpers — general
     "_build_cors_headers",
-    "_is_custom_model_namespace",
-    "_parse_model",
     "_resolve_first_env_value",
     "_safe_float",
     "_safe_int",
@@ -226,7 +207,6 @@ __all__ = [  # noqa: RUF022
     "_token_suitable_for_writes",
     "_validate_token_config",
     # Helpers — routing / env
-    "_resolve_upstream_url",
     "_validate_credential_destination",
     "_validate_env",
     "load_proxy_env",
@@ -690,109 +670,6 @@ def _safe_float(value: str | None, default: float) -> float:
         return float(value)
     except (ValueError, TypeError):
         return default
-
-
-def _parse_model(body: bytes, default: str = DEFAULT_MODEL) -> str:
-    """
-    Extract the ``model`` field from a raw JSON request body.
-
-    Parameters
-    ----------
-    body : bytes
-        Raw HTTP request body forwarded from the browser.  Expected to be
-        valid JSON but the function never raises on malformed input.
-    default : str, optional
-        Fallback model ID when the field is absent or the body cannot be
-        decoded.  Defaults to :data:`DEFAULT_MODEL`.
-
-    Returns
-    -------
-    str
-        The ``model`` value from the body, or *default* if the field is
-        absent, empty, or the body is not valid JSON.
-
-    Notes
-    -----
-    **Developer note** — This function is intentionally never-raise.
-    A malformed body must not crash the proxy; the upstream model backend
-    will return a meaningful error that the browser can display.
-
-    Examples
-    --------
-    >>> _parse_model(b'{"model": "Qwen/Qwen2.5-Coder-7B-Instruct"}')
-    'Qwen/Qwen2.5-Coder-7B-Instruct'
-    >>> _parse_model(b"{}")
-    'scikit-plots/Qwen2.5-Coder-7B-Instruct'
-    >>> _parse_model(b"not-json")
-    'scikit-plots/Qwen2.5-Coder-7B-Instruct'
-    >>> _parse_model(b'{"model": "  "}')
-    'scikit-plots/Qwen2.5-Coder-7B-Instruct'
-    """
-    try:
-        data: Any = json.loads(body)
-        candidate = str(data.get("model", "")).strip()
-        return candidate or default
-    except (json.JSONDecodeError, ValueError, AttributeError, TypeError):
-        return default
-
-
-def _is_custom_model_namespace(
-    model: str,
-    namespaces: tuple[str, ...] | list[str],
-) -> bool:
-    """
-    Return ``True`` when the model owner namespace is in *namespaces*.
-
-    The owner is the portion of the model ID before the first ``/``.
-    An optional HF Router variant suffix (e.g. ``:fastest``) is stripped
-    before comparison so ``"scikit-plots/Qwen2.5-Coder-7B-Instruct:fastest"``
-    is correctly identified as belonging to the ``"scikit-plots"`` namespace.
-
-    Parameters
-    ----------
-    model : str
-        Model ID string, e.g. ``"scikit-plots/Qwen2.5-Coder-7B-Instruct"``
-        or ``"openai/gpt-oss-20b:fastest"``.
-    namespaces : tuple[str, ...] or list[str]
-        Iterable of owner namespace strings to match against (case-insensitive).
-        Typically :data:`DEFAULT_HF_SPACES_MODEL_NAMESPACES` or parsed from
-        the ``HF_SPACES_MODEL_NAMESPACES`` environment variable.
-
-    Returns
-    -------
-    bool
-        ``True`` when the model owner is in *namespaces*, ``False`` otherwise.
-
-    Notes
-    -----
-    **Developer note** — Comparison is case-insensitive and strips leading /
-    trailing whitespace from both the model owner and each namespace entry.
-    A model string without a ``/`` separator (i.e. no namespace component)
-    always returns ``False``; such IDs are routed to Path 3 (HF Inference API).
-
-    Examples
-    --------
-    >>> _is_custom_model_namespace(
-    ...     "scikit-plots/Qwen2.5-Coder-7B-Instruct",
-    ...     ("scikit-plots",),
-    ... )
-    True
-    >>> _is_custom_model_namespace(
-    ...     "scikit-plots/Qwen2.5-Coder-7B-Instruct:fastest",
-    ...     ("scikit-plots",),
-    ... )
-    True
-    >>> _is_custom_model_namespace("openai/gpt-oss-20b", ("scikit-plots",))
-    False
-    >>> _is_custom_model_namespace("no-slash-model", ("scikit-plots",))
-    False
-    """
-    base = model.split(":", maxsplit=1)[0].strip()
-    if not base or "/" not in base:
-        return False
-    owner = base.split("/", 1)[0].lower().strip()
-    normalised = {ns.lower().strip() for ns in namespaces if ns.strip()}
-    return owner in normalised
 
 
 def _build_cors_headers(allowed_origin: str = "*") -> dict[str, str]:
@@ -1345,177 +1222,6 @@ def _validate_token_config(
     return messages
 
 
-def _resolve_upstream_url(
-    body: bytes,
-    *,
-    backend_url: str,
-    hf_token: str,
-    backend_auth_token: str = "",
-    hf_spaces_auth_token: str = "",
-    hf_base: str = DEFAULT_HF_BASE,
-    default_model: str = DEFAULT_MODEL,
-    hf_spaces_model_url: str = DEFAULT_HF_SPACES_MODEL_URL,
-    hf_spaces_model_namespaces: (
-        tuple[str, ...] | list[str]
-    ) = DEFAULT_HF_SPACES_MODEL_NAMESPACES,
-    proxy_timeout: float = float(DEFAULT_PROXY_TIMEOUT),
-    path2_read_timeout: float = DEFAULT_PATH2_READ_TIMEOUT,
-    path3_read_timeout: float = DEFAULT_PATH3_READ_TIMEOUT,
-) -> tuple[str, dict[str, str], float]:
-    """
-    Centralised three-path routing — choose upstream endpoint, auth headers,
-    and per-path read timeout.
-
-    Priority
-    --------
-    1. *backend_url* is non-empty → **Path 1**: explicit custom backend.
-       Forward to *backend_url* (Docker Model Runner, Ollama, any backend).
-       *backend_auth_token* is injected only when explicitly configured.
-       Read timeout: *proxy_timeout* (env ``PROXY_TIMEOUT``, default 600 s).
-
-    2. Model namespace is in *hf_spaces_model_namespaces* → **Path 2**: HF model Space.
-       Forward to *hf_spaces_model_url* (the ``scikit-plots/ai-model`` Space).
-       CPU inference on a 7B model takes 4-5 minutes; *path2_read_timeout*
-       (env ``PATH2_TIMEOUT``, default 600 s) prevents premature timeout.
-       *hf_spaces_auth_token* is injected only when explicitly configured.
-
-    3. Otherwise → **Path 3**: HF Serverless Inference API (default).
-       Build ``{hf_base}/{model}/v1/chat/completions`` and inject *hf_token*
-       (always required for the HF API).
-       *path3_read_timeout* (env ``PATH3_TIMEOUT``, default 120 s) is
-       appropriate for GPU-backed HF API inference.
-
-    Parameters
-    ----------
-    body : bytes
-        Raw JSON request body.  Used to extract the ``model`` field for
-        Paths 2 and 3.
-    backend_url : str
-        Value of the ``BACKEND_URL`` environment variable.  Non-empty string
-        triggers Path 1; empty string means "proceed to Path 2 / 3".
-    hf_token : str
-        HuggingFace inference token.  Used only for Path 3.
-    backend_auth_token : str, optional
-        Dedicated bearer capability bound to Path 1 ``backend_url``.
-    hf_spaces_auth_token : str, optional
-        Dedicated bearer capability bound to Path 2 ``hf_spaces_model_url``.
-    hf_base : str, optional
-        HF Serverless Inference API base URL (no trailing slash).
-    default_model : str, optional
-        Fallback model ID when the body omits the ``model`` field.
-    hf_spaces_model_url : str, optional
-        URL of the custom ai-model HF Space (Path 2 target).
-    hf_spaces_model_namespaces : tuple[str, ...] or list[str], optional
-        Model owner namespaces routed to *hf_spaces_model_url*.
-    proxy_timeout : float, optional
-        Read timeout (seconds) for Path 1.  Default: 600 s.
-    path2_read_timeout : float, optional
-        Read timeout (seconds) for Path 2 (ai-model Space).  Default: 600 s.
-    path3_read_timeout : float, optional
-        Read timeout (seconds) for Path 3 (HF Serverless API).  Default: 120 s.
-
-    Returns
-    -------
-    url : str
-        Fully-qualified upstream endpoint URL.
-    headers : dict[str, str]
-        HTTP headers for the upstream POST request.
-    read_timeout_s : float
-        Per-path read timeout in seconds.  Pass to ``httpx.Timeout(read=...)``.
-
-    Notes
-    -----
-    **Breaking change v5.0.0** — Return type changed from
-    ``tuple[str, dict]`` to ``tuple[str, dict, float]``.  All callers must
-    unpack the third element.
-
-    **Breaking change v6.0.0** — :data:`DEFAULT_HF_BASE` changed from
-    ``https://api-inference.huggingface.co/models`` to
-    ``https://router.huggingface.co``.  The old hostname was DNS-unresolvable
-    from HF Docker Spaces ([Errno -5] EAI_NONAME).
-
-    **Developer note** — All routing logic lives here.  To add a new backend
-    type, add a new branch in this function.  Callers (``app.py``,
-    ``maintenance dev proxy``) remain unchanged when they already unpack 3 values.
-
-    Examples
-    --------
-    Path 2 — scikit-plots namespace → ai-model Space:
-
-    >>> url, hdrs, t = _resolve_upstream_url(
-    ...     b'{"model":"scikit-plots/Qwen2.5-Coder-7B-Instruct","messages":[]}',
-    ...     backend_url="",
-    ...     hf_token="",
-    ... )
-    >>> "scikit-plots-ai-model.hf.space" in url
-    True
-    >>> t
-    600.0
-
-    Path 3 — standard HF Inference API:
-
-    >>> url, hdrs, t = _resolve_upstream_url(
-    ...     b'{"model":"openai/gpt-oss-20b","messages":[]}',
-    ...     backend_url="",
-    ...     hf_token="hf_test_token_abc123",
-    ... )
-    >>> "router.huggingface.co" in url
-    True
-    >>> t
-    120.0
-
-    Path 1 — explicit BACKEND_URL:
-
-    >>> url, hdrs, t = _resolve_upstream_url(
-    ...     b"{}",
-    ...     backend_url="https://my-model.hf.space/v1/chat/completions",
-    ...     hf_token="",
-    ... )
-    >>> url
-    'https://my-model.hf.space/v1/chat/completions'
-    >>> t
-    600.0
-    """  # noqa: D205
-    headers: dict[str, str] = {"Content-Type": "application/json"}
-
-    # ── Path 1: explicit custom backend override ──────────────────────────────
-    if backend_url:
-        if backend_auth_token:
-            headers["Authorization"] = f"Bearer {backend_auth_token}"
-        return backend_url, headers, proxy_timeout
-
-    # Extract model ID from request body (needed for Paths 2 and 3).
-    model: str = _parse_model(body, default=default_model)
-
-    # ── Path 2: custom model namespace → HF Spaces model backend ─────────────
-    if hf_spaces_model_url and _is_custom_model_namespace(
-        model, hf_spaces_model_namespaces
-    ):
-        if hf_spaces_auth_token:
-            headers["Authorization"] = f"Bearer {hf_spaces_auth_token}"
-        return hf_spaces_model_url, headers, path2_read_timeout
-
-    # ── Path 3: HF Serverless Inference API (provider models) ─────────────────
-    # router.huggingface.co is a flat OpenAI-compatible endpoint.
-    # The model is supplied in the request body (already present in `body`),
-    # NOT embedded in the URL path.  The old api-inference.huggingface.co/models
-    # API DID embed the model in the path as /{model}/v1/chat/completions, but
-    # router.huggingface.co uses a single endpoint for all models:
-    #   POST https://router.huggingface.co/v1/chat/completions
-    #   body: {"model": "Qwen/Qwen2.5-Coder-7B-Instruct:nscale", ...}
-    # Embedding the model ID in the path produces a 404/422 with no log entry
-    # because _forward passes non-2xx upstream responses through transparently.
-    url = f"{hf_base.rstrip('/')}/v1/chat/completions"
-    # Do not manufacture an empty ``Authorization: Bearer `` header.  Besides
-    # being useless, malformed/whitespace-only auth values may be rejected at
-    # the local HTTP protocol layer before a request ever reaches Hugging Face.
-    # When the token is absent, send no Authorization header and let the caller
-    # or upstream return a normal authentication/configuration error.
-    if hf_token:
-        headers["Authorization"] = f"Bearer {hf_token}"
-    return url, headers, path3_read_timeout
-
-
 def _validate_credential_destination(
     url: str,
     *,
@@ -1613,7 +1319,7 @@ def _validate_env(
             "  Path 3 - the HF Inference API (standard provider models):\n"
             "    Secret   HF_TOKEN      = hf_...\n"
             "    Variable DEFAULT_MODEL = openai/gpt-oss-20b\n\n"
-            "See README.md, 'How it works - routing decision tree', in this Space."
+            "See README.md, 'How it works - which provider answers', in this Space."
         )
 
 

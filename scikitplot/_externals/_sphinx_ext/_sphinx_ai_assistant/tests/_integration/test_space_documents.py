@@ -55,6 +55,9 @@ def test_document_links_resolve_inside_the_space(space: str) -> None:
     assert broken == []
 
 
+SERVER = RUNTIME_ROOT / "_hf_spaces_proxy" / "_space" / "_server.py"
+
+
 def _heading_key(text: str) -> str:
     return re.sub(r"[\s\u2014\u2013-]+", " ", text).strip().lower()
 
@@ -74,4 +77,7 @@ def test_the_setup_error_matches_the_readme_paths() -> None:
     assert "BACKEND_URL" in blocks["Path 1"] and "Secret   BACKEND_AUTH_TOKEN" in blocks["Path 1"]
     assert "HF_SPACES_MODEL_URL" in blocks["Path 2"]
     assert "Secret   HF_TOKEN" in blocks["Path 3"]
-    assert "BACKEND_URL set?" in readme and "HF Serverless" in readme
+    # The README's diagram numbers the same endpoints the same way.
+    for number, endpoint in enumerate(("backend", "model-space", "huggingface"), 1):
+        assert re.search(rf"^#   {endpoint} +\(Path {number}\)", SERVER.read_text(encoding="utf-8"), re.M)
+    assert re.search(r"\(Path 3\) +\(Path 2, optional\) +\(Path 1, if set\)", readme)

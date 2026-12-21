@@ -22,6 +22,7 @@ from ......._hf_spaces_proxy._space._providers.policy import gemini_file_search_
 from ......._hf_spaces_proxy._space._utils._chat_contract import ChatRequest
 from ......._hf_spaces_proxy._space._utils._resource_contract import ResourceDescriptor, VerifiedResource
 from ......._hf_spaces_proxy._space._utils._resource_transport import ResourceUpload
+from ...._serving import serving
 
 MiB = 1024 * 1024
 
@@ -58,7 +59,7 @@ def test_file_search_model_gate_and_health_constraints(monkeypatch) -> None:
     monkeypatch.setattr(app, "BACKEND_AUTH_TOKEN", "secret")
     app._RESOURCE_EXECUTOR_REGISTRY.register("gemini", ex)
     try:
-        doc = app._resource_capability_doc("gemini-3.8-flash")
+        doc = app._resource_capability_doc("gemini-3.8-flash", serving(app, "gemini-3.8-flash"))
     finally:
         app._RESOURCE_EXECUTOR_REGISTRY.unregister("gemini")
         import asyncio
@@ -274,7 +275,7 @@ def test_health_route_constraint_sanitizer_drops_unknown_or_secret_fields(monkey
     monkeypatch.setattr(app, "BACKEND_RESOURCE_ADAPTER", "gemini")
     app._RESOURCE_EXECUTOR_REGISTRY.register("gemini", FakeGemini())
     try:
-        doc = app._resource_capability_doc("gemini-3.8-flash")
+        doc = app._resource_capability_doc("gemini-3.8-flash", serving(app, "gemini-3.8-flash"))
     finally:
         app._RESOURCE_EXECUTOR_REGISTRY.unregister("gemini")
     assert doc["route_constraints"] == {

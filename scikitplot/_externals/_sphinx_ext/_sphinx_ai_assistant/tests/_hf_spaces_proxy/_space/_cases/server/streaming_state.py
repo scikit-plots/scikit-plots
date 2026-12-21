@@ -31,7 +31,7 @@ try:
     os.environ["STUB_ENABLED"] = "false"
     os.environ["HF_TOKEN"] = ""
     from ......_hf_spaces_proxy._space import _server as app
-    from ......_hf_spaces_proxy._space._utils import _shared_logic as shared
+    from ......_hf_spaces_proxy._space._utils._model_endpoints import ModelEndpoint
 finally:
     for _name, _value in _saved_env.items():
         if _value is _ENV_SENTINEL:
@@ -124,6 +124,15 @@ async def _consume_stream(response: StreamingResponse) -> bytes:
     return b"".join(pieces)
 
 
+#: The upstream every case below forwards to.
+UPSTREAM = ModelEndpoint(
+    id="upstream",
+    provider="custom",
+    url="https://upstream.test/v1/chat/completions",
+    timeout_s=30.0,
+)
+
+
 def _stream_body(model: str = "scikit-plots/test") -> bytes:
     return json.dumps(
         {
@@ -132,15 +141,6 @@ def _stream_body(model: str = "scikit-plots/test") -> bytes:
             "messages": [{"role": "user", "content": "ping"}],
         }
     ).encode()
-
-
-def test_path3_does_not_construct_blank_bearer_header() -> None:
-    _url, headers, _timeout = shared._resolve_upstream_url(
-        b'{"model":"Qwen/example","messages":[]}',
-        backend_url="",
-        hf_token="",
-    )
-    assert "Authorization" not in headers
 
 
 @pytest.mark.asyncio
@@ -163,13 +163,8 @@ async def test_stream_request_preserves_json_upstream_as_json(monkeypatch: pytes
         send_plan=[_response(content_type="application/json", content=json.dumps(doc).encode())]
     )
     monkeypatch.setattr(app, "_http_client", fake)
-    monkeypatch.setattr(
-        app,
-        "_resolve_url",
-        lambda _body: ("https://upstream.test/v1/chat/completions", {}, 30.0),
-    )
 
-    response = await app._forward(_stream_body())
+    response = await app._forward(_stream_body(), endpoint=UPSTREAM)
     assert response.status_code == 200
     assert not isinstance(response, StreamingResponse)
     assert response.media_type == "application/json"
@@ -184,13 +179,8 @@ async def test_true_sse_is_streamed_verbatim(monkeypatch: pytest.MonkeyPatch) ->
         send_plan=[_response(content_type="text/event-stream", chunks=[frame])]
     )
     monkeypatch.setattr(app, "_http_client", fake)
-    monkeypatch.setattr(
-        app,
-        "_resolve_url",
-        lambda _body: ("https://upstream.test/v1/chat/completions", {}, 30.0),
-    )
 
-    response = await app._forward(_stream_body())
+    response = await app._forward(_stream_body(), endpoint=UPSTREAM)
     assert isinstance(response, StreamingResponse)
     assert response.status_code == 200
     assert await _consume_stream(response) == frame
@@ -200,13 +190,8 @@ async def test_true_sse_is_streamed_verbatim(monkeypatch: pytest.MonkeyPatch) ->
 async def test_local_protocol_error_before_headers_is_real_502(monkeypatch: pytest.MonkeyPatch) -> None:
     fake = _FakeClient(send_plan=[httpx.LocalProtocolError("do-not-expose")])
     monkeypatch.setattr(app, "_http_client", fake)
-    monkeypatch.setattr(
-        app,
-        "_resolve_url",
-        lambda _body: ("https://upstream.test/v1/chat/completions", {}, 30.0),
-    )
 
-    response = await app._forward(_stream_body())
+    response = await app._forward(_stream_body(), endpoint=UPSTREAM)
     assert response.status_code == 502
     assert not isinstance(response, StreamingResponse)
     assert b"upstream_local_protocol_error" in response.body
@@ -224,13 +209,8 @@ async def test_remote_protocol_failure_retries_only_before_output(monkeypatch: p
     )
     monkeypatch.setattr(app, "_http_client", fake)
     monkeypatch.setattr(app, "_protocol_retries", 1)
-    monkeypatch.setattr(
-        app,
-        "_resolve_url",
-        lambda _body: ("https://upstream.test/v1/chat/completions", {}, 30.0),
-    )
 
-    response = await app._forward(_stream_body())
+    response = await app._forward(_stream_body(), endpoint=UPSTREAM)
     assert response.status_code == 200
     assert fake.send_calls == 2
     assert b"recovered" in response.body
@@ -248,13 +228,8 @@ async def test_midstream_protocol_failure_emits_explicit_sse_error(monkeypatch: 
         ]
     )
     monkeypatch.setattr(app, "_http_client", fake)
-    monkeypatch.setattr(
-        app,
-        "_resolve_url",
-        lambda _body: ("https://upstream.test/v1/chat/completions", {}, 30.0),
-    )
 
-    response = await app._forward(_stream_body())
+    response = await app._forward(_stream_body(), endpoint=UPSTREAM)
     assert isinstance(response, StreamingResponse)
     wire = await _consume_stream(response)
     assert b"event: error\n" in wire
@@ -276,13 +251,8 @@ async def test_json_bridge_read_failure_retries_nonstreaming(monkeypatch: pytest
         ],
     )
     monkeypatch.setattr(app, "_http_client", fake)
-    monkeypatch.setattr(
-        app,
-        "_resolve_url",
-        lambda _body: ("https://upstream.test/v1/chat/completions", {}, 30.0),
-    )
 
-    response = await app._forward(_stream_body())
+    response = await app._forward(_stream_body(), endpoint=UPSTREAM)
     assert response.status_code == 200
     assert fake.send_calls == 2
     assert fake.post_calls == 0
@@ -294,13 +264,8 @@ async def test_empty_json_200_becomes_502(monkeypatch: pytest.MonkeyPatch) -> No
         send_plan=[_response(content_type="application/json", content=b"")]
     )
     monkeypatch.setattr(app, "_http_client", fake)
-    monkeypatch.setattr(
-        app,
-        "_resolve_url",
-        lambda _body: ("https://upstream.test/v1/chat/completions", {}, 30.0),
-    )
 
-    response = await app._forward(_stream_body())
+    response = await app._forward(_stream_body(), endpoint=UPSTREAM)
     assert response.status_code == 502
     assert b"upstream_empty_response" in response.body
 
@@ -311,13 +276,8 @@ async def test_empty_sse_200_emits_terminal_error(monkeypatch: pytest.MonkeyPatc
         send_plan=[_response(content_type="text/event-stream", chunks=[])]
     )
     monkeypatch.setattr(app, "_http_client", fake)
-    monkeypatch.setattr(
-        app,
-        "_resolve_url",
-        lambda _body: ("https://upstream.test/v1/chat/completions", {}, 30.0),
-    )
 
-    response = await app._forward(_stream_body())
+    response = await app._forward(_stream_body(), endpoint=UPSTREAM)
     assert isinstance(response, StreamingResponse)
     wire = await _consume_stream(response)
     assert b"event: error\n" in wire
@@ -331,13 +291,8 @@ async def test_buffered_mislabelled_sse_is_reclassified(monkeypatch: pytest.Monk
         send_plan=[_response(content_type="text/plain", content=frame)]
     )
     monkeypatch.setattr(app, "_http_client", fake)
-    monkeypatch.setattr(
-        app,
-        "_resolve_url",
-        lambda _body: ("https://upstream.test/v1/chat/completions", {}, 30.0),
-    )
 
-    response = await app._forward(_stream_body())
+    response = await app._forward(_stream_body(), endpoint=UPSTREAM)
     assert response.status_code == 200
     assert response.media_type == "text/event-stream"
     assert response.body == frame
@@ -366,13 +321,8 @@ async def test_nonstreaming_upstream_403_is_sanitized_and_coded(monkeypatch: pyt
         send_plan=[_response(content_type="application/json", content=secret_body, status=403)]
     )
     monkeypatch.setattr(app, "_http_client", fake)
-    monkeypatch.setattr(
-        app,
-        "_resolve_url",
-        lambda _body: ("https://router.huggingface.co/v1/chat/completions", {}, 30.0),
-    )
     body = json.dumps({"model": "Qwen/example", "stream": False, "messages": []}).encode()
-    response = await app._forward(body)
+    response = await app._forward(body, endpoint=UPSTREAM)
     assert response.status_code == 403
     doc = json.loads(response.body)
     assert doc["code"] == "UPSTREAM_AUTH_OR_ACCESS_REJECTED"
@@ -386,12 +336,7 @@ async def test_streaming_upstream_400_is_sanitized_and_coded(monkeypatch: pytest
         send_plan=[_response(content_type="application/json", content=secret_body, status=400)]
     )
     monkeypatch.setattr(app, "_http_client", fake)
-    monkeypatch.setattr(
-        app,
-        "_resolve_url",
-        lambda _body: ("https://router.huggingface.co/v1/chat/completions", {}, 30.0),
-    )
-    response = await app._forward(_stream_body("Qwen/example"))
+    response = await app._forward(_stream_body("Qwen/example"), endpoint=UPSTREAM)
     assert response.status_code == 400
     doc = json.loads(response.body)
     assert doc["code"] == "UPSTREAM_REQUEST_REJECTED"

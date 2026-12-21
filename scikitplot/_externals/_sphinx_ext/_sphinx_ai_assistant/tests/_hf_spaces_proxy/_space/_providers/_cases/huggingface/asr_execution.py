@@ -15,6 +15,7 @@ from ......._hf_spaces_proxy._space._providers.policy import capabilities_for, h
 from ......._hf_spaces_proxy._space._utils._chat_contract import ChatRequest
 from ......._hf_spaces_proxy._space._utils._resource_contract import ResourceDescriptor, VerifiedResource
 from ......._hf_spaces_proxy._space._utils._resource_transport import ResourceUpload
+from ...._serving import serving
 
 
 def _upload(data: bytes, *, mime="audio/wav", rid="aud", name="a.wav") -> ResourceUpload:
@@ -189,7 +190,7 @@ def test_public_health_sanitizes_and_exposes_asr_max_files(monkeypatch) -> None:
     monkeypatch.setattr(app, "HF_BASE", "https://router.huggingface.co")
     app._configure_resource_executors(object())
     try:
-        doc = app._resource_capability_doc("openai/whisper-large-v3")
+        doc = app._resource_capability_doc("openai/whisper-large-v3", serving(app, "openai/whisper-large-v3"))
         assert doc["execution"] == "enabled" and doc["routes"]["audio"] == ["native"]
         spec = doc["route_constraints"]["audio"]["native"]
         assert spec["max_files"] == 1 and spec["max_file_bytes"] == 25 * 1024 * 1024

@@ -318,6 +318,25 @@ Increments (one root cause each, each claimed first):
    runbooks and example configs; then the same-day cutover. The AI Learn
    studios already show the publication part live (#1276).
 
+   Also left of the providers per site (below): `ALLOWED_MODELS` and the
+   daily paid cap are shared by all sites.
+
+Providers per site. Every site used one provider, chosen by one global
+`BACKEND_URL`: setting it for the template's Nebius account took Hugging Face
+away from learn and the main site.
+
+- **Done (#1280): chat, text and document.** The registry declares model
+  endpoints (address, key variable, model list) and each profile lists the ones
+  it uses, in order. The template uses Nebius, then Hugging Face; learn and the
+  main site use Hugging Face and may add Nebius. No failover after a provider
+  error (it would bill a second account for one request). An endpoint without
+  its key is skipped.
+- Left: **pictures per site.** Image, audio and video generators are still one
+  set for the whole Space. Nebius Token Factory has served no images since
+  2026-04-13, so the template's pictures need another provider in any case;
+  Hugging Face Inference Providers has text-to-image. The generator list needs
+  the same per-site order, and an adapter for Hugging Face's image route.
+
 Where a page runs, and what the gate answers (increment 4's test matrix):
 
 | Case | Principal | Result |

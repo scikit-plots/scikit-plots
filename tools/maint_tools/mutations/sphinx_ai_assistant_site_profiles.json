@@ -141,8 +141,8 @@
     {
       "label": "note length unchecked",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
-      "old": "        and 0 < len(note) <= MAX_NOTE_CHARS\n",
-      "new": "        and 0 < len(note)\n"
+      "old": "        and 0 < len(value) <= MAX_NOTE_CHARS\n",
+      "new": "        and 0 < len(value)\n"
     },
     {
       "label": "repository dot names accepted",

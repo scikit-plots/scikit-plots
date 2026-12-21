@@ -187,28 +187,38 @@ state (`cleanup_failed`) so provider IDs, tokens, URLs, and raw provider error t
 do not cross the public contract.  Merely registering provider capabilities still
 does not enable execution: `ProviderExecutorRegistry` is a separate authority and
 remains `plan-only` until an executor is explicitly registered.
-## How it works — routing decision tree
+## How it works — which provider answers
 
-Every `POST /v1/chat/completions` is routed through three ordered paths.
-The first matching path wins.
+A **model endpoint** is one place the proxy can send a chat request: an address, a key and the
+models it accepts. Each site uses its own ordered list of them, so one Space can serve one site
+from Nebius and another from Hugging Face.
 
 ```
-Browser  ──POST /v1/chat/completions──▶  This proxy
-                                              │
-                          ┌───────────────────┼───────────────────┐
-                          │                   │                   │
-                     BACKEND_URL set?   model namespace      fallback
-                          │             in NAMESPACES?           │
-                       Path 1              Path 2             Path 3
-                          │                   │                   │
-                   Custom backend      ai-model Space      HF Serverless
-                   (DMR / Ollama /     ZeroGPU CPU/GPU     Inference API
-                    any HTTP server)   (scikit-plots/*)    (Qwen/*, etc.)
-                          │                   │                   │
-                   BACKEND_AUTH_TOKEN    HF_SPACES_AUTH_TOKEN    HF_TOKEN (HF router only)
-                   (if set)             (Path-2 Space      (required)
-                                         handles it)
+Browser ──POST /v1/chat/completions──▶ this proxy
+                                          │ Origin → site profile → its "endpoints", in order
+                                          ▼
+                 the first endpoint that has its key and serves the requested model
+        ┌──────────────┬──────────────────┬───────────────────┬──────────────────────┐
+     nebius       huggingface        model-space           backend            your own entry
+ AI_MODEL_TOKEN_    HF_TOKEN     HF_SPACES_AUTH_TOKEN  BACKEND_AUTH_TOKEN     AI_MODEL_TOKEN_*
+     NEBIUS       (Path 3)       (Path 2, optional)    (Path 1, if set)
 ```
+
+| Site (`site_id`) | `endpoints` in the shipped profiles |
+|---|---|
+| `scikit-plots`, `scikit-plots-learn` | `huggingface`, then `model-space` |
+| `sphinx-ai-learn-template` | `nebius`, then `huggingface` |
+| any other origin, or a profile without `endpoints` | the deployment default: `backend` when `BACKEND_URL` is set, otherwise `huggingface`, then `model-space` |
+
+- The order decides, not the model's name: a model both providers serve is answered by Nebius
+  for the template and by Hugging Face for learn.
+- `/health`, `/` and `/v1/resource-capabilities` answer for the calling site, so its studios and
+  chat list only models it can use.
+- A key is only ever sent to its own endpoint.
+- There is no failover after a provider answers with an error: that would bill a second account
+  for one request. The reader picks another model instead.
+
+See [Model endpoints](#model-endpoints) to add a provider or change a site.
 
 Each path has its own independent read timeout so slow CPU inference
 (Path 2, ~4–5 min) and fast GPU inference (Path 3, ~30–90 s) coexist
@@ -633,6 +643,8 @@ Every non-empty combination is valid: 3 singles, 3 pairs and the triple. Order d
 
 Rules:
 
+- `endpoints` (optional) names the site's model endpoints, in order; see
+  [Model endpoints](#model-endpoints).
 - A capability value is `false` (off), `true` (on, using `defaults`) or a policy object
   (`requests_per_hour`, `requests_per_day`). `learn_publication` needs
   `{"target": "<storage target id>"}` and `feedback` needs
@@ -654,6 +666,70 @@ Rules:
 - Feedback route IDs must exist in the feedback route table and serve the same `site_id`;
   publication targets must be `learn-ai-publication` storage targets.
 - `self`, `anonymous` and `opaque` are reserved site IDs.
+
+### Model endpoints
+
+Three endpoints are built in and set by environment variables: `backend` (`BACKEND_URL`),
+`model-space` (`HF_SPACES_MODEL_URL`) and `huggingface` (`HF_TOKEN`). Declare others once in the
+registry's `endpoints` list, then name them in the profiles that use them:
+
+```json
+{
+  "contract": "proxy.site-profiles.v1",
+  "endpoints": [
+    {
+      "id": "nebius",
+      "provider": "nebius",
+      "url": "https://api.tokenfactory.nebius.com/v1/chat/completions",
+      "token_env": "AI_MODEL_TOKEN_NEBIUS",
+      "catalog": "live"
+    },
+    {
+      "id": "local",
+      "provider": "self_hosted",
+      "url": "http://127.0.0.1:11434/v1/chat/completions",
+      "token_env": null,
+      "catalog": "static",
+      "models": ["qwen3:8b"]
+    }
+  ],
+  "profiles": [
+    {
+      "site_id": "learn-demo",
+      "origins": ["https://learn.example.org"],
+      "features": ["learn"],
+      "endpoints": ["nebius", "huggingface"],
+      "capabilities": {"learn_publication": false}
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | What profiles name. The built-in ids cannot be redefined |
+| `provider` | One of the names listed for `BACKEND_RESOURCE_ADAPTER`; shown to readers |
+| `url` | The exact chat route, ending in `/chat/completions`. `https`, or `http` for this machine |
+| `token_env` | The secret that holds the key. The name must start with `AI_MODEL_TOKEN_`, so a registry can never send `HF_TOKEN` or the owner token elsewhere. `null` for a server without a key |
+| `catalog` | `live`: accept what the provider's `/models` lists now. `static`: accept exactly `models` |
+| `models` | Model ids; with `live`, an optional narrowing |
+
+What to change:
+
+| You want | Do this |
+|---|---|
+| Nebius on the template | Add the Space secret `AI_MODEL_TOKEN_NEBIUS`. Until it exists the log shows `[MODEL_ENDPOINT_NOT_READY]` and the template uses Hugging Face |
+| Nebius on learn or the main site too | Add `"nebius"` to that profile's `endpoints`; last keeps Hugging Face preferred |
+| Only one provider for a site | List only that one |
+| One provider for a Space of your own | `BACKEND_URL` is enough; no registry needed |
+
+If a Space set `BACKEND_URL` to give one site another provider, remove `BACKEND_URL`,
+`BACKEND_AUTH_TOKEN`, `BACKEND_RESOURCE_ADAPTER` and `BACKEND_MODEL_CATALOG` and use an endpoint:
+they no longer affect sites whose profile has `endpoints`.
+
+Endpoints answer chat, and so text, documents and the drafts of every studio. Pictures, audio and
+video come from the generators configured for the whole Space (below). Uploaded files travel as
+text context through declared endpoints; provider-native file handling stays with the built-in ones.
 
 ### Where AI Learn publications go
 
@@ -685,8 +761,8 @@ python -m _space._utils._site_profiles explain my_profiles.json https://docs.exa
 python -m _space._utils._site_profiles presets
 ```
 
-`validate` and `explain` check the file itself; the references to feedback routes and storage
-targets are checked when the proxy starts. A relative `SITE_PROFILES_FILE` is read from the
+`validate` and `explain` check the file itself; the references to feedback routes, storage
+targets and providers are checked when the proxy starts. A relative `SITE_PROFILES_FILE` is read from the
 proxy's working directory.
 
 `validate` prints a `fingerprint` (`sha256:...`) of the resolved registry, and the proxy logs
@@ -813,13 +889,13 @@ production.
 
 | Variable | Required? | Default | Description |
 |---|---|---|---|
-| `BACKEND_URL` | No | `""` | **Path 1** — Explicit upstream URL.  All requests forwarded here when set.  Use for Docker Model Runner, Ollama, or any custom backend. |
+| `BACKEND_URL` | No | `""` | **Path 1** — The `backend` endpoint: the only provider of every site whose profile has no `endpoints`.  Use for Docker Model Runner, Ollama, or any custom backend. |
 | `BACKEND_RESOURCE_ADAPTER` | No | `custom` | Resource provider identity for **Path 1** only: `openai`, `anthropic`, `gemini`, `huggingface`, `nebius`, `self_hosted`, or `custom`. Required for provider-native resource execution and never inferred from the model id. Run 130 enables OpenAI only for the exact official Chat Completions URL with this value `openai`; Run 131 enables Anthropic only for the exact official Messages URL with this value `anthropic`; Run 133 enables Gemini only for the exact `https://generativelanguage.googleapis.com/v1beta/interactions` URL with this value `gemini`. |
 | `BACKEND_MODEL_CATALOG` | No | `static` | Where Path 1's accepted models come from. `static`: `ALLOWED_MODELS`. `live`: the backend's own `GET .../v1/models` (derived from a `BACKEND_URL` ending in `/chat/completions`, read with `BACKEND_AUTH_TOKEN`), text models only, at most 256, refreshed every `BACKEND_MODEL_CATALOG_TTL`; an explicit `ALLOWED_MODELS` narrows it. A failed refresh keeps the last good list; before the first success no model is accepted. Any other `BACKEND_URL` refuses `live` at startup. |
 | `BACKEND_MODEL_CATALOG_TTL` | No | `600` | Seconds between live model-list refreshes (60 to 86400). |
 | `HF_SPACES_MODEL_URL` | No | — | **Path 2** — Custom ZeroGPU Space URL (e.g. `https://scikit-plots-ai-model.hf.space/v1/chat/completions`). Receives requests whose `model` matches `HF_SPACES_MODEL_NAMESPACES`. |
 | `HF_SPACES_MODEL_NAMESPACES` | No | `scikit-plots` | Comma-separated model owner prefixes routed to Path 2 (e.g. `scikit-plots,my-org`). |
-| `ALLOWED_MODELS` | No | `DEFAULT_MODEL` + bundled provider models | Exact model IDs accepted by the strict chat contract before routing. The bundled defaults include the configured `DEFAULT_MODEL` plus `Qwen/Qwen2.5-Coder-7B-Instruct`, `Qwen/Qwen2.5-Coder-32B-Instruct`, and `openai/gpt-oss-20b`; Path-2 namespaces remain an additional explicit admission rule. |
+| `ALLOWED_MODELS` | No | `DEFAULT_MODEL` + bundled provider models | Exact model IDs of the deployment default: of `backend` when `BACKEND_URL` is set, otherwise of `huggingface` and `model-space`. The bundled defaults include the configured `DEFAULT_MODEL` plus `Qwen/Qwen2.5-Coder-7B-Instruct`, `Qwen/Qwen2.5-Coder-32B-Instruct`, and `openai/gpt-oss-20b`; Path-2 namespaces remain an additional explicit admission rule. |
 | `HF_BASE` | No | `https://router.huggingface.co` | **Path 3** — HF Inference Providers router origin. Run 135 credential-bearing Chat/VLM execution requires this exact official origin; a custom/path-bearing value falls back to the legacy forwarding path and does not receive the HF resource executor. |
 | `HF_RESOURCE_VLM_MODELS` | No | — | Comma-separated **exact** additional HF Chat Completion VLM model IDs allowed to receive raw JPEG/PNG/WebP resources through Run 135. This is an opt-in capability allowlist, not a namespace/pattern match. Provider-qualified reviewed built-ins are recognized from their reviewed base model. |
 | `HF_RESOURCE_ASR_MODELS` | No | — | Comma-separated **exact** additional HF Inference ASR model IDs for Run 136. These models receive a separate raw-audio task route; they are not assumed to support Chat Completion. Do not include provider suffixes such as `:fastest` because this executor pins the `hf-inference` task endpoint. |
@@ -1457,7 +1533,10 @@ export BACKEND_URL=http://localhost:12434/engines/llama.cpp/v1/chat/completions
 export BACKEND_AUTH_TOKEN=<backend-specific-token>
 ```
 
-### Path 1 — Nebius Token Factory (text, live model list)
+### Path 1 — Nebius Token Factory for a whole Space (text, live model list)
+
+One provider for every site of your own Space. To use Nebius for some sites only, use a
+[model endpoint](#model-endpoints) instead.
 
 Token Factory is OpenAI-compatible. The proxy posts to `BACKEND_URL` exactly,
 so it is the chat route, and the key is a Space **secret**:
@@ -1906,7 +1985,8 @@ the custom ZeroGPU Space that actually has the weights loaded.  This is why
 | Path-2 request returns HTTP 200 but the assistant bubble is empty | Backend returned ordinary JSON while the old proxy advertised it downstream as `text/event-stream` | Deploy proxy v6.4+. The proxy now negotiates by actual upstream `Content-Type`: JSON remains JSON and true SSE remains SSE. |
 | Stream starts and then closes with no useful message | Mid-stream transport/protocol failure | Proxy v6.4 emits an explicit `event: error` SSE frame. Check the server-side fixed diagnostic code (`UPSTREAM_PROTOCOL_REMOTE`, `UPSTREAM_TIMEOUT`, etc.); provider bodies and request content are not logged. |
 | `Stub · canned answers` does not return `pong` | Proxy stub rig is disabled | The default is enabled. If your deployment explicitly set `STUB_ENABLED=false`, change/remove that override, restart, then confirm `GET /health` reports `capabilities.stub.enabled: true`. |
-| `POST /v1/chat/completions` → 400 with `PROXY_MODEL_NOT_ALLOWED` | The selected public model is not in the proxy allow-list, so the request is rejected locally before any provider call | Set `ALLOWED_MODELS` to the exact public model IDs used by the docs, or deploy the current defaults. Do not broaden to `*`. |
+| `POST /v1/chat/completions` → 400 with `PROXY_MODEL_NOT_ALLOWED` | No endpoint of the calling site serves this model, so the request is rejected locally before any provider call | Check the site's `endpoints` and what `/health` lists for its `Origin`; for the deployment default set `ALLOWED_MODELS` to the exact public model IDs used by the docs, or deploy the current defaults. Do not broaden to `*`. |
+| Startup log shows `[MODEL_ENDPOINT_NOT_READY]` | A site names an endpoint whose secret is not set | Add the named secret to the Space, or remove the endpoint from the profile. The site uses its next endpoint meanwhile |
 | `POST /v1/chat/completions` → 401 | `HF_TOKEN` not set or expired | Regenerate token at `huggingface.co/settings/tokens` |
 | `POST /v1/chat/completions` → 503 / 404 for `scikit-plots/*` | Path-2 not configured | Set `HF_SPACES_MODEL_URL` and `HF_SPACES_MODEL_NAMESPACES=scikit-plots` |
 | Status page shows `contribute_ready: false` | Primary storage is not write-ready | Inspect `storage.targets` first. `RECORD_STORAGE_TARGETS`, when non-empty, is authoritative over legacy `TRAINING_DATASET_REPO`. |

@@ -317,7 +317,7 @@ def test_zip_edit_endpoint_rejects_stale_source_and_replacement_generations(monk
 
 
 def test_zip_edit_capability_is_provider_neutral() -> None:
-    caps = app._public_capabilities()["zip_edit_artifact"]
+    caps = app._public_capabilities(app._default_endpoints())["zip_edit_artifact"]
     assert caps["contract"] == ZIP_EDIT_CONTRACT
     assert caps["receipt_contract"] == ZIP_EDIT_RECEIPT_CONTRACT
     assert caps["endpoint"] == "/v1/artifacts/zip-edit"

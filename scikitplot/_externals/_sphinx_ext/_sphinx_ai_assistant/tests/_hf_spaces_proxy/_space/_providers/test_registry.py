@@ -109,16 +109,20 @@ async def test_intent_planner_never_silently_changes_explicit_user_intent() -> N
 
 
 def test_actual_upstream_path_owns_adapter_identity_not_model_namespace(monkeypatch) -> None:
+    def _answers(model):
+        return app._endpoint_for_model(model, app._default_endpoints()).provider
+
+    monkeypatch.setattr(app, "ALLOWED_MODELS", ("openai/gpt-oss-120b", "anything/model"))
     monkeypatch.setattr(app, "BACKEND_URL", "")
     monkeypatch.setattr(app, "HF_SPACES_MODEL_URL", "https://example-model.hf.space")
     monkeypatch.setattr(app, "HF_SPACES_MODEL_NAMESPACES", ("scikit-plots",))
-    assert app._resource_adapter_name_for_model("scikit-plots/Qwen2.5-Coder-7B-Instruct") == "self_hosted"
+    assert _answers("scikit-plots/Qwen2.5-Coder-7B-Instruct") == "self_hosted"
     # The namespace says OpenAI, but the actual path is HF Inference Providers.
-    assert app._resource_adapter_name_for_model("openai/gpt-oss-120b") == "huggingface"
+    assert _answers("openai/gpt-oss-120b") == "huggingface"
 
     monkeypatch.setattr(app, "BACKEND_URL", "https://api.example.invalid/v1/chat/completions")
     monkeypatch.setattr(app, "BACKEND_RESOURCE_ADAPTER", "anthropic")
-    assert app._resource_adapter_name_for_model("anything/model") == "anthropic"
+    assert _answers("anything/model") == "anthropic"
 
 
 def test_health_capability_document_exposes_only_non_secret_route_metadata(monkeypatch) -> None:
@@ -126,7 +130,7 @@ def test_health_capability_document_exposes_only_non_secret_route_metadata(monke
     monkeypatch.setattr(app, "HF_SPACES_MODEL_URL", "https://example-model.hf.space")
     monkeypatch.setattr(app, "HF_SPACES_MODEL_NAMESPACES", ("scikit-plots",))
     monkeypatch.setattr(app, "STUB_ENABLED", True)
-    caps = app._public_capabilities()["resource_transport"]
+    caps = app._public_capabilities(app._default_endpoints())["resource_transport"]
     assert caps["version"] == 3
     assert caps["execution"] == "enabled"
     assert caps["routing"] == "server-adapter"
