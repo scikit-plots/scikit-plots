@@ -96,6 +96,9 @@
 #   LOCAL_DEV_ORIGINS   Optional comma-separated exact loopback browser origins
 #                       for local docs development (for example
 #                       http://127.0.0.1:8000). Non-loopback entries are ignored.
+#   SITE_PROFILES_FILE  Optional site-profile registry (proxy.site-profiles.v1)
+#                       replacing the bundled site_profiles.json; checked at
+#                       startup, an invalid file stops the proxy.
 #   RECORD_STORAGE_TARGETS  Optional JSON array defining one primary record
 #                       store plus mirrors (huggingface/github/gitlab/bitbucket).
 #                       Credentials are referenced only through env names with
@@ -264,6 +267,12 @@ from ._page_feedback._contracts import (
 )
 from ._page_feedback._contracts import (
     feedback_request_hash as page_feedback_request_hash,
+)
+from ._page_feedback._routes import (
+    RouteConfigError as PageFeedbackRouteConfigError,
+)
+from ._page_feedback._routes import (
+    load_routes as load_page_feedback_routes,
 )
 from ._page_feedback._service import (
     STATIC_TOPOLOGY_ENVS as PAGE_FEEDBACK_STATIC_TOPOLOGY_ENVS,
@@ -438,6 +447,7 @@ from ._utils._shared_logic import (
     DEFAULT_AI_LEARN_PUBLICATION_MAX_BODY_BYTES,
     DEFAULT_AI_LEARN_PUBLICATION_MODE,
     DEFAULT_AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR,
+    DEFAULT_AI_LEARN_PUBLICATION_TARGET,
     DEFAULT_CONTRIBUTION_REVIEW_MODE,
     DEFAULT_HF_BASE,
     DEFAULT_HF_PROVIDER_MODELS,
@@ -460,6 +470,13 @@ from ._utils._shared_logic import (
     _validate_credential_destination,
     _validate_env,
     _validate_token_config,
+)
+from ._utils._site_profiles import (
+    SiteProfileError,
+    SiteRegistry,
+    check_references,
+    check_route_classes,
+    load_site_profiles,
 )
 from ._utils._status_page import (
     content_security_policy,
@@ -1333,6 +1350,53 @@ except PageFeedbackServiceConfigError as exc:
 PAGE_FEEDBACK_SERVICE = PageFeedbackService(PAGE_FEEDBACK_SERVICE_CONFIG)
 PAGE_FEEDBACK_MAX_BODY_BYTES = PAGE_FEEDBACK_SERVICE_CONFIG.max_body_bytes
 PAGE_FEEDBACK_RATE_LIMIT_PER_HOUR = PAGE_FEEDBACK_SERVICE_CONFIG.rate_limit_per_hour
+
+# Site profiles (contract ``proxy.site-profiles.v1``): which documentation
+# site, identified by its exact browser origins, may use which capability.
+# ``site_profiles.json`` ships next to this file; SITE_PROFILES_FILE replaces
+# it whole. The registry is loaded and cross-checked at startup, and an
+# invalid one stops the proxy. Requests are not yet gated by it.
+#: The site-profile registry this proxy ships.
+SITE_PROFILES_DEFAULT_FILE = Path(__file__).resolve().with_name("site_profiles.json")
+SITE_PROFILES_FILE = Path(
+    os.environ.get("SITE_PROFILES_FILE", "").strip() or SITE_PROFILES_DEFAULT_FILE
+)
+
+
+def _load_site_registry(path: Path) -> SiteRegistry:
+    """Load the site registry and check its references, or stop startup.
+
+    Feedback route references are checked against the route table the
+    feedback service uses; when the service has none (review disabled or a
+    static topology), against the shipped route table, so a disabled
+    feedback service never hides a wrong reference.
+    """
+    try:
+        registry = load_site_profiles(path)
+        routes = PAGE_FEEDBACK_SERVICE_CONFIG.routes
+        if routes is None:
+            routes = load_page_feedback_routes(PAGE_FEEDBACK_ROUTES_FILE)
+        check_references(
+            registry,
+            feedback_routes={route.id: route.site_id for route in routes.routes},
+            publication_targets=(str(DEFAULT_AI_LEARN_PUBLICATION_TARGET["id"]),),
+        )
+    except (SiteProfileError, PageFeedbackRouteConfigError) as exc:
+        raise RuntimeError(f"AI proxy [SITE_PROFILES_INVALID]: {exc}") from None
+    return registry
+
+
+SITE_REGISTRY = _load_site_registry(SITE_PROFILES_FILE)
+# Counts and the fingerprint only: never site IDs, origins or repositories.
+logger.info(
+    "AI proxy [SITE_PROFILES_LOADED]: %s",
+    json.dumps(SITE_REGISTRY.summary(), sort_keys=True),
+)
+if any(profile.local_dev for profile in SITE_REGISTRY.profiles):
+    logger.warning(
+        "AI proxy [SITE_PROFILES_LOCAL_DEV]: a local_dev profile is loaded; "
+        "loopback browser origins are trusted. Remove it outside development."
+    )
 
 #: Maximum accepted request body size (bytes).
 MAX_BODY_BYTES: int = max(
@@ -9526,3 +9590,117 @@ async def feedback(request: Request) -> JSONResponse:
         request, PAGE_FEEDBACK_MAX_BODY_BYTES, "Page feedback"
     )
     return await _page_feedback_dispatch(request, raw)
+
+
+# -----------------------------------------------------------------------------
+# Route capability classes
+# -----------------------------------------------------------------------------
+
+
+def _classes(route_class: str, *routes: tuple[str, str]) -> dict[tuple[str, str], str]:
+    return dict.fromkeys(routes, route_class)
+
+
+#: Every route this application serves, mapped to its capability class
+#: (``_utils._site_profiles.ROUTE_CLASSES``). The check below stops startup
+#: when a route is missing here or an entry is no longer served, so no
+#: endpoint can be added without deciding who may call it.
+ROUTE_CAPABILITY_CLASSES: dict[tuple[str, str], str] = {
+    **_classes(
+        "public",
+        ("GET", "/"),
+        ("HEAD", "/"),
+        ("GET", "/health"),
+        ("HEAD", "/health"),
+        ("GET", "/openapi.json"),
+        ("HEAD", "/openapi.json"),
+    ),
+    **_classes(
+        "owner",
+        ("GET", "/admin/paid-access"),
+        ("POST", "/admin/paid-access"),
+        ("GET", "/admin/settings-report"),
+    ),
+    **_classes("discovery", ("GET", "/v1/resource-capabilities")),
+    **_classes("chat", ("POST", "/"), ("POST", "/v1/chat/completions")),
+    **_classes(
+        "share",
+        ("POST", "/v1/share"),
+        ("GET", "/v1/share"),
+        ("POST", "/v1/share/read"),
+        ("POST", "/v1/share/download"),
+        ("POST", "/v1/share/status"),
+        ("POST", "/v1/share/update"),
+        ("POST", "/v1/share/revoke"),
+        ("HEAD", "/v1/share/{share_id}"),
+        ("GET", "/v1/share/{share_id}"),
+        ("PATCH", "/v1/share/{share_id}"),
+        ("DELETE", "/v1/share/{share_id}"),
+    ),
+    # Assistant record workflows: contributions and the opt-in, content-bearing
+    # review of assistant answers (/v1/feedback/review), which the assistant
+    # derives from its contribute endpoint. Page feedback is POST /v1/feedback.
+    **_classes(
+        "contribute",
+        ("POST", "/v1/contribute"),
+        ("PUT", "/v1/contribute/{receipt_id}"),
+        ("GET", "/v1/contribute/{receipt_id}"),
+        ("DELETE", "/v1/contribute/{receipt_id}"),
+        ("POST", "/v1/contribute/{receipt_id}/promote"),
+        ("POST", "/v1/feedback/review"),
+        ("PUT", "/v1/feedback/review/{receipt_id}"),
+        ("GET", "/v1/feedback/review/{receipt_id}"),
+        ("DELETE", "/v1/feedback/review/{receipt_id}"),
+    ),
+    **_classes(
+        "learn_generation",
+        ("POST", "/v1/image"),
+        ("POST", "/v1/image-generations"),
+        ("POST", "/v1/artifacts/provider-output"),
+        ("POST", "/v1/artifacts/provider-output/cancel"),
+        ("POST", "/v1/artifacts/zip-edit"),
+        ("POST", "/v1/audio"),
+        ("POST", "/v1/audio-generations"),
+        ("GET", "/v1/audio/{generation_id}"),
+        ("GET", "/v1/audio-generations/{generation_id}"),
+        ("POST", "/v1/audio/{generation_id}/cancel"),
+        ("POST", "/v1/audio-generations/{generation_id}/cancel"),
+        ("GET", "/v1/generated-artifacts/{artifact_id}"),
+        ("POST", "/v1/document"),
+        ("POST", "/v1/document-generations"),
+        ("POST", "/v1/video"),
+        ("POST", "/v1/video-generations"),
+        ("GET", "/v1/video"),
+        ("GET", "/v1/video-generations"),
+        ("GET", "/v1/video/{generation_id}"),
+        ("GET", "/v1/video-generations/{generation_id}"),
+        *(
+            ("POST", f"{base}/{{generation_id}}/{action}")
+            for base in ("/v1/video", "/v1/video-generations")
+            for action in ("cancel", "retry", "archive", "restore")
+        ),
+    ),
+    **_classes(
+        "learn_publication",
+        ("GET", "/v1/learn"),
+        ("GET", "/v1/learn-publication"),
+        ("POST", "/v1/learn"),
+        ("POST", "/v1/learn-publication"),
+    ),
+    **_classes("feedback", ("POST", "/v1/feedback")),
+}
+
+
+def _served_routes(routes: Any) -> set[tuple[str, str]]:
+    """Return ``(METHOD, path)`` for every HTTP route of *routes*."""
+    served: set[tuple[str, str]] = set()
+    for route in routes:
+        for method in getattr(route, "methods", None) or ():
+            served.add((method, route.path))
+    return served
+
+
+try:
+    check_route_classes(_served_routes(app.routes), ROUTE_CAPABILITY_CLASSES)
+except SiteProfileError as exc:
+    raise RuntimeError(f"AI proxy [ROUTE_CLASSES_INVALID]: {exc}") from None
