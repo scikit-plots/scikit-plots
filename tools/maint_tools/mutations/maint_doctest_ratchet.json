@@ -1,0 +1,89 @@
+{
+ "tests": [
+  "tools/maint_tools/tests/test_doctest_ratchet.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q"
+ ],
+ "mutations": [
+  {
+   "label": "the network left on",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "request = json.loads(sys.argv[1])\noffline()\n",
+   "new": "request = json.loads(sys.argv[1])\n"
+  },
+  {
+   "label": "a lock file no longer marks vendored code",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "    for lock in sorted((root / package).rglob(\"vendor.lock.json\")):",
+   "new": "    for lock in []:"
+  },
+  {
+   "label": "__main__ imported",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "leaf in (\"conftest\", \"__main__\")",
+   "new": "leaf in (\"conftest\",)"
+  },
+  {
+   "label": "examples run in the checkout's folder",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "            os.chdir(folder)\n",
+   "new": ""
+  },
+  {
+   "label": "one interpreter for every submodule",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "        results.update(run_submodule(python, name, skip, cwd))",
+   "new": "        results.update(run_submodule(python, name, skip, cwd)) if name == chosen[0] else results.update(run_submodule(python, chosen[0], skip, cwd))"
+  },
+  {
+   "label": "a growing count allowed",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "        elif failed > allowed:",
+   "new": "        elif failed > allowed + 1:"
+  },
+  {
+   "label": "write can raise a count",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "    for name, failed, _allowed in report[\"better\"]:\n        if failed:",
+   "new": "    for name, failed, _allowed in report[\"worse\"] + report[\"better\"]:\n        if failed:"
+  },
+  {
+   "label": "null counts never measured",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "    for name, failed in report[\"unmeasured\"]:\n        if failed:\n            pending[name] = failed\n",
+   "new": "    for name, failed in report[\"unmeasured\"]:\n        if False:\n            pending[name] = failed\n"
+  },
+  {
+   "label": "--strict ignored",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "    return 1 if worse or (stale and args.strict) else 0",
+   "new": "    return 1 if worse else 0"
+  },
+  {
+   "label": "init replaces a baseline",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "        if args.baseline.exists():",
+   "new": "        if False:"
+  },
+  {
+   "label": "a bool count accepted",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "isinstance(v, int) and not isinstance(v, bool) and v > 0",
+   "new": "isinstance(v, int) and v > 0"
+  },
+  {
+   "label": "gone judged outside the scope",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "    out[\"gone\"] = sorted(n for n in pending if in_scope(n) and n not in results)",
+   "new": "    out[\"gone\"] = sorted(n for n in pending if n not in results)"
+  },
+  {
+   "label": "a change to the ratchet checks only what it touches",
+   "file": "tools/maint_tools/doctest_ratchet.py",
+   "old": "    if any(path in SELF for path in diff):\n        return None\n",
+   "new": ""
+  }
+ ]
+}

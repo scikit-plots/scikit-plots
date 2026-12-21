@@ -745,3 +745,42 @@ the catalog's probes name. `catalogs/2026-11-sweeps-and-capability-review.json`
 is the catalog behind the 117 notes of PR 959 and a worked example of every
 probe kind. Name no private file, person or outside source in a catalog.
 Tests: `tests/test_ledger_notes.py`.
+
+## Docstring examples, as a ratchet (`doctest_ratchet.py`)
+
+The examples in docstrings are documentation that can be executed, and
+pytest does not collect module doctests here (`--doctest-rst` only), so they
+drift. This helper runs every first-party module's examples and compares the
+result with `doctest_baseline.json`, which lists the modules that do not pass
+yet and how many examples fail in each.
+
+```bash
+python -B tools/maint_tools/doctest_ratchet.py check --python VENV/bin/python                         # all submodules
+python -B tools/maint_tools/doctest_ratchet.py check --python VENV/bin/python --changed-from origin/main
+python -B tools/maint_tools/doctest_ratchet.py scan  --python VENV/bin/python --submodule scikitplot.corpus
+python -B tools/maint_tools/doctest_ratchet.py write --python VENV/bin/python                         # after fixing examples
+```
+
+- **What fails:** a module with more failing examples than the baseline
+  allows. A module not in the baseline allows none, so a new module is
+  checked from its first commit.
+- **What doesn't:** an improvement. It's reported, and fails only with
+  `--strict`; run `write` to lower the baseline, which never raises a count.
+  A module that can't be imported where the check runs (an optional
+  dependency) is reported and left alone. A baseline count of `null` means
+  not measured yet; `write` measures it where the module imports.
+- **How it runs:** each top-level submodule in its own child interpreter,
+  each module in a fresh temporary folder (an example writes the files it
+  reads), offline (an example that needs the network carries
+  `# doctest: +SKIP` with the reason), `ELLIPSIS | NORMALIZE_WHITESPACE`.
+  Vendored code is left out: any folder with a `vendor.lock.json`, and the
+  baseline's `exclude` (`scikitplot.externals`, `scikitplot.cexternals`).
+- **Where it runs:** CI's test job, once per run, after the tests. Pull
+  requests check the submodules they change, or every submodule when they
+  change the helper or the baseline; pushes to main and the weekly run check
+  all of them, since dependency upgrades break examples too.
+
+To fix a submodule's examples: `scan --submodule NAME` to see them, fix them,
+then `write`, and commit the smaller baseline with the fix. Tests:
+`tests/test_doctest_ratchet.py` (no build needed; it runs a small fake package
+through real child interpreters).
