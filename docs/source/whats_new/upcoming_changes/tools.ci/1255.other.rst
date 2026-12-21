@@ -1,0 +1,7 @@
+- New workflow ``pr_check_meson_sweep.yml`` builds a small project that uses
+  the vendored ``features`` Meson module with Meson 1.10, 1.12 and the newest
+  release, on one Linux runner: on changes to the module, its installer, the
+  CPU-feature build files or the build requirements, and weekly, so a Meson
+  release that changes the internals the module uses fails this job before it
+  fails every build (as Meson 1.13.0 did). ``meson_features_sweep.py`` accepts
+  ``--meson latest``.

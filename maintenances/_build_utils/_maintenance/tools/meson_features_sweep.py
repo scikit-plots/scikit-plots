@@ -30,7 +30,9 @@ Usage
         --meson 1.5 1.8 1.11 1.12 --workdir /tmp/sweep [--python 3.12] [--json]
     python -B .../meson_features_sweep.py harness DEST     # write the project only
 
-``--meson 1.5`` installs ``meson==1.5.*`` (the newest 1.5 release). Exit
+``--meson 1.5`` installs ``meson==1.5.*`` (the newest 1.5 release);
+``--meson latest`` installs the newest release (no pre-releases), so a run
+on a schedule meets each new Meson as it comes out. Exit
 status: 0 when every version configures and builds, 1 when one fails, 2 on
 bad arguments. Needs ``uv``, a C/C++ compiler and network access to PyPI.
 
@@ -99,15 +101,19 @@ def requirement(spec: str) -> str:
     """
     Return the pip requirement for a version spec.
 
-    ``"1.5"`` -> ``"meson==1.5.*"``; ``"1.5.0"`` -> ``"meson==1.5.0"``.
+    ``"1.5"`` -> ``"meson==1.5.*"``; ``"1.5.0"`` -> ``"meson==1.5.0"``;
+    ``"latest"`` -> ``"meson"`` (the newest release; the result line shows
+    which one was installed).
 
     Raises
     ------
     ValueError
         For anything else.
     """
+    if spec == "latest":
+        return "meson"
     if not _SPEC.match(spec):
-        raise ValueError(f"meson version must look like 1.5 or 1.5.0, got {spec!r}")
+        raise ValueError(f"meson version must look like 1.5, 1.5.0 or latest, got {spec!r}")
     return f"meson=={spec}" + (".*" if spec.count(".") == 1 else "")
 
 
@@ -236,7 +242,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     rn = sub.add_parser("run", help="install each Meson and configure/build the harness")
     rn.add_argument("--package", type=Path, required=True)
-    rn.add_argument("--meson", nargs="+", required=True, metavar="X.Y[.Z]")
+    rn.add_argument("--meson", nargs="+", required=True, metavar="X.Y[.Z]|latest")
     rn.add_argument("--workdir", type=Path, required=True)
     rn.add_argument("--python", default="3.12")
     rn.add_argument("--json", action="store_true")
