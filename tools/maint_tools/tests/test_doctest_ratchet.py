@@ -219,6 +219,45 @@ class CommandTests(_Tree):
             MODULE.run_submodule = orig
 
 
+class SavedResultsTests(CommandTests):
+    """A scan saved by one run (CI's artifact) drives init and write elsewhere."""
+
+    def test_check_saves_results_and_a_lowered_baseline_that_init_and_write_read(self):
+        orig = MODULE.run_submodule
+        MODULE.run_submodule = lambda py, sub, skip, cwd=None, walk=True: orig(py, sub, skip, self.root / "repo", walk)
+        try:
+            self.baseline.write_text(json.dumps({"schema": 1, "exclude": [f"{PKG}.upstream"],
+                                                 "pending": {f"{PKG}.bad": 5, f"{PKG}.good": 1, f"{PKG}.net": 1}}),
+                                     encoding="utf-8")
+            saved, lowered_out = self.root / "ci.json", self.root / "lowered.json"
+            rc, _, _ = self.run_main("check", "--baseline", str(self.baseline), "--python", sys.executable,
+                                     "--json", str(saved), "--baseline-out", str(lowered_out))
+            self.assertEqual(rc, 0)  # better only: reported, not fatal
+            self.assertEqual(json.loads(lowered_out.read_text(encoding="utf-8"))["pending"], {f"{PKG}.bad": 2, f"{PKG}.net": 1})
+        finally:
+            MODULE.run_submodule = orig
+        # Elsewhere, without scanning: a fresh baseline from the saved results...
+        MODULE.run_submodule = lambda *a, **k: self.fail("scanned although --results was given")
+        try:
+            fresh = self.root / "fresh.json"
+            rc, out, _ = self.run_main("init", "--baseline", str(fresh), "--results", str(saved),
+                                       "--exclude", f"{PKG}.upstream")
+            self.assertEqual(rc, 0, out)
+            self.assertEqual(json.loads(fresh.read_text(encoding="utf-8"))["pending"][f"{PKG}.bad"], 2)
+            # ...and write lowers an existing one from them.
+            rc, _, _ = self.run_main("write", "--baseline", str(self.baseline), "--results", str(saved))
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(self.baseline.read_text(encoding="utf-8"))["pending"], {f"{PKG}.bad": 2, f"{PKG}.net": 1})
+            bad = self.root / "bad.json"
+            bad.write_text('{"results": {"m": {}}}', encoding="utf-8")
+            for cmd in (["init", "--baseline", str(self.root / "x.json")], ["write", "--baseline", str(self.baseline)]):
+                rc, _, err = self.run_main(*cmd, "--results", str(bad))
+                self.assertEqual(rc, 2, cmd)
+                self.assertIn("not a results file", err)
+        finally:
+            MODULE.run_submodule = orig
+
+
 class ChangedTests(unittest.TestCase):
     def test_changed_submodules_maps_files_to_top_level_submodules(self):
         with tempfile.TemporaryDirectory() as d:
