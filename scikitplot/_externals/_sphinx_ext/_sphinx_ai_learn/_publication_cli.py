@@ -104,6 +104,10 @@ def _write_bundle(plan, destination, repo_prefix):
         "deleted": deleted,
         "routes": plan["routes"],
     }
+    if plan.get("review"):
+        # What the planner decided (identity, stale base, context), for the
+        # reviewer; consumers that do not know it may ignore it.
+        manifest["review"] = plan["review"]
     (destination / "publication-plan.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",

@@ -94,7 +94,6 @@
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn": [
       "tests-file:_endpoint.py",
       "tests-file:_generation.py",
-      "tests-file:_publication_request_cli.py",
       "tests-file:_registry.py",
       "tests-file:_sphinx.py"
     ],
