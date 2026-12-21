@@ -121,6 +121,24 @@ Design rules (the guideline every increment follows):
    and what becomes public, which model and why, what happens to a draft of
    an existing subject, and the common failures. One shared template serves
    all nine studios.
+8. **Local and offline parity.** Every step works without the public
+   Space, through the same code and contracts, and the page names the mode
+   it is in:
+   - *offline* (`runtime = "none"`, or no endpoint reachable): the studios
+     still build context and the request; "Copy request" and "Download
+     handoff" work; nothing pretends to generate;
+   - *local* (`runtime = "endpoint"` pointed at a loopback proxy, such as
+     `dev_proxy.py`, a local model server, or `stub` models): the same
+     generation contract, marked "local";
+   - *offline publication*: the downloaded handoff
+     (`learn.publication-request.v1`) is applied in a checkout with the
+     same planner the workflow runs (the template's
+     `tools/learn_content.py apply [--dry-run] handoff.json`; learn's
+     `python -m ..._sphinx_ai_learn._publication_request_cli`), giving
+     the same files, the same subject identity, the same conflict rules
+     and the same drift list as the online pull request.
+   A test runs one handoff through both paths and requires identical
+   output.
 
 ## Affected paths and ownership
 
@@ -155,6 +173,8 @@ Design rules (the guideline every increment follows):
 - A prompt or skill created while Topics were added (fan-out recomputed).
 - A site with publication off, a target whose token is missing, a dispatch
   that fails: each reported on the page with its reason.
+- No network at all, a local proxy on a loopback port, stub models: each
+  named on the page; a handoff applied offline equals the online plan.
 
 ## Proposed direction
 
@@ -162,15 +182,16 @@ Increments, one root cause each:
 
 1. `_sphinx_ai_learn` publication logic: subject identity and generations
    for record drafts (`as_new_record` to opt out), conflict-aware base
-   check, drift list in the plan output; `PUBLICATION_LIFECYCLE.md`.
+   check, drift list in the plan output, one planner for the online and
+   offline paths; `PUBLICATION_LIFECYCLE.md`.
 2. Proxy: per-site publication targets from the site profiles (the
    site-profiles increment 5), a `draft_pull_requests` target flag, a
    template target, and `GET /v1/learn` answering for the calling site.
 3. Repositories: learn's workflow prints the drift list in the PR body; the
    template gains a publication workflow opening draft PRs.
 4. Studios: live readiness and the publication target on all nine pages,
-   dispatch outcome tracking, "How this works", and draft-library grouping
-   by settings.
+   the offline / local / online mode, dispatch outcome tracking, "How this
+   works", and draft-library grouping by settings.
 5. Cutover: resync learn and the template, deploy the Space, and run the
    live matrix (each studio, each site, duplicate and concurrent
    publications).
