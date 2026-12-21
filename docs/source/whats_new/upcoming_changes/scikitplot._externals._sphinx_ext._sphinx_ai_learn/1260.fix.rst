@@ -1,0 +1,9 @@
+- The AI Learn studios use a URL from the published catalog or from the
+  proxy's answer only when it is ``http:`` or ``https:``: the whiteboard image,
+  the audio player, the video link and the video studio's thumbnail and
+  "Open video" link used it unchecked, so a ``javascript:`` URL would have run
+  when clicked. The explorer's "load more" resolves the links and images of a
+  fetched page the same way and drops the rest. A malformed video URL no
+  longer stops the subject from rendering. A test lists every ``href`` and
+  ``src`` assignment in the studio scripts with the reason it is safe, so a new
+  one is reviewed before it ships.

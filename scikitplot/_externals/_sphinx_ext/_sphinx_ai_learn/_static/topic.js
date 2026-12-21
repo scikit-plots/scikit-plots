@@ -14,6 +14,12 @@
       return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
     } catch { return ''; }
   };
+  // Resolve a link of a fetched page against that page; http(s) or nothing.
+  const rebase = (element, attribute, base) => {
+    let href = '';
+    try { const url = new URL(element.getAttribute(attribute), base); href = url.protocol === 'https:' || url.protocol === 'http:' ? url.href : ''; } catch { href = ''; }
+    if (href) element.setAttribute(attribute, href); else element.removeAttribute(attribute);
+  };
   const safeLink = (label, target) => { const a = text('a', label), href = safeHref(target); if (href) a.href = href; return a; };
   const download = (value, name, type='application/json') => {
     const blob = new Blob([typeof value === 'string' ? value : JSON.stringify(value, null, 2)], {type});
@@ -400,11 +406,11 @@
         if(!incomingItems.length||incomingItems.length>chunkSize)throw new Error('invalid explorer shard size');
         seenPages.add(url.href);
         if(tbody){
-          for(const row of incomingItems){const cloned=document.importNode(row,true);host.append(cloned);items.push(cloned);}
+          for(const row of incomingItems){for(const link of all(row,'[href]'))rebase(link,'href',url);for(const image of all(row,'[src]'))rebase(image,'src',url);const cloned=document.importNode(row,true);host.append(cloned);items.push(cloned);}
         }else{
-          for(const item of incomingItems){const entry=item.closest('.learn-entry');if(!entry)throw new Error('card entry missing');for(const link of all(entry,'[href]'))link.setAttribute('href',new URL(link.getAttribute('href'),url).href);for(const image of all(entry,'[src]'))image.setAttribute('src',new URL(image.getAttribute('src'),url).href);const cloned=document.importNode(entry,true);host.append(cloned);const card=one(cloned,itemSelector);if(card)items.push(card);}
+          for(const item of incomingItems){const entry=item.closest('.learn-entry');if(!entry)throw new Error('card entry missing');for(const link of all(entry,'[href]'))rebase(link,'href',url);for(const image of all(entry,'[src]'))rebase(image,'src',url);const cloned=document.importNode(entry,true);host.append(cloned);const card=one(cloned,itemSelector);if(card)items.push(card);}
         }
-        const after=one(incoming,'[data-explorer-next]');nextHref=after?new URL(after.getAttribute('href'),url).href:'';
+        const after=one(incoming,'[data-explorer-next]');if(after)rebase(after,'href',url);nextHref=after?.getAttribute('href')||'';
         if(nextLink){if(nextHref){nextLink.href=nextHref;}else{nextLink.remove();nextLink=null;}}
         addCategoryOptions();decorateWhiteboards();return true;
       } finally {loading=false;}
