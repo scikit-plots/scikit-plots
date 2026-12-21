@@ -78,12 +78,3 @@ def _load_tree(root: Path):
 def content_tree():
     """Return the loaded canonical content tree, or skip. Loaded once per run."""
     return _load_tree(content_root())
-
-
-def site_repository() -> Path:
-    """Return the repository that holds ``docs/source``, or skip."""
-    source = docs_source()
-    repository = source.parent.parent
-    if (repository / "docs" / "source").resolve() != source:
-        pytest.skip("the documentation source is not at docs/source of a repository")
-    return repository
