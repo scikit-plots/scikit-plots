@@ -1,0 +1,50 @@
+{
+ "against": "installed",
+ "tests": [
+  "scikitplot/corpus/tests/test__doctest_examples.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "-p",
+  "no:randomly"
+ ],
+ "mutations": [
+  {
+   "label": "an example's output drifts",
+   "file": "scikitplot/corpus/_base.py",
+   "old": "    TextReader 9\n",
+   "new": "    TextReader 8\n"
+  },
+  {
+   "label": "an example needs a file it does not write",
+   "file": "scikitplot/corpus/_base.py",
+   "old": "    >>> _ = Path(\"hamlet.txt\").write_text(\n        ...     \"To be, or not to be, that is the question.\", encoding=\"utf-8\"\n        ... )\n",
+   "new": ""
+  },
+  {
+   "label": "the real registry is used",
+   "file": "scikitplot/corpus/tests/test__doctest_examples.py",
+   "old": "    monkeypatch.setattr(DocumentReader, \"_registry\", dict(registry))\n",
+   "new": ""
+  },
+  {
+   "label": "a module with examples left off both lists",
+   "file": "scikitplot/corpus/tests/test__doctest_examples.py",
+   "old": "    \"scikitplot.corpus._filters\",\n",
+   "new": ""
+  },
+  {
+   "label": "a module listed twice",
+   "file": "scikitplot/corpus/tests/test__doctest_examples.py",
+   "old": "    \"scikitplot.corpus._fusion\",\n",
+   "new": "    \"scikitplot.corpus._fusion\",\n    \"scikitplot.corpus._fusion\",\n"
+  },
+  {
+   "label": "a pending module dropped from the lists",
+   "file": "scikitplot/corpus/tests/test__doctest_examples.py",
+   "old": "    \"scikitplot.corpus._adapters\",\n",
+   "new": ""
+  }
+ ]
+}
