@@ -129,6 +129,23 @@ Setup, once:
 The upload adds and replaces files; a file that exists only on the Space stays until it is
 removed there.
 
+## Owner control
+
+`../_maintenance/tools/space_owner.py` sets up and checks a Space's owner token
+(`PROXY_ADMIN_TOKEN`) for people new to Space settings:
+
+```sh
+python maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tools/space_owner.py new
+python maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_maintenance/tools/space_owner.py check [--space owner/name | --url http://127.0.0.1:7860] [--json]
+```
+
+`new` prints a token that passes the proxy's own rule, once, with where to paste it. `check`
+takes the token from `PROXY_ADMIN_TOKEN` only (never an argument), sends it only to that Space
+over HTTPS (or to a loopback address), never prints it, and stops at the first step to fix:
+the Space is awake, owner control is configured (401 without a token), the local token has the
+right shape, and the Space accepts it. The step-by-step guide for Space owners is in the proxy
+README, under "Owner control in five steps".
+
 ## Tests
 
 The gates' tests are in `../_maintenance/tests/` (CI's maintenance-test job
