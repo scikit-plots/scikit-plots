@@ -1312,6 +1312,14 @@ Recommended HF Primary + GitHub Mirror example uses two provider Secrets plus on
 
 ## Quick deployment recipes
 
+**Maintainers of `scikit-plots/ai`:** the Space is deployed from
+[scikit-plots](https://github.com/scikit-plots/scikit-plots) by the workflow **CD 📚 Docs stack**
+(`deploy`), which first checks that [learn](https://github.com/scikit-plots/learn) and
+[sphinx-ai-learn-template](https://github.com/scikit-plots/sphinx-ai-learn-template) run the
+same extensions. The update-day steps, setup and troubleshooting are in
+[`maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/README.md`](https://github.com/scikit-plots/scikit-plots/blob/main/maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/README.md#the-docs-stack-update-deploy-track).
+The recipes below are for your own Space.
+
 ### Path 3 — HF Serverless API (simplest, standard provider models)
 
 Use this for models registered with a HuggingFace Inference Provider
@@ -1810,6 +1818,10 @@ the custom ZeroGPU Space that actually has the weights loaded.  This is why
 | Startup diagnostic reports dataset token type `read` | A read-only token is configured for persistence | Replace it with a fine-grained token scoped to write the dataset repo (preferred), or a classic Write token; set `HF_DATASET_TOKEN_TYPE=fine-grained` or `write` as a Space Variable |
 | Status page shows `hf_token_type: "unknown"` | `HF_TOKEN_TYPE` not set; length-based heuristic could not determine token type | Set `HF_TOKEN_TYPE=fine-grained` or `HF_TOKEN_TYPE=read` as a Space Variable to enable least-privilege startup checks |
 | Status page shows `hf_token_type: "write"` with a startup WARNING | `HF_TOKEN` is a write token — too many permissions for inference | Create a separate read or fine-grained token for `HF_TOKEN` and set `HF_TOKEN_TYPE=read`; keep the dataset token only in `HF_DATASET_TOKEN` |
+| Status page says "Owner control is not configured"; `/admin/*` answers 404 | No `PROXY_ADMIN_TOKEN` secret | Add a Space **secret** `PROXY_ADMIN_TOKEN` (32+ characters, 12+ distinct: `python -c "import secrets; print(secrets.token_urlsafe(32))"`) and restart; `/admin/paid-access` then answers 401 without the bearer token |
+| The Space does not start; the log shows `[SITE_PROFILES_INVALID]` | `site_profiles.json` (or `SITE_PROFILES_FILE`) breaks `proxy.site-profiles.v1`, or names a feedback route or publication target that does not exist | The log line names the field. Check the file with `python -m _space._utils._site_profiles validate <file>` from the Space root; see [Site profiles](#site-profiles) |
+| The Space does not start; the log shows `[ROUTE_CLASSES_INVALID]` | A route was added or removed without updating `ROUTE_CAPABILITY_CLASSES` in `_space/_server.py` | Give the route a capability class (or drop the stale entry); the log line lists them |
+| Startup log shows `[SITE_PROFILES_LOCAL_DEV]` | A `local_dev` profile is loaded, so loopback browser origins are trusted | Remove it outside local development |
 
 ---
 

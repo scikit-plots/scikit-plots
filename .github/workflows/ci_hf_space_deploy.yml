@@ -27,9 +27,23 @@
 #      and limit deployment branches to `main`.
 # Files that exist only on the Space are left alone: the upload adds and
 # replaces, it does not delete.
+#
+# `ci_docs_stack.yml` calls this workflow (workflow_call) for its `deploy`
+# action, after checking that learn and the template run the same
+# extensions; run this one directly only when that gate must be skipped.
 ---
 name: "CD 🤗 HF Space proxy"
 on:
+  workflow_call:
+    inputs:
+      deploy:
+        description: "Also upload to the Space (otherwise a dry run)"
+        type: boolean
+        default: false
+      space:
+        description: "Target Space"
+        type: string
+        default: scikit-plots/ai
   workflow_dispatch:
     inputs:
       space:
@@ -188,6 +202,8 @@ jobs:
           FINGERPRINT: ${{ needs.build.outputs.fingerprint }}
         run: |
           set -euo pipefail
+          # workflow_call takes a free string: the target stays this one Space.
+          [ "${SPACE}" = "scikit-plots/ai" ] || { echo "::error::unknown Space ${SPACE}"; exit 1; }
           python - <<'PY'
           import json, os, sys, time, urllib.request
           from huggingface_hub import HfApi, SpaceStage

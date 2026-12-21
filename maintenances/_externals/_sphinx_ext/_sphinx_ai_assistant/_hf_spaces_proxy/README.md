@@ -33,9 +33,76 @@ the same files the Space runs. A module name present in both folders is
 refused. Gates find the runtime through `security/_runtime.py`, never by
 walking up from their own path.
 
+## The docs stack: update, deploy, track
+
+Four places run the Sphinx extensions and this proxy together, and they move to a new
+scikit-plots commit together:
+
+| Target | What it runs | Updated by (one click) | Records its scikit-plots commit in |
+|---|---|---|---|
+| [scikit-plots](https://github.com/scikit-plots/scikit-plots) | the source | a merged pull request | `main` |
+| [learn](https://github.com/scikit-plots/learn) | a copy of `scikitplot/_externals/_sphinx_ext` | **vendor-update** (opens a PR) | `docs/source/scikitplot/_externals/_sphinx_ext/vendor.lock.json` |
+| [sphinx-ai-learn-template](https://github.com/scikit-plots/sphinx-ai-learn-template) | a subset of it, under `vendor/` | **Vendor upstream** (opens a PR; also weekly) | `sphinx-ext.lock.json` |
+| [HF Space scikit-plots/ai](https://huggingface.co/spaces/scikit-plots/ai) | this proxy | **CD 🤗 HF Space proxy** | its newest `Deploy scikit-plots@...` commit |
+
+**CD 📚 Docs stack** (`.github/workflows/ci_docs_stack.yml`) drives all four from this
+repository. Run it from `main`:
+
+| action | what it does |
+|---|---|
+| `status` (default; also daily) | a table of each target against this commit: `identical`, `behind by N, no change to <folder>` (current: nothing it copies changed), `behind by N` (stale), `unknown` |
+| `propose` | starts learn's **vendor-update** and the template's **Vendor upstream** at this commit; each opens its own PR. Automatic on pushes that change the extensions when the repository variable `DOCS_STACK_AUTO_PROPOSE` is `true` |
+| `deploy` | deploys this commit to the Space, only when learn and the template are current; afterwards checks that all three are |
+
+An update day:
+
+1. Merge the change in scikit-plots.
+2. **Docs stack** → `propose`, then review and merge the two PRs it links. Read the Docs rebuilds
+   learn and the template.
+3. **Docs stack** → `deploy`; approve the `hf-space` environment when asked.
+4. The run's summary ends with every target current. In the Space's startup log,
+   `[SITE_PROFILES_LOADED]` shows the fingerprint from the deploy summary.
+
+The same table, from any checkout (no credential; `GITHUB_TOKEN` raises the API rate limit):
+
+```sh
+python tools/maint_tools/docs_stack_status.py            # against main
+python tools/maint_tools/docs_stack_status.py --commit <sha> --json
+```
+
+Setup, once:
+
+- **propose**: a GitHub App owned by scikit-plots, installed on learn and
+  sphinx-ai-learn-template only, with "Actions: read and write" and nothing else. Put its client
+  ID in the `docs-stack` environment variable `DOCS_STACK_APP_CLIENT_ID` and its private key in the
+  secret `DOCS_STACK_APP_PRIVATE_KEY`. In learn and the template, enable Settings > Actions >
+  General > "Allow GitHub Actions to create and approve pull requests".
+- **deploy**: the `hf-space` environment, below.
+
+### Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `propose`: `Resource not accessible by integration` or HTTP 403/404 on `dispatches` | The App is not installed on that repository, or lacks "Actions: write" | Install it on learn and the template with that permission |
+| `propose`: "the run did not appear within a minute" | GitHub is slow to list runs, or the downstream workflow is disabled | Open that repository's Actions tab; enable the workflow |
+| Downstream run fails: "GitHub Actions is not permitted to create or approve pull requests" | The repository setting is off | Enable it (see Setup) |
+| The resync PR shows no checks | A PR opened with `GITHUB_TOKEN` does not start other workflows (a GitHub rule) | The workflow already ran the lock check itself; to run the repository's checks, close and reopen the PR |
+| Downstream run ends "nothing to propose" | The extensions did not change since the commit it already runs | Nothing to do; `status` reports it as current |
+| `deploy` stops at the status job: `not aligned with <sha>: learn (behind by N)` | A resync PR is not merged yet, or was never proposed | Run `propose`, merge both PRs, run `deploy` again |
+| `deploy` waits with "Waiting for review" | The `hf-space` environment has required reviewers | Approve it in the run |
+| `build` is skipped | The workflow was run from a branch other than `main` | Run it from `main` |
+| `HF_SPACE_TOKEN is not set in the hf-space environment` | The secret is missing or is a repository secret | Add it as an *environment* secret of `hf-space` |
+| `Space stage BUILD_ERROR` or `RUNTIME_ERROR` | The image failed to build or the server failed to start | Read the Space's build and container logs. A `[SITE_PROFILES_INVALID]` or `[ROUTE_CLASSES_INVALID]` line names the problem; `python -m _space._utils._site_profiles validate <file>` reproduces it |
+| `the Space did not start the new build within 20 minutes` | Hugging Face is queuing builds | Watch the Space; when it runs, re-run the `verify` job |
+| `status`: space `unknown`, "deployed by hand?" | The Space's newest deploy was not made by the workflow | Deploy once through the workflow |
+| learn's `vendor-check` fails on the tree hash | A vendored file was edited in learn | Run **vendor-update** again; fix upstream, never in the copy |
+| The template's `make check` fails on the vendor lock | A file under `vendor/` was edited | Run **Vendor upstream** again |
+| The Space's status page says "Owner control is not configured" | The Space has no `PROXY_ADMIN_TOKEN` secret | Add one (32+ characters, 12+ distinct); see the proxy README |
+
 ## Deploy to the Space
 
-One click: **Actions > "CD 🤗 HF Space proxy" > Run workflow**
+Normally through **CD 📚 Docs stack** → `deploy` (above), which first checks learn and the
+template. Directly, without that check: **Actions > "CD 🤗 HF Space proxy" > Run workflow**
 (`.github/workflows/ci_hf_space_deploy.yml`).
 
 - Run it from `main` (the default "Use workflow from"); it deploys that commit and does
