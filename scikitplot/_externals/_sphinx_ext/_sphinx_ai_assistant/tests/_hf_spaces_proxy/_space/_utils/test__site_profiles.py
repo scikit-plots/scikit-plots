@@ -502,9 +502,14 @@ def test_shipped_registry_profiles():
     reg = sp.load_site_profiles(SHIPPED)
     sites = {p.site_id: p for p in reg.profiles}
     assert set(sites) == {"scikit-plots", "scikit-plots-learn", "sphinx-ai-learn-template"}
-    for full in ("scikit-plots", "scikit-plots-learn"):
-        assert set(sites[full].capabilities) == set(sp.CAPABILITIES)
-        assert sites[full].capabilities["learn_publication"].target == "github-learn-ai"
+    learn = sites["scikit-plots-learn"]
+    assert set(learn.capabilities) == set(sp.CAPABILITIES)
+    assert learn.capabilities["learn_publication"].target == "github-learn-ai"
+    # The API documentation has the AI Assistant and feedback, no AI Learn.
+    docs = sites["scikit-plots"]
+    assert docs.features == ("assistant", "feedback")
+    assert not docs.allows("learn_generation")
+    assert not docs.allows("learn_publication")
     template = sites["sphinx-ai-learn-template"]
     assert template.features == ("learn",)
     assert tuple(template.capabilities) == ("learn_generation", "learn_publication")

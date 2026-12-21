@@ -5,9 +5,8 @@
     {
       "site_id": "scikit-plots",
       "origins": ["https://scikit-plots.github.io"],
-      "features": ["assistant", "feedback", "learn"],
+      "features": ["assistant", "feedback"],
       "capabilities": {
-        "learn_publication": {"target": "github-learn-ai"},
         "feedback": {"routes": ["scikit-plots-docs"]}
       }
     },

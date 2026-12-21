@@ -66,7 +66,6 @@ def github(monkeypatch):
     """Publication in github mode for every shipped site, plus the template."""
     fake = FakeGitHub()
     policies = {
-        "scikit-plots": _policy("github-learn-ai", "scikit-plots"),
         "scikit-plots-learn": _policy("github-learn-ai", "scikit-plots-learn"),
         "sphinx-ai-learn-template": _policy(
             "github-template-ai", "sphinx-ai-learn-template"
@@ -104,8 +103,8 @@ def test_each_shipped_site_publishes_to_its_own_repository():
         site: (p.repository, p.draft_pull_requests)
         for site, p in proxy.AI_LEARN_SITE_POLICIES.items()
     }
+    # The API documentation (scikit-plots) has no AI Learn, so it never publishes.
     assert destinations == {
-        "scikit-plots": ("scikit-plots/learn", False),
         "scikit-plots-learn": ("scikit-plots/learn", False),
         "sphinx-ai-learn-template": ("scikit-plots/sphinx-ai-learn-template", True),
     }
@@ -171,6 +170,21 @@ def test_capability_without_a_site_profile(origin, monkeypatch, github):
     assert github.calls == []
 
 
+def test_the_api_documentation_site_cannot_publish(monkeypatch):
+    # Shipped policies, not the fixture: scikit-plots.github.io has no AI Learn.
+    fake = FakeGitHub()
+    monkeypatch.setattr(proxy, "_http_client", fake)
+    monkeypatch.setattr(proxy, "AI_LEARN_GITHUB_TOKEN", "test-token")
+    doc = _get(MAIN).json()
+    assert (doc["site_id"], doc["enabled"], doc["reason"]) == (
+        "scikit-plots",
+        False,
+        "site-publication-off",
+    )
+    assert _post(MAIN).status_code == 403
+    assert fake.calls == []
+
+
 # --- POST dispatches only to the calling site's target ---------------------------
 
 
@@ -224,12 +238,12 @@ def test_a_profile_override_redirects_only_that_site(github, monkeypatch):
         branch="publish",
     )
     monkeypatch.setattr(proxy, "AI_LEARN_SITE_POLICIES", policies)
-    assert _post(TEMPLATE).status_code == _post(MAIN).status_code == 200
-    (clone_url, clone_body), (main_url, main_body) = github.calls
+    assert _post(TEMPLATE).status_code == _post(LEARN).status_code == 200
+    (clone_url, clone_body), (learn_url, learn_body) = github.calls
     assert "/repos/someone/my-learn-site/" in clone_url
     assert clone_body["ref"] == "publish"
-    assert "/repos/scikit-plots/learn/" in main_url
-    assert main_body["ref"] == "main"
+    assert "/repos/scikit-plots/learn/" in learn_url
+    assert learn_body["ref"] == "main"
 
 
 def test_test_action_probes_the_calling_sites_workflow(github):

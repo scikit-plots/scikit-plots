@@ -33,7 +33,7 @@ def _probe(env_updates: dict[str, str | None]) -> dict[str, object]:
         "print(json.dumps({"
         "'publication_mode': app.AI_LEARN_PUBLICATION_MODE,"
         "'publication_policy_modes': sorted({p.mode for p in app.AI_LEARN_SITE_POLICIES.values()}),"
-        "'publication_ready': app._learn_publication_capability('scikit-plots', app.AI_LEARN_SITE_POLICIES['scikit-plots'])['ready'],"
+        "'publication_ready': app._learn_publication_capability('scikit-plots-learn', app.AI_LEARN_SITE_POLICIES['scikit-plots-learn'])['ready'],"
         "'token_env': app.AI_LEARN_GITHUB_TOKEN_ENV,"
         "'contribution_review_mode': app.CONTRIBUTION_REVIEW_MODE,"
         "'storage_ids': [t.id for t in app._STORAGE.targets],"
