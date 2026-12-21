@@ -1,0 +1,4 @@
+- Removed the unused copy of scikit-plots/learn's AI Learn publication
+  workflow, its two helper scripts, and the extension tests that pinned that
+  workflow's text. Each site repository (learn, sphinx-ai-learn-template)
+  owns and tests its own publication workflow.
