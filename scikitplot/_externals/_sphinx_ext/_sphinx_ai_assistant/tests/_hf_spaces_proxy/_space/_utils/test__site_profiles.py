@@ -507,7 +507,9 @@ def test_shipped_registry_profiles():
         assert sites[full].capabilities["learn_publication"].target == "github-learn-ai"
     template = sites["sphinx-ai-learn-template"]
     assert template.features == ("learn",)
-    assert tuple(template.capabilities) == ("learn_generation",)
+    assert tuple(template.capabilities) == ("learn_generation", "learn_publication")
+    # The template publishes draft pull requests to its own repository.
+    assert template.capabilities["learn_publication"].target == "github-template-ai"
     assert reg.origins() == (
         "https://scikit-plots-learn.readthedocs.io",
         "https://scikit-plots.github.io",

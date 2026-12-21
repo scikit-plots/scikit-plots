@@ -99,14 +99,16 @@ def _get(origin):
 # --- the shipped configuration ---------------------------------------------------
 
 
-def test_shipped_sites_publish_to_learn_and_the_template_does_not_publish():
-    policies = proxy.AI_LEARN_SITE_POLICIES
-    assert sorted(policies) == ["scikit-plots", "scikit-plots-learn"]
-    assert {p.repository for p in policies.values()} == {"scikit-plots/learn"}
-    # The template keeps learn_publication off until its own workflow exists.
-    profile = proxy.SITE_REGISTRY.profile_for_origin(TEMPLATE)
-    assert profile.site_id == "sphinx-ai-learn-template"
-    assert not profile.allows("learn_publication")
+def test_each_shipped_site_publishes_to_its_own_repository():
+    destinations = {
+        site: (p.repository, p.draft_pull_requests)
+        for site, p in proxy.AI_LEARN_SITE_POLICIES.items()
+    }
+    assert destinations == {
+        "scikit-plots": ("scikit-plots/learn", False),
+        "scikit-plots-learn": ("scikit-plots/learn", False),
+        "sphinx-ai-learn-template": ("scikit-plots/sphinx-ai-learn-template", True),
+    }
 
 
 def test_every_publication_target_is_a_valid_policy():
@@ -132,8 +134,11 @@ def test_capability_names_the_calling_sites_destination(github):
     )
 
 
-def test_capability_of_a_site_that_does_not_publish_names_no_destination():
-    doc = _get(TEMPLATE).json()  # the shipped template profile is off
+def test_capability_of_a_site_that_does_not_publish_names_no_destination(monkeypatch):
+    policies = dict(proxy.AI_LEARN_SITE_POLICIES)
+    del policies["sphinx-ai-learn-template"]
+    monkeypatch.setattr(proxy, "AI_LEARN_SITE_POLICIES", policies)
+    doc = _get(TEMPLATE).json()
     assert (doc["site_id"], doc["enabled"], doc["reason"]) == (
         "sphinx-ai-learn-template",
         False,
