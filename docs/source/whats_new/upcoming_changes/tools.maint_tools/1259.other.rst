@@ -1,0 +1,8 @@
+- New ``doctest_ratchet.py`` runs the docstring examples of every first-party
+  module, offline and each in a fresh temporary folder, and fails when a
+  module has more failing examples than ``doctest_baseline.json`` allows: a
+  regression, or a new module whose examples do not run. CI runs it in the
+  test job (pull requests: the changed submodules; main and weekly: all).
+  The baseline starts at 153 modules (755 failing examples) and only shrinks;
+  ``write`` lowers it after a fix. It replaces the corpus-only lists of
+  PR 1258.

@@ -1,5 +1,9 @@
 # Corpus maintenance history
 
+## 2026-12-21 - the docstring ratchet moves to the repository, PR 1259
+
+- `tests/test__doctest_examples.py` (PR 1258) is replaced by the repository-wide `tools/maint_tools/doctest_ratchet.py` and `doctest_baseline.json`, which cover every first-party submodule. The corpus entries of the baseline are exactly the 47 modules of the test's `PENDING`; `_base` and the 47 modules that already passed are not listed, so any failing example in them fails CI. `conftest.py`'s fixture stays: it keeps `pytest --doctest-modules` runs out of the checkout.
+
 ## 2026-12-21 - docstring examples run, as a ratchet, PR 1258
 
 - CI runs `--doctest-rst`, never module doctests, so the corpus examples drifted: of the 95 modules with examples, 48 had failing ones (missing imports such as `Path` or `TextReader`, files that do not exist such as `corpus.txt`, undefined names such as `reader`, network calls). New `tests/test__doctest_examples.py` runs every example of each module in `DOCTESTED` (doctest `ELLIPSIS | NORMALIZE_WHITESPACE`) in a temporary folder, with the reader registry restored and checked (an example may define a reader), and fails with every failing example. `PENDING` lists the rest and only shrinks; a completeness test makes each module with examples appear in exactly one list, so a new module is doctested from the start.

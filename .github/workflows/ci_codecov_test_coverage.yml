@@ -386,6 +386,33 @@ jobs:
           fi
           exit "$status"
 
+      - name: "📚 Docstring examples (ratchet)"
+        # Once per run (the first shard), after the tests and also when they
+        # failed. tools/maint_tools/doctest_ratchet.py runs each first-party
+        # module's examples offline and fails when a module has more failing
+        # examples than tools/maint_tools/doctest_baseline.json allows: a
+        # regression, or a new module whose examples do not run. A pull
+        # request checks the submodules it changes; a push to main and the
+        # weekly run check all of them (dependency upgrades break examples too).
+        if: ${{ !cancelled() && strategy.job-index == 0 }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -Eeuo pipefail
+          args=(check --python python)
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_REF" ]; then
+            args+=(--changed-from "origin/$BASE_REF")
+          fi
+          python -B tools/maint_tools/doctest_ratchet.py "${args[@]}" | tee "$RUNNER_TEMP/doctest-ratchet.txt"
+          {
+            echo "### Docstring examples (ratchet)"
+            echo
+            echo '```'
+            grep -E "^(WORSE|BETTER|GONE|MEASURE|modules:|no first-party)" "$RUNNER_TEMP/doctest-ratchet.txt" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: "⬆️ Keep coverage data, the test report and the performance record"
         # Also when tests failed, or the job was stopped at its time limit:
         # the JUnit report and the performance record are the evidence of
