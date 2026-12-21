@@ -61,6 +61,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
@@ -129,7 +130,11 @@ def run(submodule, skip, walk=True):
 
 request = json.loads(sys.argv[1])
 offline()
-sys.stdout.write("\n@@RESULT@@" + json.dumps(run(request["submodule"], request["skip"], request["walk"])))
+result = run(request["submodule"], request["skip"], request["walk"])
+# A file, not stdout: whatever a module prints (at import or at exit) cannot
+# corrupt the result.
+with open(request["out"], "w", encoding="utf-8") as handle:
+    json.dump(result, handle)
 '''
 
 
@@ -169,21 +174,23 @@ def run_submodule(python: str, submodule: str, skip: Sequence[str], cwd: Optiona
     ``walk=False`` only *submodule* itself is run, not its children (the top
     package, whose children are their own units).
     """
-    request = json.dumps({"submodule": submodule, "skip": list(skip), "walk": walk})
     env = dict(os.environ, MPLBACKEND="Agg", PYTHONHASHSEED="0")
-    try:
-        proc = subprocess.run(
-            [python, "-B", "-c", _CHILD, request],
-            capture_output=True, text=True, timeout=CHILD_TIMEOUT,
-            cwd=str(cwd if cwd is not None else ROOT.parent), env=env,
-        )
-    except subprocess.TimeoutExpired:
-        return {submodule: {"state": "error", "error": f"timed out after {CHILD_TIMEOUT} s"}}
-    marker = proc.stdout.rfind("\n@@RESULT@@")
-    if marker < 0:
-        tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["no output"]
-        return {submodule: {"state": "error", "error": f"exit {proc.returncode}: {tail[0][:200]}"}}
-    return json.loads(proc.stdout[marker + len("\n@@RESULT@@"):])
+    with tempfile.TemporaryDirectory() as folder:
+        out = Path(folder) / "result.json"
+        request = json.dumps({"submodule": submodule, "skip": list(skip), "walk": walk, "out": str(out)})
+        try:
+            proc = subprocess.run(
+                [python, "-B", "-c", _CHILD, request],
+                capture_output=True, text=True, timeout=CHILD_TIMEOUT,
+                cwd=str(cwd if cwd is not None else ROOT.parent), env=env,
+            )
+        except subprocess.TimeoutExpired:
+            return {submodule: {"state": "error", "error": f"timed out after {CHILD_TIMEOUT} s"}}
+        try:
+            return json.loads(out.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["no output"]
+            return {submodule: {"state": "error", "error": f"exit {proc.returncode}: {tail[0][:200]}"}}
 
 
 def scan(python: str, only: Optional[Iterable[str]] = None, root: Path = ROOT,

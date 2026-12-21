@@ -40,6 +40,11 @@ FILES = {
     "reads/__init__.py": '"""\n>>> import os\n>>> "DOCTEST_RATCHET_SEEN" in os.environ\nFalse\n"""\n',
     "broken.py": 'raise ImportError("an optional dependency")\n',
     "plain.py": "X = 1\n",
+    # Prints at import and at interpreter exit, even after the result is ready.
+    "noisy.py": (
+        'import atexit, sys\nprint("@@ noise {} [")\natexit.register(lambda: sys.stdout.write("} trailing ]"))\n'
+        'def f():\n    """\n    >>> f()\n    1\n    """\n    return 1\n'
+    ),
     "vend/__init__.py": '"""\n>>> 1\n2\n"""\n',
     "vend/vendor.lock.json": "{}\n",
     "upstream/__init__.py": '"""\n>>> 1\n2\n"""\n',
@@ -78,6 +83,7 @@ class ScanTests(_Tree):
         self.assertEqual(r[f"{PKG}.broken"]["state"], "import-error")
         self.assertIn("an optional dependency", r[f"{PKG}.broken"]["error"])
         self.assertNotIn(f"{PKG}.plain", r)  # no examples
+        self.assertEqual(r[f"{PKG}.noisy"]["state"], "ok")  # output at import or exit is not the result
 
     def test_the_network_is_off_so_counts_do_not_depend_on_the_machine(self):
         r = self.scan()
