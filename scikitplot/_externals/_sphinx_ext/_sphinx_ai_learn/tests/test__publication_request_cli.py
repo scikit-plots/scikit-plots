@@ -102,6 +102,20 @@ def root(tmp_path):
 # --- one subject, many generations ------------------------------------------
 
 
+def _existing_generations(root, subject, section_id):
+    """Return the generation IDs (or one ``accepted`` text) a section has now."""
+    for path in root.rglob(f"{section_id}.json"):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if data.get("record_id") != subject:
+            continue
+        section = data["section"]
+        if "generations" in section:
+            return [g["id"] for g in section["generations"]]
+        return ["accepted"] if section.get("body") else []
+    return []
+
+
+
 def test_the_bayesian_draft_becomes_generations_of_the_existing_topic(root):
     revision = _revision(root)
     plan = plan_publication_request(root, request_for(bayes_draft(revision), revision))
@@ -111,11 +125,15 @@ def test_the_bayesian_draft_becomes_generations_of_the_existing_topic(root):
     assert review["context_ids"] == ["topic-bayesian-regression"]
     # Only the existing record's files change; no new record appears.
     assert plan["affected_ids"] == ["topic-bayesian-regression"]
+    before = _existing_generations(root, "topic-bayesian-regression", "summary")
     summary = _section(plan, "topic-bayesian-regression", "summary")
-    assert len(summary["generations"]) == 2  # the accepted text kept, the new one added
-    active = next(g for g in summary["generations"] if g["id"] == summary["active_generation_id"])
-    assert active["body"].startswith("Bayesian regression places probability")
-    assert active["provenance"]["model"] == "MiniMaxAI/MiniMax-M3"
+    # Every accepted text is kept and exactly one is added, whatever the site
+    # already published (learn#64 added one to this very topic).
+    after = {g["id"]: g for g in summary["generations"]}
+    assert set(before) < set(after) and len(after) == len(before) + 1
+    (added,) = [after[i] for i in after if i not in before]
+    assert added["body"].startswith("Bayesian regression places probability")
+    assert added["provenance"]["model"] == "MiniMaxAI/MiniMax-M3"
     new_section = _section(plan, "topic-bayesian-regression", "what-is-bayesian-regression")
     assert new_section["title"] == "What is Bayesian regression?"
     gaps = _section(plan, "topic-bayesian-regression", "knowledge-gaps")
