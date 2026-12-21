@@ -44,6 +44,12 @@ on:
         description: "Target Space"
         type: string
         default: scikit-plots/ai
+    secrets:
+      # A called workflow sees only the secrets it declares here. The value
+      # comes from the job's `hf-space` environment, which takes precedence
+      # over whatever the caller passes; dry runs never read it.
+      HF_SPACE_TOKEN:
+        required: false
   workflow_dispatch:
     inputs:
       space:

@@ -144,11 +144,15 @@ jobs:
       && inputs.action == 'deploy'
     permissions:
       contents: read
-    # No secrets are passed: the called deploy job reads HF_SPACE_TOKEN from
-    # its own `hf-space` environment.
+    # HF_SPACE_TOKEN must be passed by name: a called workflow sees only the
+    # secrets it declares and receives. It is an environment secret, so the
+    # value here is empty; the called job's `hf-space` environment supplies the
+    # real one (environment secrets take precedence), behind its protection.
     uses: $/.github/workflows/ci_hf_space_deploy.yml
     with:
       deploy: true
+    secrets:
+      HF_SPACE_TOKEN: ${{ secrets.HF_SPACE_TOKEN }}
 
   verify:
     name: "Every target is current"

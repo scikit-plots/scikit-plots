@@ -92,6 +92,7 @@ Setup, once:
 | `deploy` waits with "Waiting for review" | The `hf-space` environment has required reviewers | Approve it in the run |
 | `build` is skipped | The workflow was run from a branch other than `main` | Run it from `main` |
 | `HF_SPACE_TOKEN is not set in the hf-space environment` | The secret is missing or is a repository secret | Add it as an *environment* secret of `hf-space` |
+| The same message only when **CD 📚 Docs stack** deploys, while **CD 🤗 HF Space proxy** run by hand works | The deploy workflow, when called, sees only secrets it declares under `on.workflow_call.secrets` and that the caller passes by name (fixed in scikit-plots#1273; a regression test checks both files) | Keep `HF_SPACE_TOKEN` declared in `ci_hf_space_deploy.yml` and passed in `ci_docs_stack.yml`; the `hf-space` environment still supplies the value |
 | `Space stage BUILD_ERROR` or `RUNTIME_ERROR` | The image failed to build or the server failed to start | Read the Space's build and container logs. A `[SITE_PROFILES_INVALID]` or `[ROUTE_CLASSES_INVALID]` line names the problem; `python -m _space._utils._site_profiles validate <file>` reproduces it |
 | `the Space did not start the new build within 20 minutes` | Hugging Face is queuing builds | Watch the Space; when it runs, re-run the `verify` job |
 | `status`: space `unknown`, "deployed by hand?" | The Space's newest deploy was not made by the workflow | Deploy once through the workflow |
