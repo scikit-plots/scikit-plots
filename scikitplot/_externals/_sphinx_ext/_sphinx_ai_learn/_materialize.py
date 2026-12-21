@@ -135,16 +135,94 @@ def _read_json(path: Path):
             f"AI Learn: JSON exceeds {MAX_JSON_BYTES} bytes: {path.name}"
         )
     try:
-        return (
-            json.loads(
-                path.read_text(encoding="utf-8"),
-                object_pairs_hook=_reject_duplicate_keys,
-                parse_constant=_reject_nonfinite,
-            ),
-            size,
-        )
-    except (OSError, UnicodeError, ValueError, RecursionError) as exc:
+        raw = path.read_bytes()
+    except OSError as exc:
         raise LearnValidationError(f"AI Learn: invalid JSON: {path.name}") from exc
+    return _parse_json_bytes(raw, path.name), size
+
+
+def _parse_json_bytes(raw: bytes, name: str):
+    """Parse one canonical JSON file's bytes with the tree's strict rules."""
+    if len(raw) > MAX_JSON_BYTES:
+        raise LearnValidationError(
+            f"AI Learn: JSON exceeds {MAX_JSON_BYTES} bytes: {name}"
+        )
+    try:
+        return json.loads(
+            raw.decode("utf-8"),
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_nonfinite,
+        )
+    except (UnicodeError, ValueError, RecursionError) as exc:
+        raise LearnValidationError(f"AI Learn: invalid JSON: {name}") from exc
+
+
+def _file_digest(data) -> str:
+    """Return the digest one parsed JSON file contributes to the tree hashes."""
+    return hashlib.sha256(canonical_bytes(data) + b"\n").hexdigest()
+
+
+def _is_feedback(data) -> bool:
+    """Return whether a parsed file is a community feedback sidecar."""
+    return isinstance(data, dict) and data.get("contract") == FEEDBACK_CONTRACT
+
+
+def _content_digest(source_digests, feedback_paths) -> str:
+    """Return the content digest: every file but feedback sidecars, by path."""
+    content_hash = hashlib.sha256()
+    for rel in sorted(source_digests):
+        if rel not in feedback_paths:
+            content_hash.update(
+                rel.as_posix().encode() + b"\0" + source_digests[rel].encode() + b"\n"
+            )
+    return content_hash.hexdigest()
+
+
+def _revision(content_digest: str) -> str:
+    """Return the public catalog revision of a content digest."""
+    return "tree-" + content_digest[:16]
+
+
+def content_revision(files) -> str:
+    """
+    Return the catalog revision a tree holding exactly these JSON files has.
+
+    Parameters
+    ----------
+    files : mapping of str to bytes
+        POSIX path relative to the content root -> the file's bytes. Paths
+        with a part starting with ``.`` are ignored, as the loader ignores
+        them.
+
+    Returns
+    -------
+    str
+        ``tree-`` and 16 hex digits, equal to ``load_content_tree(root)
+        .catalog["revision"]`` for a valid tree with these files.
+
+    Raises
+    ------
+    LearnValidationError
+        If a file is not strict JSON.
+
+    Notes
+    -----
+    Nothing is validated beyond JSON syntax, so the revision of a past
+    commit can be computed from git objects without checking it out
+    (``_publication_drift_cli``). It shares the loader's parsing, file
+    digest and hashing (:func:`_parse_json_bytes`, :func:`_file_digest`,
+    :func:`_content_digest`).
+    """
+    digests, feedback = {}, set()
+    for name, raw in files.items():
+        rel = PurePosixPath(name)
+        if any(part.startswith(".") for part in rel.parts):
+            continue
+        data = _parse_json_bytes(raw, rel.name)
+        digests[rel] = _file_digest(data)
+        if _is_feedback(data):
+            feedback.add(rel)
+    return _revision(_content_digest(digests, feedback))
 
 
 def _object(value, *, required=(), allowed=(), where="artifact"):
@@ -1309,8 +1387,7 @@ def load_content_tree(  # ruff: ignore[too-many-branches]
             raise LearnValidationError(
                 "AI Learn: canonical JSON tree exceeds total size limit"
             )
-        raw = canonical_bytes(data) + b"\n"
-        source_digests[rel] = hashlib.sha256(raw).hexdigest()
+        source_digests[rel] = _file_digest(data)
         raw_by_rel[rel] = data
 
     pages = {}
@@ -1521,15 +1598,12 @@ def load_content_tree(  # ruff: ignore[too-many-branches]
     # authored drafts or make evidence reviews stale merely because community
     # feedback arrived elsewhere in the tree.
     tree_hash = hashlib.sha256()
-    content_hash = hashlib.sha256()
-    feedback_paths = set(feedback_events)
     for rel in sorted(source_digests):
-        chunk = rel.as_posix().encode() + b"\0" + source_digests[rel].encode() + b"\n"
-        tree_hash.update(chunk)
-        if rel not in feedback_paths:
-            content_hash.update(chunk)
+        tree_hash.update(
+            rel.as_posix().encode() + b"\0" + source_digests[rel].encode() + b"\n"
+        )
     digest = tree_hash.hexdigest()
-    content_digest = content_hash.hexdigest()
+    content_digest = _content_digest(source_digests, set(feedback_events))
     skill_subjects = [skill_subject(skill) for skill in skills]
     subjects.extend(skill_subjects)
     for skill, subject in zip(skills, skill_subjects):
@@ -1576,7 +1650,7 @@ def load_content_tree(  # ruff: ignore[too-many-branches]
     catalog = validate_catalog(
         {
             "contract": CATALOG_CONTRACT,
-            "revision": "tree-" + content_digest[:16],
+            "revision": _revision(content_digest),
             "subjects": subjects,
         }
     )

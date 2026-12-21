@@ -209,7 +209,8 @@ Increments, one root cause each:
    Template part: sphinx-ai-learn-template#24 (draft pull requests; the job
    that runs Python is read-only, the job that pushes runs no repository
    code) and, after it, the template's site profile switched to
-   `github-template-ai` here. Drift list: still open.
+   `github-template-ai` here (#1269). Drift list: `_publication_drift_cli`
+   (this pull request); the two workflows call it after the next resync.
 4. Studios: live readiness and the publication target on all nine pages,
    the offline / local / online mode, dispatch outcome tracking, "How this
    works", and draft-library grouping by settings.

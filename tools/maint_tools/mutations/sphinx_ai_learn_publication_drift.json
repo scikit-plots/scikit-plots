@@ -1,0 +1,101 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__publication_drift_cli.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+  ],
+  "mutations": [
+    {
+      "label": "hidden files counted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "        if any(part.startswith(\".\") for part in rel.parts):\n            continue\n        data = _parse_json_bytes(raw, rel.name)\n",
+      "new": "        data = _parse_json_bytes(raw, rel.name)\n"
+    },
+    {
+      "label": "feedback moves the revision",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "        if _is_feedback(data):\n            feedback.add(rel)\n",
+      "new": ""
+    },
+    {
+      "label": "raw bytes hashed instead of canonical",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "    return hashlib.sha256(canonical_bytes(data) + b\"\\n\").hexdigest()\n",
+      "new": "    return hashlib.sha256(json.dumps(data).encode()).hexdigest()\n"
+    },
+    {
+      "label": "search ignores max_commits",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_drift_cli.py",
+      "old": "            f\"--max-count={int(max_commits)}\",\n",
+      "new": "            \"--max-count=1000000\",\n"
+    },
+    {
+      "label": "broken commit aborts",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_drift_cli.py",
+      "old": "    except LearnValidationError:\n        return None\n",
+      "new": "    except ZeroDivisionError:\n        return None\n"
+    },
+    {
+      "label": "feedback listed as drift",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_drift_cli.py",
+      "old": "        if feedback:\n            continue\n",
+      "new": ""
+    },
+    {
+      "label": "deleted file reads the missing side",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_drift_cli.py",
+      "old": "        subject, section, feedback = _describe(after if after is not None else before)\n",
+      "new": "        subject, section, feedback = _describe(after or b\"{}\")\n"
+    },
+    {
+      "label": "unchanged files listed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_drift_cli.py",
+      "old": "        if before == after:\n            continue\n",
+      "new": ""
+    },
+    {
+      "label": "prefix traversal allowed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_drift_cli.py",
+      "old": "        or \"..\" in prefix.split(\"/\")\n",
+      "new": ""
+    },
+    {
+      "label": "revision not validated",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_drift_cli.py",
+      "old": "    if not _REVISION.fullmatch(base_revision or \"\"):\n",
+      "new": "    if not base_revision:\n"
+    },
+    {
+      "label": "record wrapper not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_drift_cli.py",
+      "old": "    if isinstance(record, dict) and isinstance(record.get(\"id\"), str):\n        return record[\"id\"], None, False\n",
+      "new": ""
+    },
+    {
+      "label": "current equal not short-circuited",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_drift_cli.py",
+      "old": "    if doc[\"current_revision\"] == base_revision:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "not-found message claims changes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_drift_cli.py",
+      "old": "    if not doc[\"found\"]:\n        lines.append(",
+      "new": "    if False:\n        lines.append("
+    },
+    {
+      "label": "files_at reads outside the prefix",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_publication_drift_cli.py",
+      "old": "    listing = _git(repo, \"ls-tree\", \"-r\", \"-z\", commit, \"--\", prefix + \"/\")\n",
+      "new": "    listing = _git(repo, \"ls-tree\", \"-r\", \"-z\", commit, \"--\", \"docs\")\n"
+    }
+  ]
+}
