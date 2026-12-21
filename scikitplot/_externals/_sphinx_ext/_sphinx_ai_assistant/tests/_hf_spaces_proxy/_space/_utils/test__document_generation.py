@@ -102,9 +102,6 @@ def test_proxy_document_generation_uses_chat_authority_and_canonical_route(monke
         assert response.headers["cache-control"] == "no-store"
         assert response.headers["x-content-type-options"] == "nosniff"
 
-        alias = client.post("/v1/document-generations", json=_request(title="Alias"))
-        assert alias.status_code == 200, alias.text
-        assert alias.json()["contract"] == DOCUMENT_GENERATION_RESPONSE_CONTRACT
 
 class _Leaky(DocumentGenerationError):
     """An instance whose own rendering is not what its author approved."""

@@ -1,0 +1,39 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/test__server.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "the schema is served again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    openapi_url=None,\n",
+      "new": ""
+    },
+    {
+      "label": "an alias returns",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "@app.post(\"/v1/document\")\n",
+      "new": "@app.post(\"/v1/document-generations\")\n@app.post(\"/v1/document\")\n"
+    },
+    {
+      "label": "the bare address answers chat again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "@app.post(\"/v1/chat/completions\")\n",
+      "new": "@app.post(\"/\")\n@app.post(\"/v1/chat/completions\")\n"
+    },
+    {
+      "label": "publication gets a second address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "@app.post(\"/v1/learn\")\n",
+      "new": "@app.post(\"/v1/learn-publication\")\n@app.post(\"/v1/learn\")\n"
+    }
+  ]
+}

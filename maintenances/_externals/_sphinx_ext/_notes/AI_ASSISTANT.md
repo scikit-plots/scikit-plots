@@ -43,10 +43,10 @@ Current feedback icon ownership:
 `_hf_spaces_proxy/_space/_server.py` owns browser-facing service routes and server-side provider authority. Current route families include:
 
 - chat: `/v1/chat/completions`;
-- image generation: `/v1/image` and `/v1/image-generations`;
-- audio generation: `/v1/audio` and `/v1/audio-generations`;
-- document generation: `/v1/document` and `/v1/document-generations`;
-- video generation: `/v1/video` and `/v1/video-generations`;
+- image generation: `/v1/image`;
+- audio generation: `/v1/audio`;
+- document generation: `/v1/document`;
+- video generation: `/v1/video`;
 - generated artifacts and provider-output lifecycle;
 - resource capability discovery;
 - AI Learn publication bridge routes;

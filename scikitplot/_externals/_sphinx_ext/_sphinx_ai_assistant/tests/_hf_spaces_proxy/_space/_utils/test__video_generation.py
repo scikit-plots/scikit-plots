@@ -132,7 +132,7 @@ def test_proxy_stub_mode_activates_generation_without_publication(monkeypatch) -
         assert cap["enumeration"] == "test-only"
         assert cap["list_endpoint"] == "/v1/video"
         created = client.post(
-            "/v1/video-generations",
+            "/v1/video",
             json=_request(),
             headers={"Idempotency-Key": "idem-browser-1"},
         )
@@ -141,13 +141,13 @@ def test_proxy_stub_mode_activates_generation_without_publication(monkeypatch) -
         assert body["status"] == "ready"
         assert body["result"]["test_mode"] is True
         again = client.post(
-            "/v1/video-generations",
+            "/v1/video",
             json=_request(),
             headers={"Idempotency-Key": "idem-browser-1"},
         )
         assert again.json()["generation_id"] == body["generation_id"]
         archived = client.post(
-            f"/v1/video-generations/{body['generation_id']}/archive"
+            f"/v1/video/{body['generation_id']}/archive"
         )
         assert archived.json()["status"] == "archived"
 
@@ -162,7 +162,7 @@ def test_proxy_upstream_mode_does_not_expose_global_job_enumeration(monkeypatch)
         assert cap["enabled"] is True
         assert cap["enumeration"] == "disabled"
         assert cap["list_endpoint"] is None
-        response = client.get("/v1/video-generations")
+        response = client.get("/v1/video")
         assert response.status_code == 405
         assert response.json()["code"] == "VIDEO_ENUMERATION_DISABLED"
 
@@ -173,7 +173,7 @@ def test_proxy_disabled_mode_keeps_execution_closed(monkeypatch) -> None:
         cap = client.get("/health").json()["capabilities"]["video_generation"]
         assert cap["enabled"] is False
         response = client.post(
-            "/v1/video-generations",
+            "/v1/video",
             json=_request(),
             headers={"Idempotency-Key": "idem-disabled"},
         )

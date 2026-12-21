@@ -1571,20 +1571,19 @@ SHARE_ALLOW_OPAQUE_ORIGIN_WRITE = false
 
 ## Canonical multimodal generation routes
 
-The public Space exposes one compact generation route per output modality while
-retaining compatibility aliases for older clients:
+The public Space exposes one compact generation route per output modality:
 
-| Capability | Canonical route | Compatibility / underlying authority |
+| Capability | Route | Notes |
 | --- | --- | --- |
-| Chat | ``POST /v1/chat/completions`` | existing chat authority |
-| Image | ``POST /v1/image`` | ``/v1/image-generations`` and ``/v1/artifacts/provider-output`` |
-| Video | ``POST /v1/video`` | ``/v1/video-generations`` |
-| Audio | ``POST /v1/audio`` | ``/v1/audio-generations`` |
-| Document | ``POST /v1/document`` | ``/v1/document-generations`` alias |
-| AI Learn reviewed publication | ``GET/POST /v1/learn`` | explicit reviewed workflow dispatch; ``/v1/learn-publication`` alias |
+| Chat | ``POST /v1/chat/completions`` | also writes the AI Learn studios' text drafts |
+| Image | ``POST /v1/image`` | ``/v1/artifacts/provider-output`` |
+| Video | ``POST /v1/video`` | jobs under ``/v1/video/{generation_id}`` |
+| Audio | ``POST /v1/audio`` | jobs under ``/v1/audio/{generation_id}`` |
+| Document | ``POST /v1/document`` | chat-backed |
+| AI Learn reviewed publication | ``GET/POST /v1/learn`` | explicit reviewed workflow dispatch |
 
 ``GET /v1/learn`` exposes only the calling site's non-secret policy (see
-[Where AI Learn publications go](#where-ai-learn-publications-go)). ``GET/POST /v1/learn-publication`` is the long-form alias. The default
+[Where AI Learn publications go](#where-ai-learn-publications-go)). The default
 transport mode is ``github``; publication is still unavailable until a valid
 server-side dispatch credential is resolved. Credential precedence is fixed in
 code: ``AI_LEARN_GITHUB_TOKEN`` first, then
@@ -1704,8 +1703,9 @@ POST /v1/video/{generation_id}/archive
 POST /v1/video/{generation_id}/restore
 ```
 
-The previous ``/v1/video-generations`` family remains a compatibility alias.
-``GET /v1/video`` (and its legacy alias) is deliberately **test-only**: it enumerates the
+Each operation has one address: the former ``-generations`` and
+``/v1/learn-publication`` aliases, ``POST /`` and ``/openapi.json`` are removed.
+``GET /v1/video`` is deliberately **test-only**: it enumerates the
 bounded in-memory jobs in ``stub`` mode and returns 405 in ``upstream`` mode.
 Learn's **Your Videos** gallery is a browser-local receipt library, so a public
 proxy never needs to enumerate a shared upstream collection. Individual job

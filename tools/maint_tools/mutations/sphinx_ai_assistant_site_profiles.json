@@ -103,10 +103,10 @@
       "new": "        if routes is None:\n            return registry\n"
     },
     {
-      "label": "chat alias filed as public",
+      "label": "chat route filed as public",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "    **_classes(\"chat\", (\"POST\", \"/\"), (\"POST\", \"/v1/chat/completions\")),\n",
-      "new": "    **_classes(\"chat\", (\"POST\", \"/v1/chat/completions\")),\n    **_classes(\"public\", (\"POST\", \"/\")),\n"
+      "old": "    **_classes(\"chat\", (\"POST\", \"/v1/chat/completions\")),\n",
+      "new": "    **_classes(\"public\", (\"POST\", \"/v1/chat/completions\")),\n"
     },
     {
       "label": "merged limits not re-checked",

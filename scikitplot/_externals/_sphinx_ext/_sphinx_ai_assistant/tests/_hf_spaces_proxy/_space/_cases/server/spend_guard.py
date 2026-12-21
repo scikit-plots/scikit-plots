@@ -101,7 +101,7 @@ def test_the_daily_cap_is_shared_by_every_caller(billed, monkeypatch):
     monkeypatch.setattr(app, "_client_ip", lambda _request: next(addresses))
     with TestClient(app.app) as client:
         first = _post(client, app.DEFAULT_MODEL)
-        second = _post(client, app.DEFAULT_MODEL, path="/")
+        second = _post(client, app.DEFAULT_MODEL)
         third = _post(client, app.DEFAULT_MODEL)
         health = client.get("/health").json()["capabilities"]["spend_guard"]
     assert [first.status_code, second.status_code, third.status_code] == [200, 200, 429]
