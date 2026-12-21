@@ -757,7 +757,8 @@ def test_video_generation_lifecycle_is_contextual_capability_gated_and_provider_
     assert "String(cap?.contract||'')===REQUEST_CONTRACT" in js
     assert "String(cap?.job_contract||'')===JOB_CONTRACT" in js
     assert "runtimeActions=new Set" in js
-    assert "runtimeTestMode=cap.test_mode===true" in js
+    # Test mode comes from the shared generation catalog, else the capability.
+    assert "runtimeTestMode=entry?entry.state==='test':cap.test_mode===true" in js
     assert "submit.textContent='Generate Now'" in js
     assert 'Run Test Generation' not in js
     assert "result.test_mode" in js
@@ -1240,7 +1241,8 @@ def test_document_and_whiteboard_generation_surfaces_are_first_class_and_fail_cl
     assert "base + '/v1/document'" in document_js
     assert 'data-whiteboard-generation' in whiteboard_template
     assert 'provider_artifact_output' in whiteboard_js
-    assert "g.kind === 'image'" in whiteboard_js
+    # The renderer is chosen by the shared capability reader, image kind only.
+    assert "ui.preferredGenerator(body, 'image')" in whiteboard_js
     assert "base + '/v1/image'" in whiteboard_js
     assert 'generator_id' in whiteboard_js
 
