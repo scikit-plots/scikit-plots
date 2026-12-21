@@ -84,6 +84,54 @@ class TestCountWords:
         assert not _base._is_unspaced(char)
 
 
+class TestDefaultFilterMinChars:
+    """``min_chars`` counts non-whitespace characters, inside the text too."""
+
+    def test_the_documented_noise_example_is_dropped(self) -> None:
+        # 10 characters after stripping, 8 of them content.
+        assert not DefaultFilter().include(_doc("p. 56, 57."))
+        assert DefaultFilter(min_chars=8).include(_doc("p. 56, 57."))
+
+    @pytest.mark.parametrize("gap", [" ", "  ", "\t", "\n", "\u00a0", "\u3000", " \r\n "])
+    def test_inner_whitespace_is_not_content(self, gap: str) -> None:
+        text = gap.join(["ab", "cd", "efghi"])  # 9 content characters
+        assert not DefaultFilter().include(_doc(text)), repr(text)
+        assert DefaultFilter().include(_doc(text + "j")), repr(text)  # 10
+
+    def test_exactly_the_threshold_is_kept(self) -> None:
+        assert DefaultFilter(min_chars=10).include(_doc("abc def ghij"))  # 10
+        assert not DefaultFilter(min_chars=11).include(_doc("abc def ghij"))
+
+    def test_zero_disables_the_check(self) -> None:
+        assert DefaultFilter(min_words=1, min_chars=0).include(_doc("a"))
+        # The helper alone: no content at all still meets a threshold of 0.
+        for text in ("", "   ", "\n\t"):
+            assert DefaultFilter(min_chars=0)._has_min_chars(text), repr(text)
+            assert not DefaultFilter(min_chars=1)._has_min_chars(text), repr(text)
+
+    def test_a_long_document_is_decided_without_reading_it_all(self) -> None:
+        class Counting(str):
+            def __iter__(self):
+                for i, ch in enumerate(str.__iter__(self)):
+                    Counting.read = i + 1
+                    yield ch
+
+        text = Counting("word " * 200_000)
+        assert DefaultFilter()._has_min_chars(text)
+        assert Counting.read <= 12  # "word word wo": stops at the 10th letter
+
+    @pytest.mark.parametrize("bad", [2.5, True, "10", None])
+    def test_a_threshold_must_be_an_int(self, bad) -> None:
+        for name in ("min_words", "min_chars"):
+            with pytest.raises(TypeError, match=name):
+                DefaultFilter(**{name: bad})
+
+    def test_a_threshold_must_not_be_negative(self) -> None:
+        for name in ("min_words", "min_chars"):
+            with pytest.raises(ValueError, match=name):
+                DefaultFilter(**{name: -1})
+
+
 class TestDefaultFilterWordCount:
     def test_script_is_the_default_and_keeps_chinese_japanese_thai(self) -> None:
         f = DefaultFilter()

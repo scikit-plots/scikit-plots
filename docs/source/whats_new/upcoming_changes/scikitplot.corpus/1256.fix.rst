@@ -1,0 +1,8 @@
+- :class:`~scikitplot.corpus.DefaultFilter` counts ``min_chars`` in
+  non-whitespace characters, as its parameter was documented: spaces, tabs
+  and line breaks inside the text no longer count as content. Short fragments
+  padded with whitespace are now dropped (``"p. 56, 57."`` has 8 content
+  characters, below the default 10); on the project's own documentation this
+  drops 2 of 9,844 paragraphs and 70 of 28,923 lines (fragments such as
+  ``$ git push``) and keeps nothing it dropped before. ``min_words`` and
+  ``min_chars`` must be ints: a float or a bool raises ``TypeError``.
