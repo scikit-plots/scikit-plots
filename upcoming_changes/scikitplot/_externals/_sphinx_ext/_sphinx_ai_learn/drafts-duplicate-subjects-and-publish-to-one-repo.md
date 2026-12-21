@@ -180,15 +180,21 @@ Design rules (the guideline every increment follows):
 
 Increments, one root cause each:
 
-1. `_sphinx_ai_learn` publication logic: subject identity and generations
-   for record drafts (`as_new_record` to opt out), conflict-aware base
-   check, drift list in the plan output, one planner for the online and
-   offline paths; `PUBLICATION_LIFECYCLE.md`.
+1. **Done in #1266 (commit d35947ec).** `_sphinx_ai_learn` publication
+   logic: subject identity (source URL, else full title in any script) and
+   generations for record drafts (`as_new_record` to opt out), conflict-aware
+   base check (fails only on a missing subject or context record or a taken
+   ID), a `review` object in the plan and the review bundle, one planner for
+   the online and offline paths; `PUBLICATION_LIFECYCLE.md`. The drift
+   *list* moved to increment 3: a tree revision is a hash, so the planner
+   can say that the catalog moved but not what changed; the workflow has the
+   git history to list it.
 2. Proxy: per-site publication targets from the site profiles (the
    site-profiles increment 5), a `draft_pull_requests` target flag, a
    template target, and `GET /v1/learn` answering for the calling site.
-3. Repositories: learn's workflow prints the drift list in the PR body; the
-   template gains a publication workflow opening draft PRs.
+3. Repositories: learn's workflow prints the drift list (records changed
+   between the draft's base and the current catalog, from git history) in
+   the PR body; the template gains a publication workflow opening draft PRs.
 4. Studios: live readiness and the publication target on all nine pages,
    the offline / local / online mode, dispatch outcome tracking, "How this
    works", and draft-library grouping by settings.
