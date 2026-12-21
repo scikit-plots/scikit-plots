@@ -12,7 +12,7 @@ import pytest
 from ....._hf_spaces_proxy._space._page_feedback._routes import load_routes
 from ....._hf_spaces_proxy._space._utils import _site_profiles as sp
 from ....._hf_spaces_proxy._space._utils._shared_logic import (
-    DEFAULT_AI_LEARN_PUBLICATION_TARGET,
+    DEFAULT_AI_LEARN_PUBLICATION_TARGETS,
 )
 from ...._paths import RUNTIME_ROOT
 
@@ -520,7 +520,7 @@ def test_shipped_registry_references_resolve():
     sp.check_references(
         sp.load_site_profiles(SHIPPED),
         feedback_routes={r.id: r.site_id for r in routes.routes},
-        publication_targets=[DEFAULT_AI_LEARN_PUBLICATION_TARGET["id"]],
+        publication_targets=tuple(DEFAULT_AI_LEARN_PUBLICATION_TARGETS),
     )
 
 
@@ -757,7 +757,7 @@ def test_feedback_can_live_in_a_dedicated_repository_per_site():
     sp.check_references(
         sp.load_site_profiles(SHIPPED),
         feedback_routes={r.id: r.site_id for r in routes.routes},
-        publication_targets=[DEFAULT_AI_LEARN_PUBLICATION_TARGET["id"]],
+        publication_targets=tuple(DEFAULT_AI_LEARN_PUBLICATION_TARGETS),
     )
     resolved = {r.site_id: r.render("dev")[0]["repo"] for r in routes.routes}
     assert resolved == dedicated

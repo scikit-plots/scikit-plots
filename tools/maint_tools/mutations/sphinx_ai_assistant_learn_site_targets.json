@@ -1,0 +1,124 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/test__server.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__learn_publication.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "site lookup ignores the origin",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    return profile.site_id, AI_LEARN_SITE_POLICIES.get(profile.site_id)\n",
+      "new": "    return profile.site_id, AI_LEARN_SITE_POLICIES.get(\"scikit-plots-learn\")\n"
+    },
+    {
+      "label": "a site without a policy is not refused",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    site_id, policy = _learn_site(request)\n    if policy is None:\n",
+      "new": "    site_id, policy = _learn_site(request)\n    if policy is None and site_id is not None:\n"
+    },
+    {
+      "label": "startup drops the repository override",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "                repository=capability.repository,\n",
+      "new": "                repository=None,\n"
+    },
+    {
+      "label": "startup drops the branch override",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "                branch=capability.branch,\n",
+      "new": "                branch=None,\n"
+    },
+    {
+      "label": "startup builds a policy for a site that does not publish",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        if capability is None:\n            continue\n",
+      "new": "        if capability is None:\n            capability = type(\"C\", (), {\"target\": \"github-learn-ai\", \"repository\": None, \"branch\": None})()\n"
+    },
+    {
+      "label": "dispatch URL ignores the site's repository",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        f\"https://api.github.com/repos/{policy.repository}\"\n",
+      "new": "        \"https://api.github.com/repos/scikit-plots/learn\"\n"
+    },
+    {
+      "label": "receipt drops the site",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        \"site_id\": policy.site_id,\n        \"target\": policy.target_id,\n",
+      "new": "        \"target\": policy.target_id,\n"
+    },
+    {
+      "label": "removed variables no longer stop startup",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if stale:\n        raise RuntimeError(\n",
+      "new": "    if False:\n        raise RuntimeError(\n"
+    },
+    {
+      "label": "an empty removed variable counts as set",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    stale = [name for name in REMOVED_AI_LEARN_DESTINATION_ENVS if environ.get(name)]\n",
+      "new": "    stale = [name for name in REMOVED_AI_LEARN_DESTINATION_ENVS if name in environ]\n"
+    },
+    {
+      "label": "capability may be cached across sites",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        headers={\"Cache-Control\": \"no-store\"},\n    )\n\n\nasync def _learn_publication_test_github(",
+      "new": "    )\n\n\nasync def _learn_publication_test_github("
+    },
+    {
+      "label": "off site reported as unconfigured",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        reason = \"site-not-configured\" if site_id is None else \"site-publication-off\"\n",
+      "new": "        reason = \"site-not-configured\"\n"
+    },
+    {
+      "label": "policy ignores the repository override",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_learn_publication.py",
+      "old": "            repository=target[\"repo\"] if repository is None else repository,\n",
+      "new": "            repository=target[\"repo\"],\n"
+    },
+    {
+      "label": "policy ignores the branch override",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_learn_publication.py",
+      "old": "            default_branch=target[\"branch\"] if branch is None else branch,\n",
+      "new": "            default_branch=target[\"branch\"],\n"
+    },
+    {
+      "label": "draft flag not type-checked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_learn_publication.py",
+      "old": "    if not isinstance(draft_pull_requests, bool):\n        raise LearnPublicationTransportError(\"draft_pull_requests: expected boolean\")\n",
+      "new": ""
+    },
+    {
+      "label": "capability hides the draft flag",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_learn_publication.py",
+      "old": "        \"draft_pull_requests\": policy.draft_pull_requests,\n        \"max_request_bytes\": policy.max_request_bytes,\n",
+      "new": "        \"draft_pull_requests\": False,\n        \"max_request_bytes\": policy.max_request_bytes,\n"
+    },
+    {
+      "label": "unavailable capability leaks a destination",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_learn_publication.py",
+      "old": "        \"reason\": reason,\n",
+      "new": "        \"reason\": reason,\n        \"repository\": \"scikit-plots/learn\",\n"
+    },
+    {
+      "label": "unknown reason accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_learn_publication.py",
+      "old": "    if reason not in UNAVAILABLE_REASONS:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "template target publishes non-draft",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_shared_logic.py",
+      "old": "    \"draft_pull_requests\": true,\n",
+      "new": "    \"draft_pull_requests\": false,\n"
+    }
+  ]
+}

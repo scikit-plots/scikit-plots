@@ -32,8 +32,8 @@ def _probe(env_updates: dict[str, str | None]) -> dict[str, object]:
         "import json; from _space import _server as app; "
         "print(json.dumps({"
         "'publication_mode': app.AI_LEARN_PUBLICATION_MODE,"
-        "'publication_policy_mode': app.AI_LEARN_PUBLICATION_POLICY.mode,"
-        "'publication_ready': app._learn_publication_capability()['ready'],"
+        "'publication_policy_modes': sorted({p.mode for p in app.AI_LEARN_SITE_POLICIES.values()}),"
+        "'publication_ready': app._learn_publication_capability('scikit-plots', app.AI_LEARN_SITE_POLICIES['scikit-plots'])['ready'],"
         "'token_env': app.AI_LEARN_GITHUB_TOKEN_ENV,"
         "'contribution_review_mode': app.CONTRIBUTION_REVIEW_MODE,"
         "'storage_ids': [t.id for t in app._STORAGE.targets],"
@@ -56,7 +56,7 @@ def test_publication_and_contribution_review_defaults_are_current_policy():
     out = _probe({})
     assert out == {
         "publication_mode": "github",
-        "publication_policy_mode": "github",
+        "publication_policy_modes": ["github"],
         "publication_ready": False,
         "token_env": "",
         "contribution_review_mode": "provider-pr",
@@ -89,7 +89,7 @@ def test_explicit_modes_override_defaults_and_invalid_review_mode_fails_closed()
         "AI_LEARN_PUBLICATION_MODE": "disabled",
         "CONTRIBUTION_REVIEW_MODE": "ledger",
     })
-    assert disabled["publication_policy_mode"] == "disabled"
+    assert disabled["publication_policy_modes"] == ["disabled"]
     assert disabled["contribution_review_mode"] == "ledger"
 
     invalid = _probe({"CONTRIBUTION_REVIEW_MODE": "typo"})
@@ -104,7 +104,7 @@ def test_default_registry_keeps_learn_publication_out_of_record_coordinator():
         "print(json.dumps({"
         "'all_ids':[t['id'] for t in registry],"
         "'record_ids':[t['id'] for t in records],"
-        "'publication':s.DEFAULT_AI_LEARN_PUBLICATION_TARGET,"
+        "'publication':s.DEFAULT_AI_LEARN_PUBLICATION_TARGETS,"
         "'token_envs':list(s.DEFAULT_AI_LEARN_GITHUB_TOKEN_ENVS)"
         "}))"
     )
@@ -117,16 +117,30 @@ def test_default_registry_keeps_learn_publication_out_of_record_coordinator():
         text=True,
     )
     out = json.loads(proc.stdout.strip())
-    assert out["all_ids"] == ["hf-primary", "github-mirror", "github-learn-ai"]
+    assert out["all_ids"] == [
+        "hf-primary",
+        "github-mirror",
+        "github-learn-ai",
+        "github-template-ai",
+    ]
     assert out["record_ids"] == ["hf-primary", "github-mirror"]
-    assert out["publication"]["role"] == "primary"
-    assert out["publication"]["authority"] == "learn-ai-publication"
-    assert out["publication"]["paths"] == {
-        "root": "docs/source",
-        "prefix": "docs/source/learn-ai",
-    }
-    assert out["publication"]["max_body_bytes"] == 49152
-    assert out["publication"]["rate_limit_per_hour"] == 6
+    learn = out["publication"]["github-learn-ai"]
+    template = out["publication"]["github-template-ai"]
+    assert {learn["authority"], template["authority"]} == {"learn-ai-publication"}
+    assert (learn["repo"], learn["paths"]) == (
+        "scikit-plots/learn",
+        {"root": "docs/source", "prefix": "docs/source/learn-ai"},
+    )
+    assert (template["repo"], template["paths"]) == (
+        "scikit-plots/sphinx-ai-learn-template",
+        {"root": "docs", "prefix": "docs/learn-ai"},
+    )
+    # learn merges reviewed pull requests; the template keeps them as drafts.
+    assert (learn["draft_pull_requests"], template["draft_pull_requests"]) == (
+        False,
+        True,
+    )
+    assert learn["max_body_bytes"] == template["max_body_bytes"] == 49152
     assert out["token_envs"] == [
         "AI_LEARN_GITHUB_TOKEN",
         "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR",

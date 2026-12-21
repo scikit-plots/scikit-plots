@@ -178,10 +178,13 @@
 #   AI_LEARN_PUBLICATION_MODE github (default), stub, or disabled. GitHub mode
 #                       still fails closed until a server-side dispatch credential
 #                       is available. Generate itself never publishes.
-#   AI_LEARN_GITHUB_TOKEN Preferred fixed-workflow dispatch credential. When unset,
-#                       AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR is an ordered
-#                       compatibility fallback and must independently have access
-#                       to the fixed AI Learn repository/workflow.
+#                       Each site publishes to its own target: the site profile's
+#                       learn_publication names a code-owned target, optionally
+#                       with repository/branch. A site with none cannot publish.
+#   AI_LEARN_GITHUB_TOKEN Workflow-dispatch credential shared by every publication
+#                       target, so it needs Actions write on each target
+#                       repository. When unset, AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR
+#                       is an ordered fallback with the same requirement.
 #   CONTRIBUTION_REVIEW_TOKEN Optional operator token for API-driven merge/promotion.
 #                       Native provider UI merge/close remains the preferred review path.
 #   CONTRIBUTION_QUARANTINE_TTL_SECONDS Pending contribution lifetime. Default 86400.
@@ -245,7 +248,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -378,10 +381,12 @@ from ._utils._generation_catalog import (
 )
 from ._utils._learn_publication import (
     PUBLICATION_RECEIPT_CONTRACT,
+    LearnPublicationPolicy,
     LearnPublicationTransportError,
-    build_publication_policy,
     parse_publication_request,
+    policy_for_target,
     publication_request_id,
+    unavailable_capability,
     workflow_dispatch_body,
 )
 from ._utils._learn_publication import (
@@ -439,15 +444,10 @@ from ._utils._share_store import (
     build_share_store,
 )
 from ._utils._shared_logic import (
-    DEFAULT_AI_LEARN_CANONICAL_PREFIX,
-    DEFAULT_AI_LEARN_GITHUB_DEFAULT_BRANCH,
-    DEFAULT_AI_LEARN_GITHUB_REPOSITORY,
     DEFAULT_AI_LEARN_GITHUB_TOKEN_ENVS,
-    DEFAULT_AI_LEARN_GITHUB_WORKFLOW,
-    DEFAULT_AI_LEARN_PUBLICATION_MAX_BODY_BYTES,
     DEFAULT_AI_LEARN_PUBLICATION_MODE,
     DEFAULT_AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR,
-    DEFAULT_AI_LEARN_PUBLICATION_TARGET,
+    DEFAULT_AI_LEARN_PUBLICATION_TARGETS,
     DEFAULT_CONTRIBUTION_REVIEW_MODE,
     DEFAULT_HF_BASE,
     DEFAULT_HF_PROVIDER_MODELS,
@@ -916,6 +916,10 @@ _handler.setFormatter(PrivacyJsonFormatter())
 _handler.addFilter(_RedactingFilter())
 logging.root.handlers = [_handler]
 logging.root.setLevel(logging.INFO)
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
 logger = logging.getLogger(__name__)
 
 
@@ -1218,50 +1222,49 @@ def _allowed_models() -> tuple[str, ...]:
     return _BACKEND_MODELS.models() if _BACKEND_MODELS is not None else ALLOWED_MODELS
 
 
-#: AI Learn reviewed-publication transport. GitHub is the default transport;
-#: repository identity, workflow, branch, subtree and credential are server-owned
-#: policy and are never accepted from browser requests.
+#: AI Learn reviewed-publication transport. GitHub is the default transport.
+#: Destinations are per site (see ``AI_LEARN_SITE_POLICIES``) and server-owned:
+#: repository, workflow, branch, subtree and credential never come from a
+#: browser request.
 AI_LEARN_PUBLICATION_MODE: str = (
     os.environ.get("AI_LEARN_PUBLICATION_MODE", DEFAULT_AI_LEARN_PUBLICATION_MODE)
     .strip()
     .lower()
     or DEFAULT_AI_LEARN_PUBLICATION_MODE
 )
-AI_LEARN_GITHUB_REPOSITORY: str = (
-    os.environ.get(
-        "AI_LEARN_GITHUB_REPOSITORY", DEFAULT_AI_LEARN_GITHUB_REPOSITORY
-    ).strip()
-    or DEFAULT_AI_LEARN_GITHUB_REPOSITORY
+
+#: Environment variables that once set the single publication destination.
+#: Several sites now publish to several repositories, so each would be
+#: ambiguous; one left set stops startup with the replacement named.
+REMOVED_AI_LEARN_DESTINATION_ENVS: tuple[str, ...] = (
+    "AI_LEARN_GITHUB_REPOSITORY",
+    "AI_LEARN_GITHUB_DEFAULT_BRANCH",
+    "AI_LEARN_GITHUB_WORKFLOW",
+    "AI_LEARN_CANONICAL_PREFIX",
 )
-AI_LEARN_GITHUB_DEFAULT_BRANCH: str = (
-    os.environ.get(
-        "AI_LEARN_GITHUB_DEFAULT_BRANCH", DEFAULT_AI_LEARN_GITHUB_DEFAULT_BRANCH
-    ).strip()
-    or DEFAULT_AI_LEARN_GITHUB_DEFAULT_BRANCH
-)
-AI_LEARN_GITHUB_WORKFLOW: str = (
-    os.environ.get("AI_LEARN_GITHUB_WORKFLOW", DEFAULT_AI_LEARN_GITHUB_WORKFLOW).strip()
-    or DEFAULT_AI_LEARN_GITHUB_WORKFLOW
-)
-AI_LEARN_CANONICAL_PREFIX: str = (
-    os.environ.get(
-        "AI_LEARN_CANONICAL_PREFIX",
-        DEFAULT_AI_LEARN_CANONICAL_PREFIX,
-    ).strip()
-    or DEFAULT_AI_LEARN_CANONICAL_PREFIX
-)
+
+
+def _check_removed_destination_envs(environ: Mapping[str, str]) -> None:
+    """Stop startup when a removed publication destination variable is set."""
+    stale = [name for name in REMOVED_AI_LEARN_DESTINATION_ENVS if environ.get(name)]
+    if stale:
+        raise RuntimeError(
+            "AI proxy [AI_LEARN_DESTINATION_ENV_REMOVED]: removed variable set: "
+            + ", ".join(stale)
+            + ". Each site publishes to the target its site profile names: "
+            "delete the variable, and set learn_publication repository/branch "
+            "in SITE_PROFILES_FILE to publish elsewhere."
+        )
+
+
+_check_removed_destination_envs(os.environ)
 AI_LEARN_GITHUB_TOKEN, AI_LEARN_GITHUB_TOKEN_ENV = _resolve_first_env_value(
     DEFAULT_AI_LEARN_GITHUB_TOKEN_ENVS
 )
-AI_LEARN_PUBLICATION_MAX_BODY_BYTES: int = max(
-    4096,
-    min(
-        _safe_int(
-            os.environ.get("AI_LEARN_PUBLICATION_MAX_BODY_BYTES"),
-            DEFAULT_AI_LEARN_PUBLICATION_MAX_BODY_BYTES,
-        ),
-        60_000,
-    ),
+#: Operator override of every target's request size limit, or None.
+_raw_max_body = os.environ.get("AI_LEARN_PUBLICATION_MAX_BODY_BYTES", "").strip()
+AI_LEARN_PUBLICATION_MAX_BODY_BYTES: int | None = (
+    max(4096, min(_safe_int(_raw_max_body, 49_152), 60_000)) if _raw_max_body else None
 )
 AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR: int = max(
     1,
@@ -1273,33 +1276,14 @@ AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR: int = max(
         120,
     ),
 )
-try:
-    AI_LEARN_PUBLICATION_POLICY = build_publication_policy(
-        mode=AI_LEARN_PUBLICATION_MODE,
-        repository=AI_LEARN_GITHUB_REPOSITORY,
-        default_branch=AI_LEARN_GITHUB_DEFAULT_BRANCH,
-        canonical_prefix=AI_LEARN_CANONICAL_PREFIX,
-        workflow=AI_LEARN_GITHUB_WORKFLOW,
-        max_request_bytes=AI_LEARN_PUBLICATION_MAX_BODY_BYTES,
-    )
-except LearnPublicationTransportError as exc:
-    logger.error("AI Learn publication policy invalid; publication disabled: %s", exc)
-    AI_LEARN_PUBLICATION_POLICY = build_publication_policy(
-        mode="disabled",
-        repository=DEFAULT_AI_LEARN_GITHUB_REPOSITORY,
-        default_branch=DEFAULT_AI_LEARN_GITHUB_DEFAULT_BRANCH,
-        canonical_prefix=DEFAULT_AI_LEARN_CANONICAL_PREFIX,
-        workflow=DEFAULT_AI_LEARN_GITHUB_WORKFLOW,
-        max_request_bytes=DEFAULT_AI_LEARN_PUBLICATION_MAX_BODY_BYTES,
-    )
 if (
-    AI_LEARN_PUBLICATION_POLICY.mode == "github"  # lint
+    AI_LEARN_PUBLICATION_MODE == "github"  # lint
     and AI_LEARN_GITHUB_TOKEN_ENV  # lint
     == "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR"  # ruff: ignore[hardcoded-password-string]
 ):
     logger.info(
         "AI Learn publication is using the ordered GitHub mirror-token fallback; "
-        "the credential must also be authorized for the fixed AI Learn repository workflow."
+        "the credential must also be authorized for every publication target's workflow."
     )
 
 # Generic page feedback has its own strict contract/storage authority even when
@@ -1379,7 +1363,7 @@ def _load_site_registry(path: Path) -> SiteRegistry:
         check_references(
             registry,
             feedback_routes={route.id: route.site_id for route in routes.routes},
-            publication_targets=(str(DEFAULT_AI_LEARN_PUBLICATION_TARGET["id"]),),
+            publication_targets=tuple(DEFAULT_AI_LEARN_PUBLICATION_TARGETS),
         )
     except (SiteProfileError, PageFeedbackRouteConfigError) as exc:
         raise RuntimeError(f"AI proxy [SITE_PROFILES_INVALID]: {exc}") from None
@@ -1391,6 +1375,54 @@ SITE_REGISTRY = _load_site_registry(SITE_PROFILES_FILE)
 logger.info(
     "AI proxy [SITE_PROFILES_LOADED]: %s",
     json.dumps(SITE_REGISTRY.summary(), sort_keys=True),
+)
+
+
+def _build_site_policies(registry: SiteRegistry) -> dict[str, LearnPublicationPolicy]:
+    """
+    Return each publishing site's publication policy, or stop startup.
+
+    Parameters
+    ----------
+    registry : SiteRegistry
+        The loaded site registry (its target references already checked).
+
+    Returns
+    -------
+    dict of str to LearnPublicationPolicy
+        By ``site_id``; a site without ``learn_publication`` has no entry.
+
+    Raises
+    ------
+    RuntimeError
+        ``[SITE_PROFILES_INVALID]`` when a profile's repository or branch
+        override, or its target, makes an unsafe policy.
+    """
+    policies: dict[str, LearnPublicationPolicy] = {}
+    for profile in registry.profiles:
+        capability = profile.capabilities.get("learn_publication")
+        if capability is None:
+            continue
+        try:
+            policies[profile.site_id] = policy_for_target(
+                DEFAULT_AI_LEARN_PUBLICATION_TARGETS[capability.target],
+                site_id=profile.site_id,
+                mode=AI_LEARN_PUBLICATION_MODE,
+                repository=capability.repository,
+                branch=capability.branch,
+                max_request_bytes=AI_LEARN_PUBLICATION_MAX_BODY_BYTES,
+            )
+        except LearnPublicationTransportError as exc:
+            raise RuntimeError(
+                f"AI proxy [SITE_PROFILES_INVALID]: {profile.site_id}: "
+                f"learn_publication: {exc}"
+            ) from None
+    return policies
+
+
+#: One publication policy per site that publishes, by ``site_id``.
+AI_LEARN_SITE_POLICIES: dict[str, LearnPublicationPolicy] = _build_site_policies(
+    SITE_REGISTRY
 )
 if any(profile.local_dev for profile in SITE_REGISTRY.profiles):
     logger.warning(
@@ -6294,15 +6326,48 @@ def _learn_publication_headers() -> dict[str, str]:
     return headers
 
 
-def _learn_publication_workflow_api_url() -> str:
-    repository = AI_LEARN_PUBLICATION_POLICY.repository
-    workflow = AI_LEARN_PUBLICATION_POLICY.workflow
-    return f"https://api.github.com/repos/{repository}/actions/workflows/{workflow}"
+def _learn_publication_workflow_api_url(policy: LearnPublicationPolicy) -> str:
+    return (
+        f"https://api.github.com/repos/{policy.repository}"
+        f"/actions/workflows/{policy.workflow}"
+    )
 
 
-def _learn_publication_capability() -> dict[str, Any]:
+def _learn_site(request: Request) -> tuple[str | None, LearnPublicationPolicy | None]:
+    """
+    Return the calling site and its publication policy.
+
+    Parameters
+    ----------
+    request : Request
+        The incoming request; only its ``Origin`` header is read.
+
+    Returns
+    -------
+    tuple
+        ``(site_id, policy)``: ``(None, None)`` when the origin matches no
+        site profile, ``(site_id, None)`` when that site does not publish.
+
+    Notes
+    -----
+    The Origin header selects a destination; it does not authenticate. A
+    forged Origin can only pick among configured targets, and every target
+    turns a request into a reviewed pull request.
+    """
+    profile = SITE_REGISTRY.profile_for_origin(request.headers.get("origin", ""))
+    if profile is None:
+        return None, None
+    return profile.site_id, AI_LEARN_SITE_POLICIES.get(profile.site_id)
+
+
+def _learn_publication_capability(
+    site_id: str | None, policy: LearnPublicationPolicy | None
+) -> dict[str, Any]:
+    if policy is None:
+        reason = "site-not-configured" if site_id is None else "site-publication-off"
+        return unavailable_capability(site_id, reason)
     return _learn_publication_capability_document(
-        AI_LEARN_PUBLICATION_POLICY,
+        policy,
         credential_ready=bool(AI_LEARN_GITHUB_TOKEN),
     )
 
@@ -6310,24 +6375,25 @@ def _learn_publication_capability() -> dict[str, Any]:
 @app.get("/v1/learn-publication", include_in_schema=False)
 @app.get("/v1/learn")
 async def learn_publication_capability(request: Request) -> JSONResponse:
-    """Return public, non-secret reviewed-publication transport policy."""
+    """Return the calling site's public, non-secret publication capability."""
     return JSONResponse(
-        _learn_publication_capability(),
+        _learn_publication_capability(*_learn_site(request)),
+        # The answer depends on the caller's Origin: never cached.
         headers={"Cache-Control": "no-store"},
     )
 
 
-async def _learn_publication_test_github() -> (  # ruff: ignore[too-many-return-statements]
-    dict[str, Any]
-):
-    """Exercise the real workflow-dispatch permission without repository writes."""
-    if AI_LEARN_PUBLICATION_POLICY.mode == "disabled":
+async def _learn_publication_test_github(  # ruff: ignore[too-many-return-statements]
+    policy: LearnPublicationPolicy,
+) -> dict[str, Any]:
+    """Exercise the site's workflow-dispatch permission without repository writes."""
+    if policy.mode == "disabled":
         return {
             "ok": False,
             "state": "disabled",
             "message": "AI Learn publication is disabled on this proxy.",
         }
-    if AI_LEARN_PUBLICATION_POLICY.mode == "stub":
+    if policy.mode == "stub":
         return {
             "ok": True,
             "state": "stub-ready",
@@ -6347,12 +6413,12 @@ async def _learn_publication_test_github() -> (  # ruff: ignore[too-many-return-
             detail="Publication transport unavailable.",
         )
     payload = {
-        "ref": AI_LEARN_PUBLICATION_POLICY.default_branch,
+        "ref": policy.default_branch,
         "inputs": {"operation": "test"},
     }
     try:
         response = await _http_client.post(
-            _learn_publication_workflow_api_url() + "/dispatches",
+            _learn_publication_workflow_api_url(policy) + "/dispatches",
             headers={
                 **_learn_publication_headers(),
                 "Content-Type": "application/json",
@@ -6404,9 +6470,7 @@ async def _learn_publication_test_github() -> (  # ruff: ignore[too-many-return-
     if isinstance(run_id, int) and run_id > 0:
         result["workflow_run_id"] = run_id
     if isinstance(html_url, str) and html_url.startswith(
-        "https://github.com/"
-        + AI_LEARN_PUBLICATION_POLICY.repository
-        + "/actions/runs/"
+        "https://github.com/" + policy.repository + "/actions/runs/"
     ):
         result["workflow_url"] = html_url
     return result
@@ -6518,6 +6582,19 @@ async def _consume_page_feedback_rate(
     return True, count
 
 
+def _learn_receipt_destination(policy: LearnPublicationPolicy) -> dict[str, Any]:
+    """Return the destination fields every publication receipt carries."""
+    return {
+        "site_id": policy.site_id,
+        "target": policy.target_id,
+        "repository": policy.repository,
+        "default_branch": policy.default_branch,
+        "canonical_prefix": policy.canonical_prefix,
+        "workflow": policy.workflow,
+        "draft_pull_requests": policy.draft_pull_requests,
+    }
+
+
 @app.post("/v1/learn-publication", include_in_schema=False)
 @app.post("/v1/learn")
 async def learn_publication_dispatch(  # ruff: ignore[too-many-branches]
@@ -6526,21 +6603,33 @@ async def learn_publication_dispatch(  # ruff: ignore[too-many-branches]
     """Validate a reviewed draft handoff and optionally dispatch GitHub Actions.
 
     The browser never supplies repository identity, branch names, file paths,
-    workflow names or GitHub credentials. Canonical JSON projection is repeated
-    by the repository-local workflow after checkout of the configured branch.
+    workflow names or GitHub credentials: the calling site's policy does
+    (:func:`_learn_site`), and a site without one is refused before the body
+    is read. Canonical JSON projection is repeated by the repository-local
+    workflow after checkout of the configured branch.
     """
+    site_id, policy = _learn_site(request)
+    if policy is None:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "AI Learn publication is not enabled for this site."
+                if site_id is not None
+                else "AI Learn publication needs a request from a configured site."
+            ),
+        )
     raw = await _read_limited_body(
         request,
-        AI_LEARN_PUBLICATION_POLICY.max_request_bytes,
+        policy.max_request_bytes,
         "AI Learn publication",
     )
     try:
-        parsed = parse_publication_request(raw, AI_LEARN_PUBLICATION_POLICY)
+        parsed = parse_publication_request(raw, policy)
     except LearnPublicationTransportError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     if parsed["action"] == "test":
-        if AI_LEARN_PUBLICATION_POLICY.mode == "github":
+        if policy.mode == "github":
             allowed, _count = await _consume_rate_limit(
                 _learn_publication_rl,
                 _learn_publication_rl_lock,
@@ -6555,18 +6644,18 @@ async def learn_publication_dispatch(  # ruff: ignore[too-many-branches]
                     status_code=429,
                     detail="Rate limit exceeded for AI Learn publication tests.",
                 )
-        result = await _learn_publication_test_github()
+        result = await _learn_publication_test_github(policy)
         return JSONResponse(
             {
                 "contract": PUBLICATION_RECEIPT_CONTRACT,
                 "action": "test",
-                **_learn_publication_capability(),
+                **_learn_publication_capability(site_id, policy),
                 **result,
             },
             headers={"Cache-Control": "no-store"},
         )
 
-    if AI_LEARN_PUBLICATION_POLICY.mode == "disabled":
+    if policy.mode == "disabled":
         raise HTTPException(status_code=503, detail="AI Learn publication is disabled.")
 
     allowed, _count = await _consume_rate_limit(
@@ -6583,7 +6672,7 @@ async def learn_publication_dispatch(  # ruff: ignore[too-many-branches]
         )
 
     request_id = publication_request_id(parsed)
-    if AI_LEARN_PUBLICATION_POLICY.mode == "stub":
+    if policy.mode == "stub":
         action_label = parsed["action"]
         return JSONResponse(
             {
@@ -6592,10 +6681,7 @@ async def learn_publication_dispatch(  # ruff: ignore[too-many-branches]
                 "mode": "stub",
                 "state": "simulated",
                 "request_id": request_id,
-                "repository": AI_LEARN_PUBLICATION_POLICY.repository,
-                "default_branch": AI_LEARN_PUBLICATION_POLICY.default_branch,
-                "canonical_prefix": AI_LEARN_PUBLICATION_POLICY.canonical_prefix,
-                "workflow": AI_LEARN_PUBLICATION_POLICY.workflow,
+                **_learn_receipt_destination(policy),
                 "message": (
                     "Reviewed feedback request validated in stub mode. No GitHub write occurred."
                     if action_label == "feedback"
@@ -6620,13 +6706,10 @@ async def learn_publication_dispatch(  # ruff: ignore[too-many-branches]
         )
 
     try:
-        request_id, dispatch = workflow_dispatch_body(
-            AI_LEARN_PUBLICATION_POLICY,
-            parsed,
-        )
+        request_id, dispatch = workflow_dispatch_body(policy, parsed)
     except LearnPublicationTransportError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    url = _learn_publication_workflow_api_url() + "/dispatches"
+    url = _learn_publication_workflow_api_url(policy) + "/dispatches"
     try:
         response = await _http_client.post(
             url,
@@ -6669,10 +6752,7 @@ async def learn_publication_dispatch(  # ruff: ignore[too-many-branches]
         "mode": "github",
         "state": "queued",
         "request_id": request_id,
-        "repository": AI_LEARN_PUBLICATION_POLICY.repository,
-        "default_branch": AI_LEARN_PUBLICATION_POLICY.default_branch,
-        "canonical_prefix": AI_LEARN_PUBLICATION_POLICY.canonical_prefix,
-        "workflow": AI_LEARN_PUBLICATION_POLICY.workflow,
+        **_learn_receipt_destination(policy),
         "message": (
             "Reviewed feedback request queued for repository validation and pull-request creation."
             if parsed["action"] == "feedback"
@@ -6684,9 +6764,7 @@ async def learn_publication_dispatch(  # ruff: ignore[too-many-branches]
     if isinstance(run_id, int) and run_id > 0:
         receipt["workflow_run_id"] = run_id
     if isinstance(html_url, str) and html_url.startswith(
-        "https://github.com/"
-        + AI_LEARN_PUBLICATION_POLICY.repository
-        + "/actions/runs/"
+        "https://github.com/" + policy.repository + "/actions/runs/"
     ):
         receipt["workflow_url"] = html_url
     return JSONResponse(receipt, headers={"Cache-Control": "no-store"})
