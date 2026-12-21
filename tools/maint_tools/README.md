@@ -782,7 +782,7 @@ python -B tools/maint_tools/doctest_ratchet.py write --python VENV/bin/python   
 
 The baseline is measured where it is enforced: optional dependencies and
 versions change some counts (a module that cannot be imported locally may run,
-and fail, in CI). The test job therefore uploads an artifact, `doctest-ratchet`,
+and fail, in CI). The test job therefore uploads an artifact, `doctest-ratchet-<shard>`,
 holding this run's `results.json` and `doctest_baseline.json` lowered to it.
 To fix a submodule's examples: `scan --submodule NAME` to see them, fix them,
 push, then commit the artifact's `doctest_baseline.json`, or run
