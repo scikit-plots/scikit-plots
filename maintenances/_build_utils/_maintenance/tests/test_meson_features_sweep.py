@@ -56,7 +56,10 @@ class TestRequirement:
         assert M.requirement("1.10") == "meson==1.10.*"
         assert M.requirement("1.10.2") == "meson==1.10.2"
 
-    @pytest.mark.parametrize("bad", ["1", "1.x", ">=1.10", "1.10; rm -rf /", ""])
+    def test_latest_is_the_newest_release(self):
+        assert M.requirement("latest") == "meson"
+
+    @pytest.mark.parametrize("bad", ["1", "1.x", ">=1.10", "1.10; rm -rf /", "", "Latest", "latest; x", "newest"])
     def test_refuses_other_forms(self, bad):
         with pytest.raises(ValueError):
             M.requirement(bad)
