@@ -1387,6 +1387,16 @@ def _load_site_registry(path: Path) -> SiteRegistry:
 
 
 SITE_REGISTRY = _load_site_registry(SITE_PROFILES_FILE)
+# Counts and the fingerprint only: never site IDs, origins or repositories.
+logger.info(
+    "AI proxy [SITE_PROFILES_LOADED]: %s",
+    json.dumps(SITE_REGISTRY.summary(), sort_keys=True),
+)
+if any(profile.local_dev for profile in SITE_REGISTRY.profiles):
+    logger.warning(
+        "AI proxy [SITE_PROFILES_LOCAL_DEV]: a local_dev profile is loaded; "
+        "loopback browser origins are trusted. Remove it outside development."
+    )
 
 #: Maximum accepted request body size (bytes).
 MAX_BODY_BYTES: int = max(

@@ -599,7 +599,20 @@ Every non-empty combination is valid: 3 singles, 3 pairs and the triple. Order d
       "site_id": "learn-demo",
       "origins": ["https://learn.example.org"],
       "features": ["learn"],
+      "note": "Template demo: generation only, nothing is published",
       "capabilities": {"learn_publication": false}
+    },
+    {
+      "site_id": "learn-own-repo",
+      "origins": ["https://my-learn.example.org"],
+      "features": ["learn"],
+      "capabilities": {
+        "learn_publication": {
+          "target": "github-learn-ai",
+          "repository": "my-org/my-learn",
+          "branch": "main"
+        }
+      }
     },
     {
       "site_id": "chat-only",
@@ -624,6 +637,12 @@ Rules:
   `{"routes": ["<feedback route id>", ...]}`; they never accept `true`.
 - With `features`, `capabilities` may only turn off or tune capabilities of those features.
   Without `features` (a custom profile), exactly the listed capabilities are on.
+- `learn_publication` may set `repository` (`owner/name`) and `branch` to publish somewhere
+  other than the target's defaults. The target still supplies the credential and workflow,
+  so the target's token must be able to write to that repository; a profile never names a
+  token.
+- `note` is free text (1-200 printable ASCII characters) for people reading the file; no
+  logic reads it.
 - A profile with nothing enabled is refused; leave that site out instead.
 - Origins are exact `https` origins (no `*`, path, query or user info; hosts in punycode).
   Loopback `http` origins are allowed only in a `"local_dev": true` profile, which may hold
@@ -641,7 +660,25 @@ python -m _space._utils._site_profiles presets
 ```
 
 `validate` and `explain` check the file itself; the references to feedback routes and storage
-targets are checked when the proxy starts.
+targets are checked when the proxy starts. A relative `SITE_PROFILES_FILE` is read from the
+proxy's working directory.
+
+`validate` prints a `fingerprint` (`sha256:...`) of the resolved registry, and the proxy logs
+the same value at startup (`[SITE_PROFILES_LOADED]`, counts only, no site names or origins).
+Compare the two to confirm which registry a deployment runs. Two files that resolve to the same
+policy have the same fingerprint, whatever their key order or origin spelling. Loading a
+`local_dev` profile logs `[SITE_PROFILES_LOCAL_DEV]`.
+
+**Feedback in its own repository.** Where page feedback is stored is set by the feedback
+route, not the profile: each route in `page_feedback_routes.json` names its `repo` and
+`branch`, and a profile only lists route IDs. To keep each site's feedback in a dedicated
+repository (for example `scikit-plots/learn-feedback`), give that site's route that `repo`,
+make sure the feedback token can write to it, and keep the profile's `routes` entry
+unchanged.
+
+**Adding a capability later.** The feature table is part of contract `v1`: a new capability
+becomes a new key that profiles opt into, and changing what an existing feature grants needs a
+new contract version, so a deployed file never gains a capability it did not ask for.
 
 #### Secrets — private / server-only
 

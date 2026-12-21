@@ -565,9 +565,199 @@ def test_readme_example_is_a_valid_registry():
     assert kinds == {
         "docs-feedback-only": (("feedback",), False),
         "learn-demo": (("learn",), False),
+        "learn-own-repo": (("learn",), False),
         "chat-only": (None, False),
         "local-docs": (("assistant",), True),
     }
     assert reg.profile_for_origin("https://chat.example.org").capabilities["chat"] == (
         sp.CapabilityPolicy(30, 200)
     )
+    own = reg.profile_for_origin("https://my-learn.example.org")
+    assert own.capabilities["learn_publication"].repository == "my-org/my-learn"
+
+
+# --- second review: contract freeze, shared rules, identity -----------------
+
+
+def test_v1_feature_table_is_frozen():
+    # Changing a feature's capabilities changes what every deployed profile
+    # that lists the feature is granted. That needs a new contract version.
+    assert sp.CONTRACT == "proxy.site-profiles.v1"
+    assert dict(sp.FEATURES) == {
+        "assistant": ("chat", "share", "contribute"),
+        "learn": ("learn_generation", "learn_publication"),
+        "feedback": ("feedback",),
+    }
+
+
+@pytest.mark.parametrize("value", ["docs", "Docs.v2", "a", "x_y-z.1"])
+def test_site_id_rule_is_the_page_feedback_rule(value):
+    from ....._hf_spaces_proxy._space._page_feedback._contracts import (
+        normalize_site_id,
+    )
+
+    assert normalize_site_id(value) == value
+    assert registry(profile(value, capabilities={"chat": True})).profiles[0].site_id == value
+
+
+def test_site_id_must_be_written_in_canonical_form():
+    refused("write it as 'docs'", profile(" docs ", capabilities={"chat": True}))
+
+
+def test_profiles_and_registry_are_hashable():
+    reg = registry(
+        profile("a", origins=["https://a.example.org"], capabilities={"chat": True}),
+        profile("b", origins=["https://b.example.org"], capabilities={"share": True}),
+    )
+    assert len(set(reg.profiles)) == len(reg.profiles)
+    assert {reg.profiles[0]: 1}[reg.profiles[0]] == 1
+    assert hash(reg) == hash(registry(*(
+        profile("a", origins=["https://a.example.org"], capabilities={"chat": True}),
+        profile("b", origins=["https://b.example.org"], capabilities={"share": True}),
+    )))
+
+
+def test_fingerprint_follows_resolved_policy_not_spelling():
+    a = registry(preset(["learn", "feedback"], origins=["https://Docs.example.org:443/"]))
+    b = registry(preset(["feedback", "learn"], origins=["https://docs.example.org"]))
+    assert a.fingerprint() == b.fingerprint()
+    assert a.fingerprint().startswith("sha256:")
+    assert len(a.fingerprint()) == len("sha256:") + 64
+    chat_true = registry(profile(capabilities={"chat": True}))
+    chat_empty = registry(profile(capabilities={"chat": {}}))
+    assert chat_true.fingerprint() == chat_empty.fingerprint()
+    limited = registry(profile(capabilities={"chat": {"requests_per_hour": 5}}))
+    assert limited.fingerprint() != chat_true.fingerprint()
+    assert registry().fingerprint() == registry().fingerprint()
+
+
+def test_fingerprint_ignores_profile_order():
+    a = profile("a", origins=["https://a.example.org"], capabilities={"chat": True})
+    b = profile("b", origins=["https://b.example.org"], capabilities={"share": True})
+    assert registry(a, b).fingerprint() == registry(b, a).fingerprint()
+
+
+def test_summary_carries_the_fingerprint():
+    reg = sp.load_site_profiles(SHIPPED)
+    assert reg.summary()["fingerprint"] == reg.fingerprint()
+
+
+@pytest.mark.parametrize(
+    ("note", "ok"),
+    [
+        ("Docs for the 1.x line; owner: docs team", True),
+        ("x" * sp.MAX_NOTE_CHARS, True),
+        ("x" * (sp.MAX_NOTE_CHARS + 1), False),
+        ("", False),
+        ("caf\u00e9", False),
+        ("line\nbreak", False),
+        (7, False),
+    ],
+)
+def test_note(note, ok):
+    doc = profile(capabilities={"chat": True}, note=note)
+    if ok:
+        site = registry(doc).profiles[0]
+        assert site.note == note
+        assert site.as_dict()["note"] == note
+    else:
+        refused("note", doc)
+
+
+def test_note_never_reaches_the_summary():
+    reg = registry(profile(capabilities={"chat": True}, note="internal owner alpha"))
+    assert "alpha" not in json.dumps(reg.summary())
+
+
+def test_publication_may_override_repository_and_branch():
+    site = registry(profile(capabilities={"learn_publication": {
+        "target": "github-learn-ai",
+        "repository": "my-org/my-learn",
+        "branch": "release/2026.12",
+    }})).profiles[0]
+    policy = site.capabilities["learn_publication"]
+    assert (policy.target, policy.repository, policy.branch) == (
+        "github-learn-ai", "my-org/my-learn", "release/2026.12",
+    )
+    assert site.as_dict()["capabilities"]["learn_publication"] == {
+        "target": "github-learn-ai",
+        "repository": "my-org/my-learn",
+        "branch": "release/2026.12",
+    }
+
+
+def test_repository_and_branch_default_to_the_target():
+    policy = registry(profile(capabilities={"learn_publication": PUBLICATION})).profiles[0]
+    assert policy.capabilities["learn_publication"].repository is None
+    assert policy.capabilities["learn_publication"].branch is None
+
+
+@pytest.mark.parametrize(
+    "repository",
+    ["learn", "/learn", "org/", "org/learn/x", "-org/learn", "org-/learn",
+     "o--rg/learn", "o" * 40 + "/learn", "org/" + "l" * 101, "org/.", "org/..",
+     "org/le arn", "org/l\u00e9arn", 7],
+)
+def test_bad_repositories_are_refused(repository):
+    refused("use owner/name", profile(capabilities={"learn_publication": {
+        "target": "github-learn-ai", "repository": repository}}))
+
+
+@pytest.mark.parametrize(
+    "branch",
+    ["", "a..b", "a//b", "/main", "main/", ".hidden", "a/.b", "main.lock",
+     "x/y.lock/z", "main.", "-main", "ma in", "ma~in", "ma^in", "ma:in",
+     "ma?in", "ma*in", "ma[in", "ma\\in", "ma@{in", "m\u00e4in", 7],
+)
+def test_bad_branches_are_refused(branch):
+    refused("invalid branch name", profile(capabilities={"learn_publication": {
+        "target": "github-learn-ai", "branch": branch}}))
+
+
+@pytest.mark.parametrize("capability", ["chat", "feedback", "learn_generation"])
+def test_repository_and_branch_are_publication_only(capability):
+    value = {"repository": "org/learn"}
+    if capability == "feedback":
+        value["routes"] = ["docs"]
+    refused("unsupported field\\(s\\): repository",
+            profile(capabilities={capability: value}))
+
+
+def test_defaults_cannot_set_a_repository():
+    refused("defaults.learn_publication: unsupported", profile(capabilities={"chat": True}),
+            defaults={"learn_publication": {"repository": "org/learn"}})
+
+
+@pytest.mark.parametrize(
+    "raw", ["https://docs.example.org:", "http://127.1", "https://1.2.3", "https://example.123"]
+)
+def test_origins_a_browser_never_sends_are_refused(raw):
+    with pytest.raises(sp.SiteProfileError):
+        sp.canonical_origin(raw)
+
+
+def test_hosts_with_numeric_inner_labels_are_names():
+    assert sp.canonical_origin("https://123.example.org") == "https://123.example.org"
+
+
+def test_feedback_can_live_in_a_dedicated_repository_per_site():
+    # Storage is the route's business: pointing a site's route at its own
+    # feedback repository leaves the profile and its reference unchanged.
+    from ....._hf_spaces_proxy._space._page_feedback._routes import parse_routes
+
+    doc = json.loads(SHIPPED_ROUTES.read_text(encoding="utf-8"))
+    dedicated = {
+        "scikit-plots": "scikit-plots/scikit-plots-feedback",
+        "scikit-plots-learn": "scikit-plots/learn-feedback",
+    }
+    for route in doc["routes"]:
+        for storage in route["storage"]:
+            storage["repo"] = dedicated[route["site_id"]]
+    routes = parse_routes(doc)
+    sp.check_references(
+        sp.load_site_profiles(SHIPPED),
+        feedback_routes={r.id: r.site_id for r in routes.routes},
+        publication_targets=[DEFAULT_AI_LEARN_PUBLICATION_TARGET["id"]],
+    )
+    resolved = {r.site_id: r.render("dev")[0]["repo"] for r in routes.routes}
+    assert resolved == dedicated

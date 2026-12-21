@@ -39,7 +39,7 @@
     {
       "label": "reserved site id accepted",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
-      "old": "    if site_id in RESERVED_SITE_IDS:\n",
+      "old": "    if canonical in RESERVED_SITE_IDS:\n",
       "new": "    if False:\n"
     },
     {
@@ -113,6 +113,78 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
       "old": "    _check_limits(policy.requests_per_hour, policy.requests_per_day, where)\n",
       "new": ""
+    },
+    {
+      "label": "site id not required in canonical form",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    if canonical != value:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "site id rule copied loosely",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "        canonical = normalize_site_id(value)\n",
+      "new": "        canonical = str(value)\n"
+    },
+    {
+      "label": "profiles unhashable again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    capabilities: Mapping[str, CapabilityPolicy] = field(hash=False)\n",
+      "new": "    capabilities: Mapping[str, CapabilityPolicy]\n"
+    },
+    {
+      "label": "fingerprint follows profile order",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "        ordered = sorted(self.profiles, key=lambda p: p.site_id)\n",
+      "new": "        ordered = list(self.profiles)\n"
+    },
+    {
+      "label": "note length unchecked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "        and 0 < len(note) <= MAX_NOTE_CHARS\n",
+      "new": "        and 0 < len(note)\n"
+    },
+    {
+      "label": "repository dot names accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    if value.split(\"/\", 1)[1] in {\".\", \"..\"}:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "branch lock suffix accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "        any(not part or part.startswith(\".\") or part.endswith(\".lock\") for part in parts)\n",
+      "new": "        any(not part or part.startswith(\".\") for part in parts)\n"
+    },
+    {
+      "label": "repository dropped by merge",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "        override.repository,\n        override.branch,\n",
+      "new": "        None,\n        override.branch,\n"
+    },
+    {
+      "label": "numeric last label accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "        if labels[-1].isdigit():\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "empty port accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    if parts.netloc.endswith(\":\"):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "startup log leaks names",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    json.dumps(SITE_REGISTRY.summary(), sort_keys=True),\n",
+      "new": "    json.dumps([p.as_dict() for p in SITE_REGISTRY.profiles], sort_keys=True),\n"
+    },
+    {
+      "label": "local_dev warning dropped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "if any(profile.local_dev for profile in SITE_REGISTRY.profiles):\n",
+      "new": "if False:\n"
     }
   ]
 }

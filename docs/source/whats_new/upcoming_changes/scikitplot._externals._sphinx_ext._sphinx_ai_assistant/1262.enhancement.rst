@@ -1,0 +1,10 @@
+- The AI proxy reads a site-profile registry (``_space/site_profiles.json``,
+  contract ``proxy.site-profiles.v1``; ``SITE_PROFILES_FILE`` replaces it)
+  that says which documentation site, by its exact origins, may use which
+  capability. A site lists any combination of the features ``assistant``,
+  ``learn`` and ``feedback`` or names its capabilities one by one, and may
+  publish learn content to its own repository and branch. The proxy checks
+  the registry and assigns every route a capability class at startup, and
+  refuses to start when either is wrong; requests are not gated by it yet.
+  ``python -m _space._utils._site_profiles validate|explain|presets`` checks a
+  file before it is deployed.

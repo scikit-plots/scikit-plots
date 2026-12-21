@@ -839,3 +839,11 @@ the source that the stale tests had stopped reaching.
 - `/v1/feedback/review*` is classed `contribute` (the assistant's review of
   its own answers). `/openapi.json` is served by default and unused; its
   removal is planned with the other dead routes in increment 2.
+- Second review before merge: profiles are hashable; the `site_id` rule is
+  imported from the page-feedback contract; the registry has an
+  order-independent `fingerprint`, logged at startup with counts only; a
+  `local_dev` profile logs a warning; `learn_publication` may set its own
+  `repository` and `branch`; profiles take a `note`; origins a browser never
+  sends (empty port, numeric last label) are refused; the `v1` feature table
+  is pinned by a test. Dedicated feedback repositories are a route change,
+  recorded in the note for its own pull request.

@@ -25,6 +25,10 @@ A capability value is ``false`` (off), ``true`` (on, with the registry
 ``defaults`` policy) or a policy object. ``learn_publication`` needs
 ``{"target": <storage target id>}`` and ``feedback`` needs
 ``{"routes": [<feedback route id>, ...]}``, so neither accepts ``true``.
+``learn_publication`` may also set ``repository`` (``owner/name``) and
+``branch`` to publish somewhere other than the target's defaults; the
+target still supplies the credential and workflow. A profile may carry a
+``note`` for people reading the file.
 
 **Developer note** -- Parsing is strict and deterministic: unknown or missing
 fields, duplicate JSON keys, non-finite numbers, oversized documents,
@@ -33,21 +37,33 @@ capability sets are all refused with :class:`SiteProfileError`. References
 to the storage-target and feedback-route registries are checked separately by
 :func:`check_references`, so this module does not import either registry.
 Origin lookup is one dictionary access, whatever the number of profiles.
+
+The feature table is part of contract ``v1``. Adding a capability to a
+feature would silently grant it to every deployed profile that lists the
+feature, so a new capability joins the contract as a new key that profiles
+opt into, and changing an existing feature's capabilities needs a new
+contract version. A test pins the ``v1`` table.
+
+The ``site_id`` rule is imported from the page-feedback contract rather than
+copied, so the two can never drift apart.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import ipaddress
 import json
 import re
 import sys
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 from urllib.parse import urlsplit
+
+from .._page_feedback._contracts import FeedbackValidationError, normalize_site_id
 
 __all__ = [
     "CAPABILITIES",
@@ -116,16 +132,22 @@ MAX_ORIGINS_PER_PROFILE = 64
 #: Largest accepted rate-limit value in a policy.
 _MAX_RATE = 1_000_000
 
-#: Same site-ID rule as the page-feedback contract, so the two can be compared.
-_SITE_ID_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]{0,94}[A-Za-z0-9])?\Z")
 _REFERENCE_ID_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?\Z")
+#: GitHub ``owner/name``: owner 1-39 letters, digits or inner '-'; name
+#: 1-100 letters, digits, '.', '_' or '-', never ``.`` or ``..``.
+_REPOSITORY_RE = re.compile(
+    r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}/[A-Za-z0-9._-]{1,100}\Z"
+)
+_BRANCH_RE = re.compile(r"[A-Za-z0-9._/-]{1,255}\Z")
+#: Longest accepted ``note``; notes are for people reading the file.
+MAX_NOTE_CHARS = 200
 _HOST_LABEL_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z")
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 
 _TOP_KEYS = frozenset({"contract", "defaults", "profiles"})
 _TOP_REQUIRED = frozenset({"contract", "profiles"})
 _PROFILE_KEYS = frozenset(
-    {"site_id", "origins", "features", "capabilities", "local_dev"}
+    {"site_id", "origins", "features", "capabilities", "local_dev", "note"}
 )
 _PROFILE_REQUIRED = frozenset({"site_id", "origins"})
 _RATE_KEYS = frozenset({"requests_per_hour", "requests_per_day"})
@@ -136,7 +158,7 @@ _POLICY_KEYS: Mapping[str, frozenset[str]] = MappingProxyType(
         "share": _RATE_KEYS,
         "contribute": _RATE_KEYS,
         "learn_generation": _RATE_KEYS,
-        "learn_publication": _RATE_KEYS | {"target"},
+        "learn_publication": _RATE_KEYS | {"target", "repository", "branch"},
         "feedback": _RATE_KEYS | {"routes"},
     }
 )
@@ -164,12 +186,26 @@ class CapabilityPolicy:
         Storage target ID; set only for ``learn_publication``.
     routes : tuple of str
         Feedback route IDs; non-empty only for ``feedback``.
+    repository : str or None
+        ``owner/name`` overriding the target's repository, or None to use
+        the target's. ``learn_publication`` only.
+    branch : str or None
+        Branch overriding the target's, or None to use the target's.
+        ``learn_publication`` only.
+
+    Notes
+    -----
+    **Developer note** -- ``repository`` and ``branch`` only redirect the
+    target. The credential, workflow and path rules stay on the storage
+    target, so a profile can never name or reach a token.
     """
 
     requests_per_hour: int | None = None
     requests_per_day: int | None = None
     target: str | None = None
     routes: tuple[str, ...] = ()
+    repository: str | None = None
+    branch: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """
@@ -189,6 +225,10 @@ class CapabilityPolicy:
             out["target"] = self.target
         if self.routes:
             out["routes"] = list(self.routes)
+        if self.repository is not None:
+            out["repository"] = self.repository
+        if self.branch is not None:
+            out["branch"] = self.branch
         return out
 
 
@@ -209,13 +249,22 @@ class SiteProfile:
         Enabled capabilities only, in :data:`CAPABILITIES` order.
     local_dev : bool
         Whether this profile holds loopback development origins.
+    note : str or None
+        Free text for people reading the file; no logic reads it.
+
+    Notes
+    -----
+    **Developer note** -- Profiles are hashable (by every field but the
+    read-only capability mapping), so they can key caches and rate-limit
+    tables.
     """
 
     site_id: str
     origins: tuple[str, ...]
     features: tuple[str, ...] | None
-    capabilities: Mapping[str, CapabilityPolicy]
+    capabilities: Mapping[str, CapabilityPolicy] = field(hash=False)
     local_dev: bool = False
+    note: str | None = None
 
     def allows(self, capability: str) -> bool:
         """
@@ -257,6 +306,7 @@ class SiteProfile:
             "origins": list(self.origins),
             "features": None if self.features is None else list(self.features),
             "local_dev": self.local_dev,
+            "note": self.note,
             "capabilities": {
                 name: (
                     (self.capabilities[name].as_dict() or True)
@@ -282,7 +332,7 @@ class SiteRegistry:
     """
 
     profiles: tuple[SiteProfile, ...]
-    by_origin: Mapping[str, SiteProfile]
+    by_origin: Mapping[str, SiteProfile] = field(hash=False)
 
     def profile_for_origin(self, origin: str) -> SiteProfile | None:
         """
@@ -315,6 +365,35 @@ class SiteRegistry:
         """
         return tuple(sorted(self.by_origin))
 
+    def fingerprint(self) -> str:
+        """
+        Return a digest of the resolved registry.
+
+        Returns
+        -------
+        str
+            ``sha256:<hex>`` of the canonical JSON of every resolved
+            profile. Two files that resolve to the same policy (profile
+            order, key order, feature order, origin spelling or ``true``
+            versus an empty object aside) have the same fingerprint.
+
+        Notes
+        -----
+        **User note** -- Compare the fingerprint that ``validate`` prints
+        with the one the proxy logs at startup to confirm which registry a
+        deployment runs, without publishing the registry itself.
+        """
+        # Profile order never changes policy (lookup is by origin), so it
+        # must not change the fingerprint either.
+        ordered = sorted(self.profiles, key=lambda p: p.site_id)
+        canonical = json.dumps(
+            [p.as_dict() for p in ordered],
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=True,
+        )
+        return "sha256:" + hashlib.sha256(canonical.encode("ascii")).hexdigest()
+
     def summary(self) -> dict[str, Any]:
         """
         Return counts safe for a public status page.
@@ -322,11 +401,13 @@ class SiteRegistry:
         Returns
         -------
         dict
-            ``profiles``, ``origins`` and, per capability, how many sites
-            hold it. No origin, site ID or storage reference is included.
+            ``fingerprint``, ``profiles``, ``origins`` and, per capability,
+            how many sites hold it. No origin, site ID or storage reference
+            is included.
         """
         return {
             "contract": CONTRACT,
+            "fingerprint": self.fingerprint(),
             "profiles": len(self.profiles),
             "origins": len(self.by_origin),
             "sites_per_capability": {
@@ -399,6 +480,8 @@ def canonical_origin(value: Any) -> str:
         raise SiteProfileError(f"origin {value!r}: scheme must be http or https")
     if parts.username is not None or parts.password is not None:
         raise SiteProfileError(f"origin {value!r}: user info is not allowed")
+    if parts.netloc.endswith(":"):
+        raise SiteProfileError(f"origin {value!r}: empty port")
     if parts.path or parts.query or parts.fragment or "?" in text or "#" in text:
         raise SiteProfileError(
             f"origin {value!r}: path, query and fragment are not allowed"
@@ -420,8 +503,15 @@ def _canonical_netloc(host: str, port: int | None, scheme: str, *, value: Any) -
     except ValueError:
         address = None
     if address is None:
-        if not all(_HOST_LABEL_RE.fullmatch(label) for label in host.split(".")):
+        labels = host.split(".")
+        if not all(_HOST_LABEL_RE.fullmatch(label) for label in labels):
             raise SiteProfileError(f"origin {value!r}: invalid host name")
+        # Browsers read a host whose last label is numeric as an IPv4
+        # address (127.1 is 127.0.0.1), so it could never match as a name.
+        if labels[-1].isdigit():
+            raise SiteProfileError(
+                f"origin {value!r}: write an IP address in dotted-quad form"
+            )
         netloc = host
     else:
         netloc = f"[{host}]" if isinstance(address, ipaddress.IPv6Address) else host
@@ -474,6 +564,31 @@ def _reference_id(value: Any, where: str) -> str:
     return value
 
 
+def _repository(value: Any, where: str) -> str:
+    if not isinstance(value, str) or not _REPOSITORY_RE.fullmatch(value):
+        raise SiteProfileError(f"{where}: use owner/name")
+    if value.split("/", 1)[1] in {".", ".."}:
+        raise SiteProfileError(f"{where}: use owner/name")
+    return value
+
+
+def _branch(value: Any, where: str) -> str:
+    """Accept a branch name that ``git check-ref-format --branch`` accepts."""
+    if not isinstance(value, str) or not _BRANCH_RE.fullmatch(value):
+        raise SiteProfileError(f"{where}: invalid branch name")
+    parts = value.split("/")
+    if (
+        any(
+            not part or part.startswith(".") or part.endswith(".lock") for part in parts
+        )
+        or ".." in value
+        or value.endswith(".")
+        or value.startswith("-")
+    ):
+        raise SiteProfileError(f"{where}: invalid branch name")
+    return value
+
+
 def _check_limits(hourly: int | None, daily: int | None, where: str) -> None:
     if hourly is not None and daily is not None and hourly > daily:
         raise SiteProfileError(
@@ -501,6 +616,12 @@ def _parse_policy(
     target = obj.get("target")
     if target is not None:
         target = _reference_id(target, f"{where}.target")
+    repository = obj.get("repository")
+    if repository is not None:
+        repository = _repository(repository, f"{where}.repository")
+    branch = obj.get("branch")
+    if branch is not None:
+        branch = _branch(branch, f"{where}.branch")
     routes: tuple[str, ...] = ()
     if "routes" in obj:
         raw_routes = obj["routes"]
@@ -512,7 +633,7 @@ def _parse_policy(
         )
         if len(set(routes)) != len(routes):
             raise SiteProfileError(f"{where}.routes: duplicate route id")
-    return CapabilityPolicy(hourly, daily, target, routes)
+    return CapabilityPolicy(hourly, daily, target, routes, repository, branch)
 
 
 def _parse_defaults(raw: Any) -> Mapping[str, CapabilityPolicy]:
@@ -536,6 +657,8 @@ def _merge(base: CapabilityPolicy, override: CapabilityPolicy) -> CapabilityPoli
         base.requests_per_day if daily is None else daily,
         override.target,
         override.routes,
+        override.repository,
+        override.branch,
     )
 
 
@@ -587,6 +710,23 @@ def _parse_features(raw: Any, where: str) -> tuple[str, ...]:
             raise SiteProfileError(f"{where}: duplicate feature {item!r}")
         names.append(item)
     return tuple(sorted(names))
+
+
+def _site_id(value: Any, where: str) -> str:
+    """Apply the page-feedback ``site_id`` rule, requiring its canonical form.
+
+    The rule is owned by the feedback contract, so a profile and a feedback
+    event can never disagree about what a valid ``site_id`` is.
+    """
+    try:
+        canonical = normalize_site_id(value)
+    except FeedbackValidationError:
+        raise SiteProfileError(f"{where}: use a stable ASCII identifier") from None
+    if canonical != value:
+        raise SiteProfileError(f"{where}: write it as {canonical!r}")
+    if canonical in RESERVED_SITE_IDS:
+        raise SiteProfileError(f"{where}: {canonical!r} is reserved")
+    return canonical
 
 
 def _parse_origins(raw: Any, *, local_dev: bool, where: str) -> tuple[str, ...]:
@@ -660,15 +800,20 @@ def _parse_profile(
     where = f"profiles[{index}]"
     obj = _object(raw, where)
     _check_keys(obj, _PROFILE_KEYS, _PROFILE_REQUIRED, where)
-    site_id = obj["site_id"]
-    if not isinstance(site_id, str) or not _SITE_ID_RE.fullmatch(site_id):
-        raise SiteProfileError(f"{where}.site_id: use a stable ASCII identifier")
-    if site_id in RESERVED_SITE_IDS:
-        raise SiteProfileError(f"{where}.site_id: {site_id!r} is reserved")
+    site_id = _site_id(obj["site_id"], f"{where}.site_id")
     where = f"profiles[{index}] ({site_id})"
     local_dev = obj.get("local_dev", False)
     if not isinstance(local_dev, bool):
         raise SiteProfileError(f"{where}.local_dev: must be true or false")
+    note = obj.get("note")
+    if note is not None and not (
+        isinstance(note, str)
+        and 0 < len(note) <= MAX_NOTE_CHARS
+        and all(" " <= ch <= "~" for ch in note)
+    ):
+        raise SiteProfileError(
+            f"{where}.note: 1-{MAX_NOTE_CHARS} printable ASCII characters"
+        )
     origins = _parse_origins(
         obj["origins"], local_dev=local_dev, where=f"{where}.origins"
     )
@@ -690,6 +835,7 @@ def _parse_profile(
         features=features,
         capabilities=MappingProxyType(resolved),
         local_dev=local_dev,
+        note=note,
     )
 
 

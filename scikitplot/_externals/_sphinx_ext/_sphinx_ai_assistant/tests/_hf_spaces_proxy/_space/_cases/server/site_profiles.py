@@ -138,3 +138,25 @@ def test_site_profiles_file_replaces_the_registry_and_bad_files_stop_the_proxy(t
     )
     assert failed.returncode != 0
     assert "[SITE_PROFILES_INVALID]" in failed.stderr
+
+
+def test_startup_logs_counts_and_fingerprint_and_warns_on_local_dev(tmp_path):
+    doc = {"contract": sp.CONTRACT, "profiles": [
+        {"site_id": "secret-site-name", "origins": ["https://hidden.example.org"],
+         "features": ["assistant"]},
+        {"site_id": "dev-docs", "origins": ["http://127.0.0.1:8000"],
+         "local_dev": True, "features": ["assistant"]},
+    ]}
+    path = _write(tmp_path, doc)
+    env = os.environ.copy()
+    env["SITE_PROFILES_FILE"] = str(path)
+    done = subprocess.run(
+        [sys.executable, "-c", "from _space import _server"], cwd=PROXY, env=env,
+        text=True, capture_output=True, check=True,
+    )
+    out = done.stdout + done.stderr
+    (loaded,) = [line for line in out.splitlines() if "[SITE_PROFILES_LOADED]" in line]
+    assert sp.load_site_profiles(path).fingerprint() in loaded
+    for secret in ("secret-site-name", "hidden.example.org", "dev-docs", "127.0.0.1"):
+        assert secret not in loaded
+    assert "[SITE_PROFILES_LOCAL_DEV]" in out

@@ -235,7 +235,31 @@ Registry shape (illustrative):
 ```
 
 In `capabilities`, a value is `false`, `true` (use `defaults`), or an
-object that overrides named default fields. The loader is the single authority: it
+object that overrides named default fields. `learn_publication` may also
+set `repository` and `branch`, overriding the target's defaults while the
+target keeps the credential and workflow. A `note` field holds free text
+for people reading the file. The registry has a `fingerprint` (SHA-256 of
+the resolved profiles), which `validate` prints and the proxy logs at
+startup, so a same-day cutover can confirm which registry each deployment
+runs.
+
+Design rules that keep the contract safe to extend:
+
+- The feature table is frozen for `v1`. A new capability is a new key
+  that profiles opt into; changing what a feature grants needs `v2`, so a
+  deployed file never gains a capability it did not ask for.
+- No inert settings: a policy field (allowed models, body size) joins the
+  contract in the increment that enforces it.
+- The `site_id` rule is imported from the page-feedback contract, never
+  copied.
+- Where page feedback is stored stays with the feedback route (repository,
+  branch, path per site and channel); a profile references route IDs only.
+  Moving each site's feedback to its own repository
+  (`scikit-plots/scikit-plots-feedback`, `scikit-plots/learn-feedback`,
+  `scikit-plots/sphinx-ai-learn-template-feedback`) is a route change in
+  its own pull request, made once those repositories exist and the
+  feedback token can write to them; it narrows
+  `_sphinx_feedback/feedback-stored-per-site-and-channel.md`. The loader is the single authority: it
 returns an immutable registry (origin to profile dictionary, frozen
 policies), and the same loader backs a command-line validator
 (`validate`, and `explain <origin>` printing the resolved policy) for
