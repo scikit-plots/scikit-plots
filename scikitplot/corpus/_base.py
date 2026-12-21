@@ -1055,9 +1055,13 @@ class DocumentReader(abc.ABC):
     Creating a reader via the factory:
 
     >>> from pathlib import Path
+    >>> _ = Path("corpus.txt").write_text(
+    ...     "The quick brown fox jumps over the lazy dog.", encoding="utf-8"
+    ... )
     >>> reader = DocumentReader.create(Path("corpus.txt"))
     >>> for doc in reader.get_documents():
-    ...     print(doc.doc_id, doc.word_count)
+    ...     print(type(reader).__name__, doc.word_count)
+    TextReader 9
 
     Implementing a minimal reader:
 
@@ -1399,6 +1403,7 @@ class DocumentReader(abc.ABC):
         Examples
         --------
         >>> from pathlib import Path
+        >>> from scikitplot.corpus._readers import TextReader
         >>> reader = TextReader(input_path=Path("/data/corpus.txt"))
         >>> reader.file_name
         'corpus.txt'
@@ -1425,6 +1430,7 @@ class DocumentReader(abc.ABC):
 
         Examples
         --------
+        >>> from pathlib import Path
         >>> reader = DocumentReader.create(Path("missing.txt"))
         >>> reader.validate_input()
         Traceback (most recent call last):
@@ -1749,10 +1755,13 @@ class DocumentReader(abc.ABC):
         Examples
         --------
         >>> from pathlib import Path
+        >>> _ = Path("corpus.txt").write_text(
+        ...     "A sentence long enough to pass the default filter.", encoding="utf-8"
+        ... )
         >>> reader = DocumentReader.create(Path("corpus.txt"))
         >>> docs = list(reader.get_documents())
-        >>> all(isinstance(d, CorpusDocument) for d in docs)
-        True
+        >>> len(docs), all(isinstance(d, CorpusDocument) for d in docs)
+        (1, True)
         """  # noqa: D205
         self.validate_input()
         # Reports describe the current reader run only; stale degradation from
@@ -2099,8 +2108,9 @@ class DocumentReader(abc.ABC):
 
         Examples
         --------
-        >>> DocumentReader.supported_types()
-        ['.pdf', '.txt', '.xml', '.zip']
+        >>> types = DocumentReader.supported_types()
+        >>> {".pdf", ".txt", ".xml", ".zip"} <= set(types), types == sorted(types)
+        (True, True)
         """
         return sorted(cls._registry.keys())
 
@@ -2373,24 +2383,30 @@ class DocumentReader(abc.ABC):
         --------
         Single file (backward-compatible):
 
+        >>> from pathlib import Path
+        >>> _ = Path("hamlet.txt").write_text(
+        ...     "To be, or not to be, that is the question.", encoding="utf-8"
+        ... )
         >>> reader = DocumentReader.create(Path("hamlet.txt"))
-        >>> docs = list(reader.get_documents())
+        >>> [d.text for d in reader.get_documents()]
+        ['To be, or not to be, that is the question.']
 
-        URL string auto-detected — no from_url() call required:
+        URL string auto-detected — no from_url() call required (needs the
+        network):
 
-        >>> reader = DocumentReader.create(
+        >>> reader = DocumentReader.create(  # doctest: +SKIP
         ...     "https://en.wikipedia.org/wiki/Python_(programming_language)"
         ... )
 
-        Mixed multi-source batch:
+        Mixed multi-source batch (needs the audio backend and the network):
 
-        >>> reader = DocumentReader.create(
+        >>> reader = DocumentReader.create(  # doctest: +SKIP
         ...     Path("podcast.mp3"),
         ...     "report.pdf",
         ...     "https://iris.who.int/api/bitstreams/abc/content",
         ...     source_type=[SourceType.PODCAST, SourceType.RESEARCH, SourceType.IMAGE],
         ... )
-        >>> docs = list(reader.get_documents())  # chained stream from all three
+        >>> docs = list(reader.get_documents())  # doctest: +SKIP
         """
         if not input_path:
             raise ValueError("DocumentReader.create: at least one source is required.")
@@ -2836,11 +2852,17 @@ class DocumentReader(abc.ABC):
 
         Examples
         --------
-        >>> reader = DocumentReader.from_url("https://en.wikipedia.org/wiki/Python")
-        >>> docs = list(reader.get_documents())
+        Both need the network:
 
-        >>> yt = DocumentReader.from_url("https://www.youtube.com/watch?v=rwPISgZcYIk")
-        >>> docs = list(yt.get_documents())
+        >>> reader = DocumentReader.from_url(  # doctest: +SKIP
+        ...     "https://en.wikipedia.org/wiki/Python"
+        ... )
+        >>> docs = list(reader.get_documents())  # doctest: +SKIP
+
+        >>> yt = DocumentReader.from_url(  # doctest: +SKIP
+        ...     "https://www.youtube.com/watch?v=rwPISgZcYIk"
+        ... )
+        >>> docs = list(yt.get_documents())  # doctest: +SKIP
         """
         import os as _os  # noqa: PLC0415
         import re as _re  # noqa: PLC0415
@@ -3119,11 +3141,15 @@ class _MultiSourceReader:
     Examples
     --------
     >>> from pathlib import Path
-    >>> import scikitplot.corpus._readers
-    >>> reader = DocumentReader.create(Path("a.txt"), Path("b.pdf"))
+    >>> _ = Path("a.txt").write_text(
+    ...     "First source, a plain text file.", encoding="utf-8"
+    ... )
+    >>> _ = Path("b.md").write_text("Second source, a Markdown file.", encoding="utf-8")
+    >>> reader = DocumentReader.create(Path("a.txt"), Path("b.md"))
     >>> type(reader).__name__
     '_MultiSourceReader'
-    >>> docs = list(reader.get_documents())
+    >>> [d.text for d in reader.get_documents()]
+    ['First source, a plain text file.', 'Second source, a Markdown file.']
     """
 
     def __init__(self, readers: list[DocumentReader]) -> None:
@@ -3344,11 +3370,17 @@ class DummyReader(DocumentReader):
 
         Examples
         --------
-        >>> ok, errors = DummyReader.check(
-        ...     Path("report.pdf"),
-        ...     "https://www.who.int/europe/news/item/...",
-        ... )
+        >>> from pathlib import Path
+        >>> _ = Path("report.txt").write_text("present", encoding="utf-8")
+        >>> ok, errors = DummyReader.check(Path("report.txt"), Path("missing.pdf"))
         >>> print(f"{len(ok)} OK, {len(errors)} failed")
+        1 OK, 1 failed
+
+        A URL source is checked with a HEAD request (needs the network):
+
+        >>> ok, errors = DummyReader.check(  # doctest: +SKIP
+        ...     "https://www.who.int/europe/news/item/..."
+        ... )
         """
         import re as _re  # noqa: PLC0415
         import urllib.error as _ue  # noqa: PLC0415
@@ -3515,21 +3547,29 @@ class PipelineGuard:
     --------
     Basic error isolation — skip broken documents:
 
+    >>> from pathlib import Path
+    >>> from scikitplot.corpus._schema import ErrorPolicy
+    >>> _ = Path("a.txt").write_text(
+    ...     "A first document of plain text.", encoding="utf-8"
+    ... )
+    >>> reader = DocumentReader.create(Path("a.txt"))
     >>> guard = PipelineGuard(policy=ErrorPolicy.SKIP)
     >>> docs = list(guard.iter(reader.get_documents()))
+    >>> len(docs)
+    1
 
     Full pipeline with dedup and checkpoint:
 
-    >>> from pathlib import Path
     >>> guard = PipelineGuard(
     ...     policy=ErrorPolicy.COLLECT,
     ...     dedup=True,
     ...     checkpoint_path=Path("corpus.ckpt.jsonl"),
     ...     checkpoint_every=200,
     ... )
-    >>> for doc in guard.iter(reader.get_documents()):
-    ...     process(doc)
+    >>> texts = [doc.text for doc in guard.iter(reader.get_documents())]
     >>> guard.close()
+    >>> texts
+    ['A first document of plain text.']
 
     Context manager (auto-close):
 
@@ -3538,9 +3578,11 @@ class PipelineGuard:
 
     Wrap :class:`_MultiSourceReader`:
 
-    >>> reader = DocumentReader.create(Path("a.mp3"), Path("b.pdf"))
+    >>> _ = Path("b.md").write_text("A second document, in Markdown.", encoding="utf-8")
+    >>> reader = DocumentReader.create(Path("a.txt"), Path("b.md"))
     >>> guard = PipelineGuard(policy=ErrorPolicy.SKIP)
-    >>> docs = list(guard.iter(reader.get_documents()))
+    >>> len(list(guard.iter(reader.get_documents())))
+    2
     """
 
     def __init__(

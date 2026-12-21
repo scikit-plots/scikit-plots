@@ -1,0 +1,6 @@
+- The examples in the ``scikitplot.corpus`` base module's docstrings run as
+  written: they import what they use and write the small files they read,
+  and the network-only ones are marked to skip. A new test runs the examples
+  of every corpus module that passes (48 modules) so they cannot drift again;
+  the 47 modules whose examples do not run yet are listed and fixed in later
+  changes.

@@ -1,5 +1,11 @@
 # Corpus maintenance history
 
+## 2026-12-21 - docstring examples run, as a ratchet, PR 1258
+
+- CI runs `--doctest-rst`, never module doctests, so the corpus examples drifted: of the 95 modules with examples, 48 had failing ones (missing imports such as `Path` or `TextReader`, files that do not exist such as `corpus.txt`, undefined names such as `reader`, network calls). New `tests/test__doctest_examples.py` runs every example of each module in `DOCTESTED` (doctest `ELLIPSIS | NORMALIZE_WHITESPACE`) in a temporary folder, with the reader registry restored and checked (an example may define a reader), and fails with every failing example. `PENDING` lists the rest and only shrinks; a completeness test makes each module with examples appear in exactly one list, so a new module is doctested from the start.
+- `DOCTESTED` starts with the 47 modules whose examples already ran and `_base`, whose 10 failing examples now import what they use, write the files they read and show real output; the network-only ones (`create` with a URL, `from_url`, `DummyReader.check` of a URL) carry `+SKIP` with the reason. `conftest.py` gives `pytest --doctest-modules` runs their own folder too, so examples never write into a checkout.
+- Evidence: the ratchet 49 passed; corpus suite 7225 passed, 161 skipped (`-n 2`); `pytest --doctest-modules _base.py`: 17 passed, 1 skipped; mutation spec `corpus_doctest_ratchet.json` 6/6.
+
 ## 2026-12-21 - min_chars counts content, not whitespace, PR 1256
 
 - `DefaultFilter.min_chars` was documented three ways: the parameter ("non-whitespace characters"), the class rules ("character count (after stripping)") and the example (`"p. 56, 57."` dropped). The code took `len(text.strip())`, inner whitespace included, under a comment saying "too few non-whitespace characters", so the example failed. The parameter contract wins: whitespace is not content, and counting it let padded fragments through. New `_has_min_chars` counts non-whitespace characters (`str.isspace`, so tabs, line breaks, no-break and ideographic spaces too) and stops at the threshold, so a long document costs at most `min_chars` steps, not a pass over its text; `min_chars=0` disables it. `min_words` and `min_chars` must be ints (a bool is not).

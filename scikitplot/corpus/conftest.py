@@ -295,3 +295,18 @@ def _no_nltk_download(monkeypatch: pytest.MonkeyPatch) -> None:
         )
 
     monkeypatch.setattr(nltk, "download", refuse)
+
+
+@pytest.fixture(autouse=True)
+def _doctests_run_in_a_temporary_folder(request: pytest.FixtureRequest) -> None:
+    """
+    Run a module doctest (``pytest --doctest-modules``) in its own folder.
+
+    The corpus examples write the small files they read (``corpus.txt``,
+    ``a.txt``); run from a checkout they would otherwise land there. The
+    ``tests/test__doctest_examples.py`` runner does the same for itself.
+    """
+    if type(request.node).__name__ != "DoctestItem":
+        return
+    tmp_path = request.getfixturevalue("tmp_path")
+    request.getfixturevalue("monkeypatch").chdir(tmp_path)
