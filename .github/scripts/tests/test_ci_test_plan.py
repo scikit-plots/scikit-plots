@@ -827,5 +827,36 @@ class TestShippedConfiguration(unittest.TestCase):
                 self.assertEqual(len(covering), 1)
 
 
+
+class ReportJobTests(unittest.TestCase):
+    """The coverage workflow's report job: always a verdict, work only when useful."""
+
+    WORKFLOW = Path(__file__).resolve().parents[2] / "workflows" / "ci_codecov_test_coverage.yml"
+
+    def setUp(self):
+        text = self.WORKFLOW.read_text(encoding="utf-8")
+        self.job = text.split("\n  report:\n", 1)[1]
+        self.steps = {
+            chunk.split("\n", 1)[0].strip().strip('"'): chunk
+            for chunk in self.job.split("\n      - name: ")[1:]
+        }
+
+    def test_the_required_check_always_runs_and_decides(self):
+        header = self.job.split("\n    steps:", 1)[0]
+        self.assertIn("if: always() && github.repository", header)
+        self.assertIn("        if: always()\n", self.steps["🚦 Result of the run"])
+
+    def test_no_work_on_a_cancelled_run(self):
+        work = [n for n, s in self.steps.items() if "needs.plan.outputs.run == 'true'" in s]
+        self.assertGreaterEqual(len(work), 8)
+        for name in work:
+            self.assertIn("success() && !cancelled() && ", self.steps[name], name)
+
+    def test_codecov_only_after_every_shard_succeeded(self):
+        (upload,) = [s for n, s in self.steps.items() if "Codecov" in n and "Upload" in n]
+        for part in ("!cancelled()", "needs.test.result == 'success'", "needs.plan.outputs.mode == 'all'"):
+            self.assertIn(part, upload)
+
+
 if __name__ == "__main__":
     unittest.main()

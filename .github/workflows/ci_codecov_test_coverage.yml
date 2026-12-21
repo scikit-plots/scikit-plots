@@ -460,6 +460,14 @@ jobs:
     # must run whatever its needs did and decide in its last step. Under
     # success() a failed shard made it *skipped*, and GitHub reports a job
     # skipped by its condition as passing, so a red run counted as green.
+    # What it does then:
+    #   tests succeeded  -> combine, analyse, upload to Codecov (full runs);
+    #   tests failed, or a shard hit its time limit -> combine and analyse
+    #     (the failing shards' durations and evidence), no upload;
+    #   the run was cancelled -> no work (cancelled() is true only for a
+    #     cancelled run, not for one job's timeout), only the result step.
+    # The result step runs under always(), so the check never ends with
+    # every step skipped, which GitHub would also report as passing.
     if: always() && github.repository == 'scikit-plots/scikit-plots'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -476,7 +484,7 @@ jobs:
         run: echo "No file of the library changed; no test job was needed." >> "$GITHUB_STEP_SUMMARY"
 
       - name: "⬇️ Checkout (cloned) repository"
-        if: needs.plan.outputs.run == 'true'
+        if: success() && !cancelled() && needs.plan.outputs.run == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false  # Prevents accidental credential exposure
@@ -484,13 +492,13 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.ref }}
 
       - name: Set up Python
-        if: needs.plan.outputs.run == 'true'
+        if: success() && !cancelled() && needs.plan.outputs.run == 'true'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
       - name: "⬇️ Collect every shard's coverage data"
-        if: needs.plan.outputs.run == 'true'
+        if: success() && !cancelled() && needs.plan.outputs.run == 'true'
         # A shard that failed before its upload leaves nothing to collect;
         # that is reported by the last step, so only a run whose shards all
         # succeeded may fail here.
@@ -502,7 +510,7 @@ jobs:
           merge-multiple: true
 
       - name: "🧮 Combine coverage"
-        if: needs.plan.outputs.run == 'true'
+        if: success() && !cancelled() && needs.plan.outputs.run == 'true'
         run: |
           set -Eeuo pipefail
           python -m pip install --upgrade pip
@@ -533,7 +541,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: "⏱️ Refresh the duration estimates"
-        if: needs.plan.outputs.run == 'true'
+        if: success() && !cancelled() && needs.plan.outputs.run == 'true'
         run: |
           set -Eeuo pipefail
           shopt -s nullglob
@@ -545,7 +553,7 @@ jobs:
           fi
 
       - name: "⬆️ Keep the combined report"
-        if: needs.plan.outputs.run == 'true'
+        if: success() && !cancelled() && needs.plan.outputs.run == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-report
@@ -561,7 +569,7 @@ jobs:
         # their evidence (.github/ci/README.md, section 12). The tests decide
         # the result of the run, not this analysis, so a failure here does
         # not fail the run; the analyzer's own tests run in the plan job.
-        if: needs.plan.outputs.run == 'true'
+        if: success() && !cancelled() && needs.plan.outputs.run == 'true'
         continue-on-error: true
         run: |
           set -Eeuo pipefail
@@ -579,7 +587,7 @@ jobs:
             --step-summary "$GITHUB_STEP_SUMMARY"
 
       - name: "⬆️ Keep the performance report"
-        if: needs.plan.outputs.run == 'true' && hashFiles('test-perf/summary.json') != ''
+        if: success() && !cancelled() && needs.plan.outputs.run == 'true' && hashFiles('test-perf/summary.json') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-perf
@@ -591,7 +599,7 @@ jobs:
       ## that tested only some submodules would look like a collapse, so only
       ## a complete and successful run is uploaded.
       - name: "☂️ Upload coverage reports to Codecov"
-        if: needs.plan.outputs.mode == 'all' && needs.test.result == 'success' && hashFiles('coverage.xml') != ''
+        if: success() && !cancelled() && needs.plan.outputs.mode == 'all' && needs.test.result == 'success' && hashFiles('coverage.xml') != ''
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         continue-on-error: true
         with:
@@ -602,6 +610,7 @@ jobs:
           verbose: true # optional (default = false)
 
       - name: "🚦 Result of the run"
+        if: always()
         run: |
           set -Eeuo pipefail
           echo "plan=${PLAN_RESULT} run=${PLAN_RUN} mode=${PLAN_MODE} test=${TEST_RESULT}"
@@ -613,6 +622,6 @@ jobs:
             exit 0
           fi
           if [ "$TEST_RESULT" != "success" ]; then
-            echo "::error::at least one test job did not succeed (${TEST_RESULT})"
+            echo "::error::at least one test job did not succeed (${TEST_RESULT}; cancelled also means a shard hit its time limit)"
             exit 1
           fi
