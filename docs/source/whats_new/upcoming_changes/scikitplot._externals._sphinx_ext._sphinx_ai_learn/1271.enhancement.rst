@@ -1,0 +1,7 @@
+- AI Learn can say what changed in the catalog since a draft was generated:
+  ``_publication_drift_cli`` finds the commit whose content has the draft's
+  revision (from git objects, without a checkout) and lists the records and
+  sections added, changed or deleted since, as a pull request section or JSON.
+  An unknown revision is reported, never guessed. The new
+  ``content_revision`` gives the revision of any set of JSON files with the
+  loader's own parsing and hashing.

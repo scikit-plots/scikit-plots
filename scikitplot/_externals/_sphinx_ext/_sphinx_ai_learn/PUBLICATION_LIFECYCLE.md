@@ -160,6 +160,17 @@ reviewer sees that the catalog moved.
 `publication_plan` itself, given an explicit transaction, still requires the exact
 base revision it was prepared against.
 
+### What changed since the draft (drift)
+
+`review.stale_base` says that the catalog moved; `_publication_drift_cli` says what
+moved. It finds the newest commit touching the content root whose files have the
+draft's `base_revision` (computed from git objects with
+`_materialize.content_revision`, the loader's own parsing and hashing) and lists the
+records and sections added, changed or deleted since, feedback sidecars excluded.
+Publication workflows put its `--markdown` output in the pull request body; when the
+revision is not in the searched history (`--max-commits`, default 200) it says so
+instead of guessing.
+
 ### Definition fan-out
 
 Adding a Prompt or Skill is atomic across all Topics. One operation proposes:
