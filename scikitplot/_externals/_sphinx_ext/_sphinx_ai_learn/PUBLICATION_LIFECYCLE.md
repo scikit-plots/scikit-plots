@@ -130,8 +130,35 @@ canonical JSON projectors as `_materialize.py` to calculate the future tree.
 It returns exact changed/added JSON bytes, deleted JSON paths, routes, affected
 IDs, base revision, and future revision. It never emits RST.
 
-A stale base revision is a hard failure. The caller must review/replan against
-the new tree rather than silently rebasing generated content.
+### One subject, many generations
+
+A transported request (`_publication_request_cli.plan_publication_request`, used
+by the repository workflow and by the template's offline `learn_content.py apply`)
+never duplicates a subject. A record draft whose subject already exists becomes
+`upsert-section` operations on that record: its summary becomes a generation of the
+kind's summary section (`summary`, `statement` or `overview`), and each section a
+generation of the section with the same ID, added when missing. A subject is one
+kind plus one identity: a source's URL, or the full title compared in any script
+with case, punctuation and spacing ignored. Record IDs are not compared, because
+many are chosen by hand and title-derived IDs are truncated. `as_new_record: true`
+asks for a separate record instead; an explicit `artifact_id` that is taken fails.
+
+### Stale bases replan; conflicts fail
+
+The request names the catalog revision its draft was generated against. The
+planner always plans against the *current* tree, and each operation fails closed
+only when its own target is gone: the subject of a section generation, a context
+record the draft was generated from (`provenance.context_ids`), an explicit ID that
+is taken. A merge of anything else in between does not invalidate a contribution, so
+two contributors can publish to one subject, or to different ones, from the same
+catalog. The plan's `review` object (copied into the review bundle) records the
+decision for the reviewer: `identity` (`new-record` or `new-generation`),
+`subject_id`, `generated_against`, `current_revision`, `stale_base` and
+`context_ids`. Nothing is rebased silently: the generated text is unchanged and the
+reviewer sees that the catalog moved.
+
+`publication_plan` itself, given an explicit transaction, still requires the exact
+base revision it was prepared against.
 
 ### Definition fan-out
 
