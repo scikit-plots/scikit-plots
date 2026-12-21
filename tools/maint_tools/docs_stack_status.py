@@ -355,6 +355,13 @@ _LINKS = {
 }
 
 
+#: The one-click workflow that updates each downstream repository.
+_UPDATE = {
+    "learn": f"{_LINKS['learn']}/actions/workflows/vendor-update.yml",
+    "template": f"{_LINKS['template']}/actions/workflows/vendor-upstream.yml",
+}
+
+
 def report(fetch: Fetch, reference: str) -> Dict[str, Any]:
     """
     Read every target and compare it with *reference*.
@@ -387,9 +394,43 @@ def report(fetch: Fetch, reference: str) -> Dict[str, Any]:
     return {"reference": reference, "targets": rows}
 
 
+def next_steps(data: Dict[str, Any]) -> List[str]:
+    """
+    Say what brings every target to the reference, in the order it must happen.
+
+    Parameters
+    ----------
+    data : dict
+        A :func:`report` result.
+
+    Returns
+    -------
+    list of str
+        Markdown sentences; empty when every target is current.
+    """
+    reference = data["reference"]
+    rows = {row["name"]: row for row in data["targets"]}
+    steps: List[str] = []
+    unread = [name for name, row in rows.items() if row["relation"] == "unknown"]
+    if unread:
+        steps.append(f"Could not read: {', '.join(unread)}. Run `status` again.")
+    stale = [n for n in _UPDATE if n in rows and n not in unread and not rows[n]["aligned"]]
+    if stale:
+        links = " and ".join(f"[{name}]({_UPDATE[name]})" for name in stale)
+        steps.append(
+            f"Update {links}: **Run workflow** with `ref` = `{reference}`, or run "
+            "`propose` here. Merge the pull requests they open."
+        )
+    space = rows.get("space")
+    if space and "space" not in unread and not space["aligned"]:
+        after = "After those merges, run" if stale else "Run"
+        steps.append(f"{after} `deploy` here to update the Space.")
+    return steps
+
+
 def markdown(data: Dict[str, Any]) -> str:
     """
-    Render a report as a Markdown table.
+    Render a report as a Markdown table, with the next steps below it.
 
     Parameters
     ----------
@@ -413,6 +454,10 @@ def markdown(data: Dict[str, Any]) -> str:
             f"| [{row['name']}]({row['link']}) | {commit} | {mark} {row['relation']} "
             f"| {row['detail']} |"
         )
+    steps = next_steps(data)
+    if steps:
+        lines += ["", "**Next**", ""]
+        lines += [f"{number}. {step}" for number, step in enumerate(steps, 1)]
     return "\n".join(lines) + "\n"
 
 
