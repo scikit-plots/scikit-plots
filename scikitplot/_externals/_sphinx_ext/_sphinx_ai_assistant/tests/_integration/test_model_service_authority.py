@@ -68,7 +68,7 @@ def test_proxy_path2_preserves_structured_contract() -> None:
     assert "and not BACKEND_URL" in forward
     assert 'url.rstrip("/") == HF_SPACES_MODEL_URL.rstrip("/")' in forward
     route_src = src[src.index('@app.post("/v1/chat/completions")'):src.index('@app.post("/v1/contribute")')]
-    assert route_src.count("_forward(upstream_body, structured_body=body)") == 2
+    assert route_src.count("_forward(upstream_body, structured_body=body)") == 1
 
 
 def test_model_readme_no_longer_documents_openai_messages_as_public_contract() -> None:
