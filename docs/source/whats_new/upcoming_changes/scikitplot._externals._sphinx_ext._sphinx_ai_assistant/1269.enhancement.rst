@@ -1,0 +1,6 @@
+- The AI proxy's shipped site profile for sphinx-ai-learn-template publishes
+  reviewed AI Learn drafts to that repository (target ``github-template-ai``)
+  as draft pull requests, opened by its new **AI Learn reviewed publication**
+  workflow. A draft changes nothing on the site until a maintainer marks it
+  ready and merges it. The proxy's dispatch credential needs Actions
+  read/write on that repository too.
