@@ -809,7 +809,9 @@ class DefaultFilter(FilterBase):
 
     1. The text contains no Unicode letter characters (punctuation/digit-only).
     2. The word count is less than ``min_words``.
-    3. The character count (after stripping) is less than ``min_chars``.
+    3. The text has fewer than ``min_chars`` non-whitespace characters
+       (spaces, tabs and line breaks are not content, so ``"p. 56, 57."``
+       counts 8, not 10).
 
     Parameters
     ----------
@@ -860,20 +862,23 @@ class DefaultFilter(FilterBase):
         min_words : int, optional
             Minimum word count.  Default: 3.
         min_chars : int, optional
-            Minimum character count.  Default: 10.
+            Minimum number of non-whitespace characters.  Default: 10.
         word_count : {"script", "whitespace"} or callable, optional
             How words are counted.  Default: ``"script"``.
 
         Raises
         ------
+        TypeError
+            If ``min_words`` or ``min_chars`` is not an int (a bool is not).
         ValueError
             If ``min_words`` or ``min_chars`` is negative, or ``word_count``
             is neither a known name nor callable.
         """
-        if min_words < 0:
-            raise ValueError(f"DefaultFilter.min_words must be >= 0; got {min_words!r}")
-        if min_chars < 0:
-            raise ValueError(f"DefaultFilter.min_chars must be >= 0; got {min_chars!r}")
+        for name, value in (("min_words", min_words), ("min_chars", min_chars)):
+            if not isinstance(value, int) or isinstance(value, bool):
+                raise TypeError(f"DefaultFilter.{name} must be an int; got {value!r}")
+            if value < 0:
+                raise ValueError(f"DefaultFilter.{name} must be >= 0; got {value!r}")
         if not (callable(word_count) or word_count in _WORD_COUNTS):
             raise ValueError(
                 f"DefaultFilter.word_count must be one of {_WORD_COUNTS} or a"
@@ -913,8 +918,8 @@ class DefaultFilter(FilterBase):
 
         Notes
         -----
-        Character count is measured on the stripped text to avoid counting
-        surrounding whitespace as content.
+        Characters are counted without whitespace, inside the text as well
+        as around it: whitespace is not content.
         """
         text = doc.text
         stripped = text.strip()
@@ -928,10 +933,27 @@ class DefaultFilter(FilterBase):
             return False
 
         # Guard: too few non-whitespace characters
-        if len(stripped) < self.min_chars:  # noqa: SIM103
-            return False
+        return self._has_min_chars(stripped)
 
-        return True
+    def _has_min_chars(self, text: str) -> bool:
+        """
+        Return ``True`` when *text* has at least ``min_chars`` non-whitespace characters.
+
+        Stops counting once the threshold is reached, so a long document
+        costs at most ``min_chars`` steps past its leading whitespace-free
+        run, not a pass over the whole text.
+        """
+        if self.min_chars <= 0:
+            return True
+        if len(text) < self.min_chars:  # fewer characters of any kind
+            return False
+        seen = 0
+        for ch in text:
+            if not ch.isspace():
+                seen += 1
+                if seen >= self.min_chars:
+                    return True
+        return False
 
     def __repr__(self) -> str:  # noqa: D105
         return (

@@ -1,5 +1,12 @@
 # Corpus maintenance history
 
+## 2026-12-21 - min_chars counts content, not whitespace, PR 1256
+
+- `DefaultFilter.min_chars` was documented three ways: the parameter ("non-whitespace characters"), the class rules ("character count (after stripping)") and the example (`"p. 56, 57."` dropped). The code took `len(text.strip())`, inner whitespace included, under a comment saying "too few non-whitespace characters", so the example failed. The parameter contract wins: whitespace is not content, and counting it let padded fragments through. New `_has_min_chars` counts non-whitespace characters (`str.isspace`, so tabs, line breaks, no-break and ideographic spaces too) and stops at the threshold, so a long document costs at most `min_chars` steps, not a pass over its text; `min_chars=0` disables it. `min_words` and `min_chars` must be ints (a bool is not).
+- Real text (the project's `docs/source/**/*.rst`, 607 files, split into paragraphs and lines, default filter): paragraphs kept 8,632 -> 8,630 of 9,844; lines 20,298 -> 20,228 of 28,923. Every newly dropped chunk is a fragment (`If you ran:`, `pytest -n 4`, `$ git push`, table cells such as `* - Backend`); nothing newly kept.
+- Evidence: 13 new tests in `tests/test__default_filter.py`; corpus suite 7160 passed, 161 skipped; the `DefaultFilter` doctest passes; mutation spec `corpus_min_chars_non_whitespace.json` 6/6.
+- Found, not changed: `_readers/tests/test__tar.py::test_compression_is_decided_by_leading_bytes` builds its parameter id from gzip bytes, which carry the current time, so two `pytest-xdist` workers can collect different ids ("Different tests were collected") when collection crosses a second.
+
 ## 2026-12-20 - short timed cues are content, PR 1251
 
 - `CodeAwareFilter`, the default filter of every reader, judged subtitle
