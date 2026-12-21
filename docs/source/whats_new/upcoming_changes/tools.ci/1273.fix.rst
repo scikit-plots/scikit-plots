@@ -1,0 +1,4 @@
+- **CD 📚 Docs stack** can deploy the AI proxy Space again: the called Space
+  deploy workflow declares ``HF_SPACE_TOKEN`` and the docs stack passes it by
+  name, so the ``hf-space`` environment's token reaches the upload. Before, the
+  called run saw no token and stopped before uploading.
