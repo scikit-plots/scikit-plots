@@ -1,0 +1,252 @@
+# Deploy the AI proxy to its Hugging Face Space in one click.
+#
+#   Actions > "CD 🤗 HF Space proxy" > Run workflow (from branch main)
+#     deploy  false (default): verify and build only, a dry run
+#             true: also upload to the Space and wait until it serves
+#
+# It deploys the commit it runs on, and runs only from main, so the
+# environment's "main only" rule covers the deployed code itself. To roll
+# back, re-run the `deploy` job of an earlier run (its verified unit is kept
+# for 7 days), or revert on main and run again.
+#
+# `build` runs this repository's code with `contents: read` and no secret:
+# it installs the Space's hash-locked
+# dependencies on the Space's Python, validates the site profiles, imports the
+# server (which runs every startup check: site profiles, references, route
+# classes), runs the supply-chain release gate, and uploads the deploy unit
+# with a manifest (commit, profile fingerprint, digest).
+#
+# `deploy` runs no repository code: it downloads that artifact as data, checks
+# its digest, uploads it with huggingface_hub, and waits until the Space runs
+# the new commit and answers /health. It reads HF_SPACE_TOKEN only inside the
+# protected environment `hf-space`. Setup (once):
+#   1. Hugging Face: a fine-grained token with write access to the Space
+#      scikit-plots/ai only.
+#   2. GitHub: Settings > Environments > New environment `hf-space`; add the
+#      token as the environment secret HF_SPACE_TOKEN; add required reviewers
+#      and limit deployment branches to `main`.
+# Files that exist only on the Space are left alone: the upload adds and
+# replaces, it does not delete.
+---
+name: "CD 🤗 HF Space proxy"
+on:
+  workflow_dispatch:
+    inputs:
+      space:
+        description: "Target Space"
+        type: choice
+        options:
+          - scikit-plots/ai
+        default: scikit-plots/ai
+      deploy:
+        description: "Also upload to the Space (otherwise a dry run)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: hf-space-deploy
+  cancel-in-progress: false
+
+env:
+  DEPLOY_DIR: scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy
+  GATES_DIR: maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy
+
+jobs:
+  build:
+    name: "Verify and build the deploy unit"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Only the default branch: the deployed code is the reviewed main.
+    if: github.repository == 'scikit-plots/scikit-plots' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.ref.outputs.commit }}
+      fingerprint: ${{ steps.profiles.outputs.fingerprint }}
+      digest: ${{ steps.pack.outputs.digest }}
+    steps:
+      - name: "📥 Check out the dispatched commit on main"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "🔒 Record the commit"
+        id: ref
+        run: echo "commit=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
+
+      - name: "🐍 The Space's Python"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # The Dockerfile's base image (python:3.11-slim).
+          python-version: "3.11"
+
+      - name: "📦 The Space's hash-locked dependencies"
+        run: |
+          set -euo pipefail
+          python -m pip install --require-hashes --only-binary=:all: \
+            -r "${DEPLOY_DIR}/requirements.lock"
+
+      - name: "🧭 Site profiles are valid"
+        id: profiles
+        working-directory: ${{ env.DEPLOY_DIR }}
+        run: |
+          set -euo pipefail
+          # Refs older than the site profiles (proxy.site-profiles.v1) have none.
+          if [ ! -f _space/site_profiles.json ]; then
+            echo "fingerprint=none" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          python -B -m _space._utils._site_profiles validate _space/site_profiles.json > "${RUNNER_TEMP}/profiles.json"
+          fingerprint="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["fingerprint"])' "${RUNNER_TEMP}/profiles.json")"
+          echo "fingerprint=${fingerprint}" >> "${GITHUB_OUTPUT}"
+
+      - name: "🚦 The server starts (every startup check runs)"
+        working-directory: ${{ env.DEPLOY_DIR }}
+        run: python -B -c "from _space import _server; print('server imported:', len(_server.app.routes), 'routes')"
+
+      - name: "🔐 Supply-chain release gate"
+        run: |
+          set -euo pipefail
+          python -m pip install -r "${GATES_DIR}/requirements.txt"
+          python -I "${GATES_DIR}/gate.py" security.verify_supply_chain
+
+      - name: "🗜️ Pack the deploy unit"
+        id: pack
+        env:
+          COMMIT: ${{ steps.ref.outputs.commit }}
+          FINGERPRINT: ${{ steps.profiles.outputs.fingerprint }}
+        run: |
+          set -euo pipefail
+          out="${RUNNER_TEMP}/unit"
+          mkdir -p "${out}"
+          # Exactly the committed files: nothing generated by the steps above.
+          git archive --format=tar "${COMMIT}" "${DEPLOY_DIR}" \
+            | tar -x -C "${out}" --strip-components="$(tr -cd / <<<"${DEPLOY_DIR}" | wc -c | awk '{print $1 + 1}')"
+          tar -C "${out}" --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner \
+            -cf "${RUNNER_TEMP}/space.tar" .
+          digest="sha256:$(sha256sum "${RUNNER_TEMP}/space.tar" | cut -d' ' -f1)"
+          echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
+          {
+            echo "### Deploy unit"
+            echo "| | |"
+            echo "|---|---|"
+            echo "| commit | \`${COMMIT}\` |"
+            echo "| site profiles | \`${FINGERPRINT}\` |"
+            echo "| unit digest | \`${digest}\` |"
+            echo "| files | $(tar -tf "${RUNNER_TEMP}/space.tar" | grep -vc '/$') |"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: "📤 Upload the deploy unit"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hf-space-unit
+          path: ${{ runner.temp }}/space.tar
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: "Upload to the Space"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: build
+    if: github.repository == 'scikit-plots/scikit-plots' && github.ref == 'refs/heads/main' && inputs.deploy
+    environment: hf-space
+    permissions: {}
+    steps:
+      - name: "📥 Download the deploy unit"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hf-space-unit
+          path: ${{ runner.temp }}/in
+
+      - name: "🔎 It is the unit that was verified"
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          actual="sha256:$(sha256sum "${RUNNER_TEMP}/in/space.tar" | cut -d' ' -f1)"
+          [ "${actual}" = "${DIGEST}" ] || { echo "::error::digest ${actual} != ${DIGEST}"; exit 1; }
+          mkdir -p "${RUNNER_TEMP}/space"
+          tar -xf "${RUNNER_TEMP}/in/space.tar" -C "${RUNNER_TEMP}/space"
+
+      - name: "🐍 Python"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: "📦 huggingface_hub"
+        # The Space pins 1.16.1; any later 1.x client speaks the same upload API.
+        run: python -m pip install "huggingface_hub>=1.16,<2"
+
+      - name: "🚀 Upload and wait until the Space serves it"
+        env:
+          HF_TOKEN: ${{ secrets.HF_SPACE_TOKEN }}
+          SPACE: ${{ inputs.space }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+          FINGERPRINT: ${{ needs.build.outputs.fingerprint }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, sys, time, urllib.request
+          from huggingface_hub import HfApi, SpaceStage
+
+          if not os.environ.get("HF_TOKEN"):
+              sys.exit("::error::HF_SPACE_TOKEN is not set in the hf-space environment")
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          space, commit = os.environ["SPACE"], os.environ["COMMIT"]
+          info = api.upload_folder(
+              repo_id=space,
+              repo_type="space",
+              folder_path=os.path.join(os.environ["RUNNER_TEMP"], "space"),
+              commit_message=f"Deploy scikit-plots@{commit[:12]}",
+              commit_description=(
+                  f"scikit-plots commit {commit}\n"
+                  f"site profiles {os.environ['FINGERPRINT']}"
+              ),
+              ignore_patterns=["**/__pycache__/**", "*.pyc"],
+          )
+          print(f"uploaded: {info.commit_url}")
+
+          # Wait for a build of this upload to run. The runtime reports the
+          # commit it serves when the API includes it; otherwise a build stage
+          # must be seen before RUNNING counts, so the old build cannot pass.
+          failed = {SpaceStage.BUILD_ERROR, SpaceStage.RUNTIME_ERROR, SpaceStage.CONFIG_ERROR,
+                    SpaceStage.NO_APP_FILE, SpaceStage.STOPPED, SpaceStage.PAUSED}
+          seen_build, deadline = False, time.monotonic() + 20 * 60
+          while True:
+              runtime = api.get_space_runtime(space)
+              served = (runtime.raw or {}).get("sha")
+              print(f"stage={runtime.stage} served={str(served)[:12]}")
+              if runtime.stage in failed:
+                  sys.exit(f"::error::Space stage {runtime.stage}; see its build and container logs")
+              if runtime.stage != SpaceStage.RUNNING:
+                  seen_build = True
+              elif served == info.oid or (served is None and seen_build):
+                  break
+              if time.monotonic() > deadline:
+                  sys.exit("::error::the Space did not start the new build within 20 minutes")
+              time.sleep(20)
+
+          host = api.space_info(space).host or "https://" + space.replace("/", "-").lower() + ".hf.space"
+          for _ in range(30):
+              try:
+                  with urllib.request.urlopen(f"{host}/health", timeout=20) as reply:
+                      json.load(reply)
+                      print(f"{host}/health answered {reply.status}")
+                      break
+              except Exception as exc:  # noqa: BLE001 - retried, then reported
+                  last = exc
+                  time.sleep(10)
+          else:
+              sys.exit(f"::error::{host}/health did not answer: {last}")
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write(
+                  f"### Deployed\n\n- Space commit: {info.commit_url}\n"
+                  f"- scikit-plots commit: `{commit}`\n"
+                  f"- Check the Space's startup log for `[SITE_PROFILES_LOADED]` with "
+                  f"`{os.environ['FINGERPRINT']}`.\n"
+              )
+          PY
