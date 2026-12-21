@@ -77,15 +77,19 @@ def test_every_extension_dispatches_to_tar_reader(tmp_path, name):
     assert isinstance(reader, ZipReader)  # same limits and nesting
 
 
+# Parameter ids are fixed: gzip bytes carry the current time, so ids built
+# from the data could differ between pytest-xdist workers (and mtime=0 keeps
+# the input itself the same on every run).
 @pytest.mark.parametrize(
     ("data", "expected"),
     [
-        (gzip.compress(b"x"), "gz"),
+        (gzip.compress(b"x", mtime=0), "gz"),
         (bz2.compress(b"x"), "bz2"),
         (lzma.compress(b"x"), "xz"),
         (b"plain", None),
         (b"", None),
     ],
+    ids=["gz", "bz2", "xz", "plain", "empty"],
 )
 def test_compression_is_decided_by_leading_bytes(tmp_path, data, expected):
     path = tmp_path / "f.dat"
@@ -383,9 +387,10 @@ def test_nesting_depth_applies_across_formats(tmp_path):
     ("name", "data", "message"),
     [
         ("a.tar", b"not a tar archive at all", "holds no tar archive"),
-        ("a.tgz", gzip.compress(b"just text"), "holds no tar archive"),
+        ("a.tgz", gzip.compress(b"just text", mtime=0), "holds no tar archive"),
         ("a.gz", b"not compressed", "holds no tar archive"),
     ],
+    ids=["tar-not-tar", "tgz-not-tar", "gz-not-compressed"],
 )
 def test_input_that_is_not_what_its_name_says_is_refused(tmp_path, name, data, message):
     path = tmp_path / name
