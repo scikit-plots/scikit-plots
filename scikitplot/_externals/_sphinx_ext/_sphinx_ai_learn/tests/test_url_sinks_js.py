@@ -103,6 +103,7 @@ def test_no_data_url_reaches_a_sink_unchecked(name):
 
 HARNESS = r"""
 const fs = require('node:fs');
+const path = require('node:path');
 const [files, raw] = [JSON.parse(process.argv[1]), JSON.parse(process.argv[2])];
 const out = {};
 // The definition of `name` in `src`, from its keyword to its closing brace
@@ -122,7 +123,7 @@ for (const file of files) {
   // Each script defines the same rule; take its own text and run it.
   const document = {baseURI: 'https://learn.test/topics/page.html'};
   const fn = new Function('document', extract(src, 'safeHref') + '\nreturn safeHref;')(document);
-  out[file.split('/').pop()] = raw.map(v => fn(v));
+  out[path.basename(file)] = raw.map(v => fn(v));  // any OS's separators
 }
 const rebase = new Function(extract(fs.readFileSync(process.argv[3], 'utf8'), 'rebase') + '\nreturn rebase;')();
 out.rebase = raw.filter(v => typeof v === 'string').map(v => {
