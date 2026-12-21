@@ -1,5 +1,9 @@
 # Corpus maintenance history
 
+## 2026-12-21 - tar test ids that do not change with the clock, PR 1257
+
+- Two parametrized tests in `_readers/tests/test__tar.py` (`test_compression_is_decided_by_leading_bytes`, `test_input_that_is_not_what_its_name_says_is_refused`) built their ids from gzip bytes, which carry the current time. Collected a second apart they got different ids, so two `pytest-xdist` workers could fail with "Different tests were collected between gw0 and gw1". Both now have fixed `ids=` and compress with `mtime=0`. Evidence: on main, `--collect-only` twice 1.2 s apart gives two different id sets; here, the same. 61 passed with `-n 2`. The other `gzip.compress` calls in the corpus tests run inside tests, not at collection, so ids are unaffected.
+
 ## 2026-12-20 - short timed cues are content, PR 1251
 
 - `CodeAwareFilter`, the default filter of every reader, judged subtitle
