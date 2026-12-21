@@ -1,0 +1,4 @@
+- The AI proxy's shipped site profile for https://scikit-plots.github.io
+  enables only the AI Assistant and feedback, which is all that site loads. It
+  no longer enables AI Learn, so the API documentation's origin cannot send
+  AI Learn publications to scikit-plots/learn.
