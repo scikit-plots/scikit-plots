@@ -206,6 +206,10 @@ Increments, one root cause each:
 3. Repositories: learn's workflow prints the drift list (records changed
    between the draft's base and the current catalog, from git history) in
    the PR body; the template gains a publication workflow opening draft PRs.
+   Template part: sphinx-ai-learn-template#24 (draft pull requests; the job
+   that runs Python is read-only, the job that pushes runs no repository
+   code) and, after it, the template's site profile switched to
+   `github-template-ai` here. Drift list: still open.
 4. Studios: live readiness and the publication target on all nine pages,
    the offline / local / online mode, dispatch outcome tracking, "How this
    works", and draft-library grouping by settings.

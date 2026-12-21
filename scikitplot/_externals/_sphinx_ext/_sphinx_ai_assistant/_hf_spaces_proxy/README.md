@@ -663,7 +663,7 @@ Each site publishes to its own target, chosen by the server:
 |---|---|---|---|
 | `scikit-plots` | `github-learn-ai` | scikit-plots/learn | reviewed, then merged |
 | `scikit-plots-learn` | `github-learn-ai` | scikit-plots/learn | reviewed, then merged |
-| `sphinx-ai-learn-template` | off (until its publication workflow exists) | (`github-template-ai`: scikit-plots/sphinx-ai-learn-template) | drafts, never merged automatically |
+| `sphinx-ai-learn-template` | `github-template-ai` | scikit-plots/sphinx-ai-learn-template | drafts, never merged automatically |
 
 - The request's `Origin` selects the site profile; its `learn_publication` names the target.
   One policy per site is built at startup, so a bad override stops startup
@@ -1922,7 +1922,7 @@ the custom ZeroGPU Space that actually has the weights loaded.  This is why
 | The Space does not start; the log shows `[ROUTE_CLASSES_INVALID]` | A route was added or removed without updating `ROUTE_CAPABILITY_CLASSES` in `_space/_server.py` | Give the route a capability class (or drop the stale entry); the log line lists them |
 | Startup log shows `[SITE_PROFILES_LOCAL_DEV]` | A `local_dev` profile is loaded, so loopback browser origins are trusted | Remove it outside local development |
 | The Space does not start; the log shows `[AI_LEARN_DESTINATION_ENV_REMOVED]` | A removed variable (`AI_LEARN_GITHUB_REPOSITORY`, `AI_LEARN_GITHUB_DEFAULT_BRANCH`, `AI_LEARN_GITHUB_WORKFLOW`, `AI_LEARN_CANONICAL_PREFIX`) is still set in the Space settings | Delete it. To publish a site somewhere else, set `repository`/`branch` in its `learn_publication` ([Where AI Learn publications go](#where-ai-learn-publications-go)) |
-| AI Learn **Publish** answers 403 "not enabled for this site"; `GET /v1/learn` shows `enabled: false`, `reason: site-publication-off` | The site's profile has `learn_publication: false` (the template does until its publication workflow exists) | Expected for that site. To enable it, point `learn_publication` at a target whose repository has the workflow |
+| AI Learn **Publish** answers 403 "not enabled for this site"; `GET /v1/learn` shows `enabled: false`, `reason: site-publication-off` | The site's profile has `learn_publication: false` | Expected for that site. To enable it, point `learn_publication` at a target whose repository has the `ai-learn-publish.yml` workflow |
 | 403 "needs a request from a configured site"; `reason: site-not-configured` | The request has no `Origin`, or its origin is allowed but has no site profile | Publish from the site's own pages, or add a site profile for that origin |
 | Publication queues but the run appears in another repository than expected | The site's profile or target points there | `GET /v1/learn` from the site shows `target` and `repository`; fix the profile |
 

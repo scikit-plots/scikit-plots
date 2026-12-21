@@ -24,7 +24,9 @@
       "site_id": "sphinx-ai-learn-template",
       "origins": ["https://sphinx-ai-learn-template.readthedocs.io"],
       "features": ["learn"],
-      "capabilities": {"learn_publication": false}
+      "capabilities": {
+        "learn_publication": {"target": "github-template-ai"}
+      }
     }
   ]
 }
