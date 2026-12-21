@@ -95,6 +95,31 @@ jobs:
     environment: docs-stack
     permissions: {}
     steps:
+      - name: "🧾 The GitHub App is configured"
+        env:
+          CLIENT_ID: ${{ vars.DOCS_STACK_APP_CLIENT_ID }}
+          # Presence only: the key itself never reaches this step.
+          HAS_KEY: ${{ secrets.DOCS_STACK_APP_PRIVATE_KEY != '' }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [ -n "${CLIENT_ID}" ] || missing+=("variable DOCS_STACK_APP_CLIENT_ID")
+          [ "${HAS_KEY}" = "true" ] || missing+=("secret DOCS_STACK_APP_PRIVATE_KEY")
+          [ "${#missing[@]}" -eq 0 ] && exit 0
+          list="$(printf '%s, ' "${missing[@]}")"
+          echo "::error title=propose is not set up::Environment docs-stack lacks: ${list%, }. Start the two updates by hand (links in the summary), or follow the setup at the top of ci_docs_stack.yml."
+          {
+            echo "### \`propose\` is not set up: the same update by hand"
+            echo ""
+            echo "Missing in Settings > Environments > \`docs-stack\`: ${list%, }."
+            echo ""
+            echo "Run each of these with \`ref\` = \`${GITHUB_SHA}\`, then merge the pull requests they open:"
+            echo ""
+            echo "- [learn: vendor-update](https://github.com/scikit-plots/learn/actions/workflows/vendor-update.yml)"
+            echo "- [template: Vendor upstream](https://github.com/scikit-plots/sphinx-ai-learn-template/actions/workflows/vendor-upstream.yml)"
+          } >> "${GITHUB_STEP_SUMMARY}"
+          exit 1
+
       - name: "🔑 Token for learn and the template, Actions only"
         id: token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0

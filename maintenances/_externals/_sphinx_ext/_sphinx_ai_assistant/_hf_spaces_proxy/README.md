@@ -70,9 +70,11 @@ python tools/maint_tools/docs_stack_status.py            # against main
 python tools/maint_tools/docs_stack_status.py --commit <sha> --json
 ```
 
+When something is stale, the table ends with **Next**: what to run or merge, in order, with links.
+
 Setup, once:
 
-- **propose**: a GitHub App owned by scikit-plots, installed on learn and
+- **propose** (optional: both updates can also be started by hand): a GitHub App owned by scikit-plots, installed on learn and
   sphinx-ai-learn-template only, with "Actions: read and write" and nothing else. Put its client
   ID in the `docs-stack` environment variable `DOCS_STACK_APP_CLIENT_ID` and its private key in the
   secret `DOCS_STACK_APP_PRIVATE_KEY`. In learn and the template, enable Settings > Actions >
@@ -83,6 +85,7 @@ Setup, once:
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| `propose is not set up` | The `docs-stack` environment lacks the App's client ID or key | Open the run summary: it links learn's **vendor-update** and the template's **Vendor upstream**, with the `ref` to give them. Or finish the setup above |
 | `propose`: `Resource not accessible by integration` or HTTP 403/404 on `dispatches` | The App is not installed on that repository, or lacks "Actions: write" | Install it on learn and the template with that permission |
 | `propose`: "the run did not appear within a minute" | GitHub is slow to list runs, or the downstream workflow is disabled | Open that repository's Actions tab; enable the workflow |
 | Downstream run fails: "GitHub Actions is not permitted to create or approve pull requests" | The repository setting is off | Enable it (see Setup) |

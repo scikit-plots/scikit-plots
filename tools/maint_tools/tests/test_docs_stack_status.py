@@ -11,8 +11,12 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -282,6 +286,90 @@ class DeployCallPassesTheSpaceToken(unittest.TestCase):
         call = call.split("\n  verify:", 1)[0]
         self.assertIn("    secrets:\n      HF_SPACE_TOKEN: ${{ secrets.HF_SPACE_TOKEN }}", call)
         self.assertNotIn("secrets: inherit", text)
+
+
+class NextStepsTests(unittest.TestCase):
+    """The table tells the reader what to do, in the order it must happen."""
+
+    def steps(self, **state):
+        return MODULE.next_steps(MODULE.report(fetcher(answers(**state)), MAIN))
+
+    def test_a_current_stack_needs_nothing(self):
+        self.assertEqual(self.steps(), [])
+        self.assertNotIn("Next", MODULE.markdown(MODULE.report(fetcher(answers()), MAIN)))
+
+    def test_downstream_first_then_the_space(self):
+        steps = self.steps(
+            learn=OLD, template=OLD, space=OLD, compare=missing(2, files=(EXT, PROXY))
+        )
+        self.assertEqual(len(steps), 2)
+        self.assertIn("learn/actions/workflows/vendor-update.yml", steps[0])
+        self.assertIn("sphinx-ai-learn-template/actions/workflows/vendor-upstream.yml", steps[0])
+        self.assertIn(MAIN, steps[0])
+        self.assertTrue(steps[1].startswith("After those merges, run `deploy`"))
+
+    def test_only_the_stale_repository_is_named(self):
+        (step,) = self.steps(template=OLD, compare=missing(1, files=(EXT,)))
+        self.assertNotIn("vendor-update.yml", step)
+        self.assertIn("vendor-upstream.yml", step)
+
+    def test_a_stale_space_alone_only_needs_a_deploy(self):
+        self.assertEqual(
+            self.steps(space=OLD, compare=missing(1, files=(PROXY,))),
+            ["Run `deploy` here to update the Space."],
+        )
+
+    def test_an_unreadable_target_is_not_called_stale(self):
+        data = answers()
+        del data[MODULE.LEARN_LOCK]
+        steps = MODULE.next_steps(MODULE.report(fetcher(data), MAIN))
+        self.assertEqual(steps, ["Could not read: learn. Run `status` again."])
+
+
+@unittest.skipUnless(shutil.which("bash"), "needs bash")
+class ProposeSetupCheckTests(unittest.TestCase):
+    """`propose` without its GitHub App says what is missing and what to do instead."""
+
+    WORKFLOW = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "ci_docs_stack.yml"
+
+    def run_step(self, client_id, has_key):
+        text = self.WORKFLOW.read_text(encoding="utf-8")
+        step = text.split('- name: "\U0001f9fe The GitHub App is configured"', 1)[1]
+        script = textwrap.dedent(step.split("        run: |\n", 1)[1].split("\n\n      - name:", 1)[0])
+        with tempfile.TemporaryDirectory() as folder:
+            summary = Path(folder) / "summary.md"
+            summary.touch()
+            done = subprocess.run(
+                ["bash", "-c", script], capture_output=True, text=True, check=False,
+                env={"PATH": os.environ["PATH"], "CLIENT_ID": client_id, "HAS_KEY": has_key,
+                     "GITHUB_SHA": MAIN, "GITHUB_STEP_SUMMARY": str(summary)},
+            )
+            return done.returncode, done.stdout + done.stderr, summary.read_text(encoding="utf-8")
+
+    def test_configured_is_silent(self):
+        self.assertEqual(self.run_step("Iv1.x", "true"), (0, "", ""))
+
+    def test_each_missing_value_is_named_and_the_manual_way_is_linked(self):
+        for client_id, has_key, named, not_named in (
+            ("", "true", "DOCS_STACK_APP_CLIENT_ID", "DOCS_STACK_APP_PRIVATE_KEY"),
+            ("Iv1.x", "false", "DOCS_STACK_APP_PRIVATE_KEY", "DOCS_STACK_APP_CLIENT_ID"),
+        ):
+            with self.subTest(missing=named):
+                code, log, summary = self.run_step(client_id, has_key)
+                self.assertEqual(code, 1)
+                self.assertIn("::error title=propose is not set up::", log)
+                for text in (log, summary):
+                    self.assertIn(named, text)
+                    self.assertNotIn(not_named, text)
+                for link in MODULE._UPDATE.values():
+                    self.assertIn(link, summary)
+                self.assertIn(MAIN, summary)
+
+    def test_the_check_runs_before_the_token_and_never_holds_the_key(self):
+        job = self.WORKFLOW.read_text(encoding="utf-8").split("\n  propose:", 1)[1].split("\n  deploy:", 1)[0]
+        self.assertLess(job.index("The GitHub App is configured"), job.index("create-github-app-token"))
+        self.assertEqual(job.count("secrets.DOCS_STACK_APP_PRIVATE_KEY }}"), 1)
+        self.assertIn("HAS_KEY: ${{ secrets.DOCS_STACK_APP_PRIVATE_KEY != '' }}", job)
 
 
 if __name__ == "__main__":
