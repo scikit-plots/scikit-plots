@@ -661,7 +661,7 @@ Each site publishes to its own target, chosen by the server:
 
 | Site (`site_id`) | `learn_publication` | Repository | Pull requests |
 |---|---|---|---|
-| `scikit-plots` | `github-learn-ai` | scikit-plots/learn | reviewed, then merged |
+| `scikit-plots` | none: the API documentation has the AI Assistant and feedback, no AI Learn | | |
 | `scikit-plots-learn` | `github-learn-ai` | scikit-plots/learn | reviewed, then merged |
 | `sphinx-ai-learn-template` | `github-template-ai` | scikit-plots/sphinx-ai-learn-template | drafts, never merged automatically |
 
