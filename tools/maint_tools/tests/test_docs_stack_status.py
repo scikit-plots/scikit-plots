@@ -258,5 +258,31 @@ class CliTests(unittest.TestCase):
         out.encode("ascii")
 
 
+
+class DeployCallPassesTheSpaceToken(unittest.TestCase):
+    """The docs stack's deploy job must hand the Space token to the deploy workflow.
+
+    A called workflow sees only the secrets it declares under
+    ``on.workflow_call.secrets``; an undeclared one is empty even when the job
+    has the environment that holds it (this broke run 50896211391).
+    """
+
+    WORKFLOWS = Path(__file__).resolve().parents[3] / ".github" / "workflows"
+
+    def test_the_deploy_workflow_declares_the_token_for_callers(self):
+        text = (self.WORKFLOWS / "ci_hf_space_deploy.yml").read_text(encoding="utf-8")
+        call = text.split("  workflow_call:", 1)[1].split("  workflow_dispatch:", 1)[0]
+        self.assertRegex(call, r"\n    secrets:\n(?:\s*#.*\n)*      HF_SPACE_TOKEN:\n")
+        self.assertIn("environment: hf-space", text)
+        self.assertIn("${{ secrets.HF_SPACE_TOKEN }}", text)
+
+    def test_the_docs_stack_passes_it_by_name(self):
+        text = (self.WORKFLOWS / "ci_docs_stack.yml").read_text(encoding="utf-8")
+        call = text.split("uses: $/.github/workflows/ci_hf_space_deploy.yml", 1)[1]
+        call = call.split("\n  verify:", 1)[0]
+        self.assertIn("    secrets:\n      HF_SPACE_TOKEN: ${{ secrets.HF_SPACE_TOKEN }}", call)
+        self.assertNotIn("secrets: inherit", text)
+
+
 if __name__ == "__main__":
     unittest.main()
