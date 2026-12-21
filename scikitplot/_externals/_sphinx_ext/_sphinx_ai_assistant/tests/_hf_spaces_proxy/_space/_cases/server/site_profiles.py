@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 import pytest
+from fastapi.testclient import TestClient
 
 from ....._paths import RUNTIME_ROOT
 
@@ -44,7 +45,7 @@ def test_every_capability_owns_at_least_one_route():
 @pytest.mark.parametrize(
     ("route", "expected"),
     [
-        (("POST", "/"), "chat"),
+        (("POST", "/v1/chat/completions"), "chat"),
         (("POST", "/v1/feedback"), "feedback"),
         (("POST", "/v1/feedback/review"), "contribute"),
         (("GET", "/v1/generated-artifacts/{artifact_id}"), "learn_generation"),
@@ -160,3 +161,41 @@ def test_startup_logs_counts_and_fingerprint_and_warns_on_local_dev(tmp_path):
     for secret in ("secret-site-name", "hidden.example.org", "dev-docs", "127.0.0.1"):
         assert secret not in loaded
     assert "[SITE_PROFILES_LOCAL_DEV]" in out
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "status"),
+    [
+        ("POST", "/", 405),  # GET / is the status document
+        ("GET", "/openapi.json", 404),
+        ("POST", "/v1/image-generations", 404),
+        ("POST", "/v1/audio-generations", 404),
+        ("GET", "/v1/audio-generations/job-1", 404),
+        ("POST", "/v1/document-generations", 404),
+        ("GET", "/v1/video-generations", 404),
+        ("POST", "/v1/video-generations/job-1/cancel", 404),
+        ("GET", "/v1/learn-publication", 404),
+        ("POST", "/v1/learn-publication", 404),
+    ],
+)
+def test_removed_routes_are_closed(method, path, status):
+    # One address per operation: every route has one entry to gate and limit.
+    client = TestClient(proxy.app)
+    response = client.request(
+        method, path, headers={"Origin": "https://scikit-plots.github.io"}, json={} if method == "POST" else None
+    )
+    assert response.status_code == status
+
+
+def test_each_operation_has_one_address():
+    # Two paths for one handler would let one of them miss a policy.
+    seen = {}
+    for route in proxy.app.routes:
+        for method in getattr(route, "methods", None) or ():
+            if method != "HEAD":
+                seen.setdefault((method, route.endpoint), []).append(route.path)
+    # The image artifact plane keeps two names: its cancel route hangs off the
+    # second one. No other pair may appear.
+    assert {k[1].__name__: v for k, v in seen.items() if len(v) > 1} == {
+        "provider_artifact_output": ["/v1/artifacts/provider-output", "/v1/image"]
+    }

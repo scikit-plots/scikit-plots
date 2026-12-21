@@ -3211,6 +3211,9 @@ app = FastAPI(
     lifespan=_lifespan,
     docs_url=None,
     redoc_url=None,
+    # No reader: the README documents the routes, and a schema would list
+    # every route, owner ones included, to anyone.
+    openapi_url=None,
 )
 
 app.add_middleware(
@@ -4539,7 +4542,6 @@ def _public_capabilities() -> dict:
         "contract": VIDEO_GENERATION_REQUEST_CONTRACT,
         "job_contract": VIDEO_GENERATION_JOB_CONTRACT,
         "endpoint": "/v1/video",
-        "legacy_endpoint": "/v1/video-generations",
         "status_endpoint": "/v1/video/{generation_id}",
         # Your Videos is a browser-local receipt library. Collection
         # enumeration is exposed only by the deterministic test backend; the
@@ -4606,7 +4608,6 @@ def _public_capabilities() -> dict:
         "contract": AUDIO_GENERATION_REQUEST_CONTRACT,
         "job_contract": GENERATION_JOB_CONTRACT,
         "endpoint": "/v1/audio",
-        "legacy_endpoint": "/v1/audio-generations",
         "status_endpoint": "/v1/audio/{generation_id}",
         "artifact_endpoint": "/v1/generated-artifacts/{artifact_id}",
         "idempotency_header": "Idempotency-Key",
@@ -4630,7 +4631,6 @@ def _public_capabilities() -> dict:
         "enabled": bool(_allowed_models()),
         "contract": DOCUMENT_GENERATION_REQUEST_CONTRACT,
         "endpoint": "/v1/document",
-        "legacy_endpoint": "/v1/document-generations",
         "formats": ["markdown", "rst", "text"],
         "execution": "chat-backed",
         "publication": "separate-reviewed-step",
@@ -5375,7 +5375,6 @@ def _provider_artifact_error_response(  # ruff: ignore[too-many-branches]
 
 
 @app.post("/v1/image")
-@app.post("/v1/image-generations")
 @app.post("/v1/artifacts/provider-output")
 async def provider_artifact_output(request: Request) -> Response:
     """Generate one bounded ephemeral binary candidate without ZIP authority."""
@@ -5899,7 +5898,6 @@ def _audio_generation_error_response(exc: AudioGenerationError) -> JSONResponse:
 
 
 @app.post("/v1/audio")
-@app.post("/v1/audio-generations")
 async def audio_generation_create(request: Request) -> Response:
     """Create one asynchronous narration job using server-owned renderer policy."""
     if _AUDIO_GENERATION_SERVICE is None:
@@ -5952,7 +5950,6 @@ async def audio_generation_create(request: Request) -> Response:
 
 
 @app.get("/v1/audio/{generation_id}")
-@app.get("/v1/audio-generations/{generation_id}")
 async def audio_generation_status(generation_id: str, request: Request) -> Response:
     if _AUDIO_GENERATION_SERVICE is None:
         return _audio_generation_error_response(
@@ -5970,7 +5967,6 @@ async def audio_generation_status(generation_id: str, request: Request) -> Respo
 
 
 @app.post("/v1/audio/{generation_id}/cancel")
-@app.post("/v1/audio-generations/{generation_id}/cancel")
 async def audio_generation_cancel(generation_id: str, request: Request) -> Response:
     if _AUDIO_GENERATION_SERVICE is None:
         return _audio_generation_error_response(
@@ -6030,7 +6026,6 @@ def _document_generation_error_response(exc: DocumentGenerationError) -> JSONRes
 
 
 @app.post("/v1/document")
-@app.post("/v1/document-generations")
 async def document_generation_create(request: Request) -> Response:
     """Generate one bounded text document through the existing chat model authority."""
     client_ip = _client_ip(request)
@@ -6125,7 +6120,6 @@ async def document_generation_create(request: Request) -> Response:
 
 
 @app.post("/v1/video")
-@app.post("/v1/video-generations")
 async def create_video_generation(request: Request) -> Response:
     """Create one idempotent video-generation job.
 
@@ -6195,7 +6189,6 @@ async def create_video_generation(request: Request) -> Response:
 
 
 @app.get("/v1/video")
-@app.get("/v1/video-generations")
 async def list_video_generations(request: Request) -> Response:
     """Enumerate only deterministic stub jobs.
 
@@ -6231,7 +6224,6 @@ async def list_video_generations(request: Request) -> Response:
 
 
 @app.get("/v1/video/{generation_id}")
-@app.get("/v1/video-generations/{generation_id}")
 async def get_video_generation(generation_id: str) -> Response:
     _video_generation_require_ready()
     try:
@@ -6292,25 +6284,21 @@ async def _video_generation_action(generation_id: str, action: str) -> Response:
 
 
 @app.post("/v1/video/{generation_id}/cancel")
-@app.post("/v1/video-generations/{generation_id}/cancel")
 async def cancel_video_generation(generation_id: str) -> Response:
     return await _video_generation_action(generation_id, "cancel")
 
 
 @app.post("/v1/video/{generation_id}/retry")
-@app.post("/v1/video-generations/{generation_id}/retry")
 async def retry_video_generation(generation_id: str) -> Response:
     return await _video_generation_action(generation_id, "retry")
 
 
 @app.post("/v1/video/{generation_id}/archive")
-@app.post("/v1/video-generations/{generation_id}/archive")
 async def archive_video_generation(generation_id: str) -> Response:
     return await _video_generation_action(generation_id, "archive")
 
 
 @app.post("/v1/video/{generation_id}/restore")
-@app.post("/v1/video-generations/{generation_id}/restore")
 async def restore_video_generation(generation_id: str) -> Response:
     return await _video_generation_action(generation_id, "restore")
 
@@ -6372,7 +6360,6 @@ def _learn_publication_capability(
     )
 
 
-@app.get("/v1/learn-publication", include_in_schema=False)
 @app.get("/v1/learn")
 async def learn_publication_capability(request: Request) -> JSONResponse:
     """Return the calling site's public, non-secret publication capability."""
@@ -6595,7 +6582,6 @@ def _learn_receipt_destination(policy: LearnPublicationPolicy) -> dict[str, Any]
     }
 
 
-@app.post("/v1/learn-publication", include_in_schema=False)
 @app.post("/v1/learn")
 async def learn_publication_dispatch(  # ruff: ignore[too-many-branches]
     request: Request,
@@ -6821,84 +6807,6 @@ async def chat_completions(  # ruff: ignore[undocumented-param]
       CPU inference, up to 5 minutes per response).
     * ``openai/gpt-oss-20b``, ``Qwen/Qwen2.5-Coder-7B-Instruct`` →
       HF Serverless Inference API (Path 3, GPU, typically 30-90 s).
-
-    See Also
-    --------
-    chat_completions_alias : ``POST /`` path-agnostic alias.
-    """
-    client_ip = _client_ip(request)
-    allowed, _count = await _consume_rate_limit(
-        _chat_rl,
-        _chat_rl_lock,
-        client_ip,
-        limit=CHAT_RATE_LIMIT_PER_HOUR,
-        scope="chat",
-    )
-    if not allowed:
-        logger.warning(
-            json.dumps({"event": "chat.ratelimit", "ip": _mask_ip(client_ip)})
-        )
-        raise HTTPException(
-            status_code=429,
-            detail="Rate limit exceeded for chat requests.",
-            headers={"Retry-After": "3600"},
-        )
-    uploads: tuple[ResourceUpload, ...] = ()
-    try:
-        body, chat_req, uploads, wire_stats = await _chat_request_transport(request)
-        summaries = resource_summary(row.verified for row in uploads)
-        stubbed = await _stub_intercept(
-            body, request.headers, resources=summaries, wire_stats=wire_stats
-        )
-        if stubbed is not None:
-            return stubbed
-        await _admit_paid_request(request, operation="chat")
-        adapter_name = _resource_adapter_name_for_model(chat_req.model)
-        if (
-            uploads
-            or _RESOURCE_EXECUTOR_REGISTRY.execution_state(adapter_name) == "enabled"
-        ):
-            return await _execute_resource_chat(chat_req=chat_req, uploads=uploads)
-        upstream_body = encode_upstream_payload(
-            chat_req,
-            reasoning_enabled=REASONING_ENABLED,
-            effort_param=REASONING_EFFORT_PARAM if REASONING_ENABLED else "",
-            thinking_param=REASONING_THINKING_PARAM if REASONING_ENABLED else "",
-            thinking_mode=REASONING_THINKING_MODE,
-            budget_min=REASONING_BUDGET_MIN,
-            budget_max=REASONING_BUDGET_MAX,
-        )
-        return await _forward(upstream_body, structured_body=body)
-    except ResourceTransportError as exc:
-        return _resource_transport_error_response(exc)
-    except ChatContractError as exc:
-        return _chat_contract_error_response(exc)
-    finally:
-        await _close_resource_uploads(uploads)
-
-
-@app.post("/")
-async def chat_completions_alias(  # ruff: ignore[undocumented-param]
-    request: Request,
-) -> Response:
-    """
-    Path-agnostic alias: ``POST /`` → identical to ``POST /v1/chat/completions``.
-
-    Parameters
-    ----------
-    body : bytes
-        ``scikitplot-chat-v1`` request body, pre-validated for size by :func:`_validated_body`.
-
-    Returns
-    -------
-    fastapi.Response
-        Identical to :func:`chat_completions`.
-
-    Notes
-    -----
-    **User note** — Prefer the explicit ``/v1/chat/completions`` path.
-    This alias handles ``conf.py`` configurations that set ``endpoint``
-    to the bare Space URL without the path suffix.
     """
     client_ip = _client_ip(request)
     allowed, _count = await _consume_rate_limit(
@@ -9690,8 +9598,6 @@ ROUTE_CAPABILITY_CLASSES: dict[tuple[str, str], str] = {
         ("HEAD", "/"),
         ("GET", "/health"),
         ("HEAD", "/health"),
-        ("GET", "/openapi.json"),
-        ("HEAD", "/openapi.json"),
     ),
     **_classes(
         "owner",
@@ -9700,7 +9606,7 @@ ROUTE_CAPABILITY_CLASSES: dict[tuple[str, str], str] = {
         ("GET", "/admin/settings-report"),
     ),
     **_classes("discovery", ("GET", "/v1/resource-capabilities")),
-    **_classes("chat", ("POST", "/"), ("POST", "/v1/chat/completions")),
+    **_classes("chat", ("POST", "/v1/chat/completions")),
     **_classes(
         "share",
         ("POST", "/v1/share"),
@@ -9733,37 +9639,26 @@ ROUTE_CAPABILITY_CLASSES: dict[tuple[str, str], str] = {
     **_classes(
         "learn_generation",
         ("POST", "/v1/image"),
-        ("POST", "/v1/image-generations"),
         ("POST", "/v1/artifacts/provider-output"),
         ("POST", "/v1/artifacts/provider-output/cancel"),
         ("POST", "/v1/artifacts/zip-edit"),
         ("POST", "/v1/audio"),
-        ("POST", "/v1/audio-generations"),
         ("GET", "/v1/audio/{generation_id}"),
-        ("GET", "/v1/audio-generations/{generation_id}"),
         ("POST", "/v1/audio/{generation_id}/cancel"),
-        ("POST", "/v1/audio-generations/{generation_id}/cancel"),
         ("GET", "/v1/generated-artifacts/{artifact_id}"),
         ("POST", "/v1/document"),
-        ("POST", "/v1/document-generations"),
         ("POST", "/v1/video"),
-        ("POST", "/v1/video-generations"),
         ("GET", "/v1/video"),
-        ("GET", "/v1/video-generations"),
         ("GET", "/v1/video/{generation_id}"),
-        ("GET", "/v1/video-generations/{generation_id}"),
         *(
-            ("POST", f"{base}/{{generation_id}}/{action}")
-            for base in ("/v1/video", "/v1/video-generations")
+            ("POST", f"/v1/video/{{generation_id}}/{action}")
             for action in ("cancel", "retry", "archive", "restore")
         ),
     ),
     **_classes(
         "learn_publication",
         ("GET", "/v1/learn"),
-        ("GET", "/v1/learn-publication"),
         ("POST", "/v1/learn"),
-        ("POST", "/v1/learn-publication"),
     ),
     **_classes("feedback", ("POST", "/v1/feedback")),
 }

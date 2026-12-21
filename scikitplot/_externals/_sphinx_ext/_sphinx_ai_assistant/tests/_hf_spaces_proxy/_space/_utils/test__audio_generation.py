@@ -122,13 +122,12 @@ def test_proxy_audio_stub_lifecycle_and_artifact_access(monkeypatch) -> None:
         cap = health.json()["capabilities"]["audio_generation"]
         assert cap["enabled"] is True
         assert cap["endpoint"] == "/v1/audio"
-        assert cap["legacy_endpoint"] == "/v1/audio-generations"
         assert cap["operation"] == "speech.synthesize"
         assert cap["job_authority"]["shared"] is False
         assert cap["job_authority"]["durable"] is False
 
         response = client.post(
-            "/v1/audio-generations",
+            "/v1/audio",
             json=_request(model=app.ALLOWED_MODELS[0]),
             headers={"Idempotency-Key": "audio-route-1"},
         )
@@ -137,13 +136,13 @@ def test_proxy_audio_stub_lifecycle_and_artifact_access(monkeypatch) -> None:
         generation_id = job["generation_id"]
         capability = job["generation_capability"]
 
-        denied = client.get(f"/v1/audio-generations/{generation_id}")
+        denied = client.get(f"/v1/audio/{generation_id}")
         assert denied.status_code == 404
 
         deadline = time.monotonic() + 2.0
         while time.monotonic() < deadline:
             status = client.get(
-                f"/v1/audio-generations/{generation_id}",
+                f"/v1/audio/{generation_id}",
                 headers={"X-Generation-Capability": capability},
             )
             assert status.status_code == 200, status.text
@@ -170,7 +169,7 @@ def test_proxy_audio_stub_lifecycle_and_artifact_access(monkeypatch) -> None:
         assert media.headers["x-content-type-options"] == "nosniff"
 
         replay = client.post(
-            "/v1/audio-generations",
+            "/v1/audio",
             json=_request(model=app.ALLOWED_MODELS[0]),
             headers={"Idempotency-Key": "audio-route-1"},
         )

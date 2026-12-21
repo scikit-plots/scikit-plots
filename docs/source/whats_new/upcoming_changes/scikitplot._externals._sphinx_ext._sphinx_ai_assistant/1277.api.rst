@@ -1,0 +1,8 @@
+- Each operation of the documentation proxy has one address. Removed, with no
+  redirect: ``POST /`` (use ``POST /v1/chat/completions``),
+  ``/v1/image-generations``, ``/v1/audio-generations``,
+  ``/v1/video-generations`` and ``/v1/document-generations`` with their
+  sub-routes (use ``/v1/image``, ``/v1/audio``, ``/v1/video`` and
+  ``/v1/document``), and ``/v1/learn-publication`` (use ``/v1/learn``).
+  ``/openapi.json`` is no longer served. The audio, video and document
+  capability sections no longer carry ``legacy_endpoint``.

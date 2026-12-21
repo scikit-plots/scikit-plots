@@ -98,7 +98,14 @@ each other.
     which still require the bearer token).
 - Every registered route is assigned exactly one capability class in one
   route table; startup fails if any route is unclassified.
-- A route whose class is disabled for the principal returns 403
+- A route may name more than one capability class, in order; the first one
+  the principal has decides, and is the one its limits count against.
+  `POST /v1/chat/completions` is `chat`, then `learn_generation`: the AI
+  Learn text studios generate through it, so a `learn`-only site
+  (`sphinx-ai-learn-template`) needs it, on the `learn_generation` budget.
+  A separate studio route was rejected: the studios must keep working
+  against any OpenAI-compatible server, a local one included.
+- A route with no class the principal has returns 403
   `capability_disabled`. Body fields (`site_id`) that disagree with the
   principal return 403 `site_mismatch`.
 - `GET /v1/site` returns the calling site's capability booleans and public
@@ -272,13 +279,14 @@ any registered site and filtered to it).
 
 Shipped profiles:
 
-- `scikit-plots` (`https://scikit-plots.github.io`): all three features;
-  publishes through `github-learn-ai` (`scikit-plots/learn`), as today.
+- `scikit-plots` (`https://scikit-plots.github.io`): `assistant` and
+  `feedback`; the API documentation has no AI Learn (#1270).
 - `scikit-plots-learn` (`https://scikit-plots-learn.readthedocs.io`): all
   three features; publishes through `github-learn-ai`.
 - `sphinx-ai-learn-template`
-  (`https://sphinx-ai-learn-template.readthedocs.io`): feature `learn` with
-  `learn_publication` off, so learn generation only. To turn feedback on,
+  (`https://sphinx-ai-learn-template.readthedocs.io`): feature `learn`;
+  publishes draft pull requests to its own repository through
+  `github-template-ai` (#1269). To turn feedback on,
   add `feedback` to its `features` and one feedback route. The README shows
   both. Template clones run their own Space with their
   own `SITE_PROFILES_FILE`.
@@ -287,24 +295,42 @@ Shipped profiles:
 
 Increments (one root cause each, each claimed first):
 
-1. Registry contract, loader, validator command and the route table with its
-   "every route classified" check. Loaded at startup, not yet enforced.
-2. Remove dead surfaces: `POST /`, the `-generations` and
-   `-publication` aliases (after confirming no caller in `learn` and the
-   template), the deprecated `GET`/`HEAD /v1/share/{share_id}` renderer,
-   `SHARE_ALLOW_OPAQUE_ORIGIN_WRITE` and the `/openapi.json` schema route.
-3. Enforce: principal resolution, capability gate, CORS from the registry,
-   `GET /v1/site`, filtered `/v1/resource-capabilities` and `/health`;
-   remove `ALLOWED_ORIGINS`, `ALLOWED_ORIGINS_MODE`, `LOCAL_DEV_ORIGINS`.
-4. Bind feedback `site_id` to the principal; remove
+1. **Done (#1262).** Registry contract, loader, validator command and the
+   route table with its "every route classified" check.
+2. **Done (#1277).** Remove routes nothing calls:
+   `POST /`, the `-generations` and `/v1/learn-publication` aliases with
+   their `legacy_endpoint` fields, and the `/openapi.json` schema route.
+3. Remove the opaque-origin Share writes
+   (`SHARE_ALLOW_OPAQUE_ORIGIN_WRITE`) and the deprecated `GET`/`HEAD
+   /v1/share/{share_id}` renderer. Apart from 2 because the Cloudflare
+   worker has the same switch and must change with it.
+4. Enforce: multi-class routes, principal resolution, capability gate, CORS
+   from the registry, `GET /v1/site`, filtered
+   `/v1/resource-capabilities` and `/health`; remove `ALLOWED_ORIGINS`,
+   `ALLOWED_ORIGINS_MODE`, `LOCAL_DEV_ORIGINS`.
+5. Bind feedback `site_id` to the principal; remove
    `FEEDBACK_ALLOWED_SITE_IDS`.
-5. Per-site learn publication: a profile selects a `learn-ai-publication`
-   target by `id`; drop the "exactly one primary" rule, the
-   `AI_LEARN_PUBLICATION_MODE` and `AI_LEARN_GITHUB_*` target settings, and
-   the fallback to the records mirror token.
-6. Per-site rate-limit scopes and per-site policy limits.
-7. Front ends read `GET /v1/site` and handle `capability_disabled`; update
-   runbooks and example configs; then the same-day cutover.
+6. Per-site learn publication: **routing done (#1268, #1269, #1270).** Left:
+   refuse the fallback to the records mirror token, so one credential never
+   serves two authorities.
+7. Per-site rate-limit scopes and per-site policy limits.
+8. Front ends read `GET /v1/site` and handle `capability_disabled`; update
+   runbooks and example configs; then the same-day cutover. The AI Learn
+   studios already show the publication part live (#1276).
+
+Where a page runs, and what the gate answers (increment 4's test matrix):
+
+| Case | Principal | Result |
+|---|---|---|
+| Online: a registered site's page | its profile | its capabilities |
+| Online: a site in no profile | none | 403 `origin_not_allowed` |
+| Online: a pull-request preview on another host | none | 403; add a profile for previews to allow it |
+| Local: a page on `localhost`, a proxy on the same machine | the `local_dev` profile | its capabilities; loopback origins are refused outside `local_dev` |
+| Local: a page on `localhost`, the public Space | none | 403; run `dev_proxy.py` or a local model server instead |
+| Local: a page against a plain model server (no proxy) | not applicable | generation works; publication and status show "Unknown" |
+| Offline: a build with no endpoint | not applicable | nothing is sent; drafts and requests stay in the browser |
+| Offline: a page opened from disk (`Origin: null`) | opaque | Share read only, when enabled |
+| Scripts without an Origin | `anonymous` | `public` routes, and `owner` routes with the token |
 
 ## Verification / acceptance criteria
 
