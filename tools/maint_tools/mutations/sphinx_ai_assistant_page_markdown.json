@@ -1,0 +1,53 @@
+{
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "page or converters or conversion or headerlink or closed_tab"
+  ],
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/test___init__.py"
+  ],
+  "mutations": [
+    {
+      "label": "the page files skip the shared rules",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "        _rewrite_by_rules(soup, main_content, _rewriting_rules())\n",
+      "new": ""
+    },
+    {
+      "label": "menus stay in the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "        for _el in soup.select(\", \".join(_PAGE_FURNITURE)):\n            _el.decompose()\n",
+      "new": ""
+    },
+    {
+      "label": "bold gets four stars",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "    \"strong_em_symbol\": \"*\",",
+      "new": "    \"strong_em_symbol\": \"**\","
+    },
+    {
+      "label": "a closed tab is dropped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "    '[hidden]:not([role=\"tabpanel\"])',",
+      "new": "    '[hidden]',"
+    },
+    {
+      "label": "hidden data stays",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "    '[hidden]:not([role=\"tabpanel\"])',\n",
+      "new": ""
+    },
+    {
+      "label": "a tab loses its title",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/__init__.py",
+      "old": "    'button:not([role=\"tab\"])',",
+      "new": "    'button',"
+    }
+  ]
+}

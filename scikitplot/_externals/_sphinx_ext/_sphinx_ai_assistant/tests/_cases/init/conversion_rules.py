@@ -509,3 +509,56 @@ def test_generic_default_selector_does_not_lead_the_browser_probe():
     js = _JS.read_text(encoding="utf-8")
     assert "cfg.content_selector !== 'article'" in js
     assert aia._GENERIC_CONTENT_SELECTOR == "article"
+
+
+# ---------------------------------------------------------------- page.md
+
+PYDATA_PAGE = """<html><body><main>
+<div class="bd-header-article"><ul><li>Guide</li><li>Plots</li></ul></div>
+<article class="bd-article"><section>
+<h1>Plots<a class="headerlink" href="#plots" title="Link to this heading">#</a></h1>
+<p>Set <strong>ax</strong> to draw into a figure.</p>
+<iframe src="https://www.youtube-nocookie.com/embed/JXtISpdDPNY"></iframe>
+<span hidden class="data">{"version": 1}</span>
+<button>Copy</button><select><option>Ascending</option></select>
+<button role="tab">Linux</button><div role="tabpanel" hidden><p>apt install it</p></div>
+</section></article>
+<footer class="prev-next-footer"><a href="x.html">previous: Install</a></footer>
+<div class="bd-sidebar-secondary"><div>On this page</div><nav>Options</nav>
+<a href="_sources/plots.rst.txt">Show Source</a>""" + "<p>menu</p>" * 200 + """</div>
+</main></body></html>"""
+SELECTORS = ["article.bd-article", "main"]
+
+
+def page_md(tmp_path, html, selectors=SELECTORS):
+    (tmp_path / "page.html").write_text(html, encoding="utf-8")
+    status, _name, message = aia._process_html_file_worker((
+        str(tmp_path / "page.html"), str(tmp_path), str(tmp_path), [], selectors,
+        ["script", "style", "nav", "footer"],
+    ))
+    assert status == "success", message
+    return (tmp_path / "page.md").read_text(encoding="utf-8")
+
+
+def test_a_page_file_holds_the_content_and_nothing_around_it(tmp_path):
+    """The files had "[#](#plots ...)", ****bold****, no videos and the page's menus."""
+    out = page_md(tmp_path, PYDATA_PAGE)
+    assert out.startswith("# Plots\n")
+    assert "Set **ax** to draw" in out and "****" not in out
+    assert "[YouTube video](https://youtu.be/JXtISpdDPNY)" in out
+    for noise in ("](#", "Show Source", "On this page", "previous", "menu", "Guide", '"version"', "Copy", "Ascending"):
+        assert noise not in out, noise
+
+
+def test_the_text_of_a_closed_tab_is_content(tmp_path):
+    out = page_md(tmp_path, PYDATA_PAGE)
+    assert "Linux" in out and "apt install it" in out
+
+
+def test_both_converters_write_the_same(tmp_path):
+    body = (
+        "<h2>T<a class='headerlink' href='#t'>#</a></h2><p><b>x</b> <em>y</em></p>"
+        "<label class='sd-tab-label'>pip</label><ul><li>one</li></ul>"
+    )
+    page = page_md(tmp_path, f"<article class='bd-article'>{body}</article>")
+    assert page.strip() == aia.html_to_markdown(body).strip()
