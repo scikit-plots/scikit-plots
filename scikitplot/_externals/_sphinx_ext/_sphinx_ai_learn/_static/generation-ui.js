@@ -725,6 +725,53 @@
     });
   }
 
+  // Refusals that cost nothing: the request reached no model.
+  var FREE_REFUSAL_RE = /^(?:PROXY_MODEL_NOT_ALLOWED|UPSTREAM_(?:OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|AUTH_OR_ACCESS_REJECTED))$/;
+
+  /** An error that keeps what the proxy said: ``code``, ``status`` and words for the reader. */
+  function runtimeError(packet) {
+    var body = packet.body || {}, detail = body.error && typeof body.error === 'object' ? body.error : {};
+    var error = new Error(String(detail.message || body.detail || ('HTTP ' + packet.response.status)));
+    error.code = String(detail.code || body.code || '');
+    error.status = packet.response.status;
+    return error;
+  }
+
+  /**
+   * Send one request, and after a refusal that cost nothing send it to the next model.
+   *
+   * Which model is next, and whether there may be one, is decided by the model
+   * authority of the page (the AI Assistant or the endpoint runtime).
+   *
+   * @param {string} model Model to ask first.
+   * @param {function(string): Promise<{response, body}>} send Sends the request to one model.
+   * @param {function(string, string): void} [onSwitch] Hears the refusal in words and the next model's name.
+   * @returns {Promise<{response, body, model: string, note: string}>} ``note`` says why another model answered.
+   */
+  async function askModel(model, send, onSwitch) {
+    var tried = {}, note = '';
+    for (;;) {
+      var packet = await send(model);
+      if (packet.response.ok) return {response:packet.response, body:packet.body || {}, model:model, note:note};
+      var error = runtimeError(packet), api = window.AI_ASSISTANT_MODEL_API, next = null;
+      tried[model] = true;
+      if (FREE_REFUSAL_RE.test(error.code) && api && typeof api.nextModel === 'function') {
+        var asked = (typeof api.listModels === 'function' ? api.listModels() : []).filter(function (row) { return (row.model || row.id) === model; })[0];
+        next = await api.nextModel(asked ? asked.id : model, error.code);
+      }
+      var name = next && String(next.model || next.id || '');
+      if (!name || tried[name]) {
+        // Nothing was sent elsewhere, but the refused model is not selected any more.
+        var now = assistantModelSnapshot();
+        if (FREE_REFUSAL_RE.test(error.code) && now && !tried[now.model]) error.message += ' ' + now.label + ' is selected now.';
+        throw error;
+      }
+      note = (asked ? asked.label : model) + ' could not answer. ' + String(next.label || name) + ' was used instead.';
+      if (typeof onSwitch === 'function') onSwitch(error.message, String(next.label || name));
+      model = name;
+    }
+  }
+
   function normalizedMime(value) {
     return String(value || '').split(';', 1)[0].trim().toLowerCase();
   }
@@ -904,6 +951,7 @@
     assistantModelSnapshot: assistantModelSnapshot,
     publicationEndpoint: publicationEndpoint,
     fetchJson: fetchJson,
+    askModel: askModel,
     discoverCapabilities: discoverCapabilities,
     catalogEntry: catalogEntry,
     preferredGenerator: preferredGenerator,
@@ -999,7 +1047,7 @@
         title.textContent = String(row.label || row.model || row.id || id);
         var hint = document.createElement('span');
         hint.className = 'learn-generation-authority-menu-hint';
-        hint.textContent = marker.textContent ? 'Current model' : String(row.provider || 'custom');
+        hint.textContent = (marker.textContent ? 'Current model · ' : '') + String(row.hint || row.provider || 'custom');
         body.append(title, hint);
         button.append(marker, body);
         button.addEventListener('click', function () {

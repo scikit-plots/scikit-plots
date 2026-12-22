@@ -4,13 +4,15 @@
  * by the extension) and publishes the two read-only bridges the Learn studios
  * already use with the AI Assistant:
  *
- *   window.AI_ASSISTANT_MODEL_API     listModels, getState, selectModel, onChange
+ *   window.AI_ASSISTANT_MODEL_API     listModels, getState, selectModel, nextModel, onChange
  *   window.AI_ASSISTANT_ENDPOINT_API  resolveEndpoint, getActiveProfile, getProfile,
  *                                     listProfiles, onProfileChange
  *
  * Models: the site's own list when it has one, else the live text backends the
- * proxy advertises in its generation catalog; the proxy's test (stub) backends
- * are added when stub_models is on. The page holds no key: requests carry no
+ * proxy advertises in its generation catalog, by provider when there are
+ * several; the proxy's test (stub) backends are added when stub_models is on.
+ * A model whose provider refuses (no credit) is listed with the reason and is
+ * used only when the reader insists. The page holds no key: requests carry no
  * credentials, and the proxy decides which provider serves a model.
  */
 (function () {
@@ -25,9 +27,9 @@
     document: '/v1/document',
     publication: '/v1/learn'
   };
-  var MAX_MODELS = 64;
+  var MAX_MODELS = 128;
   var DISCOVERY_TIMEOUT_MS = 8000;
-  var MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:\/-]{0,199}$/;
+  var MODEL_RE = /^[A-Za-z0-9@][A-Za-z0-9._:\/@-]{0,255}$/;
   var SOURCE = 'ai-learn-endpoint';
 
   var cfg = window.AI_LEARN_ENDPOINT_CONFIG;
@@ -39,12 +41,25 @@
   var storageKey = 'ai-learn-endpoint-model:' + base;
   var listeners = [];
 
-  function row(model, provider, execution) {
+  var REASONS = {
+    'provider-out-of-credit': 'no credit left',
+    'provider-key-rejected': 'key not accepted',
+    'provider-key-missing': 'not set up',
+    'model-not-served': 'no longer served'
+  };
+
+  /** ``more``: ``label``, and ``refused``, the reason why the provider does not answer. */
+  function row(model, provider, execution, more) {
+    more = more || {};
+    var who = String(provider || 'custom').slice(0, 80);
+    var why = more.refused ? (Object.prototype.hasOwnProperty.call(REASONS, more.refused) ? REASONS[more.refused] : 'not available now') : '';
     return Object.freeze({
       id: model,
-      label: execution === 'test' ? 'Stub · ' + model.replace(/^stub\//, '') : model,
-      provider: String(provider || 'custom').slice(0, 80),
+      label: more.label || (execution === 'test' ? 'Stub · ' + model.replace(/^stub\//, '') : model),
+      provider: who,
       model: model,
+      hint: who + (why ? ' — ' + why : ''),
+      refused: !!why,
       description: execution === 'test' ? 'Proxy test backend: no provider call.' : '',
       info_url: '',
       is_custom: false
@@ -52,12 +67,33 @@
   }
 
   var configured = (Array.isArray(cfg.models) ? cfg.models : [])
-    .filter(function (m) { return typeof m === 'string' && MODEL_RE.test(m); })
-    .map(function (m) { return row(m, 'custom', 'live'); });
-  var discovered = { live: [], test: [] };
+    .filter(function (m) { return typeof m === 'string' && MODEL_RE.test(m); });
+  var discovered = { live: [], test: [], offers: [], preferred: '', fallback: true, several: false };
+
+  /** The site's own list. Which providers have a model is known after discovery. */
+  function configuredRows() {
+    var rows = [];
+    configured.forEach(function (model) {
+      var from = discovered.offers.filter(function (o) { return o.model === model || o.route === model; });
+      rows.push(together(model, from));
+      if (from.length > 1) from.forEach(function (o) { rows.push(offered(o)); });
+    });
+    return rows;
+  }
+
+  /** A model that any of its providers may answer, in the site's order. */
+  function together(model, from) {
+    var ready = from.filter(function (o) { return !o.reason; });
+    var names = (ready.length ? ready : from).map(function (o) { return o.name; }).join(', then ');
+    return row(model, names, 'live', { refused: from.length && !ready.length ? from[0].reason : '' });
+  }
+
+  function offered(o) {
+    return row(o.route, o.name, 'live', { refused: o.reason, label: discovered.several ? o.model.split('/').pop() + ' · ' + o.name : o.model });
+  }
 
   function models() {
-    var rows = configured.length ? configured.slice() : discovered.live.slice();
+    var rows = configured.length ? configuredRows() : discovered.live.slice();
     if (cfg.stub_models === true) {
       discovered.test.forEach(function (r) {
         if (!rows.some(function (x) { return x.id === r.id; })) rows.push(r);
@@ -74,11 +110,17 @@
   }
 
   var selected = readStored();
+  /** A refused model the reader chose all the same. */
+  var insisted = '';
 
   function active() {
     var rows = models();
-    for (var i = 0; i < rows.length; i += 1) if (rows[i].id === selected) return rows[i];
-    return rows.length ? rows[0] : null;
+    function first(test) { return rows.filter(test)[0]; }
+    return first(function (r) { return r.id === selected && (!r.refused || r.id === insisted); }) ||
+      // The site's own list has an order; otherwise the proxy says what to offer first.
+      (configured.length ? null : first(function (r) { return r.id === discovered.preferred && !r.refused; })) ||
+      first(function (r) { return !r.refused && r.id.indexOf('stub/') !== 0; }) ||
+      rows[0] || null;
   }
 
   function state() {
@@ -102,7 +144,23 @@
     var catalog = caps && caps.generation_catalog;
     if (!catalog || catalog.contract !== CATALOG_CONTRACT || !Array.isArray(catalog.modalities)) return null;
     var text = catalog.modalities.filter(function (m) { return m && m.modality === 'text'; })[0];
-    var out = { live: [], test: [] };
+    var choice = catalog.text_choice && typeof catalog.text_choice === 'object' ? catalog.text_choice : {};
+    var providers = (Array.isArray(choice.providers) ? choice.providers : []).filter(function (p) {
+      return p && typeof p.id === 'string' && /^[a-z0-9-]{1,64}$/.test(p.id) && p.state !== 'not-configured' && Array.isArray(p.models);
+    });
+    var out = {
+      live: [], test: [], offers: [], several: providers.length > 1, fallback: choice.fallback !== false,
+      preferred: String(choice.default || (text && text.preferred) || '')
+    };
+    providers.forEach(function (p) {
+      p.models.forEach(function (m) {
+        if (!m || typeof m.id !== 'string' || !MODEL_RE.test(m.id)) return;
+        out.offers.push({
+          model: m.id, route: out.several ? m.id + '@' + p.id : m.id, name: String(p.name || p.id).slice(0, 40),
+          reason: p.state === 'refused' ? String(p.reason || 'refused') : typeof m.reason === 'string' ? m.reason : ''
+        });
+      });
+    });
     var seen = {};
     (text && Array.isArray(text.backends) ? text.backends : []).forEach(function (b) {
       if (!b || typeof b.id !== 'string' || !MODEL_RE.test(b.id) || seen[b.id]) return;
@@ -110,6 +168,14 @@
       seen[b.id] = true;
       out[b.execution].push(row(b.id, b.provider, b.execution));
     });
+    if (out.offers.length) {
+      discovered = out;  // offered() reads whether there is a choice
+      var shared = out.offers.filter(function (o) { return o.model === out.preferred; });
+      out.live = (shared.length > 1 ? [together(out.preferred, shared)] : [])
+        .concat(out.offers.filter(function (o) { return !o.reason; }).map(offered),
+          out.offers.filter(function (o) { return o.reason; }).map(offered));
+      if (shared.length === 1) out.preferred = shared[0].route;
+    }
     out.live = out.live.slice(0, MAX_MODELS);
     out.test = out.test.slice(0, MAX_MODELS);
     return out;
@@ -148,9 +214,24 @@
       id = String(id || '');
       if (!models().some(function (r) { return r.id === id; })) return false;
       selected = id;
+      insisted = id;
       writeStored(id);
       notify();
       return true;
+    },
+    /**
+     * Another model for a request that model ``id`` refused without a charge.
+     * Null when the reader chose that provider, or the site allows no second try.
+     */
+    nextModel: function (id) {
+      return modelApi.refresh().then(function () {
+        insisted = '';
+        notify();
+        var next = active();
+        var chosen = discovered.offers.some(function (o) { return o.route === id && o.route !== o.model; });
+        if (!next || next.id === id || next.refused || next.id.indexOf('stub/') === 0 || chosen || !discovered.fallback) return null;
+        return next;
+      });
     },
     onChange: function (callback) {
       if (typeof callback !== 'function') return function () {};

@@ -32,22 +32,23 @@
     const maxTokens=rawMaxTokens;
     return{contract:CHAT_CONTRACT,model:String(input.model||''),user_message:String(input.user_message||'').slice(0,20000),context:{page_text:String(context.page_text||'').slice(0,32000),page_descriptor:String(context.page_descriptor||'AI Learn text generation').slice(0,1000)},max_tokens:maxTokens,stream:false};
   }
-  async function runRequest(input,{signal,model:knownModel}={}){
+  async function runRequest(input,{signal,model:knownModel,onSwitch}={}){
     const endpoint=chatEndpoint(),request=canonicalRequest(input);
     if(!endpoint)throw new Error('The active Assistant profile has no chat endpoint.');
     if(!request.model)throw new Error('Select an Assistant model before generating.');
-    const model=knownModel&&knownModel.model===request.model?knownModel:{model:request.model,label:request.model,effort:null};
-    const transport=generationUi()?.fetchJson;
-    if(typeof transport!=='function')throw new Error('Shared AI Learn runtime transport is unavailable.');
-    const packet=await transport(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(request),signal},{label:'AI text generation',timeoutMs:120000,maxBytes:1024*1024});
-    const res=packet.response,payload=packet.body||{};
-    if(!res.ok)throw new Error(String(payload?.error?.message||payload?.detail||('HTTP '+res.status)));
+    const transport=generationUi()?.fetchJson,ask=generationUi()?.askModel;
+    if(typeof transport!=='function'||typeof ask!=='function')throw new Error('Shared AI Learn runtime transport is unavailable.');
+    const answer=await ask(request.model,name=>transport(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({...request,model:name}),signal},{label:'AI text generation',timeoutMs:120000,maxBytes:1024*1024}),onSwitch);
+    const payload=answer.body;
+    // From here on: the model that answered, not the one that was asked first.
+    request.model=answer.model;
+    const now=activeModel(),model=[knownModel,now].find(m=>m&&m.model===answer.model)||{model:answer.model,label:answer.model,effort:null};
     const reply=extractReply(payload);if(!reply)throw new Error('The AI runtime returned no text.');
-    return{reply,payload,request,model,endpoint};
+    return{reply,payload,request,model,endpoint,note:answer.note};
   }
-  async function run({userMessage,pageText,pageDescriptor,maxTokens=1400,signal}){
+  async function run({userMessage,pageText,pageDescriptor,maxTokens=1400,signal,onSwitch}){
     const model=activeModel();
-    return runRequest({contract:CHAT_CONTRACT,model:model.model,user_message:userMessage,context:{page_text:pageText,page_descriptor:pageDescriptor},max_tokens:maxTokens,stream:false},{signal,model});
+    return runRequest({contract:CHAT_CONTRACT,model:model.model,user_message:userMessage,context:{page_text:pageText,page_descriptor:pageDescriptor},max_tokens:maxTokens,stream:false},{signal,model,onSwitch});
   }
 
   function workflowMessage(messages,key,fallback,context){
@@ -111,14 +112,15 @@
       running=true;sync();stage(options.generatingStage||'draft');
       status(workflowMessage(messages,'generating','Generating a private AI draft…',{request,profile,model:activeModel()}),'working');
       try{
-        const response=await runRequest(request,{signal:controller?.signal});
+        const response=await runRequest(request,{signal:controller?.signal,onSwitch:(why,next)=>status(`${why} Asking ${next}…`,'working')});
+        request=response.request;
         const requestedMax=Number(options.maxDraftChars??50000),maxChars=Number.isInteger(requestedMax)&&requestedMax>=1000&&requestedMax<=200000?requestedMax:50000;
         if(response.reply.length>maxChars)throw new Error(workflowMessage(messages,'oversize',`Generated text exceeds the ${maxChars.toLocaleString()}-character draft limit.`,{response,request,profile}));
         const context={response,request,profile,startState};
         const draft=typeof options.createDraft==='function'?await options.createDraft(context):response.reply;
         if(typeof options.saveDraft==='function')await options.saveDraft(draft,context);
         stage(options.generatedStage||'review');
-        status(workflowMessage(messages,'generated','AI draft ready for human review.',{...context,draft}),'success');
+        status([workflowMessage(messages,'generated','AI draft ready for human review.',{...context,draft}),response.note].filter(Boolean).join(' '),'success');
         try{if(typeof options.onGenerated==='function')await options.onGenerated({...context,draft});}catch{}
         return true;
       }catch(error){

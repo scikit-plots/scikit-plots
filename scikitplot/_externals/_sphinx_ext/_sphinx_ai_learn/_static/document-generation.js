@@ -275,13 +275,14 @@
       }
       submit.disabled = true; card.hidden = true; announce('Generating document…', 'working');
       try {
-        var packet = await runtimeJson(ep, {
-          method:'POST',
-          headers:{'Content-Type':'application/json','Accept':'application/json'},
-          body:JSON.stringify(request)
-        }, {label:'Document generation', timeoutMs:120000, maxBytes:8*1024*1024});
-        var res = packet.response, body = packet.body || {};
-        if (!res.ok) throw new Error((body.error && body.error.message) || String(body.detail || ('HTTP ' + res.status)));
+        var packet = await ui.askModel(request.selected_model, function (model) {
+          return runtimeJson(ep, {
+            method:'POST',
+            headers:{'Content-Type':'application/json','Accept':'application/json'},
+            body:JSON.stringify(Object.assign({}, request, {selected_model:model}))
+          }, {label:'Document generation', timeoutMs:120000, maxBytes:8*1024*1024});
+        }, function (why, next) { announce(why + ' Asking ' + next + '…', 'working'); });
+        var body = packet.body;
         if (body.contract !== 'assistant.document-generation-response.v1' || typeof body.content !== 'string') throw new Error('Document runtime returned an invalid response.');
         last = body;
         out.textContent = body.content;
@@ -294,7 +295,7 @@
           note:'The receipt stores metadata only. Use the private result above to download or copy the generated content in this session.'
         });
         if (requestActions) requestActions.saveDraft(true);
-        announce('Document is ready for review.', 'success');
+        announce(['Document is ready for review.', packet.note].filter(Boolean).join(' '), 'success');
       } catch (e) {
         announce('Unable to generate document: ' + String(e.message || e), 'error');
       } finally {
