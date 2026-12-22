@@ -32,7 +32,7 @@
     {
       "label": "invalid ids kept",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_backend_model_catalog.py",
-      "old": "        if not isinstance(model, str) or not _MODEL_ID.fullmatch(model):\n",
+      "old": "        if not isinstance(model, str) or not MODEL_ID.fullmatch(model):\n",
       "new": "        if not isinstance(model, str):\n"
     },
     {
