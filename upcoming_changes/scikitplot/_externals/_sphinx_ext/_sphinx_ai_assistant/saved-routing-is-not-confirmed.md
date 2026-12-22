@@ -10,7 +10,7 @@ towncrier_type: "fix"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ai_assistant: \"Save routing\" never says that it saved
+# _sphinx_ai_assistant: "Save routing" never says that it saved
 
 ## Summary
 

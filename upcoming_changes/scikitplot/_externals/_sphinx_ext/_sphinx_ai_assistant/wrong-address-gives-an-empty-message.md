@@ -10,7 +10,7 @@ towncrier_type: "fix"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ai_assistant: a wrong address in \"Add custom profile\" gives an empty message
+# _sphinx_ai_assistant: a wrong address in "Add custom profile" gives an empty message
 
 ## Summary
 

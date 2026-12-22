@@ -10,7 +10,7 @@ towncrier_type: "fix"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ai_assistant: pressing \"Add Profile\" twice adds two profiles
+# _sphinx_ai_assistant: pressing "Add Profile" twice adds two profiles
 
 ## Summary
 
