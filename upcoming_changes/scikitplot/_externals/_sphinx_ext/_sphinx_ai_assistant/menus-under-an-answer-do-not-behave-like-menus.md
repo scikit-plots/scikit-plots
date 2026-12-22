@@ -29,9 +29,12 @@ Main commit `a26564c0`, local build with the test proxy, Chrome, main and learn,
 | More actions | stays on the button | nothing | closes the panel |
 | More options of a file or snippet | first entry | work | closes the panel |
 | Feedback options | stays on the button | nothing | closes the menu |
+| Open menu (main menu of the panel) | first entry | nothing | closes the menu |
 
 - Closed **Feedback options** is transparent, not hidden: Tab goes through three entries nobody can see, at every answer.
 - After choosing a model, **Download patch**, **Save as…** or **Home**, the keyboard is on the page body.
+- The main menu (UI audit: assistant-info-sheets) has `role="menu"`, but arrow keys, Home and End do nothing. **⋮ More
+  options** opens the same menu and leaves the keyboard on ⋮; Escape then moves it to **Open menu**.
 - `aria-pressed` is set on `role="menuitem"`, which does not support it.
 
 ## Root cause / current understanding
