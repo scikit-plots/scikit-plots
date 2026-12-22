@@ -118,10 +118,12 @@ matter of taste or "could be nicer" is not a finding.
    - the evidence: site, window, steps, what was seen, what was expected, file and function
    - who is hurt and how: loses work, money or data / is stopped / is confused
    - how one can check that it is repaired.
-4. **Add a test case** that shows the defect to `tools/maint_tools/docs_stack_ui_data/cases/`, with
-   `"known": "<path of the note>"`. If the tool cannot show it, say why in the note.
-5. **Add a row** to `OPEN_WORK.md`, in its order: what loses work, money or data first, then what
-   stops readers, then what confuses them.
+4. **Add a test case** that shows the defect to
+   `tools/maint_tools/docs_stack_ui_data/cases/<area>.json`, with `"known": "<path of the note>"`.
+   A file of your own for each area, so that audits at the same time do not collide. If the tool
+   cannot show the defect, say why in the note.
+5. Do not edit `OPEN_WORK.md`: every audit would change the same lines. The note says who is hurt;
+   `next_challenges.py` offers it to whoever repairs next.
 6. A weakness that can be used on a public site is **not** written down in public: use the private
    way in `SECURITY.md` and tell only the maintainer.
 
@@ -152,11 +154,13 @@ has a reason. Never write "ok" for something you did not use.
 1. Run what CI runs: `python tools/maint_tools/ui_audit.py check`,
    `python tools/maint_tools/docs_stack_ui.py guide`, then `... check`, the new cases with
    `... run --html OUT --case <word>`, and `pre-commit run` on the changed files.
-2. Push, mark the pull request as ready and describe: the area, how many controls, how many
+2. If `main` has moved, merge it. A conflict in the generated part of `UI_TESTING.md` is solved by
+   running the `guide` command again, never by hand.
+3. Push, mark the pull request as ready and describe: the area, how many controls, how many
    findings by severity, what could not be tested. End with: "This pull request includes code
    written with the assistance of AI. The code has **not yet been reviewed** by a human."
-3. No finding is a valid result. Deliver the record all the same, so nobody repeats the work.
-4. Report to me in ten lines or fewer, worst finding first. Then stop.
+4. No finding is a valid result. Deliver the record all the same, so nobody repeats the work.
+5. Report to me in ten lines or fewer, worst finding first. Then stop.
 
 **No access to push?** Do sections 1 to 5 and give me the files as one patch or zip with these paths.
 **No browser?** Say so and stop: this task cannot be done by reading code.
