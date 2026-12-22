@@ -1753,7 +1753,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>models.delete-active-keeps-a-real-model</code> (edge) Deleting the model in use does not select a test model</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/deleting-the-active-model-selects-a-test-model.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1763,12 +1763,15 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 6. Press `.ai-assistant-panel-model-row[data-id='demo--writer'] .ai-assistant-panel-model-remove-btn`
 7. Wait 0.4 s
 8. → `.ai-assistant-panel-inline-model-picker` does not say `Stub`
+9. Press the button **Revert all local model changes**
+10. Wait 0.4 s
+11. → `.ai-assistant-panel-inline-model-picker` says `demo/writer`
 
 </details>
 
 <details><summary><code>models.own-model-survives-reload</code> (edge) A model of the reader is still chosen after a reload</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/own-model-is-forgotten-after-a-reload.md`
+Sites: main, learn · windows: desktop, phone · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1789,6 +1792,25 @@ Sites: main, learn · windows: desktop, phone · effect: none · **known defect:
 17. Press the button **Open AI Assistant** if it is shown
 18. Wait 1 s
 19. → `.ai-assistant-panel-inline-model-picker` says `mine`
+
+</details>
+
+<details><summary><code>models.failed-answer-offers-a-choice</code> (edge) A failed answer offers the other models</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Try a different model**
+5. Press the menuitem **Stub · error 503…**
+6. Type into the textbox **Your question**: `Hello?`
+7. Press the key `Enter`
+8. Wait 2.5 s
+9. Press the button **Choose another model**
+10. Press the menuitem **demo/short…**
+11. → `.ai-assistant-panel-inline-model-picker` says `demo/short`
+12. → 1 request(s) went to the chat service since the page was opened
 
 </details>
 

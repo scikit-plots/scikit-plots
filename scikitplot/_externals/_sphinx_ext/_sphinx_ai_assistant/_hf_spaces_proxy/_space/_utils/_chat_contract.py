@@ -365,7 +365,11 @@ def _parse_working_files(raw_files: Any, *, contract: str) -> tuple[WorkingFile,
     return tuple(files)
 
 
-def _model_allowed(model: str, exact: Iterable[str], namespaces: Iterable[str]) -> bool:
+def _model_allowed(
+    model: str, exact: Iterable[str] | None, namespaces: Iterable[str]
+) -> bool:
+    if exact is None:
+        return True
     allowed = {str(x).strip() for x in exact if str(x).strip()}
     if model in allowed:
         return True
@@ -378,10 +382,15 @@ def _model_allowed(model: str, exact: Iterable[str], namespaces: Iterable[str]) 
 def parse_chat_request(  # ruff: ignore[too-many-branches]
     body: bytes | str,
     *,
-    allowed_models: Iterable[str],
+    allowed_models: Iterable[str] | None,
     allowed_namespaces: Iterable[str] = (),
 ) -> ChatRequest:
-    """Validate a ``scikitplot-chat-v1`` envelope and discard no authority silently."""
+    """
+    Validate a ``scikitplot-chat-v1`` envelope and discard no authority silently.
+
+    ``allowed_models=None`` leaves the model to the caller, which must check it
+    before the request goes anywhere.
+    """
     try:
         raw = json.loads(body)
     except (json.JSONDecodeError, TypeError, ValueError) as exc:
