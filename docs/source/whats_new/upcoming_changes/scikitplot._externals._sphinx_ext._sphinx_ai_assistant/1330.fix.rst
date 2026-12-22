@@ -1,0 +1,2 @@
+- AI assistant: answers show tables, nested and numbered lists, task lists and
+  quotes. Inline code is shown letter by letter; it lost stars and brackets.

@@ -1,0 +1,107 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_markdown_reader"
+  ],
+  "mutations": [
+    {
+      "label": "text is not escaped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            var s = _escapeHtml(raw);",
+      "new": "            var s = raw;"
+    },
+    {
+      "label": "inline code is not escaped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'<code class=\"ai-md-inline-code\">' + _escapeHtml(codes[+n])",
+      "new": "'<code class=\"ai-md-inline-code\">' + codes[+n]"
+    },
+    {
+      "label": "null bytes stay",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "String(text).replace(/\\x00/g, '\\uFFFD')",
+      "new": "String(text)"
+    },
+    {
+      "label": "any address becomes a link",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return /^https?:\\/\\//i.test(url) ? link(url, label) : label;",
+      "new": "return link(url, label);"
+    },
+    {
+      "label": "an open file is offered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var path = open ? '' : ",
+      "new": "var path = "
+    },
+    {
+      "label": "a named file is changed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!prefix || _parseCodeFenceInfo(info || '').path) return code;",
+      "new": "if (!prefix) return code;"
+    },
+    {
+      "label": "numbers start at 1",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(first.ordered && first.start !== 1 ? ' start=\"' + first.start + '\"' : '')",
+      "new": "''"
+    },
+    {
+      "label": "a year starts a list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "m = null;\n                if (!m) {",
+      "new": "m = m;\n                if (!m) {"
+    },
+    {
+      "label": "a table needs no matching cells",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (marks.length !== cells(head).length) return null;\n",
+      "new": ""
+    },
+    {
+      "label": "a bar in code splits the cell",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "codes[+n] = codes[+n].replace(/\\\\\\|/g, '|');",
+      "new": ""
+    },
+    {
+      "label": "lists have one level",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(next && width >= cur.indent + 2)",
+      "new": "false"
+    },
+    {
+      "label": "an escaped backtick opens code",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (slashes % 2 || ",
+      "new": "if ("
+    },
+    {
+      "label": "stars in words with space count",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var left = !SPACE.test(b) && ",
+      "new": "var left = "
+    },
+    {
+      "label": "a formula that never closes is searched again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "while (a >= 0 && (b = s.indexOf(to, a + 2)) >= 0) {",
+      "new": "while (a >= 0) { b = s.indexOf(to, a + 2); if (b < 0) { a = s.indexOf(from, a + 2); s.slice(0).split(''); continue; }"
+    },
+    {
+      "label": "nesting has no limit",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var MAX_DEPTH = 16;",
+      "new": "var MAX_DEPTH = 1e9;"
+    }
+  ]
+}
