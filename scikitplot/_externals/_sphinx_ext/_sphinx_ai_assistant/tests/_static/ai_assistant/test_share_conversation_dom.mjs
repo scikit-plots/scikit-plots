@@ -33,7 +33,7 @@ function byText(r,t){if(r.textContent===t)return r;for(const c of r.children||[]
 const root=makeNode('div'), docListeners={};
 globalThis.document={body:root,activeElement:null,createElement:makeNode,createTextNode(t){const n=makeNode('#text');n.textContent=String(t);return n},querySelector(s){return findAll(root,s)[0]||null},querySelectorAll(s){return findAll(root,s)},addEventListener(e,fn){(docListeners[e]=docListeners[e]||[]).push(fn)},dispatchEvent(ev){for(const fn of(docListeners[ev.type]||[]))fn(ev);return true}};
 globalThis.CustomEvent=function(type,init){return{type,detail:init?.detail||null}};
-let currentConversationId='conv-a', ss={}, blobN=0, revoked=[], opens=[], notices=[], copied=[], downloads=[], legacyClears=0, globalPosts=[], globalPatches=[], globalDeletes=[], globalStatus=200;
+let currentConversationId='conv-a', ss={}, blobN=0, revoked=[], opens=[], notices=[], copied=[], downloads=[], globalPosts=[], globalPatches=[], globalDeletes=[], globalStatus=200;
 globalThis.location={href:'https://docs.example.test/page?secret=x#frag'};
 globalThis.window={sessionStorage:{getItem:k=>k in ss?ss[k]:null,setItem:(k,v)=>{ss[k]=String(v)},removeItem:k=>{delete ss[k]}},open:(url)=>{opens.push(url);return{opener:null}}};
 globalThis.Blob=function(parts,opt){this.parts=parts;this.type=opt?.type};
@@ -60,8 +60,8 @@ globalThis._privacyPreflightScan=()=>({flagged:false,control_findings:[]}); let 
 globalThis._utf8ByteLength=(0,eval)('('+extract('_utf8ByteLength')+')'); globalThis._formatByteSize=(0,eval)('('+extract('_formatByteSize')+')');
 globalThis._resolveGlobalPublicReadUrl=undefined;
 globalThis._strHash=()=> 'hash'; globalThis._isoFileStamp=()=> '20260829';
-globalThis._buildPortableSelfContainedDataUrl=(snap,fmt)=>({url:`data:text/html;charset=utf-8;base64,PORTABLE-${fmt}-${snap.records.length}`,content:'<!doctype html><p>portable</p>',mime:'text/html;charset=utf-8',bytes:128,urlChars:96}); globalThis._buildDataUri=(content,mime)=>`data:${mime},${content.length}`;
-globalThis._downloadBlob=(content,mime,name)=>downloads.push({content,mime,name}); globalThis._idbClearShares=cb=>{legacyClears++;cb(true,null)};
+globalThis._buildPortableSelfContainedDataUrl=(snap,fmt)=>({url:`data:text/html;charset=utf-8;base64,PORTABLE-${fmt}-${snap.records.length}`,content:'<!doctype html><p>portable</p>',mime:'text/html;charset=utf-8',bytes:128,urlChars:96});
+globalThis._downloadBlob=(content,mime,name)=>downloads.push({content,mime,name});
 globalThis._newOperationEnvelope=()=>({operationId:'a'.repeat(32),resourceId:'c'.repeat(32),managementToken:'d'.repeat(43),managementTokenHash:'e'.repeat(64),operationCreatedAt:Date.now()});globalThis._postGlobalShare=(base,token,payload,envelope,ok)=>{const n=globalPosts.length+1,id=n.toString(16).padStart(32,'0');globalPosts.push({base,token,payload,envelope,id});ok({uuid:id,editToken:'edit-secret-'+id,expiresAt:'2099-09-28T00:00:00Z',storage:{durable:true,shared:true}})};
 globalThis._patchGlobalShare=(base,id,edit,payload,ok)=>{globalPatches.push({base,id,edit,payload});ok({uuid:id,url:'https://share.example.test/v1/share#share='+id,editToken:edit,expiresAt:'2099-09-28T00:00:00Z'})};
 globalThis._deleteGlobalShare=(base,id,edit,ok)=>{globalDeletes.push({base,id,edit});ok({ok:true})};

@@ -680,47 +680,15 @@ MUTANTS: list[dict[str, str]] = [
         "replace": "        var pageUrl   = rawPage;",
         "harness": "_static/ai_assistant/test_active_content_isolation.mjs",
     },
-    {
-        "id": "share-c1-html-executable-again",
-        "why": (
-            "Legacy c1 payloads are attacker-controlled bytes. Serving a c1 "
-            "HTML payload as text/html recreates the same-origin arbitrary-HTML "
-            "execution gadget closed by Run 2."
-        ),
-        "find": (
-            "            var legacyMime = legacyFmt === 'json'\n"
-            "                ? 'application/json;charset=utf-8'\n"
-            "                : 'text/plain;charset=utf-8';"
-        ),
-        "replace": (
-            "            var legacyMime = legacyFmt === 'json'\n"
-            "                ? 'application/json;charset=utf-8'\n"
-            "                : legacyFmt === 'html' ? 'text/html;charset=utf-8'\n"
-            "                : 'text/plain;charset=utf-8';"
-        ),
-        "harness": "_static/ai_assistant/test_active_content_isolation.mjs",
-    },
-    {
-        "id": "share-c2-loses-structured-envelope",
-        "why": (
-            "c2 exists specifically so self-contained links carry structured "
-            "data instead of rendered HTML. Removing the schema marker makes "
-            "the transport contract indistinguishable from arbitrary content."
-        ),
-        "find": "            share_schema: 'c2',",
-        "replace": "            share_schema: 'raw',",
-        "harness": "_static/ai_assistant/test_active_content_isolation.mjs",
-    },
 
     {
-        "id": "share-c2-skips-canonicalization",
+        "id": "share-link-skips-canonicalization",
         "why": (
-            "Shape validation alone still lets attacker-controlled unknown and "
-            "nested fields ride through the envelope. The decoder must rebuild "
-            "a known-field snapshot and re-sanitize source metadata."
+            "A link must hold only known fields and a cleaned source address, "
+            "so the snapshot is rebuilt before it is written into the link."
         ),
-        "find": "            var normalized = _normalizeShareSnapshot(env.snapshot);",
-        "replace": "            var normalized = env.snapshot;",
+        "find": "        var normalized = _normalizeShareSnapshot(snapshot);",
+        "replace": "        var normalized = snapshot;",
         "harness": "_static/ai_assistant/test_active_content_isolation.mjs",
     },
 

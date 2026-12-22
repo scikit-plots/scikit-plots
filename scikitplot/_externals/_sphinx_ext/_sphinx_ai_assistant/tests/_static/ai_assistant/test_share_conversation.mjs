@@ -89,7 +89,6 @@ t('self-contained warning budget exists',outer.includes('48 * 1024'));
 t('self-contained hard budget exists',outer.includes('256 * 1024'));
 t('self-contained encoded URL cap exists',outer.includes('384 * 1024'));
 t('current self-contained transport is portable base64 data HTML',outer.includes('_buildPortableSelfContainedDataUrl(snapshot, meta.fmt)'));
-t('current self-contained path no longer generates c2',!/selectedDestination === 'self_contained'[\s\S]{0,1400}_buildSelfContainedHashUrl/.test(outer));
 t('oversize self-contained blocks',outer.includes('too large for the configured portable data-link budget'));
 t('long link warning exists',outer.includes('some messaging apps may truncate it'));
 
@@ -112,8 +111,6 @@ t('download removal says delete file on device',outer.includes('Delete the file 
 t('direct toolbar downloads register lifecycle artifacts',downloadFormat.includes('_registerManagedConversationArtifact({'));
 t('direct download record says external device file',downloadFormat.includes('external device file · delete with file manager'));
 t('artifact registry is not Web Storage persisted',/_ss(Set|Get)\([^\n]*managedConversationArtifacts/.test(src),false);
-t('legacy IndexedDB clear helper exists',src.includes('function _idbClearShares('));
-t('Advanced exposes legacy local deletion',outer.includes('Delete legacy local Share artifacts'));
 t('Global revoke helper exists',src.includes('function _deleteGlobalShare('));
 t('Global artifact uses server DELETE capability',/artifact\.kind === 'global'[\s\S]*_deleteGlobalShare\(/.test(outer));
 t('Global local-only fallback is truthful when edit token absent',outer.includes('This does not prove or perform remote revocation'));
