@@ -202,7 +202,6 @@
         var contractOk = cap && String(cap.contract || '') === 'scikitplot-provider-artifact-output-v1';
         // The proxy's catalog names the preferred renderer; older proxies fall
         // back to the first non-diagnostic image generator (generation-ui.js).
-        var ui = window.AI_LEARN_GENERATION_UI || {};
         generator = contractOk && typeof ui.preferredGenerator === 'function' ? ui.preferredGenerator(body, 'image') : null;
         if (!contractOk || !generator) {
           authority(!contractOk ? 'Contract mismatch' : 'No renderer');
@@ -214,7 +213,7 @@
         runtimeEnabled = true;
         authority(generatorName(generator));
         ready('[data-whiteboard-ready-generation]', generator.diagnostic === true ? 'Test renderer' : 'Ready', generator.diagnostic === true ? 'test' : 'ready');
-        ready('[data-whiteboard-ready-publishing]', 'Separate step', 'ready');
+        ready('[data-whiteboard-ready-publishing]', 'Not from this page', 'off');
         announceRuntime('Whiteboard generation is available. The server-owned Image renderer is ' + generatorName(generator) + '; the Assistant model selection remains shared provenance and generated images stay private until a separate publish workflow.');
       } catch (_) {
         if (serial !== discoverySerial) return;

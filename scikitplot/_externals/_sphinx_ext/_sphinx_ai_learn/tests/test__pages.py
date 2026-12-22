@@ -1776,7 +1776,7 @@ def test_record_generation_freezes_request_provenance_and_requires_durable_local
     assert 'Browser storage is unavailable; the generated draft was not saved.' in js
     assert 'if(controller||publishing)' in js
     assert 'submit.disabled=!!controller||publishing' in js
-    assert 'publishing=false;publish.disabled=false;syncAuthority()' in js
+    assert 'publishing=false;syncPublication();syncAuthority()' in js
 
 
 def test_generation_cleanup_is_bfcache_safe_and_private_libraries_keep_volatile_receipts():

@@ -68,6 +68,22 @@ base URL with credentials, a query or a fragment, a `/v1/...` route, a
 credential-named key, an endpoint with another runtime, and the endpoint
 runtime together with the AI Assistant extension (one authority per page).
 
+### What a studio says about itself
+
+`_static/studio-status.js` fills the status chips in every studio's header from
+the service's own answers, never from the page's settings alone:
+
+| Chip | Studios | Values |
+|---|---|---|
+| Mode | all nine | Online, Local (a service on this computer), Offline (no endpoint), Unreachable |
+| Generation | Topic, Source, Open Problem, Skill, Topic Prompt | Ready, Test model, Model not listed, Unavailable, Unknown |
+| Publishes to | the same five | the repository, Test only, Not ready, Off for this site, Site not registered, Unknown |
+
+"Ready" means the service lists the selected model as live; it does not promise
+that the next request is within its quota. "Unknown" never disables anything:
+the service decides when the reader tries. The media studios keep their own
+Endpoint, Generation and Publishing chips; they have no route into the catalog.
+
 ### A models and endpoints page
 
 ```rst

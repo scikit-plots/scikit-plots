@@ -7,16 +7,18 @@
   {% include "learn/generation-studio-nav.html" %}
   {% if studio_runtime|default(false) %}
   <p class="learn-generation-status learn-generation-runtime-status{% if generation_kind == 'video' %} learn-video-runtime-status{% endif %}" data-{{ generation_kind|e }}-runtime-status role="status" aria-live="polite">{{ studio_runtime_status|e }}</p>
-  <div class="learn-generation-runtime-readiness{% if generation_kind == 'video' %} learn-video-runtime-readiness{% endif %}" data-{{ generation_kind|e }}-runtime-readiness role="list" aria-label="{{ studio_readiness_label|e }}">
+  <div class="learn-generation-runtime-readiness{% if generation_kind == 'video' %} learn-video-runtime-readiness{% endif %}" data-{{ generation_kind|e }}-runtime-readiness role="list" aria-label="{{ studio_readiness_label|e }}" data-studio-status data-studio-publishes="false" data-studio-feature="{{ 'image' if generation_kind == 'whiteboard' else generation_kind|e }}" data-studio-runtime="{{ runtime|e }}">
+    <span role="listitem" data-studio-mode data-state="pending"><span>Mode</span><strong>Checking</strong></span>
     <span role="listitem" data-{{ generation_kind|e }}-ready-endpoint data-state="pending"><span>Endpoint</span><strong>Checking</strong></span>
     <span role="listitem" data-{{ generation_kind|e }}-ready-generation data-state="pending"><span>Generation</span><strong>Checking</strong></span>
     <span role="listitem" data-{{ generation_kind|e }}-ready-publishing data-state="pending"><span>Publishing</span><strong>Checking</strong></span>
   </div>
   {% else %}
-  <div class="learn-generation-readiness" aria-label="Creation lifecycle">
-    <span data-state="ready"><strong>Context</strong><small>Composable</small></span>
-    <span data-state="ready"><strong>AI draft</strong><small>Private</small></span>
-    <span data-state="pending"><strong>Publication</strong><small>Separate handoff</small></span>
+  <p class="learn-generation-status learn-generation-runtime-status" data-studio-status-line role="status" aria-live="polite">Checking this site's AI service…</p>
+  <div class="learn-generation-runtime-readiness" role="list" aria-label="Studio status" data-studio-status data-studio-publishes="true" data-studio-feature="chat" data-studio-runtime="{{ runtime|e }}">
+    <span role="listitem" data-studio-mode data-state="pending"><span>Mode</span><strong>Checking</strong></span>
+    <span role="listitem" data-studio-generation data-state="pending"><span>Generation</span><strong>Checking</strong></span>
+    <span role="listitem" data-studio-publication data-state="pending"><span>Publishes to</span><strong>Checking</strong></span>
   </div>
   {% endif %}
 </header>

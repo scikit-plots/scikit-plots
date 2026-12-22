@@ -283,7 +283,10 @@
       }
       ready('[data-audio-ready-endpoint]', 'Ready', 'ready');
       var profile = activeProfile();
-      var explicit = !!(profile && String(profile.audio || '').trim());
+      // Only a route separate from the service's own counts as explicit; the
+      // service's own is ready when the service says so.
+      var explicitRoute = String((profile && profile.audio) || '').trim().replace(/\/+$/, '');
+      var explicit = !!explicitRoute && explicitRoute !== String((profile && profile.base) || '').replace(/\/+$/, '') + '/v1/audio';
       var base = ui.runtimeBase ? ui.runtimeBase(endpoint) : stripKnownRoute(endpoint);
       if (!base) {
         if (explicit) {
@@ -317,7 +320,7 @@
         if (cap && cap.enabled === true && contractOk) {
           runtimeEnabled = true;
           ready('[data-audio-ready-generation]', testMode ? 'Test renderer' : 'Ready', testMode ? 'test' : 'ready');
-          ready('[data-audio-ready-publishing]', 'Separate step', 'ready');
+          ready('[data-audio-ready-publishing]', 'Not from this page', 'off');
           announceRuntime('Audio generation is available. The server-owned speech renderer is ' + (renderer ? String(renderer.model || renderer.id) : 'selected at runtime') + '; generated audio remains private until a separate publish workflow.');
           return;
         }

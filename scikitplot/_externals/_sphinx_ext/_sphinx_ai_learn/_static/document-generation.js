@@ -199,13 +199,16 @@
       }
       ready('[data-document-ready-endpoint]', 'Ready', 'ready');
       var profile = activeProfile();
-      var explicit = !!(profile && String(profile.document || '').trim());
+      // Only a route separate from the service's own counts as explicit; the
+      // service's own is ready when the service says so.
+      var explicitRoute = String((profile && profile.document) || '').trim().replace(/\/+$/, '');
+      var explicit = !!explicitRoute && explicitRoute !== String((profile && profile.base) || '').replace(/\/+$/, '') + '/v1/document';
       var base = ui.runtimeBase ? ui.runtimeBase(ep) : stripKnownRoute(ep);
       if (!base) {
         if (explicit) {
           runtimeEnabled = true;
           ready('[data-document-ready-generation]', 'Explicit route', 'ready');
-          ready('[data-document-ready-publishing]', 'Separate step', 'ready');
+          ready('[data-document-ready-publishing]', 'Not from this page', 'off');
           authority('Explicit route');
           announceRuntime('Document generation uses an explicit endpoint. The selected Assistant model remains the request model; publishing stays a separate reviewed step.');
         } else {
@@ -227,7 +230,7 @@
         if (cap && cap.enabled === true && contractOk) {
           runtimeEnabled = true;
           ready('[data-document-ready-generation]', 'Ready', 'ready');
-          ready('[data-document-ready-publishing]', String(cap.publication || '') === 'separate-reviewed-step' ? 'Separate step' : 'Runtime-defined', 'ready');
+          ready('[data-document-ready-publishing]', 'Not from this page', 'off');
           authority('Chat-backed · Ready');
           announceRuntime('Document generation is available through the chat-backed runtime. The active Assistant model is used for generation; publishing remains separate from generation.');
           return;
@@ -235,7 +238,7 @@
         if (explicit) {
           runtimeEnabled = true;
           ready('[data-document-ready-generation]', 'Explicit route', 'ready');
-          ready('[data-document-ready-publishing]', 'Separate step', 'ready');
+          ready('[data-document-ready-publishing]', 'Not from this page', 'off');
           authority('Explicit route');
           announceRuntime('The Document capability was not advertised, but an explicit operator-configured route is active.');
           return;
