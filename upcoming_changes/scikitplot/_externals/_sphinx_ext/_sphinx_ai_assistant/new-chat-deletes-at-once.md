@@ -23,6 +23,9 @@ from the browser storage. Nothing asks and nothing can bring them back.
 `clearConversation()` in `_static/ai-assistant.js` clears `_TRANSCRIPT_KEY`,
 `_FEEDBACK_STATE_KEY` and `_PINNED_PAGE_CONTEXT_KEY` at once. UI case `assistant.new-chat`.
 
+A question that is typed and not sent yet is deleted too (UI audit: assistant-panel, 2026-12-22).
+Undo has to bring it back.
+
 ## Expected behavior
 
 The new chat starts at once, and a line in the panel says "Conversation closed. **Undo**". Undo
