@@ -1,0 +1,80 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_ui_audit.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "a claimed area is offered",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "row[\"state\"] != \"current\" and not row[\"claimed_by\"]",
+      "new": "row[\"state\"] != \"current\""
+    },
+    {
+      "label": "an audited area is offered again",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "row[\"state\"] != \"current\" and not",
+      "new": "True and not"
+    },
+    {
+      "label": "changed areas come first",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "(state != \"never audited\", ",
+      "new": "(state == \"never audited\", "
+    },
+    {
+      "label": "an unknown commit counts as unchanged",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "-(sys.maxsize if commits is None else commits)",
+      "new": "-(commits or 0)"
+    },
+    {
+      "label": "the later claim wins",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "out.setdefault(match[1], pull[\"number\"])",
+      "new": "out[match[1]] = pull[\"number\"]"
+    },
+    {
+      "label": "a record may claim more than it shows",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "elif (int(count[1]), int(count[2])) != (len(rows), used):",
+      "new": "elif False:"
+    },
+    {
+      "label": "any result is accepted",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "if not _RESULT.match(result)]",
+      "new": "if False]"
+    },
+    {
+      "label": "a foreign record is accepted",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "        if path.stem not in known:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "changes elsewhere count",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "f\"{commit}..HEAD\", \"--\", *paths]",
+      "new": "f\"{commit}..HEAD\"]"
+    },
+    {
+      "label": "an empty audit is accepted",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "    if not rows:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "an old prompt passes",
+      "file": "tools/maint_tools/ui_audit.py",
+      "old": "            elif fresh != current:\n",
+      "new": "            elif False:\n"
+    }
+  ]
+}
