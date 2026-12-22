@@ -223,7 +223,7 @@ This part is written by the tool from the cases. Do not edit it.
 
 <details><summary><code>answer.inline-code</code> (normal) Inline code is shown letter by letter</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md`
+Sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -238,7 +238,7 @@ Sites: main, learn · windows: desktop, phone · effect: model · **known defect
 
 <details><summary><code>answer.table</code> (normal) A table is shown as a table</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md`
+Sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -253,7 +253,7 @@ Sites: main, learn · windows: desktop, phone · effect: model · **known defect
 
 <details><summary><code>answer.numbered-steps</code> (normal) Steps with code between them keep their numbers</summary>
 
-Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md`
+Sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1328,7 +1328,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>endpoints.import-asks</code> (edge) Importing does not replace the profile in use without asking</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/import-replaces-a-profile-in-use.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1345,9 +1345,16 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 13. Press the button **Import endpoint profiles from JSON**
 14. Type into `#ai-assistant-panel-ep-import-json`: `{"custom_mine": {"label": "Other", "base": "https://other.example.net"}}`
 15. Wait 0.6 s
-16. Press `#ai-assistant-panel-ep-import-profiles-form button:has-text('Import profiles')`
-17. Wait 0.6 s
-18. → `#ai-assistant-panel-ep-active-routes` does not say `other.example.net`
+16. → `#ai-assistant-panel-ep-import-profiles-form` says `1 replaces one of yours`
+17. → `#ai-assistant-panel-ep-import-profiles-form` says `Mine is in use: your next question goes to https://other.example.net`
+18. → `#ai-assistant-panel-ep-import-profiles-form .ai-assistant-panel-ep-import-submit` cannot be used
+19. → `#ai-assistant-panel-ep-active-routes` does not say `other.example.net`
+20. Press `#ai-assistant-panel-ep-import-profiles-form .ai-assistant-panel-ep-import-replace input`
+21. Press `#ai-assistant-panel-ep-import-profiles-form .ai-assistant-panel-ep-import-submit`
+22. Wait 0.6 s
+23. → `#ai-assistant-panel-ep-import-profiles-form` says `Imported 1 profile.`
+24. → `#ai-assistant-panel-ep-active-routes` says `https://other.example.net/v1/chat/completions`
+25. → `[data-ep-key=custom_mine]` says `Other`
 
 </details>
 
@@ -1450,7 +1457,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>endpoints.add-once</code> (edge) Two quick presses add one profile</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/double-press-adds-a-profile-twice.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1519,7 +1526,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>endpoints.key-preview</code> (edge) A name in another script gets a key preview</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/key-preview-is-not-the-key.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1913,7 +1920,7 @@ Until 2026-12-22 every page with an example address asked about 'personal inform
 
 <details><summary><code>endpoints.wrong-address</code> (failure) A wrong address says what is wrong with it</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/wrong-address-gives-an-empty-message.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1932,7 +1939,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>endpoints.import-names-refusals</code> (failure) An import names the profile it refused</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/import-does-not-say-what-was-refused.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1944,9 +1951,8 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 8. Press the button **Import endpoint profiles from JSON**
 9. Type into `#ai-assistant-panel-ep-import-json`: `{"home_server": {"label": "Home", "base": "http://192.168.0.1"}}`
 10. Wait 0.6 s
-11. Press `#ai-assistant-panel-ep-import-profiles-form button:has-text('Import profiles')`
-12. Wait 0.6 s
-13. → `#ai-assistant-panel-ep-import-profiles-form` says `home_server is`
+11. → `#ai-assistant-panel-ep-import-profiles-form` says `home_server is refused. base: Private`
+12. → `.ai-assistant-panel-ep-import-submit` cannot be used
 
 </details>
 

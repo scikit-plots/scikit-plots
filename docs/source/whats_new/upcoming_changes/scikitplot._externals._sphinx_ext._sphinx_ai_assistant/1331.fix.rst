@@ -1,0 +1,5 @@
+- Endpoint profiles: an import shows first what it would do, asks before it
+  replaces a profile you have, and says which ones it refuses and why. A wrong
+  address says what is wrong with it, and leaving the field no longer moves the
+  button away from the mouse. Pressing "Add Profile" twice adds one profile, and
+  the key shown while typing is the key it gets, in every script.

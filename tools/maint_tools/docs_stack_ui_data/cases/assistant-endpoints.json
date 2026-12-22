@@ -10,7 +10,6 @@
    "id": "endpoints.wrong-address",
    "title": "A wrong address says what is wrong with it",
    "kind": "failure",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/wrong-address-gives-an-empty-message.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -63,7 +62,6 @@
    "id": "endpoints.import-asks",
    "title": "Importing does not replace the profile in use without asking",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/import-replaces-a-profile-in-use.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -80,9 +78,16 @@
     "click | button: Import endpoint profiles from JSON",
     "fill | css: #ai-assistant-panel-ep-import-json | {\"custom_mine\": {\"label\": \"Other\", \"base\": \"https://other.example.net\"}}",
     "wait | 0.6",
-    "click | css: #ai-assistant-panel-ep-import-profiles-form button:has-text('Import profiles')",
+    "says | css: #ai-assistant-panel-ep-import-profiles-form | 1 replaces one of yours",
+    "says | css: #ai-assistant-panel-ep-import-profiles-form | Mine is in use: your next question goes to https://other.example.net",
+    "disabled | css: #ai-assistant-panel-ep-import-profiles-form .ai-assistant-panel-ep-import-submit",
+    "not-says | css: #ai-assistant-panel-ep-active-routes | other.example.net",
+    "click | css: #ai-assistant-panel-ep-import-profiles-form .ai-assistant-panel-ep-import-replace input",
+    "click | css: #ai-assistant-panel-ep-import-profiles-form .ai-assistant-panel-ep-import-submit",
     "wait | 0.6",
-    "not-says | css: #ai-assistant-panel-ep-active-routes | other.example.net"
+    "says | css: #ai-assistant-panel-ep-import-profiles-form | Imported 1 profile.",
+    "says | css: #ai-assistant-panel-ep-active-routes | https://other.example.net/v1/chat/completions",
+    "says | css: [data-ep-key=custom_mine] | Other"
    ],
    "hosts": [
     "mine.example.com",
@@ -93,7 +98,6 @@
    "id": "endpoints.import-names-refusals",
    "title": "An import names the profile it refused",
    "kind": "failure",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/import-does-not-say-what-was-refused.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -105,9 +109,8 @@
     "click | button: Import endpoint profiles from JSON",
     "fill | css: #ai-assistant-panel-ep-import-json | {\"home_server\": {\"label\": \"Home\", \"base\": \"http://192.168.0.1\"}}",
     "wait | 0.6",
-    "click | css: #ai-assistant-panel-ep-import-profiles-form button:has-text('Import profiles')",
-    "wait | 0.6",
-    "says | css: #ai-assistant-panel-ep-import-profiles-form | home_server is"
+    "says | css: #ai-assistant-panel-ep-import-profiles-form | home_server is refused. base: Private",
+    "disabled | css: .ai-assistant-panel-ep-import-submit"
    ]
   },
   {
@@ -230,7 +233,6 @@
    "id": "endpoints.add-once",
    "title": "Two quick presses add one profile",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/double-press-adds-a-profile-twice.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -312,7 +314,6 @@
    "id": "endpoints.key-preview",
    "title": "A name in another script gets a key preview",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/key-preview-is-not-the-key.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",

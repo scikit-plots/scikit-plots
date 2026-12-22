@@ -2376,23 +2376,24 @@
 
     // ── Lightweight Markdown → safe HTML renderer ─────────────────────────────
     //
-    // Renders a strict subset of Markdown that AI assistants commonly emit:
-    //   • Fenced code blocks (``` ... ```)
-    //   • Inline code (`...`)
-    //   • Bold (**text**)
-    //   • Italic (*text*)
-    //   • Links [label](url) — http/https only, noopener
-    //   • Unordered lists (- item / * item)
-    //   • Ordered lists (1. item)
-    //   • Headers (# / ## / ###)
-    //   • Horizontal rules (---)
-    //   • Paragraphs (blank-line separation)
+    // Reads the part of GitHub Flavored Markdown (https://github.github.com/gfm/)
+    // that models write: fenced code, inline code, headings, rules, quotes,
+    // nested, numbered and task lists, tables, emphasis, strikethrough, links and
+    // bare addresses. Different on purpose:
+    //   • a line break inside a paragraph is shown as one
+    //   • inline code ends on its line, so one stray backtick costs one line
+    //   • an image is a link: a page must not load what a model names
+    //   • "text" above "---" is no heading, and indented text is no code
+    //   • a list may be nested by two spaces under "1."
     //
     // Security contract:
-    //   All text nodes are escaped through _escapeHtml BEFORE pattern matching.
-    //   Pattern matches only produce known-safe HTML tags.
-    //   Link URLs are validated — only http/https accepted, everything else
-    //   is rendered as plain text.
+    //   Text reaches the output only through _escapeHtml, before any inline rule
+    //   sees it. The rules write only the tags in this function. A link is
+    //   http(s) or it is text. A null byte marks what is put back at the end; it
+    //   is taken out of the input, so no text can name a piece.
+    //
+    // It is called for every piece of a streamed answer, so it stays linear: no
+    // rule scans the rest of the text once per match, and nesting is limited.
     //
     // @param {string} text  Raw markdown string from the AI model.
     // @returns {string}     Safe HTML string for innerHTML assignment on a
@@ -2401,189 +2402,342 @@
     function _mdToHtml(text) {
         if (!text) return '';
 
-        // ── 1. Extract fenced code blocks → placeholders ──────────────────
-        // Must happen first so inner backtick/asterisk patterns are not
-        // processed by the inline rules below.
-        // The opening run length is captured and back-referenced so a fence
-        // closes only on a run of the same length. The previous pattern
-        // hardcoded exactly three backticks, which silently truncated any
-        // generated file that legitimately CONTAINS a fence -- the ordinary
-        // case for this panel, whose whole job is editing Markdown and reST
-        // documentation full of code-block examples. A model wrapping
-        // `guide.md` in four backticks had its file cut at the first inner
-        // ``` and the truncated head was registered as the complete file.
-        // CommonMark defines exactly this rule; matching it is a return to
-        // the standard, not a local dialect.
-        var codeBlocks = [];
-        var result = text.replace(/(`{3,})([^\n`]*)\n?([\s\S]*?)\1/g, function (_, fence, info, code) {
-            var idx = codeBlocks.length;
-            var parsedInfo = _parseCodeFenceInfo(info || '');
-            codeBlocks.push({
-                lang: parsedInfo.lang || '',
-                artifactPath: parsedInfo.path || '',
-                code: code
+        var MAX_DEPTH = 16;
+        var pieces = [];                 // finished HTML
+        var codes = [];                  // inline code, as it was written
+        function keep(html) { pieces.push(html); return '\x00P' + (pieces.length - 1) + '\x00'; }
+
+        // ── 1. What is not Markdown inside: fences, inline code, formulas ──
+
+        function fence(info, code, open) {
+            var parsed = _parseCodeFenceInfo(info || '');
+            var lang = _escapeHtml(parsed.lang || '');
+            // A file that is still being written is not offered as a file.
+            var path = open ? '' : _escapeHtml(parsed.path || '');
+            pieces.push('<pre class="ai-md-pre"' + (lang ? ' data-lang="' + lang + '"' : '') +
+                (path ? ' data-artifact-path="' + path + '"' : '') + '>' +
+                (lang ? '<span class="ai-md-code-lang">' + lang + '</span>' : '') +
+                '<code>' + _escapeHtml(code) + '</code></pre>');
+            return '\x00B' + (pieces.length - 1) + '\x00';
+        }
+
+        // Code in a list or a quote is written with the indent of its fence. A
+        // named file keeps its bytes: other readers of the answer take the same.
+        function unindent(code, prefix, info) {
+            if (!prefix || _parseCodeFenceInfo(info || '').path) return code;
+            return code.split('\n').map(function (line) {
+                var i = 0;
+                while (i < prefix.length && i < line.length &&
+                    (line.charAt(i) === ' ' || line.charAt(i) === '\t' ||
+                     (line.charAt(i) === '>' && prefix.indexOf('>') >= 0))) i++;
+                return line.slice(i);
+            }).join('\n');
+        }
+
+        // A fence closes on a run of its own length, so a file wrapped in four
+        // backticks may contain fences of three. The other readers of an answer
+        // (_elideFileBodiesForRaw and the file cards) use the same rule. A fence
+        // without an end runs to the end of the text, as while it is streamed.
+        var src = String(text).replace(/\x00/g, '\uFFFD').replace(/\r\n?/g, '\n').replace(
+            /^([ \t>]*)(~{3,})([^\n~]*)\n([\s\S]*?)(?:^[ \t>]*\2~*[ \t]*$|$(?![\s\S]))|^([ \t>]*)(`{3,})(?!`)(?![^\n`]*\n?[\s\S]*?\6)([^\n`]*)\n([\s\S]*)|(^|[^`])(`{3,})(?!`)([^\n`]*)\n?([\s\S]*?)\10`*/gm,
+            function (all, tPre, turn, tInfo, tCode, oPre, oRun, oInfo, oCode, before, run, info, code, at, whole) {
+                if (turn) return tPre + fence((tInfo.trim().match(/^[^\s]+/) || [''])[0], unindent(tCode, tPre, ''), false);
+                if (oRun) return oPre + fence(oInfo, unindent(oCode, oPre, ''), true);
+                var start = at + before.length;
+                // Only the last characters: a long line may hold many fences.
+                var prefix = '\n' + whole.slice(Math.max(0, start - 200), start);
+                prefix = prefix.slice(prefix.lastIndexOf('\n') + 1);
+                if (!/^[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?$/.test(prefix)) prefix = '';
+                return before + fence(info, unindent(code, prefix, info), false);
             });
-            return '\x00CB' + idx + '\x00';   // null-byte placeholder (safe)
-        });
 
-        // ── 1.5 Extract LaTeX math → placeholders ──────────────────────────
-        // \(...\) inline math and \[...\] display math (MathJax's default
-        // delimiters — the same ones Sphinx's sphinx.ext.mathjax expects).
-        // Extracted immediately after fenced code for the same reason: math
-        // content often contains backslashes, underscores, and braces that
-        // the list/bold/italic regexes below could otherwise misinterpret.
-        // Actual rendering is delegated to the host page's own MathJax
-        // instance after the bubble is in the DOM — see _typesetMath().
-        // This step only protects the delimiters and gives a clean,
-        // monospace-styled fallback if MathJax isn't loaded on this page.
-        var mathSpans = [];
-        result = result.replace(/\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)/g, function (m) {
-            var idx = mathSpans.length;
-            mathSpans.push(m);
-            return '\x00MJ' + idx + '\x00';
-        });
-
-        // ── 2. Escape all remaining text (prevents HTML injection) ────────
-        result = _escapeHtml(result);
-
-        // ── 3. Inline code (after escaping so & < > inside are safe) ─────
-        // [^`\n]+ (not [^`]+) — deliberately excludes newlines from the
-        // match. A single stray/unmatched backtick anywhere in a long
-        // answer (the model does occasionally emit one) would otherwise
-        // pair with the *next* backtick that appears, however many
-        // paragraphs, headings, or list items later — silently swallowing
-        // all of that content into one giant <code> span. Real markdown
-        // parsers don't let inline code spans cross line boundaries for
-        // exactly this reason; this keeps the blast radius of a malformed
-        // backtick to the one line it's actually on.
-        result = result.replace(/`([^`\n]+)`/g, '<code class="ai-md-inline-code">$1</code>');
-
-        // ── 4. Headers ────────────────────────────────────────────────────
-        // Tried longest-prefix-first (#### before ###, etc.) — not strictly
-        // required since e.g. /^### / can never match a line starting with
-        // 4+ hashes (the char right after the captured ### must be a space,
-        // but it's a 4th #), but ordering this way is the standard safe
-        // pattern for hash-count heading parsers regardless.
-        result = result.replace(/^###### (.+)$/gm, '<h6 class="ai-md-h">$1</h6>');
-        result = result.replace(/^##### (.+)$/gm,  '<h5 class="ai-md-h">$1</h5>');
-        result = result.replace(/^#### (.+)$/gm,   '<h4 class="ai-md-h">$1</h4>');
-        result = result.replace(/^### (.+)$/gm, '<h3 class="ai-md-h">$1</h3>');
-        result = result.replace(/^## (.+)$/gm,  '<h2 class="ai-md-h">$1</h2>');
-        result = result.replace(/^# (.+)$/gm,   '<h1 class="ai-md-h">$1</h1>');
-
-        // ── 5. Horizontal rules ───────────────────────────────────────────
-        result = result.replace(/^---+$/gm, '<hr class="ai-md-hr">');
-
-        // ── 6. Bold / italic ─────────────────────────────────────────────
-        result = result.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-        result = result.replace(/\*([^*]+)\*/g,     '<em>$1</em>');
-
-        // ── 7. Links (http / https only) ──────────────────────────────────
-        // Using a function replacement so we can validate the URL scheme
-        // before emitting an <a> tag.  Everything else becomes plain text.
-        result = result.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (_, lbl, url) {
-            // _escapeHtml ran on url already (step 2); decode &amp; back for
-            // scheme check, then re-escape for the attribute value.
-            var rawUrl = url.replace(/&amp;/g, '&');
-            if (!/^https?:\/\//i.test(rawUrl)) return lbl; // strip unsafe link
-            return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' +
-                lbl + '</a>';
-        });
-
-        // ── 7.5. Auto-link bare http/https URLs ───────────────────────────
-        // Runs after explicit markdown links (step 7) are already wrapped in
-        // <a href="…">…</a>.  The alternation (href="URL") | bare-URL is used
-        // instead of a negative lookbehind (?<!href=") because iOS Safari
-        // before version 16.4 (March 2023) does not support lookbehind
-        // assertions — encountering the regex literal at parse time throws a
-        // SyntaxError that aborts the entire IIFE, leaving no buttons or panel
-        // visible at all.  The alternation achieves identical behaviour:
-        //   • Group 1 matches the full href="URL" token → return it unchanged.
-        //   • No group 1 → bare URL → auto-link it.
-        // _escapeHtml (step 2) encoded & → &amp;, so query-param separators
-        // in plain URLs appear as &amp; in the working string and are safely
-        // matched by [^\s<>"].  Trailing prose punctuation (., ) ] ; ! ?) is
-        // stripped before the anchor is built so "Visit https://example.com."
-        // renders the period outside the link.
-        result = result.replace(/(href="https?:\/\/[^"]*")|https?:\/\/[^\s<>"]+/g, function (match, hrefAttr) {
-            // Group 1 matched: already inside href="…" — leave the attribute untouched.
-            if (hrefAttr !== undefined) { return hrefAttr; }
-            // Bare URL: strip trailing prose punctuation, then wrap in <a>.
-            var trailingM = match.match(/[.,)\];!?]+$/);
-            var trailing  = trailingM ? trailingM[0] : '';
-            if (trailing) { match = match.slice(0, -trailing.length); }
-            if (!match) { return trailing; }
-            return '<a href="' + match + '" target="_blank" rel="noopener noreferrer">' +
-                match + '</a>' + trailing;
-        });
-
-        // ── 8. Lists ──────────────────────────────────────────────────────
-        // Process contiguous bullet-list blocks as a unit so a single <ul>
-        // wraps all items.  Same for ordered lists.
-        result = result.replace(/((?:^[ \t]*[-*][ \t].+\n?)+)/gm, function (block) {
-            var items = block.trim().split('\n').map(function (l) {
-                return '<li>' + l.replace(/^[ \t]*[-*][ \t]/, '').trim() + '</li>';
-            }).join('');
-            return '<ul class="ai-md-ul">' + items + '</ul>';
-        });
-        result = result.replace(/((?:^[ \t]*\d+\.[ \t].+\n?)+)/gm, function (block) {
-            var items = block.trim().split('\n').map(function (l) {
-                return '<li>' + l.replace(/^[ \t]*\d+\.[ \t]/, '').trim() + '</li>';
-            }).join('');
-            return '<ol class="ai-md-ol">' + items + '</ol>';
-        });
-
-        // ── 9. Paragraphs ─────────────────────────────────────────────────
-        // Blank lines → paragraph breaks.  Single newlines → <br> inside
-        // a paragraph.  HTML block elements inserted above are left intact.
-        var paras = result.split(/\n{2,}/);
-        result = paras.map(function (p) {
-            p = p.trim();
-            if (!p) return '';
-            // Already a block element — don't wrap in <p>. h[1-6] (not
-            // h[1-3]) — H4-H6 support was added to the header regexes
-            // above; without also widening this check, an <h4> would get
-            // wrongly nested inside a <p> (invalid HTML: block element
-            // inside an inline-content container).
-            if (/^<(?:ul|ol|h[1-6]|hr|pre)/i.test(p)) return p;
-            // Placeholder line — restore below
-            if (/^\x00CB/.test(p)) return p;
-            return '<p class="ai-md-p">' + p.replace(/\n/g, '<br>') + '</p>';
+        // Inline code is shown letter by letter. Runs of backticks are paired by
+        // length; `last` keeps a run without a partner from searching the line.
+        src = src.split('\n').map(function (line) {
+            if (line.indexOf('`') < 0) return line;
+            var runs = [], last = {}, m, re = /`+/g;
+            while ((m = re.exec(line))) { last[m[0].length] = runs.length; runs.push([m.index, m[0].length]); }
+            var out = '', from = 0;
+            for (var i = 0; i < runs.length; i++) {
+                var slashes = 0;
+                while (line.charAt(runs[i][0] - 1 - slashes) === '\\') slashes++;
+                if (slashes % 2 || last[runs[i][1]] <= i) continue;
+                var j = i + 1;
+                while (runs[j][1] !== runs[i][1]) j++;
+                var code = line.slice(runs[i][0] + runs[i][1], runs[j][0]);
+                if (/^ .*[^ ].* $/.test(code)) code = code.slice(1, -1);
+                codes.push(code);
+                out += line.slice(from, runs[i][0]) + '\x00C' + (codes.length - 1) + '\x00';
+                from = runs[j][0] + runs[j][1];
+                i = j;
+            }
+            return out + line.slice(from);
         }).join('\n');
 
-        // ── 10. Restore fenced code blocks ────────────────────────────────
-        result = result.replace(/\x00CB(\d+)\x00/g, function (_, idx) {
-            var cb = codeBlocks[+idx];
-            var langAttr = cb.lang ? ' data-lang="' + _escapeHtml(cb.lang) + '"' : '';
-            var artifactAttr = cb.artifactPath
-                ? ' data-artifact-path="' + _escapeHtml(cb.artifactPath) + '"' : '';
-            var langBadge = cb.lang
-                ? '<span class="ai-md-code-lang">' + _escapeHtml(cb.lang) + '</span>'
-                : '';
-            // The code content was NOT escaped in step 2 (it was extracted
-            // before escaping).  We escape it now.  `data-artifact-path` is
-            // accepted only after strict relative-path validation above and is
-            // never interpreted as HTML or a URL.
-            return '<pre class="ai-md-pre"' + langAttr + artifactAttr + '>' +
-                langBadge +
-                '<code>' + _escapeHtml(cb.code) + '</code></pre>';
-        });
+        // \(...\) and \[...\], the delimiters of MathJax and sphinx.ext.mathjax.
+        // They stay in the text: the MathJax of the page finds them there, see
+        // _typesetMath(), and without MathJax the formula is readable as it is.
+        function formulas(s, from, to, kind) {
+            var out = '', at = 0, a = s.indexOf(from), b;
+            while (a >= 0 && (b = s.indexOf(to, a + 2)) >= 0) {
+                var raw = s.slice(a, b + 2);
+                if (!/\x00[BP]/.test(raw)) {
+                    raw = raw.replace(/\x00C(\d+)\x00/g, function (_, n) { return '`' + codes[+n] + '`'; });
+                    raw = keep('<span class="ai-md-math ai-md-math--' + kind + '">' + _escapeHtml(raw) + '</span>');
+                }
+                out += s.slice(at, a) + raw;
+                at = b + 2;
+                a = s.indexOf(from, at);
+            }
+            return out + s.slice(at);
+        }
+        src = formulas(formulas(src, '\\[', '\\]', 'display'), '\\(', '\\)', 'inline');
 
-        // ── 11. Restore LaTeX math ──────────────────────────────────────────
-        // The delimiters (\(...\) / \[...\]) are kept literal inside the
-        // span — MathJax's tex2jax preprocessor scans DOM text content for
-        // exactly this syntax and replaces it in place. Escaped here (was
-        // extracted before step 2's escaping) for the same XSS-safety
-        // reason fenced code blocks are escaped on restore above.
-        result = result.replace(/\x00MJ(\d+)\x00/g, function (_, idx) {
-            var m = mathSpans[+idx];
-            var isDisplay = m.charAt(1) === '[';
-            return '<span class="ai-md-math ' +
-                (isDisplay ? 'ai-md-math--display' : 'ai-md-math--inline') +
-                '">' + _escapeHtml(m) + '</span>';
-        });
+        // "\*" is a star.
+        src = src.replace(/\\([!-\/:-@\[-`{-~])/g, function (_, c) { return '\x00E' + c.charCodeAt(0) + '\x00'; });
+        function unescaped(n) { return _escapeHtml(String.fromCharCode(+n)); }
 
-        return result;
+        // ── 2. Inside a line ───────────────────────────────────────────────
+
+        function link(url, label) {
+            // `url` is escaped; put back "\_" and the like.
+            url = url.replace(/\x00E(\d+)\x00/g, function (_, n) { return unescaped(n); });
+            return keep('<a href="' + url + '" target="_blank" rel="noopener noreferrer">') + label + '</a>';
+        }
+
+        function bare(url) {
+            // The full stop after an address is not a part of it, nor is a ")"
+            // that was opened before it.
+            var end = url.length;
+            var open = url.split('(').length - url.split(')').length;
+            while (end && /[.,;:!?\])*_~]/.test(url.charAt(end - 1))) {
+                if (url.charAt(end - 1) === ')') { if (open >= 0) break; open++; }
+                end--;
+            }
+            var address = url.slice(0, end);
+            if (!/^https?:\/\/./i.test(address)) return url;
+            return link(address, keep(address)) + url.slice(end);
+        }
+
+        var SPACE = /[\s\u00a0]/;
+        var PUNCT = /[!-\/:-@\[-`{-~\x00\u00a1-\u00bf\u2010-\u205e\u3001-\u3003\u3008-\u3011\uff01-\uff0f\uff1a-\uff20]/;
+        // Chinese and Japanese put no space beside a closing mark.
+        var WIDE = /[\u2e80-\u2fff\u3005-\u3007\u3021-\uabff\uf900-\ufaff]/;
+
+        // The delimiter runs of the specification (section 6.2).
+        function emphasis(s) {
+            if (!/[*_~]/.test(s)) return s;
+            var parts = s.split(/(\*+|_+|~+)/);
+            var stacks = { '*': [], '_': [], '~': [] };
+            var i, tok;
+            for (i = 1; i < parts.length; i += 2) {
+                var c = parts[i].charAt(0), n = parts[i].length;
+                var a = parts[i - 1].slice(-1) || (i > 1 ? '*' : ' ');
+                var b = parts[i + 1].charAt(0) || (i + 2 < parts.length ? '*' : ' ');
+                var left = !SPACE.test(b) && (!PUNCT.test(b) || SPACE.test(a) || PUNCT.test(a) || WIDE.test(a));
+                var right = !SPACE.test(a) && (!PUNCT.test(a) || SPACE.test(b) || PUNCT.test(b) || WIDE.test(b));
+                tok = parts[i] = { c: c, n: n, size: n, at: i, open: '', close: '',
+                    opens: left && (c !== '_' || !right || PUNCT.test(a)),
+                    closes: right && (c !== '_' || !left || PUNCT.test(b)) };
+                if (c === '~' && n !== 2) continue;
+                var stack = stacks[c];
+                while (tok.closes && tok.n) {
+                    var k = stack.length - 1, low = Math.max(0, k - 32), from = null;
+                    for (; k >= low; k--) {
+                        var o = stack[k];
+                        if (c === '~' || !((o.closes || tok.opens) && (o.size + tok.size) % 3 === 0 &&
+                                (o.size % 3 || tok.size % 3))) { from = o; break; }
+                    }
+                    if (!from) break;
+                    var two = from.n > 1 && tok.n > 1;
+                    var tag = c === '~' ? 'del' : (two ? 'strong' : 'em');
+                    from.n -= two ? 2 : 1;
+                    tok.n -= two ? 2 : 1;
+                    from.open = '<' + tag + '>' + from.open;
+                    tok.close += '</' + tag + '>';
+                    // What was opened in between and not closed is text.
+                    for (var key in stacks) {
+                        while (stacks[key].length && stacks[key][stacks[key].length - 1].at > from.at) stacks[key].pop();
+                    }
+                    if (!from.n) stack.pop();
+                }
+                if (tok.opens && tok.n) stack.push(tok);
+            }
+            for (i = 1; i < parts.length; i += 2) {
+                tok = parts[i];
+                parts[i] = tok.close + new Array(tok.n + 1).join(tok.c) + tok.open;
+            }
+            return parts.join('');
+        }
+
+        function inline(raw) {
+            var s = _escapeHtml(raw);
+            // One pass for both kinds of address: the text of a link is not
+            // searched for another one.
+            s = s.replace(/(!?)\[([^\[\]]*)\]\(((?:[^()\s\x00]|\x00E\d+\x00|\([^()\s\x00]*\))*)(?:[ \t]+(?:&quot;|&#039;)[^\n\x00]{0,300}?(?:&quot;|&#039;))?\)|https?:\/\/(?:(?!&(?:quot|lt|gt|#039);)[^\s\x00])+/gi,
+                function (all, image, label, url) {
+                    if (url === undefined) return bare(all);
+                    if (!label) { if (!image) return all; label = 'image'; }
+                    return /^https?:\/\//i.test(url) ? link(url, label) : label;
+                });
+            return emphasis(s).replace(/&lt;br ?\/?&gt;/gi, '<br>').replace(/\n/g, '<br>');
+        }
+
+        // ── 3. Lines ───────────────────────────────────────────────────────
+
+        function indentOf(line) {
+            for (var i = 0, w = 0; i < line.length; i++) {
+                if (line.charAt(i) === ' ') w++;
+                else if (line.charAt(i) === '\t') w += 4 - w % 4;
+                else break;
+            }
+            return w;
+        }
+        function cut(line, width) {
+            for (var i = 0, w = 0; i < line.length && w < width; i++) {
+                if (line.charAt(i) === ' ') w++;
+                else if (line.charAt(i) === '\t') w += 4 - w % 4;
+                else break;
+            }
+            return line.slice(i);
+        }
+        function marker(line) {
+            var m = /^([ \t]*)([-*+]|\d{1,9}[.)])(?:([ \t]+)(.*))?$/.exec(line);
+            if (!m || rule(line)) return null;
+            var pad = m[4] ? indentOf(m[3]) : 1;
+            var indent = indentOf(line);
+            return { indent: indent, kind: m[2].slice(-1), ordered: m[2].length > 1,
+                start: parseInt(m[2], 10), body: indent + m[2].length + (pad > 4 ? 1 : pad), text: m[4] || '' };
+        }
+        function rule(line) { return /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/.test(line); }
+        function heading(line) { return /^ {0,3}(#{1,6})[ \t]+(\S.*)$/.exec(line); }
+        function block(line) { return /^[ \t]*\x00B\d+\x00[ \t]*$/.test(line); }
+        function cells(line) {
+            line = line.trim();
+            if (line.charAt(0) === '|') line = line.slice(1);
+            if (line.slice(-1) === '|') line = line.slice(0, -1);
+            return line.split('|').map(function (cell) { return cell.trim(); });
+        }
+        // The columns of a table, or null: a head line and a line of dashes.
+        function columns(head, dashes) {
+            if (dashes === undefined || head.indexOf('|') < 0 || !/^[ \t|:-]*-[ \t|:-]*$/.test(dashes)) return null;
+            var marks = cells(dashes);
+            if (marks.length !== cells(head).length) return null;
+            for (var i = 0; i < marks.length; i++) if (!/^:?-+:?$/.test(marks[i])) return null;
+            return marks.map(function (mark) {
+                var end = mark.slice(-1) === ':';
+                return end ? ' class="ai-md-cell--' + (mark.charAt(0) === ':' ? 'center' : 'end') + '"' : '';
+            });
+        }
+        function starts(line) {
+            return block(line) || rule(line) || heading(line) || /^ {0,3}>/.test(line) || marker(line);
+        }
+
+        function row(line, tag, cols) {
+            // "\|" is a bar also inside code; nothing else is escaped there.
+            line = line.replace(/\x00C(\d+)\x00/g, function (all, n) {
+                codes[+n] = codes[+n].replace(/\\\|/g, '|');
+                return all;
+            });
+            var found = cells(line);
+            return '<tr>' + cols.map(function (cls, i) {
+                return '<' + tag + cls + (tag === 'th' ? ' scope="col"' : '') + '>' + inline(found[i] || '') + '</' + tag + '>';
+            }).join('') + '</tr>';
+        }
+
+        function item(it, loose, depth) {
+            var task = /^\[([ xX])\][ \t]+(?=\S)/.exec(it.lines[0]);
+            if (!task) return '<li>' + blocks(it.lines, depth + 1, !loose) + '</li>';
+            it.lines[0] = it.lines[0].slice(task[0].length);
+            // "- [x] 1. first" is the text "1. first", not a list in the task.
+            if (starts(it.lines[0])) it.lines[0] = keep('') + it.lines[0];
+            var done = task[1] !== ' ';
+            return '<li class="ai-md-task"><input type="checkbox" disabled' + (done ? ' checked' : '') +
+                ' aria-label="' + (done ? 'Done' : 'Not done') + '">' + blocks(it.lines, depth + 1, !loose) + '</li>';
+        }
+
+        function blocks(lines, depth, tight) {
+            var out = [], para = [], i = 0;
+            function flush() {
+                if (!para.length) return;
+                // A fence that starts inside a line stands on its own.
+                para.join('\n').split(/(\x00B\d+\x00)/).forEach(function (part, n) {
+                    if (n % 2) { out.push(part); return; }
+                    part = part.trim();
+                    if (part) out.push(tight ? inline(part) : '<p class="ai-md-p">' + inline(part) + '</p>');
+                });
+                para = [];
+            }
+            while (i < lines.length) {
+                var line = lines[i], h, cols, m;
+                if (!line.trim()) { flush(); i++; continue; }
+                if (block(line)) { flush(); out.push(line.trim()); i++; continue; }
+                if (rule(line)) { flush(); out.push('<hr class="ai-md-hr">'); i++; continue; }
+                if ((h = heading(line))) {
+                    flush();
+                    var title = h[2].trim(), end = title.length;
+                    while (end && title.charAt(end - 1) === '#') end--;
+                    if (end < title.length && (!end || /[ \t]/.test(title.charAt(end - 1)))) title = title.slice(0, end).trim();
+                    out.push('<h' + h[1].length + ' class="ai-md-h">' + inline(title) + '</h' + h[1].length + '>');
+                    i++;
+                    continue;
+                }
+                if (depth < MAX_DEPTH && /^ {0,3}>/.test(line)) {
+                    flush();
+                    var quoted = [];
+                    for (; i < lines.length && /^ {0,3}>/.test(lines[i]); i++) quoted.push(lines[i].replace(/^ {0,3}> ?/, ''));
+                    out.push('<blockquote class="ai-md-quote">' + blocks(quoted, depth + 1) + '</blockquote>');
+                    continue;
+                }
+                if ((cols = columns(line, lines[i + 1]))) {
+                    flush();
+                    var html = '<thead>' + row(line, 'th', cols) + '</thead>', body = '';
+                    for (i += 2; i < lines.length && lines[i].trim() && !starts(lines[i]); i++) body += row(lines[i], 'td', cols);
+                    // Wider than the panel: it scrolls, also with the keyboard.
+                    out.push('<div class="ai-md-table-wrap" role="region" aria-label="Table" tabindex="0"><table class="ai-md-table">' +
+                        html + (body ? '<tbody>' + body + '</tbody>' : '') + '</table></div>');
+                    continue;
+                }
+                m = depth < MAX_DEPTH ? marker(line) : null;
+                // "2026. That year" in the middle of a sentence is no list.
+                if (m && para.length && (!m.text || (m.ordered && m.start !== 1))) m = null;
+                if (!m) { para.push(line.trim()); i++; continue; }
+
+                flush();
+                var first = m, items = [], loose = false, blank = false, cur = null;
+                for (; i < lines.length; i++) {
+                    line = lines[i];
+                    if (!line.trim()) { blank = true; continue; }
+                    var next = marker(line), width = indentOf(line);
+                    var inside = cur && (width >= cur.body || (next && width >= cur.indent + 2));
+                    if (!inside && next && next.kind === first.kind && next.ordered === first.ordered) {
+                        if (blank && cur) loose = true;
+                        cur = { indent: next.indent, body: next.body, lines: [next.text] };
+                        items.push(cur);
+                    } else if (inside || (!blank && !starts(line))) {
+                        if (blank) { cur.lines.push(''); if (!next) loose = true; }
+                        cur.lines.push(cut(line, cur.body));
+                    } else {
+                        break;
+                    }
+                    blank = false;
+                }
+                var tagName = first.ordered ? 'ol' : 'ul';
+                out.push('<' + tagName + ' class="ai-md-' + tagName + '"' +
+                    (first.ordered && first.start !== 1 ? ' start="' + first.start + '"' : '') + '>' +
+                    items.map(function (it) { return item(it, loose, depth); }).join('') + '</' + tagName + '>');
+            }
+            flush();
+            // No line break in between: the bubble would show it as an empty line.
+            return out.join('');
+        }
+
+        // ── 4. Put the pieces back ─────────────────────────────────────────
+
+        return blocks(src.split('\n'), 0).replace(/\x00([PBCE])(\d+)\x00/g, function (_, kind, n) {
+            if (kind === 'E') return unescaped(n);
+            return kind === 'C' ? '<code class="ai-md-inline-code">' + _escapeHtml(codes[+n]) + '</code>' : pieces[+n];
+        });
     }
 
     /**
@@ -6409,6 +6563,8 @@
         // Must start with a letter; only [a-z0-9_-].  This blocks __proto__,
         // constructor, toString, and any other prototype-chain attack string.
         var _SAFE_KEY_RE = /^[a-z][a-z0-9_-]{0,63}$/;
+        /** The addresses of a profile; the base first, because the others can inherit from it. */
+        var _ADDRESS_KEYS = ['base', 'chat', 'share', 'training', 'image', 'video', 'audio', 'document', 'publication'];
 
         // ── Null-prototype registries (V-01) ──────────────────────────────────
         // Using Object.create(null) ensures no inherited prototype keys exist,
@@ -6710,7 +6866,7 @@
         // ── Profile shape validator for localStorage reads (V-03) ─────────────
         function _isValidProfileShape(obj) {
             if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
-            var url_keys = ['base', 'chat', 'share', 'training', 'image', 'video', 'audio', 'document', 'publication'];
+            var url_keys = _ADDRESS_KEYS;
             for (var i = 0; i < url_keys.length; i++) {
                 var v = obj[url_keys[i]];
                 if (typeof v === 'string' && v) return true;
@@ -7082,63 +7238,103 @@
             return { isBuiltin: !!m.isBuiltin, createdAt: m.createdAt, lastActivated: m.lastActivated };
         }
 
-        // ── Public: addProfile (V-02, V-04, V-05) ────────────────────────────
         /**
-         * Validate and add a custom profile to the registry.
+         * Say whether a profile may be stored under a key, without storing it.
          *
-         * All URL fields go through the SSRF guard (_sanitizeRuntimeUrl).
-         * The profile key must pass _SAFE_KEY_RE.
+         * The one place for these rules: adding, saving, importing and the
+         * preview of an import all ask here, so that they agree.
          *
-         * @param {string} key     Profile identifier.
-         * @param {Object} profile Raw profile object from the user.
-         * @returns {{ok: boolean, error?: string}}
+         * @param {string} key
+         * @param {Object} profile Raw profile from the reader.
+         * @param {number} room    How many more profiles fit.
+         * @returns {{ok: boolean, error?: string, value?: Object, update?: boolean}}
+         *     ``value`` is what would be stored; ``error`` is a sentence.
          */
-        function addProfile(key, profile) {
+        function _checkProfile(key, profile, room) {
+            var refuse = function (error) { return { ok: false, error: error }; };
             if (typeof key !== 'string' || !_SAFE_KEY_RE.test(key)) {
-                return { ok: false,
-                    error: 'Profile key must match [a-z][a-z0-9_-]{0,63}. Got: ' + String(key).slice(0, 30) };
+                return refuse('A key has lower-case letters, digits, - and _, starts with a letter and has at most 64 characters.');
             }
-            if (_builtin[key]) {
-                return { ok: false, error: 'Cannot overwrite a built-in profile: ' + key };
-            }
-            var isUpdate = !!_profiles[key];
-            if (!isUpdate && _countCustomOwn() >= _MAX_CUSTOM_PROFILES) {
-                return { ok: false, error: 'Maximum custom profiles (' + _MAX_CUSTOM_PROFILES + ') reached.' };
+            if (_builtin[key]) { return refuse('This profile belongs to the site and cannot be changed here.'); }
+            if (!_profiles[key] && room <= 0) {
+                return refuse('Maximum custom profiles (' + _MAX_CUSTOM_PROFILES + ') reached.');
             }
             if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
-                return { ok: false, error: 'Profile must be a plain object.' };
+                return refuse('Profile must be a plain object.');
             }
-            var sanitized = {
+            var value = {
                 label:    profile.label ? String(profile.label).slice(0, _MAX_LABEL_LEN) : key,
                 ttlDays:  (typeof profile.ttlDays === 'number' && profile.ttlDays > 0)
                               ? Math.floor(profile.ttlDays) : 30,
                 datasetRepo: (typeof profile.datasetRepo === 'string')
                     ? profile.datasetRepo.trim().slice(0, 200) : '',
             };
-            var baseResult = _sanitizeRuntimeUrl(profile.base, false);
-            if (!baseResult.ok) { _endpointSecurityWarn(baseResult.code || 'BASE_REJECTED', 'base'); return { ok: false, error: 'base: ' + baseResult.error }; }
-            sanitized.base = baseResult.url;
-            var endpointKeys = ['chat', 'share', 'training', 'image', 'video', 'audio', 'document', 'publication'];
-            for (var i = 0; i < endpointKeys.length; i++) {
-                var field  = endpointKeys[i];
-                var result = _sanitizeRuntimeEndpoint(profile[field]);
-                if (!result.ok) { _endpointSecurityWarn(result.code || 'ENDPOINT_REJECTED', field); return { ok: false, error: field + ': ' + result.error }; }
-                sanitized[field] = result.url;
+            for (var i = 0; i < _ADDRESS_KEYS.length; i++) {
+                var field  = _ADDRESS_KEYS[i];
+                var result = field === 'base' ? _sanitizeRuntimeUrl(profile.base, false)
+                                              : _sanitizeRuntimeEndpoint(profile[field]);
+                if (!result.ok) {
+                    _endpointSecurityWarn(result.code || 'ENDPOINT_REJECTED', field);
+                    return refuse(field + ': ' + result.error);
+                }
+                value[field] = result.url;
             }
-            // Token fields: strip control characters only; never validate URL.
-            var tok_keys = ['shareToken'];
-            for (var j = 0; j < tok_keys.length; j++) {
-                var tok = profile[tok_keys[j]];
-                sanitized[tok_keys[j]] = (_runtimeTokensAllowed() && typeof tok === 'string')
-                    ? tok.trim().replace(/[\x00-\x1f\x7f]/g, '') : '';
-            }
-            _profiles[key] = sanitized;
+            // A token loses control characters only; it is never read as an address.
+            var tok = profile.shareToken;
+            value.shareToken = (_runtimeTokensAllowed() && typeof tok === 'string')
+                ? tok.trim().replace(/[\x00-\x1f\x7f]/g, '') : '';
+            return { ok: true, value: value, update: !!_profiles[key] };
+        }
+
+        // ── Public: addProfile (V-02, V-04, V-05) ────────────────────────────
+        /**
+         * Add a custom profile, or replace the one with this key.
+         *
+         * @param {string} key     Profile identifier.
+         * @param {Object} profile Raw profile object from the user.
+         * @returns {{ok: boolean, error?: string}}
+         */
+        function addProfile(key, profile) {
+            var checked = _checkProfile(key, profile, _MAX_CUSTOM_PROFILES - _countCustomOwn());
+            if (!checked.ok) { return { ok: false, error: checked.error }; }
+            _profiles[key] = checked.value;
             _builtin[key]  = false;
-            if (!isUpdate) {
+            if (!checked.update) {
                 _metadata[key] = { isBuiltin: false, createdAt: Date.now(), lastActivated: null };
             }
             _persistCustom();
             return { ok: true };
+        }
+
+        /**
+         * Say what importing profiles would do, without doing it.
+         *
+         * @param {Object} entries Key to raw profile.
+         * @returns {Array<{key: string, action: string, label: string, error: string, inUse: boolean, base: string}>}
+         *     ``action`` is ``new``, ``same`` (nothing changes), ``replace``
+         *     (the reader has another profile with this key) or ``refused``.
+         */
+        function planImport(entries) {
+            var room = _MAX_CUSTOM_PROFILES - _countCustomOwn();
+            return Object.keys(entries).map(function (key) {
+                var checked = _checkProfile(key, entries[key], room);
+                var row = { key: key, action: 'refused', label: key, error: checked.error || '', inUse: false, base: '' };
+                if (!checked.ok) { return row; }
+                row.base = checked.value.base;
+                if (!checked.update) {
+                    room--;
+                    row.action = 'new';
+                    row.label = checked.value.label;
+                    return row;
+                }
+                var mine = _profiles[key];
+                row.label = mine.label;
+                row.inUse = getActive() === key;
+                row.action = _ADDRESS_KEYS.concat(['label', 'datasetRepo', 'ttlDays']).every(function (field) {
+                    return (mine[field] || '') === (checked.value[field] || '');
+                }) ? 'same' : 'replace';
+                return row;
+            });
         }
 
         // ── Public: removeProfile ─────────────────────────────────────────────
@@ -7169,24 +7365,20 @@
         }
 
         // ── Current custom-profile helpers ─────────────────────────────────
-        function _keyFromLabel(label) {
-            var base = 'custom_' + String(label || 'profile')
-                .toLowerCase().replace(/[^a-z0-9]+/g, '_')
+        /** Return the key that a new profile with this name gets: readable, and not in use. */
+        function nextKey(label) {
+            var slug = String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, '_')
                 .replace(/^_+|_+$/g, '').slice(0, 50);
-            return /^[a-z]/.test(base) ? base : 'custom_' + base.replace(/^[^a-z]+/, '');
+            var base = 'custom_' + (slug || 'profile');
+            var key = base;
+            for (var number = 2; _profiles[key]; number++) { key = base + '_' + number; }
+            return key;
         }
 
         function addCustomProfile(profile) {
-            if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
-                return { ok: false, error: 'Profile data must be a plain object.' };
-            }
-            var baseKey = _keyFromLabel(profile.label || 'profile');
-            var key = baseKey;
-            var suffix = 2;
-            while (_profiles[key] && suffix <= 9999) { key = (baseKey.slice(0, 58) + '_' + suffix++).slice(0, 64); }
-            if (_profiles[key]) return { ok: false, error: 'Unable to allocate a unique profile key.' };
+            var key = nextKey(profile && profile.label);
             var result = addProfile(key, profile);
-            return result && result.ok ? { ok: true, key: key } : result;
+            return result.ok ? { ok: true, key: key } : result;
         }
 
         function deleteCustomProfile(key) {
@@ -7207,13 +7399,6 @@
         function importProfile(key, profile) {
             var result = addProfile(key, profile);
             return result && result.ok ? { ok: true, key: key } : result;
-        }
-
-        function register(key, profile, active) {
-            var result = addProfile(key, profile);
-            if (!result || !result.ok) return null;
-            if (active) setActive(key);
-            return key;
         }
 
         function exportCustom() {
@@ -7255,11 +7440,6 @@
 
         function auditLog() { return _profileAudit.slice(); }
         function isKeyAvailable(key) { return typeof key === 'string' && _SAFE_KEY_RE.test(key) && !_profiles[key]; }
-        function isPrivateUrl(url) {
-            var result = validateUrl(url);
-            return !!(result && !result.ok && result.code === 'URL_PRIVATE_HOST');
-        }
-        function isHttpUrl(url) { return typeof url === 'string' && /^http:\/\//i.test(url.trim()); }
 
         // ── Public: countCustom ───────────────────────────────────────────────
         function countCustom() { return _countCustomOwn(); }
@@ -7291,15 +7471,14 @@
             deleteCustomProfile: deleteCustomProfile,
             clearCustom:         clearCustom,
             importProfile:       importProfile,
-            register:            register,
+            planImport:          planImport,
+            nextKey:             nextKey,
             exportCustom:        exportCustom,
             exportCustomJson:    exportCustomJson,
             countCustom:         countCustom,
             onChange:            onChange,
             auditLog:            auditLog,
             isKeyAvailable:      isKeyAvailable,
-            isPrivateUrl:        isPrivateUrl,
-            isHttpUrl:           isHttpUrl,
             validateUrl:         validateUrl,
             validateEndpoint:    validateEndpoint,
             MAX_CUSTOM_PROFILES: _MAX_CUSTOM_PROFILES,
@@ -18215,6 +18394,7 @@
 'tr:nth-child(even) td{background:var(--code-bg)}\n' +
 'strong{font-weight:600}\n' +
 'em{font-style:italic}\n' +
+'.ai-md-table-wrap{overflow-x:auto}.ai-md-cell--center{text-align:center}.ai-md-cell--end{text-align:right}.ai-md-task{list-style:none}\n' +
 'blockquote{border-left:3px solid var(--border);margin:.6rem 0;padding:.3rem .75rem;color:var(--tx2)}\n' +
 'a{color:var(--model-tx);text-decoration:none}a:hover{text-decoration:underline}\n' +
 '.chat-footer{margin-top:2.5rem;padding-top:1.25rem;border-top:1px solid var(--border);font-size:.8rem;color:var(--tx3);display:flex;flex-direction:column;gap:.4rem}\n' +
@@ -22746,6 +22926,16 @@
             return btn;
         }
 
+        /** Make the list of cards; a site without profiles of its own has none at first. */
+        function _ensureCards() {
+            if (_cardsWrap) { return; }
+            var hint = profileSection.querySelector('.ai-assistant-panel-ep-hint');
+            if (hint) { profileSection.removeChild(hint); }
+            _cardsWrap = document.createElement('div');
+            _cardsWrap.className = 'ai-assistant-panel-ep-cards';
+            profileSection.appendChild(_cardsWrap);
+        }
+
         function _setEpDisclosureState(btn, isOpen) {
             btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             btn.setAttribute('data-open', isOpen ? 'true' : 'false');
@@ -23215,7 +23405,7 @@
                     ? (_epSafe.validateUrl ? _epSafe.validateUrl(raw) : { ok: true })
                     : (_epSafe.validateEndpoint ? _epSafe.validateEndpoint(raw) : { ok: true });
                 invalid = !check.ok;
-                reason = invalid ? String(check.error || check.reason || 'Invalid endpoint draft') : '';
+                reason = invalid ? String(check.error || 'Invalid endpoint draft') : '';
             }
             // A valid relative route still cannot resolve while its editable
             // Base draft is invalid.
@@ -23223,7 +23413,7 @@
                 var baseCheck = _epSafe && _epSafe.validateUrl ? _epSafe.validateUrl(_advBaseInp.value.trim()) : { ok: true };
                 if (!baseCheck.ok) {
                     invalid = true;
-                    reason = String(baseCheck.error || baseCheck.reason || 'Invalid Base endpoint draft');
+                    reason = String(baseCheck.error || 'Invalid Base endpoint draft');
                 }
             }
             if (input) { input.setAttribute('aria-invalid', invalid ? 'true' : 'false'); }
@@ -23843,20 +24033,13 @@
         fKeyRow.appendChild(fKeyStatus);
         addForm.appendChild(fKeyRow);
 
-        // Live name → key-preview + counter update (debounced)
-        var _nameDebounce = null;
-        fNameInp.addEventListener('input', function () {
+        // The registry makes the key, so the preview asks the registry.
+        function _refreshKeyPreview() {
+            var name = fNameInp.value.trim();
             fNameCounter.textContent = fNameInp.value.length + ' / ' + _MAX_LABEL;
-            clearTimeout(_nameDebounce);
-            _nameDebounce = setTimeout(function () {
-                var slug = fNameInp.value.trim()
-                    .toLowerCase()
-                    .replace(/[^a-z0-9]+/g, '_')
-                    .replace(/^_+|_+$/g, '')
-                    .slice(0, 40);
-                fKeyPreviewVal.textContent = slug ? 'custom_' + slug : '(enter a name)';
-            }, 200);
-        });
+            fKeyPreviewVal.textContent = name && _epSafe ? _epSafe.nextKey(name) : '(enter a name)';
+        }
+        fNameInp.addEventListener('input', _refreshKeyPreview);
 
         // Key override live validation
         fKeyInp.addEventListener('input', function () {
@@ -23889,14 +24072,9 @@
         fBaseInp.required    = true;
         fBaseInp.setAttribute('aria-label', 'Base URL for all features (required)');
         fBaseInp.setAttribute('autocomplete', 'off');
-        var fBaseRisk = _makeRiskBadgeEl();
-        var fBaseErr  = document.createElement('span');
-        fBaseErr.className    = 'ai-assistant-panel-ep-url-err';
-        fBaseErr.style.display = 'none';
         fBaseRow.appendChild(fBaseLbl);
         fBaseRow.appendChild(fBaseInp);
-        fBaseRow.appendChild(fBaseRisk);
-        fBaseRow.appendChild(fBaseErr);
+        fBaseRow.appendChild(_makeUrlNote(fBaseInp));
         fSimpleWrap.appendChild(fBaseRow);
         var fDatasetRow = document.createElement('div');
         fDatasetRow.className = 'ai-assistant-panel-ep-form-row';
@@ -23915,8 +24093,6 @@
         fDatasetRow.appendChild(fDatasetInp);
         fSimpleWrap.appendChild(fDatasetRow);
         addForm.appendChild(fSimpleWrap);
-        _wireUrlRisk(fBaseInp, fBaseRisk);
-        _wireUrlValidation(fBaseInp, fBaseErr);
 
         // Advanced mode: per-feature URLs + optional page-session credentials
         var fAdvWrap = document.createElement('div');
@@ -23970,14 +24146,7 @@
                 arow.appendChild(albl);
                 arow.appendChild(ainp);
                 if (afd.type === 'url') {
-                    var arisk = _makeRiskBadgeEl();
-                    var aerr  = document.createElement('span');
-                    aerr.className    = 'ai-assistant-panel-ep-url-err';
-                    aerr.style.display = 'none';
-                    arow.appendChild(arisk);
-                    arow.appendChild(aerr);
-                    _wireUrlRisk(ainp, arisk);
-                    _wireUrlValidation(ainp, aerr);
+                    arow.appendChild(_makeUrlNote(ainp));
                 } else if (afd.type === 'password') {
                     // Password field: show/hide toggle
                     arow.appendChild(_makeShowHideBtn(ainp));
@@ -24052,9 +24221,9 @@
                 }
                 var bv = _epSafe
                     ? _epSafe.validateUrl(base)
-                    : { ok: /^https?:\/\//i.test(base), reason: 'Must start with https://' };
+                    : { ok: /^https?:\/\//i.test(base), error: 'URL must use https:// or http://.' };
                 if (!bv.ok) {
-                    fError.textContent = bv.reason;
+                    fError.textContent = bv.error;
                     fError.style.display = '';
                     fBaseInp.focus();
                     return;
@@ -24109,10 +24278,10 @@
                                 : (_epSafe.validateEndpoint ? _epSafe.validateEndpoint(_pair[1]) : _epSafe.validateUrl(_pair[1]));
                         } else {
                             _vr = _pair[0] === 'base'
-                                ? { ok: /^https?:\/\//i.test(_pair[1]), reason: 'Invalid Base URL' }
+                                ? { ok: /^https?:\/\//i.test(_pair[1]), error: 'URL must use https:// or http://.' }
                                 : { ok: true };
                         }
-                        if (!_vr.ok) { urlErr = _pair[0] + ': ' + (_vr.reason || _vr.error || 'Invalid endpoint'); }
+                        if (!_vr.ok) { urlErr = _pair[0] + ': ' + (_vr.error || 'Invalid endpoint'); }
                     }
                 }
                 if (urlErr) {
@@ -24139,15 +24308,14 @@
             var manualKey  = fKeyInp.value.trim();
             var addResult;
             if (manualKey) {
-                // register() = importProfile() + optional setActive()
-                var regKey = _epSafe.register(manualKey, profileData, true);
-                addResult  = regKey
-                    ? { ok: true, key: regKey }
-                    : { ok: false, error: 'Key "' + manualKey + '" is invalid, already taken, or limit reached.' };
+                addResult = _epSafe.isKeyAvailable(manualKey)
+                    ? _epSafe.addProfile(manualKey, profileData)
+                    : { ok: false, error: 'Key "' + manualKey + '" is taken or not allowed.' };
+                addResult.key = manualKey;
             } else {
                 addResult = _epSafe.addCustomProfile(profileData);
-                if (addResult.ok) { _epSafe.setActive(addResult.key); }
             }
+            if (addResult.ok) { _epSafe.setActive(addResult.key); }
 
             if (!addResult.ok) {
                 fError.textContent = addResult.error;
@@ -24157,15 +24325,7 @@
 
             var newKey = addResult.key;
 
-            // Ensure the cards wrapper exists
-            if (!_cardsWrap) {
-                var _oldHint = profileSection.querySelector('.ai-assistant-panel-ep-hint');
-                if (_oldHint) { profileSection.removeChild(_oldHint); }
-                _cardsWrap = document.createElement('div');
-                _cardsWrap.className = 'ai-assistant-panel-ep-cards';
-                profileSection.appendChild(_cardsWrap);
-            }
-
+            _ensureCards();
             _deactivateAllCards(_cardsWrap);
             _appendProfileCard(_cardsWrap, newKey, label, 'custom', newKey);
             _refreshAll();
@@ -24177,14 +24337,15 @@
 
             // Brief success state, then reset
             fSubmitBtn.textContent = '✓ Profile added';
+            fSubmitBtn.disabled = true;  // a second press would add the same profile again
             setTimeout(function () {
+                fSubmitBtn.disabled = false;
                 fSubmitBtn.textContent = 'Add Profile';
                 addForm.style.display = 'none';
                 _setEpDisclosureState(addToggleBtn, false);
                 // Reset form fields
                 fNameInp.value = '';
-                fNameCounter.textContent = '0 / ' + _MAX_LABEL;
-                fKeyPreviewVal.textContent = '(enter a name)';
+                _refreshKeyPreview();
                 fKeyInp.value = '';
                 fKeyStatus.textContent = '';
                 fBaseInp.value = '';
@@ -24317,8 +24478,8 @@
         var importHint = document.createElement('p');
         importHint.className = 'ai-assistant-panel-ep-hint ai-assistant-panel-ep-import-intro';
         importHint.textContent =
-            'Paste JSON exported from this tool. Profiles are validated before import; ' +
-            'build-time profiles and credentials are never overwritten.';
+            'Paste JSON exported from this tool. You see what the import does before it ' +
+            'does it. Profiles of this site are never changed.';
         importFormWrap.appendChild(importHint);
 
         var importEditor = document.createElement('div');
@@ -24364,6 +24525,23 @@
         importEditor.appendChild(importStatus);
         importFormWrap.appendChild(importEditor);
 
+        // What the import would do, one line for each profile that needs a word.
+        var importPlanList = document.createElement('ul');
+        importPlanList.className = 'ai-assistant-panel-ep-import-plan';
+        importPlanList.hidden    = true;
+        importFormWrap.appendChild(importPlanList);
+
+        // Replacing a profile of the reader is a choice of its own.
+        var importReplaceRow = document.createElement('label');
+        importReplaceRow.className = 'ai-assistant-panel-ep-import-replace';
+        importReplaceRow.hidden    = true;
+        var importReplaceBox = document.createElement('input');
+        importReplaceBox.type = 'checkbox';
+        var importReplaceText = document.createElement('span');
+        importReplaceRow.appendChild(importReplaceBox);
+        importReplaceRow.appendChild(importReplaceText);
+        importFormWrap.appendChild(importReplaceRow);
+
         var importActions = document.createElement('div');
         importActions.className = 'ai-assistant-panel-ep-import-actions';
 
@@ -24394,7 +24572,9 @@
         ioSection.appendChild(importFormWrap);
 
         var _IMPORT_MAX_CHARS = 131072; // 128 KiB — intentionally bounded before JSON.parse().
-        var _importParsed = null;
+        var _IMPORT_REFUSALS_SHOWN = 5;
+        var _importParsed = null;       // key to raw profile, as pasted
+        var _importPlan = [];           // what importing it would do
         var _importValidatedRaw = '';
         var _importValidateTimer = null;
 
@@ -24419,9 +24599,48 @@
             return { line: lines.length, column: (lines[lines.length - 1] || '').length + 1 };
         }
 
+        function _planned(action) {
+            return _importPlan.filter(function (row) { return row.action === action; });
+        }
+
+        function _countText(count, one, many) { return count ? [count + ' ' + (count === 1 ? one : many)] : []; }
+
+        /** Show the plan: what is new, what is replaced, what is refused and why. */
+        function _showImportPlan() {
+            var refused = _planned('refused');
+            var replaced = _planned('replace');
+            var lines = refused.slice(0, _IMPORT_REFUSALS_SHOWN).map(function (row) {
+                return row.key.slice(0, 64) + ' is refused. ' + row.error;
+            });
+            if (refused.length > _IMPORT_REFUSALS_SHOWN) {
+                lines.push((refused.length - _IMPORT_REFUSALS_SHOWN) + ' more are refused.');
+            }
+            while (importPlanList.firstChild) { importPlanList.removeChild(importPlanList.firstChild); }
+            lines.forEach(function (line) {
+                var item = document.createElement('li');
+                item.textContent = line;  // text of a file: never HTML
+                importPlanList.appendChild(item);
+            });
+            importPlanList.hidden = !lines.length;
+
+            importReplaceBox.checked = false;
+            importReplaceRow.hidden  = !replaced.length;
+            var inUse = replaced.filter(function (row) { return row.inUse; })[0];
+            importReplaceText.textContent = !replaced.length ? '' :
+                'Also replace ' + replaced.map(function (row) { return row.label; }).join(', ') + ', which you have already.' +
+                (inUse ? ' ' + inUse.label + ' is in use: your next question goes to ' + (inUse.base || 'no address') + '.' : '');
+        }
+
+        function _refreshImportButton() {
+            importBtn.disabled = !(_planned('new').length || (importReplaceBox.checked && _planned('replace').length));
+        }
+        importReplaceBox.addEventListener('change', _refreshImportButton);
+
         function _inspectImportJson() {
             var raw = importTA.value;
             _importParsed = null;
+            _importPlan = [];
+            _showImportPlan();
             _importValidatedRaw = '';
             importBtn.disabled = true;
             importClearBtn.disabled = raw.length === 0;
@@ -24461,9 +24680,19 @@
             }
 
             _importParsed = parsed;
+            _importPlan = _epSafe ? _epSafe.planImport(parsed) : [];
             _importValidatedRaw = raw;
-            importBtn.disabled = false;
-            _setImportStatus('ok', 'Valid · ' + count + ' profile' + (count === 1 ? '' : 's') + ' ready to import.');
+            _showImportPlan();
+            _refreshImportButton();
+            var refused = _planned('refused').length;
+            _setImportStatus(
+                refused === count ? 'error' : (refused || _planned('replace').length ? 'warn' : 'ok'),
+                [].concat(
+                    _countText(_planned('new').length, 'new profile', 'new profiles'),
+                    _countText(_planned('replace').length, 'replaces one of yours', 'replace some of yours'),
+                    _countText(_planned('same').length, 'is here already', 'are here already'),
+                    _countText(refused, 'is refused', 'are refused')
+                ).join(' · ') + '.');
             return true;
         }
 
@@ -24494,59 +24723,41 @@
 
         importClearBtn.addEventListener('click', function () {
             importTA.value = '';
-            _importParsed = null;
-            _importValidatedRaw = '';
-            importBtn.disabled = true;
-            importClearBtn.disabled = true;
-            _setImportStatus('', 'Paste a profile object to validate it.');
+            _inspectImportJson();
             importTA.focus();
         });
 
         importBtn.addEventListener('click', function () {
-            var raw = importTA.value;
-            if (!_importParsed || _importValidatedRaw !== raw) {
-                if (!_inspectImportJson()) { return; }
-            }
-            if (!_epSafe) {
-                _setImportStatus('error', 'Endpoint registry is not ready. Try again after the sheet finishes loading.');
+            var replace = importReplaceBox.checked;
+            if (!_epSafe || !_importParsed || _importValidatedRaw !== importTA.value) {
+                _inspectImportJson();  // the text changed after the check: show the new plan first
                 return;
             }
-
-            var parsed   = _importParsed;
-            var iKeys    = Object.keys(parsed);
-            var imported = 0;
-            var skipped  = 0;
-            for (var _ik = 0; _ik < iKeys.length; _ik++) {
-                var _ky  = iKeys[_ik];
-                var _res = _epSafe.importProfile(_ky, parsed[_ky]);
-                if (_res.ok) {
-                    imported++;
-                    // Add card if not already present.
-                    var _iProf = _epSafe.getProfile(_ky);
-                    if (_iProf && _cardsWrap) {
-                        var _existCard = _cardsWrap.querySelector('[data-ep-key="' + _ky + '"]');
-                        if (!_existCard) {
-                            if (!_cardsWrap.parentNode) { profileSection.appendChild(_cardsWrap); }
-                            _appendProfileCard(
-                                _cardsWrap, _ky, _iProf.label,
-                                _iProf.source, _epSafe.getActive()
-                            );
-                        }
-                    }
-                } else {
-                    skipped++;
-                }
+            // Exactly the plan on the screen, nothing else.
+            var active = _epSafe.getActive();
+            var done = _importPlan.filter(function (row) {
+                return (row.action === 'new' || (replace && row.action === 'replace')) &&
+                    _epSafe.importProfile(row.key, _importParsed[row.key]).ok;
+            });
+            if (done.length) { _ensureCards(); }
+            done.forEach(function (row) {
+                var old = _cardsWrap.querySelector('[data-ep-key="' + row.key + '"]');
+                var profile = _epSafe.getProfile(row.key);
+                _appendProfileCard(_cardsWrap, row.key, profile.label, profile.source, active);
+                if (old) { _cardsWrap.replaceChild(_cardsWrap.lastChild, old); }
+            });
+            if (done.some(function (row) { return row.key === active; })) {
+                _epSafe.setActive(active);  // everybody who listens learns the new address
             }
             _refreshAll();
             _updateAddCapWarning();
-
-            if (imported > 0 && skipped === 0) {
-                _setImportStatus('ok', 'Imported ' + imported + ' profile' + (imported === 1 ? '' : 's') + '.');
-            } else if (imported > 0) {
-                _setImportStatus('warn', 'Imported ' + imported + '; skipped ' + skipped + ' invalid or protected profile' + (skipped === 1 ? '' : 's') + '.');
-            } else {
-                _setImportStatus('error', 'No profiles were imported. Entries may be invalid, protected, or over the custom-profile limit.');
-            }
+            var left = _planned('replace').length && !replace
+                ? ' Not replaced: ' + _planned('replace').map(function (row) { return row.label; }).join(', ') + '.' : '';
+            _setImportStatus(left || _planned('refused').length ? 'warn' : 'ok',
+                'Imported ' + done.length + ' profile' + (done.length === 1 ? '' : 's') + '.' + left);
+            importReplaceRow.hidden = true;
+            importBtn.disabled = true;
+            _importParsed = null;
         });
 
         // ── Clear all custom ──────────────────────────────────────────────────
@@ -26503,92 +26714,36 @@
         }
 
         /**
-         * Create a hidden risk-badge element (shown by _wireUrlRisk on blur).
+         * Make the line under an address field that says what is wrong with it.
          *
-         * Returns
-         * -------
-         * HTMLElement
-         */
-        function _makeRiskBadgeEl() {
-            var el = document.createElement('span');
-            el.className    = 'ai-assistant-panel-ep-risk-badge';
-            el.style.display = 'none';
-            return el;
-        }
-
-        /**
-         * Wire a URL input to its risk badge element.
-         * On blur: shows SSRF-block badge (error) or HTTP-only badge (warning).
-         * On focus: hides badge and clears risk CSS classes.
+         * It is filled when the field is left and always takes its place: a
+         * line that appears just then moves the button below it away from the
+         * mouse, and the press that left the field is lost.
          *
-         * Parameters
-         * ----------
-         * inp   : HTMLInputElement
-         * badge : HTMLElement   Created by _makeRiskBadgeEl().
+         * @param {HTMLInputElement} inp Needs an id.
+         * @returns {HTMLElement}
          */
-        function _wireUrlRisk(inp, badge) {
+        function _makeUrlNote(inp) {
+            var base = 'ai-assistant-panel-ep-url-note';
+            var note = document.createElement('span');
+            note.id = inp.id + '-note';
+            note.setAttribute('role', 'status');
+            inp.setAttribute('aria-describedby', note.id);
+            function show(kind, text) {
+                note.className = base + (kind ? ' ' + base + '--' + kind : '');
+                note.textContent = text;
+                inp.classList.toggle('ai-assistant-panel-ep-input--err', kind === 'error');
+                inp.setAttribute('aria-invalid', kind === 'error' ? 'true' : 'false');
+            }
+            inp.addEventListener('focus', function () { show('', ''); });
             inp.addEventListener('blur', function () {
-                var val = inp.value.trim();
-                if (!val) { badge.style.display = 'none'; return; }
-                if (_epSafe && _epSafe.isPrivateUrl(val)) {
-                    badge.textContent = '🚫 Private / loopback address blocked (SSRF guard)';
-                    badge.className   = 'ai-assistant-panel-ep-risk-badge ai-assistant-panel-ep-risk-badge--error';
-                    badge.style.display = '';
-                    inp.classList.add('ai-assistant-panel-ep-input--risk-error');
-                    inp.classList.remove('ai-assistant-panel-ep-input--risk-warn');
-                } else if (_epSafe && _epSafe.isHttpUrl(val)) {
-                    badge.textContent = '⚠ HTTP (not HTTPS) — traffic is unencrypted';
-                    badge.className   = 'ai-assistant-panel-ep-risk-badge ai-assistant-panel-ep-risk-badge--warn';
-                    badge.style.display = '';
-                    inp.classList.add('ai-assistant-panel-ep-input--risk-warn');
-                    inp.classList.remove('ai-assistant-panel-ep-input--risk-error');
-                } else {
-                    badge.style.display = 'none';
-                    inp.classList.remove('ai-assistant-panel-ep-input--risk-error',
-                                        'ai-assistant-panel-ep-input--risk-warn');
-                }
+                var result = _epSafe && inp.value.trim() ? _epSafe.validateUrl(inp.value) : { ok: true };
+                if (!result.ok) { show('error', result.error); }
+                else if (result.warning === 'HTTP_ONLY') { show('warn', 'http:// is not encrypted. Others on the way can read what is sent.'); }
+                else { show('', ''); }
             });
-            inp.addEventListener('focus', function () {
-                badge.style.display = 'none';
-                inp.classList.remove('ai-assistant-panel-ep-input--risk-error',
-                                     'ai-assistant-panel-ep-input--risk-warn');
-            });
-        }
-
-        /**
-         * Wire a URL input to a validation-error span.
-         * Error shown on blur (not on every keystroke to avoid noise).
-         * Clears on focus (fresh start while typing).
-         *
-         * Parameters
-         * ----------
-         * inp   : HTMLInputElement
-         * errEl : HTMLElement   Element that shows the error string.
-         */
-        function _wireUrlValidation(inp, errEl) {
-            inp.addEventListener('blur', function () {
-                var val = inp.value.trim();
-                if (!val) {
-                    errEl.style.display = 'none';
-                    inp.classList.remove('ai-assistant-panel-ep-input--err');
-                    return;
-                }
-                var vr = _epSafe
-                    ? _epSafe.validateUrl(val)
-                    : { ok: /^https?:\/\//i.test(val), reason: 'Must start with https://' };
-                if (!vr.ok) {
-                    errEl.textContent  = vr.reason;
-                    errEl.style.display = '';
-                    inp.classList.add('ai-assistant-panel-ep-input--err');
-                } else {
-                    errEl.style.display = 'none';
-                    inp.classList.remove('ai-assistant-panel-ep-input--err');
-                }
-            });
-            inp.addEventListener('focus', function () {
-                errEl.style.display = 'none';
-                inp.classList.remove('ai-assistant-panel-ep-input--err');
-            });
+            show('', '');
+            return note;
         }
 
         /**
@@ -42983,8 +43138,8 @@
 
         // Sync the sub-bar endpoint-pill label, aria-label, and title with the
         // active profile whenever any code path changes it.  setActive(),
-        // removeProfile() (and its wrappers deleteCustomProfile / clearCustom),
-        // and register() all dispatch 'ai-assistant:profile-changed', so this
+        // removeProfile() and its wrappers deleteCustomProfile / clearCustom
+        // all dispatch 'ai-assistant:profile-changed', so this
         // single listener is the authoritative update point — no querySelector
         // lookups in individual call sites are needed.
         if (epRightBtn) {
