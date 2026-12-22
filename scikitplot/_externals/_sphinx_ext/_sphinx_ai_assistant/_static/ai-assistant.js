@@ -5101,7 +5101,10 @@
         {
             name: 'ipv4_address',
             label: 'IP address',
-            re: /\b(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\b/g
+            // Not this computer, "every address", a netmask or an address
+            // reserved for examples (RFC 5737): they name nobody, and
+            // documentation is full of them.
+            re: /\b(?!(?:0|127|255)\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})\b/g
         }
     ];
 
