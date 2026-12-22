@@ -88,6 +88,36 @@
       "file": "tools/maint_tools/ci_run_policy.py",
       "old": "    return policy[\"default\"] if",
       "new": "    return None if"
+    },
+    {
+      "label": "an old list passes",
+      "file": "tools/maint_tools/ci_run_policy.py",
+      "old": "            elif new != text:\n",
+      "new": "            elif False:\n"
+    },
+    {
+      "label": "publishers are on the list",
+      "file": "tools/maint_tools/ci_run_policy.py",
+      "old": "in (\"newest\", \"quick\"):",
+      "new": "in (\"newest\", \"quick\", \"own\"):"
+    },
+    {
+      "label": "missing marks pass",
+      "file": "tools/maint_tools/ci_run_policy.py",
+      "old": "    if not _LIST.search(text):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "the wrong group for a pull request",
+      "file": ".github/workflows/ci_stop_now.yml",
+      "old": "format('pull_request-{0}', matrix.target)",
+      "new": "format('pull-{0}', matrix.target)"
+    },
+    {
+      "label": "the wrong group for Codecov",
+      "file": ".github/workflows/ci_stop_now.yml",
+      "old": "group: CI ☂️ Codecov Test Coverage-",
+      "new": "group: Codecov-"
     }
   ]
 }
