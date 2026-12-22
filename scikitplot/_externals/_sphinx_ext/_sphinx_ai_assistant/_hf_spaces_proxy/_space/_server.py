@@ -1279,9 +1279,19 @@ MAX_CHOICE_MODELS = 64
 
 
 def _model_policy(headers: Mapping[str, str]) -> ModelPolicy:
-    """Return how the calling site chooses a model and its provider."""
+    """
+    Return how the calling site chooses a model and its provider.
+
+    ``DEFAULT_MODEL`` is the default of sites without an order of their own.
+    A site that lists its ``endpoints`` starts with the first one that can
+    answer; otherwise one variable of the whole Space would send every site to
+    the provider that they list last.
+    """
     profile = SITE_REGISTRY.profile_for_origin(headers.get("origin") or "")
-    return DEFAULT_MODEL_POLICY if profile is None else profile.models
+    policy = DEFAULT_MODEL_POLICY if profile is None else profile.models
+    if policy.default or (profile is not None and profile.endpoints is not None):
+        return policy
+    return replace(policy, default=DEFAULT_MODEL)
 
 
 def _route_of(
@@ -1533,16 +1543,14 @@ def _default_model(
     Returns
     -------
     str
-        The site's own default, else ``DEFAULT_MODEL``, when it can answer
-        now; otherwise the first model that can, or an empty string.
+        The policy's default when it can answer now; otherwise the first
+        model, in the site's order of providers, that can; or an empty string.
     """
     if policy.default:
         own, model = narrow(endpoints, policy.default)
         chosen = _pick_endpoint(own, model)
         if chosen is not None and _refusal_reason(chosen, model) is None:
             return policy.default
-    if select_endpoint(endpoints, DEFAULT_MODEL) is not None:
-        return DEFAULT_MODEL
     ready = accepted_models([e for e in endpoints if e.ready])
     return next(
         (

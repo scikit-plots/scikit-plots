@@ -726,7 +726,7 @@ A profile's own `models` says how the site chooses. All of it is optional:
 
 | Field | Default | Meaning |
 |---|---|---|
-| `default` | the first model that can answer | What a new reader gets: `model`, or `model@endpoint` |
+| `default` | the first model that can answer, in the order of `endpoints` | What a new reader gets: `model`, or `model@endpoint` |
 | `fallback` | `true` | Ask the next provider of the same model after a refusal that cost nothing |
 | `reader_chooses_provider` | `true` | Show the providers and accept `model@endpoint`. `false`: the order decides alone |
 
@@ -917,7 +917,7 @@ production.
 | `HF_BASE` | No | `https://router.huggingface.co` | **Path 3** — HF Inference Providers router origin. Run 135 credential-bearing Chat/VLM execution requires this exact official origin; a custom/path-bearing value falls back to the legacy forwarding path and does not receive the HF resource executor. |
 | `HF_RESOURCE_VLM_MODELS` | No | — | Comma-separated **exact** additional HF Chat Completion VLM model IDs allowed to receive raw JPEG/PNG/WebP resources through Run 135. This is an opt-in capability allowlist, not a namespace/pattern match. Provider-qualified reviewed built-ins are recognized from their reviewed base model. |
 | `HF_RESOURCE_ASR_MODELS` | No | — | Comma-separated **exact** additional HF Inference ASR model IDs for Run 136. These models receive a separate raw-audio task route; they are not assumed to support Chat Completion. Do not include provider suffixes such as `:fastest` because this executor pins the `hf-inference` task endpoint. |
-| `DEFAULT_MODEL` | No | `scikit-plots/Qwen2.5-Coder-7B-Instruct` | Fallback model when the request body omits `"model"`. |
+| `DEFAULT_MODEL` | No | `scikit-plots/Qwen2.5-Coder-7B-Instruct` | Default model of sites that do not list `endpoints` of their own. A site that does starts with its first provider that can answer, or with its `models.default`. |
 
 ### Reasoning capabilities
 

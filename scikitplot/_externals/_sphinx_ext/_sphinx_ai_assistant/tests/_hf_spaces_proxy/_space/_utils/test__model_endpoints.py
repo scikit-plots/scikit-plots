@@ -794,6 +794,23 @@ def test_the_default_model_is_one_that_can_answer(proxy, monkeypatch):
     assert app._default_model(sites) == SHARED
 
 
+def test_the_site_s_order_beats_the_default_of_the_whole_space(proxy, monkeypatch):
+    """On learn, readers started with the slow server although Nebius came first (2026-12-22)."""
+    client, _sent = proxy
+    listed = registry([spec()], site("live", endpoints=["huggingface", "nebius", "model-space"]))
+    monkeypatch.setattr(app, "SITE_REGISTRY", listed)
+    monkeypatch.setattr(app, "_origin_allowed", lambda _request: True)
+    default = lambda origin: choice(client, origin)[0]["default"]  # noqa: E731
+    monkeypatch.setattr(app, "DEFAULT_MODEL", SPACE_MODEL)
+    monkeypatch.setattr(app, "ALLOWED_MODELS", (SPACE_MODEL, SHARED, HF_ONLY))
+    assert default("https://live.example.org") == SHARED
+    assert default("") == SPACE_MODEL  # without a site of its own, the Space's default
+    app._REFUSALS.note(("endpoint", "huggingface"), "provider-out-of-credit")
+    assert default("https://live.example.org") in (NEBIUS_ONLY, SHARED)
+    app._REFUSALS.note(("endpoint", "nebius"), "provider-out-of-credit")
+    assert default("https://live.example.org") == SPACE_MODEL  # the last one, when it is the only one left
+
+
 def test_hugging_face_offers_only_what_it_serves_now(configured, monkeypatch):
     catalog = BackendModelCatalog(url=f"https://{HF_HOST}/v1/models", token="k", ttl_s=600)
     monkeypatch.setattr(app, "_HF_MODELS", catalog)
