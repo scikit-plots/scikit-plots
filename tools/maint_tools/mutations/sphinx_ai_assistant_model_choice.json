@@ -1,0 +1,53 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_model_choice"
+  ],
+  "mutations": [
+    {
+      "label": "asking decides",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        return preferred.id;\n    }",
+      "new": "        _activeModelIdMemory = preferred.id;\n        return preferred.id;\n    }"
+    },
+    {
+      "label": "a test model answers for a missing one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (usable.every(_isBuiltInStubModel) && !models.every(_isBuiltInStubModel)) usable = models;",
+      "new": ""
+    },
+    {
+      "label": "the choice survives in memory",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _activeModelIdMemory = null;\n        _refusedModelChosen = '';\n        try",
+      "new": "        try"
+    },
+    {
+      "label": "the choice survives in the tab",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _refusedModelChosen = '';\n        try { sessionStorage.removeItem(_PANEL_MODEL_KEY); } catch (_) {}",
+      "new": "        _refusedModelChosen = '';"
+    },
+    {
+      "label": "every change is called a loss",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!now || now.disabled || now._refused) _announce",
+      "new": "        _announce"
+    },
+    {
+      "label": "no loss is told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!now || now.disabled || now._refused) _announceModelChange(before, active);",
+      "new": ""
+    }
+  ]
+}

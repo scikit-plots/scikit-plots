@@ -118,6 +118,8 @@
 #   RESOURCE_MAX_REQUEST_BYTES Entire multipart request ceiling. Default: resource total + 2 MiB.
 #   PAID_REQUESTS_PER_DAY Deployment-wide cap on billed backend requests per 24 h. 0 = none.
 #   PAID_REQUESTS_REQUIRE_ORIGIN Refuse billed requests without a browser Origin. Default: true.
+#   OWN_KEY_ENABLED     Whether readers may use a known provider with their own key.
+#                       Default: true. Such requests never use this proxy's budget.
 #   PAID_ACCESS_MODE    'window' (default: standby until the owner opens a window) or 'open'.
 #   PROXY_ADMIN_TOKEN   Owner secret (>= 32 chars) for /admin/paid-access. Never logged.
 #   PAID_ACCESS_MAX_MINUTES / PAID_ACCESS_IDLE_MINUTES  Longest window (240); idle close (0=off).
@@ -415,6 +417,17 @@ from ._utils._model_endpoints import (
     narrow,
     routed_models,
     select_endpoint,
+)
+from ._utils._own_key import (
+    KEY_HEADER,
+    PROVIDER_HEADER,
+    OwnKeyError,
+    models_request,
+    own_endpoint,
+    own_models,
+    own_payload,
+    own_refusal,
+    public_providers,
 )
 from ._utils._paid_access import (
     PaidAccessGate,
@@ -730,6 +743,22 @@ async def _read_limited_body(
     return bytes(body)
 
 
+def _require_browser_origin(request: Request, *, operation: str) -> None:
+    """Answer 403 to a request without an ``Origin``, when the owner asks for one."""
+    if PAID_REQUESTS_REQUIRE_ORIGIN and not request.headers.get("origin", "").strip():
+        logger.warning(
+            json.dumps({"event": "paid.origin_required", "operation": operation})
+        )
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "This proxy serves its configured sites' browsers only. "
+                "Run your own proxy for scripted use; test (stub/...) models stay open."
+            ),
+            headers={"Cache-Control": "no-store"},
+        )
+
+
 async def _admit_paid_request(request: Request, *, operation: str) -> None:
     """
     Admit one request that is about to reach a real (billed) backend.
@@ -755,18 +784,7 @@ async def _admit_paid_request(request: Request, *, operation: str) -> None:
     disallowed browser origin never gets here: :func:`_browser_origin_guard`
     refused it already.
     """
-    if PAID_REQUESTS_REQUIRE_ORIGIN and not request.headers.get("origin", "").strip():
-        logger.warning(
-            json.dumps({"event": "paid.origin_required", "operation": operation})
-        )
-        raise HTTPException(
-            status_code=403,
-            detail=(
-                "This proxy serves its configured sites' browsers only. "
-                "Run your own proxy for scripted use; test (stub/...) models stay open."
-            ),
-            headers={"Cache-Control": "no-store"},
-        )
+    _require_browser_origin(request, operation=operation)
     if not _PAID_ACCESS.admit(operation):
         raise HTTPException(
             status_code=503,
@@ -1399,7 +1417,7 @@ async def _note_refusal(
     Refusal
     """
     head = b""
-    if upstream.status_code in {400, 422}:
+    if upstream.status_code in {400, 422} or endpoint.any_model:
         try:
             async for chunk in upstream.aiter_bytes():
                 head += chunk
@@ -1407,7 +1425,8 @@ async def _note_refusal(
                     break
         except httpx.HTTPError:
             head = b""
-    refusal = classify_refusal(upstream.status_code, head[:MAX_REFUSAL_BODY_BYTES])
+    classify = own_refusal if endpoint.any_model else classify_refusal
+    refusal = classify(upstream.status_code, head[:MAX_REFUSAL_BODY_BYTES])
     if refusal.scope is not None and refusal.reason is not None:
         key = (
             ("endpoint", endpoint.id)
@@ -2726,6 +2745,9 @@ CHAT_RATE_LIMIT_PER_HOUR: int = max(
 PAID_REQUESTS_PER_DAY: int = max(
     0, min(_safe_int(os.environ.get("PAID_REQUESTS_PER_DAY"), 0), 10_000_000)
 )
+OWN_KEY_ENABLED: bool = os.environ.get(
+    "OWN_KEY_ENABLED", "true"
+).strip().lower() not in {"0", "false", "no", "off"}
 PAID_REQUESTS_REQUIRE_ORIGIN: bool = os.environ.get(
     "PAID_REQUESTS_REQUIRE_ORIGIN", "true"
 ).strip().lower() not in ("false", "0", "no")
@@ -3640,6 +3662,8 @@ app.add_middleware(
         "Idempotency-Key",
         "X-Generation-Capability",
         "X-Artifact-Capability",
+        PROVIDER_HEADER,
+        KEY_HEADER,
     ],
     expose_headers=[
         "Content-Disposition",
@@ -5060,6 +5084,11 @@ def _public_capabilities(
     # it is computed from the finished document.
     caps["model_catalog"] = _model_catalog_status(endpoints)
     caps["spend_guard"] = _spend_guard_status()
+    caps["own_key"] = {
+        "enabled": OWN_KEY_ENABLED,
+        "models_endpoint": "/v1/own-key/models",
+        "providers": public_providers() if OWN_KEY_ENABLED else [],
+    }
     caps["generation_catalog"] = {
         **build_generation_catalog(caps, _generation_text_backends(endpoints)),
         "text_choice": _text_choice(endpoints, policy),
@@ -5472,7 +5501,7 @@ def _resource_transport_error_response(exc: ResourceTransportError) -> JSONRespo
 
 
 async def _chat_request_transport(
-    request: Request,
+    request: Request, *, own: ModelEndpoint | None = None
 ) -> tuple[bytes, Any, tuple[ResourceUpload, ...], dict[str, Any]]:
     """
     Read JSON-only or multipart ``scikitplot-chat-v1`` without flattening files.
@@ -5480,18 +5509,21 @@ async def _chat_request_transport(
     In standby (billed backends paused) the request is bounded by
     :data:`STANDBY_MAX_REQUEST_BYTES` before anything is parsed, so a caller
     cannot make the Space read large uploads that only a stub could answer.
+    With the endpoint of a reader's *own* key neither the pause nor the site's
+    model list applies; the endpoint itself checks the model.
     """
     endpoints = _site_endpoints(request.headers)
     # The whole namespace: "stub/slow:1500" and "stub/error:503" carry an
     # argument. _stub_intercept answers every one of them here.
     namespaces = (*accepted_namespaces(endpoints), "stub")
-    standby = _PAID_ACCESS.state() == "standby"
+    allowed = None if own is not None else _allowed_requests(request.headers)
+    standby = own is None and _PAID_ACCESS.state() == "standby"
     cap = STANDBY_MAX_REQUEST_BYTES if standby else None
     content_type = request.headers.get("content-type", "").lower()
     if content_type.startswith("multipart/form-data"):
         body, chat, uploads, stats = await parse_resource_chat_request(
             request,
-            allowed_models=_allowed_requests(request.headers),
+            allowed_models=allowed,
             allowed_namespaces=namespaces,
             max_request_bytes=min(
                 RESOURCE_MAX_REQUEST_BYTES, cap or RESOURCE_MAX_REQUEST_BYTES
@@ -5509,7 +5541,7 @@ async def _chat_request_transport(
         body = await _validated_body(request)
     chat = parse_chat_request(
         body,
-        allowed_models=_allowed_requests(request.headers),
+        allowed_models=allowed,
         allowed_namespaces=namespaces,
     )
     if chat.resources:
@@ -7412,15 +7444,21 @@ async def chat_completions(  # ruff: ignore[undocumented-param]
         )
     uploads: tuple[ResourceUpload, ...] = ()
     try:
-        body, chat_req, uploads, wire_stats = await _chat_request_transport(request)
+        own = _own_endpoint(request)
+        body, chat_req, uploads, wire_stats = await _chat_request_transport(
+            request, own=own
+        )
         summaries = resource_summary(row.verified for row in uploads)
         stubbed = await _stub_intercept(
             body, request.headers, resources=summaries, wire_stats=wire_stats
         )
         if stubbed is not None:
             return stubbed
-        await _admit_paid_request(request, operation="chat")
-        endpoints, model = _route_of(request.headers, chat_req.model)
+        if own is not None:
+            endpoints, model = (own,), chat_req.model
+        else:
+            await _admit_paid_request(request, operation="chat")
+            endpoints, model = _route_of(request.headers, chat_req.model)
         if model != chat_req.model:
             # The provider, and a proxy behind this one, know the plain id only.
             chat_req = replace(chat_req, model=model)
@@ -7434,6 +7472,9 @@ async def chat_completions(  # ruff: ignore[undocumented-param]
             budget_min=REASONING_BUDGET_MIN,
             budget_max=REASONING_BUDGET_MAX,
         )
+
+        if own is not None:
+            upstream_body = own_payload(upstream_body, own)
 
         async def send(endpoint: ModelEndpoint) -> Response:
             if uploads or _executor_state(endpoint) == "enabled":
@@ -7457,6 +7498,93 @@ async def chat_completions(  # ruff: ignore[undocumented-param]
         return _chat_contract_error_response(exc)
     finally:
         await _close_resource_uploads(uploads)
+
+
+def _own_endpoint(request: Request) -> ModelEndpoint | None:
+    """Return the endpoint of the reader's own key, or None without one."""
+    try:
+        own = own_endpoint(request.headers, timeout_s=_proxy_timeout_secs)
+    except OwnKeyError as exc:
+        raise HTTPException(
+            status_code=400, detail=str(exc), headers={"Cache-Control": "no-store"}
+        ) from None
+    if own is None:
+        return None
+    if not OWN_KEY_ENABLED:
+        raise HTTPException(
+            status_code=403,
+            detail="This proxy does not take keys of readers.",
+            headers={"Cache-Control": "no-store"},
+        )
+    _require_browser_origin(request, operation="own-key")
+    return own
+
+
+@app.get("/v1/own-key/models")
+async def own_key_models(request: Request) -> JSONResponse:
+    """
+    List the models that the reader's own key may use.
+
+    Parameters
+    ----------
+    request : fastapi.Request
+        With the provider and the key in its headers, never in the address:
+        addresses are logged.
+
+    Returns
+    -------
+    JSONResponse
+        ``{"provider": ..., "models": [...]}``, or the provider's refusal.
+    """
+    allowed, _count = await _consume_rate_limit(
+        _chat_rl,
+        _chat_rl_lock,
+        _client_ip(request),
+        limit=CHAT_RATE_LIMIT_PER_HOUR,
+        scope="chat",
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Rate limit exceeded for chat requests.",
+            headers={"Retry-After": "3600"},
+        )
+    own = _own_endpoint(request)
+    if own is None:
+        raise HTTPException(status_code=400, detail="No provider and key were sent.")
+    url, headers, params = models_request(own)
+
+    def answer(status: int, content: dict[str, Any]) -> JSONResponse:
+        return JSONResponse(
+            status_code=status, content=content, headers={"Cache-Control": "no-store"}
+        )
+
+    try:
+        async with _http_client.stream(
+            "GET",
+            url,
+            headers=headers,
+            params=params,
+            timeout=_make_timeout(30.0),
+            follow_redirects=False,
+        ) as upstream:
+            if upstream.status_code != 200:  # ruff: ignore[magic-value-comparison]
+                refusal = await _note_refusal(upstream, own, "")
+                return answer(502, {"code": refusal.code, "message": refusal.message})
+            listed = own_models(json.loads(await _read_upstream_limited(upstream)))
+    except (httpx.HTTPError, _UpstreamResponseTooLarge, ValueError, TypeError) as exc:
+        # The type only: a message may quote the request.
+        logger.warning(
+            "AI proxy: model list for an own key failed (%s).", type(exc).__name__
+        )
+        return answer(
+            502,
+            {
+                "code": "OWN_KEY_LIST_FAILED",
+                "message": "The provider's model list could not be read. Type the model's name.",
+            },
+        )
+    return answer(200, {"provider": own.provider, "models": listed})
 
 
 def _contribution_ledger_http_error(  # ruff: ignore[too-many-return-statements]
@@ -10219,7 +10347,11 @@ ROUTE_CAPABILITY_CLASSES: dict[tuple[str, str], str] = {
         ("GET", "/admin/settings-report"),
     ),
     **_classes("discovery", ("GET", "/v1/resource-capabilities")),
-    **_classes("chat", ("POST", "/v1/chat/completions")),
+    **_classes(
+        "chat",
+        ("POST", "/v1/chat/completions"),
+        ("GET", "/v1/own-key/models"),
+    ),
     **_classes(
         "share",
         ("POST", "/v1/share"),

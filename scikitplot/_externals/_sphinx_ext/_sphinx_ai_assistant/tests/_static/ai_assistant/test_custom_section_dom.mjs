@@ -176,6 +176,8 @@ globalThis._cfg = () => ({ panelApiModels: [
   { id: 'site-model', label: 'Site Model', provider: 'openai', model: 'site/model' }
 ] });
 globalThis._getActiveModelId = (models) => models.length ? models[0].id : null;
+globalThis._forgetActiveModel = () => {};
+globalThis._syncInlinePickers = () => {};
 globalThis._setActiveModelId = () => {};
 globalThis._clearReasoningCircuit = () => {};
 

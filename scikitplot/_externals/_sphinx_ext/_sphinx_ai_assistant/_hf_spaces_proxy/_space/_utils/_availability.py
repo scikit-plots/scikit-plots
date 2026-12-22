@@ -78,6 +78,19 @@ _MESSAGES = {
         "The AI provider could not process this request. Shorten the text or its "
         "context, or choose another model."
     ),
+    # A reader's own key (see _own_key): the site's owner can do nothing.
+    "OWN_KEY_REJECTED": (
+        "The AI provider did not accept your key for this model. Check the key and "
+        "what it may use, or choose another model."
+    ),
+    "OWN_KEY_OUT_OF_CREDIT": (
+        "Your account at the AI provider has no credit left. Top it up, or choose "
+        "another model."
+    ),
+    "OWN_KEY_MODEL_NOT_AVAILABLE": (
+        "The AI provider has no model with this name for your key. Choose one from "
+        "its list."
+    ),
 }
 
 #: Provider error codes that mean "this model is not served here".

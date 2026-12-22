@@ -45,6 +45,7 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "MAX_MODELS",
+    "MODEL_ID",
     "BackendModelCatalog",
     "models_url",
     "parse_model_ids",
@@ -55,7 +56,8 @@ MAX_MODELS = 256
 #: Largest models response read (verbose lists carry pricing and limits).
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 _CHAT_SUFFIX = "/chat/completions"
-_MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}")
+#: What a model id looks like; anything else is never sent, listed or logged.
+MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}")
 
 
 def models_url(chat_url: str) -> str | None:
@@ -151,7 +153,7 @@ def parse_model_ids(payload: Any, *, max_models: int = MAX_MODELS) -> tuple[str,
         if not isinstance(item, Mapping):
             continue
         model = item.get("id")
-        if not isinstance(model, str) or not _MODEL_ID.fullmatch(model):
+        if not isinstance(model, str) or not MODEL_ID.fullmatch(model):
             continue
         if not _outputs_text(item):
             continue
