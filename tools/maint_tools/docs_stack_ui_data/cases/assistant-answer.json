@@ -107,7 +107,6 @@
    "title": "Inline code is shown letter by letter",
    "kind": "normal",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -128,7 +127,6 @@
    "title": "A table is shown as a table",
    "kind": "normal",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -149,7 +147,6 @@
    "title": "Steps with code between them keep their numbers",
    "kind": "normal",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
