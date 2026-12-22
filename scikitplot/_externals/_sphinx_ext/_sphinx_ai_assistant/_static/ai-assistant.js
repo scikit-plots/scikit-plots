@@ -26403,9 +26403,9 @@
         }
         var share = _EP.hasProfiles() ? host(_EP.resolveEndpoint('share')) : '';
         if (share) {
-            row('share', 'Creating a global link',
-                'The conversation as the preview shows it. Everybody with the link can read it until it expires.', share,
-                'You can revoke it from the same tab.');
+            row('share', 'Creating a public link',
+                'The conversation as the preview shows it. Everybody with the link can read it until it ends.', share,
+                'You can delete it until you leave the page. Later only if you let this browser keep the key for it.');
         }
         var data = host(_resolveContributionEndpoint());
         if (data) {
@@ -26461,6 +26461,9 @@
             add(list, 'li', 'Images and audio you made: until \u201cStart a new chat\u201d, or until the assistant is opened more than a day later.');
         }
         add(list, 'li', 'Until you remove it: bookmarks, endpoint profiles, models you added, and your choices in the menus.');
+        if (rows.some(function (one) { return one.id === 'share'; })) {
+            add(list, 'li', 'The key for deleting a public link, if you ticked the box: until the link ends or you delete it.');
+        }
         add(list, 'li', 'Copies and downloads you make.');
 
         add(body, 'h4', 'Warnings about sensitive data');
@@ -37021,6 +37024,7 @@
         // but it never stores editToken, snapshots, message text, or credentials.
         var _GLOBAL_LEDGER_KEY = 'ai-assistant-global-share-ledger:v1';
         var _GLOBAL_LEDGER_MAX = 25;
+        var _UUID_RE = /^(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
         var SELF_WARN_BYTES = 48 * 1024;
         var SELF_MAX_BYTES = 256 * 1024;
         // Application cap after base64 expansion; messaging apps may impose smaller limits.
@@ -37034,6 +37038,9 @@
             if (!Number.isFinite(ttl) || ttl < 1) ttl = 30;
             return { base: base, token: token, ttlDays: ttl };
         }
+
+        /** Where a link lives. Its key goes there and nowhere else, also when another profile is chosen now. */
+        function _serverOf(link) { return _globalShareLocator(link.url).base || (_resolveGlobalConfig().base || '').replace(/\/$/, ''); }
 
         function _loadGlobalSS() {
             var raw = _ssGet(_GLOBAL_SS_KEY);
@@ -37062,6 +37069,7 @@
                     expiresAt: typeof state.expiresAt === 'string' ? state.expiresAt.slice(0, 128) : null,
                     conversationId: boundConversationId,
                     format: _getExportFormat(state.format) ? state.format : selectedFmt,
+                    questions: Number.isInteger(state.questions) ? state.questions : null,
                 };
                 _saveGlobalSS(safe); // destructive scrub of forbidden legacy fields
                 return safe;
@@ -37080,6 +37088,7 @@
                 expiresAt: state.expiresAt || null,
                 conversationId: state.conversationId || '',
                 format: state.format || '',
+                questions: state.questions,
             }));
         }
 
@@ -37222,6 +37231,29 @@
         // Early versions kept whole conversations in this database, for links that
         // no longer exist. Nothing reads it; a copy may still be in the browser.
         try { window.indexedDB.deleteDatabase('ai-assistant-shares'); } catch (_e) {}
+
+        // A link can be deleted only with the key that the server gave when it was
+        // made. The key stays in the memory of this page, unless the reader ticks
+        // the box: then this browser keeps it until the link ends.
+        var _KEPT_LINKS_KEY = 'ai-assistant-share-kept-links:v1';
+        function _keptLinks() {
+            var rows = [];
+            try { rows = JSON.parse(localStorage.getItem(_KEPT_LINKS_KEY) || '[]'); } catch (_e) {}
+            return (Array.isArray(rows) ? rows : []).filter(function (row) {
+                return row && _UUID_RE.test(String(row.uuid)) && typeof row.key === 'string' && row.key.length <= 512 &&
+                    _safeGlobalLedgerUrl(row.url, row.uuid) && Date.parse(row.expiresAt) > Date.now();
+            }).slice(0, _GLOBAL_LEDGER_MAX);
+        }
+        /** Keep the key of a link, or forget it when `key` is empty. False when the browser refused. */
+        function _keepLink(link, key) {
+            var rows = _keptLinks().filter(function (row) { return row.uuid !== link.uuid; });
+            if (key) rows.unshift({ uuid: link.uuid, url: link.url, key: key, format: link.format, expiresAt: link.expiresAt });
+            try {
+                if (rows.length) localStorage.setItem(_KEPT_LINKS_KEY, JSON.stringify(rows));
+                else localStorage.removeItem(_KEPT_LINKS_KEY);
+                return true;
+            } catch (_e) { return false; }
+        }
 
         var _globalLedger = _loadGlobalLedger();
         _globalShareState = _loadGlobalSS();
@@ -37430,6 +37462,29 @@
         sizeNote.className = 'ai-assistant-conv-share-session-note';
         advanced.panel.appendChild(sizeNote);
 
+        var keepRow = document.createElement('label');
+        keepRow.className = 'ai-assistant-conv-share-keep';
+        var keepBox = document.createElement('input');
+        keepBox.type = 'checkbox';
+        var keepText = document.createElement('span');
+        keepRow.appendChild(keepBox); keepRow.appendChild(keepText);
+        body.appendChild(keepRow);
+        function _renderKeep() {
+            keepRow.style.display = selectedDestination === 'global' ? '' : 'none';
+            keepText.textContent = keepBox.checked
+                ? 'Keep the key for deleting the link in this browser until it ends. Not on a computer you share.'
+                : 'Keep the key for deleting the link. Without it you can delete the link only until you leave this page.';
+        }
+        keepBox.addEventListener('change', function () {
+            _renderKeep();
+            // Also for the link that is there already.
+            if (!_globalShareState || !_globalShareState.editToken) return;
+            if (!_keepLink(_globalShareState, keepBox.checked ? _globalShareState.editToken : '') && keepBox.checked) {
+                keepBox.checked = false; _renderKeep();
+                showNotification('This browser does not store anything, so the key was not kept.', true);
+            }
+        });
+
         var primaryRow = document.createElement('div');
         primaryRow.className = 'ai-assistant-conv-share-actions ai-assistant-conv-share-primary-row';
         var primaryBtn = document.createElement('button');
@@ -37475,10 +37530,16 @@
 
         sheet.appendChild(body);
 
-        function _markStale() {
-            if (!resultState) return;
-            resultState.stale = true;
-            _renderResult();
+        /** What decides the content: the words of the conversation, the boxes and the format. */
+        function _contentMark() {
+            return _strHash(JSON.stringify([_transcript.map(function (m) { return [m.role, m.text]; }), contentOptions, selectedFmt]));
+        }
+        function _questionCount() { return _transcript.filter(function (m) { return m.role === 'user'; }).length; }
+        /** What a result lacks: '' when it is still what the sheet would make now. */
+        function _oldNote(what) {
+            var now = _questionCount(), had = resultState.questions;
+            if (Number.isInteger(had) && had !== now) return what + ' holds ' + had + ' of ' + now + (now === 1 ? ' question.' : ' questions.');
+            return resultState.mark && resultState.mark !== _contentMark() ? 'Something changed since. ' + what + ' holds the earlier conversation.' : '';
         }
 
         function _syncCustomControls() {
@@ -37500,7 +37561,7 @@
             customGrid.style.display = '';
             contentSection.badge.textContent = key === 'custom' ? 'Custom' : key.charAt(0).toUpperCase() + key.slice(1);
             _syncCustomControls();
-            _markStale(); _refreshSummary();
+            _renderResult(); _refreshSummary();
         }
         Object.keys(presetButtons).forEach(function (key) {
             presetButtons[key].addEventListener('click', function () {
@@ -37599,7 +37660,7 @@
         function _selectFormat(fmt, focus) {
             var meta = _getExportFormat(fmt);
             if (!meta) return false;
-            if (selectedFmt !== meta.fmt) { selectedFmt = meta.fmt; _markStale(); }
+            if (selectedFmt !== meta.fmt) { selectedFmt = meta.fmt; _renderResult(); }
             _renderFormat();
             if (focus && formatButtons[selectedFmt] && formatButtons[selectedFmt].focus) formatButtons[selectedFmt].focus();
             return true;
@@ -37640,9 +37701,10 @@
                     presetChosen = false;
                     _setPreset(next);
                 }
-                _markStale();
+                _renderResult();
             }
             sheet.setAttribute('data-destination', key);
+            _renderKeep();
             Object.keys(destinationButtons).forEach(function (k) {
                 destinationButtons[k].setAttribute('aria-pressed', k === key ? 'true' : 'false');
             });
@@ -37687,7 +37749,6 @@
             if (state === 'expired') return 'expired';
             if (state === 'unavailable') return 'not found on the server';
             if (state === 'expiry_due') return 'should have ended';
-            if (artifact && artifact.editToken) return 'public';
             return state === 'restored' ? 'public, made earlier' : 'public';
         }
 
@@ -37719,6 +37780,7 @@
             // or a transient backend miss; retaining the bounded record permits
             // an explicit later re-check.
             if (state === 'revoked' || state === 'expired') {
+                _keepLink(artifact, '');
                 artifact.editToken = '';
                 artifact.uuid = '';
                 artifact.url = '';
@@ -37768,6 +37830,7 @@
         function _forgetGlobalArtifactRecord(artifact) {
             if (!artifact || artifact.kind !== 'global') return;
             var oldUuid = artifact.uuid;
+            _keepLink(artifact, '');
             _forgetGlobalLedger(artifact);
             _dropArtifact(artifact.id);
             if (_globalShareState && oldUuid && _globalShareState.uuid === oldUuid) {
@@ -37801,8 +37864,7 @@
                     _forgetGlobalArtifactRecord(artifact);
                     return;
                 }
-                var g = _resolveGlobalConfig();
-                var base = (g.base || '').replace(/\/$/, '');
+                var base = _serverOf(artifact);
                 if (!base || !artifact.uuid) {
                     showNotification('The link cannot be deleted: no address for public links is set', true); return;
                 }
@@ -37914,7 +37976,6 @@
             copyResultBtn.textContent = 'Copy'; openResultBtn.textContent = 'Open';
             inspectResultBtn.style.display = 'none'; updateResultBtn.style.display = 'none'; removeResultBtn.style.display = '';
             updateResultBtn.textContent = 'Update'; removeResultBtn.textContent = 'Remove';
-            var stale = !!resultState.stale;
             if (resultState.kind === 'global' && resultState.phase === 'pending') {
                 resultTitle.textContent = resultState.operation === 'update' ? 'Updating the public link…' : 'Creating the public link…';
                 resultMeta.textContent = resultState.format.toUpperCase() + ' · waiting for the server';
@@ -37944,25 +38005,19 @@
             if (resultState.kind === 'download') {
                 resultTitle.textContent = 'File saved';
                 resultMeta.textContent = resultState.format.toUpperCase() + ' · ' + _formatByteSize(resultState.bytes) + ' · on your device';
-                resultNote.textContent = stale
-                    ? 'Something changed since. The file holds the earlier conversation.'
-                    : 'The file is in your downloads.';
+                resultNote.textContent = _oldNote('The file') || 'The file is in your downloads.';
                 removeResultBtn.textContent = 'Remove from list';
             } else if (resultState.kind === 'local') {
                 resultTitle.textContent = 'Preview ready';
                 resultMeta.textContent = resultState.format.toUpperCase() + ' · ' + _formatByteSize(resultState.bytes) + ' · only in this browser';
-                resultNote.textContent = stale
-                    ? 'Something changed since. The preview shows the earlier conversation.'
-                    : 'Only you can see it. It is gone when you leave this page.';
+                resultNote.textContent = _oldNote('The preview') || 'Only you can see it. It is gone when you leave this page.';
                 copyResultBtn.textContent = 'Copy link';
                 copyResultBtn.style.display = ''; openResultBtn.style.display = ''; inspectResultBtn.style.display = '';
                 removeResultBtn.textContent = 'Remove from list';
             } else if (resultState.kind === 'self_contained') {
                 resultTitle.textContent = 'Link ready';
                 resultMeta.textContent = resultState.format.toUpperCase() + ' · ' + _formatByteSize(resultState.bytes) + ' · holds the whole conversation';
-                resultNote.textContent = stale
-                    ? 'Something changed since. The link holds the earlier conversation.'
-                    : 'The conversation is inside the link, readable for whoever gets it. Open the link in the address bar of a browser; most apps do not make it clickable. Copies you have sent cannot be taken back.';
+                resultNote.textContent = _oldNote('The link') || 'The conversation is inside the link, readable for whoever gets it. Open the link in the address bar of a browser; most apps do not make it clickable. Copies you have sent cannot be taken back.';
                 copyResultBtn.textContent = 'Copy link';
                 copyResultBtn.style.display = ''; openResultBtn.style.display = ''; inspectResultBtn.style.display = '';
                 removeResultBtn.textContent = 'Remove from list';
@@ -37991,9 +38046,7 @@
                     resultMeta.textContent = resultState.format.toUpperCase() + ' · ' +
                         (resultState.expiresAt ? ('ends on ' + new Date(resultState.expiresAt).toLocaleDateString() +
                             (resultState.storage && !resultState.storage.durable ? ', or earlier when the server restarts' : '')) : 'the server decides when it ends');
-                    resultNote.textContent = stale
-                        ? 'Something changed since. The link shows the earlier conversation.'
-                        : (artifact && artifact.editToken
+                    resultNote.textContent = (_oldNote('The link') + ' ').trimStart() + (artifact && artifact.editToken
                             ? 'Anybody with the link can read it. Delete link takes it back.'
                             : 'Anybody with the link can read it. It was made on an earlier page and cannot be deleted from here.');
                     resultInput.value = resultState.url || '';
@@ -38053,11 +38106,13 @@
             var destinationLabel = selectedDestination === 'global' ? 'a public link that anybody can open'
                 : selectedDestination === 'self_contained' ? 'a link that holds the conversation'
                 : 'a preview in this browser';
+            // Taken before the check: a redacted copy is still the copy of this conversation.
+            var made = { mark: _contentMark(), questions: _questionCount() };
             if (selectedDestination === 'download') {
                 var options = Object.assign({}, contentOptions);
                 var saved = await _saveConversationFile(meta.fmt, options);
                 if (!saved) return;
-                resultState = { kind: 'download', artifactId: saved.id, filename: saved.filename, bytes: saved.bytes, format: meta.fmt, stale: false };
+                resultState = Object.assign({ kind: 'download', artifactId: saved.id, filename: saved.filename, bytes: saved.bytes, format: meta.fmt }, made);
                 _renderArtifacts(); _renderResult();
                 return;
             }
@@ -38074,7 +38129,7 @@
                     var url = URL.createObjectURL(blob);
                     var artifact = _addArtifact({ kind: 'local', url: url, snapshot: snapshot, bytes: bytes,
                         format: meta.fmt, lifecycle: 'only in this browser' });
-                    resultState = { kind: 'local', artifactId: artifact.id, url: url, bytes: bytes, format: meta.fmt, stale: false };
+                    resultState = Object.assign({ kind: 'local', artifactId: artifact.id, url: url, bytes: bytes, format: meta.fmt }, made);
                     _renderResult(); _openArtifact(artifact);
                 } catch (_e) { showNotification('The preview could not be made', true); }
                 return;
@@ -38091,8 +38146,8 @@
                 var url = portable.url;
                 var artifact = _addArtifact({ kind: 'self_contained', url: url, content: portable.content, bytes: portable.bytes,
                     format: meta.fmt, lifecycle: 'cannot be taken back once sent' });
-                resultState = { kind: 'self_contained', artifactId: artifact.id, url: url, bytes: portable.bytes,
-                    urlChars: portable.urlChars, format: meta.fmt, stale: false };
+                resultState = Object.assign({ kind: 'self_contained', artifactId: artifact.id, url: url, bytes: portable.bytes,
+                    urlChars: portable.urlChars, format: meta.fmt }, made);
                 _renderResult();
                 showNotification(portable.bytes > SELF_WARN_BYTES
                     ? 'Link ready. It is long, and some apps cut long links.'
@@ -38104,12 +38159,13 @@
             if (!g.base) {
                 resultState = { kind: 'global', phase: 'error', status: 0,
                     message: 'No address for public links is set in Endpoint Configuration.',
-                    bytes: bytes, format: meta.fmt, stale: false };
+                    bytes: bytes, format: meta.fmt };
                 _renderResult();
                 showNotification('Public links are not available', true);
                 return;
             }
             var opConversationId = boundConversationId;
+            if (recoveringGlobal) made = _pendingGlobalCreate.made;
             var payload = recoveringGlobal ? _pendingGlobalCreate.payload : { snapshot: snapshot, format: meta.fmt, ttlDays: g.ttlDays };
             var globalOperation = (_globalShareState && _globalShareState.editToken) ? 'update' : 'create';
             var createEnvelope = null;
@@ -38118,15 +38174,15 @@
                 else {
                     createEnvelope = await _newOperationEnvelope();
                     if (!createEnvelope) {
-                        resultState = { kind: 'global', phase: 'error', status: 0, message: 'This browser has no safe random numbers, so no link was made.', bytes: bytes, format: meta.fmt, stale: false };
+                        resultState = { kind: 'global', phase: 'error', status: 0, message: 'This browser has no safe random numbers, so no link was made.', bytes: bytes, format: meta.fmt };
                         _renderResult(); return;
                     }
-                    _pendingGlobalCreate = { envelope: createEnvelope, payload: payload, snapshot: snapshot, format: meta.fmt, bytes: bytes };
+                    _pendingGlobalCreate = { envelope: createEnvelope, payload: payload, snapshot: snapshot, format: meta.fmt, bytes: bytes, made: made };
                 }
             }
             if (!_sameChat()) return; // a new chat, and nothing was sent yet
             resultState = { kind: 'global', phase: 'pending', operation: globalOperation,
-                bytes: bytes, format: meta.fmt, stale: false };
+                bytes: bytes, format: meta.fmt };
             _renderResult();
             primaryBtn.disabled = true; primaryBtn.textContent = globalOperation === 'update' ? 'Updating…' : 'Creating…';
 
@@ -38162,7 +38218,7 @@
                 published = {
                     uuid: uuid, url: url, editToken: editToken,
                     expiresAt: res.expiresAt || (published && published.expiresAt) || null,
-                    conversationId: opConversationId, format: meta.fmt
+                    conversationId: opConversationId, format: meta.fmt, questions: made.questions
                 };
                 var ledger = _upsertGlobalLedger({ uuid: uuid, url: url, expiresAt: published.expiresAt,
                     conversationId: opConversationId, format: meta.fmt }, 'active');
@@ -38174,6 +38230,10 @@
                     expiresAt: published.expiresAt, snapshot: snapshot, bytes: bytes, format: meta.fmt,
                     filename: _conversationArtifactFilename('global-share', meta.fmt), state: 'active', ledgerId: ledger && ledger.ledgerId,
                     lifecycle: 'public' });
+                if (keepBox.checked && editToken && !_keepLink(published, editToken)) {
+                    keepBox.checked = false; _renderKeep();
+                    showNotification('This browser does not store anything, so the key was not kept.', true);
+                }
                 if (!_sameChat()) {
                     _release(); _renderArtifacts();
                     showNotification('The link of your earlier chat is ready. You can copy or delete it under “Links and files”.', false);
@@ -38182,8 +38242,8 @@
                 _globalShareState = published;
                 _saveGlobalSS(_globalShareState);
                 _pendingGlobalCreate = null;
-                resultState = { kind: 'global', phase: 'ready', artifactId: existing.id, url: url, bytes: bytes, format: meta.fmt,
-                    expiresAt: published.expiresAt, storage: res.storage || null, stale: false };
+                resultState = Object.assign({ kind: 'global', phase: 'ready', artifactId: existing.id, url: url, bytes: bytes, format: meta.fmt,
+                    expiresAt: published.expiresAt, storage: res.storage || null }, made);
                 _renderArtifacts(); _renderResult(); _release();
                 showNotification('Public link ready. Copy it to share.', false);
             }
@@ -38219,7 +38279,7 @@
                 }
                 if (!outcomeUnknown) _pendingGlobalCreate = null;
                 resultState = { kind: 'global', phase: outcomeUnknown ? 'outcome_unknown' : 'error', status: status, message: message,
-                    bytes: bytes, format: meta.fmt, stale: false };
+                    bytes: bytes, format: meta.fmt };
                 _renderResult();
                 showNotification(outcomeUnknown ? 'Not known whether the link was made. Try again gives the same link.'
                     : status === 429 ? 'Too many links were made just now'
@@ -38228,7 +38288,7 @@
             }
             var base = g.base.replace(/\/$/, '');
             if (published && published.uuid && published.editToken) {
-                _patchGlobalShare(base, published.uuid, published.editToken,
+                _patchGlobalShare(_serverOf(published), published.uuid, published.editToken,
                     payload, success, async function (err) {
                         if (err.status === 404 || err.status === 405 || err.status === 410) {
                             published = null;
@@ -38236,7 +38296,7 @@
                             createEnvelope = await _newOperationEnvelope();
                             if (!createEnvelope) { failure({ status: 0, message: 'This browser has no safe random numbers, so no link was made.' }); return; }
                             globalOperation = 'create';
-                            _pendingGlobalCreate = { envelope: createEnvelope, payload: payload, snapshot: snapshot, format: meta.fmt, bytes: bytes };
+                            _pendingGlobalCreate = { envelope: createEnvelope, payload: payload, snapshot: snapshot, format: meta.fmt, bytes: bytes, made: made };
                             _postGlobalShare(base, g.token, payload, createEnvelope, success, failure);
                         } else failure(err);
                     });
@@ -38245,7 +38305,21 @@
             }
         });
 
-        function _restoreReadOnlyGlobalArtifact() {
+        /** The links of earlier pages: those of this tab, and those whose key the reader kept. */
+        function _restoreLinks() {
+            var kept = {};
+            _keptLinks().forEach(function (row) {
+                kept[row.uuid] = row.key;
+                _upsertGlobalLedger({ uuid: row.uuid, url: row.url, format: row.format, expiresAt: row.expiresAt },
+                    (_findGlobalLedgerItem(row) || {}).state || 'restored');
+            });
+            if (_globalShareState && kept[_globalShareState.uuid] && !_globalShareState.editToken) {
+                _globalShareState.editToken = kept[_globalShareState.uuid];
+                keepBox.checked = true; _renderKeep();
+            }
+            managedArtifacts.forEach(function (link) {
+                if (link.kind === 'global' && !link.editToken && kept[link.uuid]) link.editToken = kept[link.uuid];
+            });
             if (_globalShareState && _globalShareState.url) _upsertGlobalLedger(_globalShareState, 'restored');
             var currentArtifact = null;
             _globalLedger.forEach(function (item) {
@@ -38258,7 +38332,7 @@
                         restoredState = 'expiry_due';
                     }
                     existing = _addArtifact({ kind: 'global', uuid: item.uuid, url: item.url,
-                        editToken: '', expiresAt: item.expiresAt, format: item.format || selectedFmt,
+                        editToken: kept[item.uuid] || '', expiresAt: item.expiresAt, format: item.format || selectedFmt,
                         conversationId: item.conversationId || '', ledgerId: item.ledgerId,
                         state: restoredState, lifecycle: restoredState === 'restored'
                             ? 'public, made earlier' : '' });
@@ -38266,11 +38340,12 @@
                 }
                 if (_globalShareState && item.uuid && item.uuid === _globalShareState.uuid) currentArtifact = existing;
             });
-            if (currentArtifact) {
+            if (currentArtifact && !resultState) {
                 resultState = { kind: 'global', artifactId: currentArtifact.id, url: currentArtifact.url,
-                    bytes: 0, format: currentArtifact.format, expiresAt: currentArtifact.expiresAt, stale: false };
+                    bytes: 0, format: currentArtifact.format, expiresAt: currentArtifact.expiresAt, questions: _globalShareState.questions };
                 _renderResult();
             }
+            _renderArtifacts(); _updatePrimaryLabel();
         }
 
         (typeof _assistantEvents !== 'undefined' ? _assistantEvents : document).addEventListener('ai-assistant-conversation-reset', function (event) {
@@ -38283,6 +38358,7 @@
             resultState = null;
             _globalShareState = null;
             _saveGlobalSS(null);
+            keepBox.checked = false; _renderKeep();
             presetChosen = false;
             _setPreset(_conversationPresetForDestination(selectedDestination));
             _renderResult(); _renderArtifacts(); _refreshSummary(); _updatePrimaryLabel();
@@ -38293,7 +38369,7 @@
         _renderFormat();
         _chooseLink();
         _renderArtifacts();
-        _restoreReadOnlyGlobalArtifact();
+        _restoreLinks();
 
         /** "Share a link…" was pressed: a link is chosen, a public one where the site can store it. */
         function _chooseLink() {
@@ -38302,7 +38378,8 @@
             _selectDestination(destinationButtons.global.disabled ? 'self_contained' : 'global');
         }
 
-        sheet._beforeOpen = function () { _refreshGlobalAvailability(); _refreshSummary(); };
+        // Another tab may have made or deleted a link, and the conversation may have grown.
+        sheet._beforeOpen = function () { _restoreLinks(); _refreshGlobalAvailability(); _refreshSummary(); _renderResult(); };
         sheet._chooseLink = _chooseLink;
         sheet._selectExportFormat = function (fmt) { return _selectFormat(fmt, false); };
         sheet._getSelectedExportFormat = function () { return selectedFmt; };

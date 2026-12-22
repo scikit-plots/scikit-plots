@@ -1,0 +1,3 @@
+- A public link can be deleted after a reload, or from another page, when the reader
+  ticks *Keep the key for deleting the link*. The sheet says when a link holds fewer
+  questions than the conversation has now.

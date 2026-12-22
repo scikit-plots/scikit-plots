@@ -1,0 +1,89 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_share_conversation_dom"
+  ],
+  "mutations": [
+    {
+      "label": "the key is stored without asking",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (keepBox.checked && editToken && !_keepLink(published, editToken))",
+      "new": "if (editToken && !_keepLink(published, editToken))"
+    },
+    {
+      "label": "a deleted link leaves its key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                _keepLink(artifact, '');\n                artifact.editToken = '';",
+      "new": "                artifact.editToken = '';"
+    },
+    {
+      "label": "a link that has ended is kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "&& Date.parse(row.expiresAt) > Date.now();",
+      "new": ";"
+    },
+    {
+      "label": "any address is taken from the storage",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_safeGlobalLedgerUrl(row.url, row.uuid) &&",
+      "new": "row.url &&"
+    },
+    {
+      "label": "the key goes to the chosen profile",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return _globalShareLocator(link.url).base || (_resolve",
+      "new": "return (_resolve"
+    },
+    {
+      "label": "taking the tick away keeps the key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "keepBox.checked ? _globalShareState.editToken : ''",
+      "new": "_globalShareState.editToken"
+    },
+    {
+      "label": "a new chat keeps the tick",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            keepBox.checked = false; _renderKeep();\n            presetChosen",
+      "new": "            presetChosen"
+    },
+    {
+      "label": "a full storage is not said",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                    keepBox.checked = false; _renderKeep();\n                    showNotification('This browser does not store anything, so the key was not kept.', true);\n                }\n                if (!_sameChat())",
+      "new": "                }\n                if (!_sameChat())"
+    },
+    {
+      "label": "the number of questions is not compared",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (Number.isInteger(had) && had !== now)",
+      "new": "if (false)"
+    },
+    {
+      "label": "the words are not compared",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "resultState.mark !== _contentMark()",
+      "new": "false"
+    },
+    {
+      "label": "the boxes are not compared",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "contentOptions, selectedFmt]));",
+      "new": "selectedFmt]));"
+    },
+    {
+      "label": "the number is lost in a reload",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                questions: state.questions,\n",
+      "new": ""
+    }
+  ]
+}

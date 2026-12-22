@@ -56,10 +56,10 @@ globalThis._conversationPresetForDestination=(0,eval)('('+extract('_conversation
 globalThis._normalizeConversationContentOptions=(0,eval)('('+extract('_normalizeConversationContentOptions')+')');
 globalThis._buildConversationSnapshot=(options)=>{const o=_normalizeConversationContentOptions(options);return{schema_version:'2.1',session:{page_url:o.includeSafeSourcePage?'https://docs.example.test/page':null,page_title:o.includePageTitle?'Page':null,id:o.includeSessionId?'sid':null},turns:[{turn_index:0,user:{text:'Hello'},assistant:{text:'World'}}],records:[{turn_index:0,message_index:0,role:'user',text:'Hello',ts:o.includeTimestamps?1:null,model_id:null,feedback_rating_value:null,session_id:o.includeSessionId?'sid':null,page_url:o.includeSafeSourcePage?'https://docs.example.test/page':null},{turn_index:0,message_index:1,role:'assistant',text:'World',ts:o.includeTimestamps?2:null,model_id:o.includeModel?'m':null,feedback_rating_value:o.includeRatings?1:null,session_id:o.includeSessionId?'sid':null,page_url:o.includeSafeSourcePage?'https://docs.example.test/page':null}]}};
 globalThis._buildConvJsonString=s=>JSON.stringify(s);globalThis._buildConvHtmlString=s=>'<!doctype html>'+JSON.stringify(s);globalThis._buildConvTxtString=s=>s.records.map(r=>r.text).join('\n');globalThis._buildConvYamlString=s=>'yaml:'+JSON.stringify(s);globalThis._buildConvTomlString=s=>'toml:'+JSON.stringify(s);
-globalThis._privacyPreflightScan=v=>({flagged:false,secret_findings:/sk-/.test(v)?[{label:'key',count:1}]:[],personal_findings:[],control_findings:/\u200b/.test(v)?[{codepoint:'U+200B',label:'Zero-width space',count:2}]:[]});globalThis._privacyFindingText=(0,eval)('('+extract('_privacyFindingText')+')'); let privacyHook=async v=>({action:'continue',value:v,scan:{flagged:false}}); globalThis._privacyPreflightReview=(v,o)=>privacyHook(v,o);
+globalThis._privacyPreflightScan=v=>({flagged:false,secret_findings:/sk-/.test(v)?[{label:'key',count:1}]:[],personal_findings:[],control_findings:/\u200b/.test(v)?[{codepoint:'U+200B',label:'Zero-width space',count:2}]:[]});globalThis._globalShareLocator=(0,eval)('('+extract('_globalShareLocator')+')');let ls={},lsRefuses=false;globalThis.localStorage={getItem:k=>k in ls?ls[k]:null,setItem:(k,v)=>{if(lsRefuses)throw new Error('full');ls[k]=String(v)},removeItem:k=>{delete ls[k]}};globalThis._privacyFindingText=(0,eval)('('+extract('_privacyFindingText')+')'); let privacyHook=async v=>({action:'continue',value:v,scan:{flagged:false}}); globalThis._privacyPreflightReview=(v,o)=>privacyHook(v,o);
 globalThis._utf8ByteLength=(0,eval)('('+extract('_utf8ByteLength')+')'); globalThis._formatByteSize=(0,eval)('('+extract('_formatByteSize')+')');
 globalThis._resolveGlobalPublicReadUrl=undefined;
-globalThis._strHash=()=> 'hash'; globalThis._isoFileStamp=()=> '20260829';
+globalThis._strHash=(0,eval)('('+extract('_strHash')+')'); globalThis._isoFileStamp=()=> '20260829';
 globalThis._buildPortableSelfContainedDataUrl=(snap,fmt)=>({url:`data:text/html;charset=utf-8;base64,PORTABLE-${fmt}-${snap.records.length}`,content:'<!doctype html><p>portable</p>',mime:'text/html;charset=utf-8',bytes:128,urlChars:96});
 globalThis._downloadBlob=(content,mime,name)=>downloads.push({content,mime,name});
 globalThis._newOperationEnvelope=()=>({operationId:'a'.repeat(32),resourceId:'c'.repeat(32),managementToken:'d'.repeat(43),managementTokenHash:'e'.repeat(64),operationCreatedAt:Date.now()});globalThis._postGlobalShare=(base,token,payload,envelope,ok)=>{const n=globalPosts.length+1,id=n.toString(16).padStart(32,'0');globalPosts.push({base,token,payload,envelope,id});ok({uuid:id,editToken:'edit-secret-'+id,expiresAt:'2099-09-28T00:00:00Z',storage:{durable:true,shared:true}})};
@@ -187,6 +187,50 @@ t('Global pending result is aria-busy',pendingSheet.querySelector('.ai-assistant
   const real=globalThis._buildPortableSelfContainedDataUrl;globalThis._buildPortableSelfContainedDataUrl=()=>({url:'data:x',content:'x',bytes:300*1024,urlChars:9});
   ss={};currentConversationId='conv-long';_managedConversationArtifacts.length=0;const box=_buildConversationShareSheet('html');await box.querySelector('[data-key="self_contained"]').click();await box.querySelector('.ai-assistant-conv-share-generate-btn').click();
   t('a link that is too long is not made',_managedConversationArtifacts.length,0);t('and the way out is named',/public link or save a file/.test(notices.at(-1).msg));globalThis._buildPortableSelfContainedDataUrl=real;
+}
+// The key for deleting a link: kept only when asked, and used only where it came from.
+{
+  const heldPost=globalThis._postGlobalShare,heldDelete=globalThis._deleteGlobalShare,heldPatch=globalThis._patchGlobalShare,heldEP=globalThis._EP;
+  const id='cd'.repeat(16),key='edit-kept',KEPT='ai-assistant-share-kept-links:v1';let ends='2099-01-01T00:00:00Z',deleted=[],patched=[];
+  globalThis._postGlobalShare=(b,tk,payload,env,yes)=>yes({uuid:id,editToken:key,expiresAt:ends});
+  globalThis._patchGlobalShare=(b,i,k,payload,yes)=>{patched.push(b+' '+k);yes({uuid:id,expiresAt:ends});};
+  globalThis._deleteGlobalShare=(b,i,k,yes)=>{deleted.push(b+' '+i+' '+k);yes({ok:true});};
+  const page=()=>{_managedConversationArtifacts.length=0;return _buildConversationShareSheet('html');}; // as after a reload
+  const part=(box,cls)=>box.querySelector('.ai-assistant-conv-share-'+cls);
+  const make=async(tick)=>{const box=page();await box.querySelector('[data-key="global"]').click();const check=part(box,'keep').children[0];if(tick){check.checked=true;check.dispatch('change');}await part(box,'generate-btn').click();return box;};
+  ss={};ls={};currentConversationId='conv-keep';
+  let box=await make(false);t('off by default: no key is stored',Object.keys(ls).length,0);t('and the sheet says what that means',part(box,'keep').children[1].textContent.includes('only until you leave this page'));
+  box=page();t('after a reload such a link cannot be deleted',!byText(part(box,'result'),'Delete link'));t('and the sheet says so',!!byText(part(box,'result'),'Anybody with the link can read it. It was made on an earlier page and cannot be deleted from here.'));
+  ss={};box=await make(true);t('ticked: the key is stored until the link ends',JSON.parse(ls[KEPT])[0].key+JSON.parse(ls[KEPT])[0].expiresAt,key+ends);t('no word of the conversation is stored',/Hello|World/.test(ls[KEPT]),false);t('the tab still keeps no key',!Object.values(ss).join().includes(key));
+  box=page();t('after a reload the box is still ticked',part(box,'keep').children[0].checked);t('and the link can be updated',part(box,'generate-btn').textContent,'Update public link');
+  ss={};box=page();t('another tab knows the link too',box.querySelectorAll('.ai-assistant-conv-share-artifact').length,1);
+  globalThis._EP={...heldEP,resolveEndpoint:()=>'https://other.example.test/v1/share'};
+  await byText(part(box,'artifacts'),'Delete link').click();t('the key goes to the server that gave it, whatever profile is chosen',deleted.join(),'https://share.example.test/v1/share '+id+' '+key);t('a deleted link leaves no key',KEPT in ls,false);
+  globalThis._EP=heldEP;ss={};box=await make(true);globalThis._EP={...heldEP,resolveEndpoint:()=>'https://other.example.test/v1/share'};await part(box,'generate-btn').click();t('an update goes there too',patched.join(),'https://share.example.test/v1/share '+key);globalThis._EP=heldEP;
+  part(box,'keep').children[0].checked=false;part(box,'keep').children[0].dispatch('change');t('taking the tick away forgets the key',KEPT in ls,false);
+  part(box,'keep').children[0].checked=true;part(box,'keep').children[0].dispatch('change');t('a tick after the link was made keeps it as well',KEPT in ls);
+  document.dispatchEvent(new CustomEvent('ai-assistant-conversation-reset',{detail:{conversationId:'conv-next'}}));t('a new chat starts without the tick',part(box,'keep').children[0].checked,false);t('the kept key stays',KEPT in ls);
+  ends='2001-01-01T00:00:00Z';ls[KEPT]=JSON.stringify([{uuid:id,url:'https://share.example.test/v1/share#share='+id,key,format:'html',expiresAt:ends}]);ss={};t('a link that has ended is forgotten',page().querySelectorAll('.ai-assistant-conv-share-artifact').length,0);
+  for(const bad of ['no JSON','{}','[null,{"uuid":"x"}]',JSON.stringify([{uuid:id,url:'javascript:alert(1)//'+id,key,expiresAt:'2099-01-01'}])]){ls[KEPT]=bad;ss={};t('a damaged entry is not used: '+bad.slice(0,12),page().querySelectorAll('.ai-assistant-conv-share-artifact').length,0);}
+  ends='2099-01-01T00:00:00Z';ls={};ss={};lsRefuses=true;currentConversationId='conv-full';box=await make(true);t('no storage: the reader hears that the key was not kept',notices.some(n=>n.msg.includes('key was not kept'))&&!part(box,'keep').children[0].checked);t('the link is there all the same',!!byText(part(box,'result'),'Delete link'));lsRefuses=false;
+  globalThis._postGlobalShare=heldPost;globalThis._deleteGlobalShare=heldDelete;globalThis._patchGlobalShare=heldPatch;
+}
+// Is the link still the conversation? Counted and compared, not guessed.
+{
+  const held=globalThis._transcript,heldPost=globalThis._postGlobalShare;const say=n=>[{role:'user',text:'q'+n},{role:'assistant',text:'a'+n}];const id='ef'.repeat(16);
+  globalThis._postGlobalShare=(b,tk,payload,env,yes)=>yes({uuid:id,editToken:'k',expiresAt:'2099-01-01T00:00:00Z'});
+  ss={};ls={};currentConversationId='conv-old';_managedConversationArtifacts.length=0;globalThis._transcript=say(1);
+  let box=_buildConversationShareSheet('html');const note=()=>box.querySelector('.ai-assistant-conv-share-result').children.find(c=>c.tagName==='P').textContent;
+  await box.querySelector('[data-key="global"]').click();await box.querySelector('.ai-assistant-conv-share-generate-btn').click();
+  t('a fresh link is not called old',/changed|holds/.test(note()),false);
+  globalThis._transcript=[...say(1),...say(2)];box._beforeOpen();t('a new question: the link says what it lacks',note().startsWith('The link holds 1 of 2 questions.'));
+  _managedConversationArtifacts.length=0;box=_buildConversationShareSheet('html');t('after a reload too',note().startsWith('The link holds 1 of 2 questions.'));
+  globalThis._transcript=say(1);_managedConversationArtifacts.length=0;box=_buildConversationShareSheet('html');box._chooseLink();box._beforeOpen();t('after a reload an unchanged conversation is not called changed',/changed|holds/.test(note()),false);
+  ss={};_managedConversationArtifacts.length=0;box=_buildConversationShareSheet('html');await box.querySelector('[data-key="global"]').click();await box.querySelector('.ai-assistant-conv-share-generate-btn').click();
+  globalThis._transcript=[say(1)[0],{role:'assistant',text:'another answer'}];box._beforeOpen();t('an answer that was tried again counts',note().startsWith('Something changed since.'));
+  globalThis._transcript=say(1);box._beforeOpen();const min=box.querySelectorAll('.ai-assistant-conv-share-preset').find(b=>b.textContent==='Minimal'),std=box.querySelectorAll('.ai-assistant-conv-share-preset').find(b=>b.textContent==='Standard');
+  await min.click();t('other settings count',note().startsWith('Something changed since.'));await std.click();t('and back again they do not',/changed|holds/.test(note()),false);
+  globalThis._transcript=held;globalThis._postGlobalShare=heldPost;
 }
 // No word of the machine in what a reader sees.
 {

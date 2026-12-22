@@ -82,7 +82,6 @@ t('self-contained huge URL hidden by default',/resultInput\.style\.display = 'no
 t('local result exposes Copy link',/resultState\.kind === 'local'[\s\S]*copyResultBtn\.textContent = 'Copy link'[\s\S]*inspectResultBtn\.style\.display = ''/.test(outer));
 t('managed local artifacts expose Copy link',/artifact\.kind === 'global' \|\| artifact\.kind === 'self_contained' \|\| artifact\.kind === 'local'/.test(outer));
 t('Inspect reveals local or self-contained URL',/resultState\.kind !== 'self_contained' && resultState\.kind !== 'local'[\s\S]*resultInput\.style\.display/.test(outer));
-t('format/content changes mark old result stale',outer.includes('function _markStale()'));
 
 // Artifact lifecycle — user requested every managed creation have removal semantics.
 t('local artifact revokes Blob URL',/artifact\.kind === 'local'[\s\S]*URL\.revokeObjectURL\(artifact\.url\)/.test(outer));

@@ -64,8 +64,8 @@
     {
       "label": "the sheet shows an old count",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "{ _refreshGlobalAvailability(); _refreshSummary(); };",
-      "new": "{ _refreshGlobalAvailability(); };"
+      "old": "_refreshGlobalAvailability(); _refreshSummary(); _renderResult(); };",
+      "new": "_refreshGlobalAvailability(); _renderResult(); };"
     },
     {
       "label": "the page sheet keeps the old address",
