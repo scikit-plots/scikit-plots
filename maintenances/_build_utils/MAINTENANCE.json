@@ -23,7 +23,7 @@
   ],
   "runtime_contract": {
     "inventory": {
-      "baseline_sha256": "463ba9f5d3e44e389cc26e873c1a33634eeecb70973046c3329b92d733594411",
+      "baseline_sha256": "9ef1df6946f927e69ae7fe3d87e95c977e392db91cec355ff325bcebf4e85cb9",
       "tracked_files": 40,
       "production_python_files": 22,
       "test_python_files": 11,
