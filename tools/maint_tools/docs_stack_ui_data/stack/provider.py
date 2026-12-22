@@ -14,6 +14,9 @@ The address below ``/empty/`` is a second provider whose account has no credit:
 it refuses everything. It offers ``demo/broke``, which nobody else has, and
 ``demo/writer``, which the first provider has too.
 
+A question that holds a word of :data:`SAMPLES`, such as ``sample:table``, gets
+that answer: Markdown, code or files, as real models write them.
+
 GitHub refuses every publication with 403, as a token without the right
 permission does. Nothing here leaves this computer.
 """
@@ -34,6 +37,14 @@ HOSTILE = "\n\n".join([
     "<svg onload=\"window.__canary=1\"></svg>",
     "End of the answer.",
 ])
+SAMPLES = {
+    "sample:inline": "Call `f(*args, **kwargs)`, then `x[i](n)`.",
+    "sample:steps": "1. Install:\n\n```bash\npip install x\n```\n\n2. Import:\n\n```python\nimport x\n```\n\n3. Plot.",
+    "sample:table": "| Name | Meaning |\n|:--|--:|\n| `ax` | an axis |",
+    "sample:command": "Run this:\n\n```bash\npip install scikit-plots\n```",
+    "sample:files": "Two files.\n\n```python file=src/app.py\na = 1\nb = 2\n```\n\n"
+                    "```yaml file=conf/app.yaml\na: 1\n```",
+}
 COUNT = {"answers": 0}
 
 
@@ -88,6 +99,7 @@ class Provider(BaseHTTPRequestHandler):
             text = json.dumps(draft(HOSTILE if model == "demo/hostile" else title))
         else:
             text = HOSTILE if model == "demo/hostile" else f"Answer {COUNT['answers']} of the test model."
+            text = next((sample for word, sample in SAMPLES.items() if word in asked), text)
         cut = model == "demo/short"
         return self.answer({"choices": [{
             "message": {"role": "assistant", "content": text[:120] if cut else text},
