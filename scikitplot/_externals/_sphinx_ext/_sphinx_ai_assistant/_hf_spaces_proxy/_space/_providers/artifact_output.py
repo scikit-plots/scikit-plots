@@ -40,7 +40,8 @@ from .._utils._provider_artifact import (
 )
 
 _OPENAI_IMAGE_URL = "https://api.openai.com/v1/images/generations"
-_OPENAI_IMAGE_MODEL = "gpt-image-2"
+#: What OpenAI names for work that gpt-image-2 did; that one ends on 2027-02-10.
+_OPENAI_IMAGE_MODEL = "gpt-image-2.6-flare"
 _IMAGE_MAX_OUTPUT = 16 * 1024 * 1024
 _IMAGE_JSON_MAX = 24 * 1024 * 1024
 _COPY_CHUNK = 1024 * 1024
@@ -302,7 +303,7 @@ class OpenAIProviderArtifactOutputExecutor:
 
     _SPECS = (
         ProviderArtifactGeneratorSpec(
-            id="openai/gpt-image-2",
+            id=f"openai/{_OPENAI_IMAGE_MODEL}",
             provider="openai",
             model=_OPENAI_IMAGE_MODEL,
             kind="image",

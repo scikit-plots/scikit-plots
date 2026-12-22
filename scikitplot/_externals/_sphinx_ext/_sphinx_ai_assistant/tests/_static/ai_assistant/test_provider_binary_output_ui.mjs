@@ -71,7 +71,7 @@ const capFactory=new Function(`
 `);
 const parseCaps=capFactory();
 function health(overrides={}){
- const raw={version:1,contract:'scikitplot-provider-artifact-output-v1',receipt_contract:'scikitplot-provider-artifact-output-receipt-v1',endpoint:'/v1/artifacts/provider-output',max_request_bytes:65536,max_prompt_chars:12000,max_output_bytes:67108864,chat_text_is_output_authority:false,resource_input_is_output_authority:false,generators:[{id:'openai/gpt-image-2',provider:'openai',model:'gpt-image-2',kind:'image',mime_types:['image/png','image/jpeg','image/webp'],max_output_bytes:16777216,diagnostic:false}]};
+ const raw={version:1,contract:'scikitplot-provider-artifact-output-v1',receipt_contract:'scikitplot-provider-artifact-output-receipt-v1',endpoint:'/v1/artifacts/provider-output',max_request_bytes:65536,max_prompt_chars:12000,max_output_bytes:67108864,chat_text_is_output_authority:false,resource_input_is_output_authority:false,generators:[{id:'openai/gpt-image-2.6-flare',provider:'openai',model:'gpt-image-2.6-flare',kind:'image',mime_types:['image/png','image/jpeg','image/webp'],max_output_bytes:16777216,diagnostic:false}]};
  Object.assign(raw,overrides); return {capabilities:{provider_artifact_output:raw}};
 }
 let caps=parseCaps(health(),'https://proxy.example');
@@ -86,7 +86,7 @@ ok(parseCaps(health({generators:[{id:'x/y',provider:'x',model:'m',kind:'image',m
 const genFactory=new Function(`
  var _zipEditState={providerArtifactCaps:{generators:[
   {id:'stub/generated-png',provider:'stub',model:'fixture',kind:'image',mimeTypes:['image/png'],maxOutputBytes:10,diagnostic:true},
-  {id:'openai/gpt-image-2',provider:'openai',model:'gpt-image-2',kind:'image',mimeTypes:['image/png'],maxOutputBytes:10,diagnostic:false}
+  {id:'openai/gpt-image-2.6-flare',provider:'openai',model:'gpt-image-2.6-flare',kind:'image',mimeTypes:['image/png'],maxOutputBytes:10,diagnostic:false}
  ]}};
  function _zipEditBinaryReplacementSpec(entry){return entry.spec||null;}
  ${extract('_zipEditProviderGeneratorForEntry')}
@@ -94,7 +94,7 @@ const genFactory=new Function(`
 `);
 const pick=genFactory();
 let g=pick({spec:{kind:'image',mime:'image/png'}});
-ok(g&&g.id==='openai/gpt-image-2','normal UI skips diagnostic generator and chooses production exact match');
+ok(g&&g.id==='openai/gpt-image-2.6-flare','normal UI skips diagnostic generator and chooses production exact match');
 ok(pick({spec:{kind:'image',mime:'image/gif'}})===null,'generator selection never widens MIME authority');
 
 console.log(`${pass} passed, ${fail} failed`); if(fail)process.exit(1);

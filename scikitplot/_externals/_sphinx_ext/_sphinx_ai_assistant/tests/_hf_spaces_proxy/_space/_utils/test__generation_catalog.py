@@ -28,7 +28,7 @@ def _caps(**overrides):
             "endpoint": "/v1/image",
             "generators": [
                 {"id": "stub-image", "provider": "stub", "model": "stub-png", "kind": "image", "diagnostic": True},
-                {"id": "openai-image", "provider": "openai", "model": "gpt-image-2", "kind": "image", "diagnostic": False},
+                {"id": "openai-image", "provider": "openai", "model": "gpt-image-2.6-flare", "kind": "image", "diagnostic": False},
                 {"id": "stub-audio", "provider": "stub", "model": "stub-wav", "kind": "audio", "diagnostic": True},
             ],
         },
