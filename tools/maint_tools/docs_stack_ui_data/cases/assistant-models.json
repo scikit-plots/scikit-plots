@@ -189,7 +189,6 @@
    "id": "models.arrow-keys-keep-the-list",
    "title": "The arrow keys move through the models and the list stays open",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/arrow-key-chooses-a-model-and-closes-the-list.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -198,8 +197,14 @@
     "wait | 0.6",
     "focus-in | css: .ai-assistant-panel-model-row[data-id='demo--writer']",
     "press | ArrowDown",
-    "wait | 0.5",
-    "see | searchbox: Search models"
+    "wait | 0.3",
+    "press | ArrowDown",
+    "wait | 0.3",
+    "focus-in | css: .ai-assistant-panel-model-row:has(input:checked)",
+    "not-see | css: .ai-assistant-panel-model-row[data-id='demo--writer'] input:checked",
+    "press | Enter",
+    "wait | 0.4",
+    "not-see | searchbox: Search models"
    ],
    "windows": [
     "desktop"

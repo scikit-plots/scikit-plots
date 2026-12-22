@@ -32791,25 +32791,16 @@
                 }
             });
 
-            // 6b. Reorder visible rows in the DOM to match the sorted page
-            // order.  When all rows fit on a single page every row is visible
-            // regardless of sort, so only toggling display has no effect —
-            // the browser keeps the original insertion order.
-            // bodyEl.appendChild on an already-attached node MOVES it (no
-            // clone, no removal event), making this O(n) and allocation-free.
-            // Hidden rows are left in place; their position is irrelevant.
-            pageSlice.forEach(function (d) {
-                bodyEl.appendChild(d.row);
-            });
-            // If the checked row is outside the current page slice it was
-            // rendered at the top of the loop above — keep it visually
-            // anchored before the page slice by prepending it now.
-            if (checkedRow && !inSlice[_rowData.filter(function (d) {
-                return d.row === checkedRow;
-            })[0].origIdx]) {
-                bodyEl.insertBefore(checkedRow, bodyEl.querySelector(
-                    '.ai-assistant-panel-model-row[style*="flex"]'
-                ) || _emptyEl);
+            // 6b. Put the visible rows into the sorted order; a checked row of
+            // another page comes first. A row that is moved loses the keyboard,
+            // so nothing is moved when the order is right already.
+            var order = pageSlice.map(function (d) { return d.row; });
+            if (checkedRow && order.indexOf(checkedRow) < 0) order.unshift(checkedRow);
+            var now = Array.prototype.filter.call(bodyEl.children, function (el) { return order.indexOf(el) >= 0; });
+            if (order.some(function (row, i) { return row !== now[i]; })) {
+                var focused = bodyEl.contains(document.activeElement) ? document.activeElement : null;
+                order.forEach(function (row) { bodyEl.appendChild(row); });
+                if (focused && document.activeElement !== focused) focused.focus({ preventScroll: true });
             }
 
             // 7. Empty state — shown when the query matches 0 rows.
@@ -44418,33 +44409,20 @@
             closeBtn.addEventListener('click', function () { _closeSheet(s); });
         });
 
-        // Close the model sheet on any model-row click — whether the user
-        // selects a different model OR re-clicks the already-active one.
-        //
-        // Why click instead of change:
-        //   A radio 'change' event does NOT fire when the already-checked radio
-        //   is clicked, so the change handler alone cannot close the sheet when
-        //   the user confirms their current model selection.
-        //
-        // Why _closeSheet (not setAttribute):
-        //   Routes through the same path as the × button and Escape key so
         // ── Close model sheet on row selection ────────────────────────────────
-        // Event delegation on modelSheet (rather than per-row listeners via
-        // querySelectorAll) so rows injected AFTER initial build — e.g. custom
-        // models added at runtime by _appendModelCustomSection — also close the
-        // sheet when selected without requiring additional wiring.
-        //
-        // Info-link guard: clicking the external info <a> inside a row must NOT
-        // close the sheet — the user is reading model information, not confirming
-        // a selection.  e.target.closest() is supported by all browsers that
-        // support the rest of this codebase; no polyfill required.
+        // A press on a row, or Enter, confirms the choice. Arrow keys and Space
+        // only move it: the browser sends a click for them too, without a press
+        // count, and closing there would end the list after one key.
         if (modelSheet) {
             modelSheet.addEventListener('click', function (e) {
-                if (!e.target || typeof e.target.closest !== 'function') return;
-                // Only react when the click originated inside a model row.
-                if (!e.target.closest('.ai-assistant-panel-model-row')) return;
-                // Ignore clicks on / inside the external info link.
+                if (!e.detail || !e.target.closest('.ai-assistant-panel-model-row')) return;
+                // The information link is for reading, not for choosing.
                 if (e.target.closest('.ai-assistant-panel-model-info')) return;
+                _closeSheet(modelSheet);
+            });
+            modelSheet.addEventListener('keydown', function (e) {
+                if (e.key !== 'Enter' || !e.target.matches('.ai-assistant-panel-model-row input[type="radio"]')) return;
+                e.preventDefault();
                 _closeSheet(modelSheet);
             });
         }

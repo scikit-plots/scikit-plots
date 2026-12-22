@@ -1,0 +1,47 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_model_list_keyboard"
+  ],
+  "mutations": [
+    {
+      "label": "an arrow key closes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!e.detail || !e.target.closest('.ai-assistant-panel-model-row')) return;",
+      "new": "if (!e.target.closest('.ai-assistant-panel-model-row')) return;"
+    },
+    {
+      "label": "Enter does nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (e.key !== 'Enter' || !e.target.matches('.ai-assistant-panel-model-row input",
+      "new": "if (!e.target.matches('.ai-assistant-panel-model-row x-input"
+    },
+    {
+      "label": "rows always move",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (order.some(function (row, i) { return row !== now[i]; })) {",
+      "new": "if (true) {"
+    },
+    {
+      "label": "the focus is not given back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (focused && document.activeElement !== focused) focused.focus({ preventScroll: true });\n",
+      "new": ""
+    },
+    {
+      "label": "the chosen row is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (checkedRow && order.indexOf(checkedRow) < 0) order.unshift(checkedRow);\n",
+      "new": ""
+    }
+  ]
+}

@@ -1863,7 +1863,7 @@ Sites: main, learn · windows: desktop, phone · effect: model
 
 <details><summary><code>models.arrow-keys-keep-the-list</code> (edge) The arrow keys move through the models and the list stays open</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/arrow-key-chooses-a-model-and-closes-the-list.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1872,8 +1872,14 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 5. Wait 0.6 s
 6. → the keyboard is in `.ai-assistant-panel-model-row[data-id='demo--writer']`
 7. Press the key `ArrowDown`
-8. Wait 0.5 s
-9. → the searchbox **Search models** is visible
+8. Wait 0.3 s
+9. Press the key `ArrowDown`
+10. Wait 0.3 s
+11. → the keyboard is in `.ai-assistant-panel-model-row:has(input:checked)`
+12. → `.ai-assistant-panel-model-row[data-id='demo--writer'] input:checked` is not visible
+13. Press the key `Enter`
+14. Wait 0.4 s
+15. → the searchbox **Search models** is not visible
 
 </details>
 
