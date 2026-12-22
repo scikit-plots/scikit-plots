@@ -114,7 +114,6 @@
    "id": "models.delete-active-keeps-a-real-model",
    "title": "Deleting the model in use does not select a test model",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/deleting-the-active-model-selects-a-test-model.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -123,7 +122,10 @@
     "wait | 0.6",
     "click | css: .ai-assistant-panel-model-row[data-id='demo--writer'] .ai-assistant-panel-model-remove-btn",
     "wait | 0.4",
-    "not-says | css: .ai-assistant-panel-inline-model-picker | Stub"
+    "not-says | css: .ai-assistant-panel-inline-model-picker | Stub",
+    "click | button: Revert all local model changes",
+    "wait | 0.4",
+    "says | css: .ai-assistant-panel-inline-model-picker | demo/writer"
    ],
    "windows": [
     "desktop"
@@ -133,7 +135,6 @@
    "id": "models.own-model-survives-reload",
    "title": "A model of the reader is still chosen after a reload",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/own-model-is-forgotten-after-a-reload.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -154,6 +155,30 @@
     "click-if | button: Open AI Assistant",
     "wait | 1",
     "says | css: .ai-assistant-panel-inline-model-picker | mine"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "models.failed-answer-offers-a-choice",
+   "title": "A failed answer offers the other models",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Try a different model",
+    "click | menuitem: Stub · error 503…",
+    "fill | textbox: Your question | Hello?",
+    "press | Enter",
+    "wait | 2.5",
+    "click | button: Choose another model",
+    "click | menuitem: demo/short…",
+    "says | css: .ai-assistant-panel-inline-model-picker | demo/short",
+    "sent | chat | 1"
    ],
    "windows": [
     "desktop",
