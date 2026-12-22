@@ -65,7 +65,7 @@ _LINK = re.compile(
 )
 
 #: One line that names a file or a folder the pull request removes on purpose.
-_REMOVES = re.compile(r"(?im)^[ \t]*(?:[-*][ \t]+)?removes:[ \t]*(.*?)[ \t]*$")
+_REMOVES = re.compile(r"(?im)^[-* \t]*removes:[ \t]*(.*?)[ \t]*$")
 #: Without these nothing is tested: a pull request without them runs no check.
 _PROTECTED = ".github/"
 #: More removed files than this are named too.
