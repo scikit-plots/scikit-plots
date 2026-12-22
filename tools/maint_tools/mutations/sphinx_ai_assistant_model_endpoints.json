@@ -97,10 +97,10 @@
       "new": "served = list(models)"
     },
     {
-      "label": "the default model ignores the site",
+      "label": "the Space's default beats the site's order",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "    if select_endpoint(endpoints, DEFAULT_MODEL) is not None:\n",
-      "new": "    if DEFAULT_MODEL:\n"
+      "old": "    if policy.default or (profile is not None and profile.endpoints is not None):\n",
+      "new": "    if policy.default:\n"
     },
     {
       "label": "an endpoint without its key answers first",
@@ -263,6 +263,12 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
       "old": "        if name and name not in (endpoints or BUILTIN_ENDPOINT_IDS):",
       "new": "        if False:"
+    },
+    {
+      "label": "the Space's default is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    return replace(policy, default=DEFAULT_MODEL)\n",
+      "new": "    return policy\n"
     }
   ]
 }

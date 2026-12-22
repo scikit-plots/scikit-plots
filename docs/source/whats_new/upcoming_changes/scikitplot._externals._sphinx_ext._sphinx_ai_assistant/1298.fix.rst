@@ -1,0 +1,4 @@
+- A site that lists its AI providers starts with the first one that can answer.
+  The proxy's ``DEFAULT_MODEL`` overrode that order, so readers got the slowest
+  provider although a faster one came first. It is now the default only of
+  sites without an order of their own.
