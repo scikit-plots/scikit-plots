@@ -267,7 +267,7 @@ Sites: main, learn · windows: desktop · effect: model · **known defect:** `sc
 
 <details><summary><code>answer.message-is-visible</code> (normal) A message of the panel is on top of the panel</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/messages-of-the-panel-are-hidden-behind-it.md`
+Sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**

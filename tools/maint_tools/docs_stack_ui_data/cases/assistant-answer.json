@@ -165,7 +165,6 @@
    "title": "A message of the panel is on top of the panel",
    "kind": "normal",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/messages-of-the-panel-are-hidden-behind-it.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",

@@ -6218,16 +6218,69 @@
         }
     }
 
+    // One region for ordinary messages and one for errors. They are in the page
+    // before a text is put into them, because screen readers announce a change
+    // of a region they know, not a region that arrives with its text.
+    var _notificationRegions = null;
+
+    function _notificationRegion(isError) {
+        if (!_notificationRegions || !_notificationRegions.host.isConnected) {
+            var host = document.createElement('div');
+            host.className = 'ai-assistant-notifications';
+            var regions = { host: host };
+            [['status', 'polite'], ['alert', 'assertive']].forEach(function (kind) {
+                var region = document.createElement('div');
+                region.setAttribute('role', kind[0]);
+                region.setAttribute('aria-live', kind[1]);
+                region.setAttribute('aria-atomic', 'false');
+                host.appendChild(region);
+                regions[kind[0]] = region;
+            });
+            document.body.appendChild(host);
+            _notificationRegions = regions;
+        }
+        return _notificationRegions[isError ? 'alert' : 'status'];
+    }
+
+    /**
+     * Put the messages where the reader looks: at the top of the conversation
+     * while the panel is open, else in the corner of the page.
+     *
+     * The panel covers that corner. Messages shown there were behind it.
+     */
+    function _placeNotifications(host) {
+        var panel = _aiPanelEl;
+        var open = panel && panel.classList.contains('ai-assistant-panel--open');
+        var area = open ? panel.getBoundingClientRect() : null;
+        host.toggleAttribute('data-in-panel', !!(area && area.width));
+        ['top', 'left', 'width'].forEach(function (name) { host.style[name] = ''; });
+        if (!area || !area.width) return;
+        var body = document.getElementById('ai-assistant-panel-body');
+        var talk = body && body.getBoundingClientRect();
+        // A sheet can hide the conversation; then below the head of the panel.
+        var top = talk && talk.height ? talk.top : area.top + 56;
+        host.style.top = Math.round(top + 8) + 'px';
+        host.style.left = Math.round(area.left + 12) + 'px';
+        host.style.width = Math.round(area.width - 24) + 'px';
+    }
+
+    /** Long enough to read: 3 seconds, more for a long text, 10 at most. */
+    function _notificationDuration(message) {
+        return Math.min(10000, Math.max(3000, String(message).length * 70));
+    }
+
     function showNotification(message, isError) {
+        var region = _notificationRegion(isError);
+        _placeNotifications(region.parentNode);
         var el = document.createElement('div');
         el.className = 'ai-assistant-notification' + (isError ? ' error' : '');
         el.textContent = message;
-        document.body.appendChild(el);
-        setTimeout(function () { el.classList.add('show'); }, 10);
+        setTimeout(function () { region.appendChild(el); }, 0);
+        setTimeout(function () { el.classList.add('show'); }, 20);
         setTimeout(function () {
             el.classList.remove('show');
             setTimeout(function () { el.remove(); }, 300);
-        }, 3000);
+        }, _notificationDuration(message));
     }
 
     /**
