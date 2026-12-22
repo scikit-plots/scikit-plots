@@ -4,9 +4,6 @@
   minutes, so the next reader gets the site's next provider and the model list
   leaves out what cannot answer. The panel's messages say what the reader can
   do first and what the site's owner can do second.
-- Hugging Face models are checked against the provider's own live list, so a
-  retired one disappears instead of failing every request. The default models
-  are updated; ``Qwen/Qwen2.5-Coder-7B-Instruct`` is no longer served there.
-- When GitHub refuses to start a site's publication workflow, the reader is
+  When GitHub refuses to start a site's publication workflow, the reader is
   told that the draft is unchanged and what the owner must fix, and
   ``GET /v1/learn`` answers ``ready: false`` with ``destination-refused``.

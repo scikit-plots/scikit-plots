@@ -87,9 +87,7 @@ def _names_a_missing_model(body: bytes) -> bool:
     return isinstance(error, dict) and error.get("code") in _MODEL_CODES
 
 
-def classify_refusal(  # noqa: PLR0911
-    status: int, body: bytes = b""
-) -> Refusal:
+def classify_refusal(status: int, body: bytes = b"") -> Refusal:  # noqa: PLR0911
     """
     Classify a non-success upstream answer.
 
