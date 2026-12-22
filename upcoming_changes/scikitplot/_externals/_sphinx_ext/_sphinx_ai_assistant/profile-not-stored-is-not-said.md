@@ -28,6 +28,9 @@ Main commit `1f229740`, learn site, local build with the test proxy, Chrome, com
 2. Add a profile: “Profile added”, the card is there and active; no message.
 3. Reload: the profile is gone.
 
+The same with **Add model** in Model Configuration (commit `ef74a93f`, UI audit: assistant-models, main and learn): the model is in the list, nothing
+is said, after a reload it is gone.
+
 The UI cases cannot make the storage fail, so this note has no case that shows it.
 
 ## Root cause / current understanding
