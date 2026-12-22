@@ -68,7 +68,7 @@
     {
       "label": "app: catalog not published",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "    caps[\"generation_catalog\"] = build_generation_catalog(\n        caps, _generation_text_backends(endpoints)\n    )\n",
+      "old": "        **build_generation_catalog(caps, _generation_text_backends(endpoints)),\n",
       "new": ""
     }
   ]

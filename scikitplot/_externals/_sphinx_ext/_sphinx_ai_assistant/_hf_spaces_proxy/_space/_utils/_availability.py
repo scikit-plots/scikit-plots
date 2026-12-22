@@ -36,6 +36,7 @@ if TYPE_CHECKING:
 __all__ = [
     "MAX_REFUSAL_BODY_BYTES",
     "REFUSAL_TTL_S",
+    "UNBILLED",
     "Refusal",
     "RefusalBoard",
     "classify_refusal",
@@ -192,6 +193,16 @@ def refusal_in(body: object) -> Refusal | None:
     except (UnicodeDecodeError, ValueError, AttributeError, RecursionError):
         return None
     return Refusal(code) if isinstance(code, str) and code in _MESSAGES else None
+
+
+#: Refusals that cost nothing: another provider of the same model may be asked.
+UNBILLED = frozenset(
+    {
+        "UPSTREAM_OUT_OF_CREDIT",
+        "UPSTREAM_MODEL_NOT_AVAILABLE",
+        "UPSTREAM_AUTH_OR_ACCESS_REJECTED",
+    }
+)
 
 
 class RefusalBoard:

@@ -32,8 +32,19 @@ Contract ``scikitplot-generation-catalog-v1``::
           "endpoint": <proxy route> | null,
           "reason": str
         }, ...
-      ]
+      ],
+      "text_choice": {
+        "default": <model or "model@provider"> | null, "fallback": bool,
+        "providers": [{"id": str, "name": str,
+                       "state": "ready" | "refused" | "not-configured",
+                       "reason": str | null,
+                       "models": [{"id": str, "reason"?: str}, ...]}, ...]
+      }
     }
+
+``modalities`` says what answers now; ``text_choice``, added by the server, says
+which providers the site has, so that one without credit is shown with its
+reason instead of missing.
 
 ``state`` is ``live`` when at least one non-test backend serves the modality,
 ``test`` when only deterministic test backends (``stub/...`` models, diagnostic

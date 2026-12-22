@@ -76,6 +76,7 @@ __all__ = [
     "BUILTIN_ENDPOINT_IDS",
     "CAPABILITIES",
     "CONTRACT",
+    "DEFAULT_MODEL_POLICY",
     "FEATURES",
     "MAX_ORIGINS_PER_PROFILE",
     "MAX_PROFILES",
@@ -84,6 +85,7 @@ __all__ = [
     "ROUTE_CLASSES",
     "CapabilityPolicy",
     "EndpointSpec",
+    "ModelPolicy",
     "SiteProfile",
     "SiteProfileError",
     "SiteRegistry",
@@ -150,6 +152,8 @@ _REPOSITORY_RE = re.compile(
 _BRANCH_RE = re.compile(r"[A-Za-z0-9._/-]{1,255}\Z")
 #: Longest accepted ``note``; notes are for people reading the file.
 MAX_NOTE_CHARS = 200
+#: Longest provider name shown to readers.
+MAX_LABEL_CHARS = 40
 _HOST_LABEL_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z")
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 
@@ -163,9 +167,11 @@ _PROFILE_KEYS = frozenset(
         "capabilities",
         "endpoints",
         "local_dev",
+        "models",
         "note",
     }
 )
+_MODEL_POLICY_KEYS = frozenset({"default", "fallback", "reader_chooses_provider"})
 _PROFILE_REQUIRED = frozenset({"site_id", "origins"})
 _RATE_KEYS = frozenset({"requests_per_hour", "requests_per_day"})
 
@@ -190,7 +196,7 @@ _TOKEN_ENV_RE = re.compile(MODEL_KEY_ENV_PREFIX + r"[A-Z0-9_]{1,64}\Z")
 _MODEL_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}\Z")
 _CATALOGS = ("live", "static")
 _ENDPOINT_KEYS = frozenset(
-    {"id", "provider", "url", "token_env", "catalog", "models", "note"}
+    {"id", "provider", "label", "url", "token_env", "catalog", "models", "note"}
 )
 _ENDPOINT_REQUIRED = frozenset({"id", "provider", "url", "token_env", "catalog"})
 #: Policy fields each capability accepts, and the reference it requires.
@@ -299,6 +305,8 @@ class EndpointSpec:
         The accepted ids; with ``"live"``, an optional narrowing.
     note : str or None
         Free text for people reading the file.
+    label : str or None
+        The provider's name for readers. None: a known provider's own name.
     """
 
     id: str
@@ -308,6 +316,7 @@ class EndpointSpec:
     catalog: str
     models: tuple[str, ...] = ()
     note: str | None = None
+    label: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """
@@ -326,7 +335,50 @@ class EndpointSpec:
             "catalog": self.catalog,
             "models": list(self.models),
             "note": self.note,
+            **({"label": self.label} if self.label else {}),
         }
+
+
+@dataclass(frozen=True)
+class ModelPolicy:
+    """
+    How a site chooses a model and its provider.
+
+    Parameters
+    ----------
+    default : str or None
+        Model used when a request names none, and offered first: a model id
+        or ``model@endpoint``. None: the first one that can answer.
+    fallback : bool
+        Whether the next provider of the *same* model is asked when one
+        refuses without charging (no credit, a rejected key, a model it no
+        longer serves).
+    reader_chooses_provider : bool
+        Whether readers see the providers and may name one. Off: the site's
+        order decides and only plain model ids are accepted.
+    """
+
+    default: str | None = None
+    fallback: bool = True
+    reader_chooses_provider: bool = True
+
+    def as_dict(self) -> dict[str, Any]:
+        """
+        Return the policy as JSON-ready data.
+
+        Returns
+        -------
+        dict
+        """
+        return {
+            "default": self.default,
+            "fallback": self.fallback,
+            "reader_chooses_provider": self.reader_chooses_provider,
+        }
+
+
+#: The policy of a site that says nothing about it.
+DEFAULT_MODEL_POLICY = ModelPolicy()
 
 
 @dataclass(frozen=True)
@@ -351,6 +403,8 @@ class SiteProfile:
     endpoints : tuple of str or None
         Model endpoint IDs in order of preference, or None for the
         deployment default.
+    models : ModelPolicy
+        How the site chooses among them.
 
     Notes
     -----
@@ -366,6 +420,7 @@ class SiteProfile:
     local_dev: bool = False
     note: str | None = None
     endpoints: tuple[str, ...] | None = None
+    models: ModelPolicy = DEFAULT_MODEL_POLICY
 
     def allows(self, capability: str) -> bool:
         """
@@ -408,6 +463,12 @@ class SiteProfile:
             "origins": list(self.origins),
             "features": None if self.features is None else list(self.features),
             "endpoints": None if self.endpoints is None else list(self.endpoints),
+            # Left out while nothing is set: a file without it keeps its fingerprint.
+            **(
+                {"models": self.models.as_dict()}
+                if self.models != DEFAULT_MODEL_POLICY
+                else {}
+            ),
             "local_dev": self.local_dev,
             "note": self.note,
             "capabilities": {
@@ -985,6 +1046,47 @@ def _parse_endpoint(raw: Any, index: int) -> EndpointSpec:
         catalog=obj["catalog"],
         models=tuple(models),
         note=_note(obj.get("note"), f"{where}.note"),
+        label=_label(obj.get("label"), f"{where}.label"),
+    )
+
+
+def _label(value: Any, where: str) -> str | None:
+    if value is None:
+        return None
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or value != value.strip()
+        or len(value) > MAX_LABEL_CHARS
+        or not value.isprintable()
+    ):
+        raise SiteProfileError(f"{where}: 1-{MAX_LABEL_CHARS} printable characters")
+    return value
+
+
+def _model_policy(
+    raw: Any, endpoints: tuple[str, ...] | None, where: str
+) -> ModelPolicy:
+    if raw is None:
+        return DEFAULT_MODEL_POLICY
+    obj = _object(raw, where)
+    _check_keys(obj, _MODEL_POLICY_KEYS, frozenset(), where)
+    default = obj.get("default")
+    if default is not None:
+        if not isinstance(default, str) or not _MODEL_ID_RE.fullmatch(default):
+            raise SiteProfileError(f"{where}.default: not a model id")
+        name = default.rpartition("@")[2] if "@" in default else ""
+        if name and name not in (endpoints or BUILTIN_ENDPOINT_IDS):
+            raise SiteProfileError(
+                f"{where}.default: {name!r} is not an endpoint of this site"
+            )
+    for key in ("fallback", "reader_chooses_provider"):
+        if not isinstance(obj.get(key, True), bool):
+            raise SiteProfileError(f"{where}.{key}: must be true or false")
+    return ModelPolicy(
+        default=default,
+        fallback=obj.get("fallback", True),
+        reader_chooses_provider=obj.get("reader_chooses_provider", True),
     )
 
 
@@ -1061,6 +1163,9 @@ def _parse_profile(
         raise SiteProfileError(
             f"{where}: no capability is enabled; leave the site out instead"
         )
+    endpoints = _profile_endpoints(
+        obj.get("endpoints"), endpoint_ids, f"{where}.endpoints"
+    )
     return SiteProfile(
         site_id=site_id,
         origins=origins,
@@ -1068,9 +1173,8 @@ def _parse_profile(
         capabilities=MappingProxyType(resolved),
         local_dev=local_dev,
         note=note,
-        endpoints=_profile_endpoints(
-            obj.get("endpoints"), endpoint_ids, f"{where}.endpoints"
-        ),
+        endpoints=endpoints,
+        models=_model_policy(obj.get("models"), endpoints, f"{where}.models"),
     )
 
 

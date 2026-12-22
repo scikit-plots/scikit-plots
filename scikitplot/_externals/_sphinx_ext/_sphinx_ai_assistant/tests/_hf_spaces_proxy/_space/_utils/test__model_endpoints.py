@@ -293,6 +293,9 @@ def test_backend_url_no_longer_changes_the_sites_that_name_hugging_face(configur
 #: What a provider answers instead of a completion: host to (status, body).
 REFUSE: dict[str, tuple[int, dict]] = {}
 
+#: The last body a provider received.
+LAST: dict[str, dict] = {}
+
 NOT_SERVED = {"error": {"message": "not supported", "code": "model_not_supported"}}
 
 
@@ -306,6 +309,7 @@ def proxy(configured, monkeypatch):
             (request.url.host, request.headers.get("authorization", ""),
              json.loads(request.content).get("model", ""))
         )
+        LAST["body"] = json.loads(request.content)
         refused = REFUSE.get(request.url.host)
         if refused is not None:
             return httpx.Response(refused[0], json=refused[1])
@@ -531,6 +535,200 @@ def test_only_the_reserved_name_is_a_test_model(proxy):
     assert sent == []
 
 
+# --- The reader chooses the provider ----------------------------------------
+
+DEPLOYED = ("https://both.example.org", "https://order.example.org", "https://own.example.org")
+
+
+@pytest.fixture
+def sites(proxy, monkeypatch):
+    """Two providers on every site: the usual policy, the site's order only, and an own default."""
+    client, sent = proxy
+    both = ["huggingface", "nebius"]
+    listed = registry(
+        [spec()],
+        site("both", endpoints=both),
+        site("order", endpoints=both, models={"reader_chooses_provider": False, "fallback": False}),
+        site("own", endpoints=both, models={"default": f"{NEBIUS_ONLY}@nebius"}),
+    )
+    monkeypatch.setattr(app, "SITE_REGISTRY", listed)
+    monkeypatch.setattr(app, "_origin_allowed", lambda _request: True)
+    return client, sent
+
+
+def choice(client, origin):
+    caps = client.get("/health", headers={"Origin": origin}).json()["capabilities"]
+    found = caps["generation_catalog"]["text_choice"]
+    return found, {p["id"]: p for p in found["providers"]}
+
+
+def test_both_providers_are_offered_and_either_can_be_named(sites):
+    client, sent = sites
+    _found, providers = choice(client, DEPLOYED[0])
+    assert [(p["name"], p["state"]) for p in providers.values()] == [
+        ("Hugging Face", "ready"), ("Nebius", "ready")]
+    assert SHARED in {m["id"] for m in providers["huggingface"]["models"]}
+    assert SHARED in {m["id"] for m in providers["nebius"]["models"]}
+    for name, host in (("nebius", NEBIUS_HOST), ("huggingface", HF_HOST)):
+        reply = chat(client, DEPLOYED[0], f"{SHARED}@{name}")
+        assert (reply.status_code, reply.headers["x-ai-answered-by"]) == (200, name)
+        assert (sent[-1][0], sent[-1][2]) == (host, SHARED)  # the provider sees its own id
+
+
+def test_the_same_model_is_asked_at_the_next_provider_when_one_refuses_for_free(sites):
+    client, sent = sites
+    for status in (401, 402, 404):
+        app._REFUSALS.forget(("endpoint", "huggingface"), ("model", "huggingface", SHARED))
+        REFUSE[HF_HOST] = (status, {})
+        sent.clear()
+        reply = chat(client, DEPLOYED[0], SHARED)
+        assert (reply.status_code, reply.headers["x-ai-answered-by"]) == (200, "nebius")
+        assert [host for host, _key, _model in sent] == [HF_HOST, NEBIUS_HOST]
+
+
+def test_a_failure_that_may_have_been_charged_is_not_sent_twice(sites):
+    client, sent = sites
+    for status in (429, 500, 503):
+        REFUSE[HF_HOST] = (status, {})
+        sent.clear()
+        assert chat(client, DEPLOYED[0], SHARED).status_code == status
+        assert [host for host, _key, _model in sent] == [HF_HOST]
+
+
+def test_when_everybody_refuses_the_preferred_provider_is_named(sites):
+    client, sent = sites
+    REFUSE[HF_HOST], REFUSE[NEBIUS_HOST] = (402, {}), (401, {})
+    reply = chat(client, DEPLOYED[0], SHARED)
+    assert (reply.status_code, reply.json()["code"]) == (402, "UPSTREAM_OUT_OF_CREDIT")
+    assert "x-ai-answered-by" not in reply.headers
+    assert [host for host, _key, _model in sent] == [HF_HOST, NEBIUS_HOST]
+
+
+def test_our_own_model_service_gets_the_contract_and_a_provider_gets_messages(proxy):
+    client, _sent = proxy
+    for model in (SPACE_MODEL, f"{SPACE_MODEL}@model-space"):
+        assert chat(client, LEARN, model).status_code == 200
+        body = LAST["body"]
+        assert (body["contract"], body["model"], body["user_message"]) == (
+            "scikitplot-chat-v1", SPACE_MODEL, "hi")
+        assert "messages" not in body
+    assert chat(client, LEARN, SHARED).status_code == 200
+    assert "contract" not in LAST["body"] and LAST["body"]["messages"]
+
+
+def test_another_model_never_answers_unnoticed(sites):
+    client, sent = sites
+    REFUSE[HF_HOST] = (402, {})
+    reply = chat(client, DEPLOYED[0], HF_ONLY)
+    assert (reply.status_code, reply.json()["code"]) == (402, "UPSTREAM_OUT_OF_CREDIT")
+    assert {model for _host, _key, model in sent} == {HF_ONLY}
+
+
+def test_a_named_provider_answers_itself_or_nobody_does(sites):
+    client, sent = sites
+    REFUSE[HF_HOST] = (402, {})
+    for _ in range(2):  # also after it is known to be empty: the reader asked for it
+        reply = chat(client, DEPLOYED[0], f"{SHARED}@huggingface")
+        assert reply.json()["code"] == "UPSTREAM_OUT_OF_CREDIT"
+    assert {host for host, _key, _model in sent} == {HF_HOST}
+
+
+def test_a_provider_without_credit_stays_in_the_list_with_its_reason(sites):
+    """The report: with Nebius on, the Hugging Face models seemed to be gone."""
+    client, _sent = sites
+    REFUSE[HF_HOST] = (402, {})
+    chat(client, DEPLOYED[0], HF_ONLY)
+    found, providers = choice(client, DEPLOYED[0])
+    empty = providers["huggingface"]
+    assert (empty["state"], empty["reason"]) == ("refused", "provider-out-of-credit")
+    assert {m["id"] for m in empty["models"]} == {SHARED, HF_ONLY}
+    assert providers["nebius"]["state"] == "ready"
+    assert found["default"] in {m["id"] for m in providers["nebius"]["models"]}
+    REFUSE.clear()
+    chat(client, DEPLOYED[0], f"{HF_ONLY}@huggingface")
+    assert choice(client, DEPLOYED[0])[1]["huggingface"]["state"] == "ready"
+
+
+def test_a_provider_without_a_key_says_so_and_offers_nothing(sites, monkeypatch):
+    client, _sent = sites
+    off = replace(app.DECLARED_ENDPOINTS["nebius"], token="", catalog=None, ready=False)
+    monkeypatch.setitem(app.DECLARED_ENDPOINTS, "nebius", off)
+    row = choice(client, DEPLOYED[0])[1]["nebius"]
+    assert (row["state"], row["reason"], row["models"]) == ("not-configured", "provider-key-missing", [])
+
+
+def test_a_site_can_keep_the_choice_to_itself(sites):
+    client, sent = sites
+    found, providers = choice(client, DEPLOYED[1])
+    assert (found["fallback"], providers) == (False, {})
+    assert not any("@" in name for name in app._allowed_requests({"origin": DEPLOYED[1]}))
+    assert chat(client, DEPLOYED[1], f"{SHARED}@nebius").status_code == 400
+    REFUSE[HF_HOST] = (402, {})
+    assert chat(client, DEPLOYED[1], SHARED).status_code == 402
+    assert [host for host, _key, _model in sent] == [HF_HOST]
+
+
+def test_a_site_names_its_default_and_gets_another_when_that_cannot_answer(sites):
+    client, _sent = sites
+    assert choice(client, DEPLOYED[2])[0]["default"] == f"{NEBIUS_ONLY}@nebius"
+    REFUSE[NEBIUS_HOST] = (402, {})
+    chat(client, DEPLOYED[2], f"{NEBIUS_ONLY}@nebius")
+    assert choice(client, DEPLOYED[2])[0]["default"] in {SHARED, HF_ONLY}
+
+
+def test_documents_use_the_same_choice(sites):
+    client, sent = sites
+    ask = lambda model: client.post(  # noqa: E731
+        "/v1/document", json={**document_request(), "selected_model": model}, headers={"Origin": DEPLOYED[0]})
+    reply = ask(f"{SHARED}@nebius")
+    assert (reply.status_code, reply.json()["selected_model"]) == (200, f"{SHARED}@nebius")
+    REFUSE[HF_HOST] = (402, {})
+    assert ask(SHARED).status_code == 200
+    assert [host for host, _key, _model in sent] == [NEBIUS_HOST, HF_HOST, NEBIUS_HOST]
+    reply = client.get("/v1/resource-capabilities", params={"model": f"{SHARED}@nebius"},
+                       headers={"Origin": DEPLOYED[0]})
+    assert (reply.status_code, reply.json()["model"]) == (200, f"{SHARED}@nebius")
+
+
+@pytest.mark.parametrize("name", ["@nebius", f"{SHARED}@", f"{SHARED}@elsewhere", f"{SHARED}@nebius@nebius",
+                                  f"{SHARED}@backend", "nobody/knows@nebius"])
+def test_a_made_up_route_is_refused_before_any_call(sites, name):
+    client, sent = sites
+    assert chat(client, DEPLOYED[0], name).status_code == 400
+    assert sent == []
+
+
+def test_a_model_id_may_hold_the_character_itself():
+    owner = endpoint("a", "@cf/meta/llama", "x/y@z")
+    assert me.narrow((owner,), "@cf/meta/llama") == ((owner,), "@cf/meta/llama")
+    assert me.narrow((owner,), "x/y@z") == ((owner,), "x/y@z")
+    assert me.narrow((owner,), "x/y@z@a") == ((owner,), "x/y@z")
+
+
+@pytest.mark.parametrize(("change", "words"), [
+    ({"default": "x/y@nebius"}, "'nebius' is not an endpoint of this site"),
+    ({"default": 5}, "not a model id"), ({"fallback": "yes"}, "must be true or false"),
+    ({"order": []}, "order"), ([], "models"),
+])
+def test_a_wrong_policy_stops_the_start(change, words):
+    with pytest.raises(sp.SiteProfileError, match=re.escape(words)):
+        registry([spec()], site(endpoints=["huggingface"], models=change))
+
+
+def test_a_registry_without_a_policy_keeps_its_fingerprint():
+    plain = registry([spec()], site(endpoints=["nebius"]))
+    same = registry([spec()], site(endpoints=["nebius"], models={}))
+    other = registry([spec()], site(endpoints=["nebius"], models={"fallback": False}))
+    assert plain.fingerprint() == same.fingerprint() != other.fingerprint()
+    assert "models" not in plain.profiles[0].as_dict()
+
+
+@pytest.mark.parametrize("label", ["", " x", "x" * 41, "a\nb", 5])
+def test_a_provider_name_is_short_and_plain(label):
+    with pytest.raises(sp.SiteProfileError, match="label"):
+        registry([spec(label=label)])
+
+
 # --- A provider that just refused -------------------------------------------
 
 
@@ -543,12 +741,12 @@ def test_an_account_without_credit_is_named_and_the_next_provider_answers(proxy)
     """The reported case: every Hugging Face model answered 402."""
     client, sent = proxy
     REFUSE[NEBIUS_HOST] = (402, {"error": "pay"})
-    reply = chat(client, TEMPLATE, SHARED)
-    assert (reply.status_code, reply.json()["code"]) == (402, "UPSTREAM_OUT_OF_CREDIT")
-    assert [host for host, _key, _model in sent] == [NEBIUS_HOST]  # no failover, one charge at most
-    # The next reader gets the site's other provider, for the same model.
+    # The refusal cost nothing, so the same question goes to the other provider.
     assert chat(client, TEMPLATE, SHARED).status_code == 200
-    assert sent[-1] == (HF_HOST, "Bearer hf-key", SHARED)
+    assert [host for host, _key, _model in sent] == [NEBIUS_HOST, HF_HOST]
+    # The next reader does not wait for the empty one again.
+    assert chat(client, TEMPLATE, SHARED).status_code == 200
+    assert sent[2:] == [(HF_HOST, "Bearer hf-key", SHARED)]
     _text, live = live_rows(client, TEMPLATE)
     assert live == [(SHARED, "huggingface"), (HF_ONLY, "huggingface")]
 

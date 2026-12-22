@@ -248,7 +248,7 @@ import re
 import secrets
 import time as _time
 import uuid
-from collections.abc import AsyncGenerator, Mapping, Sequence
+from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -339,6 +339,7 @@ from ._utils._audio_generation import (
 )
 from ._utils._availability import (
     MAX_REFUSAL_BODY_BYTES,
+    UNBILLED,
     Refusal,
     RefusalBoard,
     classify_refusal,
@@ -410,6 +411,9 @@ from ._utils._model_endpoints import (
     accepted_models,
     accepted_namespaces,
     build_endpoint,
+    candidates,
+    narrow,
+    routed_models,
     select_endpoint,
 )
 from ._utils._paid_access import (
@@ -491,6 +495,8 @@ from ._utils._shared_logic import (
     _validate_token_config,
 )
 from ._utils._site_profiles import (
+    DEFAULT_MODEL_POLICY,
+    ModelPolicy,
     SiteProfileError,
     SiteRegistry,
     check_references,
@@ -1268,6 +1274,96 @@ def _pick_endpoint(
     )
 
 
+#: Most models of one provider in the reader's choice.
+MAX_CHOICE_MODELS = 64
+
+
+def _model_policy(headers: Mapping[str, str]) -> ModelPolicy:
+    """Return how the calling site chooses a model and its provider."""
+    profile = SITE_REGISTRY.profile_for_origin(headers.get("origin") or "")
+    return DEFAULT_MODEL_POLICY if profile is None else profile.models
+
+
+def _route_of(
+    headers: Mapping[str, str], requested: str
+) -> tuple[tuple[ModelEndpoint, ...], str]:
+    """
+    Return who may answer *requested* for the calling site.
+
+    Parameters
+    ----------
+    headers : mapping of str to str
+        The request headers; only ``Origin`` is read.
+    requested : str
+        ``model`` or ``model@endpoint``.
+
+    Returns
+    -------
+    tuple of (tuple of ModelEndpoint, str)
+        The endpoints, and the provider's own model id.
+    """
+    endpoints = _site_endpoints(headers)
+    if not _model_policy(headers).reader_chooses_provider:
+        return endpoints, requested
+    return narrow(endpoints, requested)
+
+
+def _allowed_requests(headers: Mapping[str, str]) -> tuple[str, ...]:
+    """Return every model, and ``model@endpoint``, the calling site may name."""
+    endpoints = _site_endpoints(headers)
+    if not _model_policy(headers).reader_chooses_provider:
+        return accepted_models(endpoints)
+    return (*accepted_models(endpoints), *routed_models(endpoints))
+
+
+async def _ask(
+    endpoints: Sequence[ModelEndpoint],
+    model: str,
+    send: Callable[[ModelEndpoint], Awaitable[Response]],
+    *,
+    fallback: bool,
+) -> Response:
+    """
+    Ask for one answer, past providers that refuse without charging.
+
+    Parameters
+    ----------
+    endpoints : sequence of ModelEndpoint
+        Who may answer, in the site's order.
+    model : str
+        The provider's own model id: the same for every provider asked.
+    send : callable
+        Sends the request to one endpoint.
+    fallback : bool
+        Whether a second provider may be asked at all.
+
+    Returns
+    -------
+    fastapi.Response
+        The first answer that is not such a refusal; else the first refusal,
+        because it is the one of the provider the site prefers.
+
+    Raises
+    ------
+    ChatContractError
+        If no endpoint serves the model.
+    """
+    asked = candidates(
+        endpoints, model, refused=lambda e, m: _refusal_reason(e, m) is not None
+    )
+    if not asked:
+        raise ChatContractError("requested model is not allowed by this proxy")
+    first: Response | None = None
+    for endpoint in asked if fallback else asked[:1]:
+        response = await send(endpoint)
+        refusal = refusal_in(getattr(response, "body", None))
+        if refusal is None or refusal.code not in UNBILLED:
+            response.headers["X-AI-Answered-By"] = endpoint.id
+            return response
+        first = first or response
+    return first
+
+
 def _note_answer(endpoint: ModelEndpoint, model: str) -> None:
     """Forget what *endpoint* refused: it has just answered for *model*."""
     _REFUSALS.forget(("endpoint", endpoint.id), ("model", endpoint.id, model))
@@ -1421,7 +1517,9 @@ def _site_endpoints(headers: Mapping[str, str]) -> tuple[ModelEndpoint, ...]:
     return tuple(known[endpoint_id] for endpoint_id in profile.endpoints)
 
 
-def _default_model(endpoints: Sequence[ModelEndpoint]) -> str:
+def _default_model(
+    endpoints: Sequence[ModelEndpoint], policy: ModelPolicy = DEFAULT_MODEL_POLICY
+) -> str:
     """
     Return the model used when a request names none.
 
@@ -1429,13 +1527,20 @@ def _default_model(endpoints: Sequence[ModelEndpoint]) -> str:
     ----------
     endpoints : sequence of ModelEndpoint
         The calling site's model endpoints.
+    policy : ModelPolicy, optional
+        The calling site's choice.
 
     Returns
     -------
     str
-        ``DEFAULT_MODEL`` when this site can use it, otherwise the first
-        model of its first ready endpoint, or an empty string.
+        The site's own default, else ``DEFAULT_MODEL``, when it can answer
+        now; otherwise the first model that can, or an empty string.
     """
+    if policy.default:
+        own, model = narrow(endpoints, policy.default)
+        chosen = _pick_endpoint(own, model)
+        if chosen is not None and _refusal_reason(chosen, model) is None:
+            return policy.default
     if select_endpoint(endpoints, DEFAULT_MODEL) is not None:
         return DEFAULT_MODEL
     ready = accepted_models([e for e in endpoints if e.ready])
@@ -3533,6 +3638,7 @@ app.add_middleware(
         "X-AI-Artifact-Contract",
         "X-AI-Artifact-Receipt",
         "X-AI-Artifact-SHA256",
+        "X-AI-Answered-By",
     ],
     allow_credentials=False,
 )
@@ -3594,9 +3700,10 @@ def _any_site_model_allowed(model: str) -> bool:
     The audio job service has no request to read a site from; its route checks
     the calling site first (:func:`_resource_model_allowed`).
     """
-    return _resource_model_allowed(
-        model, (*DECLARED_ENDPOINTS.values(), *_builtin_endpoints().values())
+    endpoints, plain = narrow(
+        (*DECLARED_ENDPOINTS.values(), *_builtin_endpoints().values()), model
     )
+    return _resource_model_allowed(plain, endpoints)
 
 
 def _make_timeout(read_s: float) -> httpx.Timeout:
@@ -4567,7 +4674,9 @@ async def root(request: Request) -> Response:
             "service": "sphinx-ai-assistant proxy",
             "version": PROXY_VERSION,
             "deployment": _deployment_public_status(),
-            "capabilities": _public_capabilities(_site_endpoints(request.headers)),
+            "capabilities": _public_capabilities(
+                _site_endpoints(request.headers), _model_policy(request.headers)
+            ),
             "training": {
                 "dataset_repo": None,
                 "contribute_ready": _contribution_pipeline_ready(),
@@ -4728,7 +4837,9 @@ def _chat_request_capability() -> dict:
     }
 
 
-def _public_capabilities(endpoints: Sequence[ModelEndpoint]) -> dict:
+def _public_capabilities(
+    endpoints: Sequence[ModelEndpoint], policy: ModelPolicy = DEFAULT_MODEL_POLICY
+) -> dict:
     """
     Return browser-visible proxy capabilities with no provider credentials.
 
@@ -4736,6 +4847,8 @@ def _public_capabilities(endpoints: Sequence[ModelEndpoint]) -> dict:
     ----------
     endpoints : sequence of ModelEndpoint
         The calling site's model endpoints; the model facts describe them.
+    policy : ModelPolicy, optional
+        How that site chooses among them.
     """
     caps = dict(_reasoning_capability())
     model_routes = {
@@ -4939,10 +5052,75 @@ def _public_capabilities(endpoints: Sequence[ModelEndpoint]) -> dict:
     # it is computed from the finished document.
     caps["model_catalog"] = _model_catalog_status(endpoints)
     caps["spend_guard"] = _spend_guard_status()
-    caps["generation_catalog"] = build_generation_catalog(
-        caps, _generation_text_backends(endpoints)
-    )
+    caps["generation_catalog"] = {
+        **build_generation_catalog(caps, _generation_text_backends(endpoints)),
+        "text_choice": _text_choice(endpoints, policy),
+    }
     return caps
+
+
+def _text_choice(
+    endpoints: Sequence[ModelEndpoint], policy: ModelPolicy
+) -> dict[str, Any]:
+    """
+    Return every provider of a site with its state, for the reader's choice.
+
+    ``modalities`` answers "what will answer now". This answers "what is
+    there": a provider that is out of credit is still listed, with its reason,
+    so that it does not seem to have disappeared.
+
+    Parameters
+    ----------
+    endpoints : sequence of ModelEndpoint
+        The calling site's model endpoints, in its order.
+    policy : ModelPolicy
+        How that site chooses among them.
+
+    Returns
+    -------
+    dict
+        ``default`` (what to offer first: ``model`` or ``model@provider``, or
+        None), ``fallback`` and ``providers``: ``{"id", "name", "state",
+        "reason", "models"}`` with ``state`` one of ``ready``, ``refused`` and
+        ``not-configured``. A model is ``{"id"}``, with a ``reason`` when only
+        this model was refused. Empty when the site does not let readers
+        choose. No address and no key.
+    """
+    default = _default_model(endpoints, policy) or None
+    out: dict[str, Any] = {
+        "default": default,
+        "fallback": policy.fallback,
+        "providers": [],
+    }
+    if not policy.reader_chooses_provider:
+        return out
+    for endpoint in endpoints:
+        reason = _REFUSALS.reason(("endpoint", endpoint.id))
+        models = endpoint.models() if endpoint.ready else ()
+        if endpoint.catalog is not None and not endpoint.static_models:
+            models = tuple(sorted(models))
+        rows = []
+        for model in models[:MAX_CHOICE_MODELS]:
+            why = _REFUSALS.reason(("model", endpoint.id, model))
+            rows.append({"id": model, **({"reason": why} if why else {})})
+        rows += [
+            {"id": f"{owner}/*"} for owner in endpoint.namespaces if endpoint.ready
+        ]
+        state = "ready"
+        if not endpoint.ready:
+            state, reason = "not-configured", "provider-key-missing"
+        elif reason:
+            state = "refused"
+        out["providers"].append(
+            {
+                "id": endpoint.id,
+                "name": endpoint.name(),
+                "state": state,
+                "reason": reason,
+                "models": rows,
+            }
+        )
+    return out
 
 
 def _model_catalog_status(endpoints: Sequence[ModelEndpoint]) -> dict[str, Any]:
@@ -5179,7 +5357,9 @@ async def health(request: Request) -> JSONResponse:
             "status": "ok",
             "version": PROXY_VERSION,
             "deployment": _deployment_public_status(),
-            "capabilities": _public_capabilities(_site_endpoints(request.headers)),
+            "capabilities": _public_capabilities(
+                _site_endpoints(request.headers), _model_policy(request.headers)
+            ),
             "share": _share_store_public_status(),
             "rate_limit": {
                 "backend": RATE_LIMIT_BACKEND,
@@ -5303,7 +5483,7 @@ async def _chat_request_transport(
     if content_type.startswith("multipart/form-data"):
         body, chat, uploads, stats = await parse_resource_chat_request(
             request,
-            allowed_models=accepted_models(endpoints),
+            allowed_models=_allowed_requests(request.headers),
             allowed_namespaces=namespaces,
             max_request_bytes=min(
                 RESOURCE_MAX_REQUEST_BYTES, cap or RESOURCE_MAX_REQUEST_BYTES
@@ -5321,7 +5501,7 @@ async def _chat_request_transport(
         body = await _validated_body(request)
     chat = parse_chat_request(
         body,
-        allowed_models=accepted_models(endpoints),
+        allowed_models=_allowed_requests(request.headers),
         allowed_namespaces=namespaces,
     )
     if chat.resources:
@@ -6234,9 +6414,8 @@ async def audio_generation_create(request: Request) -> Response:
         # Fast replay path: submit() returns the original job when the key/body match.
         # Rate admission remains bounded for genuinely new requests.
         existing = getattr(_AUDIO_GENERATION_SERVICE, "_idempotency", {}).get(idem)
-        if existing is None and not _resource_model_allowed(
-            parsed.selected_model, _site_endpoints(request.headers)
-        ):
+        endpoints, model = _route_of(request.headers, parsed.selected_model)
+        if existing is None and not _resource_model_allowed(model, endpoints):
             raise AudioGenerationError("MODEL_UNKNOWN")
         if existing is None and any(
             spec.kind == "audio" and not spec.diagnostic
@@ -6370,8 +6549,11 @@ async def document_generation_create(request: Request) -> Response:
             "Document generation request",
         )
         parsed = parse_document_generation_request(body)
-        endpoints = _site_endpoints(request.headers)
-        model = parsed.selected_model or _default_model(endpoints)
+        policy = _model_policy(request.headers)
+        requested = parsed.selected_model or _default_model(
+            _site_endpoints(request.headers), policy
+        )
+        endpoints, model = _route_of(request.headers, requested)
         if not _resource_model_allowed(model, endpoints):
             raise DocumentGenerationError(
                 "MODEL_UNKNOWN", "selected model is not available"
@@ -6398,10 +6580,13 @@ async def document_generation_create(request: Request) -> Response:
         if response is None:
             await _admit_paid_request(request, operation="document")
             upstream_body = _server_owned_chat_body(public_chat, endpoints)
-            response = await _forward(
-                upstream_body,
-                endpoint=_endpoint_for_model(model, endpoints),
-                structured_body=public_chat,
+            response = await _ask(
+                endpoints,
+                model,
+                lambda endpoint: _forward(
+                    upstream_body, endpoint=endpoint, structured_body=public_chat
+                ),
+                fallback=policy.fallback,
             )
         if response.status_code != 200:  # ruff: ignore[magic-value-comparison]
             # The status and a known reason; never an arbitrary upstream body.
@@ -6439,7 +6624,7 @@ async def document_generation_create(request: Request) -> Response:
             raise DocumentGenerationError("UPSTREAM_RESPONSE_INVALID") from exc
         content = extract_text_completion(payload)
         return JSONResponse(
-            content=build_document_response(parsed, content, selected_model=model),
+            content=build_document_response(parsed, content, selected_model=requested),
             headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
         )
     except DocumentGenerationError as exc:
@@ -7146,8 +7331,8 @@ async def resource_capabilities(request: Request) -> Response:
     no provider token, provider file id, upstream URL, or credential state is
     included.
     """
-    model = str(request.query_params.get("model", "")).strip()
-    endpoints = _site_endpoints(request.headers)
+    requested = str(request.query_params.get("model", "")).strip()
+    endpoints, model = _route_of(request.headers, requested)
     if not _resource_model_allowed(model, endpoints):
         return JSONResponse(
             status_code=404,
@@ -7156,11 +7341,18 @@ async def resource_capabilities(request: Request) -> Response:
         )
     return JSONResponse(
         content={
-            "model": model,
+            "model": requested,
             "capability": _resource_capability_doc(model, endpoints),
         },
         headers={"Cache-Control": "no-store"},
     )
+
+
+def _with_model(body: bytes, model: str) -> bytes:
+    """Return a validated JSON request with another model id."""
+    return json.dumps(
+        {**json.loads(body), "model": model}, ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
 
 
 @app.post("/v1/chat/completions")
@@ -7220,11 +7412,11 @@ async def chat_completions(  # ruff: ignore[undocumented-param]
         if stubbed is not None:
             return stubbed
         await _admit_paid_request(request, operation="chat")
-        endpoint = _endpoint_for_model(chat_req.model, _site_endpoints(request.headers))
-        if uploads or _executor_state(endpoint) == "enabled":
-            return await _execute_resource_chat(
-                chat_req=chat_req, uploads=uploads, endpoint=endpoint
-            )
+        endpoints, model = _route_of(request.headers, chat_req.model)
+        if model != chat_req.model:
+            # The provider, and a proxy behind this one, know the plain id only.
+            chat_req = replace(chat_req, model=model)
+            body = _with_model(body, model)
         upstream_body = encode_upstream_payload(
             chat_req,
             reasoning_enabled=REASONING_ENABLED,
@@ -7234,7 +7426,23 @@ async def chat_completions(  # ruff: ignore[undocumented-param]
             budget_min=REASONING_BUDGET_MIN,
             budget_max=REASONING_BUDGET_MAX,
         )
-        return await _forward(upstream_body, endpoint=endpoint, structured_body=body)
+
+        async def send(endpoint: ModelEndpoint) -> Response:
+            if uploads or _executor_state(endpoint) == "enabled":
+                return await _execute_resource_chat(
+                    chat_req=chat_req, uploads=uploads, endpoint=endpoint
+                )
+            return await _forward(
+                upstream_body, endpoint=endpoint, structured_body=body
+            )
+
+        return await _ask(
+            endpoints,
+            model,
+            send,
+            # Files belong to the first provider's rules; they are not resent.
+            fallback=_model_policy(request.headers).fallback and not uploads,
+        )
     except ResourceTransportError as exc:
         return _resource_transport_error_response(exc)
     except ChatContractError as exc:

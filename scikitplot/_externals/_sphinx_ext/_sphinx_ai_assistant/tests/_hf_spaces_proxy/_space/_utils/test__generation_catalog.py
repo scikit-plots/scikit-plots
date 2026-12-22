@@ -161,6 +161,8 @@ def test_health_and_root_publish_the_catalog_of_their_own_capabilities(monkeypat
         root = client.get("/").json()["capabilities"]
     assert health["generation_catalog"] == root["generation_catalog"]
     expected = build_generation_catalog(_without_catalog(health), app._generation_text_backends(app._default_endpoints()))
+    chosen = health["generation_catalog"].pop("text_choice")
+    assert chosen == app._text_choice(app._default_endpoints(), app.ModelPolicy())
     assert health["generation_catalog"] == expected
     text = _by_modality(health["generation_catalog"])["text"]
     stub_ids = {b["id"] for b in text["backends"] if b["execution"] == "test"}

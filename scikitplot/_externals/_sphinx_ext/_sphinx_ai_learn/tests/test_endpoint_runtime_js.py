@@ -185,7 +185,7 @@ def test_the_runtime_reads_the_catalog_where_the_proxy_publishes_it():
     src = proxy.read_text(encoding="utf-8")
     # Where the catalog sits, not how the proxy builds it: "/" and "/health".
     assert len(re.findall(r'^ +"capabilities": _public_capabilities\(', src, re.M)) == 2
-    assert 'caps["generation_catalog"] = build_generation_catalog(' in src
+    assert 'caps["generation_catalog"] = {' in src
     runtime = SCRIPT.read_text(encoding="utf-8")
     ui = (SCRIPT.parent / "generation-ui.js").read_text(encoding="utf-8")
     assert "packet && packet.capabilities" in runtime and "caps && caps.generation_catalog" in runtime

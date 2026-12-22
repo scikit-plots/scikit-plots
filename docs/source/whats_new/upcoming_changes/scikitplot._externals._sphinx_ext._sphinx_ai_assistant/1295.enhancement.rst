@@ -1,0 +1,6 @@
+- A site with several AI providers lets readers choose. ``model@provider`` names
+  both, and ``GET /health`` lists every provider with its state, so one without
+  credit is shown with its reason instead of missing. When a provider refuses
+  without charging anything, the same model is asked at the next one in the same
+  request. A site profile sets the policy in ``models``: ``default``,
+  ``fallback`` and ``reader_chooses_provider``.
