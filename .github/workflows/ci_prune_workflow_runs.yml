@@ -1,57 +1,99 @@
 # .github/workflows/ci_prune_workflow_runs.yml
 #
-# Delete old workflow runs (and their logs) in bulk; GitHub offers no such
-# action in the Actions tab.
+# Stop or delete workflow runs in bulk; the Actions tab does it one by one.
+# "Run workflow", choose what to do, press the button.
 #
-# TRIGGERS
-#   workflow_dispatch  Manual, with the inputs below. A DRY RUN unless
-#                      "dry_run" is unticked.
-#   pull_request       Only when this workflow or its script changes: runs the
-#                      script's tests and a dry run (never deletes; its token
-#                      can only read).
+# "stop" and "delete" work alone or together; first it stops, then it deletes.
+# "keep" and "only" are lists of pull requests, branches, commits and addresses
+# of runs, and apply to both.
 #
-# POLICY (tools/maint_tools/prune_workflow_runs.py)
-#   A run is deleted only when ALL hold: it is not among the newest
-#   "keep_latest" runs (25 = the first page of the Actions tab); it has
-#   completed; it is not this run; it was created before "before" and more
-#   than "older_than_days" days ago (each when given); its workflow matches
-#   "workflow" (when given); it is not the one successful run that proves that
-#   one of the newest merged pull requests was tested (OpenSSF Scorecard,
-#   CI-Tests: a deleted run takes its checks with it). Running it again deletes nothing more. At most
+# STOP (tools/maint_tools/stop_workflow_runs.py)
+#   "old runs": all that wait or run except those of the newest commit of main
+#   and of every open pull request. Tests for Codecov and runs that publish go
+#   on unless their box is ticked.
+#   "all runs": every one, those two kinds too.
+#   A stopped run can be started again.
+#
+# DELETE (tools/maint_tools/prune_workflow_runs.py)
+#   Deletes a run only when ALL hold: it is not among the newest "keep_latest"
+#   runs (25 = the first page of the Actions tab); it has completed; it is not
+#   this run; it was created before "before" and more than "older_than_days"
+#   days ago (each when given); its workflow matches "workflow" (when given);
+#   it is not the one successful run that proves that one of the newest merged
+#   pull requests was tested (OpenSSF Scorecard, CI-Tests: a deleted run takes
+#   its checks with it). Running it again deletes nothing more. At most
 #   "max_delete" runs per run of this workflow (token rate limit: 1,000
 #   requests an hour); run it again for more.
+#
+# When every runner is busy this workflow waits for one too. On your own
+# computer the same stop needs no runner:
+#   GH_TOKEN=$(gh auth token) python tools/maint_tools/stop_workflow_runs.py --repo OWNER/NAME
+#
+# A pull request that changes these files runs their tests and both lists; its
+# token can only read.
 ---
-name: "CI 🧹 Prune Workflow Runs"
+name: "CI 🧹 Stop or Delete Workflow Runs"
 
 on:
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: "Only list what would be deleted"
+      stop:
+        description: "Stop runs that wait or work"
+        type: choice
+        default: "old runs"
+        options:
+          - "no"
+          - "old runs"
+          - "all runs"
+      delete:
+        description: "Delete finished runs, by the rules below"
+        type: choice
+        default: "no"
+        options:
+          - "no"
+          - "yes"
+      only_list:
+        description: "Change nothing, only list"
         type: boolean
-        default: true
-      keep_latest:
-        description: "Newest runs always kept (25 = first page)"
-        type: string
-        default: "25"
-      keep_checked_prs:
-        description: "Newest merged pull requests that keep one successful test run (Scorecard looks at 30)"
-        type: string
-        default: "60"
-      older_than_days:
-        description: "Only runs older than this many days (e.g. 1; empty = any age)"
+        default: false
+      keep:
+        description: "Never touch these: pull requests, branches, commits, addresses of runs (1312, my-branch)"
         type: string
         default: ""
-      before:
-        description: "Only runs created before this date, YYYY-MM-DD (empty = any)"
+      only:
+        description: "Touch only these (same form; empty = all)"
         type: string
         default: ""
       workflow:
-        description: "Only this workflow: name or file name (empty = all)"
+        description: "Touch only this workflow: name or file name (empty = all)"
+        type: string
+        default: ""
+      codecov:
+        description: "Stop old runs: also the tests that report to Codecov"
+        type: boolean
+        default: false
+      publishing:
+        description: "Stop old runs: also runs that publish or deploy"
+        type: boolean
+        default: false
+      keep_latest:
+        description: "Delete: newest runs always kept (25 = first page)"
+        type: string
+        default: "25"
+      keep_checked_prs:
+        description: "Delete: newest merged pull requests that keep one successful test run (Scorecard looks at 30)"
+        type: string
+        default: "60"
+      older_than_days:
+        description: "Delete: only runs older than this many days (e.g. 1; empty = any age)"
+        type: string
+        default: ""
+      before:
+        description: "Delete: only runs created before this date, YYYY-MM-DD (empty = any)"
         type: string
         default: ""
       max_delete:
-        description: "Most runs deleted in one go"
+        description: "Delete: most runs deleted in one go"
         type: string
         default: "500"
   pull_request:
@@ -59,11 +101,13 @@ on:
     paths:
       - ".github/workflows/ci_prune_workflow_runs.yml"
       - "tools/maint_tools/prune_workflow_runs.py"
+      - "tools/maint_tools/stop_workflow_runs.py"
       - "tools/maint_tools/tests/test_prune_workflow_runs.py"
+      - "tools/maint_tools/tests/test_stop_workflow_runs.py"
 
-# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
+# A rule of its own; the reason is in .github/ci/run_policy.json.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || format('{0}, {1}', inputs.stop, inputs.delete) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
@@ -83,18 +127,55 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Test the script
+      - name: Test the scripts
         run: |
           python3 -m pip install --quiet pytest
-          python3 -m pytest -q -c /dev/null tools/maint_tools/tests/test_prune_workflow_runs.py
-      - name: Dry run (default policy)
+          python3 -m pytest -q -c /dev/null tools/maint_tools/tests/test_prune_workflow_runs.py tools/maint_tools/tests/test_stop_workflow_runs.py
+      - name: List what the defaults would delete and stop
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/maint_tools/prune_workflow_runs.py | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          python3 -B tools/maint_tools/prune_workflow_runs.py | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -B tools/maint_tools/stop_workflow_runs.py --dry-run | tee -a "$GITHUB_STEP_SUMMARY"
+
+  stop:
+    name: "Stop"
+    if: github.event_name == 'workflow_dispatch' && inputs.stop != 'no'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Stop workflow runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STOP: ${{ inputs.stop }}
+          ONLY_LIST: ${{ inputs.only_list }}
+          KEEP: ${{ inputs.keep }}
+          ONLY: ${{ inputs.only }}
+          WORKFLOW: ${{ inputs.workflow }}
+          CODECOV: ${{ inputs.codecov }}
+          PUBLISHING: ${{ inputs.publishing }}
+        run: |
+          set -Eeuo pipefail
+          # Inputs arrive as environment variables, never as script text.
+          args=("--keep=$KEEP" "--only=$ONLY" "--workflow=$WORKFLOW")
+          if [[ "$STOP" == "all runs" ]]; then args+=(--all); fi
+          if [[ "$ONLY_LIST" == "true" ]]; then args+=(--dry-run); fi
+          if [[ "$CODECOV" == "true" ]]; then args+=(--codecov); fi
+          if [[ "$PUBLISHING" == "true" ]]; then args+=(--publishing); fi
+          python3 -B tools/maint_tools/stop_workflow_runs.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
 
   prune:
-    name: "Prune"
-    if: github.event_name == 'workflow_dispatch'
+    name: "Delete"
+    needs: stop
+    if: github.event_name == 'workflow_dispatch' && inputs.delete == 'yes' && !cancelled() && needs.stop.result != 'failure'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -109,7 +190,9 @@ jobs:
       - name: Prune workflow runs
         env:
           GH_TOKEN: ${{ github.token }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          ONLY_LIST: ${{ inputs.only_list }}
+          KEEP: ${{ inputs.keep }}
+          ONLY: ${{ inputs.only }}
           KEEP_LATEST: ${{ inputs.keep_latest }}
           KEEP_CHECKED_PRS: ${{ inputs.keep_checked_prs }}
           OLDER_THAN_DAYS: ${{ inputs.older_than_days }}
@@ -120,6 +203,8 @@ jobs:
           set -Eeuo pipefail
           # Inputs arrive as environment variables, never as script text.
           args=(
+            "--keep=$KEEP"
+            "--only=$ONLY"
             --keep-latest "$KEEP_LATEST"
             --keep-checked-prs "$KEEP_CHECKED_PRS"
             --older-than-days "$OLDER_THAN_DAYS"
@@ -127,7 +212,7 @@ jobs:
             --workflow "$WORKFLOW"
             --max-delete "$MAX_DELETE"
           )
-          if [[ "$DRY_RUN" != "true" ]]; then
+          if [[ "$ONLY_LIST" != "true" ]]; then
             args+=(--apply)
           fi
           python3 tools/maint_tools/prune_workflow_runs.py "${args[@]}" \

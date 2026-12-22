@@ -1,0 +1,5 @@
+- The workflow that deletes old workflow runs can now also stop the ones that
+  wait or work: the old ones or all, with lists of pull requests, branches,
+  commits and runs to keep or to touch only. Each part works alone or together
+  with the other. The same command works from your own computer:
+  ``tools/maint_tools/stop_workflow_runs.py``.

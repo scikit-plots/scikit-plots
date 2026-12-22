@@ -612,6 +612,36 @@ Runs of one kind of event never stop those of another: starting a workflow by ha
 the run of the last push alone. Pull requests are told apart by number, so two forks that both work
 on a branch called `main` do not stop each other.
 
+### Stop or delete runs by hand
+
+*Actions* > **CI 🧹 Stop or Delete Workflow Runs** > *Run workflow*. Stopping and deleting work alone
+or together; together it stops first.
+
+| You want | Set |
+|---|---|
+| only the newest commit of `main` and of each open pull request | nothing, press the button |
+| **stop everything** | `stop`: `all runs` |
+| stop everything except pull request 1312 | `stop`: `all runs`, `keep`: `1312` |
+| stop only pull requests 1290 and 1291 | `stop`: `all runs`, `only`: `1290, 1291` |
+| stop only one workflow | `workflow`: `pr_check_records.yml` |
+| delete old finished runs, stop nothing | `stop`: `no`, `delete`: `yes` |
+| both | `stop`: `old runs` or `all runs`, `delete`: `yes` |
+| look first | tick *Change nothing, only list* |
+
+`keep` and `only` take pull requests, branches, commits (seven digits or more) and addresses of runs.
+A word that names nothing changes nothing.
+
+With `old runs`, Codecov tests and runs that publish go on unless you tick their box. With `all runs`
+they stop too: that commit of `main` then has no report, and what was being published may have to be
+started again. A stopped run can be started again; a deleted one is gone.
+
+When all runners are busy, the button waits for one as well. This does not, from any computer
+with the GitHub command line:
+
+```bash
+GH_TOKEN=$(gh auth token) python tools/maint_tools/stop_workflow_runs.py --repo scikit-plots/scikit-plots --all --keep 1312
+```
+
 **Maintenance tests** (`pr_check_records.yml`) share three jobs. About 20 jobs run at the same time
 in the whole organization, so many small jobs keep everything else waiting. To add a folder, create
 it; to see who runs what: `python tools/maint_tools/area_tests.py plan`.
