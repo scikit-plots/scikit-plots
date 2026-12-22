@@ -1,0 +1,3 @@
+- The Assistant no longer asks "Possible personal information: IP address" for
+  addresses that name nobody: ``127.0.0.1``, ``0.0.0.0``, netmasks and the
+  ranges reserved for examples.

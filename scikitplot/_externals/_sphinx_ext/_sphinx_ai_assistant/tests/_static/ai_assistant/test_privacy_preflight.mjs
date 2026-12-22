@@ -26,7 +26,7 @@ const hf = 'hf_' + 'b'.repeat(32);
 const jwt = 'eyJabcdefghijk.abcdefghijk.abcdefghijk';
 const email = 'alice@example.com';
 const phone = '+90 555 123 45 67';
-const ip = '203.0.113.42';
+const ip = '10.20.30.40';
 const card = '4111 1111 1111 1111';
 const hostile = `contact ${email} ${phone} ${ip} card ${card} key ${secret} ${hf} ${jwt} \u202Ehidden\u202C zero\u200Bwidth`;
 const findings = scan(hostile);
@@ -46,6 +46,14 @@ for (const value of [secret, hf, jwt, email, phone, ip, card]) {
 
 const clean = scan('Ordinary documentation question about array shapes and model metrics.');
 ok(clean.flagged === false, 'ordinary prose is not flagged');
+
+for (const address of ['http://127.0.0.1:8080/', '0.0.0.0', '255.255.255.0', '192.0.2.7', '198.51.100.7', '203.0.113.7']) {
+  ok(scan('Open ' + address + ' in the browser.').flagged === false, address + ' names nobody');
+  ok(redact('Open ' + address) === 'Open ' + address, address + ' is not redacted');
+}
+for (const address of ['10.0.0.7', '192.168.1.20', '192.0.3.7', '203.0.114.7', '12.127.0.1', '100.255.0.1']) {
+  ok(scan('from ' + address).personal_findings.length === 1, address + ' is still found');
+}
 
 const original = {records: [{text: hostile}], nested: {note: email}};
 const redacted = redact(original);
