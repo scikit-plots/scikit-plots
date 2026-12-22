@@ -635,8 +635,15 @@ With `old runs`, Codecov tests and runs that publish go on unless you tick their
 they stop too: that commit of `main` then has no report, and what was being published may have to be
 started again. A stopped run can be started again; a deleted one is gone.
 
-When all runners are busy, the button waits for one as well. This does not, from any computer
-with the GitHub command line:
+#### When every runner is busy
+
+GitHub runs 20 jobs of the organization at once and knows no priorities, so this button waits like
+every other job. Two ways do not wait:
+
+1. *Actions* > **CI ⚡ Stop Now (needs no runner)**: type the numbers of the pull requests, or tick
+   *main*. GitHub stops them itself, in seconds. For a Codecov test type the number of the run. It
+   cannot stop by force, and it does not stop what publishes.
+2. The command, from any computer with the GitHub command line; it does all that the button does:
 
 ```bash
 GH_TOKEN=$(gh auth token) python tools/maint_tools/stop_workflow_runs.py --repo scikit-plots/scikit-plots --all --keep 1312

@@ -1,0 +1,18 @@
+# Does nothing and needs no runner. ci_stop_now.yml calls it, because a job has
+# to do something and GitHub skips this one without a machine.
+---
+name: "CI 💤 Nothing (called by Stop Now)"
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  nothing:
+    name: "Nothing"
+    if: github.event_name == 'never'
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: "true"

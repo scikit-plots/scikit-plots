@@ -1,0 +1,3 @@
+- A second workflow stops the checks of pull requests, of ``main`` and chosen
+  Codecov tests at once, also while every CI runner is busy: it needs no
+  runner itself.
