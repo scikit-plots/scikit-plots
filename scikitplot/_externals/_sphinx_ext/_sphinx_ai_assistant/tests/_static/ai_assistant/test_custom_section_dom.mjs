@@ -180,6 +180,7 @@ globalThis._forgetActiveModel = () => {};
 globalThis._syncInlinePickers = () => {};
 globalThis._setActiveModelId = () => {};
 globalThis._clearReasoningCircuit = () => {};
+globalThis._ownKeyMap = () => ({});
 
 // A store stand-in with the surface the section actually touches. Real enough
 // to exercise every branch, small enough that a change in the store's API

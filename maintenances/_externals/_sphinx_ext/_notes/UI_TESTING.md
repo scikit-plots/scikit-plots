@@ -671,6 +671,31 @@ Sites: main, learn · windows: desktop · effect: model
 
 </details>
 
+<details><summary><code>models.own-key-answers</code> (normal) A model answers with the reader's own key</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Mistral` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Press the button **Show my models**
+10. Wait 1 s
+11. → `.ai-assistant-panel-own-key-status` says `2 models`
+12. Type into `#ai-assistant-own-key-model`: `own/small`
+13. Press `.ai-assistant-panel-own-key button[type=submit]`
+14. Wait 0.5 s
+15. Type into the textbox **Your question**: `Hello?`
+16. Press the key `Enter`
+17. Wait 2 s
+18. → `.ai-assistant-panel-bubble--assistant` says `Answer of own/small for mistral`
+
+</details>
+
 <details><summary><code>panel.draft-other-page</code> (normal) It is there on another page too</summary>
 
 Sites: main, learn · windows: desktop, phone · effect: browser
@@ -1823,21 +1848,10 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 3. Wait 1 s
 4. Press the button **Model Configuration…**
 5. Wait 0.6 s
-6. Press the searchbox **Search models**
-7. Press the key `Tab`
-8. Press the key `Tab`
-9. Press the key `Tab`
-10. Press the key `Tab`
-11. Press the key `Tab`
-12. Press the key `Tab`
-13. Press the key `Tab`
-14. Press the key `Tab`
-15. Press the key `Tab`
-16. Press the key `Tab`
-17. → the keyboard is in `.ai-assistant-panel-model-row[data-id='demo--writer']`
-18. Press the key `ArrowDown`
-19. Wait 0.5 s
-20. → the searchbox **Search models** is visible
+6. → the keyboard is in `.ai-assistant-panel-model-row[data-id='demo--writer']`
+7. Press the key `ArrowDown`
+8. Wait 0.5 s
+9. → the searchbox **Search models** is visible
 
 </details>
 
@@ -1895,6 +1909,35 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 16. Press the button **Model Configuration…**
 17. Wait 0.5 s
 18. → `.ai-assistant-panel-thinking-toggle` can be used
+
+</details>
+
+<details><summary><code>models.own-key-is-forgotten</code> (edge) After a reload the key is gone, and one press leads to its field</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Mistral` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Type into `#ai-assistant-own-key-model`: `own/small`
+10. Press `.ai-assistant-panel-own-key button[type=submit]`
+11. Wait 0.5 s
+12. Reload the page
+13. Press the button **Open AI Assistant** if it is shown
+14. Wait 1 s
+15. Type into the textbox **Your question**: `Hello?`
+16. Press the key `Enter`
+17. Wait 2 s
+18. → `.ai-assistant-panel-bubble--error` says `needs your own key`
+19. Press the button **Enter your key**
+20. Wait 0.6 s
+21. → the keyboard is in `#ai-assistant-own-key-key`
+22. → `#ai-assistant-own-key-model` holds `own/small`
 
 </details>
 
@@ -2241,6 +2284,47 @@ Sites: main, learn · windows: desktop · effect: none
 10. Wait 0.6 s
 11. → `#ai-assistant-panel-ep-import-profiles-form` says `home_server is refused. base: Private`
 12. → `.ai-assistant-panel-ep-import-submit` cannot be used
+
+</details>
+
+<details><summary><code>models.own-key-refused</code> (failure) A wrong key is said at the form, before a question is asked</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Mistral` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-that-is-wrong`
+9. Press the button **Show my models**
+10. Wait 1 s
+11. → `.ai-assistant-panel-own-key-status` says `did not accept your key`
+
+</details>
+
+<details><summary><code>models.own-key-without-credit</code> (failure) An empty account is named as the reader's, not the site's</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Mistral` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-without-credit`
+9. Type into `#ai-assistant-own-key-model`: `own/small`
+10. Press `.ai-assistant-panel-own-key button[type=submit]`
+11. Wait 0.5 s
+12. Type into the textbox **Your question**: `Hello?`
+13. Press the key `Enter`
+14. Wait 2 s
+15. → `.ai-assistant-panel-bubble--error` says `Your account at the provider has no credit left`
+16. → the text of the button **Choose another model** is not cut off
 
 </details>
 

@@ -18,7 +18,7 @@ const make = (config = {}) => new Function('sessionStorage', 'window', '_cfg',
   + cut('    function _capsOrigin(endpoint) {', '\n    }\n') + '\n    }\n'
   + cut('    function _getActiveModelId(models) {', '\n    }\n') + '\n    }\n'
   + cut('    var _MODEL_CATALOG_CONTRACT', '    /** The address a model')
-  + ['_offeredModelId', '_mergeModelCatalogs', '_providersOf', '_isOfferedBy', '_providerNameOf', '_strHash',
+  + ['_parseOwnKey', '_offeredModelId', '_mergeModelCatalogs', '_providersOf', '_isOfferedBy', '_providerNameOf', '_strHash',
     '_quickModelProviderLabel', '_quickModelMenu', '_modelProviders', '_modelHint', '_findModel', '_setActiveModelId'].map(fn).join('')
   + 'function _quickModelCandidates(cfg) { return cfg.panelApiModels; }'
   + 'return { parse: _parseModelCatalog, serves: _catalogServes, merge: _mergeModelCatalogs, active: _getActiveModelId,'

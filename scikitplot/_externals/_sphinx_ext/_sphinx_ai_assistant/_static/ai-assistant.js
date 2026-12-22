@@ -354,7 +354,7 @@
     var _DIAGNOSTIC_MAX_CHARS = 320;
     var _DIAGNOSTIC_MAX_ARRAY = 32;
     var _DIAGNOSTIC_MAX_KEYS = 64;
-    var _SAFE_PROXY_ERROR_CODE_RE = /^(?:PROXY_(?:ORIGIN_NOT_ALLOWED|CHAT_CONTRACT_INVALID|MODEL_NOT_ALLOWED|USER_MESSAGE_INVALID|CONTEXT_INVALID|REASONING_INVALID)|UPSTREAM_(?:AUTH_OR_ACCESS_REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|RATE_LIMITED|SERVICE_ERROR|REQUEST_REJECTED))$/;
+    var _SAFE_PROXY_ERROR_CODE_RE = /^(?:PROXY_(?:ORIGIN_NOT_ALLOWED|CHAT_CONTRACT_INVALID|MODEL_NOT_ALLOWED|USER_MESSAGE_INVALID|CONTEXT_INVALID|REASONING_INVALID)|UPSTREAM_(?:AUTH_OR_ACCESS_REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|RATE_LIMITED|SERVICE_ERROR|REQUEST_REJECTED)|OWN_KEY_(?:REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|LIST_FAILED))$/;
 
     /**
      * Sanitize diagnostic text before it reaches DevTools.
@@ -517,6 +517,24 @@
         }
         if (d.code === 'PROXY_ORIGIN_NOT_ALLOWED') {
             return 'This documentation origin is not allowed by the AI proxy (HTTP 403). Add the exact site origin to ALLOWED_ORIGINS on the proxy.';
+        }
+        if (d.code === 'AI_OWN_KEY_NEEDED') {
+            return 'This model needs your own key, and this page does not have it. A key is forgotten when the page is reloaded or the endpoint profile changes, unless you keep it. Enter it again, or choose another model.';
+        }
+        if (d.code === 'AI_OWN_KEY_FILES') {
+            return 'Files cannot be sent with your own key yet. Remove them, or choose a model of this site.';
+        }
+        if (d.code === 'OWN_KEY_REJECTED') {
+            return 'The provider did not accept your key for this. Check that the key is complete, still valid and may use this model.';
+        }
+        if (d.code === 'OWN_KEY_OUT_OF_CREDIT') {
+            return 'Your account at the provider has no credit left. Top it up there, or choose another model.';
+        }
+        if (d.code === 'OWN_KEY_MODEL_NOT_AVAILABLE') {
+            return 'The provider does not offer this model to your key. Choose another one: “Show my models” lists them.';
+        }
+        if (d.code === 'OWN_KEY_LIST_FAILED') {
+            return 'The provider\u2019s list could not be read. Type the model\u2019s name.';
         }
         if (d.code === 'UPSTREAM_OUT_OF_CREDIT') {
             return 'This model’s provider account has no credit left (HTTP 402). Choose another model, or try again later. Site owner: top up the provider account.';
@@ -7581,7 +7599,8 @@
 
         var _ALLOWED_PROVIDERS = [
             'openai', 'anthropic', 'huggingface', 'mistral', 'groq',
-            'cerebras', 'togetherai', 'deepseek', 'custom'
+            'cerebras', 'togetherai', 'deepseek', 'gemini', 'moonshot',
+            'openrouter', 'nebius', 'custom'
         ];
 
         // Null-prototype maps prevent prototype pollution.
@@ -7812,6 +7831,12 @@
             var rawEp = _trim(m.endpoint).slice(0, 512);
             safe.endpoint = (rawEp && /^https?:\/\//i.test(rawEp)) ? rawEp : '';
             safe.group    = _trim(m.group).slice(0, 64) || 'custom';
+            // Answered with the reader's own key at this provider. The key
+            // itself is never part of a model.
+            if (/^[a-z0-9_-]{1,40}$/.test(_trim(m.own_key))) {
+                safe.own_key = _trim(m.own_key);
+                safe.endpoint = '';   // always the proxy of this page
+            }
             // Reader-defined UI metadata. Deliberately separate from request
             // parameters; no request builder reads this property.
             safe.custom_fields = _sanitizeCustomFields(m.custom_fields);
@@ -13481,7 +13506,7 @@
             provider = 'anthropic';
         }
         if (!endpoint || !model || _isDirectProviderEndpoint(endpoint, provider)) return null;
-        return { endpoint: endpoint, model: model, provider: provider };
+        return { endpoint: endpoint, model: model, provider: provider, own_key: activeModel ? activeModel.own_key : undefined };
     }
 
     function _zipEditNonce() {
@@ -14845,6 +14870,12 @@
             } else {
                 fetchOptions.headers = { 'Content-Type': 'application/json' };
                 fetchOptions.body = JSON.stringify(bodyObj);
+            }
+            if (st.target.own_key) {
+                if (referenceRows.length) throw new Error('AI_OWN_KEY_FILES');
+                var ownKey = _ownKeyRequest(st.target, st.target.endpoint);
+                Object.assign(fetchOptions.headers, ownKey.headers);
+                fetchOptions.redirect = ownKey.redirect;
             }
             var response = await _fetch(st.target.endpoint, fetchOptions);
             if (!response.ok) throw await _responseFailureError(response);
@@ -26995,6 +27026,17 @@
      * answered, and may have to pay for it.
      */
     function _appendModelChoice(actions) {
+        // The buttons go to a second line of a narrow panel instead of out of it.
+        actions.classList.add('ai-assistant-panel-bubble-actions--choices');
+        var active = _getActiveModel(_cfg());
+        if (active && active.own_key && _ownKeyService()) {
+            var enter = document.createElement('button');
+            enter.type = 'button';
+            enter.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-enter-key';
+            enter.textContent = 'Enter your key';
+            enter.addEventListener('click', function (e) { e.stopPropagation(); _openOwnKeyForm(active); });
+            actions.appendChild(enter);
+        }
         if (_quickModelCandidates(_cfg()).length < 2) return;
         var choose = document.createElement('button');
         choose.type = 'button';
@@ -27063,7 +27105,7 @@
     //   * without an answer the configured list is used as it is.
 
     var _MODEL_CATALOG_CONTRACT = 'scikitplot-generation-catalog-v1';
-    var _MODEL_CATALOG_KEY = 'ai-assistant-model-catalog:v2:';
+    var _MODEL_CATALOG_KEY = 'ai-assistant-model-catalog:v3:';
     var _MODEL_CATALOG_TTL_MS = 5 * 60 * 1000;
     /** Added models of one provider; the list has a search, pages and a provider filter. */
     var _MODEL_CATALOG_MAX_ADDED = 64;
@@ -27113,6 +27155,7 @@
         var choice = catalog.text_choice && typeof catalog.text_choice === 'object' ? catalog.text_choice : {};
         return {
             reason: text(row.reason, 80),
+            ownKey: _parseOwnKey(doc),
             preferred: text(choice.default, 300) || text(row.preferred, 300),
             // May a question that was refused for free go somewhere else?
             fallback: choice.fallback !== false,
@@ -27394,13 +27437,14 @@
             else if (again || !(Date.now() - _modelCatalogSilent[origin] < _MODEL_CATALOG_RETRY_MS)) missing.push(origin);
         });
         _applyModelCatalogs();
+        _syncOwnKeySections();
         if (!missing.length) return Promise.resolve();
         var asked = Promise.all(missing.map(function (origin) {
             return _fetchModelCatalog(origin).then(function (catalog) {
                 if (catalog !== null) _modelCatalogs[origin] = catalog;
                 else _modelCatalogSilent[origin] = Date.now();
             });
-        })).then(_applyModelCatalogs).catch(function (error) {
+        })).then(_applyModelCatalogs).then(_syncOwnKeySections).catch(function (error) {
             _log('warn', '[ai-assistant][models] The list of available models could not be used.', error);
         }).then(function () { if (_modelCatalogPending === asked) _modelCatalogPending = null; });
         _modelCatalogPending = asked;
@@ -27443,6 +27487,359 @@
         return next;
     }
 
+    // ── A model with the reader's own key ────────────────────────────────────
+    //
+    // The proxy says which providers take a key of the reader (`/health`,
+    // `capabilities.own_key`). The key goes to that proxy with each question and
+    // from there to the provider; nothing is sent to a provider from here.
+    //
+    //   * the key is in memory, or until the tab closes when the reader wants
+    //     that. It is never in localStorage, an export or a log;
+    //   * it belongs to the address it was typed for. With another endpoint
+    //     profile it is asked for again, not sent there;
+    //   * the saved model (`_MODEL_STORE`) names the provider, never the key.
+
+    var _OWN_KEY_STORE = 'ai-assistant-own-keys';
+    var _OWN_KEY_RE = /^[!-~]{8,512}$/;
+    /** The ids the proxy accepts. */
+    var _OWN_KEY_MODEL_RE = /^[A-Za-z0-9][\w.:\/@+-]{0,199}$/;
+    /** provider -> {key, origin}; null until first read. */
+    var _ownKeys = null;
+
+    /** Read which providers take a reader's key; null when the proxy offers none. */
+    function _parseOwnKey(doc) {
+        var own = doc && doc.capabilities && doc.capabilities.own_key;
+        if (!own || own.enabled !== true || !Array.isArray(own.providers)) return null;
+        var providers = own.providers.filter(function (p) {
+            return p && typeof p.id === 'string' && /^[a-z0-9_-]{1,40}$/.test(p.id) && typeof p.name === 'string';
+        }).slice(0, 50).map(function (p) {
+            return { id: p.id, name: p.name.slice(0, 60), keysUrl: /^https:\/\//.test(p.keys_url || '') ? p.keys_url : '' };
+        });
+        return providers.length ? providers : null;
+    }
+
+    /**
+     * The proxy of this page that takes a reader's key.
+     *
+     * @returns {{origin: string, endpoint: string, providers: Array}|null}
+     */
+    function _ownKeyService() {
+        var cfg = _cfg(), models = Array.isArray(cfg.panelApiModels) ? cfg.panelApiModels : [];
+        for (var i = 0; i < models.length; i++) {
+            var endpoint = models[i] ? _modelEndpoint(models[i], cfg) : '', origin = _capsOrigin(endpoint);
+            var catalog = origin && _modelCatalogs[origin];
+            // A key never travels in the clear, except to this computer.
+            if (catalog && catalog.ownKey && (/^https:/.test(origin) || /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::|$)/.test(origin))) {
+                return { origin: origin, endpoint: endpoint, providers: catalog.ownKey };
+            }
+        }
+        return null;
+    }
+
+    function _ownKeyMap() {
+        if (_ownKeys) return _ownKeys;
+        _ownKeys = Object.create(null);
+        try {
+            var stored = JSON.parse(_ssGet(_OWN_KEY_STORE) || '{}');
+            Object.keys(stored).forEach(function (id) {
+                var row = stored[id];
+                if (/^[a-z0-9_-]{1,40}$/.test(id) && row && _OWN_KEY_RE.test(row.key) && typeof row.origin === 'string') {
+                    _ownKeys[id] = { key: row.key, origin: row.origin, kept: true };
+                }
+            });
+        } catch (_) {}
+        return _ownKeys;
+    }
+
+    /** Set, or with an empty *key* forget, the key of one provider. */
+    function _setOwnKey(provider, key, origin, keep) {
+        var keys = _ownKeyMap(), kept = {};
+        if (key) keys[provider] = { key: key, origin: origin, kept: !!keep };
+        else delete keys[provider];
+        Object.keys(keys).forEach(function (id) {
+            if (keys[id].kept) kept[id] = { key: keys[id].key, origin: keys[id].origin };
+        });
+        if (Object.keys(kept).length) _ssSet(_OWN_KEY_STORE, JSON.stringify(kept));
+        else _ssDel(_OWN_KEY_STORE);
+    }
+
+    function _ownKeyFor(provider, origin) {
+        var row = _ownKeyMap()[provider];
+        return row && row.origin === origin ? row.key : '';
+    }
+
+    /**
+     * What a request with this model needs besides its body.
+     *
+     * @param {object|null} model
+     * @param {string} endpoint
+     * @returns {{headers: object, redirect: string|undefined}} Nothing for a
+     *     model of the site.
+     * @throws {Error} ``AI_OWN_KEY_NEEDED`` when the page does not have the key.
+     */
+    function _ownKeyRequest(model, endpoint) {
+        if (!model || !model.own_key) return { headers: {}, redirect: undefined };
+        var key = _ownKeyFor(model.own_key, _capsOrigin(endpoint));
+        if (!key) throw new Error('AI_OWN_KEY_NEEDED');
+        // A browser repeats such headers at the address a redirect names.
+        return { headers: { 'X-Model-Provider': model.own_key, 'X-Model-Key': key }, redirect: 'error' };
+    }
+
+    /** Ask the proxy which models a key may use. Costs nothing and tests the key. */
+    async function _ownKeyModels(service, provider, key) {
+        var response = await _fetch(service.origin + '/v1/own-key/models', {
+            method: 'GET', cache: 'no-store', credentials: 'omit', redirect: 'error',
+            headers: { 'X-Model-Provider': provider, 'X-Model-Key': key }
+        });
+        if (!response.ok) throw await _responseFailureError(response);
+        var doc = await _readResponseJsonBounded(response, _CONTROL_RESPONSE_MAX_BYTES);
+        return (doc && Array.isArray(doc.models) ? doc.models : []).filter(function (id) {
+            return typeof id === 'string' && _OWN_KEY_MODEL_RE.test(id);
+        });
+    }
+
+    /** The same model of the same provider has the same id, so adding it again changes nothing. */
+    function _ownKeyModelId(provider, model) {
+        var name = model.replace(/[^A-Za-z0-9_-]+/g, '--'), start = 'own--' + provider + '--';
+        // A name that was shortened or changed must not meet another one.
+        if (name === model && (start + name).length <= 64) return start + name;
+        return start + name.slice(0, 52 - start.length) + '--' + _strHash(model);
+    }
+
+    /** Show the form, with the provider and the model of *model* filled in. */
+    function _openOwnKeyForm(model) {
+        var sheet = document.getElementById('ai-assistant-panel-model-sheet');
+        var section = sheet && sheet.querySelector('.ai-assistant-panel-own-key');
+        if (!section || section.hidden) return;
+        if (sheet.getAttribute('data-open') !== 'true') {
+            sheet._takePreferredFocus = function () {
+                delete sheet._takePreferredFocus;
+                return section.querySelector('input[type="password"]');
+            };
+            _dispatchAssistantEvent(new CustomEvent('ai-assistant-open-model-configuration',
+                { detail: { opener: document.getElementById('ai-assistant-panel-input') } }));
+        }
+        section._open(model);
+    }
+
+    function _syncOwnKeySections() {
+        document.querySelectorAll('.ai-assistant-panel-own-key').forEach(function (section) { section._sync(); });
+    }
+
+    /**
+     * Build "Use your own key" for the model sheet.
+     *
+     * @param {HTMLElement} scrollEl
+     * @param {HTMLElement} bodyEl The list of models.
+     */
+    function _appendOwnKeySection(scrollEl, bodyEl) {
+        function el(tag, className, text) {
+            var node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text) node.textContent = text;
+            return node;
+        }
+        function field(label, input, name) {
+            var row = el('div', 'ai-assistant-panel-custom-field');
+            var text = el('label', 'ai-assistant-panel-custom-label', label);
+            input.id = text.htmlFor = 'ai-assistant-own-key-' + name;
+            row.append(text, input);
+            return row;
+        }
+
+        var section = el('div', 'ai-assistant-panel-own-key');
+        var toggle = el('button', 'ai-assistant-panel-own-key-toggle', 'Use your own API key');
+        toggle.type = 'button';
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-controls', 'ai-assistant-own-key-form');
+
+        var form = el('form', 'ai-assistant-panel-custom-form ai-assistant-panel-own-key-form');
+        form.id = 'ai-assistant-own-key-form';
+        form.noValidate = true;
+        form.hidden = true;
+        var provider = el('select', 'ai-assistant-panel-custom-select');
+        var key = el('input', 'ai-assistant-panel-custom-input');
+        key.type = 'password';
+        key.autocomplete = 'off';
+        key.spellcheck = false;
+        key.maxLength = 512;
+        var keyRow = el('div', 'ai-assistant-panel-own-key-row');
+        var getKey = el('a', '', 'Get a key');
+        getKey.target = '_blank';
+        getKey.rel = 'noopener noreferrer';
+        var forget = el('button', 'ai-assistant-panel-custom-cancel-btn', 'Forget this key');
+        forget.type = 'button';
+        var keep = el('input');
+        keep.type = 'checkbox';
+        var keepLabel = el('label', 'ai-assistant-panel-own-key-keep');
+        keepLabel.append(keep, 'Keep it until this tab closes');
+        keyRow.append(keepLabel, getKey, forget);
+        var note = el('p', 'ai-assistant-panel-own-key-note');
+        note.id = 'ai-assistant-own-key-note';
+        key.setAttribute('aria-describedby', note.id);
+
+        var model = el('input', 'ai-assistant-panel-custom-input');
+        model.type = 'text';
+        model.autocomplete = 'off';
+        model.spellcheck = false;
+        model.maxLength = 200;
+        var known = el('datalist');
+        known.id = 'ai-assistant-own-key-models';
+        model.setAttribute('list', known.id);
+        var status = el('p', 'ai-assistant-panel-own-key-status');
+        status.setAttribute('role', 'status');
+        var list = el('button', 'ai-assistant-panel-custom-cancel-btn', 'Show my models');
+        list.type = 'button';
+        var use = el('button', 'ai-assistant-panel-custom-add-btn', 'Use this model');
+        use.type = 'submit';
+        var buttons = el('div', 'ai-assistant-panel-custom-btn-row');
+        buttons.append(use, list);
+        form.append(field('Provider', provider, 'provider'), field('API key', key, 'key'), keyRow, note,
+            field('Model', model, 'model'), known, status, buttons);
+        section.append(toggle, form);
+
+        var service = null, asked = 0;
+
+        function say(text, bad, about) {
+            status.textContent = text;
+            status.classList.toggle('is-error', !!bad);
+            [key, model].forEach(function (input) { input.removeAttribute('aria-invalid'); });
+            if (about) { about.setAttribute('aria-invalid', 'true'); about.focus(); }
+        }
+        function current() {
+            return service && service.providers.filter(function (p) { return p.id === provider.value; })[0] || null;
+        }
+        /** Bring the texts and the known key to the chosen provider. */
+        function show() {
+            var p = current();
+            if (!p) return;
+            var row = _ownKeyFor(p.id, service.origin) ? _ownKeyMap()[p.id] : null;
+            asked += 1;                       // an answer for the provider before is late
+            list.disabled = false;
+            known.textContent = '';
+            key.value = '';
+            key.placeholder = row ? 'This page has your key' : 'Paste your key';
+            keep.checked = !!(row && row.kept);
+            forget.hidden = !row;
+            getKey.hidden = !p.keysUrl;
+            getKey.href = p.keysUrl || '#';
+            getKey.textContent = 'Get a key from ' + p.name;
+            note.textContent = 'Your key goes to ' + service.origin.replace(/^https?:\/\//, '') +
+                ', which uses it to ask ' + p.name + ' and does not store it. ' + p.name +
+                ' bills your account, so use a key with a spending limit.';
+            say('');
+        }
+        /** The typed key, or the one the page has; says what is wrong with it. */
+        function takeKey() {
+            var typed = key.value.trim();
+            if (!typed) {
+                var had = _ownKeyFor(provider.value, service.origin);
+                if (had) _setOwnKey(provider.value, had, service.origin, keep.checked);
+                else say('Paste your key first.', true, key);
+                return had;
+            }
+            if (!_OWN_KEY_RE.test(typed)) {
+                say('This is not a key: it has fewer than 8 characters, a space or a special letter.', true, key);
+                return '';
+            }
+            return typed;
+        }
+
+        section._sync = function () {
+            var now = _ownKeyService();
+            section.hidden = !now;
+            if (!now) { service = null; return; }
+            var same = service && service.origin === now.origin && service.providers.length === now.providers.length;
+            service = now;
+            if (same) return;                 // a draft stays
+            var chosen = provider.value;
+            provider.textContent = '';
+            now.providers.forEach(function (p) {
+                var option = el('option', '', p.name);
+                option.value = p.id;
+                provider.appendChild(option);
+            });
+            if (now.providers.some(function (p) { return p.id === chosen; })) provider.value = chosen;
+            show();
+        };
+        section._open = function (row) {
+            form.hidden = false;
+            toggle.setAttribute('aria-expanded', 'true');
+            if (row && row.own_key && service && service.providers.some(function (p) { return p.id === row.own_key; })) {
+                provider.value = row.own_key;
+                show();
+                model.value = row.model;
+            }
+            section.scrollIntoView({ block: 'nearest' });
+            (row ? key : provider).focus();
+        };
+
+        toggle.addEventListener('click', function () {
+            if (form.hidden) { section._open(null); return; }
+            form.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+        });
+        provider.addEventListener('change', function () { model.value = ''; show(); });
+        forget.addEventListener('click', function () {
+            _setOwnKey(provider.value, '');
+            show();
+            say('The key is forgotten.');
+            key.focus();
+        });
+        list.addEventListener('click', async function () {
+            var value = takeKey(), turn, p = current();
+            if (!value || !p) return;
+            turn = asked += 1;
+            list.disabled = true;
+            say('Asking ' + p.name + '\u2026');
+            try {
+                var ids = await _ownKeyModels(service, p.id, value);
+                if (turn !== asked) return;
+                known.textContent = '';
+                ids.forEach(function (id) { var option = el('option'); option.value = id; known.appendChild(option); });
+                say(ids.length ? ids.length + (ids.length === 1 ? ' model.' : ' models.') + ' Choose one, or type a part of its name.'
+                    : p.name + ' listed no models for this key. Type the model\u2019s name.');
+                model.focus();
+            } catch (error) {
+                if (turn === asked) say(_requestFailureDisplayText(error), true);
+            } finally {
+                if (turn === asked) list.disabled = false;
+            }
+        });
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var p = current(), name = model.value.trim(), value = p ? takeKey() : '';
+            if (!value) return;
+            if (!_OWN_KEY_MODEL_RE.test(name)) {
+                say(name ? 'This is not a model name.' : 'Choose or type a model.', true, model);
+                return;
+            }
+            var saved = _MODEL_STORE.addModel(_ownKeyModelId(p.id, name), {
+                label: name.split('/').pop() + ' \u00b7 ' + p.name, provider: p.id, own_key: p.id, model: name,
+                description: 'Answered by ' + p.name + ' with your own key.', reasoning: false
+            });
+            if (!saved.ok) { say(saved.error, true); return; }
+            _setOwnKey(p.id, value, service.origin, keep.checked);
+            if (typeof bodyEl._refreshModelRow === 'function') bodyEl._refreshModelRow(saved.id);
+            _selectQuickModel(saved.id);
+            model.value = '';
+            show();
+            form.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+            // As after a choice in the list: back to the question.
+            _dispatchAssistantEvent(new CustomEvent('ai-assistant-close-model-configuration'));
+            showNotification(name + ' answers your next question.');
+        });
+        _assistantEvents.addEventListener('ai-assistant-model-edit', function (event) {
+            var row = event.detail && event.detail.model;
+            if (row && row.own_key) section._open(row);
+        });
+
+        section._sync();
+        // Above the list: a site may offer dozens of models.
+        scrollEl.insertBefore(section, bodyEl);
+    }
+
     /** Return the canonical runtime model list used by quick switching. */
     function _quickModelCandidates(cfg) {
         if (!cfg) return [];
@@ -27461,7 +27858,8 @@
         var known = {
             openai: 'OpenAI', anthropic: 'Anthropic', huggingface: 'Hugging Face',
             google: 'Google', gemini: 'Google', mistral: 'Mistral',
-            groq: 'Groq', cerebras: 'Cerebras', nebius: 'Nebius', custom: 'Custom'
+            groq: 'Groq', cerebras: 'Cerebras', nebius: 'Nebius', deepseek: 'DeepSeek',
+            moonshot: 'Moonshot', openrouter: 'OpenRouter', custom: 'Custom'
         };
         return known[p.toLowerCase()] || p;
     }
@@ -27537,8 +27935,9 @@
             return m && !_MODEL_STORE.isHiddenBuiltin(m.id);
         }).concat(_MODEL_STORE.applyOverrides(_MODEL_STORE.listCustom()));
         if (models.length === 0) return null;
-        var id = _getActiveModelId(models);
-        return _findModel(models, id);
+        var found = _findModel(models, _getActiveModelId(models));
+        var service = found && found.own_key ? _ownKeyService() : null;
+        return service ? Object.assign({}, found, { endpoint: service.endpoint }) : found;
     }
 
     /**
@@ -31146,6 +31545,7 @@
             // Model management belongs to the model list, not to the reasoning
             // controls below it. Keep the add/edit/customize surface directly
             // after the list even when the site ships no built-in models.
+            _appendOwnKeySection(scrollElEmpty, bodyEl);
             _appendModelCustomSection(scrollElEmpty, bodyEl, _MODEL_RADIO_GROUP, null, '');
             _appendModelSheetSections(scrollElEmpty);
             return sheet;
@@ -31945,6 +32345,7 @@
         // Keep model-management actions adjacent to the model list. Row-level
         // Edit, + Add model, and Customize all target this one inline surface;
         // Effort / Thinking follow afterward as model behaviour settings.
+        _appendOwnKeySection(scrollEl, bodyEl);
         _appendModelCustomSection(scrollEl, bodyEl, groupName, _buildModelRowV2, activeId);
         _appendModelSheetSections(scrollEl);
         return sheet;
@@ -33472,7 +33873,7 @@
         // direct reference would make the two construction orders load-bearing.
         (typeof _assistantEvents !== 'undefined' ? _assistantEvents : document).addEventListener('ai-assistant-model-edit', function (ev) {
             var d = ev && ev.detail;
-            if (!d || !d.model) return;
+            if (!d || !d.model || d.model.own_key) return;   // that one has its own form
             _loadIntoForm(d.model, !d.isCustom);
         });
 
@@ -33502,6 +33903,7 @@
                 .concat(_MODEL_STORE.listCustom().map(function (m) { return m.id; }));
 
             _MODEL_STORE.resetToCompiled();
+            Object.keys(_ownKeyMap()).forEach(function (id) { _setOwnKey(id, ''); });
             for (var ti = 0; ti < touchedIds.length; ti++) {
                 _clearReasoningCircuit({ id: touchedIds[ti] });
             }
@@ -43014,6 +43416,7 @@
                 var detail = (event && event.detail) || {};
                 _openSheet(modelSheet, detail.opener || document.activeElement);
             });
+        _assistantEvents.addEventListener('ai-assistant-close-model-configuration', function () { _closeSheet(modelSheet); });
         if (termsLink && termsSheet) {
             termsLink.addEventListener('click', function () { _openSheet(termsSheet); });
         }
@@ -52028,7 +52431,8 @@
                 || _epChatUrl
                 || (typeof cfg.panelApiUrl === 'string' ? cfg.panelApiUrl.trim() : '');
             modelName = activeModel.model || activeModel.id;
-            provider  = (activeModel.provider || 'custom').toLowerCase();
+            // With the reader's own key the proxy speaks one protocol for all providers.
+            provider  = activeModel.own_key ? 'custom' : (activeModel.provider || 'custom').toLowerCase();
         } else {
             // Legacy single-model path (ai_assistant_panel_api_url +
             // ai_assistant_panel_api_model).  Defaults to Anthropic so
@@ -52067,6 +52471,10 @@
 
         if (_isDirectProviderEndpoint(endpoint, provider)) {
             throw new Error('AI_DIRECT_PROVIDER_ENDPOINT');
+        }
+        var ownKey = _ownKeyRequest(activeModel, endpoint);
+        if (activeModel && activeModel.own_key && Array.isArray(rawResources) && rawResources.length) {
+            throw new Error('AI_OWN_KEY_FILES');
         }
 
         // ── 3. Use the privacy-reviewed page context ─────────────────────
@@ -52458,7 +52866,8 @@
         } else {
             response = await _fetchWithReasoningFallback(endpoint, {
                 method:  'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: Object.assign({ 'Content-Type': 'application/json' }, ownKey.headers),
+                redirect: ownKey.redirect,
                 body:    body,
                 signal:  requestController ? requestController.signal : undefined,
             }, reasoningFallbackBody, activeModel, function () {
@@ -52488,9 +52897,11 @@
 
     async function _panelApiCallStreaming(
             endpoint, bodyStr, provider, fallbackBodyStr, activeModel, activity, requestController, requestToken) {
+        var ownKey = _ownKeyRequest(activeModel, endpoint);
         var response = await _fetchWithReasoningFallback(endpoint, {
             method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: Object.assign({ 'Content-Type': 'application/json' }, ownKey.headers),
+            redirect: ownKey.redirect,
             body:    bodyStr,
             signal:  requestController ? requestController.signal : undefined,
         }, fallbackBodyStr, activeModel, function () {
