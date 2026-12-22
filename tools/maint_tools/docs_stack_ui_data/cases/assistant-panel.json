@@ -108,7 +108,6 @@
    "title": "A question being written is still there after a reload",
    "kind": "edge",
    "effect": "browser",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/unsent-question-is-lost-on-another-page.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -120,6 +119,62 @@
    "windows": [
     "desktop",
     "phone"
+   ]
+  },
+  {
+   "id": "panel.draft-other-page",
+   "title": "It is there on another page too",
+   "kind": "normal",
+   "effect": "browser",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | Why does the curve",
+    "open | home",
+    "open | hostile",
+    "click-if | button: Open AI Assistant",
+    "holds | label: Your question | Why does the curve"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "panel.draft-sent",
+   "title": "A question that was sent does not come back",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What is an axis?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "see | label: Your question",
+    "count | css: #ai-assistant-panel-input:placeholder-shown | 1"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "panel.draft-secret",
+   "title": "A question with a key is not kept in the browser",
+   "kind": "hostile",
+   "effect": "browser",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | my token is @TOKEN@",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "count | css: #ai-assistant-panel-input:placeholder-shown | 1"
+   ],
+   "windows": [
+    "desktop"
    ]
   },
   {
