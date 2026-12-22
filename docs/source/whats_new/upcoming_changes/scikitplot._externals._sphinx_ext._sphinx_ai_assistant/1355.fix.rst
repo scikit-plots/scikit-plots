@@ -1,0 +1,2 @@
+- The assistant no longer opens conversations from the address of a page. Nothing
+  has created such links for some time, and everybody can write an address.
