@@ -81,6 +81,16 @@ class Records(unittest.TestCase):
                 UA.read_record(RECORD.replace(old, new), "demo")
             self.assertIn(words, str(caught.exception))
 
+    def test_suggestions_have_a_source_and_are_few(self):
+        good = RECORD + "\n## Suggestions\n\n- One menu, not three: 58 buttons.\n  Source: UI_DESIGN.md, rule 3\n"
+        self.assertEqual(len(UA.read_record(good, "demo")["suggestions"]), 1)
+        self.assertEqual(UA.read_record(RECORD, "demo")["suggestions"], [])
+        for text, words in (("- Nicer colors\n", "without 'Source: ...': Nicer colors"),
+                            ("- A. Source: B\n" * (UA.MOST_IDEAS + 1), "keep the best")):
+            with self.subTest(words=words), self.assertRaises(UA.AuditError) as caught:
+                UA.read_record(f"{RECORD}\n## Suggestions\n\n{text}", "demo")
+            self.assertIn(words, str(caught.exception))
+
     def test_an_empty_table_is_no_audit(self):
         text = "\n".join(line for line in RECORD.splitlines() if "ok" not in line and "`_s" not in line
                          and "not tested" not in line).replace("3 in the code, 2", "0 in the code, 0")
