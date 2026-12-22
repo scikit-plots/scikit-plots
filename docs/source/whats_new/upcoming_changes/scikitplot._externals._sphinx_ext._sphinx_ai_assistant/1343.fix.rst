@@ -1,0 +1,2 @@
+- AI assistant: the arrow keys move through the models, and the list stays open
+  until Enter or a press on a model.
