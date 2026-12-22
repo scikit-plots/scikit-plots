@@ -101,9 +101,7 @@ def _ordered(
     for row, rank in rows:
         if row is not None and row["id"] not in seen:
             seen[row["id"]] = (row, rank)
-    ordered = sorted(
-        seen.values(), key=lambda r: (r[0]["execution"] != "live", r[1])
-    )
+    ordered = sorted(seen.values(), key=lambda r: (r[0]["execution"] != "live", r[1]))
     if len(ordered) > MAX_BACKENDS:
         place: dict[int, int] = {}
         turns = []

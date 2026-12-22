@@ -331,6 +331,10 @@ away from learn and the main site.
   main site use Hugging Face and may add Nebius. No failover after a provider
   error (it would bill a second account for one request). An endpoint without
   its key is skipped.
+- **Done (#1281): refusals are named and remembered.** Observed live on
+  2026-12-22: Hugging Face answered 402 (no credit) for `openai/gpt-oss-20b`
+  and 400 for the retired `Qwen/Qwen2.5-Coder-7B-Instruct`, and GitHub 403 for
+  the template's workflow; every reader saw one vague message.
 - Left: **pictures per site.** Image, audio and video generators are still one
   set for the whole Space. Nebius Token Factory has served no images since
   2026-04-13, so the template's pictures need another provider in any case;

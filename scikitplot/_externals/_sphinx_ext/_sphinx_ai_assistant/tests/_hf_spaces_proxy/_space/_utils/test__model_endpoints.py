@@ -279,7 +279,7 @@ def test_the_hugging_face_executor_never_acts_for_another_address(configured, mo
 def test_backend_url_no_longer_changes_the_sites_that_name_hugging_face(configured, monkeypatch):
     """The reported conflict: a backend for one site took over all of them."""
     monkeypatch.setattr(app, "BACKEND_URL", "https://backend.example/v1/chat/completions")
-    chosen = app._endpoint_for_model(HF_ONLY, app._site_endpoints({"origin": LEARN}))
+    chosen = app._endpoint_for_model(SHARED, app._site_endpoints({"origin": LEARN}))
     assert chosen.id == "huggingface"
     default = app._site_endpoints({"origin": "https://unlisted.example.org"})
     assert [e.id for e in default] == ["backend"]

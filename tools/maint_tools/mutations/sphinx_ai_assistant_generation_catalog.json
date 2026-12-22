@@ -14,8 +14,8 @@
     {
       "label": "catalog: test backends ordered before live",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
-      "old": "(r[0][\"execution\"] != \"live\", r[1], r[0][\"id\"])",
-      "new": "(r[0][\"execution\"] == \"live\", r[1], r[0][\"id\"])"
+      "old": "(r[0][\"execution\"] != \"live\", r[1])",
+      "new": "(r[0][\"execution\"] == \"live\", r[1])"
     },
     {
       "label": "catalog: a test-only modality reported live",

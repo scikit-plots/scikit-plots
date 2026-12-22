@@ -336,6 +336,12 @@ from ._utils._audio_generation import (
     AudioGenerationService,
     parse_audio_generation_request,
 )
+from ._utils._availability import (
+    MAX_REFUSAL_BODY_BYTES,
+    Refusal,
+    RefusalBoard,
+    classify_refusal,
+)
 from ._utils._backend_model_catalog import (
     BackendModelCatalog,
     models_url,
@@ -395,12 +401,6 @@ from ._utils._learn_publication import (
 )
 from ._utils._learn_publication import (
     capability_document as _learn_publication_capability_document,
-)
-from ._utils._availability import (
-    MAX_REFUSAL_BODY_BYTES,
-    Refusal,
-    RefusalBoard,
-    classify_refusal,
 )
 from ._utils._model_endpoints import (
     ModelEndpoint,
@@ -1437,8 +1437,12 @@ def _default_model(endpoints: Sequence[ModelEndpoint]) -> str:
         return DEFAULT_MODEL
     ready = accepted_models([e for e in endpoints if e.ready])
     return next(
-        (m for m in ready if (e := _pick_endpoint(endpoints, m)) is not None
-         and _refusal_reason(e, m) is None),
+        (
+            m
+            for m in ready
+            if (e := _pick_endpoint(endpoints, m)) is not None
+            and _refusal_reason(e, m) is None
+        ),
         ready[0] if ready else "",
     )
 
@@ -5001,8 +5005,9 @@ def _generation_text_backends(
                     "provider": endpoint.provider,
                     "test": False,
                     "ready": endpoint.ready and refused is None,
-                    "why": refused
-                    or (None if endpoint.ready else "provider-key-missing"),
+                    "why": (
+                        refused or (None if endpoint.ready else "provider-key-missing")
+                    ),
                     "rank": rank,
                 }
             )

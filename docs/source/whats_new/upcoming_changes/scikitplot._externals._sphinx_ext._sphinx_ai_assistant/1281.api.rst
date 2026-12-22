@@ -1,0 +1,2 @@
+- The proxy error code ``UPSTREAM_MODEL_OR_ROUTE_NOT_FOUND`` is replaced by
+  ``UPSTREAM_MODEL_NOT_AVAILABLE``.

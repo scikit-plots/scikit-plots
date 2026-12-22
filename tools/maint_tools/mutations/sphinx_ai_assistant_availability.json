@@ -1,0 +1,140 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__availability.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__model_endpoints.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__generation_catalog.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/test__server.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "not mutant"
+  ],
+  "mutations": [
+    {
+      "label": "a refused provider is offered again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py",
+      "old": "    return next(iter(usable or ready or accepting), None)\n",
+      "new": "    return next(iter(ready or accepting), None)\n"
+    },
+    {
+      "label": "a refused only provider is never asked again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py",
+      "old": "    return next(iter(usable or ready or accepting), None)\n",
+      "new": "    return next(iter(usable), None)\n"
+    },
+    {
+      "label": "402 is about one model",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_availability.py",
+      "old": "\"UPSTREAM_OUT_OF_CREDIT\", \"endpoint\"",
+      "new": "\"UPSTREAM_OUT_OF_CREDIT\", \"model\""
+    },
+    {
+      "label": "a retired model blames the whole provider",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_availability.py",
+      "old": "\"UPSTREAM_MODEL_NOT_AVAILABLE\", \"model\"",
+      "new": "\"UPSTREAM_MODEL_NOT_AVAILABLE\", \"endpoint\""
+    },
+    {
+      "label": "any 400 drops the model",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_availability.py",
+      "old": "        status in {400, 422} and _names_a_missing_model(body)\n",
+      "new": "        status in {400, 422}\n"
+    },
+    {
+      "label": "the provider's error text decides",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_availability.py",
+      "old": "error.get(\"code\") in _MODEL_CODES",
+      "new": "error.get(\"message\") is not None"
+    },
+    {
+      "label": "a refusal never expires",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_availability.py",
+      "old": "        if self._clock() - noted >= self._ttl_s:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "the board grows without bound",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_availability.py",
+      "old": "        while len(self._entries) > self._limit:\n",
+      "new": "        while False:\n"
+    },
+    {
+      "label": "the oldest is kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_availability.py",
+      "old": "        self._entries.move_to_end(key)\n",
+      "new": ""
+    },
+    {
+      "label": "a success is not noticed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    _REFUSALS.forget((\"endpoint\", endpoint.id), (\"model\", endpoint.id, model))\n",
+      "new": "    return None\n"
+    },
+    {
+      "label": "the reason is not published",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
+      "old": "    if held_back and not any(",
+      "new": "    if False and not any("
+    },
+    {
+      "label": "a refused model stays listed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "\"ready\": endpoint.ready and refused is None,",
+      "new": "\"ready\": endpoint.ready,"
+    },
+    {
+      "label": "the default model may be a refused one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            and _refusal_reason(e, m) is None\n",
+      "new": ""
+    },
+    {
+      "label": "Hugging Face keeps retired models",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py",
+      "old": "        if not listed:\n",
+      "new": "        if True:\n"
+    },
+    {
+      "label": "an empty live list drops every model",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py",
+      "old": "        if not listed:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a pinned provider hides the model",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py",
+      "old": "if m.split(\":\", 1)[0] in listed",
+      "new": "if m in listed"
+    },
+    {
+      "label": "a refused destination looks ready",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        document[\"ready\"] = False\n",
+      "new": ""
+    },
+    {
+      "label": "one site's refusal blocks the others",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    refused = _REFUSALS.reason((\"publication\", policy.repository))\n",
+      "new": "    refused = next((r for k in list(_REFUSALS._entries) if (r := _REFUSALS.reason(k))), None)\n"
+    },
+    {
+      "label": "a GitHub outage is held against the token",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if status not in {401, 403, 404}:\n",
+      "new": "    if status not in range(400, 600):\n"
+    },
+    {
+      "label": "a fixed token waits",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            detail=_note_publication_refusal(policy, response.status_code),\n        )\n    _REFUSALS.forget((\"publication\", policy.repository))\n",
+      "new": "            detail=_note_publication_refusal(policy, response.status_code),\n        )\n"
+    }
+  ]
+}

@@ -206,7 +206,7 @@ Browser ──POST /v1/chat/completions──▶ this proxy
 
 | Site (`site_id`) | `endpoints` in the shipped profiles |
 |---|---|
-| `scikit-plots`, `scikit-plots-learn` | `huggingface`, then `model-space` |
+| `scikit-plots`, `scikit-plots-learn` | `huggingface`, then `nebius`, then `model-space` |
 | `sphinx-ai-learn-template` | `nebius`, then `huggingface` |
 | any other origin, or a profile without `endpoints` | the deployment default: `backend` when `BACKEND_URL` is set, otherwise `huggingface`, then `model-space` |
 
@@ -216,7 +216,8 @@ Browser ──POST /v1/chat/completions──▶ this proxy
   chat list only models it can use.
 - A key is only ever sent to its own endpoint.
 - There is no failover after a provider answers with an error: that would bill a second account
-  for one request. The reader picks another model instead.
+  for one request. The *next* request does skip a provider that answered "no credit" or "wrong
+  key", and a model its provider no longer serves, for five minutes or until it works again.
 
 See [Model endpoints](#model-endpoints) to add a provider or change a site.
 
@@ -719,7 +720,7 @@ What to change:
 | You want | Do this |
 |---|---|
 | Nebius on the template | Add the Space secret `AI_MODEL_TOKEN_NEBIUS`. Until it exists the log shows `[MODEL_ENDPOINT_NOT_READY]` and the template uses Hugging Face |
-| Nebius on learn or the main site too | Add `"nebius"` to that profile's `endpoints`; last keeps Hugging Face preferred |
+| Hugging Face only on learn or the main site | Remove `"nebius"` from that profile's `endpoints` |
 | Only one provider for a site | List only that one |
 | One provider for a Space of your own | `BACKEND_URL` is enough; no registry needed |
 
@@ -1986,6 +1987,9 @@ the custom ZeroGPU Space that actually has the weights loaded.  This is why
 | Stream starts and then closes with no useful message | Mid-stream transport/protocol failure | Proxy v6.4 emits an explicit `event: error` SSE frame. Check the server-side fixed diagnostic code (`UPSTREAM_PROTOCOL_REMOTE`, `UPSTREAM_TIMEOUT`, etc.); provider bodies and request content are not logged. |
 | `Stub · canned answers` does not return `pong` | Proxy stub rig is disabled | The default is enabled. If your deployment explicitly set `STUB_ENABLED=false`, change/remove that override, restart, then confirm `GET /health` reports `capabilities.stub.enabled: true`. |
 | `POST /v1/chat/completions` → 400 with `PROXY_MODEL_NOT_ALLOWED` | No endpoint of the calling site serves this model, so the request is rejected locally before any provider call | Check the site's `endpoints` and what `/health` lists for its `Origin`; for the deployment default set `ALLOWED_MODELS` to the exact public model IDs used by the docs, or deploy the current defaults. Do not broaden to `*`. |
+| Chat says the provider account has no credit left; the log shows `[UPSTREAM_OUT_OF_CREDIT]: endpoint=...` | The provider answered 402 | Top up that account. The site's next provider answers meanwhile; no restart is needed |
+| Chat says a model is no longer served; the log shows `[UPSTREAM_MODEL_NOT_AVAILABLE]` | The provider retired it | Replace it in `ALLOWED_MODELS` and in the site's `conf.py` |
+| Publishing says the key is not allowed; the log shows `[LEARN_DISPATCH_REFUSED]` | `AI_LEARN_GITHUB_TOKEN` cannot start workflows in that repository | GitHub → Settings → Developer settings → Fine-grained tokens → the token → *Repository access*: add the repository named in the log; *Permissions* → *Actions*: Read and write. A changed token keeps its value; a new one must replace the Space secret |
 | Startup log shows `[MODEL_ENDPOINT_NOT_READY]` | A site names an endpoint whose secret is not set | Add the named secret to the Space, or remove the endpoint from the profile. The site uses its next endpoint meanwhile |
 | `POST /v1/chat/completions` → 401 | `HF_TOKEN` not set or expired | Regenerate token at `huggingface.co/settings/tokens` |
 | `POST /v1/chat/completions` → 503 / 404 for `scikit-plots/*` | Path-2 not configured | Set `HF_SPACES_MODEL_URL` and `HF_SPACES_MODEL_NAMESPACES=scikit-plots` |
