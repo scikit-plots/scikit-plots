@@ -367,10 +367,9 @@ def tables(sites, cases):
             cells.append(f"[{path}]({row['url']}{path})" if path and not path.startswith("!")
                          else ("local build only" if path else ""))
         out.append(f"| {page} | {' | '.join(cells)} |")
-    out += ["", "### Cases", "",
-            f"{len(cases)} cases: " + ", ".join(
-                f"{sum(case['kind'] == kind for case in cases)} {kind}" for kind in KINDS)
-            + f". {sum(bool(case['known']) for case in cases)} show a known defect.", ""]
+    # No counts here: two pull requests that each change one case would always
+    # conflict in that line. `check` prints the number of cases.
+    out += ["", "### Cases", ""]
     for name in sites["extensions"]:
         rows = [case for case in cases if case["extension"] == name]
         if not rows:

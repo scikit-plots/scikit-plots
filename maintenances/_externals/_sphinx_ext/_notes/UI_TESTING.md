@@ -219,9 +219,21 @@ This part is written by the tool from the cases. Do not edit it.
 
 ### Cases
 
-128 cases: 63 normal, 33 edge, 18 failure, 14 hostile. 19 show a known defect.
-
 #### `_sphinx_ai_assistant`
+
+<details><summary><code>panel.draft-other-page</code> (normal) It is there on another page too</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: browser
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Type into the field **Your question**: `Why does the curve`
+4. Open the page *home*
+5. Open the page *hostile*
+6. Press the button **Open AI Assistant** if it is shown
+7. → the field **Your question** holds `Why does the curve`
+
+</details>
 
 <details><summary><code>panel.long-question-attached</code> (normal) A long text goes along as an attached text</summary>
 
@@ -674,7 +686,7 @@ Sites: main, learn · windows: desktop · effect: model
 
 <details><summary><code>panel.reopen-at-once</code> (edge) Closing and opening again at once leaves the panel open</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/reopening-at-once-hides-everything.md`
+Sites: main, learn · windows: desktop, phone · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -686,7 +698,7 @@ Sites: main, learn · windows: desktop, phone · effect: none · **known defect:
 
 <details><summary><code>panel.minimize-reopen-at-once</code> (edge) Minimizing and opening again at once leaves the panel open</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/reopening-at-once-hides-everything.md`
+Sites: main, learn · windows: desktop, phone · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -743,7 +755,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>panel.draft-survives</code> (edge) A question being written is still there after a reload</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: browser · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/unsent-question-is-lost-on-another-page.md`
+Sites: main, learn · windows: desktop, phone · effect: browser
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -751,6 +763,22 @@ Sites: main, learn · windows: desktop, phone · effect: browser · **known defe
 4. Reload the page
 5. Press the button **Open AI Assistant** if it is shown
 6. → the field **Your question** holds `Why does the curve`
+
+</details>
+
+<details><summary><code>panel.draft-sent</code> (edge) A question that was sent does not come back</summary>
+
+Sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Type into the field **Your question**: `What is an axis?`
+4. Press the key `Enter`
+5. → `#ai-assistant-panel-body` says `of the test model.`
+6. Reload the page
+7. Press the button **Open AI Assistant** if it is shown
+8. → the field **Your question** is visible
+9. → there are 1 of `#ai-assistant-panel-input:placeholder-shown`
 
 </details>
 
@@ -1103,6 +1131,19 @@ From 13 September to 22 December 2026 “Stop” failed on an unknown name befor
 8. → the field **Your question** can be used
 9. → `#ai-assistant-panel-body` says `Stopped by reader`
 10. → the button **Stop current assistant response** is not visible
+
+</details>
+
+<details><summary><code>panel.draft-secret</code> (hostile) A question with a key is not kept in the browser</summary>
+
+Sites: main, learn · windows: desktop · effect: browser
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Type into the field **Your question**: `my token is @TOKEN@`
+4. Reload the page
+5. Press the button **Open AI Assistant** if it is shown
+6. → there are 1 of `#ai-assistant-panel-input:placeholder-shown`
 
 </details>
 

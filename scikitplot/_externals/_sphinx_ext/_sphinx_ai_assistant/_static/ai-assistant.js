@@ -16721,6 +16721,7 @@
         } else {
             _ssDel(_TRANSCRIPT_KEY); _ssDel(_TRANSCRIPT_COUNT_KEY);
             _ssDel(_CONVERSATION_ID_KEY);
+            _ssDel(_DRAFT_KEY);
             _ssDel(_FEEDBACK_STATE_KEY);
             _ssDel(_PINNED_PAGE_CONTEXT_KEY);
             _ssDel(_CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY);
@@ -16754,6 +16755,53 @@
     }
     function _ssDel(key) {
         try { sessionStorage.removeItem(key); } catch (_) { /* ignore */ }
+    }
+
+    // ── The question that is being written ────────────────────────────────────
+
+    /** The unsent question, kept in this tab from page to page. */
+    var _DRAFT_KEY = 'ai-assistant-draft';
+    var _DRAFT_MAX_CHARS = 100000;
+
+    /**
+     * Keep the unsent question when the reader leaves the page.
+     *
+     * Under the same switch as the conversation. A text that holds a key or a
+     * password is not kept: the reader did not decide to send it. A page whose
+     * panel was never opened says nothing about the draft and leaves it alone.
+     */
+    function _saveDraft() {
+        var input = document.getElementById('ai-assistant-panel-input');
+        if (!input) return;
+        var text = input.value;
+        if (!_persistEnabled() || !text.trim() || text.length > _DRAFT_MAX_CHARS ||
+                _redactSecrets(text).findings.length) {
+            _ssDel(_DRAFT_KEY);
+            return;
+        }
+        _ssSet(_DRAFT_KEY, text);
+    }
+
+    /** Put the kept question back, unless the reader has written another. */
+    function _restoreDraft() {
+        var input = document.getElementById('ai-assistant-panel-input');
+        if (!input || input.value || !_persistEnabled()) return;
+        var text = _ssGet(_DRAFT_KEY);
+        if (!text || text.length > _DRAFT_MAX_CHARS) return;
+        input.value = text;
+        _updateSendBtnState();
+    }
+
+    /** Listen for the moments in which a page ends; there is no later one. */
+    function _bindDraft() {
+        window.addEventListener('pagehide', _saveDraft);
+        // A phone may end a page in the background without a further event.
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'hidden') _saveDraft();
+        });
+        // "Back" shows a page that was kept alive with the text of that time.
+        window.addEventListener('pageshow', function (e) { if (e.persisted) _restoreDraft(); });
+        _restoreDraft();
     }
 
     /** Persist `_transcript` if persistence is enabled.
@@ -24878,7 +24926,7 @@
         var rememberDefaultOn = _cfg().panelRememberConversation !== false;
         var rememberToggle = _buildExtToggleRow(
             'Remember conversation in this tab',
-            (rememberDefaultOn ? 'ON' : 'OFF') + ' by site default. When enabled, the transcript, explicitly pinned documentation-page Markdown snapshots, and bounded current-page include/exclude preferences are stored only in sessionStorage for this tab so same-tab page changes and reloads can restore the conversation context. The automatic current-page PAGE item is live and is not stored as a snapshot unless you pin it. Your explicit choice is remembered only for this tab. Same-origin page scripts can read sessionStorage, so turn this off on pages you do not fully trust.',
+            (rememberDefaultOn ? 'ON' : 'OFF') + ' by site default. When enabled, the transcript, the question you are still writing, explicitly pinned documentation-page Markdown snapshots, and bounded current-page include/exclude preferences are stored only in sessionStorage for this tab so same-tab page changes and reloads can restore the conversation context. The automatic current-page PAGE item is live and is not stored as a snapshot unless you pin it. Your explicit choice is remembered only for this tab. Same-origin page scripts can read sessionStorage, so turn this off on pages you do not fully trust.',
             _persistEnabled(),
             'ai-assistant-remember-conversation-toggle'
         );
@@ -26657,7 +26705,7 @@
                 '<ul>' +
                 '<li>Formats the current page as Markdown in your browser.</li>' +
                 '<li>Shows this chat panel and its controls.</li>' +
-                '<li>Stores your conversation only in this browser tab ' +
+                '<li>Stores your conversation and a question you have not sent yet only in this browser tab ' +
                 '(sessionStorage) so it survives navigation; it is cleared ' +
                 'when you press \u201cStart a new chat\u201d or close the tab.</li>' +
                 '</ul>' +
@@ -43965,6 +44013,7 @@
         }());
 
         document.body.appendChild(panel);
+        _bindDraft();
 
         // Context Shelf mount contract: persistence hydration and DOM projection
         // happen only after the panel is connected. This removes the accidental
@@ -44038,12 +44087,34 @@
 
     // ── Panel state management ────────────────────────────────────────────────
 
+    /** The end of a closing animation that is still running, or null. */
+    var _panelHideTimer = null;
+
+    /**
+     * Hide the panel when its closing animation has ended. There is one timer,
+     * and opening the panel clears it: the last press of the reader wins.
+     * With a timer for each press, the end of an old one hid a panel that had
+     * just been opened again, together with the button that opens it.
+     *
+     * @param {number}   delay  Length of the animation in milliseconds.
+     * @param {Function} [then] Called after the panel is hidden.
+     */
+    function _hidePanelAfter(delay, then) {
+        clearTimeout(_panelHideTimer);
+        _panelHideTimer = setTimeout(function () {
+            _panelHideTimer = null;
+            if (_aiPanelEl) _aiPanelEl.style.display = 'none';
+            if (then) then();
+        }, delay);
+    }
+
     /** Toggle the AI panel open/closed. Creates it on first call. */
     function toggleAIPanel() {
         if (!_aiPanelEl) _aiPanelEl = createAIPanel();
 
-        var isVisible = _aiPanelEl.style.display !== 'none';
-        if (isVisible) {
+        // A panel that is closing is still on screen, but counts as closed.
+        var isOpen = _aiPanelEl.style.display !== 'none' && _panelHideTimer === null;
+        if (isOpen) {
             closeAIPanel();
         } else {
             _openAIPanel();
@@ -44052,6 +44123,8 @@
 
     /** Slide the panel in (shared by toggleAIPanel and restoreAIPanel). */
     function _openAIPanel() {
+        clearTimeout(_panelHideTimer);
+        _panelHideTimer = null;
         if (!_aiPanelEl) _aiPanelEl = createAIPanel();
         else _refreshModelCatalog();
 
@@ -44079,6 +44152,7 @@
 
         var inp = document.getElementById('ai-assistant-panel-input');
         if (inp) setTimeout(function () {
+            if (_panelHideTimer !== null) return;   // closed again meanwhile
             inp.focus();
             /* Resize on open: handles the case where the panel is reopened with
                a pre-filled textarea (retry, chip, or restored draft). */
@@ -44095,15 +44169,12 @@
         _closeAttachmentPreview(false);
         if (typeof _aiPanelEl._resetAttachmentDropUi === 'function') _aiPanelEl._resetAttachmentDropUi();
         _aiPanelEl.classList.remove('ai-assistant-panel--open');
-        setTimeout(function () {
-            if (_aiPanelEl) {
-                _aiPanelEl.style.display = 'none';
-                _aiPanelEl.setAttribute('data-minimized', 'true');
-            }
+        _hidePanelAfter(280, function () {
+            _aiPanelEl.setAttribute('data-minimized', 'true');
             // Always shown while minimized, even when the reader hid the idle
             // pill: the conversation is still live and this is the way back.
             _applyPanelTriggerVisibility('minimized');
-        }, 280);
+        });
     }
 
     /** Restore from minimized state. */
@@ -44125,9 +44196,7 @@
         _applyPanelTriggerVisibility('idle');
         // Stop speech recognition if active
         _stopSpeechRecognition();
-        setTimeout(function () {
-            if (_aiPanelEl) _aiPanelEl.style.display = 'none';
-        }, 300);
+        _hidePanelAfter(300);
         var dropBtn = document.getElementById('ai-assistant-button-dropdown');
         if (dropBtn) dropBtn.focus();
     }

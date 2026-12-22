@@ -1,0 +1,41 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_panel_open_close"
+  ],
+  "mutations": [
+    {
+      "label": "opening does not stop the timer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        clearTimeout(_panelHideTimer);\n        _panelHideTimer = null;\n        if (!_aiPanelEl) _aiPanelEl = createAIPanel();\n        else",
+      "new": "        if (!_aiPanelEl) _aiPanelEl = createAIPanel();\n        else"
+    },
+    {
+      "label": "a timer for each press",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        clearTimeout(_panelHideTimer);\n        _panelHideTimer = setTimeout(",
+      "new": "        _panelHideTimer = setTimeout("
+    },
+    {
+      "label": "a closing panel counts as open",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": " && _panelHideTimer === null;",
+      "new": ";"
+    },
+    {
+      "label": "a closed panel takes the keyboard",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_panelHideTimer !== null) return;   // closed again meanwhile\n",
+      "new": ""
+    }
+  ]
+}
