@@ -1,0 +1,2 @@
+- AI assistant: the proxy no longer offers speech made by OpenAI for the site's
+  own token. OpenAI switches that interface off on 6 January 2027.
