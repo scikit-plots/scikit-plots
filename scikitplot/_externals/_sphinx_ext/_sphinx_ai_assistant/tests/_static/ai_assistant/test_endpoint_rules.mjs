@@ -29,7 +29,7 @@ function boot({ tokens = false } = {}) {
   };
   vm.createContext(context);
   vm.runInContext(block + '\nglobalThis.EP = _EP;', context);
-  return { EP: context.EP, store };
+  return { EP: context.EP, store, config: context.window.AI_ASSISTANT_CONFIG };
 }
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const plan = (EP, entries) => Object.fromEntries(plain(EP.planImport(entries)).map((row) => [row.key, row]));
@@ -69,9 +69,10 @@ const A = { label: 'Mine', base: 'https://mine.example.com' };
 
 // A token is taken only where the site allows it, and never follows a profile to another server.
 for (const tokens of [false, true]) {
-  const { EP } = boot({ tokens });
+  const { EP, config } = boot({ tokens });
   const token = () => EP.getProfile('mine').shareToken || '';
   EP.addProfile('mine', { ...A, shareToken: 'abc' });
+  config.allowRuntimeTokens = true;  // allowed later: a token refused then was not kept
   assert.equal(token(), tokens ? 'abc' : '');
   EP.importProfile('mine', { base: 'https://other.example.net' });
   assert.equal(token(), '', 'the old token does not reach the new server');
