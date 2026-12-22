@@ -28,8 +28,12 @@ MAX_EXCEPTION_MESSAGE = 256
 _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (
         re.compile(
-            r"-----BEGIN [^-\r\n]{1,64} PRIVATE KEY-----.*?-----END [^-\r\n]{1,64} PRIVATE KEY-----",
-            re.IGNORECASE | re.DOTALL,
+            # The whole key, also cut off, or with ``\\n`` as text (JSON, .env).
+            r"-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----"
+            r"(?:(?:(?!-----BEGIN)[\s\S]){0,16384}?"
+            r"-----END (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----"
+            r"|(?:(?:\\[rn]|\s)*[A-Za-z0-9+/=]{16,})*)",
+            re.IGNORECASE,
         ),
         "<private-key-redacted>",
     ),
@@ -45,7 +49,16 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
         ),
         "<credential-redacted>",
     ),
-    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "<credential-redacted>"),
+    (
+        re.compile(
+            r"\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}"
+            r"|xox[a-z]-[A-Za-z0-9-]{8,}|xapp-[A-Za-z0-9-]{8,}"
+            r"|gl(?:pat|dt|rt|ptt|cbt|soat|oas|ft|imt|agent)-[A-Za-z0-9_-]{16,}"
+            r"|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}|npm_[A-Za-z0-9]{20,}"
+            r"|pypi-AgE[A-Za-z0-9_-]{12,}|GOCSPX-[A-Za-z0-9_-]{8,})"
+        ),
+        "<credential-redacted>",
+    ),
     (
         re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\b"),
         "<credential-redacted>",

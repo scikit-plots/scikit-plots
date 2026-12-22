@@ -86,8 +86,9 @@ MUTANTS: list[dict[str, str]] = [
             "carrier set intact."
         ),
         "find": (
-            "/[\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064"
-            "\\u2066-\\u2069\\uFEFF]/g"
+            "/[\\u034F\\u061C\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u206F"
+            "\\uFE00-\\uFE0D\\uFEFF\\uFFF9-\\uFFFB\\u{E0000}-\\u{E007F}"
+            "\\u{E0100}-\\u{E01EF}]/gu"
         ),
         "replace": "/[\\u200B]/g",
         "harness": "_static/ai_assistant/test_untrusted_context.mjs",
@@ -147,8 +148,8 @@ MUTANTS: list[dict[str, str]] = [
             "A pattern that fires on prose mangles the documentation it is "
             "protecting, and a redactor that does that gets switched off."
         ),
-        "find": "{ name: 'openai_key',         re: /\\bsk-[A-Za-z0-9]{20,}\\b/g },",
-        "replace": "{ name: 'openai_key',         re: /\\bsk-[A-Za-z0-9]{2,}\\b/g },",
+        "find": "[A-Za-z0-9_\\-]{20,}|[A-Za-z0-9]{20,}\\b)/g },",
+        "replace": "[A-Za-z0-9_\\-]{20,}|[A-Za-z0-9]{2,}\\b)/g },",
         "harness": "_static/ai_assistant/test_untrusted_context.mjs",
     },
     # ── Detection ─────────────────────────────────────────────────────────

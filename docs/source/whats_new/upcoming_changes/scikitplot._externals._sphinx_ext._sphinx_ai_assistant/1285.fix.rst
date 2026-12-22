@@ -1,0 +1,7 @@
+- The assistant removes a whole private key from a page before sending it. It
+  removed only the ``BEGIN`` line and reported the key as removed. It also
+  recognizes current key formats of OpenAI, GitHub, GitLab, Stripe, npm, PyPI,
+  Slack, Google and AWS, removes text hidden in invisible Unicode tags and
+  tells the reader about it, and no longer treats ``/\host`` as a link inside
+  the site. The log filters of the proxy, the model Space and the Cloudflare
+  worker follow the same rules.

@@ -21,8 +21,8 @@
     {
       "label": "browser filter back to a fixed alphabet",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "re: /\\bgh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\\-]{19,}/g",
-      "new": "re: /\\bgh[pousr]_[A-Za-z0-9]{20,}\\b/g"
+      "old": "re: /\\b(?:gh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\\-]{19,}",
+      "new": "re: /\\b(?:gh[pousr]_[A-Za-z0-9]{20,}\\b"
     }
   ]
 }
