@@ -3248,7 +3248,8 @@
         var cfg      = _cfg();
         var features = Object.assign({}, FEATURE_DEFAULTS, cfg.features || {});
         if (features.ai_panel) {
-            _bindShortcut();    // R7 — no-op if disabled/invalid in config
+            _bindShortcut();
+            _bindMenuKeyboard();    // R7 — no-op if disabled/invalid in config
             _mountSearchBar();  // R8 — no-op unless explicitly enabled
 
             // Idle-state visibility of the floating trigger pill.
@@ -3304,6 +3305,7 @@
         var dropBtn = document.createElement('button');
         dropBtn.className = 'ai-assistant-button-dropdown';
         dropBtn.id = 'ai-assistant-button-dropdown';
+        dropBtn.setAttribute('aria-controls', 'ai-assistant-dropdown');
         dropBtn.type = 'button';
         dropBtn.setAttribute('aria-label', 'More options');
         dropBtn.setAttribute('aria-expanded', 'false');
@@ -19892,8 +19894,8 @@
     // not rendered by _buildBubbleMore().
     //
     // Three states cycle on repeated button clicks:
-    //   idle    → playing   (aria-pressed="true"  + pulse animation via CSS)
-    //   playing → paused    (aria-pressed="paused" + yellow tint via CSS)
+    //   idle    → playing   (data-speech="true"  + pulse animation via CSS)
+    //   playing → paused    (data-speech="paused" + yellow tint via CSS)
     //   paused  → playing   (resumes from paused position)
     //   playing → idle      (auto-reset when speech ends or on cancel)
     //
@@ -19910,7 +19912,7 @@
      */
     function _resetTTSBtn(btn) {
         if (!btn) return;
-        btn.setAttribute('aria-pressed', 'false');
+        btn.setAttribute('data-speech', 'false');
         btn.innerHTML = ICONS.listen;
         var lbl = document.createElement('span');
         lbl.textContent = 'Listen';
@@ -19924,7 +19926,7 @@
      * Parameters
      * ----------
      * btn : HTMLElement
-     *     The "Listen" button element.  Its aria-pressed attribute drives
+     *     The "Listen" button element.  Its data-speech attribute drives
      *     the CSS state machine (idle / playing / paused).
      * text : string
      *     Raw text of the assistant reply (plain-text; markdown stripped).
@@ -19936,7 +19938,7 @@
             return;
         }
 
-        var state = btn.getAttribute('aria-pressed') || 'false';
+        var state = btn.getAttribute('data-speech') || 'false';
 
         // ── Idle → Playing ────────────────────────────────────────────────
         if (state === 'false') {
@@ -19963,7 +19965,7 @@
             utterance.pitch = 1.0;
 
             utterance.onstart = function () {
-                btn.setAttribute('aria-pressed', 'true');
+                btn.setAttribute('data-speech', 'true');
                 btn.innerHTML = ICONS.listenStop;
                 var lbl = document.createElement('span');
                 lbl.textContent = 'Stop';
@@ -19976,12 +19978,12 @@
             };
 
             utterance.onpause = function () {
-                btn.setAttribute('aria-pressed', 'paused');
+                btn.setAttribute('data-speech', 'paused');
                 // Keep listenStop icon; CSS provides the yellow tint.
             };
 
             utterance.onresume = function () {
-                btn.setAttribute('aria-pressed', 'true');
+                btn.setAttribute('data-speech', 'true');
             };
 
             window.speechSynthesis.speak(utterance);
@@ -19991,7 +19993,7 @@
         // ── Playing → Paused ──────────────────────────────────────────────
         if (state === 'true') {
             window.speechSynthesis.pause();
-            btn.setAttribute('aria-pressed', 'paused');
+            btn.setAttribute('data-speech', 'paused');
             btn.innerHTML = ICONS.listen;
             var lblP = document.createElement('span');
             lblP.textContent = 'Resume';
@@ -20002,7 +20004,7 @@
         // ── Paused → Playing ──────────────────────────────────────────────
         if (state === 'paused') {
             window.speechSynthesis.resume();
-            btn.setAttribute('aria-pressed', 'true');
+            btn.setAttribute('data-speech', 'true');
             btn.innerHTML = ICONS.listenStop;
             var lblR = document.createElement('span');
             lblR.textContent = 'Stop';
@@ -20230,36 +20232,6 @@
             document.addEventListener('touchstart', _dismissBubbleMoreOnOutsidePointer, true);
             document.addEventListener('mousedown', _dismissBubbleMoreOnOutsidePointer, true);
         }
-
-        // Match the other transient menus: Escape is a reliable keyboard
-        // dismissal path and restores focus to the owning More trigger.
-        document.addEventListener('keydown', function (e) {
-            if (e.key !== 'Escape') return;
-            var openMenus = document.querySelectorAll(
-                '.ai-assistant-panel-bubble-action-more-menu[data-open="true"]'
-            );
-            if (!openMenus.length) return;
-            var restoreWrapper = null;
-            for (var i = 0; i < openMenus.length; i++) {
-                var wrapper = openMenus[i].parentElement;
-                if (!wrapper) continue;
-                if (!restoreWrapper && wrapper.contains &&
-                    wrapper.contains(document.activeElement)) {
-                    restoreWrapper = wrapper;
-                }
-                _closeBubbleMoreWrapper(wrapper, false);
-            }
-            if (!restoreWrapper && openMenus[0]) restoreWrapper = openMenus[0].parentElement;
-            if (restoreWrapper) {
-                var rootToggle = restoreWrapper.querySelector(
-                    '.ai-assistant-panel-bubble-action--more-toggle'
-                );
-                if (rootToggle && typeof rootToggle.focus === 'function') {
-                    try { rootToggle.focus({ preventScroll: true }); }
-                    catch (_) { try { rootToggle.focus(); } catch (_e) {} }
-                }
-            }
-        });
     }
 
     function _buildBubbleMore(answerText, shareOpts, retryOpts) {
@@ -20529,7 +20501,7 @@
                 'ai-assistant-panel-bubble-action--listen';
             listenBtn.type = 'button';
             listenBtn.setAttribute('role', 'menuitem');
-            listenBtn.setAttribute('aria-pressed', 'false');
+            listenBtn.setAttribute('data-speech', 'false');
             listenBtn.setAttribute('aria-label', 'Read this answer aloud');
             listenBtn.title = 'Listen — read answer aloud';
             listenBtn.innerHTML = ICONS.listen;
@@ -20590,7 +20562,7 @@
             'ai-assistant-panel-bubble-action--bookmark';
         bookmarkMenuBtn.type = 'button';
         bookmarkMenuBtn.setAttribute('role', 'menuitem');
-        bookmarkMenuBtn.setAttribute('aria-pressed', bookmarked ? 'true' : 'false');
+        bookmarkMenuBtn.setAttribute('data-marked', bookmarked ? 'true' : 'false');
         bookmarkMenuBtn.setAttribute(
             'aria-label',
             bookmarked ? 'Remove bookmark from this answer' : 'Bookmark this answer'
@@ -20601,12 +20573,12 @@
         bookmarkMenuBtn.appendChild(bookmarkMenuLbl);
         bookmarkMenuBtn.addEventListener('click', function (e) {
             e.stopPropagation();
-            var next = bookmarkMenuBtn.getAttribute('aria-pressed') !== 'true';
+            var next = bookmarkMenuBtn.getAttribute('data-marked') !== 'true';
             if (!_setAnswerBookmarked(bookmarkId, next)) {
                 showNotification('Bookmark could not be saved in this browser.', true);
                 return;
             }
-            bookmarkMenuBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
+            bookmarkMenuBtn.setAttribute('data-marked', next ? 'true' : 'false');
             bookmarkMenuBtn.setAttribute(
                 'aria-label',
                 next ? 'Remove bookmark from this answer' : 'Bookmark this answer'
@@ -22664,6 +22636,8 @@
         if (cfg.panelHamburger === false) return null;
         var btn = _createIconBtn('sheet-ham-' + idSuffix, 'Open menu', ICONS.menu);
         btn.title = 'Open menu';
+        btn.setAttribute('aria-haspopup', 'menu');
+        btn.setAttribute('aria-controls', 'ai-assistant-panel-hamburger-menu');
         btn.addEventListener('click', function (e) {
             e.stopPropagation();
             // ── Do NOT close the sheet. ───────────────────────────────────────
@@ -22672,7 +22646,7 @@
             if (!pop) return;
             pop.setAttribute('data-anchor', 'left');
             if (typeof pop._resetMore === 'function') pop._resetMore();
-            pop.setAttribute('data-open', 'true');
+            pop.setAttribute('data-open', pop.getAttribute('data-open') === 'true' ? 'false' : 'true');
         });
         return btn;
     }
@@ -41156,6 +41130,8 @@
         if (cfg.panelHamburger !== false) {
             hamburgerBtn = _createIconBtn('hamburger', 'Open menu', ICONS.menu);
             hamburgerBtn.title = 'Open menu';
+            hamburgerBtn.setAttribute('aria-haspopup', 'menu');
+            hamburgerBtn.setAttribute('aria-controls', 'ai-assistant-panel-hamburger-menu');
             hamburgerBtn.classList.add('ai-assistant-panel-header-menu');
             header.appendChild(hamburgerBtn);
         } else {
@@ -41522,6 +41498,7 @@
         rightOverflowBtn.type = 'button';
         rightOverflowBtn.setAttribute('aria-label', 'More options');
         rightOverflowBtn.setAttribute('aria-haspopup', 'menu');
+        rightOverflowBtn.setAttribute('aria-controls', 'ai-assistant-panel-hamburger-menu');
         rightOverflowBtn.title = 'More options';
         rightOverflowBtn.innerHTML = ICONS.overflowV;  // Vertical overflow dots — ICONS constant, safe.
         rightCluster.appendChild(rightOverflowBtn);
@@ -43617,14 +43594,6 @@
                 if (typeof hamburgerMenuEl._resetMore === 'function') hamburgerMenuEl._resetMore();
                 var open = hamburgerMenuEl.getAttribute('data-open') === 'true';
                 hamburgerMenuEl.setAttribute('data-open', open ? 'false' : 'true');
-                // Move focus into the menu on open. Without it the popover
-                // never receives keydown, so the accelerators printed on every
-                // row would be a promise the menu could not keep.
-                if (!open) {
-                    var first = hamburgerMenuEl
-                        .querySelector('.ai-assistant-panel-hamburger-item');
-                    if (first) { try { first.focus(); } catch (_) {} }
-                }
             });
 
             // Outside-click closes the popover (the panel listener below
@@ -44798,6 +44767,104 @@
         panel.addEventListener('focusout', function (event) { if (!event.relatedTarget) { setTimeout(keep, 0); } });
         document.addEventListener('pointerdown', function (event) {
             if (!panel.contains(event.target)) { place = []; }
+        }, true);
+    }
+
+    /**
+     * The keyboard in every menu of the assistant, by one rule.
+     *
+     * Opening a menu goes to its first entry. Up, Down, Home and End move.
+     * Escape closes the innermost open menu, only that one, and goes back to
+     * its button. A menu needs three things for it: ``role="menu"``, a button
+     * with ``aria-haspopup`` beside it or with ``aria-controls``, and that the
+     * button closes what it opened. Before, each of nine menus had its own
+     * keys, or none, and Escape closed the panel around it.
+     *
+     * Bound once for the page, in the capture phase: the menu comes before the
+     * panel behind it. The slash commands keep their own keys, because there
+     * the keyboard stays in the question.
+     */
+    var _menuKeyboardBound = false;
+    function _bindMenuKeyboard() {
+        if (_menuKeyboardBound) return;
+        _menuKeyboardBound = true;
+        var openedBy = new WeakMap();  // menu -> the button used for it; three buttons share the main menu
+
+        function buttons() {
+            return Array.prototype.slice.call(document.querySelectorAll(
+                'button[aria-haspopup="menu"], button[aria-haspopup="true"]'));
+        }
+        /** The open menu of a button, or null. */
+        function menuOf(button) {
+            var menu = document.getElementById(button.getAttribute('aria-controls') || '');
+            if (!menu) menu = button.parentElement && button.parentElement.querySelector('[role="menu"]');
+            return menu && menu.getAttribute('role') === 'menu' && _canTakeKeyboard(menu) ? menu : null;
+        }
+        function buttonOf(menu) {
+            var all = buttons().filter(function (button) { return menuOf(button) === menu && !menu.contains(button); });
+            var used = openedBy.get(menu);
+            return all.indexOf(used) >= 0 ? used : all.filter(_canTakeKeyboard)[0] || all[0] || null;
+        }
+        /** The menu an entry belongs to. A part that only unfolds inside a menu has no button and belongs to it. */
+        function scopeOf(el) {
+            var menu = el.closest('[role="menu"]');
+            while (menu && !buttonOf(menu) && menu.parentElement && menu.parentElement.closest('[role="menu"]')) {
+                menu = menu.parentElement.closest('[role="menu"]');
+            }
+            return menu;
+        }
+        function entries(menu) {
+            return Array.prototype.slice.call(menu.querySelectorAll('button, a[href], [role^="menuitem"]')).filter(function (el) {
+                return _canTakeKeyboard(el) && scopeOf(el) === menu;
+            });
+        }
+        function sync() {
+            buttons().forEach(function (button) {
+                var menu = menuOf(button);
+                button.setAttribute('aria-expanded', menu && buttonOf(menu) === button ? 'true' : 'false');
+            });
+        }
+
+        document.addEventListener('click', function (event) {
+            var button = event.target.closest && event.target.closest('button[aria-haspopup]');
+            setTimeout(function () {
+                var menu = button && button.isConnected && menuOf(button);
+                if (menu) openedBy.set(menu, button);
+                sync();
+                if (menu && !menu.contains(document.activeElement)) _giveKeyboard(entries(menu));
+            }, 0);
+        }, true);
+
+        document.addEventListener('keydown', function (event) {
+            if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+            var move = { ArrowDown: 1, ArrowUp: -1, Home: 0, End: 0 }[event.key];
+            if (event.key !== 'Escape' && move === undefined) return;
+            var active = document.activeElement;
+            if (!active || !active.closest || _isTextEntryTarget(active)) return;
+
+            var menu = scopeOf(active) || (active.closest('button[aria-haspopup]') === active ? menuOf(active) : null);
+            if (!menu && event.key === 'Escape') {
+                // The keyboard is elsewhere; the menu is on the screen all the same.
+                menu = buttons().map(menuOf).filter(Boolean).pop();
+            }
+            if (!menu) return;
+            if (event.key === 'Escape') {
+                var button = buttonOf(menu);
+                if (!button) return;
+                button.click();
+                if (_canTakeKeyboard(menu)) menu.setAttribute('data-open', 'false');
+                _giveKeyboard([button]);
+                sync();
+            } else {
+                var all = entries(menu), at = all.indexOf(active);
+                if (!all.length) return;
+                var next = event.key === 'Home' || (move === 1 && at < 0) ? 0
+                    : event.key === 'End' || (move === -1 && at < 0) ? all.length - 1
+                        : (at + move + all.length) % all.length;
+                all[next].focus();
+            }
+            event.preventDefault();
+            event.stopImmediatePropagation();
         }, true);
     }
 
@@ -50353,7 +50420,6 @@
         if (rec.menu && rec.menu.parentNode) rec.menu.parentNode.removeChild(rec.menu);
         if (rec.btn) rec.btn.setAttribute('aria-expanded', 'false');
         document.removeEventListener('click', rec.onDocClick, true);
-        document.removeEventListener('keydown', rec.onKeyDown, true);
         if (rec.onReflow) {
             if (rec.scroller) rec.scroller.removeEventListener('scroll', rec.onReflow, true);
             window.removeEventListener('resize', rec.onReflow);
@@ -50477,13 +50543,6 @@
                     // `btn.contains` covers the button and everything drawn
                     // inside it, which is what "clicked the trigger" means.
                     if (!menu.contains(e.target) && !btn.contains(e.target)) _closeFileMenu();
-                },
-                onKeyDown: function (e) {
-                    if (e.key !== 'Escape') return;
-                    // Focus returns to the trigger: closing a menu with the
-                    // keyboard must not strand focus at the top of the page.
-                    _closeFileMenu();
-                    if (typeof btn.focus === 'function') btn.focus();
                 }
             };
             btn.parentNode.appendChild(menu);
@@ -50496,7 +50555,6 @@
             _fileMenuOpen = rec;
             rec.onReflow = function () { _positionMenuNearTrigger(menu, btn); };
             document.addEventListener('click', rec.onDocClick, true);
-            document.addEventListener('keydown', rec.onKeyDown, true);
             // A menu anchored to a row inside a scrolling body has to follow
             // that row, or it detaches from its trigger the moment the reader
             // scrolls -- which is exactly when a long file list is being read.
@@ -50504,8 +50562,6 @@
             if (scroller) scroller.addEventListener('scroll', rec.onReflow, true);
             window.addEventListener('resize', rec.onReflow);
             rec.scroller = scroller;
-            var first = menu.querySelector('.ai-assistant-panel-changed-file-menu-item');
-            if (first && typeof first.focus === 'function') first.focus();
         });
         return btn;
     }

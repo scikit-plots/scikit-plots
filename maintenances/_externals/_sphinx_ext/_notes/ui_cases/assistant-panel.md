@@ -218,6 +218,25 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>panel.arrow-keys-in-the-menu</code> (edge) The arrow keys move through the main menu, Escape closes only the menu</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Open menu**
+5. Wait 0.3 s
+6. Press the key `ArrowDown`
+7. → the keyboard is in the menuitem **Endpoint Configuration, shortcut E**
+8. Press the key `Home`
+9. → the keyboard is in the menuitem **Model Configuration, shortcut M**
+10. Press the key `Escape`
+11. → the keyboard is in `#ai-assistant-panel-hamburger`
+12. → the field **Your question** is visible
+
+</details>
+
 <details><summary><code>panel.leave-while-answering</code> (failure) Leaving the page during an answer is not reported as a network failure</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/leaving-during-an-answer-is-called-a-failure.md`

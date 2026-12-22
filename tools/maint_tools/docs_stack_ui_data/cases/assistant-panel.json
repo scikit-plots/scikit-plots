@@ -337,6 +337,25 @@
     "desktop",
     "phone"
    ]
+  },
+  {
+   "id": "panel.arrow-keys-in-the-menu",
+   "title": "The arrow keys move through the main menu, Escape closes only the menu",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Open menu",
+    "wait | 0.3",
+    "press | ArrowDown",
+    "focus-in | menuitem: Endpoint Configuration, shortcut E",
+    "press | Home",
+    "focus-in | menuitem: Model Configuration, shortcut M",
+    "press | Escape",
+    "focus-in | css: #ai-assistant-panel-hamburger",
+    "see | label: Your question"
+   ]
   }
  ]
 }

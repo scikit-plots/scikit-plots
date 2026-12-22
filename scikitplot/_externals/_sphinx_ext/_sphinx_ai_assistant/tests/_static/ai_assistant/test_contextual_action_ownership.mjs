@@ -60,7 +60,7 @@ t('closing root More uses centralized atomic close', /if \(isOpen\)[\s\S]*?_clos
 t('focus leaving root More uses centralized atomic close', /focusout[\s\S]*?_closeBubbleMoreWrapper\(wrapper, false\)/.test(more));
 t('central close collapses nested disclosure', closeMore.includes("secondaryToggle.setAttribute('aria-expanded', 'false')") && closeMore.includes("secondaryBody.setAttribute('data-open', 'false')") && closeMore.includes('secondaryBody.hidden = true'));
 
-t('Bookmark is reversible aria-pressed state', more.includes("bookmarkMenuBtn.setAttribute('aria-pressed', next ? 'true' : 'false')"));
+t('Bookmark is reversible, and its label says the next step', more.includes("bookmarkMenuBtn.setAttribute('data-marked', next ? 'true' : 'false')"));
 t('Bookmark failure remains visible', more.includes('Bookmark could not be saved in this browser.'));
 t('bookmark storage remains versioned', src.includes("_ANSWER_BOOKMARKS_KEY = 'ai-assistant-answer-bookmarks-v1'"));
 t('bookmark storage remains bounded', src.includes('_ANSWER_BOOKMARKS_MAX = 500'));
