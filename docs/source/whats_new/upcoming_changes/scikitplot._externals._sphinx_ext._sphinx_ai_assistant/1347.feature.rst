@@ -1,0 +1,3 @@
+- AI assistant: with their own key for Google Gemini, OpenAI or OpenRouter,
+  readers can make images and change them. The model gets the description only,
+  and the images stay in the browser for at most a day.
