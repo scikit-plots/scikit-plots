@@ -555,12 +555,10 @@ MUTANTS: list[dict[str, str]] = [
      'harness': '_static/ai_assistant/test_share_conversation_dom.mjs'},
     {'id': 'share-global-save-crosses-conversation',
      'why': 'A delayed Global Share response belongs to the conversation that created it; removing the '
-            'success identity guard can attach old server state to a new chat.',
-     'find': '            function success(res) {\n'
-             '                if (opConversationId !== boundConversationId || opConversationId !== '
-             '_getConversationId()) return;',
-     'replace': '            function success(res) {\n                void opConversationId;',
-     'harness': '_static/ai_assistant/test_share_conversation.mjs'},
+            'guard can attach old server state to a new chat.',
+     'find': '                if (!_sameChat()) {\n                    _release(); _renderArtifacts();',
+     'replace': '                if (false) {\n                    _release(); _renderArtifacts();',
+     'harness': '_static/ai_assistant/test_share_conversation_dom.mjs'},
     {
         "id": "share-export-mode-observers-not-notified",
         "why": (
@@ -736,8 +734,8 @@ MUTANTS: list[dict[str, str]] = [
      'harness': '_cf_worker/test_index__global_share_capability.mjs'},
     {'id': 'global-share-patch-uses-endpoint-token',
      'why': 'Share update ownership is the per-share edit capability, never the endpoint create credential.',
-     'find': "                _patchGlobalShare(base, _globalShareState.uuid, _globalShareState.editToken,",
-     'replace': "                _patchGlobalShare(base, _globalShareState.uuid, g.token,",
+     'find': "                _patchGlobalShare(base, published.uuid, published.editToken,",
+     'replace': "                _patchGlobalShare(base, published.uuid, g.token,",
      'harness': '_cf_worker/test_index__global_share_capability.mjs'},
     {'id': 'global-share-edit-token-persisted',
      'why': 'The Global edit capability is intentionally page-memory-only; persisting it enlarges '

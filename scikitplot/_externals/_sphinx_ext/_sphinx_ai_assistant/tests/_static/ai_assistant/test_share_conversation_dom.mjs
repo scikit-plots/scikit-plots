@@ -171,4 +171,36 @@ t('Global request immediately renders pending panel',pendingSheet.querySelector(
 t('Global request renders Creating title before callback',!!byText(pendingSheet,'Creating global link…'));
 t('Global pending result is aria-busy',pendingSheet.querySelector('.ai-assistant-conv-share-result')?.getAttribute('aria-busy'),'true');
 
+// The answer comes after a new chat: the link is public, so it must be known.
+async function lateAnswer(name,answer,{update=false,before=false}={}){
+  ss={};currentConversationId=name;_managedConversationArtifacts.length=0;notices.length=0;const calls=[];
+  const id='ab'.repeat(16),ok={uuid:id,editToken:'edit-'+name,expiresAt:'2099-09-28T00:00:00Z'};
+  globalThis._postGlobalShare=(b,tk,payload,envelope,yes,no)=>{calls.push({kind:'create',envelope,yes,no});};
+  globalThis._patchGlobalShare=(b,i,ed,payload,yes,no)=>{calls.push({kind:'update',yes,no});};
+  const box=_buildConversationShareSheet('json');root.appendChild(box);await box.querySelector('[data-key="global"]').click();
+  const button=box.querySelector('.ai-assistant-conv-share-generate-btn');
+  const fresh=()=>{currentConversationId=name+'-new';document.dispatchEvent(new CustomEvent('ai-assistant-conversation-reset',{detail:{conversationId:name+'-new'}}));};
+  if(update){await button.click();calls[0].yes(ok);calls.length=0;}
+  if(before){const make=globalThis._newOperationEnvelope;globalThis._newOperationEnvelope=()=>{fresh();return make();};await button.click();globalThis._newOperationEnvelope=make;}
+  else{await button.click();await box.querySelector('[data-key="download"]').click();t(name+': a waiting button says what it waits for',/Creating|Updating/.test(button.textContent)&&button.disabled);fresh();}
+  await answer(calls,ok);
+  const rows=box.querySelectorAll('.ai-assistant-conv-share-artifact');
+  return{box,button,calls,rows,revoke:rows[0]&&byText(rows[0],'Revoke'),result:box.querySelector('.ai-assistant-conv-share-result').style.display,said:notices.map(n=>n.msg).join(' | ')};
+}
+let late=await lateAnswer('late-ok',(c,ok)=>c[0].yes(ok));
+t('a late link is in the list',late.rows.length,1);t('a late link can be revoked',!!late.revoke);t('a late link is announced',late.said.includes('earlier chat is ready'));
+t('a late link does not fill the box of the new chat',late.result,'none');t('the button works again',late.button.disabled,false);t('the button has its name again',late.button.textContent,'Save JSON');
+t('the new chat does not update the old link',!ss['ai-assistant-global-share:v2']);t('the late link belongs to its chat',_managedConversationArtifacts[0].conversationId,'late-ok');
+t('the record survives a reload',(ss['ai-assistant-global-share-ledger:v1']||'').includes('ab'.repeat(16)));
+late=await lateAnswer('late-lost',(c,ok)=>{c[0].no({status:0});t('a lost answer is asked for again with the same key',c.length===2&&c[1].envelope===c[0].envelope);c[1].yes(ok);});
+t('a link whose answer was lost is found',late.rows.length,1);t('and the button works',late.button.disabled,false);
+late=await lateAnswer('late-unknown',c=>{c[0].no({status:0});c[1].no({status:503});});
+t('asked once more, not for ever',late.calls.length,2);t('an unknown outcome is said with its end',late.said.includes('not known')&&late.said.includes('30 days'));t('the button works after an unknown outcome',late.button.disabled,false);
+late=await lateAnswer('late-refused',c=>c[0].no({status:429}));
+t('a refusal is not repeated',late.calls.length,1);t('a refusal is said',late.said.includes('was not made'));t('the button works after a refusal',late.button.disabled,false);
+late=await lateAnswer('late-update',c=>c[0].no({status:500}),{update:true});
+t('a failed update is said',late.said.includes('was not updated'));t('the button works after a failed update',late.button.disabled,false);
+late=await lateAnswer('late-start',()=>{},{before:true});
+t('a new chat before the request: nothing is sent',late.calls.length,0);t('and nothing waits',late.button.disabled,false);t('and no box is shown',late.result,'none');
+
 console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);

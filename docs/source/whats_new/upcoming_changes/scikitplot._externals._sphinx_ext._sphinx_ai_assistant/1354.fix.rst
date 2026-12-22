@@ -1,0 +1,3 @@
+- A public link that is made while the reader starts a new chat is no longer lost:
+  it is in the list, where it can be revoked, and the button of **Save or share
+  conversation** works again after every answer of the service.

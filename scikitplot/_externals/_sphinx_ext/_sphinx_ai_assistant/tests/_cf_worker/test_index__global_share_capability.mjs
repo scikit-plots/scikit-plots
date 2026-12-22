@@ -34,8 +34,8 @@ lacks(outer, /payload\s*=\s*\{[^}]*content\s*:/, 'Global payload no longer sends
 lacks(outer, /payload\s*=\s*\{[^}]*mimeType\s*:/, 'Global payload no longer sends MIME authority');
 lacks(outer, /payload\s*=\s*\{[^}]*ext\s*:/, 'Global payload no longer sends extension authority');
 has(outer, /editToken:\s*editToken/, 'POST result retains edit capability in live state');
-has(outer, /_globalShareState && _globalShareState\.uuid && _globalShareState\.editToken/, 'fixed update requires live edit capability');
-has(outer, /_patchGlobalShare\([\s\S]{0,220}_globalShareState\.editToken/, 'fixed update call passes the per-share edit capability');
+has(outer, /published && published\.uuid && published\.editToken/, 'fixed update requires live edit capability');
+has(outer, /_patchGlobalShare\([\s\S]{0,220}published\.editToken/, 'fixed update call passes the per-share edit capability');
 has(outer, /read-only restored · status not checked/, 'restored public URL is explicitly read-only for mutation');
 const loadSSStart = outer.indexOf('function _loadGlobalSS');
 const loadSSEnd = outer.indexOf('function _saveGlobalSS', loadSSStart);
