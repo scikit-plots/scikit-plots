@@ -223,7 +223,7 @@ This part is written by the tool from the cases. Do not edit it.
 
 <details><summary><code>answer.inline-code</code> (normal) Inline code is shown letter by letter</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md`
+Sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -238,7 +238,7 @@ Sites: main, learn · windows: desktop, phone · effect: model · **known defect
 
 <details><summary><code>answer.table</code> (normal) A table is shown as a table</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md`
+Sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -253,7 +253,7 @@ Sites: main, learn · windows: desktop, phone · effect: model · **known defect
 
 <details><summary><code>answer.numbered-steps</code> (normal) Steps with code between them keep their numbers</summary>
 
-Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md`
+Sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**

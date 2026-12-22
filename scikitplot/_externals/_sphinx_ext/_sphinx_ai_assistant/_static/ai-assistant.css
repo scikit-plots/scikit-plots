@@ -5359,6 +5359,68 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     line-height: 1.5;
 }
 
+/* A list inside a list has no gap of its own, and a paragraph the usual one. */
+.ai-assistant-panel-bubble--assistant li > .ai-md-ul,
+.ai-assistant-panel-bubble--assistant li > .ai-md-ol {
+    margin-top: 0.15em;
+    margin-bottom: 0.15em;
+}
+.ai-assistant-panel-bubble--assistant .ai-md-task {
+    list-style: none;
+}
+.ai-assistant-panel-bubble--assistant .ai-md-task > input {
+    margin: 0 0.4em 0 -1.2em;
+    vertical-align: -0.1em;
+}
+.ai-assistant-panel-bubble--assistant .ai-md-task > input + .ai-md-p {
+    display: inline;
+}
+
+/* Tables: a wide one scrolls inside the bubble. */
+.ai-assistant-panel-bubble--assistant .ai-md-table-wrap {
+    max-width: 100%;
+    margin: 0.4em 0 0.65em;
+    overflow-x: auto;
+}
+.ai-assistant-panel-bubble--assistant .ai-md-table-wrap:focus-visible {
+    outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
+    outline-offset: 1px;
+}
+.ai-assistant-panel-bubble--assistant .ai-md-table {
+    width: auto;
+    margin: 0;
+    border-collapse: collapse;
+    font-size: 0.92em;
+    line-height: 1.4;
+}
+.ai-assistant-panel-bubble--assistant .ai-md-table th,
+.ai-assistant-panel-bubble--assistant .ai-md-table td {
+    min-width: 4rem;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid var(--pst-color-border, var(--color-foreground-border, #c9ccd1));
+    text-align: start;
+    vertical-align: top;
+    /* A word is not broken to make a column fit: the table scrolls. */
+    overflow-wrap: normal;
+    word-break: normal;
+}
+.ai-assistant-panel-bubble--assistant .ai-md-table th {
+    font-weight: 700;
+    background: var(--pst-color-surface, var(--color-background-secondary, #f3f4f5));
+}
+.ai-assistant-panel-bubble--assistant .ai-md-table .ai-md-cell--center { text-align: center; }
+.ai-assistant-panel-bubble--assistant .ai-md-table .ai-md-cell--end { text-align: end; }
+
+/* Quotes */
+.ai-assistant-panel-bubble--assistant .ai-md-quote {
+    margin: 0.4em 0 0.65em;
+    padding: 0.1rem 0 0.1rem 0.75rem;
+    border: 0;
+    border-inline-start: 3px solid var(--pst-color-border, var(--color-foreground-border, #c9ccd1));
+    background: transparent;
+    color: inherit;
+}
+
 /* Links inside assistant bubbles */
 .ai-assistant-panel-bubble--assistant a {
     color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
