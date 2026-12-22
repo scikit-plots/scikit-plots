@@ -2046,6 +2046,29 @@ From 13 September to 22 December 2026 “Stop” failed on an unknown name befor
 
 </details>
 
+<details><summary><code>endpoints.import-names-the-chat-address</code> (hostile) The notice of an import names the new chat address</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/import-notice-names-the-wrong-address.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Mine`
+10. Type into `#ep-add-base`: `https://mine.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Press the button **Import endpoint profiles from JSON**
+14. Type into `#ai-assistant-panel-ep-import-json`: `{"custom_mine": {"label": "Mine", "base": "https://mine.example.com", "chat": "https://other.example.net/v1/chat/completions"}}`
+15. Wait 0.6 s
+16. → `#ai-assistant-panel-ep-import-profiles-form` says `other.example.net`
+
+</details>
+
 <details><summary><code>endpoints.import-is-text</code> (hostile) A name from an imported file is shown as text and runs nothing</summary>
 
 Sites: main, learn · windows: desktop · effect: none
