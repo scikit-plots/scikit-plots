@@ -591,6 +591,10 @@ One file decides it for the whole repository: `.github/ci/run_policy.json`.
 `main` it started from. A run takes up to 47 minutes; on a busy day the next merge comes sooner. A
 stopped run sends no report and marks a good commit as failed.
 
+It is also the proof that a pull request was tested. The OpenSSF Scorecard (*CI-Tests*) looks for
+one successful check on the last commit of each merged pull request. A pull request that is merged
+a minute after its last commit has it, because this run goes on to its end.
+
 **A new workflow** gets the default:
 
 ```bash

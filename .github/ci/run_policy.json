@@ -34,7 +34,7 @@
   "workflows": {
     "ci_codecov_test_coverage.yml": {
       "kind": "every-run",
-      "why": "Codecov needs the report of every commit of main, because the next pull requests are compared with it. A stopped run uploads nothing and marks a good commit as failed: commit 4366d414 started at 11:50 on 2026-12-22 and was stopped by the merge at 12:15."
+      "why": "Codecov needs the report of every commit of main, because the next pull requests are compared with it. A stopped run uploads nothing and marks a good commit as failed: commit 4366d414 started at 11:50 on 2026-12-22 and was stopped by the merge at 12:15. It is also the successful check that a pull request keeps when it is merged at once; the OpenSSF Scorecard (CI-Tests) counts pull requests without one as untested."
     },
     "ci_claude_plugins_publish.yml": {
       "kind": "publisher",
