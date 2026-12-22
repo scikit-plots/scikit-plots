@@ -44087,12 +44087,34 @@
 
     // ── Panel state management ────────────────────────────────────────────────
 
+    /** The end of a closing animation that is still running, or null. */
+    var _panelHideTimer = null;
+
+    /**
+     * Hide the panel when its closing animation has ended. There is one timer,
+     * and opening the panel clears it: the last press of the reader wins.
+     * With a timer for each press, the end of an old one hid a panel that had
+     * just been opened again, together with the button that opens it.
+     *
+     * @param {number}   delay  Length of the animation in milliseconds.
+     * @param {Function} [then] Called after the panel is hidden.
+     */
+    function _hidePanelAfter(delay, then) {
+        clearTimeout(_panelHideTimer);
+        _panelHideTimer = setTimeout(function () {
+            _panelHideTimer = null;
+            if (_aiPanelEl) _aiPanelEl.style.display = 'none';
+            if (then) then();
+        }, delay);
+    }
+
     /** Toggle the AI panel open/closed. Creates it on first call. */
     function toggleAIPanel() {
         if (!_aiPanelEl) _aiPanelEl = createAIPanel();
 
-        var isVisible = _aiPanelEl.style.display !== 'none';
-        if (isVisible) {
+        // A panel that is closing is still on screen, but counts as closed.
+        var isOpen = _aiPanelEl.style.display !== 'none' && _panelHideTimer === null;
+        if (isOpen) {
             closeAIPanel();
         } else {
             _openAIPanel();
@@ -44101,6 +44123,8 @@
 
     /** Slide the panel in (shared by toggleAIPanel and restoreAIPanel). */
     function _openAIPanel() {
+        clearTimeout(_panelHideTimer);
+        _panelHideTimer = null;
         if (!_aiPanelEl) _aiPanelEl = createAIPanel();
         else _refreshModelCatalog();
 
@@ -44128,6 +44152,7 @@
 
         var inp = document.getElementById('ai-assistant-panel-input');
         if (inp) setTimeout(function () {
+            if (_panelHideTimer !== null) return;   // closed again meanwhile
             inp.focus();
             /* Resize on open: handles the case where the panel is reopened with
                a pre-filled textarea (retry, chip, or restored draft). */
@@ -44144,15 +44169,12 @@
         _closeAttachmentPreview(false);
         if (typeof _aiPanelEl._resetAttachmentDropUi === 'function') _aiPanelEl._resetAttachmentDropUi();
         _aiPanelEl.classList.remove('ai-assistant-panel--open');
-        setTimeout(function () {
-            if (_aiPanelEl) {
-                _aiPanelEl.style.display = 'none';
-                _aiPanelEl.setAttribute('data-minimized', 'true');
-            }
+        _hidePanelAfter(280, function () {
+            _aiPanelEl.setAttribute('data-minimized', 'true');
             // Always shown while minimized, even when the reader hid the idle
             // pill: the conversation is still live and this is the way back.
             _applyPanelTriggerVisibility('minimized');
-        }, 280);
+        });
     }
 
     /** Restore from minimized state. */
@@ -44174,9 +44196,7 @@
         _applyPanelTriggerVisibility('idle');
         // Stop speech recognition if active
         _stopSpeechRecognition();
-        setTimeout(function () {
-            if (_aiPanelEl) _aiPanelEl.style.display = 'none';
-        }, 300);
+        _hidePanelAfter(300);
         var dropBtn = document.getElementById('ai-assistant-button-dropdown');
         if (dropBtn) dropBtn.focus();
     }
