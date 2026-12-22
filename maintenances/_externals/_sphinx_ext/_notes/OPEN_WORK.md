@@ -14,12 +14,12 @@ Order: what loses a reader's work or money, then what stops them, then what conf
 | 3 | `_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md` | cut replies, missing fields and refusals are misreported |
 | 4 | `_sphinx_ai_learn/drafts-duplicate-subjects-and-publish-to-one-repo.md`, steps 4b-4e | "Download handoff" cannot be imported, so there is no way around a refused publication |
 | 5 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |
-| 6 | `_sphinx_feedback/failed-feedback-locks-the-widget.md` | one failure leaves no way to retry or change the answer |
-| 7 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
-| 8 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
-| 9 | `_sphinx_ai_assistant/focus-moves-behind-the-open-panel.md` | keyboard and touch in the open panel |
-| 10 | `_sphinx_ai_learn/one-template-for-any-subject-domain.md` | room to grow, then domain packs, lineage, sources, tracking |
-| 11 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md` | dedicated feedback repositories |
+| 6 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
+| 7 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
+| 8 | `_sphinx_ai_assistant/focus-moves-behind-the-open-panel.md` | keyboard and touch in the open panel |
+| 9 | `_sphinx_ai_learn/one-template-for-any-subject-domain.md` | room to grow, then domain packs, lineage, sources, tracking |
+| 10 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md` | dedicated feedback repositories |
+| 11 | `_sphinx_ai_learn/section-feedback-can-count-one-reader-twice.md` | a changed rating after a lost reply is counted next to the first |
 | 12 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | keep the real-browser audit in the repository |
 
 Rows 1, 3, 4 and 5 touch the same studio scripts: one person at a time.
@@ -30,4 +30,4 @@ Rows 1, 3, 4 and 5 touch the same studio scripts: one person at a time.
   the last one. #1276 was merged with only its first commit; its code never reached `main`.
 - Run **all** `_sphinx_ext` suites, not only the folder you changed: tests of one extension read the
   source of another (#1277, #1280).
-- Unit tests alone missed every item in rows 1-6. Use the page in a real browser before saying it works.
+- Unit tests alone missed every item in rows 1-5. Use the page in a real browser before saying it works.
