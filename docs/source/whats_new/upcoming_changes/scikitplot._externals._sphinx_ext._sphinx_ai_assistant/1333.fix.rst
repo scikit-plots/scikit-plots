@@ -1,0 +1,3 @@
+- AI assistant: a rating stays in the browser until you press "Send to the
+  maintainers". One press on a thumb sent the question, the answer and attached
+  files before.

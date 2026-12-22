@@ -1116,26 +1116,22 @@
     }
 
     // Content-bearing maintainer feedback is an explicit authority separate from
-    // local rating state and generic page feedback. The Sphinx config supplies
-    // only the initial review state; a valid
-    // stored reader ON/OFF preference wins thereafter. The review permission
-    // authorizes one Q&A + rating + optional
-    // note to enter the configured repository review workflow. In consent
-    // v2 the same visible permission also authorizes training use only after
-    // an authorized maintainer merges that review.
+    // local rating state and generic page feedback. Only the reader gives it:
+    // for one answer with "Send to the maintainers" under a rating, or for all
+    // later ratings with the switch in the feedback workspace. A site cannot
+    // give it for them; its setting only decides whether the button is there.
+    // It covers one Q&A + rating + optional note in the configured repository
+    // review. In consent v2 it also covers training use, after an authorized
+    // maintainer merged that review.
     var _FEEDBACK_REVIEW_CONSENT_VERSION = '2.0.0';
     var _FEEDBACK_TRAINING_CONSENT_VERSION = '1.0.0';
     var _FEEDBACK_REVIEW_PREF_KEY = 'ai-assistant-feedback-review-consent';
     var _feedbackReviewGrantedAt = null;
 
     function _readFeedbackReviewConsent() {
-        var configuredDefault = !(typeof _cfg === 'function' && _cfg().panelFeedbackReviewDefault === false);
         try {
             var raw = localStorage.getItem(_FEEDBACK_REVIEW_PREF_KEY);
-            if (!raw) {
-                _feedbackReviewGrantedAt = configuredDefault ? Date.now() : null;
-                return configuredDefault;
-            }
+            if (!raw) return false;
             var saved = JSON.parse(raw);
             if (!saved || saved.version !== _FEEDBACK_REVIEW_CONSENT_VERSION ||
                     typeof saved.enabled !== 'boolean') return false;
@@ -1157,7 +1153,7 @@
 
     function _feedbackReviewStatusText() {
         if (!_feedbackReviewEnabled) {
-            return 'Local only — Q&A text and written notes are not sent to repository review. Enable sharing only if you want maintainers to review this feedback.';
+            return 'Ratings stay in this browser. You can send a single one with the button under it, or switch this on to send every rating.';
         }
         if (_feedbackReviewServerInfo && _feedbackReviewServerInfo.ready === false) {
             return 'Permission active, but the configured service does not currently advertise a ready feedback-review workflow. Ratings still remain local unless a review request succeeds.';
@@ -8623,8 +8619,14 @@
         } catch (_) {}
     }
 
-    function _queueFeedbackReview(detail, answerIndex, answerText, questionText, cfg) {
-        if (!_feedbackReviewEnabled) return;
+    /**
+     * Send a rating with its question and answer to the review.
+     *
+     * @param {number} [grantedAt]  When the reader pressed "Send" for this one
+     *     answer. Without it, only the switch for all ratings allows sending.
+     */
+    function _queueFeedbackReview(detail, answerIndex, answerText, questionText, cfg, grantedAt) {
+        if (!_feedbackReviewEnabled && !grantedAt) return;
         _feedbackReviewRequest(detail, function (res) {
             if (res && res.error) {
                 var msg = res.status === 409
@@ -8640,7 +8642,37 @@
                 showNotification((res.reviewUpdate === 'updated' ? 'Feedback review updated' : 'Feedback submitted for maintainer review') + ' · revision ' + (res.reviewRevision || 1) + '.', false);
             }
             _refreshFeedbackThanksIfVisible(answerIndex, answerText, questionText, cfg);
+        }, grantedAt);
+    }
+
+    /** Offer to send one saved rating; nothing has left the browser before. */
+    function _appendFeedbackSendOffer(container, answerIndex, answerText, questionText, cfg) {
+        var stored = _feedbackStore[answerIndex];
+        if (!stored || cfg.panelFeedbackReviewDefault === false || !_resolveFeedbackReviewEndpoint()) return;
+        var active = _getActiveFeedbackReview(answerIndex);
+        var detail = Object.assign({}, stored, { answerIndex: answerIndex });
+        var payload = _feedbackReviewPayload(detail);
+        if (_feedbackReviewPayloadIssue(payload)) return;
+        if (active && active.fingerprint === _feedbackReviewFingerprint(payload)) return;
+
+        var offer = document.createElement('div');
+        offer.className = 'ai-assistant-panel-feedback-offer';
+        var text = document.createElement('p');
+        text.textContent = active
+            ? 'You changed this rating. The change is only in this browser.'
+            : 'Saved in this browser only. You can send it with this question and answer. They become public, and may be used to improve a model.';
+        offer.appendChild(text);
+        var send = document.createElement('button');
+        send.type = 'button';
+        send.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-feedback-send';
+        send.textContent = active ? 'Send the change' : 'Send to the maintainers';
+        send.addEventListener('click', function () {
+            send.disabled = true;
+            send.textContent = 'Sending\u2026';
+            _queueFeedbackReview(detail, answerIndex, answerText, questionText, cfg, Date.now());
         });
+        offer.appendChild(send);
+        container.appendChild(offer);
     }
 
     function _showFeedbackThanks(container, answerIndex, answerText, questionText, cfg) {
@@ -8733,11 +8765,9 @@
             reviewActions.appendChild(withdraw);
             reviewWrap.appendChild(reviewActions);
             container.appendChild(reviewWrap);
-        } else if (_feedbackReviewEnabled) {
-            var pendingHint = document.createElement('p');
-            pendingHint.className = 'ai-assistant-panel-feedback-review-hint';
-            pendingHint.textContent = 'Review & model-improvement sharing is ON. Saving or changing this rating will create/update one repository review; only a maintainer merge makes the Q&A + quality signal training-eligible.';
-            container.appendChild(pendingHint);
+        }
+        if (!_feedbackReviewEnabled) {
+            _appendFeedbackSendOffer(container, answerIndex, answerText, questionText, cfg);
         }
     }
 
@@ -9322,7 +9352,7 @@
         return 'ai-contribution-' + scopeSlug + '-' + stamp + '.json';
     }
 
-    function _feedbackReviewPayload(detail) {
+    function _feedbackReviewPayload(detail, grantedAt) {
         detail = detail || {};
         var answerIndex = typeof detail.answerIndex === 'number' ? detail.answerIndex : null;
         var qa = answerIndex != null ? _contributionQaAtIndex(answerIndex) : null;
@@ -9337,7 +9367,7 @@
             schemaVersion: _FEEDBACK_REVIEW_SCHEMA_VERSION,
             consentFlag: true,
             consentVersion: _FEEDBACK_REVIEW_CONSENT_VERSION,
-            consentAt: _feedbackReviewGrantedAt || Date.now(),
+            consentAt: grantedAt || _feedbackReviewGrantedAt || Date.now(),
             trainingConsentFlag: true,
             trainingConsentVersion: _FEEDBACK_TRAINING_CONSENT_VERSION,
             feedbackId: detail.feedbackId || null,
@@ -9353,7 +9383,9 @@
             ratingScaleMin: Number(detail.ratingScaleMin),
             ratingScaleMax: Number(detail.ratingScaleMax),
             message: String(detail.message || '').slice(0, _CONTRIBUTION_NOTE_MAX_CHARS),
-            query: String((qa && qa.query) || detail.query || '').slice(0, _CONTRIBUTION_MAX_MESSAGE_CHARS),
+            // The text of attached files is not a part of what "this question" says.
+            query: _splitQuestionWithAttachments((qa && qa.query) || detail.query || '')
+                .question.slice(0, _CONTRIBUTION_MAX_MESSAGE_CHARS),
             answer: String((qa && qa.answer) || detail.answer || '').slice(0, _CONTRIBUTION_MAX_MESSAGE_CHARS),
             model: _feedbackReviewModelAttribution(model),
             page: _sanitizePage(String(detail.page || '')),
@@ -9375,8 +9407,8 @@
         return '';
     }
 
-    function _feedbackReviewRequest(detail, onResult) {
-        if (!_feedbackReviewEnabled || !_feedbackReviewGrantedAt) {
+    function _feedbackReviewRequest(detail, onResult, grantedAt) {
+        if (!grantedAt && (!_feedbackReviewEnabled || !_feedbackReviewGrantedAt)) {
             if (typeof onResult === 'function') onResult({ skipped: true, reason: 'permission-off' });
             return false;
         }
@@ -9385,7 +9417,7 @@
             if (typeof onResult === 'function') onResult({ skipped: true, reason: 'endpoint-missing' });
             return false;
         }
-        var payload = _feedbackReviewPayload(detail);
+        var payload = _feedbackReviewPayload(detail, grantedAt);
         var payloadIssue = _feedbackReviewPayloadIssue(payload);
         if (payloadIssue) {
             if (typeof onResult === 'function') onResult({ error: true, status: 422, message: payloadIssue, reason: 'payload-incomplete' });
@@ -22081,6 +22113,7 @@
                     fbBlock.innerHTML = '';
                     _showFeedbackThanks(fbBlock, answerIndex, answerText, questionText, cfg);
                     fbBlock.classList.add('ai-assistant-panel-feedback--revealed');
+                    if (typeof fbBlock.scrollIntoView === 'function') fbBlock.scrollIntoView({ block: 'nearest' });
                 }
             });
 
@@ -35207,7 +35240,7 @@
             // submission button for the same operation.
             var consentGroup = _contributionSection(
                 'Review status',
-                'When Maintainer feedback review is On, saving a quick rating or detailed feedback creates or updates the same provider review automatically. This section is only for status and lifecycle management.'
+                'A rating is sent when you press the button under it. While Maintainer feedback review is On, every saved rating is sent. This section shows what became of it.'
             );
             wrap.appendChild(consentGroup);
 
@@ -35221,7 +35254,7 @@
                 idleStrong.textContent = 'No active maintainer review';
                 var idleText = document.createElement('span');
                 if (!_feedbackReviewEnabled) {
-                    idleText.textContent = 'Sharing is Off. Ratings still work locally; turn on Maintainer feedback review above only if you want future rating saves reviewed.';
+                    idleText.textContent = 'Nothing was sent. The button under a rating sends that one.';
                 } else if (!entry) {
                     idleText.textContent = 'Choose and save a quick or detailed rating for this Q&A to create the review.';
                 } else if (reviewPayloadIssue) {

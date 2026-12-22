@@ -1,0 +1,65 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_rating_is_private or test_configurable_defaults"
+  ],
+  "mutations": [
+    {
+      "label": "a site agrees for the reader",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!raw) return false;\n            var saved = JSON.parse(raw);\n            if (!saved || saved.version !== _FEEDBACK_REVIEW_CONSENT_VERSION ||",
+      "new": "            if (!raw) { _feedbackReviewGrantedAt = Date.now(); return !!_cfg(); }\n            var saved = JSON.parse(raw);\n            if (!saved || saved.version !== _FEEDBACK_REVIEW_CONSENT_VERSION ||"
+    },
+    {
+      "label": "a thumb sends",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!_feedbackReviewEnabled && !grantedAt) return;",
+      "new": "        grantedAt = grantedAt || Date.now();"
+    },
+    {
+      "label": "the request forgets the press",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!grantedAt && (!_feedbackReviewEnabled",
+      "new": "        if ((!_feedbackReviewEnabled"
+    },
+    {
+      "label": "files are sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": ")\n                .question.slice(0, _CONTRIBUTION_MAX_MESSAGE_CHARS)",
+      "new": ").question.concat((qa && qa.query) || '')"
+    },
+    {
+      "label": "the time is not the press",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "consentAt: grantedAt || _feedbackReviewGrantedAt",
+      "new": "consentAt: _feedbackReviewGrantedAt || 1 || grantedAt"
+    },
+    {
+      "label": "sent twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            send.disabled = true;\n            send.textContent",
+      "new": "            send.textContent"
+    },
+    {
+      "label": "offered again after sending",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (active && active.fingerprint === _feedbackReviewFingerprint(payload)) return;\n",
+      "new": ""
+    },
+    {
+      "label": "a site cannot leave it out",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "cfg.panelFeedbackReviewDefault === false || !_resolveFeedbackReviewEndpoint()",
+      "new": "!_resolveFeedbackReviewEndpoint()"
+    }
+  ]
+}
