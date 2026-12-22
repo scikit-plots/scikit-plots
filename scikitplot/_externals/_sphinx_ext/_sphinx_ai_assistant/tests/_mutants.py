@@ -1403,6 +1403,20 @@ MUTANTS: list[dict[str, str]] = [
         "harness": "_static/ai_assistant/test_working_file_binding.mjs",
     },
     {
+        "id": "stop-fails-before-it-ends-the-request",
+        "why": "An unknown name here kept Stop from ending the request for three months; the answer ran on and was paid for. Tests that looked for text in the source stayed green.",
+        "find": "        if (sendBtn) sendBtn.disabled = _attachmentStagePending > 0;\n        _updateAttachmentStageUi();",
+        "replace": "        if (opts && sendBtn) sendBtn.disabled = false;\n        _updateAttachmentStageUi();",
+        "harness": "_static/ai_assistant/test_stop_and_menu_boundary.mjs",
+    },
+    {
+        "id": "menu-ignores-its-boundary",
+        "why": "The answer menu asks for the whole panel; clamped to a short conversation its last rows cannot be reached.",
+        "find": "        var body = (options && options.boundarySelector)",
+        "replace": "        var body = (false)",
+        "harness": "_static/ai_assistant/test_stop_and_menu_boundary.mjs",
+    },
+    {
         "id": "menu-covers-the-composer",
         "why": "A menu drawn over the composer looks like it belongs to the composer, and hides the draft the reader is about to send. The bubble action menu has always been bounded this way; these were not.",
         "find": "                bounds.bottom = Math.min(bounds.bottom, fr.top);",

@@ -1,0 +1,4 @@
+- The Markdown file next to every page (``page.md``, listed in ``llms.txt``)
+  holds the page's content only. It had permalink marks, menus, buttons and
+  hidden data in it, bold text with four stars, and no videos, because it was
+  not made by the same rules as "Copy page".

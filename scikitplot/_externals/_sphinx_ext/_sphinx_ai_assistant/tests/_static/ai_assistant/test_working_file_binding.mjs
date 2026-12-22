@@ -346,7 +346,6 @@ ok(cramped > 520 - 400,'on a short panel the floor is dropped rather than cuttin
 
 // The bubble menu is bounded by the panel, not the transcript.
 ok(src.includes("boundarySelector: '.ai-assistant-panel',"),'the bubble menu is bounded by the panel');
-ok(src.includes("? document.querySelector(opts.boundarySelector)"),'the shared routine honours a caller-supplied boundary');
 ok(src.includes("document.getElementById('ai-assistant-panel-body');"),'and still defaults to the transcript for callers that want it');
 ok(place.includes('bounds.bottom = Math.min(bounds.bottom, fr.top);'),'the floor narrows the bounds rather than replacing them');
 

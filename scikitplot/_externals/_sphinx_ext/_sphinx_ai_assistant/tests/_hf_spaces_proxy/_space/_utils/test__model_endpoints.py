@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import replace
 
 import httpx
@@ -22,6 +23,7 @@ from ....._hf_spaces_proxy._space._utils._paid_access import (
     PaidAccessGate,
     PaidAccessSettings,
 )
+from ...._paths import RUNTIME_ROOT
 from .test__audio_generation import _request as audio_request
 from .test__document_generation import _request as document_request
 
@@ -491,6 +493,44 @@ def test_a_site_with_no_usable_provider_says_so(proxy, monkeypatch):
     assert (text["state"], text["reason"]) == ("unavailable", "provider-key-missing")
 
 
+# --- Test models ------------------------------------------------------------
+
+
+def test_every_test_model_of_the_panel_is_answered_here(proxy, monkeypatch):
+    """The panel offers "slow 1.5 s" and "error 503"; both were refused with 400."""
+    client, sent = proxy
+    offered = re.findall(r"model: '(stub/[^']+)'", (RUNTIME_ROOT / "_static" / "ai-assistant.js").read_text("utf-8"))
+    assert {"stub/slow:1500", "stub/error:503"} <= set(offered)
+    waited = []
+
+    async def sleep(seconds):
+        waited.append(seconds)
+
+    monkeypatch.setattr(app.asyncio, "sleep", sleep)
+    for model in dict.fromkeys(offered):
+        reply = chat(client, LEARN, model)
+        assert reply.status_code == (503 if model == "stub/error:503" else 200), (model, reply.text)
+        assert reply.headers["x-stub-model"] == "true"
+    assert 1.5 in waited
+    assert sent == []  # no provider heard of it
+
+
+def test_test_models_stay_closed_when_they_are_off(proxy, monkeypatch):
+    client, sent = proxy
+    monkeypatch.setattr(app, "STUB_ENABLED", False)
+    for model in ("stub/echo", "stub/slow:1500", "stub/anything"):
+        reply = chat(client, LEARN, model)
+        assert (reply.status_code, reply.json()["error"]["code"]) == (503, "stub_disabled")
+    assert sent == []
+
+
+def test_only_the_reserved_name_is_a_test_model(proxy):
+    client, sent = proxy
+    for model in ("stubborn/model", "x/stub/echo", "stub", "STUB/echo"):
+        assert chat(client, LEARN, model).status_code == 400, model
+    assert sent == []
+
+
 # --- A provider that just refused -------------------------------------------
 
 
@@ -590,3 +630,35 @@ def test_every_live_list_is_read_at_startup(monkeypatch):
     monkeypatch.setattr(app, "DECLARED_ENDPOINTS", built)
     monkeypatch.setattr(app, "_BACKEND_MODELS", None)
     assert list(app._live_catalogs()) == ["nebius"]
+
+
+@pytest.mark.parametrize("status", [401, 402, 404, 429, 503])
+def test_the_reason_reaches_every_route_in_words(proxy, status, monkeypatch):
+    """AI Learn shows this text; it said "rejected the resource request" (#1287)."""
+    client, _sent = proxy
+    REFUSE[NEBIUS_HOST] = (status, {"error": {"message": "internal provider detail"}})
+    expected = app.classify_refusal(status)
+    model = NEBIUS_ONLY
+    replies = {"chat": chat(client, TEMPLATE, model)}
+    monkeypatch.setattr(app, "_REFUSALS", app.RefusalBoard())
+    replies["stream"] = client.post(
+        "/v1/chat/completions", headers={"Origin": TEMPLATE},
+        json={"contract": "scikitplot-chat-v1", "model": model, "user_message": "hi",
+              "context": {"page_text": "", "page_descriptor": "Docs"}, "max_tokens": 64, "stream": True},
+    )
+    monkeypatch.setattr(app, "_REFUSALS", app.RefusalBoard())
+    replies["document"] = client.post(
+        "/v1/document", headers={"Origin": TEMPLATE}, json={**document_request(), "selected_model": model}
+    )
+    for route, reply in replies.items():
+        error = reply.json()["error"]
+        assert (reply.status_code, error["code"], error["message"]) == (
+            status, expected.code, expected.message
+        ), route
+        assert "internal provider detail" not in reply.text
+
+
+def test_a_model_that_is_not_offered_is_explained(proxy):
+    client, _sent = proxy
+    message = chat(client, LEARN, NEBIUS_ONLY).json()["error"]["message"]
+    assert message == "This model is not available on this site. Choose another model."

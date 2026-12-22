@@ -341,6 +341,7 @@ from ._utils._availability import (
     Refusal,
     RefusalBoard,
     classify_refusal,
+    refusal_in,
 )
 from ._utils._backend_model_catalog import (
     BackendModelCatalog,
@@ -3923,7 +3924,7 @@ async def _forward(  # ruff: ignore[too-many-branches, too-many-return-statement
                 return _error_response(
                     status,
                     refusal.code,
-                    "The upstream AI provider rejected the request.",
+                    refusal.message,
                 )
             _note_answer(endpoint, model)
             media_type = upstream.headers.get("content-type", "application/json")
@@ -4083,7 +4084,7 @@ async def _forward(  # ruff: ignore[too-many-branches, too-many-return-statement
         return _error_response(
             status,
             refusal.code,
-            "The upstream AI provider rejected the request.",
+            refusal.message,
         )
     _note_answer(endpoint, model)
 
@@ -5223,7 +5224,11 @@ def _chat_contract_error_response(exc: ChatContractError) -> JSONResponse:
             "error": {
                 "type": "proxy_request_rejected",
                 "code": code,
-                "message": "The AI proxy rejected the request before provider routing.",
+                "message": (
+                    "This model is not available on this site. Choose another model."
+                    if code == "PROXY_MODEL_NOT_ALLOWED"
+                    else "The AI proxy rejected the request before provider routing."
+                ),
             },
         },
         headers={"Cache-Control": "no-store"},
@@ -5287,15 +5292,17 @@ async def _chat_request_transport(
     cannot make the Space read large uploads that only a stub could answer.
     """
     endpoints = _site_endpoints(request.headers)
+    # The whole namespace: "stub/slow:1500" and "stub/error:503" carry an
+    # argument. _stub_intercept answers every one of them here.
+    namespaces = (*accepted_namespaces(endpoints), "stub")
     standby = _PAID_ACCESS.state() == "standby"
     cap = STANDBY_MAX_REQUEST_BYTES if standby else None
     content_type = request.headers.get("content-type", "").lower()
     if content_type.startswith("multipart/form-data"):
         body, chat, uploads, stats = await parse_resource_chat_request(
             request,
-            allowed_models=accepted_models(endpoints)
-            + tuple("stub/" + mode for mode in stub_modes()),
-            allowed_namespaces=accepted_namespaces(endpoints),
+            allowed_models=accepted_models(endpoints),
+            allowed_namespaces=namespaces,
             max_request_bytes=min(
                 RESOURCE_MAX_REQUEST_BYTES, cap or RESOURCE_MAX_REQUEST_BYTES
             ),
@@ -5312,9 +5319,8 @@ async def _chat_request_transport(
         body = await _validated_body(request)
     chat = parse_chat_request(
         body,
-        allowed_models=accepted_models(endpoints)
-        + tuple("stub/" + mode for mode in stub_modes()),
-        allowed_namespaces=accepted_namespaces(endpoints),
+        allowed_models=accepted_models(endpoints),
+        allowed_namespaces=namespaces,
     )
     if chat.resources:
         raise ResourceTransportError("declared resources require multipart/form-data")
@@ -5511,19 +5517,17 @@ async def _execute_resource_chat(  # ruff: ignore[too-many-return-statements]
             or upstream.status_code >= 300  # ruff: ignore[magic-value-comparison]
         ):
             status = upstream.status_code
-            code = (await _note_refusal(upstream, endpoint, chat_req.model)).code
+            refusal = await _note_refusal(upstream, endpoint, chat_req.model)
             await upstream.aclose()
             upstream = None
             return JSONResponse(
                 status_code=status,
                 content={
-                    "code": code,
+                    "code": refusal.code,
                     "error": {
                         "type": "upstream_error",
-                        "code": code,
-                        "message": (
-                            "The upstream AI provider rejected the resource request."
-                        ),
+                        "code": refusal.code,
+                        "message": refusal.message,
                     },
                 },
                 headers={"Cache-Control": "no-store"},
@@ -6398,7 +6402,8 @@ async def document_generation_create(request: Request) -> Response:
                 structured_body=public_chat,
             )
         if response.status_code != 200:  # ruff: ignore[magic-value-comparison]
-            # Preserve bounded status semantics without reflecting arbitrary upstream bodies.
+            # The status and a known reason; never an arbitrary upstream body.
+            refusal = refusal_in(getattr(response, "body", None))
             return JSONResponse(
                 status_code=(
                     response.status_code  # lint
@@ -6410,9 +6415,11 @@ async def document_generation_create(request: Request) -> Response:
                 content={
                     "error": {
                         "type": "document_generation_error",
-                        "code": "UPSTREAM_REJECTED",
+                        "code": refusal.code if refusal else "UPSTREAM_REJECTED",
                         "message": (
-                            "The selected model could not generate the document."
+                            refusal.message
+                            if refusal
+                            else "The selected model could not generate the document."
                         ),
                     }
                 },

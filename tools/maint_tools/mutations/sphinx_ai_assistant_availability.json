@@ -3,7 +3,8 @@
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__availability.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__model_endpoints.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__generation_catalog.py",
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/test__server.py"
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/test__server.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_providers/test_openai.py"
   ],
   "pytest_args": [
     "-x",
@@ -135,6 +136,30 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "            detail=_note_publication_refusal(policy, response.status_code),\n        )\n    _REFUSALS.forget((\"publication\", policy.repository))\n",
       "new": "            detail=_note_publication_refusal(policy, response.status_code),\n        )\n"
+    },
+    {
+      "label": "a document hides why the provider refused",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "refusal = refusal_in(getattr(response, \"body\", None))",
+      "new": "refusal = None"
+    },
+    {
+      "label": "a model that is not offered is not explained",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "if code == \"PROXY_MODEL_NOT_ALLOWED\"\n",
+      "new": "if code == \"NEVER\"\n"
+    },
+    {
+      "label": "the file route hides why the provider refused",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "                        \"message\": refusal.message,\n                    },\n                },\n                headers={\"Cache-Control\": \"no-store\"},\n            )\n        _note_answer(endpoint, chat_req.model)",
+      "new": "                        \"message\": \"Rejected.\",\n                    },\n                },\n                headers={\"Cache-Control\": \"no-store\"},\n            )\n        _note_answer(endpoint, chat_req.model)"
+    },
+    {
+      "label": "an unknown code is trusted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_availability.py",
+      "old": "if isinstance(code, str) and code in _MESSAGES else None",
+      "new": "if code else None"
     }
   ]
 }

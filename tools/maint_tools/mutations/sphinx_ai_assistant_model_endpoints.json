@@ -63,8 +63,8 @@
     {
       "label": "chat admits models of the default site",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "    endpoints = _site_endpoints(request.headers)\n    standby =",
-      "new": "    endpoints = _default_endpoints()\n    standby ="
+      "old": "    endpoints = _site_endpoints(request.headers)\n    # The whole namespace",
+      "new": "    endpoints = _default_endpoints()\n    # The whole namespace"
     },
     {
       "label": "the missing secret is not named",
@@ -197,6 +197,12 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "            parsed.selected_model, _site_endpoints(request.headers)\n        ):\n            raise AudioGenerationError",
       "new": "            parsed.selected_model, tuple(DECLARED_ENDPOINTS.values())\n        ):\n            raise AudioGenerationError"
+    },
+    {
+      "label": "test models with an argument are refused",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "namespaces = (*accepted_namespaces(endpoints), \"stub\")",
+      "new": "namespaces = accepted_namespaces(endpoints)"
     }
   ]
 }

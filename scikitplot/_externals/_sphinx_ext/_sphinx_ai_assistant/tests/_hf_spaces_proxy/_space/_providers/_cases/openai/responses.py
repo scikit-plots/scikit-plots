@@ -359,6 +359,9 @@ async def test_provider_rejection_closes_private_handle_and_hides_body(monkeypat
     assert response.status_code == 403
     assert ex.events == ["prepare", "open", "release"]
     assert b"PRIVATE PROVIDER ERROR" not in response.body
+    error = json.loads(response.body)["error"]
+    assert error["code"].startswith("UPSTREAM_")
+    assert "another model" in error["message"]  # the reason, not "rejected the resource request"
     assert b"file-private" not in response.body
 
 @pytest.mark.asyncio

@@ -1,0 +1,2 @@
+- The AI proxy answers the test models "slow" and "error 503" of the chat panel.
+  It refused both as unknown, because their names carry an argument.

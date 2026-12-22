@@ -1,0 +1,4 @@
+- The AI proxy says why a provider refused, in words and on every route: no
+  credit left, a key that is not accepted, a model that is no longer served, or
+  a provider that is busy. AI Learn and other clients showed "The upstream AI
+  provider rejected the resource request." for all of them.
