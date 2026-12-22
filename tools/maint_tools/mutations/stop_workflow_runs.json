@@ -27,7 +27,7 @@
     {
       "label": "--workflow is ignored",
       "file": "tools/maint_tools/stop_workflow_runs.py",
-      "old": "not _matches(run, args.workflow.strip())",
+      "old": "not _prune._matches(run, args.workflow.strip())",
       "new": "False"
     },
     {
