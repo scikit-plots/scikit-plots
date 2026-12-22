@@ -605,6 +605,72 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 </details>
 
+<details><summary><code>models.search</code> (normal) The search finds a model and says so when there is none</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Type into the searchbox **Search models**: `short`
+7. Wait 0.4 s
+8. → `.ai-assistant-panel-model-row[data-id='demo--short']` is visible
+9. → `.ai-assistant-panel-model-row[data-id='demo--thinker']` is not visible
+10. Type into the searchbox **Search models**: `zzzz`
+11. Wait 0.4 s
+12. → `#ai-assistant-panel-model-sheet` says `No models match`
+
+</details>
+
+<details><summary><code>models.provider</code> (normal) A provider shows only its models</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `#ai-assistant-panel-model-sheet .ai-assistant-panel-filter-chip:text-is('Empty AI')`
+7. Wait 0.4 s
+8. → `.ai-assistant-panel-model-row[data-id='demo--broke']` is visible
+9. → `.ai-assistant-panel-model-row[data-id='demo--short']` is not visible
+
+</details>
+
+<details><summary><code>models.effort-is-sent</code> (normal) The chosen effort is in the request</summary>
+
+Sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
+8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
+9. Choose `Supported` in `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(7) select`
+10. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn`
+11. Wait 0.4 s
+12. Type into the searchbox **Search models**: `mine`
+13. Wait 0.4 s
+14. Press `.ai-assistant-panel-model-row[data-id='mine'] input`
+15. Wait 0.5 s
+16. Press the button **Model Configuration…**
+17. Wait 0.5 s
+18. Press `.ai-assistant-panel-effort-btn:has-text('Max')`
+19. Press the button **Close model picker**
+20. Wait 0.4 s
+21. Type into the textbox **Your question**: `Hello?`
+22. Press the key `Enter`
+23. Wait 2 s
+24. → what went to the chat service contains `"effort":"max"`
+
+</details>
+
 <details><summary><code>panel.draft-other-page</code> (normal) It is there on another page too</summary>
 
 Sites: main, learn · windows: desktop, phone · effect: browser
@@ -1610,6 +1676,153 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 </details>
 
+<details><summary><code>models.delete-can-be-undone</code> (edge) A deleted model can be brought back, or the press asks</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/deleting-a-model-cannot-be-undone.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
+8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
+9. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn`
+10. Wait 0.4 s
+11. Type into the searchbox **Search models**: `mine`
+12. Wait 0.4 s
+13. Press `.ai-assistant-panel-model-row[data-id='mine'] .ai-assistant-panel-model-remove-btn`
+14. Wait 0.4 s
+15. → `.ai-assistant-panel-model-row[data-id='mine'], button:text-is('Undo')` is visible
+
+</details>
+
+<details><summary><code>models.delete-active-keeps-a-real-model</code> (edge) Deleting the model in use does not select a test model</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/deleting-the-active-model-selects-a-test-model.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-model-row[data-id='demo--writer'] .ai-assistant-panel-model-remove-btn`
+7. Wait 0.4 s
+8. → `.ai-assistant-panel-inline-model-picker` does not say `Stub`
+
+</details>
+
+<details><summary><code>models.own-model-survives-reload</code> (edge) A model of the reader is still chosen after a reload</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/own-model-is-forgotten-after-a-reload.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
+8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
+9. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn`
+10. Wait 0.4 s
+11. Type into the searchbox **Search models**: `mine`
+12. Wait 0.4 s
+13. Press `.ai-assistant-panel-model-row[data-id='mine'] input`
+14. Wait 0.5 s
+15. → `.ai-assistant-panel-inline-model-picker` says `mine`
+16. Reload the page
+17. Press the button **Open AI Assistant** if it is shown
+18. Wait 1 s
+19. → `.ai-assistant-panel-inline-model-picker` says `mine`
+
+</details>
+
+<details><summary><code>models.arrow-keys-keep-the-list</code> (edge) The arrow keys move through the models and the list stays open</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/arrow-key-chooses-a-model-and-closes-the-list.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the searchbox **Search models**
+7. Press the key `Tab`
+8. Press the key `Tab`
+9. Press the key `Tab`
+10. Press the key `Tab`
+11. Press the key `Tab`
+12. Press the key `Tab`
+13. Press the key `Tab`
+14. Press the key `Tab`
+15. Press the key `Tab`
+16. Press the key `Tab`
+17. → the keyboard is in `.ai-assistant-panel-model-row[data-id='demo--writer']`
+18. Press the key `ArrowDown`
+19. Wait 0.5 s
+20. → the searchbox **Search models** is visible
+
+</details>
+
+<details><summary><code>models.form-has-names</code> (edge) The fields of a new model have names</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/fields-of-the-model-form-have-no-names.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into the field **Model string**: `demo/writer`
+8. → `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input` holds `demo/writer`
+
+</details>
+
+<details><summary><code>models.form-keeps-its-draft</code> (edge) A second press on Add model keeps what was typed</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/opening-the-model-form-again-empties-it.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
+8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
+9. Press `.ai-assistant-panel-custom-new-btn`
+10. → `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input` holds `mine`
+
+</details>
+
+<details><summary><code>models.thinking-supported-can-be-used</code> (edge) Thinking can be switched on for a model that supports it</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/effort-and-thinking-are-shown-where-they-do-nothing.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
+8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
+9. Choose `Supported` in `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(8) select`
+10. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn`
+11. Wait 0.4 s
+12. Type into the searchbox **Search models**: `mine`
+13. Wait 0.4 s
+14. Press `.ai-assistant-panel-model-row[data-id='mine'] input`
+15. Wait 0.5 s
+16. Press the button **Model Configuration…**
+17. Wait 0.5 s
+18. → `.ai-assistant-panel-thinking-toggle` can be used
+
+</details>
+
 <details><summary><code>panel.reopen-at-once</code> (edge) Closing and opening again at once leaves the panel open</summary>
 
 Sites: main, learn · windows: desktop, phone · effect: none
@@ -2095,6 +2308,29 @@ From 13 September to 22 December 2026 “Stop” failed on an unknown name befor
 8. → the field **Your question** can be used
 9. → `#ai-assistant-panel-body` says `Stopped by reader`
 10. → the button **Stop current assistant response** is not visible
+
+</details>
+
+<details><summary><code>endpoints.import-names-the-chat-address</code> (hostile) The notice of an import names the new chat address</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/import-notice-names-the-wrong-address.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Mine`
+10. Type into `#ep-add-base`: `https://mine.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Press the button **Import endpoint profiles from JSON**
+14. Type into `#ai-assistant-panel-ep-import-json`: `{"custom_mine": {"label": "Mine", "base": "https://mine.example.com", "chat": "https://other.example.net/v1/chat/completions"}}`
+15. Wait 0.6 s
+16. → `#ai-assistant-panel-ep-import-profiles-form` says `other.example.net`
 
 </details>
 

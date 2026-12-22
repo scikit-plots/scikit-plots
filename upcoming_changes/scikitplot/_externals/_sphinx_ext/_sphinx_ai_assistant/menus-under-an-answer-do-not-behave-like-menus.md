@@ -36,6 +36,9 @@ Main commit `a26564c0`, local build with the test proxy, Chrome, main and learn,
 - The main menu (UI audit: assistant-info-sheets) has `role="menu"`, but arrow keys, Home and End do nothing. **⋮ More
   options** opens the same menu and leaves the keyboard on ⋮; Escape then moves it to **Open menu**.
 - `aria-pressed` is set on `role="menuitem"`, which does not support it.
+- **Try a different model** beside the model name (commit `ef74a93f`, UI audit: assistant-models): focus goes to the first entry, arrow keys, Home
+  and End do nothing, Escape closes the panel. The current model is marked with "✓" in its text only.
+- **Open actions for …** at a model on a phone: Escape closes the menu and the model sheet.
 
 ## Root cause / current understanding
 

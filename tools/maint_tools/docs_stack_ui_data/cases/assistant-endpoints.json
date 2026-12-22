@@ -95,6 +95,34 @@
    ]
   },
   {
+   "id": "endpoints.import-names-the-chat-address",
+   "title": "The notice of an import names the new chat address",
+   "kind": "hostile",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/import-notice-names-the-wrong-address.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Mine",
+    "fill | css: #ep-add-base | https://mine.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "click | button: Import endpoint profiles from JSON",
+    "fill | css: #ai-assistant-panel-ep-import-json | {\"custom_mine\": {\"label\": \"Mine\", \"base\": \"https://mine.example.com\", \"chat\": \"https://other.example.net/v1/chat/completions\"}}",
+    "wait | 0.6",
+    "says | css: #ai-assistant-panel-ep-import-profiles-form | other.example.net"
+   ],
+   "hosts": [
+    "mine.example.com",
+    "other.example.net"
+   ]
+  },
+  {
    "id": "endpoints.import-names-refusals",
    "title": "An import names the profile it refused",
    "kind": "failure",
