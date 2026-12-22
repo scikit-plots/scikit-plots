@@ -272,25 +272,41 @@
 
 /* ─── Toast notification ────────────────────────────────────────────────── */
 
-.ai-assistant-notification {
-    z-index: 1021;
+/* The messages of the panel. Above everything of ours, the open panel too. */
+.ai-assistant-notifications {
     position: fixed;
     top: 1rem;
     right: 1rem;
-    padding: 0.75rem 1.25rem;
-    background-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    color: #fff;
-    border-radius: 4px;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.15), 0 2px 4px -1px rgba(0, 0, 0, 0.10);
+    z-index: 2147483647;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: min(28rem, calc(100vw - 2rem));
+    pointer-events: none;
+}
+.ai-assistant-notifications[data-in-panel] { right: auto; max-width: none; }
+.ai-assistant-notifications > div { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.ai-assistant-notification {
+    pointer-events: auto;
+    padding: 0.625rem 0.875rem;
+    background-color: var(--pst-color-text-base, var(--color-foreground-primary, #222832));
+    color: var(--pst-color-background, var(--color-background-primary, #fff));
+    border-left: 4px solid var(--pst-color-success, #28a745);
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
     font-size: 0.875rem;
     font-weight: 500;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
     opacity: 0;
-    transform: translateY(-1rem);
-    transition: opacity 0.3s ease, transform 0.3s ease;
+    transform: translateY(-0.5rem);
+    transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
 .ai-assistant-notification.show  { opacity: 1; transform: translateY(0); }
-.ai-assistant-notification.error { background-color: #e74c3c; }
+.ai-assistant-notification.error { border-left-color: var(--pst-color-danger, #d72d47); }
+@media (prefers-reduced-motion: reduce) { .ai-assistant-notification { transition: none; transform: none; } }
 
 /* ─── Misc SVG helpers ──────────────────────────────────────────────────── */
 
@@ -306,7 +322,7 @@
     .ai-assistant-button-text { display: none; }
     /* Dropdown tuned right side on title */
     .ai-assistant-dropdown { left: auto; right: 0; min-width: 222px; /*transform: translate(0, 0);*/ }
-    .ai-assistant-notification { left: 1rem; right: 1rem; text-align: center; }
+    .ai-assistant-notifications:not([data-in-panel]) { left: 1rem; max-width: none; }
 
     /* BUG-5 fix: iOS Safari auto-zoom prevention.
      * When any input/textarea has font-size < 16px (1rem), iOS Safari
@@ -16806,7 +16822,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
   .ai-assistant-trigger,
   .ai-assistant-backdrop,
   .ai-assistant-dropdown,
-  .ai-assistant-notification,
+  .ai-assistant-notifications,
   .ai-assistant-share-sheet,
   .ai-assistant-model-sheet { display: none !important; }
 

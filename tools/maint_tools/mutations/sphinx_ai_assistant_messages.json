@@ -1,0 +1,47 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_messages_are_visible"
+  ],
+  "mutations": [
+    {
+      "label": "the region arrives with its text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "setTimeout(function () { region.appendChild(el); }, 0);",
+      "new": "region.appendChild(el);"
+    },
+    {
+      "label": "a region for each message",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!_notificationRegions || !_notificationRegions.host.isConnected) {",
+      "new": "if (true) {"
+    },
+    {
+      "label": "messages stay in the corner behind the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!area || !area.width) return;\n        var body",
+      "new": "return;\n        var body"
+    },
+    {
+      "label": "errors are not told apart",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_notificationRegions[isError ? 'alert' : 'status']",
+      "new": "_notificationRegions['status']"
+    },
+    {
+      "label": "a place of the panel stays after it is closed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "['top', 'left', 'width'].forEach(function (name) { host.style[name] = ''; });",
+      "new": ""
+    }
+  ]
+}

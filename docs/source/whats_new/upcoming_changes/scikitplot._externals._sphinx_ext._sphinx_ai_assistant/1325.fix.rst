@@ -1,0 +1,3 @@
+- AI assistant: messages such as "Copied" or "could not be sent" are visible
+  while the panel is open, and screen readers announce them. They were behind
+  the panel. Long messages stay long enough to be read.
