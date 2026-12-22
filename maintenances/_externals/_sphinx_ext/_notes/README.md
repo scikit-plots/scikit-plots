@@ -13,6 +13,11 @@ When a subsystem changes, update its corresponding file in place instead of addi
 [`UI_TESTING.md`](UI_TESTING.md) says how to use every site, page and button like a reader, by hand and
 automatically.
 
+## Old and new Sphinx
+
+[`SPHINX_VERSIONS.md`](SPHINX_VERSIONS.md) says which versions are supported, how they are tested and what to do
+when one fails.
+
 ## Module guides
 
 - [`AI_ASSISTANT.md`](AI_ASSISTANT.md) — Sphinx AI Assistant, browser runtime, proxy/model services, multimodal routes, resource handling, feedback surfaces, and security boundaries.
@@ -23,7 +28,7 @@ automatically.
 
 ## Source of truth
 
-The code under `docs/source/scikitplot/_externals/_sphinx_ext/` is authoritative. These notes summarize current contracts to make a fresh development session faster; they must not override code, schemas, tests, or security checks.
+The code under `scikitplot/_externals/_sphinx_ext/` is authoritative. These notes summarize current contracts to make a fresh development session faster; they must not override code, schemas, tests, or security checks.
 
 ## Documentation rule
 

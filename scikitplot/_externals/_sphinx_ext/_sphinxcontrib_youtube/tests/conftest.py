@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+import sphinx
 
 # scikit-plots local patch: the whole suite was unrunnable.
 #
@@ -17,9 +18,22 @@ import pytest
 # either. Importing the fixtures directly is the supported way to make them
 # available from a nested conftest.
 from sphinx.testing.fixtures import *  # noqa: F401,F403,E402
+from sphinx.util.docutils import docutils_namespace  # noqa: E402
 
 
 @pytest.fixture(scope="session")
 def rootdir():
     """Get the root directory for the whole test session."""
-    return Path(__file__).parent.absolute() / "roots"
+    root = Path(__file__).parent.absolute() / "roots"
+    if sphinx.version_info < (7, 2):
+        from sphinx.testing.path import path  # the path type of that time
+
+        return path(root)
+    return root
+
+
+@pytest.fixture(autouse=True)
+def _nodes_are_unregistered():
+    """Take back the node classes of a build; ``app`` does not before Sphinx 7.2."""
+    with docutils_namespace():
+        yield

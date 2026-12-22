@@ -61,7 +61,7 @@ classifiers = [
 ]
 dependencies = [
   "scikit-plots-skinny>=0.5.dev0",
-  "sphinx",
+  "sphinx>=5.0",
 ]
 
 [project.optional-dependencies]

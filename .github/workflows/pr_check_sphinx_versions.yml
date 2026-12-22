@@ -1,0 +1,93 @@
+# The Sphinx extensions work with every Sphinx that their package allows.
+#
+# pip picks a Sphinx by the Python version, so any other job sees one version.
+# tools/maint_tools/sphinx_lanes.json names the versions tested here; the tool
+# beside it builds the matrix. The weekly run takes whatever Sphinx is newest
+# that day, so a new release is met here and not in somebody's pull request.
+#
+# Locally:
+#   python tools/maint_tools/sphinx_lanes.py requirements --lane oldest > lane.txt
+#   python3.10 -m pip install -r lane.txt
+#   python tools/maint_tools/sphinx_lanes.py run --lane oldest --python python3.10
+---
+name: "PRs 📚 Sphinx versions (oldest to newest)"
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+  pull_request:
+    types: [opened, synchronize, reopened, closed]  # closed: stops the older run
+    paths:
+      - "scikitplot/_externals/_sphinx_ext/**"
+      - "libs/sphinx-ext/pyproject.toml"
+      - "tools/maint_tools/sphinx_lanes.*"
+      - ".github/workflows/pr_check_sphinx_versions.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "scikitplot/_externals/_sphinx_ext/**"
+      - "libs/sphinx-ext/pyproject.toml"
+      - "tools/maint_tools/sphinx_lanes.*"
+      - ".github/workflows/pr_check_sphinx_versions.yml"
+
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: "Every suite is tested or left out with a reason"
+    runs-on: ubuntu-latest
+    if: github.repository == 'scikit-plots/scikit-plots' && github.event.action != 'closed'
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "🧮 Matrix from the lane file"
+        id: matrix
+        run: |
+          python3 -B tools/maint_tools/sphinx_lanes.py check
+          echo "matrix=$(python3 -B tools/maint_tools/sphinx_lanes.py matrix)" >> "$GITHUB_OUTPUT"
+
+  lane:
+    name: "Sphinx ${{ matrix.sphinx }}, Python ${{ matrix.python }}"
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      LANE: ${{ matrix.lane }}
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "🐍 Set up Python"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: "📦 Install this Sphinx and what the suites need"
+        run: |
+          python -B tools/maint_tools/sphinx_lanes.py requirements --lane "$LANE" > "$RUNNER_TEMP/lane.txt"
+          python -m pip install --only-binary :all: -r "$RUNNER_TEMP/lane.txt"
+
+      - name: "🧪 Test the extensions"
+        run: python -B tools/maint_tools/sphinx_lanes.py run --lane "$LANE"
+
+      - name: "🔭 Is there a newer Sphinx that this Python cannot install?"
+        if: matrix.sphinx == 'newest' && github.event_name != 'pull_request' && !cancelled()
+        run: python -B tools/maint_tools/sphinx_lanes.py published

@@ -25,7 +25,6 @@ from types import SimpleNamespace
 import pytest
 import sphinx
 from sphinx.errors import ConfigError, ExtensionError
-from sphinx.testing.util import SphinxTestApp
 
 from .. import directive as directive_module
 from ..directive import (
@@ -901,7 +900,7 @@ class TestPackage:
 
 
 @pytest.fixture
-def build(tmp_path):
+def build(tmp_path, sphinx_test_app):
     """
     Build a throwaway one-page reStructuredText project and return its output.
 
@@ -928,10 +927,9 @@ def build(tmp_path):
                 target.write_bytes(text)
             else:
                 target.write_text(text, encoding="utf-8")
-        app = SphinxTestApp("html", srcdir=source, builddir=root / "out", freshenv=True)
+        app, outdir = sphinx_test_app(source, root / "out")
         try:
             app.build()
-            outdir = Path(app.outdir)
             page = (outdir / "index.html").read_text(encoding="utf-8")
             log_text = re.sub(r"\x1b\[[0-9;]*m", "", app.warning.getvalue())
             dependencies = {

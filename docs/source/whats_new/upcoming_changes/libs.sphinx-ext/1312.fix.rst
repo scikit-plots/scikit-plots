@@ -1,0 +1,4 @@
+- ``scikit-plots-sphinx-ext`` now works with, and declares, Sphinx 5.0 and
+  later. The video directives of ``_sphinxcontrib_youtube`` needed Sphinx 6.1,
+  although an older version was allowed. The extensions are tested with
+  Sphinx 5.0, 7.4, 8.2 and, every week, the newest release.
