@@ -777,7 +777,8 @@ class Reader:
         """Perform one step, or raise :class:`Failed`."""
         # A token of the right shape, never issued; assembled for the same
         # reason as in _plant.
-        verb, rest = split_step(line.replace("@TOKEN@", "ghp" + "_aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0zA1234"))
+        line = line.replace("@TOKEN@", "ghp" + "_aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0zA1234").replace("@LONG@", "word " * 500)
+        verb, rest = split_step(line)
         getattr(self, "do_" + verb.replace("-", "_"))(*rest)
         if verb in ("open", "reload", "click", "double-click", "press"):
             self.page.wait_for_timeout(250)
