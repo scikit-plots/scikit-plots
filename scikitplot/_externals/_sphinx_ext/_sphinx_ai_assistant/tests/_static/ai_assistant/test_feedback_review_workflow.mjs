@@ -51,8 +51,8 @@ function consentRuntime(seed={}){
 let legacy=consentRuntime({'ai-assistant-feedback-review-consent':JSON.stringify({enabled:true,version:'1.0.0',grantedAt:123})});
 eq(legacy.api.enabled(),false,'legacy review-only consent fails closed after training semantics change');
 let r=consentRuntime();
-eq(r.api.enabled(),true,'review sharing uses built-in default on when no reader choice exists');
-ok(Number.isFinite(r.api.granted()) && r.api.granted() > 0,'default-on review has an activation timestamp');
+eq(r.api.enabled(),false,'without a choice of the reader nothing may be sent');
+eq(r.api.granted(),null,'and no time of consent is made up');
 r.api.set(false);
 eq(r.api.enabled(),false,'explicit review opt-out overrides default on');
 const disabled=JSON.parse(r.store.get('ai-assistant-feedback-review-consent'));

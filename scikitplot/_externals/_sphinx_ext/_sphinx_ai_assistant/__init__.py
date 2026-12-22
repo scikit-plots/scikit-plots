@@ -7512,9 +7512,9 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.add_config_value("ai_assistant_panel_current_page_context", True, "html")
 
     # ``ai_assistant_panel_feedback_review_default`` (bool, default True)
-    #     Initial state for maintainer feedback review / model-improvement
-    #     sharing when no explicit reader choice exists. Set False for local-only
-    #     development/tests or deployments that require manual opt-in first.
+    #     Offer "Send to the maintainers" under a saved rating. A rating stays
+    #     in the browser until the reader presses it. Set False to leave the
+    #     button out; the switch in the feedback workspace stays.
     app.add_config_value("ai_assistant_panel_feedback_review_default", True, "html")
 
     # ``ai_assistant_panel_page_integration_default`` (bool, default False)

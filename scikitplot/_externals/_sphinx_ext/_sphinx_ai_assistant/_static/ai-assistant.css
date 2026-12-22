@@ -2879,6 +2879,14 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     outline: none;
 }
 /* Dark-mode override: muted text is lighter than the default */
+.ai-assistant-panel-feedback-offer {
+    margin-top: 0.4rem;
+}
+.ai-assistant-panel-feedback-offer p {
+    margin: 0 0 0.35rem;
+    font-size: 0.75rem;
+    line-height: 1.45;
+}
 [data-bs-theme="dark"] .ai-assistant-panel-feedback-edit-btn {
     color: var(--pst-color-muted,
                var(--color-foreground-muted, #8b949e));

@@ -1617,7 +1617,7 @@ ai_assistant_panel_inline_model_picker = True
 # These are initial states only. Once a reader changes a control, the browser
 # stores both explicit ON and explicit OFF and that choice wins over the site
 # default on later page loads.
-ai_assistant_panel_feedback_review_default = True      # False is useful for local-only/dev checks
+ai_assistant_panel_feedback_review_default = True      # offer "Send to the maintainers" under a rating
 ai_assistant_panel_page_integration_default = False    # keep lifecycle events private by default
 ai_assistant_panel_streaming_default = True            # initial Streaming responses preference
 ai_assistant_panel_remember_conversation = True        # same-tab sessionStorage only

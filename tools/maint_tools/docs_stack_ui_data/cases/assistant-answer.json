@@ -8,10 +8,9 @@
  "cases": [
   {
    "id": "answer.rating-is-private-first",
-   "title": "A thumb alone sends nothing",
+   "title": "A thumb alone sends nothing, \"Send\" sends that one",
    "kind": "edge",
    "effect": "publish",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/one-press-on-a-thumb-sends-question-answer-and-files.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -21,7 +20,10 @@
     "wait | 2",
     "click | css: .ai-assistant-fbk-quick-btn[data-value='-1']",
     "wait | 1",
-    "sent | feedback | 0"
+    "sent | feedback | 0",
+    "click | button: Send to the maintainers",
+    "wait | 1.5",
+    "sent | feedback | 1"
    ],
    "windows": [
     "desktop",

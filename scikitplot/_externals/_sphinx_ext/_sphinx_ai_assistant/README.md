@@ -588,7 +588,9 @@ ai_assistant_panel_persist = True
 ai_assistant_panel_remember_conversation = True
 
 # Reader-facing privacy/runtime initial values. A stored reader choice wins.
-ai_assistant_panel_feedback_review_default = True  # set False for local-only/dev checks
+ai_assistant_panel_feedback_review_default = (
+    True  # offer "Send to the maintainers" under a rating; nothing is sent before
+)
 ai_assistant_panel_page_integration_default = False  # private event bus by default
 ai_assistant_panel_streaming_default = True  # reader preference
 # Hard SSE capability ceiling; False disables streaming regardless of preference.
