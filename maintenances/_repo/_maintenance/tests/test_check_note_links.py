@@ -175,3 +175,61 @@ class TestMain:
                              "--root", str(root)])
         assert code == 2
         assert "check_note_links: " in capsys.readouterr().err
+
+
+class TestUnnamedRemovals:
+    """A pull request says so when it removes protected files, or many."""
+
+    W = ".github/workflows/a.yml"
+
+    @staticmethod
+    def problems(body, *removed):
+        return tool["unnamed_removals"](body, dict.fromkeys(removed, "D"))
+
+    def test_an_unnamed_workflow_is_a_problem(self):
+        (one,) = self.problems("Tidy up.", self.W, "docs/a.md")
+        assert "Removes: .github/workflows/a.yml" in one
+
+    @pytest.mark.parametrize("line", ["Removes: {}", "- removes: `{}`", "* REMOVES:  {} \r"])
+    def test_a_named_one_is_not(self, line):
+        assert self.problems("Why\n" + line.format(self.W) + "\nmore", self.W) == []
+        assert self.problems(line.format(".github/workflows/"), self.W) == []
+
+    @pytest.mark.parametrize("name", [".github/workflows", ".github/workflows/b.yml", "", "."])
+    def test_a_folder_needs_its_slash_and_another_file_does_not_count(self, name):
+        assert len(self.problems(f"Removes: {name}", self.W)) == 1
+
+    def test_changed_and_added_files_are_not_removed(self):
+        assert tool["unnamed_removals"]("", {self.W: "M", ".github/b.yml": "A"}) == []
+
+    def test_many_files_are_named_by_folder(self):
+        many = [f"old/{number}.py" for number in range(51)]
+        assert self.problems("", *many[:50]) == []
+        assert "51 files" in self.problems("", *many)[0]
+        assert self.problems("Removes: old/", *many) == []
+
+    @needs_git
+    def test_the_branch_of_2026_12_22_is_refused(self, tmp_path):
+        """A test branch without workflows was merged as pull request 1318."""
+        def git(*args):
+            subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                           check=True, capture_output=True)
+
+        workflows = tmp_path / ".github/workflows"
+        workflows.mkdir(parents=True)
+        for name in "ab":
+            (workflows / f"{name}.yml").write_text(name, encoding="utf-8")
+        git("init", "-q")
+        git("add", "-A")
+        git("commit", "-qm", "all")
+        (workflows / "a.yml").unlink()
+        (workflows / "b.yml").unlink()
+        (workflows / "try.yml").write_text("try", encoding="utf-8")
+        git("add", "-A")
+        git("commit", "-qm", "experiment")
+        body = tmp_path / "body.md"
+        body.write_text("Claims: none\n", encoding="utf-8")
+        call = ["--body-file", str(body), "--git-diff", "HEAD^1", "--root", str(tmp_path)]
+        assert tool["main"](call) == 1
+        body.write_text("Removes: .github/workflows/\n", encoding="utf-8")
+        assert tool["main"](call) == 0
