@@ -112,6 +112,17 @@ repos:
         always_run: true
         pass_filenames: false
 
+      # Errors that a reader meets only when a button runs the line: unknown
+      # names, unreachable code. No style. pre-commit installs ESLint for this
+      # check only; nothing in the repository depends on it.
+      - id: site-scripts
+        name: Scripts of the documentation sites have no unknown names
+        entry: eslint --no-warn-ignored --config tools/maint_tools/eslint_site_scripts.config.cjs
+        language: node
+        additional_dependencies: ["eslint@9.39.5", "globals@17.15.1"]
+        files: ^(scikitplot/_externals/_sphinx_ext/.+/_static/.+|docs/source/_static/.+)\.js$
+        exclude: (/tests/|_sphinx_llm/|vendor|turndown|\.min\.js$)
+
       # API coverage without a build (Rule 172): each module's __all__, read
       # from source, against docs/source/apis_reference.py; fails on a gap
       # not in generate_apis_reference/coverage_baseline.json, or on a fixed

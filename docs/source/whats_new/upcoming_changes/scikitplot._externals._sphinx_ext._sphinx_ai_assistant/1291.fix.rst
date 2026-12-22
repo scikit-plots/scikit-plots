@@ -1,0 +1,5 @@
+- "Stop" in the chat panel ends the answer again. It had failed before it could
+  end the request, so the answer ran on and was paid for. The ZIP editor with
+  pictures or sound in the archive, five messages of the feedback centre and the
+  bookmark, and the menu below an answer on a short panel failed for the same
+  reason: a name that does not exist.
