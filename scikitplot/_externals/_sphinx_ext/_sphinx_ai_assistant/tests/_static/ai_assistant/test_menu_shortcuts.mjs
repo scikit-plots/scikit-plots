@@ -188,7 +188,7 @@ for (const [label, key] of [
     /if \(e\.altKey \|\| e\.ctrlKey \|\| e\.metaKey\) return;/.test(bind), true);
   t('only single characters match', /e\.key\.length !== 1/.test(bind), true);
   t('auto-repeat is ignored', /e\.repeat/.test(bind), true);
-  t('IME composition is ignored', /isComposing|229/.test(bind), true);
+  t('IME composition is ignored', /_inComposition\(e\)/.test(bind), true);
   t('already-handled events are left alone',
     /e\.defaultPrevented/.test(bind), true);
   t('text entry is skipped', /_isTextEntryTarget\(e\.target\)/.test(bind), true);
