@@ -29,6 +29,8 @@ Main commit `4366d414`, local build with the test proxy, Chrome.
 - **Minimize**: focus on the page body.
 - Endpoint Configuration, **Delete profile** pressed twice by keyboard: focus on the page body
   (UI audit: assistant-endpoints).
+- Model Configuration (commit `ef74a93f`, UI audit: assistant-models): after **Delete**, a choice in **Sort**, a page number, **Remove effort level**
+  and **Cancel** in the effort editor, and after a choice in **Try a different model**: focus on the page body.
 
 ## Root cause / current understanding
 
