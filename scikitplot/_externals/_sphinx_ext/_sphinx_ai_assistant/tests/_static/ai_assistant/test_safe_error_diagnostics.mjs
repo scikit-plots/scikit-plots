@@ -25,7 +25,11 @@ ok(_requestFailureDisplayText(modelErr).includes('ALLOWED_MODELS'), 'model rejec
 
 const upstream403 = new Error('AI request failed (HTTP 403).');
 upstream403.status = 403; upstream403.code = 'UPSTREAM_AUTH_OR_ACCESS_REJECTED';
-ok(_requestFailureDisplayText(upstream403).includes('HF_TOKEN'), 'upstream 403 points to server-side provider credential');
+ok(/Choose another model/.test(_requestFailureDisplayText(upstream403)) && /provider key/.test(_requestFailureDisplayText(upstream403)), 'upstream 403 helps the reader first, then the owner');
+const upstream = (status, code) => _requestFailureDisplayText(Object.assign(new Error('AI request failed (HTTP ' + status + ').'), {status, code}));
+ok(/no credit left/.test(upstream(402, 'UPSTREAM_OUT_OF_CREDIT')), '402 says the account has no credit');
+ok(/no longer served/.test(upstream(400, 'UPSTREAM_MODEL_NOT_AVAILABLE')), 'a retired model is named as such');
+ok(['UPSTREAM_OUT_OF_CREDIT', 'UPSTREAM_MODEL_NOT_AVAILABLE', 'UPSTREAM_RATE_LIMITED', 'UPSTREAM_SERVICE_ERROR', 'UPSTREAM_REQUEST_REJECTED', 'UPSTREAM_AUTH_OR_ACCESS_REJECTED'].every(c => /another model/.test(upstream(500, c))), 'every provider refusal offers a next step');
 
 const direct = new Error('AI_DIRECT_PROVIDER_ENDPOINT');
 ok(_requestFailureDisplayText(direct).includes('server-side proxy'), 'direct provider endpoint is explained as unsafe browser configuration');

@@ -101,7 +101,7 @@ storage = "sqlite"
 [vars]
 # Explicit chat spend/authority allow-list. Keep this synchronized with the
 # public model choices you intentionally expose in the documentation UI.
-ALLOWED_MODELS = "Qwen/Qwen2.5-Coder-7B-Instruct,Qwen/Qwen2.5-Coder-32B-Instruct,openai/gpt-oss-20b"
+ALLOWED_MODELS = "openai/gpt-oss-20b,openai/gpt-oss-120b,Qwen/Qwen3-Coder-30B-A3B-Instruct,meta-llama/Llama-3.1-8B-Instruct,Qwen/Qwen2.5-Coder-32B-Instruct"
 RATE_LIMIT_REQUIRE_AUTHORITATIVE = "true"
 # Opaque Origin (file:// / sandbox) Share access is an explicit opt-in.
 SHARE_ALLOW_OPAQUE_ORIGIN = "false"

@@ -354,7 +354,7 @@
     var _DIAGNOSTIC_MAX_CHARS = 320;
     var _DIAGNOSTIC_MAX_ARRAY = 32;
     var _DIAGNOSTIC_MAX_KEYS = 64;
-    var _SAFE_PROXY_ERROR_CODE_RE = /^(?:PROXY_(?:ORIGIN_NOT_ALLOWED|CHAT_CONTRACT_INVALID|MODEL_NOT_ALLOWED|USER_MESSAGE_INVALID|CONTEXT_INVALID|REASONING_INVALID)|UPSTREAM_(?:AUTH_OR_ACCESS_REJECTED|MODEL_OR_ROUTE_NOT_FOUND|RATE_LIMITED|SERVICE_ERROR|REQUEST_REJECTED))$/;
+    var _SAFE_PROXY_ERROR_CODE_RE = /^(?:PROXY_(?:ORIGIN_NOT_ALLOWED|CHAT_CONTRACT_INVALID|MODEL_NOT_ALLOWED|USER_MESSAGE_INVALID|CONTEXT_INVALID|REASONING_INVALID)|UPSTREAM_(?:AUTH_OR_ACCESS_REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|RATE_LIMITED|SERVICE_ERROR|REQUEST_REJECTED))$/;
 
     /**
      * Sanitize diagnostic text before it reaches DevTools.
@@ -518,20 +518,23 @@
         if (d.code === 'PROXY_ORIGIN_NOT_ALLOWED') {
             return 'This documentation origin is not allowed by the AI proxy (HTTP 403). Add the exact site origin to ALLOWED_ORIGINS on the proxy.';
         }
-        if (d.code === 'UPSTREAM_AUTH_OR_ACCESS_REJECTED') {
-            return 'The upstream AI provider rejected the proxy credential or model access (HTTP ' + (d.status || 403) + '). Check the server-side HF_TOKEN/provider permissions and model access.';
+        if (d.code === 'UPSTREAM_OUT_OF_CREDIT') {
+            return 'This model’s provider account has no credit left (HTTP 402). Choose another model, or try again later. Site owner: top up the provider account.';
         }
-        if (d.code === 'UPSTREAM_MODEL_OR_ROUTE_NOT_FOUND') {
-            return 'The upstream AI provider could not resolve the selected model or route (HTTP 404). Verify the model has an active inference provider.';
+        if (d.code === 'UPSTREAM_MODEL_NOT_AVAILABLE') {
+            return 'This model is no longer served by its provider (HTTP ' + (d.status || 404) + '). Choose another model. Site owner: replace it in the site’s model list.';
+        }
+        if (d.code === 'UPSTREAM_AUTH_OR_ACCESS_REJECTED') {
+            return 'The AI provider did not accept this site’s key for this model (HTTP ' + (d.status || 403) + '). Choose another model. Site owner: check the provider key and its access.';
         }
         if (d.code === 'UPSTREAM_RATE_LIMITED') {
-            return 'The upstream AI provider is rate-limited (HTTP 429). Please retry later or check provider quota.';
+            return 'The AI provider is busy (HTTP 429). Wait a moment and try again, or choose another model.';
         }
         if (d.code === 'UPSTREAM_SERVICE_ERROR') {
-            return 'The upstream AI provider is currently failing (HTTP ' + (d.status || '5xx') + '). Please retry later.';
+            return 'The AI provider has a problem right now (HTTP ' + (d.status || '5xx') + '). Try again later, or choose another model.';
         }
         if (d.code === 'UPSTREAM_REQUEST_REJECTED') {
-            return 'The upstream AI provider rejected the server-side request (HTTP ' + (d.status || 400) + '). Check model/provider compatibility on the proxy.';
+            return 'The AI provider could not process this request (HTTP ' + (d.status || 400) + '). Shorten the question or its context, or choose another model.';
         }
         if (d.code === 'AI_HTTP_ERROR') {
             if (d.status === 401 || d.status === 403) {

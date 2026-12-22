@@ -63,7 +63,7 @@ def test_each_modality_is_answered_once_in_a_fixed_order():
 def test_states_preferences_and_dependencies_follow_the_capability_document():
     rows = _by_modality(build_generation_catalog(_caps(), _TEXT))
     assert rows["text"]["state"] == "live"
-    assert [b["id"] for b in rows["text"]["backends"]] == ["org/model-a", "org/model-b", "stub/mirror"]
+    assert [b["id"] for b in rows["text"]["backends"]] == [r["id"] for r in _TEXT if not r["test"]] + ["stub/mirror"]
     assert rows["text"]["backends"][-1]["execution"] == "test"
     # A live renderer is preferred over a test one, as the whiteboard studio does.
     assert rows["image"]["state"] == "live"
@@ -124,7 +124,7 @@ def test_malformed_sections_count_as_unavailable_and_never_raise(caps):
     assert rows["text"]["reason"] == "no-routed-models"
 
 
-def test_backends_are_deduplicated_bounded_and_independent_of_input_order():
+def test_backends_are_deduplicated_bounded_and_keep_the_sites_order():
     text = [{"id": f"org/m{i:03d}", "provider": "custom"} for i in range(MAX_BACKENDS + 20)]
     text.append({"id": "org/m000", "provider": "duplicate"})  # a repeated id: the first row wins
     rows = _by_modality(build_generation_catalog(_caps(), text))["text"]["backends"]
@@ -133,7 +133,9 @@ def test_backends_are_deduplicated_bounded_and_independent_of_input_order():
     unique = [{"id": f"org/u{i}", "provider": "custom"} for i in range(9)]
     shuffled = list(unique)
     random.Random(7).shuffle(shuffled)
-    assert build_generation_catalog(_caps(), unique) == build_generation_catalog(_caps(), shuffled)
+    # Text rows arrive in the site's order of preference: it is kept.
+    text = _by_modality(build_generation_catalog(_caps(), shuffled))["text"]["backends"]
+    assert [b["id"] for b in text if b["execution"] == "live"] == [b["id"] for b in shuffled]
 
 
 def test_only_route_paths_and_bounded_strings_leave_the_server():
@@ -172,7 +174,7 @@ def test_text_backends_follow_the_router_not_the_model_name(monkeypatch):
     monkeypatch.setattr(app, "HF_TOKEN", "")
     rows = {row["id"]: row for row in app._generation_text_backends(app._default_endpoints())}
     assert rows["openai/gpt-oss-20b"] == {
-        "id": "openai/gpt-oss-20b", "provider": "huggingface", "test": False, "ready": False, "rank": 0
+        "id": "openai/gpt-oss-20b", "provider": "huggingface", "test": False, "ready": False, "why": "provider-key-missing", "rank": 0,
     }
     monkeypatch.setattr(app, "HF_TOKEN", "hf_test")
     assert {row["id"]: row for row in app._generation_text_backends(app._default_endpoints())}["openai/gpt-oss-20b"]["ready"] is True

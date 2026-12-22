@@ -336,6 +336,12 @@ from ._utils._audio_generation import (
     AudioGenerationService,
     parse_audio_generation_request,
 )
+from ._utils._availability import (
+    MAX_REFUSAL_BODY_BYTES,
+    Refusal,
+    RefusalBoard,
+    classify_refusal,
+)
 from ._utils._backend_model_catalog import (
     BackendModelCatalog,
     models_url,
@@ -1224,6 +1230,93 @@ _BACKEND_MODELS: BackendModelCatalog | None = (
 )
 
 
+#: Hugging Face's own list of the chat models it serves now. It narrows the
+#: allowed models, so one it retires disappears instead of failing each reader.
+_HF_MODELS: BackendModelCatalog | None = (
+    BackendModelCatalog(
+        url=f"{HF_BASE.rstrip('/')}/v1/models",
+        token=HF_TOKEN,
+        ttl_s=BACKEND_MODEL_CATALOG_TTL,
+        restrict={
+            m.split(":", 1)[0] for m in (*ALLOWED_MODELS, *_DEFAULT_ALLOWED_MODELS)
+        },
+    )
+    if HF_TOKEN and official_huggingface_router_base(HF_BASE)
+    else None
+)
+
+#: What providers and publication destinations refused a moment ago.
+_REFUSALS = RefusalBoard()
+
+
+def _refusal_reason(endpoint: ModelEndpoint, model: str) -> str | None:
+    """Return why *endpoint* would refuse *model* now, or None."""
+    return _REFUSALS.reason(("endpoint", endpoint.id)) or _REFUSALS.reason(
+        ("model", endpoint.id, model)
+    )
+
+
+def _pick_endpoint(
+    endpoints: Sequence[ModelEndpoint], model: str
+) -> ModelEndpoint | None:
+    """Return the endpoint to use for *model*, past ones that just refused it."""
+    return select_endpoint(
+        endpoints, model, refused=lambda e, m: _refusal_reason(e, m) is not None
+    )
+
+
+def _note_answer(endpoint: ModelEndpoint, model: str) -> None:
+    """Forget what *endpoint* refused: it has just answered for *model*."""
+    _REFUSALS.forget(("endpoint", endpoint.id), ("model", endpoint.id, model))
+
+
+async def _note_refusal(
+    upstream: httpx.Response, endpoint: ModelEndpoint, model: str
+) -> Refusal:
+    """
+    Classify a refusal, remember it when it will repeat, and tell the owner.
+
+    Parameters
+    ----------
+    upstream : httpx.Response
+        The open, unread, non-success answer. The caller closes it.
+    endpoint : ModelEndpoint
+        Who refused.
+    model : str
+        The requested model id.
+
+    Returns
+    -------
+    Refusal
+    """
+    head = b""
+    if upstream.status_code in {400, 422}:
+        try:
+            async for chunk in upstream.aiter_bytes():
+                head += chunk
+                if len(head) >= MAX_REFUSAL_BODY_BYTES:
+                    break
+        except httpx.HTTPError:
+            head = b""
+    refusal = classify_refusal(upstream.status_code, head[:MAX_REFUSAL_BODY_BYTES])
+    if refusal.scope is not None and refusal.reason is not None:
+        key = (
+            ("endpoint", endpoint.id)
+            if refusal.scope == "endpoint"
+            else ("model", endpoint.id, model)
+        )
+        _REFUSALS.note(key, refusal.reason)
+    logger.warning(
+        "AI proxy [%s]: endpoint=%s model=%s status=%d%s",
+        refusal.code,
+        endpoint.id,
+        model,
+        upstream.status_code,
+        f" ({refusal.reason})" if refusal.reason else "",
+    )
+    return refusal
+
+
 def _builtin_endpoints() -> dict[str, ModelEndpoint]:
     """
     Return the environment-configured model endpoints, by id.
@@ -1255,7 +1348,10 @@ def _builtin_endpoints() -> dict[str, ModelEndpoint]:
             url=BACKEND_URL,
             timeout_s=_proxy_timeout_secs,
             token=BACKEND_AUTH_TOKEN,
-            static_models=ALLOWED_MODELS if BACKEND_URL else (),
+            # With a live list, only that list counts (fail closed).
+            static_models=(
+                ALLOWED_MODELS if BACKEND_URL and _BACKEND_MODELS is None else ()
+            ),
             catalog=_BACKEND_MODELS,
             namespaces=namespaces if BACKEND_URL else (),
             # The Hugging Face executor holds HF_TOKEN and its own address, so
@@ -1274,6 +1370,7 @@ def _builtin_endpoints() -> dict[str, ModelEndpoint]:
             timeout_s=_path3_timeout_secs,
             token=HF_TOKEN,
             static_models=tuple(m for m in hf_models if m not in space_models),
+            catalog=_HF_MODELS,
             executor="huggingface",
             ready=bool(HF_TOKEN),
         ),
@@ -1339,14 +1436,22 @@ def _default_model(endpoints: Sequence[ModelEndpoint]) -> str:
     if select_endpoint(endpoints, DEFAULT_MODEL) is not None:
         return DEFAULT_MODEL
     ready = accepted_models([e for e in endpoints if e.ready])
-    return ready[0] if ready else ""
+    return next(
+        (
+            m
+            for m in ready
+            if (e := _pick_endpoint(endpoints, m)) is not None
+            and _refusal_reason(e, m) is None
+        ),
+        ready[0] if ready else "",
+    )
 
 
 def _endpoint_for_model(
     model: str, endpoints: Sequence[ModelEndpoint]
 ) -> ModelEndpoint:
     """Return the endpoint that answers for *model*, or refuse the request."""
-    endpoint = select_endpoint(endpoints, model)
+    endpoint = _pick_endpoint(endpoints, model)
     if endpoint is None:
         raise ChatContractError("requested model is not allowed by this proxy")
     return endpoint
@@ -3475,6 +3580,8 @@ def _live_catalogs() -> dict[str, BackendModelCatalog]:
     }
     if _BACKEND_MODELS is not None:
         catalogs["backend"] = _BACKEND_MODELS
+    if _HF_MODELS is not None:
+        catalogs["huggingface"] = _HF_MODELS
     return catalogs
 
 
@@ -3716,6 +3823,15 @@ async def _stub_intercept(
     return JSONResponse(doc, status_code=status, headers={"X-Stub-Model": "true"})
 
 
+def _forwarded_model(body: bytes) -> str:
+    """Return the model id of a server-built request, or an empty string."""
+    try:
+        model = json.loads(body).get("model", "")
+    except (ValueError, AttributeError):
+        return ""
+    return model if isinstance(model, str) else ""
+
+
 async def _forward(  # ruff: ignore[too-many-branches, too-many-return-statements]
     body: bytes,
     *,
@@ -3745,6 +3861,7 @@ async def _forward(  # ruff: ignore[too-many-branches, too-many-return-statement
         )
 
     url, headers = endpoint.url, endpoint.headers()
+    model = _forwarded_model(body)
     read_timeout_s = endpoint.timeout_s
     req_timeout = _make_timeout(read_timeout_s)
 
@@ -3802,15 +3919,13 @@ async def _forward(  # ruff: ignore[too-many-branches, too-many-return-statement
             upstream = await _http_client.send(request, stream=True)
             status = upstream.status_code
             if status < 200 or status >= 300:  # ruff: ignore[magic-value-comparison]
-                code = _upstream_public_error_code(status)
-                logger.warning(
-                    "AI proxy [UPSTREAM_STATUS]: upstream rejected non-streaming request status=%d code=%s",
-                    status,
-                    code,
-                )
+                refusal = await _note_refusal(upstream, endpoint, model)
                 return _error_response(
-                    status, code, "The upstream AI provider rejected the request."
+                    status,
+                    refusal.code,
+                    "The upstream AI provider rejected the request.",
                 )
+            _note_answer(endpoint, model)
             media_type = upstream.headers.get("content-type", "application/json")
             content = await _read_upstream_limited(upstream)
         except _UpstreamResponseTooLarge:
@@ -3963,16 +4078,14 @@ async def _forward(  # ruff: ignore[too-many-branches, too-many-return-statement
 
     if upstream.status_code != 200:  # noqa: PLR2004
         status = upstream.status_code
+        refusal = await _note_refusal(upstream, endpoint, model)
         await upstream.aclose()
-        logger.warning(
-            "AI proxy [UPSTREAM_STATUS]: upstream rejected streaming request status=%d",
-            status,
-        )
         return _error_response(
             status,
-            _upstream_public_error_code(status),
+            refusal.code,
             "The upstream AI provider rejected the request.",
         )
+    _note_answer(endpoint, model)
 
     try:
         _check_upstream_declared_length(upstream)
@@ -4875,23 +4988,29 @@ def _generation_text_backends(
     """
     rows: list[dict[str, Any]] = []
     for rank, endpoint in enumerate(endpoints):
-        served = [
-            m for m in endpoint.models() if select_endpoint(endpoints, m) is endpoint
-        ]
+        models = endpoint.models()
+        if endpoint.catalog is not None and not endpoint.static_models:
+            # A provider's own order may change between two reads.
+            models = tuple(sorted(models))
+        served = [m for m in models if _pick_endpoint(endpoints, m) is endpoint]
         if endpoint.relays_contract:
             served += [f"{namespace}/*" for namespace in endpoint.namespaces]
         if not endpoint.ready and not served:
             served = [endpoint.id]
-        rows += [
-            {
-                "id": model,
-                "provider": endpoint.provider,
-                "test": False,
-                "ready": endpoint.ready,
-                "rank": rank,
-            }
-            for model in served
-        ]
+        for model in served:
+            refused = _refusal_reason(endpoint, model)
+            rows.append(
+                {
+                    "id": model,
+                    "provider": endpoint.provider,
+                    "test": False,
+                    "ready": endpoint.ready and refused is None,
+                    "why": (
+                        refused or (None if endpoint.ready else "provider-key-missing")
+                    ),
+                    "rank": rank,
+                }
+            )
     if STUB_ENABLED:
         rows += [
             {
@@ -5109,19 +5228,6 @@ def _chat_contract_error_response(exc: ChatContractError) -> JSONResponse:
         },
         headers={"Cache-Control": "no-store"},
     )
-
-
-def _upstream_public_error_code(status: int) -> str:
-    """Map provider HTTP status to the browser's bounded diagnostic vocabulary."""
-    if status in {401, 403}:
-        return "UPSTREAM_AUTH_OR_ACCESS_REJECTED"
-    if status == 404:  # ruff: ignore[magic-value-comparison]
-        return "UPSTREAM_MODEL_OR_ROUTE_NOT_FOUND"
-    if status == 429:  # ruff: ignore[magic-value-comparison]
-        return "UPSTREAM_RATE_LIMITED"
-    if 500 <= status <= 599:  # ruff: ignore[magic-value-comparison]
-        return "UPSTREAM_SERVICE_ERROR"
-    return "UPSTREAM_REQUEST_REJECTED"
 
 
 def _server_owned_chat_body(body: bytes, endpoints: Sequence[ModelEndpoint]) -> bytes:
@@ -5405,14 +5511,9 @@ async def _execute_resource_chat(  # ruff: ignore[too-many-return-statements]
             or upstream.status_code >= 300  # ruff: ignore[magic-value-comparison]
         ):
             status = upstream.status_code
+            code = (await _note_refusal(upstream, endpoint, chat_req.model)).code
             await upstream.aclose()
             upstream = None
-            logger.warning(
-                "AI proxy [UPSTREAM_STATUS]: resource provider rejected request status=%d adapter=%s",
-                status,
-                adapter_name,
-            )
-            code = _upstream_public_error_code(status)
             return JSONResponse(
                 status_code=status,
                 content={
@@ -5427,6 +5528,7 @@ async def _execute_resource_chat(  # ruff: ignore[too-many-return-statements]
                 },
                 headers={"Cache-Control": "no-store"},
             )
+        _note_answer(endpoint, chat_req.model)
         if bool(chat_req.stream) and (
             "text/event-stream" in (upstream.headers.get("content-type") or "").lower()
         ):
@@ -6572,9 +6674,57 @@ def _learn_publication_capability(
     if policy is None:
         reason = "site-not-configured" if site_id is None else "site-publication-off"
         return unavailable_capability(site_id, reason)
-    return _learn_publication_capability_document(
+    document = _learn_publication_capability_document(
         policy,
         credential_ready=bool(AI_LEARN_GITHUB_TOKEN),
+    )
+    refused = _REFUSALS.reason(("publication", policy.repository))
+    if refused is not None and policy.mode == "github":
+        document["ready"] = False
+        document["reason"] = refused
+    return document
+
+
+def _note_publication_refusal(policy: LearnPublicationPolicy, status: int) -> str:
+    """
+    Remember that GitHub refused to start a site's workflow, and explain it.
+
+    Parameters
+    ----------
+    policy : LearnPublicationPolicy
+        The calling site's publication policy.
+    status : int
+        GitHub's HTTP status.
+
+    Returns
+    -------
+    str
+        A message for the reader that also tells the owner what to change.
+        It names the repository (already public in ``GET /v1/learn``) and
+        never the credential.
+    """
+    if status not in {401, 403, 404}:
+        logger.warning(
+            "AI proxy [LEARN_DISPATCH_FAILED]: repository=%s status=%d",
+            policy.repository,
+            status,
+        )
+        return f"GitHub could not start the publication workflow ({status})."
+    _REFUSALS.note(("publication", policy.repository), "destination-refused")
+    logger.error(
+        "AI proxy [LEARN_DISPATCH_REFUSED]: GitHub answered %d for %s. "
+        "AI_LEARN_GITHUB_TOKEN needs access to that repository with the "
+        "permission Actions: read and write, and the workflow %s must exist "
+        "on %s.",
+        status,
+        policy.repository,
+        policy.workflow,
+        policy.default_branch,
+    )
+    return (
+        f"The site's publishing key is not allowed to start the workflow in "
+        f"{policy.repository} (GitHub answered {status}). The site's owner can "
+        "fix this; your draft is unchanged."
     )
 
 
@@ -6653,8 +6803,9 @@ async def _learn_publication_test_github(  # ruff: ignore[too-many-return-statem
             "ok": False,
             "state": "github-rejected",
             "status": int(response.status_code),
-            "message": "GitHub rejected the publication dry-run workflow dispatch.",
+            "message": _note_publication_refusal(policy, response.status_code),
         }
+    _REFUSALS.forget(("publication", policy.repository))
     doc: dict[str, Any] = {}
     if content:
         try:
@@ -6940,8 +7091,9 @@ async def learn_publication_dispatch(  # ruff: ignore[too-many-branches]
     if response.status_code not in {200, 204}:
         raise HTTPException(
             status_code=502,
-            detail=f"GitHub workflow dispatch was rejected ({response.status_code}).",
+            detail=_note_publication_refusal(policy, response.status_code),
         )
+    _REFUSALS.forget(("publication", policy.repository))
     doc: dict[str, Any] = {}
     if content:
         try:

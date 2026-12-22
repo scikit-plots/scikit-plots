@@ -51,8 +51,8 @@
     {
       "label": "an unset backend accepts models",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "            static_models=ALLOWED_MODELS if BACKEND_URL else (),\n",
-      "new": "            static_models=ALLOWED_MODELS,\n"
+      "old": "ALLOWED_MODELS if BACKEND_URL and _BACKEND_MODELS is None else ()",
+      "new": "ALLOWED_MODELS"
     },
     {
       "label": "the document route forgets the site",
@@ -93,8 +93,8 @@
     {
       "label": "a shared model is listed under every provider",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "            m for m in endpoint.models() if select_endpoint(endpoints, m) is endpoint\n",
-      "new": "            m for m in reversed(endpoint.models())\n"
+      "old": "served = [m for m in models if _pick_endpoint(endpoints, m) is endpoint]",
+      "new": "served = list(models)"
     },
     {
       "label": "the default model ignores the site",
@@ -105,8 +105,8 @@
     {
       "label": "an endpoint without its key answers first",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py",
-      "old": "    return next((e for e in accepting if e.ready), accepting[0] if accepting else None)\n",
-      "new": "    return accepting[0] if accepting else None\n"
+      "old": "    return next(iter(usable or ready or accepting), None)\n",
+      "new": "    return next(iter(accepting), None)\n"
     },
     {
       "label": "a keyless static endpoint accepts its models",
@@ -183,7 +183,7 @@
     {
       "label": "the alphabet beats the provider order",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
-      "old": "(r[0][\"execution\"] != \"live\", r[1], r[0][\"id\"])",
+      "old": "(r[0][\"execution\"] != \"live\", r[1])",
       "new": "(r[0][\"execution\"] != \"live\", r[0][\"id\"])"
     },
     {

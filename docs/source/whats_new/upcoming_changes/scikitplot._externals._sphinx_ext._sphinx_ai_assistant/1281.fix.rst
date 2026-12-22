@@ -1,0 +1,3 @@
+- Hugging Face models are checked against the provider's own live list, so a
+  retired one disappears instead of failing every request. The default models
+  are updated; ``Qwen/Qwen2.5-Coder-7B-Instruct`` is no longer served there.

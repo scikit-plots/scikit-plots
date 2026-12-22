@@ -236,9 +236,11 @@ DEFAULT_HF_BASE: str = "https://router.huggingface.co"
 #: Worker so both bundled proxies accept the same public model choices.
 #: Operators can replace the exact set with ``ALLOWED_MODELS``.
 DEFAULT_HF_PROVIDER_MODELS: tuple[str, ...] = (
-    "Qwen/Qwen2.5-Coder-7B-Instruct",
-    "Qwen/Qwen2.5-Coder-32B-Instruct",
     "openai/gpt-oss-20b",
+    "openai/gpt-oss-120b",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+    "meta-llama/Llama-3.1-8B-Instruct",
+    "Qwen/Qwen2.5-Coder-32B-Instruct",
 )
 
 #: Fallback model ID when the request body omits the ``model`` field.

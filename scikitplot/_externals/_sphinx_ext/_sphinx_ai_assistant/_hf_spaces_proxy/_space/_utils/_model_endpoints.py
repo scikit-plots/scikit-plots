@@ -25,7 +25,8 @@ the deployment default: ``backend`` when ``BACKEND_URL`` is set, otherwise
 model id is often served by several providers. Selection happens before the
 request is sent; there is no failover to the next endpoint when a provider
 answers with an error, because that would bill a second account for a request
-the reader made once. A declared endpoint whose credential variable is unset
+the reader made once. The *next* request does skip a provider that has just
+refused (see :mod:`._availability`). A declared endpoint whose credential variable is unset
 is not *ready* and accepts nothing, so a registry can name a provider before
 its key exists. The built-in ``huggingface`` endpoint without ``HF_TOKEN``
 still accepts its models, after every ready endpoint: the provider then
@@ -41,7 +42,7 @@ from ._backend_model_catalog import BackendModelCatalog, models_url
 from ._shared_logic import _validate_credential_destination
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from ._site_profiles import EndpointSpec
 
@@ -72,9 +73,10 @@ class ModelEndpoint:
     token : str
         Bearer credential, or an empty string for none. Never in ``repr``.
     static_models : tuple of str
-        Accepted model ids when there is no live catalog.
+        Accepted model ids. With a ``catalog`` too, those of them the provider
+        lists now; all of them while its list is empty or unread.
     catalog : BackendModelCatalog or None
-        Live model list; replaces ``static_models`` when set.
+        Live model list. Alone, it is what the endpoint accepts.
     namespaces : tuple of str
         Model owners accepted as a whole (``owner/anything``).
     executor : str or None
@@ -106,9 +108,20 @@ class ModelEndpoint:
         Returns
         -------
         tuple of str
-            Empty while a live catalog has never been read (fail closed).
+            ``static_models`` in their own order, without the ones a live
+            list no longer has. With a live list alone, that list: empty
+            until it has been read (fail closed).
         """
-        return self.static_models if self.catalog is None else self.catalog.models()
+        if self.catalog is None:
+            return self.static_models
+        if not self.static_models:
+            return self.catalog.models()
+        listed = set(self.catalog.models())
+        if not listed:
+            # Not read yet, or an empty answer: no reason to drop a model.
+            return self.static_models
+        # "owner/name:provider" pins one provider of a listed model.
+        return tuple(m for m in self.static_models if m.split(":", 1)[0] in listed)
 
     def accepts(self, model: str) -> bool:
         """
@@ -202,10 +215,13 @@ def build_endpoint(
 
 
 def select_endpoint(
-    endpoints: Sequence[ModelEndpoint], model: str
+    endpoints: Sequence[ModelEndpoint],
+    model: str,
+    *,
+    refused: Callable[[ModelEndpoint, str], bool] | None = None,
 ) -> ModelEndpoint | None:
     """
-    Return the endpoint that answers for *model*: the first ready one.
+    Return the endpoint that answers for *model*: the first usable one.
 
     Parameters
     ----------
@@ -213,15 +229,21 @@ def select_endpoint(
         One site's endpoints, in order of preference.
     model : str
         The requested model id.
+    refused : callable, optional
+        ``refused(endpoint, model)`` is true when the provider turned this
+        down a moment ago.
 
     Returns
     -------
     ModelEndpoint or None
-        None when no endpoint of this site serves the model; an endpoint
-        that is not ready only when no ready one accepts the model.
+        None when no endpoint of this site serves the model. One that is not
+        ready, or refused recently, is returned only when there is no better
+        one: the provider then gives its own, current answer.
     """
     accepting = [e for e in endpoints if e.accepts(model)]
-    return next((e for e in accepting if e.ready), accepting[0] if accepting else None)
+    ready = [e for e in accepting if e.ready]
+    usable = [e for e in ready if refused is None or not refused(e, model)]
+    return next(iter(usable or ready or accepting), None)
 
 
 def accepted_models(endpoints: Iterable[ModelEndpoint]) -> tuple[str, ...]:

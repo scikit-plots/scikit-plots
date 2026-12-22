@@ -34,6 +34,7 @@ import asyncio
 import json
 import logging
 import re
+import sys
 import time
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
@@ -271,7 +272,13 @@ class BackendModelCatalog:
                         if size > MAX_RESPONSE_BYTES:
                             raise ValueError("models response too large")
                         chunks.append(chunk)
-                models = parse_model_ids(json.loads(b"".join(chunks).decode("utf-8")))
+                payload = json.loads(b"".join(chunks).decode("utf-8"))
+                # Narrow before bounding: a long list must not push an allowed
+                # model past the bound.
+                models = parse_model_ids(
+                    payload,
+                    max_models=MAX_MODELS if self._restrict is None else sys.maxsize,
+                )
             except (httpx.HTTPError, ValueError, TypeError) as exc:
                 # ValueError: HTTP status, size, JSON; TypeError: response shape.
                 # Only the type is logged: never the URL's token or the body.
@@ -282,7 +289,7 @@ class BackendModelCatalog:
                 self._failed_at = self._clock()
                 return False
             if self._restrict is not None:
-                models = tuple(m for m in models if m in self._restrict)
+                models = tuple(m for m in models if m in self._restrict)[:MAX_MODELS]
             self._models = models
             self._fetched_at = self._clock()
             return True

@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from ....._hf_spaces_proxy._space import _server as app
 from ....._hf_spaces_proxy._space._utils import _model_endpoints as me
 from ....._hf_spaces_proxy._space._utils import _site_profiles as sp
+from ....._hf_spaces_proxy._space._utils._availability import RefusalBoard
 from ....._hf_spaces_proxy._space._utils._backend_model_catalog import (
     BackendModelCatalog,
 )
@@ -163,8 +164,8 @@ def test_an_unknown_provider_stops_startup():
 def test_the_shipped_registry_says_who_uses_what():
     shipped = {p.site_id: p.endpoints for p in app.SITE_REGISTRY.profiles}
     assert shipped == {
-        "scikit-plots": ("huggingface", "model-space"),
-        "scikit-plots-learn": ("huggingface", "model-space"),
+        "scikit-plots": ("huggingface", "nebius", "model-space"),
+        "scikit-plots-learn": ("huggingface", "nebius", "model-space"),
         "sphinx-ai-learn-template": ("nebius", "huggingface"),
     }
 
@@ -214,9 +215,21 @@ def test_a_key_is_never_shown_by_repr():
 # --- Built-in endpoints ----------------------------------------------------
 
 
+#: Three sites with three policies, whatever the shipped registry says.
+SITES = registry(
+    [spec()],
+    site("template", origins=[TEMPLATE], endpoints=["nebius", "huggingface"]),
+    site("learn", origins=[LEARN], endpoints=["huggingface", "model-space"]),
+    site("main", origins=[MAIN], endpoints=["huggingface", "model-space"]),
+)
+
+
 @pytest.fixture
 def configured(monkeypatch):
     """Every built-in key set to a different value."""
+    monkeypatch.setattr(app, "SITE_REGISTRY", SITES)
+    monkeypatch.setattr(app, "_REFUSALS", RefusalBoard())
+    monkeypatch.setattr(app, "_HF_MODELS", None)
     monkeypatch.setattr(app, "HF_TOKEN", "hf-key")
     monkeypatch.setattr(app, "HF_SPACES_AUTH_TOKEN", "space-key")
     monkeypatch.setattr(app, "BACKEND_AUTH_TOKEN", "backend-key")
@@ -266,13 +279,19 @@ def test_the_hugging_face_executor_never_acts_for_another_address(configured, mo
 def test_backend_url_no_longer_changes_the_sites_that_name_hugging_face(configured, monkeypatch):
     """The reported conflict: a backend for one site took over all of them."""
     monkeypatch.setattr(app, "BACKEND_URL", "https://backend.example/v1/chat/completions")
-    chosen = app._endpoint_for_model(HF_ONLY, app._site_endpoints({"origin": LEARN}))
+    chosen = app._endpoint_for_model(SHARED, app._site_endpoints({"origin": LEARN}))
     assert chosen.id == "huggingface"
     default = app._site_endpoints({"origin": "https://unlisted.example.org"})
     assert [e.id for e in default] == ["backend"]
 
 
 # --- Through the running proxy ---------------------------------------------
+
+
+#: What a provider answers instead of a completion: host to (status, body).
+REFUSE: dict[str, tuple[int, dict]] = {}
+
+NOT_SERVED = {"error": {"message": "not supported", "code": "model_not_supported"}}
 
 
 @pytest.fixture
@@ -285,9 +304,14 @@ def proxy(configured, monkeypatch):
             (request.url.host, request.headers.get("authorization", ""),
              json.loads(request.content).get("model", ""))
         )
+        refused = REFUSE.get(request.url.host)
+        if refused is not None:
+            return httpx.Response(refused[0], json=refused[1])
         return httpx.Response(
             200, json={"choices": [{"message": {"role": "assistant", "content": "# ok"}}]}
         )
+
+    REFUSE.clear()
 
     catalog = BackendModelCatalog(
         url=f"https://{NEBIUS_HOST}/v1/models", token="nebius-key", ttl_s=600
@@ -464,7 +488,84 @@ def test_a_site_with_no_usable_provider_says_so(proxy, monkeypatch):
     monkeypatch.setattr(app, "STUB_ENABLED", False)
     caps = app._public_capabilities((off,))
     text = caps["generation_catalog"]["modalities"][0]
-    assert (text["state"], text["reason"]) == ("unavailable", "routes-not-ready")
+    assert (text["state"], text["reason"]) == ("unavailable", "provider-key-missing")
+
+
+# --- A provider that just refused -------------------------------------------
+
+
+def live_rows(client, origin):
+    _caps, text = text_rows(client, origin)
+    return text, [(b["id"], b["provider"]) for b in text["backends"] if b["execution"] == "live"]
+
+
+def test_an_account_without_credit_is_named_and_the_next_provider_answers(proxy):
+    """The reported case: every Hugging Face model answered 402."""
+    client, sent = proxy
+    REFUSE[NEBIUS_HOST] = (402, {"error": "pay"})
+    reply = chat(client, TEMPLATE, SHARED)
+    assert (reply.status_code, reply.json()["code"]) == (402, "UPSTREAM_OUT_OF_CREDIT")
+    assert [host for host, _key, _model in sent] == [NEBIUS_HOST]  # no failover, one charge at most
+    # The next reader gets the site's other provider, for the same model.
+    assert chat(client, TEMPLATE, SHARED).status_code == 200
+    assert sent[-1] == (HF_HOST, "Bearer hf-key", SHARED)
+    _text, live = live_rows(client, TEMPLATE)
+    assert live == [(SHARED, "huggingface"), (HF_ONLY, "huggingface")]
+
+
+def test_with_no_other_provider_the_reason_is_published_and_a_top_up_works_at_once(proxy):
+    client, _sent = proxy
+    REFUSE[HF_HOST] = (402, {})
+    assert chat(client, LEARN, SHARED).status_code == 402
+    caps = app._public_capabilities((app._builtin_endpoints()["huggingface"],))
+    text = caps["generation_catalog"]["modalities"][0]
+    assert text["reason"] == "provider-out-of-credit"
+    assert all(b["execution"] == "test" for b in text["backends"])
+    del REFUSE[HF_HOST]
+    # The only provider is still asked, so a paid bill needs no waiting.
+    assert chat(client, LEARN, SHARED).status_code == 200
+    text, live = live_rows(client, LEARN)
+    assert (SHARED, "huggingface") in live
+
+
+def test_a_retired_model_is_dropped_alone(proxy):
+    client, _sent = proxy
+    REFUSE[HF_HOST] = (400, NOT_SERVED)
+    reply = chat(client, LEARN, HF_ONLY)
+    assert (reply.status_code, reply.json()["code"]) == (400, "UPSTREAM_MODEL_NOT_AVAILABLE")
+    assert "not supported" not in reply.text  # the provider's text is not passed on
+    _text, live = live_rows(client, LEARN)
+    assert (HF_ONLY, "huggingface") not in live and (SHARED, "huggingface") in live
+
+
+@pytest.mark.parametrize("status", [400, 403, 429, 500])
+def test_a_refusal_that_may_be_about_one_request_changes_nothing(proxy, status):
+    client, _sent = proxy
+    before = live_rows(client, LEARN)[1]
+    REFUSE[HF_HOST] = (status, {"error": {"message": "x"}})
+    assert chat(client, LEARN, SHARED).status_code == status
+    assert live_rows(client, LEARN)[1] == before
+
+
+def test_the_default_model_is_one_that_can_answer(proxy, monkeypatch):
+    monkeypatch.setattr(app, "DEFAULT_MODEL", "gone/model")
+    sites = app._site_endpoints({"origin": TEMPLATE})
+    assert app._default_model(sites) == NEBIUS_ONLY
+    app._REFUSALS.note(("endpoint", "nebius"), "provider-out-of-credit")
+    # The shared id is still answered, by the site's other provider.
+    assert app._default_model(sites) == SHARED
+
+
+def test_hugging_face_offers_only_what_it_serves_now(configured, monkeypatch):
+    catalog = BackendModelCatalog(url=f"https://{HF_HOST}/v1/models", token="k", ttl_s=600)
+    monkeypatch.setattr(app, "_HF_MODELS", catalog)
+    monkeypatch.setattr(app, "ALLOWED_MODELS", ("a/kept", "b/retired", "c/pinned:groq"))
+    models = lambda: app._builtin_endpoints()["huggingface"].models()  # noqa: E731
+    assert models() == ("a/kept", "b/retired", "c/pinned:groq")  # not read yet
+    catalog._models, catalog._fetched_at = ("c/pinned", "z/other", "a/kept"), catalog._clock()
+    assert models() == ("a/kept", "c/pinned:groq")  # the allowed ones, in the site's order
+    catalog._models = ()
+    assert len(models()) == 3  # an empty answer is not believed
 
 
 # --- Startup ---------------------------------------------------------------

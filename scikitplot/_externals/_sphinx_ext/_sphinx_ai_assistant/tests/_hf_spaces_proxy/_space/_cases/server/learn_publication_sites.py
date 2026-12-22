@@ -16,6 +16,7 @@ PROXY = RUNTIME_ROOT / "_hf_spaces_proxy"
 
 from ......_hf_spaces_proxy._space import _server as proxy
 from ......_hf_spaces_proxy._space._utils import _site_profiles as sp
+from ......_hf_spaces_proxy._space._utils._availability import RefusalBoard
 from ......_hf_spaces_proxy._space._utils._learn_publication import policy_for_target
 from ......_hf_spaces_proxy._space._utils._shared_logic import (
     DEFAULT_AI_LEARN_PUBLICATION_TARGETS as TARGETS,
@@ -51,10 +52,11 @@ class FakeGitHub:
 
     def __init__(self):
         self.calls = []
+        self.status = 204
 
     async def post(self, url, *, headers, content, timeout):
         self.calls.append((url, json.loads(content)))
-        return httpx.Response(204, request=httpx.Request("POST", url))
+        return httpx.Response(self.status, request=httpx.Request("POST", url))
 
 
 def _policy(target, site_id, mode="github", **override):
@@ -252,6 +254,40 @@ def test_test_action_probes_the_calling_sites_workflow(github):
     ((url, body),) = github.calls
     assert "/repos/scikit-plots/sphinx-ai-learn-template/" in url
     assert body == {"ref": "main", "inputs": {"operation": "test"}}
+
+
+@pytest.fixture
+def board(monkeypatch):
+    refusals = RefusalBoard()
+    monkeypatch.setattr(proxy, "_REFUSALS", refusals)
+    return refusals
+
+
+@pytest.mark.parametrize("status", [401, 403, 404])
+def test_a_refused_destination_is_explained_and_published_for_that_site_only(github, board, status):
+    """The reported case: 403 on the template repository."""
+    github.status = status
+    reply = _post(TEMPLATE)
+    assert reply.status_code == 502
+    detail = reply.json()["detail"]
+    assert "scikit-plots/sphinx-ai-learn-template" in detail and str(status) in detail
+    assert "your draft is unchanged" in detail
+    capability = _get(TEMPLATE).json()
+    assert (capability["enabled"], capability["ready"]) == (True, False)
+    assert capability["reason"] == "destination-refused"
+    # Another site's repository is another permission.
+    assert _get(LEARN).json()["ready"] is True
+    # A fixed token works at once.
+    github.status = 204
+    assert _post(TEMPLATE).status_code == 200
+    assert "reason" not in _get(TEMPLATE).json()
+
+
+@pytest.mark.parametrize("status", [422, 429, 500])
+def test_another_github_failure_is_not_held_against_the_destination(github, board, status):
+    github.status = status
+    assert str(status) in _post(TEMPLATE).json()["detail"]
+    assert _get(TEMPLATE).json()["ready"] is True
 
 
 def test_stub_mode_receipt_names_the_sites_destination(monkeypatch):

@@ -88,7 +88,9 @@ def _ordered(
     rows: Iterable[tuple[dict[str, Any] | None, int]],
 ) -> list[dict[str, Any]]:
     """
-    Order rows live before test, then by rank and id, within the list bound.
+    Order rows live before test, then by rank, within the list bound.
+
+    Rows of one rank keep the order they were given in.
 
     Empty rows and repeated ids are dropped (the first row of an id wins).
     When there are more than :data:`MAX_BACKENDS`, every rank keeps an equal
@@ -99,9 +101,7 @@ def _ordered(
     for row, rank in rows:
         if row is not None and row["id"] not in seen:
             seen[row["id"]] = (row, rank)
-    ordered = sorted(
-        seen.values(), key=lambda r: (r[0]["execution"] != "live", r[1], r[0]["id"])
-    )
+    ordered = sorted(seen.values(), key=lambda r: (r[0]["execution"] != "live", r[1]))
     if len(ordered) > MAX_BACKENDS:
         place: dict[int, int] = {}
         turns = []
@@ -187,6 +187,8 @@ def build_generation_catalog(
         deterministic ``stub/...`` models, and ``ready: False`` (a path missing
         its credential) leaves the row out. A row without ``ready`` counts as
         ready. ``rank`` is the provider's place in the calling site's order.
+        ``why`` says why a row is not ready; with no live row left, it is the
+        modality's ``reason``.
 
     Returns
     -------
@@ -227,7 +229,13 @@ def build_generation_catalog(
         for row in rows
         if row.get("ready", True) is not False
     )
-    if text_rows:
+    held_back = next(
+        (r["why"] for r in rows if r.get("ready") is False and r.get("why")), None
+    )
+    if held_back and not any(row["execution"] == "live" for row in text_rows):
+        # Why there is no real model, even when the test ones answer.
+        text_reason = str(held_back)[:64]
+    elif text_rows:
         text_reason = "routed-models"
     elif rows:
         text_reason = "routes-not-ready"
@@ -261,7 +269,7 @@ def build_generation_catalog(
                 ),
                 0,
             )
-            for g in generators
+            for g in sorted(generators, key=lambda g: str(g.get("id")))
             if g.get("kind") == kind
         )
 
