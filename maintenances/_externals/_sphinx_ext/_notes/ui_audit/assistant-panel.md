@@ -21,12 +21,12 @@
 | ⋮ of a narrow panel, its four entries, arrow keys and Escape | ok |
 | Keyboard icon under the title | `_sphinx_ai_assistant/keyboard-icon-hides-the-panel.md` |
 | Suggested questions | ok |
-| Your question | `_sphinx_ai_assistant/unsent-question-is-lost-on-another-page.md`, `_sphinx_ai_assistant/long-questions-are-cut-without-a-word.md`, `_sphinx_ai_assistant/text-direction-is-always-left-to-right.md` |
+| Your question | `_sphinx_ai_assistant/unsent-question-is-lost-on-another-page.md`, `_sphinx_ai_assistant/text-direction-is-always-left-to-right.md` |
 | Enter | ok |
 | Shift+Enter | ok |
 | Slash commands: arrows, Tab, Escape | ok |
 | Alt+U | ok |
-| Send question | `_sphinx_ai_assistant/send-is-outside-a-low-panel.md`, `_sphinx_ai_assistant/long-questions-are-cut-without-a-word.md` |
+| Send question | `_sphinx_ai_assistant/send-is-outside-a-low-panel.md` |
 | Send pressed twice sends once | ok |
 | Send with an empty field sends nothing | ok |
 | Stop current assistant response | ok |

@@ -20698,6 +20698,32 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-text-muted, var(--color-foreground-secondary, #6b7280));
 }
 .ai-assistant-panel-attachment-stage-status[hidden] { display: none !important; }
+.ai-assistant-panel-question-limit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    margin: .1rem .2rem .2rem;
+    font-size: .75rem;
+    line-height: 1.35;
+    color: var(--pst-color-text-muted, var(--color-foreground-secondary, #6b7280));
+}
+.ai-assistant-panel-question-limit[hidden],
+.ai-assistant-panel-question-attach[hidden] { display: none !important; }
+.ai-assistant-panel-question-limit[data-over="true"] {
+    color: var(--pst-color-danger, var(--color-problematic, #b30000));
+}
+.ai-assistant-panel-question-attach {
+    min-height: 1.75rem;
+    padding: .15rem .6rem;
+    border: 1px solid currentColor;
+    border-radius: .4rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
 #ai-assistant-panel-send[data-attachment-pending] {
     cursor: progress;
     opacity: .6;

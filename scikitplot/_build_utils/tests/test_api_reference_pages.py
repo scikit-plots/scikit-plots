@@ -116,10 +116,13 @@ def test_a_type_alias_has_a_page(tmp_path):
         "extensions = ['sphinx.ext.autodoc', 'numpydoc', 'skplt_ext.autodoc_extension']\n",
         encoding="utf-8",
     )
-    app = application.Sphinx(
-        tmp_path, tmp_path, tmp_path / "out", tmp_path / "trees", "html", status=None, warning=None
-    )
-    app.build()
+    # As ``sphinx-build`` does: what a build registers in docutils must not
+    # stay for the next build of this process.
+    with pytest.importorskip("sphinx.util.docutils").docutils_namespace():
+        app = application.Sphinx(
+            tmp_path, tmp_path, tmp_path / "out", tmp_path / "trees", "html", status=None, warning=None
+        )
+        app.build()
     page = (tmp_path / "out" / "index.html").read_text(encoding="utf-8")
     assert 'id="aliases_of_test.MetadataDict"' in page
     assert "new empty dictionary" not in re.sub(r"<dd>.*?</dd>", "", page, flags=re.S)

@@ -219,7 +219,7 @@ This part is written by the tool from the cases. Do not edit it.
 
 ### Cases
 
-130 cases: 63 normal, 34 edge, 18 failure, 15 hostile. 19 show a known defect.
+131 cases: 64 normal, 34 edge, 18 failure, 15 hostile. 18 show a known defect.
 
 #### `_sphinx_ai_assistant`
 
@@ -234,6 +234,23 @@ Sites: main, learn · windows: desktop, phone · effect: browser
 5. Open the page *hostile*
 6. Press the button **Open AI Assistant** if it is shown
 7. → the field **Your question** holds `Why does the curve`
+
+</details>
+
+<details><summary><code>panel.long-question-attached</code> (normal) A long text goes along as an attached text</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Type into the field **Your question**: `first line @LONG@ @LONG@ last line`
+4. Press the button **Attach it as text**
+5. → the button **Preview pasted-text.txt…** is visible
+6. Type into the field **Your question**: `Which line is wrong?`
+7. Press the key `Enter`
+8. → what went to the chat service contains `Which line is wrong?`
+9. → what went to the chat service contains `first line`
+10. → what went to the chat service contains `last line`
 
 </details>
 
@@ -769,14 +786,15 @@ Sites: main, learn · windows: desktop · effect: model
 
 <details><summary><code>panel.long-question</code> (edge) A long question is not cut in silence</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/long-questions-are-cut-without-a-word.md`
+Sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
 3. Type into the field **Your question**: `@LONG@ @LONG@ Which line is wrong?`
 4. Press the key `Enter`
-5. Wait 2 s
-6. → `#ai-assistant-panel-body` does not say `[truncated]`
+5. → 0 request(s) went to the chat service since the page was opened
+6. → the field **Your question** holds `Which line is wrong?`
+7. → `#ai-assistant-panel-question-limit` says `Too long to send`
 
 </details>
 
