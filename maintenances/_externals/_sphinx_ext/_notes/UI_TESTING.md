@@ -69,6 +69,9 @@ there until somebody writes a case for it.
 
 ## By hand
 
+**A complete audit** of one area, by a person or in a new chat: `.claude/ui-audit-prompt.md`. It
+divides the work, so that several can audit at once, and leaves a record of what was used.
+
 The tool sees what it is told to look for. A person sees the rest. Take one site, one extension and
 fifteen minutes, on a computer and on a phone. The cases below are the list of what to press; the
 questions are:

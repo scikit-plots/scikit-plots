@@ -25,6 +25,10 @@ Maintenance of a submodule or the repository:
   (the map, the engineering rules, the fresh-chat handoff, the owning
   area's records and skill). Follow it; it is not repeated here.
 
+Checking what readers see and press (UI, UX, pages, buttons):
+- `.claude/ui-audit-prompt.md` - the whole task for one area; several chats
+  can work at once.
+
 Notes and release notes:
 - `upcoming_changes/README.md` - how a ledger note is written and closed.
 - `docs/source/whats_new/upcoming_changes/README.md` - fragment sections,

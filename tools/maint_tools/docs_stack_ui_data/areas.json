@@ -1,0 +1,205 @@
+{
+ "contract": "docs-stack.ui-areas.v1",
+ "areas": [
+  {
+   "id": "assistant-panel",
+   "about": "open, close, move, resize, maximize, phone, composer, send, stop, new chat",
+   "owner": "_sphinx_ai_assistant",
+   "sources": [
+    "_sphinx_ai_assistant/_static"
+   ]
+  },
+  {
+   "id": "assistant-answer",
+   "about": "every button on a question and an answer, code blocks, generated files",
+   "owner": "_sphinx_ai_assistant",
+   "sources": [
+    "_sphinx_ai_assistant/_static"
+   ]
+  },
+  {
+   "id": "assistant-models",
+   "about": "model list, providers, search, custom models, effort, thinking",
+   "owner": "_sphinx_ai_assistant",
+   "sources": [
+    "_sphinx_ai_assistant/_static",
+    "_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py"
+   ]
+  },
+  {
+   "id": "assistant-endpoints",
+   "about": "endpoint profiles, test buttons, import, export",
+   "owner": "_sphinx_ai_assistant",
+   "sources": [
+    "_sphinx_ai_assistant/_static"
+   ]
+  },
+  {
+   "id": "assistant-info-sheets",
+   "about": "privacy, terms, links, keyboard shortcuts, More options",
+   "owner": "_sphinx_ai_assistant",
+   "sources": [
+    "_sphinx_ai_assistant/_static"
+   ]
+  },
+  {
+   "id": "assistant-share-export",
+   "about": "share the page or a conversation, every export format",
+   "owner": "_sphinx_ai_assistant",
+   "sources": [
+    "_sphinx_ai_assistant/_static"
+   ]
+  },
+  {
+   "id": "assistant-contribute",
+   "about": "contributing a conversation, ratings with detail, dataset review",
+   "owner": "_sphinx_ai_assistant",
+   "sources": [
+    "_sphinx_ai_assistant/_static"
+   ]
+  },
+  {
+   "id": "assistant-files",
+   "about": "attachments, folders, pinned pages, preview, ZIP editor",
+   "owner": "_sphinx_ai_assistant",
+   "sources": [
+    "_sphinx_ai_assistant/_static"
+   ]
+  },
+  {
+   "id": "assistant-voice",
+   "about": "microphone, hold to record, speak hint, read aloud",
+   "owner": "_sphinx_ai_assistant",
+   "sources": [
+    "_sphinx_ai_assistant/_static"
+   ]
+  },
+  {
+   "id": "assistant-page-tools",
+   "about": "Copy page and its menu, search field, floating button",
+   "owner": "_sphinx_ai_assistant",
+   "sources": [
+    "_sphinx_ai_assistant/_static"
+   ]
+  },
+  {
+   "id": "assistant-skill-generator",
+   "about": "every step of the skill generator",
+   "owner": "_sphinx_ai_assistant",
+   "sources": [
+    "_sphinx_ai_assistant/_static"
+   ]
+  },
+  {
+   "id": "assistant-memory",
+   "about": "bookmarks, history, reload, two tabs, full or changed browser storage",
+   "owner": "_sphinx_ai_assistant",
+   "sources": [
+    "_sphinx_ai_assistant/_static"
+   ]
+  },
+  {
+   "id": "learn-catalogue",
+   "about": "AI Learn home, lists, filters, collections",
+   "owner": "_sphinx_ai_learn",
+   "sources": [
+    "_sphinx_ai_learn/_static"
+   ]
+  },
+  {
+   "id": "learn-record",
+   "about": "a topic page: sections, bookmark, section feedback, prompts, skills",
+   "owner": "_sphinx_ai_learn",
+   "sources": [
+    "_sphinx_ai_learn/_static"
+   ]
+  },
+  {
+   "id": "learn-text-studios",
+   "about": "new topic, open problem, source, skill, topic prompt",
+   "owner": "_sphinx_ai_learn",
+   "sources": [
+    "_sphinx_ai_learn/_static"
+   ]
+  },
+  {
+   "id": "learn-media-studios",
+   "about": "audio, video, document, whiteboard",
+   "owner": "_sphinx_ai_learn",
+   "sources": [
+    "_sphinx_ai_learn/_static"
+   ]
+  },
+  {
+   "id": "learn-section-studios",
+   "about": "section and overview drafts inside a topic page",
+   "owner": "_sphinx_ai_learn",
+   "sources": [
+    "_sphinx_ai_learn/_static"
+   ]
+  },
+  {
+   "id": "learn-library",
+   "about": "bookmarks page, private library, drafts after a reload",
+   "owner": "_sphinx_ai_learn",
+   "sources": [
+    "_sphinx_ai_learn/_static"
+   ]
+  },
+  {
+   "id": "learn-publication",
+   "about": "Open pull request, Download handoff, same subject, refusals",
+   "owner": "_sphinx_ai_learn",
+   "sources": [
+    "_sphinx_ai_learn",
+    "_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_learn_publication.py"
+   ]
+  },
+  {
+   "id": "feedback-widget",
+   "about": "Helpful, Not helpful, detailed form, limits, offline",
+   "owner": "_sphinx_feedback",
+   "sources": [
+    "_sphinx_feedback"
+   ]
+  },
+  {
+   "id": "gallery-video",
+   "about": "search, filters, sorting, cards, player",
+   "owner": "_sphinx_youtube_gallery",
+   "sources": [
+    "_sphinx_youtube_gallery",
+    "_sphinx_collection"
+   ]
+  },
+  {
+   "id": "proxy-answers",
+   "about": "front page and `/health` of the Space, words of every error, limits",
+   "owner": "_sphinx_ai_assistant",
+   "sources": [
+    "_sphinx_ai_assistant/_hf_spaces_proxy"
+   ]
+  },
+  {
+   "id": "site-frame",
+   "about": "header, sidebar, search, dark mode, print, scripts off, slow network",
+   "owner": "the site's repository",
+   "sources": [
+    "_sphinx_ai_assistant/_static",
+    "_sphinx_ai_learn/_static",
+    "_sphinx_feedback/_static"
+   ]
+  },
+  {
+   "id": "same-everywhere",
+   "about": "the same thing has the same name, icon, place, color and state on all sites",
+   "owner": "the submodule that differs",
+   "sources": [
+    "_sphinx_ai_assistant/_static",
+    "_sphinx_ai_learn/_static",
+    "_sphinx_feedback/_static",
+    "_sphinx_collection"
+   ]
+  }
+ ]
+}
