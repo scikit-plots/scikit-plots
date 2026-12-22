@@ -6,12 +6,13 @@ Each model shows one situation a real provider causes::
     demo/writer    a good answer, and a valid draft when JSON is asked for
     demo/short     cut off in the middle (``finish_reason: length``)
     demo/thinker   reasoning only, no text
-    demo/broke     the account has no credit (402)
+    demo/broke     only at the provider without credit (402)
     demo/hostile   scripts, tracking pictures and script links in the answer
     demo/extra     answers like demo/writer; no page names it
 
-``demo/broke`` has an address of its own: the proxy remembers that an account
-is empty and then rests every model behind it.
+The address below ``/empty/`` is a second provider whose account has no credit:
+it refuses everything. It offers ``demo/broke``, which nobody else has, and
+``demo/writer``, which the first provider has too.
 
 GitHub refuses every publication with 403, as a token without the right
 permission does. Nothing here leaves this computer.
@@ -66,7 +67,7 @@ class Provider(BaseHTTPRequestHandler):
 
     def do_GET(self):
         """List the models."""
-        names = ("demo/broke",) if self.path.startswith("/empty/") else MODELS
+        names = ("demo/broke", "demo/writer") if self.path.startswith("/empty/") else MODELS
         self.answer({"data": [{"id": name} for name in names]})
 
     def do_POST(self):
@@ -77,7 +78,7 @@ class Provider(BaseHTTPRequestHandler):
         COUNT["answers"] += 1
         model, asked = body["model"], body["messages"][-1]["content"]
         time.sleep(0.3)
-        if model == "demo/broke":
+        if self.path.startswith("/empty/"):
             return self.answer({"error": "payment required"}, 402)
         if model == "demo/thinker":
             message = {"role": "assistant", "content": None, "reasoning_content": "thinking"}

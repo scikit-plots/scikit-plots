@@ -76,7 +76,7 @@ ok(/\.ai-assistant-panel-bubble-model-heading\s*\{[^}]*position:\s*sticky/.test(
 const cand = extract('_quickModelCandidates');
 ok(!/\bstub\b/i.test(cand), 'stub models are not filtered out of the candidate list');
 ok(cand.includes('_MODEL_STORE.listCustom()'), 'custom models are candidates too');
-ok(more.includes("'View all ' + quickModels.length + ' models…'") && more.includes("'Model configuration…'"), 'full model sheet remains escape hatch for long/short lists');
+ok(more.includes("'View all ' + quickMenu.total + ' models…'") && more.includes("'Model configuration…'"), 'full model sheet remains escape hatch for long/short lists');
 ok(more.includes("modelBtn.setAttribute('role', 'menuitemradio')") && more.includes("modelBtn.setAttribute('aria-checked'"), 'model choices expose radio semantics and active state');
 ok(more.includes("providerLabel + ' · ' + modelWire"), 'quick rows include provider and wire-model metadata');
 ok(more.includes('var currentModels = _quickModelCandidates(_cfg())') && more.includes("modelList.addEventListener('keydown'") && more.includes("'ArrowDown'") && more.includes("'Home'") && more.includes("'End'"), 'quick model list refreshes active state and supports keyboard traversal');
@@ -152,8 +152,8 @@ ok(src.includes("_buildOverflowMenu('Try a different model', function () {"),'th
 ok(src.includes("'ai-assistant-panel-inline-picker-more', ICONS.chevronDown)"),'built from the shared menu, so it inherits its keyboard behaviour');
 // Resolved per open: the configured list and the active model both change
 // while the panel is up.
-ok(src.includes('var live = _quickModelCandidates(_cfg());'),'candidates are read when the menu opens, not when it was built');
-ok(/m\.id === currentId \? '.{0,8} ' : ''/.test(src),'the current model is marked, so the list says where you are');
+ok(src.includes('var live = _quickModelMenu(_cfg());'),'candidates are read when the menu opens, not when it was built');
+ok(/m\.id === live\.active \? '.{0,8} ' : ''/.test(src),'the current model is marked, so the list says where you are');
 ok(src.includes('run: function () { _selectQuickModel(m.id); }'),'compact menu chooses through the canonical selection transaction');
 // The picker itself must stay the button: the sync code writes aria-expanded
 // on it, and a wrapper would have swallowed that silently.

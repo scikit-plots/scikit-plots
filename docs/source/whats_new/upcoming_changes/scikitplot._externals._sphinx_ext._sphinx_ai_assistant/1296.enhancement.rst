@@ -1,0 +1,6 @@
+- The assistant's model list shows every AI provider of a site and lets the
+  reader choose one. A provider without credit stays in the list with its
+  reason. When a model is refused without a charge, the next model answers the
+  same question about the same page, and the reader is told; before, the
+  question had to be asked twice and the second answer did not know the page.
+  When the reader chose the provider, no other one receives the text.

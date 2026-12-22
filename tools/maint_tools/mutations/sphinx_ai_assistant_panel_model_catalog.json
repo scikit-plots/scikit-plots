@@ -34,8 +34,8 @@
     {
       "label": "hostile ids are shown",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "/^[\\w.@/*:+-]{1,256}$/.test(b.id)",
-      "new": "b.id"
+      "old": "_MODEL_CATALOG_ID_RE.test(item.id)",
+      "new": "true"
     },
     {
       "label": "another contract is trusted",
@@ -58,44 +58,146 @@
     {
       "label": "the configured list is changed",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "Object.assign({}, model, { disabled",
-      "new": "Object.assign(model, { disabled"
+      "old": "return Object.assign({}, model, from.length\n",
+      "new": "return Object.assign(model, from.length\n"
     },
     {
       "label": "the reason is not told",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "(_MODEL_CATALOG_REASONS[catalog.reason] || 'Not available now.')",
-      "new": "'Not available now.'"
+      "old": "{ description: _modelReason(reason, true) + ",
+      "new": "{ description: _modelReason('', true) + "
     },
     {
       "label": "the list grows without end",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": ".slice(0, _MODEL_CATALOG_MAX_ADDED)",
+      "old": "if (count[o.provider] > _MODEL_CATALOG_MAX_ADDED) return;",
       "new": ""
     },
     {
       "label": "test models are offered as new",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "return b.live && b.id.indexOf('*') < 0",
-      "new": "return b.id.indexOf('*') < 0"
+      "old": "return b.live && b.id.indexOf('*') < 0; })",
+      "new": "return b.id.indexOf('*') < 0; })"
     },
     {
       "label": "a pattern is offered as a model",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "return b.live && b.id.indexOf('*') < 0 &&",
-      "new": "return b.live &&"
+      "old": "return b.live && b.id.indexOf('*') < 0; })",
+      "new": "return b.live; })"
     },
     {
       "label": "a configured model is listed twice",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": " && !named[origin + ' ' + b.id];",
-      "new": ";"
+      "old": "if (from.length === 1) named[origin + ' ' + from[0].route] = true;",
+      "new": ""
     },
     {
       "label": "the proxy's model is used before the site's own",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
       "old": "return !m._fromProxy && !_isBuiltInStubModel(m); })[0] ||",
       "new": "return m._fromProxy && m._preferred; })[0] ||"
+    },
+    {
+      "label": "a refused model is used by itself",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return !m.disabled && (!m._refused || m.id === _refusedModelChosen);",
+      "new": "return !m.disabled;"
+    },
+    {
+      "label": "the reader cannot insist",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": " || m.id === _refusedModelChosen);",
+      "new": ");"
+    },
+    {
+      "label": "a refused provider looks ready",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var refused = p.state === 'refused' ? text(p.reason, 80) || 'refused' : '';",
+      "new": "var refused = '';"
+    },
+    {
+      "label": "a provider without a key is offered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return p.state !== 'not-configured'; }",
+      "new": "return true; }"
+    },
+    {
+      "label": "the provider is not part of the request",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "route: several ? m.id + '@' + p.id : m.id,",
+      "new": "route: m.id,"
+    },
+    {
+      "label": "a refused model is hidden",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "? { _offeredBy: from, _refused: reason } :",
+      "new": "? { disabled: true } :"
+    },
+    {
+      "label": "refused models come first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return (o.reason ? 2 : 0) +",
+      "new": "return (o.reason ? -2 : 0) +"
+    },
+    {
+      "label": "long names share an id",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "name.slice(0, 46) + '--' + _strHash(route)",
+      "new": "name.slice(0, 56)"
+    },
+    {
+      "label": "the short menus hold everything",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return count[provider] <= _MODEL_MENU_MAX_ADDED;",
+      "new": "return true;"
+    },
+    {
+      "label": "the menu loses the active model",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!m._fromProxy || m.id === active) return true;",
+      "new": "if (!m._fromProxy) return true;"
+    },
+    {
+      "label": "a question that cost something is sent again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!found || !_FREE_REFUSAL_RE.test(found.code)) return null;",
+      "new": "if (!found) return null;"
+    },
+    {
+      "label": "another provider gets a text it was not chosen for",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (catalog.providers.length > 1 && /@[^@/]+$/.test(String(refused.model || ''))) return null;",
+      "new": ""
+    },
+    {
+      "label": "the site's rule is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!catalog || !catalog.fallback ||",
+      "new": "if (!catalog ||"
+    },
+    {
+      "label": "a question goes round in circles",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!next || tried[next.id] ||",
+      "new": "if (!next ||"
+    },
+    {
+      "label": "a question goes to another service",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": " || _capsOrigin(_modelEndpoint(next, cfg)) !== asked) return null;",
+      "new": ") return null;"
+    },
+    {
+      "label": "a refused choice stays chosen",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _refusedModelChosen = '';\n            _showActiveModel(insisted);",
+      "new": "            _showActiveModel(insisted);"
+    },
+    {
+      "label": "the reader is not told that the choice ended",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _showActiveModel(insisted);\n",
+      "new": ""
     }
   ]
 }

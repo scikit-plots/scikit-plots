@@ -19,9 +19,9 @@ origin = os.environ["DOCS_STACK_ORIGIN"]
     "contract": "proxy.site-profiles.v1",
     "endpoints": [
         {"id": "demo", "provider": "nebius", "url": f"{provider}/v1/chat/completions",
-         "token_env": None, "catalog": "live"},
+         "token_env": None, "catalog": "live", "label": "Demo AI"},
         {"id": "empty", "provider": "openai", "url": f"{provider}/empty/v1/chat/completions",
-         "token_env": None, "catalog": "live"},
+         "token_env": None, "catalog": "live", "label": "Empty AI"},
     ],
     "profiles": [{
         "site_id": "scikit-plots", "origins": [origin], "local_dev": True,
@@ -48,4 +48,13 @@ import uvicorn  # noqa: E402
 from _space import _server  # noqa: E402
 
 _server._learn_publication_workflow_api_url = lambda _policy: f"{provider}/dispatches/x"
+
+
+@_server.app.post("/test/forget")
+async def forget():
+    """Let the next case start with providers that never refused anything."""
+    _server._REFUSALS = type(_server._REFUSALS)()
+    return {}
+
+
 uvicorn.run(_server.app, host="127.0.0.1", port=int(sys.argv[1]), log_level="warning")

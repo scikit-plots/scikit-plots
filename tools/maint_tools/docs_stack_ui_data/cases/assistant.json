@@ -216,7 +216,7 @@
   },
   {
    "id": "assistant.no-credit",
-   "title": "The provider's account is empty",
+   "title": "The provider's account is empty: another model answers at once",
    "kind": "failure",
    "effect": "model",
    "steps": [
@@ -226,7 +226,82 @@
     "click | menuitem: demo/broke…",
     "fill | label: Your question | What does this page cover?",
     "press | Enter",
-    "says | css: #ai-assistant-panel-body | credit"
+    "says | css: #ai-assistant-panel-body | no credit left",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "sent | chat | 2"
+   ],
+   "why": "On 2026-12-22 readers had to ask twice, and the second answer did not know the page any more, because the failed try had used it up."
+  },
+  {
+   "id": "assistant.choose-provider",
+   "title": "Two providers offer the same model: choose who answers",
+   "kind": "normal",
+   "effect": "model",
+   "why": "On 2026-12-22 the models of one provider seemed to be gone as soon as a second provider was set up.",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "click | button: Demo AI",
+    "see | radio: writer · Demo AI…",
+    "not-see | radio: writer · Empty AI…",
+    "click | radio: writer · Demo AI…",
+    "fill | label: Your question | Who are you?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "sent-text | chat | demo/writer@demo",
+    "click | button: Worked for…",
+    "says | css: #ai-assistant-panel-body | Answered by Demo AI"
+   ]
+  },
+  {
+   "id": "assistant.chosen-provider-empty",
+   "title": "The chosen provider has no credit: nobody else gets the text unasked",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "click | button: Empty AI…",
+    "click | radio: writer · Empty AI…",
+    "fill | label: Your question | What is this page about?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | HTTP 402",
+    "sent | chat | 1",
+    "says | css: #ai-assistant-panel-body | is used instead",
+    "click | button: Ask this question again…",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "sent | chat | 2"
+   ]
+  },
+  {
+   "id": "assistant.insist",
+   "title": "A provider known to be empty can still be tried, once",
+   "kind": "edge",
+   "effect": "model",
+   "why": "An account may have been topped up a minute ago. After another refusal the panel must not keep a model that cannot answer.",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Try a different model",
+    "click | menuitem: demo/broke…",
+    "fill | label: Your question | First?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "click | button: Model Configuration…",
+    "click | button: Empty AI — no credit left",
+    "click | radio: writer · Empty AI…",
+    "fill | label: Your question | Second?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | HTTP 402",
+    "sent | chat | 3",
+    "says | css: #ai-assistant-panel-body | writer · Empty AI is not available now (no credit left)",
+    "click | button: Try a different model",
+    "see | menuitem: ✓ demo/writer…"
    ]
   },
   {
