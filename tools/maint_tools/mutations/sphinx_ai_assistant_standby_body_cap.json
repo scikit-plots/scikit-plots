@@ -16,7 +16,7 @@
     {
       "label": "standby not detected",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "    standby = _PAID_ACCESS.state() == \"standby\"\n",
+      "old": "    standby = own is None and _PAID_ACCESS.state() == \"standby\"\n",
       "new": "    standby = False\n"
     },
     {

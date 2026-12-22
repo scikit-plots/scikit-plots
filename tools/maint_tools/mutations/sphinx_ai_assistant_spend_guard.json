@@ -38,8 +38,8 @@
     {
       "label": "stubs counted",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "        if stubbed is not None:\n            return stubbed\n        await _admit_paid_request(request, operation=\"chat\")\n",
-      "new": "        await _admit_paid_request(request, operation=\"chat\")\n        if stubbed is not None:\n            return stubbed\n"
+      "old": "        if stubbed is not None:\n            return stubbed\n        if own is not None:\n            endpoints, model = (own,), chat_req.model\n        else:\n            await _admit_paid_request(request, operation=\"chat\")\n",
+      "new": "        if own is None:\n            await _admit_paid_request(request, operation=\"chat\")\n        if stubbed is not None:\n            return stubbed\n        if own is not None:\n            endpoints, model = (own,), chat_req.model\n        else:\n"
     },
     {
       "label": "document not guarded",

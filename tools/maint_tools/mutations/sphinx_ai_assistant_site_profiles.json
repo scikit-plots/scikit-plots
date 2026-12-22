@@ -105,8 +105,8 @@
     {
       "label": "chat route filed as public",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "    **_classes(\"chat\", (\"POST\", \"/v1/chat/completions\")),\n",
-      "new": "    **_classes(\"public\", (\"POST\", \"/v1/chat/completions\")),\n"
+      "old": "    **_classes(\n        \"chat\",\n        (\"POST\", \"/v1/chat/completions\"),\n",
+      "new": "    **_classes(\n        \"public\",\n        (\"POST\", \"/v1/chat/completions\"),\n"
     },
     {
       "label": "merged limits not re-checked",
