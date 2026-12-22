@@ -6717,6 +6717,11 @@ def add_ai_assistant_context(
         "panelStubModels": _cfg_bool(
             app.config, "ai_assistant_panel_stub_models", True
         ),
+        # Ask the proxy which of these models can answer now. Default True: a
+        # list written at build time cannot know that a model was retired.
+        "panelModelDiscovery": _cfg_bool(
+            app.config, "ai_assistant_panel_model_discovery", True
+        ),
         "panelApiModels": _filter_panel_models(
             _with_stub_models(
                 _panel_models_raw,
@@ -7341,6 +7346,13 @@ def setup(app: Sphinx) -> dict[str, Any]:
     #     security, where the notice would fire on ordinary content and teach
     #     readers to ignore it.
     #
+    # ``ai_assistant_panel_model_discovery``
+    #     When True (default), the panel asks the site's AI proxy which models can
+    #     answer now, when it is opened and again after a refusal. A configured
+    #     model that the proxy does not list stays visible as "not available now"
+    #     and is not used; models that only the proxy lists are added after the
+    #     configured ones. False uses the configured list as it is.
+    #
     # ``ai_assistant_panel_stub_models``
     #     When True, three test-only models are appended to the model picker:
     #     ``Stub · echo request``, ``Stub · canned answers``, and
@@ -7403,6 +7415,7 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.add_config_value("ai_assistant_panel_effort_levels", [], "html")
     app.add_config_value("ai_assistant_panel_effort_default", "", "html")
     app.add_config_value("ai_assistant_panel_stub_models", True, "html")
+    app.add_config_value("ai_assistant_panel_model_discovery", True, "html")
     app.add_config_value("ai_assistant_panel_injection_notice", True, "html")
     app.add_config_value("ai_assistant_panel_model_editing", True, "html")
 

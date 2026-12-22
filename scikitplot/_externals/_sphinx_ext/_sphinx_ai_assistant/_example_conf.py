@@ -1115,6 +1115,8 @@ ai_assistant_panel_effort_default = ""
 #
 # Default False.  These are diagnostic tools, not reader-facing options.
 ai_assistant_panel_stub_models = True
+# Ask the proxy which models can answer now; the list above is the starting point.
+ai_assistant_panel_model_discovery = True
 
 # Type:    bool
 # Default: True
