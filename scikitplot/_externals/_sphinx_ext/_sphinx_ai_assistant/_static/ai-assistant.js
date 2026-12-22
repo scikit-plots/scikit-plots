@@ -7126,9 +7126,9 @@
                 value[field] = result.url;
             }
             // A token loses control characters only; it is never read as an address.
-            var token = profile.shareToken;
-            value.shareToken = (_runtimeTokensAllowed() && typeof token === 'string')
-                ? token.trim().replace(/[\x00-\x1f\x7f]/g, '') : '';
+            var tok = profile.shareToken;
+            value.shareToken = (_runtimeTokensAllowed() && typeof tok === 'string')
+                ? tok.trim().replace(/[\x00-\x1f\x7f]/g, '') : '';
             return { ok: true, value: value, update: !!_profiles[key] };
         }
 

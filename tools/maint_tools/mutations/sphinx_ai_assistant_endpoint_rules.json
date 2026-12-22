@@ -90,6 +90,12 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
       "old": "result.warning === 'HTTP_ONLY'",
       "new": "false"
+    },
+    {
+      "label": "a token is taken without permission",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(_runtimeTokensAllowed() && typeof tok === 'string')",
+      "new": "(typeof tok === 'string')"
     }
   ]
 }

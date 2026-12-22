@@ -67,6 +67,16 @@ const A = { label: 'Mine', base: 'https://mine.example.com' };
   }
 }
 
+// A token is taken only where the site allows it, and never follows a profile to another server.
+for (const tokens of [false, true]) {
+  const { EP } = boot({ tokens });
+  const token = () => EP.getProfile('mine').shareToken || '';
+  EP.addProfile('mine', { ...A, shareToken: 'abc' });
+  assert.equal(token(), tokens ? 'abc' : '');
+  EP.importProfile('mine', { base: 'https://other.example.net' });
+  assert.equal(token(), '', 'the old token does not reach the new server');
+}
+
 // Every row of the plan comes true.
 {
   const { EP } = boot();
@@ -134,4 +144,4 @@ const A = { label: 'Mine', base: 'https://mine.example.com' };
   field.value = 'x'; on.blur(); on.focus();
   assert.equal(note.textContent, '', 'no blame while typing');
 }
-console.log('5 passed, 0 failed');  // the five blocks above; a wrong one ends the run
+console.log('6 passed, 0 failed');  // the six blocks above; a wrong one ends the run
