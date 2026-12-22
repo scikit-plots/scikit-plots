@@ -2686,6 +2686,9 @@ _AI_PROXY_BASE: str = (
     or "https://scikit-plots-ai.hf.space"
 ).rstrip("/")
 
+# A starting point, not the whole choice: the panel asks the proxy which models
+# can answer now, marks the others, and adds what only the proxy knows (see
+# ai_assistant_panel_model_discovery). List only models that exist.
 ai_assistant_panel_api_models = [
     # ── Paid-tier entries (commented out — require deployed proxies) ──────
     # Uncomment once you have a running proxy with the relevant API key.
@@ -2724,6 +2727,7 @@ ai_assistant_panel_api_models = [
     # NEVER embed the token in this conf.py file.
     # Model card: https://huggingface.co/openai/gpt-oss-20b
     {
+        "default":     True,
         "id":          "gpt-oss-20b-hf",
         "label":       "GPT-OSS 20B (OpenAI/HuggingFace)",
         "provider":    "huggingface",
@@ -2736,19 +2740,6 @@ ai_assistant_panel_api_models = [
         ),
     },
     {
-        "default":     True,
-        "id":          "Qwen2.5-Coder-7B-Instruct-hf",
-        "label":       "Qwen2.5-Coder-7B-Instruct (Qwen/HuggingFace)",
-        "provider":    "huggingface",
-        "model":       "Qwen/Qwen2.5-Coder-7B-Instruct",
-        "endpoint":    _AI_PROXY_BASE + "/v1/chat/completions",
-        "info_url":    "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct",
-        "description": (
-            "Qwen2.5-Coder is the latest series of Code-Specific Qwen large language models (formerly known as CodeQwen). "
-            "For more:https://github.com/QwenLM"
-        ),
-    },
-    {
         "id":          "Qwen2.5-Coder-32B-Instruct-hf",
         "label":       "Qwen2.5-Coder-32B-Instruct (Qwen/HuggingFace)",
         "provider":    "huggingface",
@@ -2758,74 +2749,6 @@ ai_assistant_panel_api_models = [
         "description": (
             "Qwen2.5-Coder is the latest series of Code-Specific Qwen large language models (formerly known as CodeQwen). "
             "For more:https://github.com/QwenLM"
-        ),
-    },
-    # ── scikit-plots fine-tuned GPT-OSS-20B ──────────────────────────────
-    # Fine-tuned for scikit-plots documentation Q&A.
-    # Model card: https://huggingface.co/scikit-plots/gpt-oss-20b
-    #
-    # IMPORTANT — endpoint resolution (environment-aware):
-    #   AI_PROXY_BASE is the single knob that selects which free proxy to use.
-    #   Set it as an environment variable or CI/CD secret:
-    #
-    #   Local development (dev_proxy.py on port 8787):
-    #       export AI_PROXY_BASE=http://localhost:8787
-    #
-    #   Staging / CI (HuggingFace Space — Option A, always free):
-    #       export AI_PROXY_BASE=https://scikit-plots-ai.hf.space
-    #
-    #   Production (Cloudflare Worker — Option B, 100 000 req/day free):
-    #       export AI_PROXY_BASE=https://hf-proxy.<your-subdomain>.workers.dev
-    #
-    # The _PROXY_BASE import at the top of this block reads the env var with
-    # a sensible fallback so local builds work without any shell setup, and
-    # CI/CD secrets transparently select the production proxy.
-    #
-    # SECURITY: API tokens (HF_TOKEN, ANTHROPIC_API_KEY, …) MUST NEVER appear
-    # here.  They live only in the proxy's environment secret store.
-    {
-        "id":          "gpt-oss-20b-skplt",
-        "label":       "GPT-OSS 20B (scikit-plots/HuggingFace)",
-        "provider":    "huggingface",
-        "model":       "scikit-plots/gpt-oss-20b",
-        # Resolved at build time from AI_PROXY_BASE; see comment above.
-        # Replace with a literal URL once your proxy is deployed, e.g.:
-        #   "endpoint": "https://scikit-plots-ai.hf.space/v1/chat/completions",
-        "endpoint":    _AI_PROXY_BASE + "/v1/chat/completions",
-        "info_url":    "https://huggingface.co/scikit-plots/gpt-oss-20b",
-        "description": (
-            "(future) scikit-plots fine-tune of GPT-OSS-20B — trained on the full "
-            "scikit-plots documentation corpus for higher answer accuracy."
-        ),
-    },
-    {
-        "id":          "Qwen2.5-Coder-7B-Instruct-skplt",
-        "label":       "Qwen2.5-Coder-7B-Instruct (scikit-plots/HuggingFace)",
-        "provider":    "huggingface",
-        "model":       "scikit-plots/Qwen2.5-Coder-7B-Instruct",
-        # Resolved at build time from AI_PROXY_BASE; see comment above.
-        # Replace with a literal URL once your proxy is deployed, e.g.:
-        #   "endpoint": "https://scikit-plots-ai.hf.space/v1/chat/completions",
-        "endpoint":    _AI_PROXY_BASE + "/v1/chat/completions",
-        "info_url":    "https://huggingface.co/scikit-plots/Qwen2.5-Coder-7B-Instruct",
-        "description": (
-            "(future) scikit-plots fine-tune of Qwen2.5-Coder-7B-Instruct — trained on the full "
-            "scikit-plots documentation corpus for higher answer accuracy."
-        ),
-    },
-    {
-        "id":          "Qwen2.5-Coder-32B-Instruct-skplt",
-        "label":       "Qwen2.5-Coder-32B-Instruct (scikit-plots/HuggingFace)",
-        "provider":    "huggingface",
-        "model":       "scikit-plots/Qwen2.5-Coder-32B-Instruct",
-        # Resolved at build time from AI_PROXY_BASE; see comment above.
-        # Replace with a literal URL once your proxy is deployed, e.g.:
-        #   "endpoint": "https://scikit-plots-ai.hf.space/v1/chat/completions",
-        "endpoint":    _AI_PROXY_BASE + "/v1/chat/completions",
-        "info_url":    "https://huggingface.co/scikit-plots/Qwen2.5-Coder-32B-Instruct",
-        "description": (
-            "(future) scikit-plots fine-tune of Qwen2.5-Coder-32B-Instruct — trained on the full "
-            "scikit-plots documentation corpus for higher answer accuracy."
         ),
     },
 ]

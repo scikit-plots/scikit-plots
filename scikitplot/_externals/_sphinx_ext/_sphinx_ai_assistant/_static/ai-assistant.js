@@ -492,7 +492,7 @@
             return 'This model points directly at an AI provider. Static documentation must use a server-side proxy; update Endpoint Configuration and keep provider tokens server-side.';
         }
         if (d.code === 'PROXY_MODEL_NOT_ALLOWED') {
-            return 'The selected model is not allowed by this AI proxy (HTTP 400). Add it to ALLOWED_MODELS / ALLOWED_MODEL_NAMESPACES on the proxy, or choose an allowed model.';
+            return 'This model is not available on this site (HTTP 400). Choose another model. Site owner: the provider may have retired it; otherwise add it to ALLOWED_MODELS on the proxy.';
         }
         if (d.code === 'PROXY_CHAT_CONTRACT_INVALID') {
             return 'The browser and AI proxy disagree on the chat request contract (HTTP 400). Deploy matching client/proxy versions.';
@@ -26715,6 +26715,12 @@
         var ids = {};
         models.forEach(function (m) { ids[m.id] = m; });
 
+        // A model that cannot answer now is never used, as long as another can.
+        var usable = models.filter(function (m) { return !m.disabled; });
+        if (!usable.length) usable = models;
+        ids = {};
+        usable.forEach(function (m) { ids[m.id] = m; });
+
         // The most recent explicit click is the live runtime authority. This
         // prevents a failed sessionStorage write from creating a split-brain UI
         // where the picker says Mirror but the request falls back to Echo.
@@ -26729,14 +26735,19 @@
             return stored;
         }
 
-        for (var i = 0; i < models.length; i++) {
-            if (models[i].default === true) {
-                _activeModelIdMemory = models[i].id;
-                return models[i].id;
-            }
+        // Test models never replace a real one by themselves: the reader would
+        // take sample text for an answer. The failure says why instead.
+        if (usable.every(_isBuiltInStubModel) &&
+                models.some(function (m) { return m._heldBack && !_isBuiltInStubModel(m); })) {
+            usable = models;
         }
-        _activeModelIdMemory = models[0].id;
-        return models[0].id;
+        var preferred = usable.filter(function (m) { return m.default === true; })[0] ||
+            // The site's own order first, then the proxy's.
+            usable.filter(function (m) { return !m._fromProxy && !_isBuiltInStubModel(m); })[0] ||
+            usable.filter(function (m) { return m._preferred; })[0] ||
+            usable.filter(function (m) { return !_isBuiltInStubModel(m); })[0] || usable[0];
+        _activeModelIdMemory = preferred.id;
+        return preferred.id;
     }
 
     /**
@@ -26764,6 +26775,248 @@
             if (models[i].id === id) return models[i];
         }
         return null;
+    }
+
+    // ── Which models can answer now ──────────────────────────────────────────
+    //
+    // conf.py names the models; only the proxy knows which of them work. A model
+    // is retired by its provider, an account runs out of credit, a provider is
+    // added on the server: the page was built before any of that. So the panel
+    // asks the proxy's catalog, once per page and again after a refusal.
+    //
+    //   * a configured model that the catalog does not list stays visible, says
+    //     "not available now", and is not used;
+    //   * a model that only the catalog lists is added after the configured ones;
+    //   * without an answer the configured list is used as it is.
+
+    var _MODEL_CATALOG_CONTRACT = 'scikitplot-generation-catalog-v1';
+    var _MODEL_CATALOG_KEY = 'ai-assistant-model-catalog:v1:';
+    var _MODEL_CATALOG_TTL_MS = 5 * 60 * 1000;
+    /** Added models: enough to choose from, few enough to read. */
+    var _MODEL_CATALOG_MAX_ADDED = 20;
+    var _MODEL_CATALOG_REASONS = {
+        'provider-out-of-credit': 'The provider account of this site has no credit left.',
+        'provider-key-rejected': 'The provider did not accept the key of this site.',
+        'provider-key-missing': 'The provider is not set up for this site yet.',
+        'model-not-served': 'The provider no longer serves it.'
+    };
+    var _modelCatalogs = Object.create(null);
+    var _modelCatalogPending = null;
+    /** origin -> when it last did not answer; not asked again at once. */
+    var _modelCatalogSilent = Object.create(null);
+    var _MODEL_CATALOG_RETRY_MS = 30 * 1000;
+    var _modelsConfigured = null;
+    var _modelsMerged = null;
+
+    /**
+     * Read the text row of a proxy's catalog.
+     *
+     * @param {*} doc Answer of ``GET /health``.
+     * @returns {{reason: string, preferred: string, backends: Array}|null}
+     *     null for a proxy without a (valid) catalog.
+     */
+    function _parseModelCatalog(doc) {
+        var catalog = doc && doc.capabilities && doc.capabilities.generation_catalog;
+        if (!catalog || catalog.contract !== _MODEL_CATALOG_CONTRACT || !Array.isArray(catalog.modalities)) return null;
+        var row = catalog.modalities.filter(function (m) { return m && m.modality === 'text'; })[0];
+        if (!row || !Array.isArray(row.backends)) return null;
+        return {
+            reason: String(row.reason || '').slice(0, 80),
+            preferred: String(row.preferred || '').slice(0, 256),
+            backends: row.backends.filter(function (b) {
+                return b && typeof b.id === 'string' && /^[\w.@/*:+-]{1,256}$/.test(b.id);
+            }).slice(0, 1000).map(function (b) {
+                return { id: b.id, provider: String(b.provider || '').slice(0, 40), live: b.execution === 'live' };
+            })
+        };
+    }
+
+    /** ``stub/error:503`` and ``org/model:provider`` carry an argument after the id. */
+    function _catalogServes(catalog, name) {
+        name = String(name || '');
+        var base = name.split(':')[0];
+        return catalog.backends.some(function (b) {
+            return b.id === name || b.id === base ||
+                (b.id.slice(-1) === '*' && name.indexOf(b.id.slice(0, -1)) === 0);
+        });
+    }
+
+    /** The address a model's requests go to; the same order as the request itself. */
+    function _modelEndpoint(model, cfg) {
+        return String((model && model.endpoint) || '').trim() ||
+            (_EP.hasProfiles() && _EP.resolveEndpoint ? String(_EP.resolveEndpoint('chat') || '') : '') ||
+            (typeof cfg.panelApiUrl === 'string' ? cfg.panelApiUrl.trim() : '');
+    }
+
+    /**
+     * Combine the configured models with what the catalogs say.
+     *
+     * @param {Array<object>} configured
+     * @param {object} catalogs origin -> parsed catalog, or false
+     * @param {function(object): string} endpointOf
+     * @returns {Array<object>} New list; configured entries are never changed.
+     */
+    function _mergeModelCatalogs(configured, catalogs, endpointOf) {
+        var named = {}, endpoints = {}, order = [];
+        var out = configured.map(function (model) {
+            if (!model || typeof model !== 'object') return model;
+            var endpoint = endpointOf(model), origin = _capsOrigin(endpoint), catalog = catalogs[origin];
+            named[origin + ' ' + (model.model || model.id)] = true;
+            if (!catalog) return model;
+            if (!endpoints[origin]) { endpoints[origin] = endpoint; order.push(origin); }
+            if (model.disabled || _catalogServes(catalog, model.model || model.id)) return model;
+            var held = Object.assign({}, model, { disabled: true, _heldBack: true });
+            held.description = (_MODEL_CATALOG_REASONS[catalog.reason] || 'Not available now.') +
+                (model.description ? ' ' + model.description : '');
+            return held;
+        });
+        order.forEach(function (origin) {
+            var catalog = catalogs[origin];
+            catalog.backends.filter(function (b) {
+                return b.live && b.id.indexOf('*') < 0 && !named[origin + ' ' + b.id];
+            }).sort(function (a, b) {
+                return (b.id === catalog.preferred) - (a.id === catalog.preferred);
+            }).slice(0, _MODEL_CATALOG_MAX_ADDED).forEach(function (b) {
+                out.push({
+                    id: 'proxy--' + b.id.replace(/[^A-Za-z0-9_-]+/g, '--').slice(0, 56),
+                    model: b.id, label: b.id.split('/').pop(), provider: 'custom',
+                    endpoint: endpoints[origin], _fromProxy: true, _preferred: b.id === catalog.preferred,
+                    description: 'Offered by this site\u2019s AI service' + (b.provider ? ' (' + b.provider + ').' : '.')
+                });
+            });
+        });
+        return out;
+    }
+
+    /** Use what is known about the catalogs, and bring every visible list up to date. */
+    function _applyModelCatalogs() {
+        var cfg = _cfg();
+        // Someone else replaced the list (a page script, a test): start from theirs.
+        if (cfg.panelApiModels !== _modelsMerged) _modelsConfigured = cfg.panelApiModels;
+        if (!Array.isArray(_modelsConfigured) || !_modelsConfigured.length) return;
+        var before = _getActiveModel(cfg);
+        var old = cfg.panelApiModels;
+        _modelsMerged = _mergeModelCatalogs(_modelsConfigured, _modelCatalogs, function (model) {
+            return _modelEndpoint(model, cfg);
+        });
+        var same = old.length === _modelsMerged.length && old.every(function (m, i) {
+            var now = _modelsMerged[i];
+            return m && now && m.id === now.id && !!m.disabled === !!now.disabled && m.description === now.description;
+        });
+        if (same) { _modelsMerged = old; return; }
+        cfg.panelApiModels = _modelsMerged;
+        var active = _getActiveModel(cfg);
+
+        var sheet = document.getElementById('ai-assistant-panel-model-sheet');
+        var list = sheet && sheet.querySelector('.ai-assistant-panel-model-list');
+        if (list && list._refreshModelRow) {
+            var present = {};
+            _modelsMerged.forEach(function (m) { if (m) { present[m.id] = true; list._refreshModelRow(m.id); } });
+            old.forEach(function (m) {
+                if (!m || present[m.id]) return;
+                var row = list.querySelector('.ai-assistant-panel-model-row[data-id="' + m.id + '"]');
+                if (row) row.remove();
+            });
+        }
+        if (!active) return;
+        _syncInlinePickers(active.id);
+        _syncModelSheet(active.id);
+        try {
+            _dispatchAssistantEvent(new CustomEvent('ai-assistant-model-change',
+                { detail: { id: active.id, provider: active.provider, model: active.model } }));
+        } catch (_) {}
+        if (before && before.id !== active.id) _announceModelChange(before, active);
+    }
+
+    /** Say it when the next question goes to another model than the one shown before. */
+    function _announceModelChange(before, active) {
+        var body = document.getElementById('ai-assistant-panel-body');
+        if (!body) return;
+        var note = document.createElement('div');
+        note.className = 'ai-assistant-panel-redaction-notice ai-assistant-panel-model-notice';
+        note.setAttribute('role', 'status');
+        note.textContent = (before.label || before.id) + ' is not available now. Your next question goes to ' +
+            (active.label || active.id) + '.';
+        var last = body.querySelector('.ai-assistant-panel-model-notice:last-child');
+        if (last) last.remove();
+        body.appendChild(note);
+        body.scrollTop = body.scrollHeight;
+    }
+
+    async function _fetchModelCatalog(origin) {
+        var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, _CAPS_TIMEOUT_MS) : null;
+        try {
+            var response = await _fetch(origin + '/health', {
+                method: 'GET', credentials: 'omit', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined
+            });
+            if (!response || !response.ok) return null;
+            var text = await _readResponseTextBounded(response, _CAPS_MAX_BYTES);
+            if (typeof text !== 'string') return null;
+            var catalog = _parseModelCatalog(JSON.parse(text)) || false;
+            _ssSet(_MODEL_CATALOG_KEY + origin, JSON.stringify({ t: Date.now(), v: catalog }));
+            return catalog;
+        } catch (_) {
+            return null;
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
+    }
+
+    function _cachedModelCatalog(origin) {
+        try {
+            var record = JSON.parse(_ssGet(_MODEL_CATALOG_KEY + origin) || 'null');
+            if (record && Date.now() - record.t <= _MODEL_CATALOG_TTL_MS && record.t <= Date.now()) return record.v;
+        } catch (_) {}
+        return null;
+    }
+
+    /**
+     * Learn which models can answer, and use it.
+     *
+     * An answer from the last minutes is used at once, before this returns.
+     *
+     * @param {boolean} [again] Ask even when a recent answer is known.
+     * @returns {Promise<void>} Never rejects; settles within the discovery timeout.
+     */
+    function _refreshModelCatalog(again) {
+        var cfg = _cfg();
+        if (cfg.panelModelDiscovery === false || !cfg.panelApiEnabled) return Promise.resolve();
+        if (_modelCatalogPending && !again) return _modelCatalogPending;
+        var configured = cfg.panelApiModels === _modelsMerged ? _modelsConfigured : cfg.panelApiModels;
+        var origins = {}, missing = [];
+        (Array.isArray(configured) ? configured : []).forEach(function (model) {
+            var endpoint = _modelEndpoint(model, cfg);
+            if (/\/v1\/chat\/completions\/?$/.test(endpoint) && !_isDirectProviderEndpoint(endpoint, model.provider)) {
+                origins[_capsOrigin(endpoint)] = true;
+            }
+        });
+        Object.keys(origins).forEach(function (origin) {
+            if (!origin) return;
+            var known = again ? null : _cachedModelCatalog(origin);
+            if (known !== null && known !== undefined) _modelCatalogs[origin] = known;
+            else if (again || !(Date.now() - _modelCatalogSilent[origin] < _MODEL_CATALOG_RETRY_MS)) missing.push(origin);
+        });
+        _applyModelCatalogs();
+        if (!missing.length) return Promise.resolve();
+        var asked = Promise.all(missing.map(function (origin) {
+            return _fetchModelCatalog(origin).then(function (catalog) {
+                if (catalog !== null) _modelCatalogs[origin] = catalog;
+                else _modelCatalogSilent[origin] = Date.now();
+            });
+        })).then(_applyModelCatalogs).catch(function (error) {
+            _log('warn', '[ai-assistant][models] The list of available models could not be used.', error);
+        }).then(function () { if (_modelCatalogPending === asked) _modelCatalogPending = null; });
+        _modelCatalogPending = asked;
+        return asked;
+    }
+
+    /** After a refusal the proxy knows more than before: ask again. */
+    function _refreshModelsAfterFailure(error) {
+        var found = _safeErrorDiagnostic(error);
+        if (found && /^(?:PROXY_MODEL_NOT_ALLOWED|UPSTREAM_(?:OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|AUTH_OR_ACCESS_REJECTED))$/.test(found.code)) {
+            _refreshModelCatalog(true);
+        }
     }
 
     /** Return the canonical runtime model list used by quick switching. */
@@ -27656,7 +27909,7 @@
     var _CAPS_TIMEOUT_MS = 3000;
 
     /** Largest discovery document accepted, in characters. */
-    var _CAPS_MAX_BYTES = 64 * 1024;
+    var _CAPS_MAX_BYTES = 256 * 1024;
 
     /**
      * Field names a discovery document may never claim.
@@ -30696,7 +30949,7 @@
             if (m.disabled) {
                 var soonEl = document.createElement('span');
                 soonEl.className = 'ai-assistant-panel-model-soon';
-                soonEl.textContent = 'coming soon';
+                soonEl.textContent = m._heldBack ? 'not available now' : 'coming soon';
                 meta.appendChild(soonEl);
             }
 
@@ -32909,6 +33162,7 @@
             revertBtn.disabled = !hasLocalChanges;
         }
 
+        bodyEl._refreshModelRow = _refreshManagedRow;
         function _refreshManagedRow(id) {
             if (!id || typeof buildRowFn !== 'function') return;
             var compiled = Array.isArray(_cfg().panelApiModels)
@@ -39964,6 +40218,7 @@
      * @returns {HTMLElement}
      */
     function createAIPanel() {
+        _refreshModelCatalog();
         var cfg         = _cfg();
         var title       = cfg.panelTitle       || 'AI Assistant';
         var placeholder = cfg.panelPlaceholder || 'Ask a question about this page\u2026';
@@ -43543,6 +43798,7 @@
     /** Slide the panel in (shared by toggleAIPanel and restoreAIPanel). */
     function _openAIPanel() {
         if (!_aiPanelEl) _aiPanelEl = createAIPanel();
+        else _refreshModelCatalog();
 
         // If was minimized, hide trigger first. The panel itself is now the
         // affordance, so the pill is hidden regardless of the reader's
@@ -50648,6 +50904,8 @@
         var rawResources = Array.isArray(attachmentPlan.resources) ? attachmentPlan.resources : [];
         if (!rawText && !attachmentText && !rawResources.length) return;
 
+        // The first question must not go to a model that is known to be gone.
+        await _refreshModelCatalog();
         var cfg = _cfg();
         var activeBeforePreflight = _getActiveModel(cfg);
         var localStubNoNetwork = _stubUsesLocalFallback(cfg, activeBeforePreflight);
@@ -50817,6 +51075,7 @@
                     _requestFailureDisplayText(err),
                     'error'
                 );
+                _refreshModelsAfterFailure(err);
             }
         } finally {
             var stillOwnsPanelRequest = _panelActiveRequestToken === requestToken;
@@ -52154,9 +52413,10 @@
             if (window.AI_ASSISTANT_MODEL_API) return;
             var bridge = {
                 listModels: function () {
+                    _refreshModelCatalog();
                     return _quickModelCandidates(_cfg()).map(_publicModelSnapshot).filter(Boolean);
                 },
-                getState: function () { return _publicModelState(); },
+                getState: function () { _refreshModelCatalog(); return _publicModelState(); },
                 selectModel: function (id) { return _selectQuickModel(String(id || '')); },
                 openPicker: function (opener) {
                     try {

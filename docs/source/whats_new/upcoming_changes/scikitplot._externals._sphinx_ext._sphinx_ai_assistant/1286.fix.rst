@@ -1,0 +1,6 @@
+- The chat panel asks the site's AI proxy which models can answer now. A model
+  that its provider retired is shown as "not available now" and is no longer
+  used for a new reader's first question; models that only the proxy knows are
+  offered after the configured ones. After a refusal the panel asks again and
+  says which model it uses next. ``ai_assistant_panel_model_discovery = False``
+  turns this off.

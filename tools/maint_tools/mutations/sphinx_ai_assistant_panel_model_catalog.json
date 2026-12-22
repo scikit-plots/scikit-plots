@@ -1,0 +1,101 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_model_catalog"
+  ],
+  "mutations": [
+    {
+      "label": "a dead model is used",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!usable.length) usable = models;\n        ids = {};",
+      "new": "        usable = models;\n        ids = {};"
+    },
+    {
+      "label": "a test model answers for a real one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (usable.every(_isBuiltInStubModel) &&",
+      "new": "if (false &&"
+    },
+    {
+      "label": "the proxy's preferred model is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            usable.filter(function (m) { return m._preferred; })[0] ||\n",
+      "new": ""
+    },
+    {
+      "label": "hostile ids are shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "/^[\\w.@/*:+-]{1,256}$/.test(b.id)",
+      "new": "b.id"
+    },
+    {
+      "label": "another contract is trusted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "!catalog || catalog.contract !== _MODEL_CATALOG_CONTRACT ||",
+      "new": "!catalog ||"
+    },
+    {
+      "label": "the argument is part of the id",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return b.id === name || b.id === base ||",
+      "new": "return b.id === name ||"
+    },
+    {
+      "label": "a dead model is not marked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "{ disabled: true, _heldBack: true }",
+      "new": "{ _heldBack: true }"
+    },
+    {
+      "label": "the configured list is changed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "Object.assign({}, model, { disabled",
+      "new": "Object.assign(model, { disabled"
+    },
+    {
+      "label": "the reason is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(_MODEL_CATALOG_REASONS[catalog.reason] || 'Not available now.')",
+      "new": "'Not available now.'"
+    },
+    {
+      "label": "the list grows without end",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": ".slice(0, _MODEL_CATALOG_MAX_ADDED)",
+      "new": ""
+    },
+    {
+      "label": "test models are offered as new",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return b.live && b.id.indexOf('*') < 0",
+      "new": "return b.id.indexOf('*') < 0"
+    },
+    {
+      "label": "a pattern is offered as a model",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return b.live && b.id.indexOf('*') < 0 &&",
+      "new": "return b.live &&"
+    },
+    {
+      "label": "a configured model is listed twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": " && !named[origin + ' ' + b.id];",
+      "new": ";"
+    },
+    {
+      "label": "the proxy's model is used before the site's own",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return !m._fromProxy && !_isBuiltInStubModel(m); })[0] ||",
+      "new": "return m._fromProxy && m._preferred; })[0] ||"
+    }
+  ]
+}
