@@ -1,0 +1,4 @@
+- AI assistant: the change of a generated file can be saved as a **diff** (for
+  ``git apply``, ``patch`` and editors) or as a **commit** (for ``git am``).
+  Both start from the file you attached, keep its line ends, and hold every
+  change since then, so they apply after a second answer too.
