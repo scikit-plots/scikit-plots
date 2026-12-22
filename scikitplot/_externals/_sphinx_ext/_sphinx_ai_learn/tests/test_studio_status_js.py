@@ -89,7 +89,7 @@ const snap = () => Object.assign({line: line.textContent, button: button.disable
     await settle(); out.late = snap();
   }
   if (scenario.nextModel !== undefined) { model = scenario.nextModel; const n = requests.length; models.forEach(f => f({})); out.changed = snap(); out.extra = requests.length - n; }
-  if (scenario.click) { await button.fire('click'); await settle(); out.clicked = snap(); out.pubStatus = pubStatus.textContent; }
+  if (scenario.click) { const done = button.fire('click'); if (scenario.learnAfter) scenario.learn = scenario.learnAfter; await done; await settle(); out.clicked = snap(); out.pubStatus = pubStatus.textContent; }
   out.requests = requests; out.confirms = confirms;
   process.stdout.write(JSON.stringify(out));
 })().catch(e => { console.error(e); process.exit(1); });
@@ -98,11 +98,11 @@ const snap = () => Object.assign({line: line.textContent, button: button.disable
 BASE = "https://proxy.example"
 
 
-def caps(state="live", *backends):
+def caps(state="live", *backends, reason=""):
     rows = backends or ({"id": "openai/gpt-x", "execution": "live"}, {"id": "stub/echo", "execution": "test"})
     return {"body": {"capabilities": {"generation_catalog": {
         "contract": "scikitplot-generation-catalog-v1",
-        "modalities": [{"modality": "text", "state": state, "backends": list(rows)}],
+        "modalities": [{"modality": "text", "state": state, "backends": list(rows), "reason": reason}],
     }}}}
 
 
@@ -151,6 +151,7 @@ def test_a_site_with_draft_pull_requests_says_so():
         ({"body": {**OFF["body"], "site_id": None, "reason": "site-not-configured"}},
          ["Site not registered", "off"], "does not know this site"),
         (learn(ready=False), ["Not ready", "off"], "not set up"),
+        (learn(ready=False, reason="destination-refused"), ["Refused", "off"], "Only the site's owner can fix this"),
         (learn(mode="stub"), ["Test only", "test"], "nothing is sent to owner/site"),
         (learn(repository="https://evil.example/x"), ["Unknown", "pending"], "valid repository"),
         (learn(contract="learn.publication-capability.v1"), ["Unknown", "pending"], "did not say"),
@@ -179,6 +180,28 @@ def test_publication_is_never_shown_as_ready_without_the_proxys_word(answer, chi
 )
 def test_generation_follows_the_selected_model(catalog, model, chip):
     assert run(base=BASE, caps=catalog, model=model, learn=learn())["settled"]["generation"] == chip
+
+
+@needs_node
+@pytest.mark.parametrize(
+    ("reason", "text"),
+    [
+        ("provider-out-of-credit", "no credit left"),
+        ("provider-key-rejected", "did not accept this site's key"),
+        ("provider-key-missing", "not set up yet"),
+        ("model-not-served", "no longer serves"),
+        ("constructor", "no text model available now"),  # an unknown reason is never shown raw
+    ],
+)
+def test_a_provider_that_cannot_answer_says_why(reason, text):
+    now = run(base=BASE, caps=caps("unavailable", reason=reason), learn=learn())["settled"]
+    assert now["generation"] == ["Unavailable", "off"]
+    assert text in now["line"]
+    # The test models still answer: the reader learns why nothing real does.
+    test_only = caps("test", {"id": "stub/echo", "execution": "test"}, reason=reason)
+    now = run(base=BASE, caps=test_only, learn=learn(), model="stub/echo")["settled"]
+    assert now["generation"] == ["Test model", "test"]
+    assert (text in now["line"]) == (reason != "constructor")
 
 
 @needs_node
@@ -266,6 +289,18 @@ def test_an_unknown_answer_leaves_the_decision_to_the_server():
     assert out["settled"]["button"] is False
     assert "decides where it is published" in out["confirms"][0]
     assert out["requests"].count(f"POST {BASE}/v1/learn") == 1
+
+
+@needs_node
+def test_a_refused_publication_is_not_offered_again():
+    refused = {"status": 502, "body": {"detail": "GitHub answered 403"}}
+    out = run(base=BASE, caps=caps(), learn=learn(), post=refused, record=True, click=True,
+              learnAfter=learn(ready=False, reason="destination-refused"))
+    assert out["settled"]["button"] is False
+    assert "403" in out["pubStatus"]
+    assert out["clicked"]["button"] is True
+    assert "refused this site's publishing key for owner/site" in out["clicked"]["target"]
+    assert "copy or download" in out["clicked"]["target"]
 
 
 @needs_node

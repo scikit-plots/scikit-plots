@@ -57,15 +57,24 @@
       rows.find(function (b) { return b.id.slice(-2) === '/*' && model.indexOf(b.id.slice(0, -1)) === 0; }) || null;
   }
 
+  /** Why a provider cannot answer now, from the catalog's reason. */
+  var HELD_BACK = {
+    'provider-out-of-credit': 'The AI provider\'s account has no credit left. This usually clears when the site\'s owner tops it up.',
+    'provider-key-rejected': 'The AI provider did not accept this site\'s key. Only the site\'s owner can fix this.',
+    'provider-key-missing': 'The AI provider for this site is not set up yet. Only the site\'s owner can fix this.',
+    'model-not-served': 'The AI provider no longer serves this site\'s models.'
+  };
+
   /** Text generation for the selected model, from the proxy's catalog row. */
   function describeGeneration(entry, model) {
     model = String(model || '');
     if (!entry) return describe('pending', 'Unknown', 'This AI service does not say which models it serves.');
-    if (entry.state === 'unavailable') return describe('off', 'Unavailable', 'This AI service has no text model available now.');
+    var why = Object.prototype.hasOwnProperty.call(HELD_BACK, entry.reason) ? HELD_BACK[entry.reason] : '';
+    if (entry.state === 'unavailable') return describe('off', 'Unavailable', why || 'This AI service has no text model available now.');
     if (!model) return describe('pending', 'Choose a model', 'Choose a model to generate a draft.');
     var backend = backendFor(entry, model);
     if (!backend) return describe('pending', 'Model not listed', 'This AI service does not list ' + model + ', so it may refuse it.');
-    if (backend.execution === 'test') return describe('test', 'Test model', model + ' is a test model: it returns sample text, not a real draft.');
+    if (backend.execution === 'test') return describe('test', 'Test model', model + ' is a test model: it returns sample text, not a real draft.' + (why ? ' ' + why : ''));
     return describe('ready', 'Ready', 'Drafts are written by ' + model + '.');
   }
 
@@ -93,6 +102,9 @@
     }
     var request = doc.draft_pull_requests === true ? 'draft pull request' : 'pull request';
     if (doc.mode === 'stub') return result('test', 'Test only', 'Publishing is in test mode: nothing is sent to ' + repository + '.', true, repository);
+    if (doc.reason === 'destination-refused') {
+      return result('off', 'Refused', 'GitHub refused this site\'s publishing key for ' + repository + ' a moment ago. Only the site\'s owner can fix this.', false, repository);
+    }
     if (doc.ready !== true) return result('off', 'Not ready', 'Publishing to ' + repository + ' is not set up on the AI service yet.', false, repository);
     return result('ready', repository, 'A reviewed draft opens a ' + request + ' in ' + repository + '.', true, repository);
   }
@@ -150,6 +162,7 @@
       list.dispatchEvent(new CustomEvent('ai-learn-studio-status', {bubbles: true}));
     }
 
+    list._aiLearnRefresh = refresh;
     function refresh() {
       var current = ++serial;
       facts.endpoint = resolve(feature);
@@ -218,6 +231,11 @@
     publication: function (root) {
       var list = root && root.querySelector ? root.querySelector('[data-studio-status]') : null;
       return (list && list._aiLearnPublication) || null;
+    },
+    /** Ask the AI service again, for example after it refused something. */
+    refresh: function (root) {
+      var list = root && root.querySelector ? root.querySelector('[data-studio-status]') : null;
+      if (list && typeof list._aiLearnRefresh === 'function') list._aiLearnRefresh();
     }
   });
 

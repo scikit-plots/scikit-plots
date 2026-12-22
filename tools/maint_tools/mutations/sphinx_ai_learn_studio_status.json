@@ -150,6 +150,36 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/document-generation.js",
       "old": "var explicit = !!explicitRoute && explicitRoute !== ",
       "new": "var explicit = !!explicitRoute || explicitRoute !== "
+    },
+    {
+      "label": "a refused destination looks unconfigured",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "    if (doc.reason === 'destination-refused') {\n",
+      "new": "    if (false) {\n"
+    },
+    {
+      "label": "a refused destination can still be used",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "Only the site\\'s owner can fix this.', false, repository);",
+      "new": "Only the site\\'s owner can fix this.', true, repository);"
+    },
+    {
+      "label": "the provider's reason is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "HELD_BACK[entry.reason] : '';",
+      "new": "'' : '';"
+    },
+    {
+      "label": "an inherited name is shown as a reason",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "Object.prototype.hasOwnProperty.call(HELD_BACK, entry.reason)",
+      "new": "HELD_BACK[entry.reason]"
+    },
+    {
+      "label": "a failure does not refresh the status",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+      "old": "window.AI_LEARN_STUDIO_STATUS?.refresh?.(root);",
+      "new": ""
     }
   ]
 }
