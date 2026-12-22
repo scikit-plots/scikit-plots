@@ -1,0 +1,3 @@
+- Without the optional package ``aggdraw``, :mod:`scikitplot.visualkeras` now
+  says "No module named 'aggdraw'". Before, its first use ended in a
+  ``RecursionError``.
