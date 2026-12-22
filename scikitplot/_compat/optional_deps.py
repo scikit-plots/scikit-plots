@@ -46,6 +46,17 @@ def _validate_error_policy(error: str) -> None:
 
 
 # --- nested module or attribute Import ---
+def _is_absent(error: ModuleNotFoundError, module_path: str) -> bool:
+    """
+    Return whether the module itself does not exist.
+
+    False when it exists and imports something that does not: that error names
+    what the user has to install and must not be replaced by a guess.
+    """
+    missing = error.name or ""
+    return bool(missing) and f"{module_path}.".startswith(f"{missing}.")
+
+
 @lru_cache(maxsize=128)
 def nested_import(  # noqa: PLR0912  # ruff: ignore[too-many-positional-arguments]
     name: str,
@@ -96,16 +107,18 @@ def nested_import(  # noqa: PLR0912  # ruff: ignore[too-many-positional-argument
         If ``validate_callable`` is True and the imported object is not callable.
         Or if ``error`` is not one of ``{"raise", "ignore"}``.
     ImportError
-        If no module prefix can be imported and ``error="raise"``.
+        If no module prefix can be imported and ``error="raise"``. A module
+        that exists but needs a missing one raises that module's own
+        ``ModuleNotFoundError``.
     AttributeError
         If attribute resolution fails and ``error="raise"``.
 
     Notes
     -----
     - Uses ``importlib.import_module`` for both absolute and explicit relative imports.
+    - Caches successful calls with ``functools.lru_cache`` for speed.
     - Does *not* guess or auto-prefix external module names with ``package``: there is no
       heuristic rewriting of e.g. ``"numpy"`` to ``"scikitplot.numpy"``.
-    - Caches successful calls with ``functools.lru_cache`` for speed.
 
     Examples
     --------
@@ -122,7 +135,9 @@ def nested_import(  # noqa: PLR0912  # ruff: ignore[too-many-positional-argument
     Use a safe import that falls back to an arbitrary object on failure:
 
     >>> fallback = object()
-    >>> nested_import("non.existing.module", default=fallback) is fallback
+    >>> nested_import(
+    ...     "non.existing.module", default=fallback, error="ignore"
+    ... ) is fallback
     True
     """
     _validate_error_policy(error)
@@ -135,32 +150,9 @@ def nested_import(  # noqa: PLR0912  # ruff: ignore[too-many-positional-argument
             f"the 'package' argument is required to perform a relative import for {name!r}"
         )
 
+    anchor = f"{package}." if is_relative else ""  # errors carry the full name
     stripped_name = name.lstrip(".")
     parts = stripped_name.split(".")
-
-    # Short-circuit: plain module name without dots
-    if len(parts) == 1:
-        module_name = parts[0]
-        try:
-            if is_relative:
-                module = import_module(f".{module_name}", package=package)
-            else:
-                module = import_module(module_name)
-        except ModuleNotFoundError as exc:
-            msg = f"Could not import module {name!r} (resolved as {module_name!r})"
-            logger.info(msg)
-            if error == "ignore":
-                return default
-            raise ImportError(msg) from exc
-
-        if validate_callable and not callable(module):
-            msg = f"Imported object {name!r} is not callable"
-            logger.info(msg)
-            raise ValueError(msg)
-
-        if verbose:
-            logger.info(f"Successfully imported {name!r}: {module!r}")
-        return module
 
     # 2. Import the longest possible module prefix, without heuristics.
     module: ModuleType | any | None = None
@@ -175,8 +167,13 @@ def nested_import(  # noqa: PLR0912  # ruff: ignore[too-many-positional-argument
                 module = import_module(module_path)
             imported_prefix_index = i
             break
-        except ModuleNotFoundError:
-            continue
+        except ModuleNotFoundError as exc:
+            if _is_absent(exc, anchor + module_path):
+                continue
+            logger.info(f"{module_path!r} needs a module that is missing: {exc}")
+            if error == "ignore":
+                return default
+            raise
         except ScikitplotException as e:  # project-specific error
             logger.exception(f"Unexpected error while importing {module_path!r}")
             if error == "ignore":
@@ -185,7 +182,7 @@ def nested_import(  # noqa: PLR0912  # ruff: ignore[too-many-positional-argument
 
     # 3. Handle case where no module prefix could be imported
     if module is None:
-        msg = f"Could not import any module prefix from {name!r}"
+        msg = f"Could not import module {name!r}"
         if is_relative:
             msg += f" using package {package!r}"
         logger.info(msg)

@@ -217,6 +217,90 @@ class TestNestedImport(unittest.TestCase):
 # ===========================================================================
 
 
+class TestMissingDependency(unittest.TestCase):
+    """A module that exists but needs a missing one names the missing one."""
+
+    def setUp(self):
+        import tempfile
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        package = os.path.join(folder.name, "skplt_lazy_probe")
+        os.mkdir(package)
+        files = {
+            # As scikitplot/__init__.py: the parent hands out a lazy submodule.
+            "__init__.py": (
+                f"from {LazyImport.__module__} import LazyImport\n"
+                "def __getattr__(name):\n"
+                "    if name == 'drawing':\n"
+                "        return LazyImport(f'{__name__}.{name}')\n"
+                "    raise AttributeError(name)\n"
+            ),
+            "drawing.py": f"import {_MISSING}\n",
+            "later.py": f"import {_MISSING}\n",
+            "nameless.py": "raise ModuleNotFoundError('no name')\n",
+            "whole.py": "value = 1\n",
+        }
+        for name, text in files.items():
+            with open(os.path.join(package, name), "w", encoding="utf-8") as file:
+                file.write(text)
+        with open(os.path.join(folder.name, "skplt_lazy_single.py"), "w") as file:
+            file.write(f"import {_MISSING}\n")
+        sys.path.insert(0, folder.name)
+        self.addCleanup(sys.path.remove, folder.name)
+        self.addCleanup(self._forget)
+
+    @staticmethod
+    def _forget():
+        for name in [n for n in sys.modules if n.startswith("skplt_lazy_")]:
+            del sys.modules[name]
+
+    def _names_the_missing_module(self, call):
+        with self.assertRaises(ModuleNotFoundError) as caught:
+            call()
+        self.assertEqual(caught.exception.name, _MISSING)
+
+    def test_a_lazy_submodule_does_not_find_itself(self):
+        import skplt_lazy_probe
+
+        for _ in range(2):  # the second access must not find a broken leftover
+            self._names_the_missing_module(lambda: skplt_lazy_probe.drawing.view)
+        self.assertNotIsInstance(sys.modules.get("skplt_lazy_probe.drawing"), LazyImport)
+
+    def test_every_form_of_the_name(self):
+        for name in ("skplt_lazy_probe.drawing", "skplt_lazy_probe.drawing.view", "skplt_lazy_single"):
+            self._names_the_missing_module(lambda name=name: nested_import(name))
+        for name in (".drawing", ".drawing.view"):
+            self._names_the_missing_module(
+                lambda name=name: nested_import(name, package="skplt_lazy_probe")
+            )
+
+    def test_a_module_installed_later_is_found_and_kept(self):
+        """Successful imports are cached, failures are not."""
+        name = "skplt_lazy_probe.later"
+        self._names_the_missing_module(lambda: nested_import(name))
+        with mock.patch.dict(sys.modules, {_MISSING: types.ModuleType(_MISSING)}):
+            module = nested_import(name)
+        self._forget()
+        self.assertIs(nested_import(name), module)
+
+    def test_an_error_without_a_name_is_kept(self):
+        with self.assertRaisesRegex(ModuleNotFoundError, "no name"):
+            nested_import("skplt_lazy_probe.nameless")
+
+    def test_ignore_returns_the_default(self):
+        for name in ("skplt_lazy_probe.drawing", "skplt_lazy_probe.drawing.view", "skplt_lazy_single"):
+            self.assertEqual(nested_import(name, default="d", error="ignore"), "d")
+
+    def test_an_absent_name_is_still_looked_up_in_its_parent(self):
+        self.assertEqual(nested_import("skplt_lazy_probe.whole.value"), 1)
+        self.assertEqual(nested_import(".whole.value", package="skplt_lazy_probe"), 1)
+        with self.assertRaises(AttributeError):
+            nested_import("skplt_lazy_probe.whol.value")
+        with self.assertRaisesRegex(ImportError, "Could not import module '.absent'"):
+            nested_import(".absent", package="skplt_lazy_probe")
+
+
 class TestSafeImport(unittest.TestCase):
     """safe_import must import or return None with correct error handling."""
 

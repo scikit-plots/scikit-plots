@@ -1,0 +1,47 @@
+{
+  "tests": [
+    "scikitplot/_compat/tests/test_optional_deps.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "label": "every missing module counts as this one",
+      "file": "scikitplot/_compat/optional_deps.py",
+      "old": "return bool(missing) and f\"{module_path}.\".startswith(f\"{missing}.\")",
+      "new": "return True"
+    },
+    {
+      "label": "an error without a name counts as absent",
+      "file": "scikitplot/_compat/optional_deps.py",
+      "old": "return bool(missing) and",
+      "new": "return not missing or"
+    },
+    {
+      "label": "an absent parent is not recognized",
+      "file": "scikitplot/_compat/optional_deps.py",
+      "old": ".startswith(f\"{missing}.\")",
+      "new": " == f\"{missing}.\""
+    },
+    {
+      "label": "relative path not resolved",
+      "file": "scikitplot/_compat/optional_deps.py",
+      "old": "_is_absent(exc, anchor + module_path)",
+      "new": "_is_absent(exc, module_path)"
+    },
+    {
+      "label": "ignore raises for a missing dependency",
+      "file": "scikitplot/_compat/optional_deps.py",
+      "old": " needs a module that is missing: {exc}\")\n            if error == \"ignore\":",
+      "new": " needs a module that is missing: {exc}\")\n            if False:"
+    },
+    {
+      "label": "imports are not cached",
+      "file": "scikitplot/_compat/optional_deps.py",
+      "old": "@lru_cache(maxsize=128)\ndef nested_import(",
+      "new": "def nested_import("
+    }
+  ]
+}
