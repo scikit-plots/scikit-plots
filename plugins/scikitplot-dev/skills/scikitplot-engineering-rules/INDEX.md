@@ -186,3 +186,4 @@ titles, then open the file that holds the rules you need.
 | 178 | Layout | every submodule has the same shape: package marker, README, and one test file per source file, named after it | [module_submodule_actual_mock_patch.md](rules/module_submodule_actual_mock_patch.md) |
 | 179 | Delivery | parallel sessions share one state, the repository: same facts from `main` and GitHub, a pick from one deterministic plan, an explicit `Claims:` line, and review of each other's work | [delivery.md](rules/delivery.md) |
 | 180 | Layout | a module, package or folder that is not public API starts with an underscore | [module_submodule_actual_mock_patch.md](rules/module_submodule_actual_mock_patch.md) |
+| 181 | Delivery | a branch pushed to a repository of the project may be merged at any moment, so it only holds what may be on `main` | [delivery.md](rules/delivery.md) |

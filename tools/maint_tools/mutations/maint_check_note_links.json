@@ -132,6 +132,48 @@
       "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
       "old": "body.replace(\"\\r\\n\", \"\\n\")",
       "new": "body"
+    },
+    {
+      "label": "a removed workflow is not noticed",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "for path in left if path.startswith(_PROTECTED)",
+      "new": "for path in left if False"
+    },
+    {
+      "label": "a folder counts without its slash",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "(name.endswith(\"/\") and path.startswith(name))",
+      "new": "path.startswith(name)"
+    },
+    {
+      "label": "a folder does not count",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "path == name or (name.endswith(\"/\") and path.startswith(name))",
+      "new": "path == name"
+    },
+    {
+      "label": "many removed files pass",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "if len(left) > _MANY:",
+      "new": "if False:"
+    },
+    {
+      "label": "one file too few is many",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "if len(left) > _MANY:",
+      "new": "if len(left) >= _MANY:"
+    },
+    {
+      "label": "a changed file counts as removed",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": "if status == \"D\" and not any(",
+      "new": "if not any("
+    },
+    {
+      "label": "main forgets the removals",
+      "file": "maintenances/_repo/_maintenance/tools/check_note_links.py",
+      "old": " + unnamed_removals(text, changes))",
+      "new": ")"
     }
   ]
 }
