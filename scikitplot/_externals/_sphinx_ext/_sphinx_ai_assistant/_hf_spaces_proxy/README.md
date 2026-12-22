@@ -161,9 +161,9 @@ opt-in plus the dedicated server-only `PROVIDER_ARTIFACT_OPENAI_TOKEN`; it does 
 and `compatible` (any OpenAI-images-compatible endpoint the operator names; see
 [Image output from a compatible endpoint](#image-output-from-a-compatible-endpoint)).
 With both output-plane gates, the official OpenAI dedicated GPT Image generator is exposed
-for PNG/JPEG/WebP and the dedicated text-to-speech generator for MP3/WAV; credentials remain
-server-side and never appear in capabilities or receipts. Configuring OpenAI chat/resource input
-alone does not register either generator. If no production generator is registered, the UI has no
+for PNG/JPEG/WebP; credentials remain server-side and never appear in capabilities or receipts.
+Configuring OpenAI chat/resource input alone does not register it. There is no production generator
+for speech: OpenAI switches its speech interface off on 6 January 2027. If no production generator is registered, the UI has no
 `Generate with AI…` action.
 
 The proxy validates generated signatures before streaming and returns provider/model/generator,
