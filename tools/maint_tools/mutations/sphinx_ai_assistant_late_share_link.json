@@ -1,0 +1,71 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_share_conversation_dom"
+  ],
+  "mutations": [
+    {
+      "label": "the button stays off after a late link",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                    _release(); _renderArtifacts();",
+      "new": "                    _renderArtifacts();"
+    },
+    {
+      "label": "the button stays off after a late failure",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                    _release();\n                    showNotification(outcomeUnknown",
+      "new": "                    showNotification(outcomeUnknown"
+    },
+    {
+      "label": "the new chat gets the old link",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (!_sameChat()) {\n                    _release(); _renderArtifacts();",
+      "new": "                if (false) {\n                    _release(); _renderArtifacts();"
+    },
+    {
+      "label": "a lost answer is not asked for again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (outcomeUnknown && !askedAgain) {",
+      "new": "if (false) {"
+    },
+    {
+      "label": "asked for ever",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                        askedAgain = true;\n",
+      "new": "                        if (globalPosts.length > 60) askedAgain = true; globalPosts.push(0);\n"
+    },
+    {
+      "label": "a refusal is repeated",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (outcomeUnknown && !askedAgain) {",
+      "new": "if (!askedAgain) {"
+    },
+    {
+      "label": "a new chat before the request is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!_sameChat()) return; // a new chat, and nothing was sent yet\n",
+      "new": ""
+    },
+    {
+      "label": "the waiting button gets another name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (primaryBtn.disabled) return; // it says what it is waiting for\n",
+      "new": ""
+    },
+    {
+      "label": "the link belongs to the new chat",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_addArtifact({ kind: 'global', conversationId: opConversationId,",
+      "new": "_addArtifact({ kind: 'global',"
+    }
+  ]
+}

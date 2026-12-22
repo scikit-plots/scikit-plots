@@ -38940,6 +38940,7 @@
         });
 
         function _updatePrimaryLabel() {
+            if (primaryBtn.disabled) return; // it says what it is waiting for
             var meta = _currentMeta();
             if (selectedDestination === 'download') primaryBtn.textContent = 'Save ' + (meta ? meta.label : 'file');
             else if (selectedDestination === 'local') primaryBtn.textContent = 'Open preview';
@@ -39040,17 +39041,25 @@
                     _pendingGlobalCreate = { envelope: createEnvelope, payload: payload, snapshot: snapshot, format: meta.fmt, bytes: bytes };
                 }
             }
+            if (!_sameChat()) return; // a new chat, and nothing was sent yet
             resultState = { kind: 'global', phase: 'pending', operation: globalOperation,
                 bytes: bytes, format: meta.fmt, stale: false };
             _renderResult();
             primaryBtn.disabled = true; primaryBtn.textContent = globalOperation === 'update' ? 'Updating…' : 'Creating…';
 
+            // The answer may come after a new chat. The link is public all the
+            // same: it is recorded, only the result box is not touched then.
+            var published = _globalShareState;
+            var askedAgain = false;
+            function _sameChat() {
+                return opConversationId === boundConversationId && opConversationId === _getConversationId();
+            }
+            function _release() { primaryBtn.disabled = false; _updatePrimaryLabel(); }
+
             function success(res) {
-                if (opConversationId !== boundConversationId || opConversationId !== _getConversationId()) return;
-                primaryBtn.disabled = false;
                 res = res && typeof res === 'object' ? res : {};
-                var rawUrl = res.url || res.publicUrl || res.shareUrl || res.share_url || (_globalShareState && _globalShareState.url) || '';
-                var uuid = res.uuid || res.shareId || res.share_id || (_globalShareState && _globalShareState.uuid) || '';
+                var rawUrl = res.url || res.publicUrl || res.shareUrl || res.share_url || (published && published.url) || '';
+                var uuid = res.uuid || res.shareId || res.share_id || (published && published.uuid) || '';
                 if (!uuid && rawUrl) {
                     var matchId = String(rawUrl).match(/(?:#share=|\/v1\/share\/)((?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}))(?:$|[?#])/i);
                     if (matchId) uuid = matchId[1];
@@ -39060,39 +39069,61 @@
                     failure({ status: 502, message: 'Share service returned no valid public locator.' }); return;
                 }
                 var url = _resolveGlobalPublicReadUrl(res, uuid, base);
-                if (!url && _globalShareState && _globalShareState.uuid === uuid) {
-                    url = _safeGlobalLedgerUrl(_globalShareState.url, uuid);
+                if (!url && published && published.uuid === uuid) {
+                    url = _safeGlobalLedgerUrl(published.url, uuid);
                 }
                 if (!url) {
                     failure({ status: 502, message: 'Share service returned no usable public read URL.' }); return;
                 }
-                var editToken = res.editToken || (_globalShareState && _globalShareState.editToken) || '';
-                _globalShareState = {
+                var editToken = res.editToken || (published && published.editToken) || '';
+                published = {
                     uuid: uuid, url: url, editToken: editToken,
-                    expiresAt: res.expiresAt || (_globalShareState && _globalShareState.expiresAt) || null,
+                    expiresAt: res.expiresAt || (published && published.expiresAt) || null,
                     conversationId: opConversationId, format: meta.fmt
                 };
-                _saveGlobalSS(_globalShareState);
-                var ledger = _upsertGlobalLedger({ uuid: uuid, url: url, expiresAt: _globalShareState.expiresAt,
+                var ledger = _upsertGlobalLedger({ uuid: uuid, url: url, expiresAt: published.expiresAt,
                     conversationId: opConversationId, format: meta.fmt }, 'active');
                 var existing = managedArtifacts.find(function (a) { return a.kind === 'global' && a.uuid === uuid; });
-                if (existing) Object.assign(existing, { url: url, editToken: editToken, expiresAt: _globalShareState.expiresAt,
+                if (existing) Object.assign(existing, { url: url, editToken: editToken, expiresAt: published.expiresAt,
                     snapshot: snapshot, bytes: bytes, format: meta.fmt, filename: _conversationArtifactFilename('global-share', meta.fmt), state: 'active', ledgerId: ledger && ledger.ledgerId,
                     lifecycle: editToken ? 'active · server-revocable' : 'active · read-only' });
-                else existing = _addArtifact({ kind: 'global', uuid: uuid, url: url, editToken: editToken,
-                    expiresAt: _globalShareState.expiresAt, snapshot: snapshot, bytes: bytes, format: meta.fmt,
+                else existing = _addArtifact({ kind: 'global', conversationId: opConversationId, uuid: uuid, url: url, editToken: editToken,
+                    expiresAt: published.expiresAt, snapshot: snapshot, bytes: bytes, format: meta.fmt,
                     filename: _conversationArtifactFilename('global-share', meta.fmt), state: 'active', ledgerId: ledger && ledger.ledgerId,
                     lifecycle: editToken ? 'active · server-revocable' : 'active · read-only' });
+                if (!_sameChat()) {
+                    _release(); _renderArtifacts();
+                    showNotification('The link of your earlier chat is ready. You can copy or revoke it under “Created artifacts”.', false);
+                    return;
+                }
+                _globalShareState = published;
+                _saveGlobalSS(_globalShareState);
                 _pendingGlobalCreate = null;
                 resultState = { kind: 'global', phase: 'ready', artifactId: existing.id, url: url, bytes: bytes, format: meta.fmt,
-                    expiresAt: _globalShareState.expiresAt, storage: res.storage || null, stale: false };
-                _renderArtifacts(); _renderResult(); _updatePrimaryLabel();
+                    expiresAt: published.expiresAt, storage: res.storage || null, stale: false };
+                _renderArtifacts(); _renderResult(); _release();
                 showNotification('Global share link ready — copy the public read URL to share it.', false);
             }
             function failure(err) {
-                if (opConversationId !== boundConversationId || opConversationId !== _getConversationId()) return;
-                primaryBtn.disabled = false; _updatePrimaryLabel();
                 var status = Number(err && err.status) || 0;
+                var outcomeUnknown = globalOperation === 'create' && (status === 0 || status >= 500);
+                if (!_sameChat()) {
+                    if (outcomeUnknown && !askedAgain) {
+                        // The result box with "Retry safely" is gone. The same
+                        // request again gives the same link, never a second one.
+                        askedAgain = true;
+                        _postGlobalShare(base, g.token, payload, createEnvelope, success, failure);
+                        return;
+                    }
+                    _release();
+                    showNotification(outcomeUnknown
+                        ? 'It is not known whether the link of your earlier chat was made. If it was, it ends after ' + g.ttlDays + ' days.'
+                        : globalOperation === 'update'
+                            ? 'The link of your earlier chat was not updated.'
+                            : 'The link of your earlier chat was not made.', true);
+                    return;
+                }
+                _release();
                 var message = String(err && err.message || '').replace(/\s+/g, ' ').trim();
                 if (message.length > 240) message = message.slice(0, 237) + '...';
                 if (!message) {
@@ -39103,7 +39134,6 @@
                             ? 'Local-file Global Share could not reach the service. The proxy must explicitly enable SHARE_ALLOW_OPAQUE_ORIGIN=true; Origin:null is not trusted by default.'
                             : 'The browser could not reach the configured Share service. Check network, CORS, and endpoint configuration.');
                 }
-                var outcomeUnknown = globalOperation === 'create' && (status === 0 || status >= 500);
                 if (!outcomeUnknown) _pendingGlobalCreate = null;
                 resultState = { kind: 'global', phase: outcomeUnknown ? 'outcome_unknown' : 'error', status: status, message: message,
                     bytes: bytes, format: meta.fmt, stale: false };
@@ -39114,11 +39144,12 @@
                     : 'Global Share request failed before a server result was established', true);
             }
             var base = g.base.replace(/\/$/, '');
-            if (_globalShareState && _globalShareState.uuid && _globalShareState.editToken) {
-                _patchGlobalShare(base, _globalShareState.uuid, _globalShareState.editToken,
+            if (published && published.uuid && published.editToken) {
+                _patchGlobalShare(base, published.uuid, published.editToken,
                     payload, success, async function (err) {
                         if (err.status === 404 || err.status === 405 || err.status === 410) {
-                            _globalShareState = null; _saveGlobalSS(null);
+                            published = null;
+                            if (_sameChat()) { _globalShareState = null; _saveGlobalSS(null); }
                             createEnvelope = await _newOperationEnvelope();
                             if (!createEnvelope) { failure({ status: 0, message: 'Secure browser randomness is unavailable.' }); return; }
                             globalOperation = 'create';

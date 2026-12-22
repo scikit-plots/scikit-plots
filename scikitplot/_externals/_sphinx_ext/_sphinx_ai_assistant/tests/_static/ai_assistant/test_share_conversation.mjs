@@ -123,7 +123,7 @@ t('new chat preserves artifact registry for old-link revocation',outer.includes(
 
 // Global structured contract remains Run-3 server authority.
 t('Global payload is snapshot format ttl only',/var payload = recoveringGlobal \? _pendingGlobalCreate\.payload : \{ snapshot: snapshot, format: meta\.fmt, ttlDays: g\.ttlDays \}/.test(outer));
-t('Global PATCH requires live edit capability',/_globalShareState\.uuid && _globalShareState\.editToken/.test(outer));
+t('Global PATCH requires live edit capability',/published\.uuid && published\.editToken/.test(outer));
 t('Global DELETE passes artifact edit capability',outer.includes('artifact.editToken'));
 t('Global POST does not send MIME authority',/payload\s*=\s*\{[^}]*mime/.test(outer),false);
 
@@ -140,7 +140,6 @@ t('clear rotates conversation id',clearConversation.includes('var nextConversati
 t('Share binds to explicit conversation id',outer.includes('var boundConversationId = _getConversationId();'));
 t('Share captures operation conversation id',outer.includes('var opConversationId = boundConversationId;'));
 t('async review verifies conversation id',outer.includes('opConversationId !== _getConversationId()'));
-t('Global success verifies conversation id',outer.includes("function success(res) {\n                if (opConversationId !== boundConversationId || opConversationId !== _getConversationId()) return;"));
 
 // Existing Download/Share top-level mode remains one observable state.
 t('shared mode control builder exists once',(src.match(/function _buildExportModeControl\(/g)||[]).length,1);
