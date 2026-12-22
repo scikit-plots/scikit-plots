@@ -1,0 +1,2 @@
+- AI assistant: closing or minimizing the panel and opening it again at once no
+  longer removes both the panel and its button from the page.
