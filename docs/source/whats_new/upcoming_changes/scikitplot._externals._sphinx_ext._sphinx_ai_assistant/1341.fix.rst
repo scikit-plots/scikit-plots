@@ -1,0 +1,4 @@
+- The keyboard stays in the assistant when the button that was pressed goes
+  away, so Escape always works: after "Maximize", after a click on text, after
+  deleting an entry of a list. Closing the assistant returns to the place it
+  was opened from. Every sheet tells screen readers its name.

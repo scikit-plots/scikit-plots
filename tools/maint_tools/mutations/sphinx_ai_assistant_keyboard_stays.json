@@ -1,0 +1,89 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_keyboard_stays or test_panel_open_close"
+  ],
+  "mutations": [
+    {
+      "label": "a hidden control counts as usable",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "el.getClientRects().length > 0 &&",
+      "new": ""
+    },
+    {
+      "label": "a disabled control counts as usable",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "el.isConnected && !el.disabled &&",
+      "new": "el.isConnected &&"
+    },
+    {
+      "label": "the neighbours are forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "place.push([el, el.nextElementSibling, el.previousElementSibling]);",
+      "new": "place.push([el, null, null]);"
+    },
+    {
+      "label": "the elements around the control are forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "el && el !== panel && panel.contains(el); el = el.parentElement)",
+      "new": "el && el !== panel && panel.contains(el); el = null)"
+    },
+    {
+      "label": "a closed panel takes the keyboard",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!place.length || !panel.classList.contains('ai-assistant-panel--open')) { return; }",
+      "new": "if (!place.length) { return; }"
+    },
+    {
+      "label": "the keyboard is taken from another control",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (active && active !== document.body && _canTakeKeyboard(active)) { return; }",
+      "new": ""
+    },
+    {
+      "label": "Tab cannot leave the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (event.key === 'Tab') { place = []; return; }",
+      "new": ""
+    },
+    {
+      "label": "a click on the page cannot leave the panel",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!panel.contains(event.target)) { place = []; }",
+      "new": ""
+    },
+    {
+      "label": "nothing left: the keyboard is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            panel.focus({ preventScroll: true });\n        }\n        function after",
+      "new": "        }\n        function after"
+    },
+    {
+      "label": "the opener is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "!_aiPanelEl.contains(opener)) _panelOpener = opener;",
+      "new": "!_aiPanelEl.contains(opener)) _panelOpener = null;"
+    },
+    {
+      "label": "minimize forgets the button",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!active || active === document.body || _aiPanelEl.contains(active)) _giveKeyboard([_aiTriggerEl]);",
+      "new": ""
+    },
+    {
+      "label": "the question behind a sheet takes the keyboard",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!_aiPanelEl._focusOpenSheet || !_aiPanelEl._focusOpenSheet()) inp.focus();",
+      "new": "inp.focus();"
+    }
+  ]
+}

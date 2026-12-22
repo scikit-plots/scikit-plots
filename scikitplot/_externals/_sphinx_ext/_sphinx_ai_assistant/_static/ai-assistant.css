@@ -472,6 +472,10 @@
     pointer-events: none;
 }
 
+/* The panel itself takes the keyboard after a click on its text; no control
+   is chosen then, so there is nothing to outline. */
+.ai-assistant-panel:focus { outline: none; }
+
 .ai-assistant-panel.ai-assistant-panel--open {
     opacity: 1;
     transform: translateY(0) scale(1);

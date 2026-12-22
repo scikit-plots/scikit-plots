@@ -249,7 +249,6 @@
    "windows": [
     "desktop"
    ],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/focus-is-lost-when-the-pressed-button-disappears.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -265,7 +264,6 @@
    "windows": [
     "desktop"
    ],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/focus-is-lost-when-the-pressed-button-disappears.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",

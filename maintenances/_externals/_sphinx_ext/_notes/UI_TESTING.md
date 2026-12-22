@@ -539,7 +539,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>info.sheet-has-a-name</code> (normal) A sheet is a dialog with a name</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/sheets-lose-the-keyboard.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1688,7 +1688,7 @@ Sites: main, learn · windows: desktop · effect: none
 
 <details><summary><code>info.escape-after-the-menu</code> (edge) Escape closes the sheet, and the next Escape the panel</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/sheets-lose-the-keyboard.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1708,7 +1708,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>info.escape-after-a-click</code> (edge) Escape closes a sheet after a click on its text</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/sheets-lose-the-keyboard.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1751,6 +1751,28 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 19. Press the menuitem **Project Links…**
 20. Wait 0.6 s
 21. → `#ai-assistant-panel-links-sheet` says `alpha.example.com`
+
+</details>
+
+<details><summary><code>info.reopened-sheet-has-the-keyboard</code> (edge) A sheet that is open when the panel comes back has the keyboard</summary>
+
+Sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Open menu**
+5. Wait 0.4 s
+6. Press the menuitem **More, shortcut O**
+7. Wait 0.4 s
+8. Press the menuitem **Privacy & Responsibility…**
+9. Wait 0.6 s
+10. Press the key `Alt+Shift+A`
+11. → the button **Open AI Assistant** is visible
+12. Wait 0.5 s
+13. Press the key `Alt+Shift+A`
+14. Wait 0.6 s
+15. → the keyboard is in `#ai-assistant-panel-privacy`
 
 </details>
 
@@ -2055,7 +2077,7 @@ Sites: main, learn · windows: desktop, phone · effect: model
 
 <details><summary><code>panel.focus-after-close</code> (edge) The keyboard returns to the button that opened the panel</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/focus-is-lost-when-the-pressed-button-disappears.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -2067,7 +2089,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>panel.escape-after-maximize</code> (edge) Escape still closes the panel after Maximize</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/focus-is-lost-when-the-pressed-button-disappears.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**

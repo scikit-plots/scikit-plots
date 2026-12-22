@@ -18,17 +18,20 @@ function reader() {
     style: { display: 'none' }, attributes: {}, offsetHeight: 1,
     classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c) },
     setAttribute(k, v) { this.attributes[k] = v; }, removeAttribute(k) { delete this.attributes[k]; },
+    contains: (el) => el === 'in the panel', _focusOpenSheet: () => state.sheet && (state.at = 'sheet', true),
   };
-  const state = { pill: 'idle', focused: 0 };
+  const state = { pill: 'idle', focused: 0, sheet: false, at: '' };
+  const page = { activeElement: 'opener' };
   const context = vm.createContext({
     _aiPanelEl: panel, createAIPanel: () => panel, _refreshModelCatalog() {}, _closeAttachmentPreview() {},
     _stopSpeechRecognition() {}, _autoResizeInput() {},
     _applyPanelTriggerVisibility: (s) => { state.pill = s; },
-    document: { getElementById: (name) => (name === 'ai-assistant-panel-input' ? { focus: () => { state.focused++; } } : null) },
+    document: { getElementById: (name) => (name === 'ai-assistant-panel-input' ? { focus: () => { state.focused++; page.activeElement = 'in the panel'; } } : null), get activeElement() { return page.activeElement; }, body: 'body' },
+    _aiTriggerEl: 'pill', _giveKeyboard: (all) => { state.at = all.filter(Boolean)[0]; },
     setTimeout: (run, delay) => { timers.push({ id: ++id, at: now + delay, run }); return id; },
     clearTimeout: (which) => { timers = timers.filter((x) => x.id !== which); },
   });
-  vm.runInContext('var _panelHideTimer = null;\n' +
+  vm.runInContext('var _panelHideTimer = null, _panelOpener = null;\n' +
     ['_hidePanelAfter', 'toggleAIPanel', '_openAIPanel', 'minimizeAIPanel', 'restoreAIPanel', 'closeAIPanel'].map(take).join('\n'), context);
   return {
     do: (name) => context[name](), state, panel,
@@ -63,6 +66,14 @@ for (const leave of ['closeAIPanel', 'minimizeAIPanel']) {
   for (let i = 0; i < 9; i++) { r.do('toggleAIPanel'); r.wait(30); }
   r.wait(1000);
   t('nine presses of the shortcut: open', r.panelShown && r.state.pill === 'open');
+}
+{
+  const r = reader(); r.do('_openAIPanel'); r.wait(1000); r.do('closeAIPanel');
+  t('closed: the keyboard is where it came from', r.state.at === 'opener');
+  r.wait(1000); r.do('_openAIPanel'); r.wait(1000); r.do('minimizeAIPanel'); r.wait(1000);
+  t('minimized: the keyboard is on the button that brings it back', r.state.at === 'pill');
+  r.state.sheet = true; r.state.focused = 0; r.do('restoreAIPanel'); r.wait(1000);
+  t('opened again with a sheet: the keyboard is in the sheet', r.state.at === 'sheet' && r.state.focused === 0);
 }
 t('one place hides the panel', js.split("_aiPanelEl.style.display = 'none'").length === 2);
 

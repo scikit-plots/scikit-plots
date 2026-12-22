@@ -141,7 +141,6 @@
    "id": "info.escape-after-the-menu",
    "title": "Escape closes the sheet, and the next Escape the panel",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/sheets-lose-the-keyboard.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -162,7 +161,6 @@
    "id": "info.escape-after-a-click",
    "title": "Escape closes a sheet after a click on its text",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/sheets-lose-the-keyboard.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -183,7 +181,6 @@
    "id": "info.sheet-has-a-name",
    "title": "A sheet is a dialog with a name",
    "kind": "normal",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/sheets-lose-the-keyboard.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -281,6 +278,28 @@
     "click | menuitem: Keyboard shortcuts…",
     "wait | 0.6",
     "says | css: #ai-assistant-panel-shortcuts-sheet | then closes"
+   ]
+  },
+  {
+   "id": "info.reopened-sheet-has-the-keyboard",
+   "title": "A sheet that is open when the panel comes back has the keyboard",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Open menu",
+    "wait | 0.4",
+    "click | menuitem: More, shortcut O",
+    "wait | 0.4",
+    "click | menuitem: Privacy & Responsibility…",
+    "wait | 0.6",
+    "press | Alt+Shift+A",
+    "see | button: Open AI Assistant",
+    "wait | 0.5",
+    "press | Alt+Shift+A",
+    "wait | 0.6",
+    "focus-in | css: #ai-assistant-panel-privacy"
    ]
   }
  ]
