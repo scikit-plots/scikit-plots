@@ -1608,9 +1608,9 @@ MUTANTS: list[dict[str, str]] = [
     },
     {
         "id": "one-file-export-called-a-series",
-        "why": "A series of one file is just a patch. Calling it a series makes a reader look for the other files it supposedly contains.",
-        "find": "            many ? 'Download patch series' : 'Download patch');",
-        "replace": "            'Download patch series');",
+        "why": "One file is one commit. Calling it commits makes a reader look for the others.",
+        "find": "                { label: many ? 'Download commits' : 'Download commit',",
+        "replace": "                { label: 'Download commits',",
         "harness": "_static/ai_assistant/test_activity_and_latest_file_preview.mjs",
     },
     {
@@ -2349,9 +2349,9 @@ MUTANTS: list[dict[str, str]] = [
     },
     {
         "id": "snippet-menu-offers-patch-before-tracking",
-        "why": "An anonymous snippet has no stable repository path or revision base. Offering Download patch before tracking promises a git operation the system cannot define honestly.",
+        "why": "An anonymous snippet has no stable repository path or revision base. Offering Download diff before tracking promises a git operation the system cannot define honestly.",
         "find": "                { label: 'Track as file\\u2026', hint: 'Add revisions, diffs and patch export', icon: ICONS.gitMark,",
-        "replace": "                { label: 'Download patch', hint: 'Apply with git am', icon: ICONS.gitMark,",
+        "replace": "                { label: 'Download diff', hint: 'For git apply, patch or your editor', icon: ICONS.gitMark,",
         "harness": "_static/ai_assistant/test_snippet_file_menu_parity.mjs",
     },
     {

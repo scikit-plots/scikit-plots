@@ -44,14 +44,14 @@ ok(/\.ai-assistant-panel-diff-stat-add\s*\{[^}]*color:\s*rgb\(var\(--ai-diff-add
 ok(src.includes("plus.setAttribute('aria-hidden', 'true')") && src.includes("minus.setAttribute('aria-hidden', 'true')"),'coloured numbers are hidden from assistive tech');
 ok(src.includes("wrap.setAttribute('aria-label', label)") && src.includes("' lines added'") && src.includes("' lines removed'"),'wrapper carries one full accessible sentence');
 ok(src.includes("plus.textContent = '+' + added") && src.includes("minus.textContent = '\\u2212' + removed"),'sign characters carry meaning without colour');
-ok(src.includes('diff: _diffLineStat(old && old.content, content)'),'stat is computed once at registration, not by retaining old bytes');
+ok(src.includes('diff: _diffLineStat(old ? old.content : origin, content)'),'stat is computed once at registration, not by retaining old bytes');
 // The stat and the patch must never disagree about what changed: both run the
 // same prefix/suffix trim, so a divergence means one of them regressed.
 const dsrc = src;
 ok(dsrc.includes('function _diffOps(before, after)') && dsrc.includes('_diffStatSplitLines(beforeText)'),'diff stat and unified diff share one line splitter');
 // Patch export moved from a card button into the ⋮ menu; the capability is
 // unchanged and is asserted where it now lives.
-ok(dsrc.includes("{ label: 'Download patch'")&&dsrc.includes('_generatedArtifactDownloadPatch(key);'),'patch export is reachable from every file row');
+ok(dsrc.includes("{ label: 'Download diff'")&&dsrc.includes('_generatedArtifactDownloadChange(key, { format: '+"'diff'"+' });'),'patch export is reachable from every file row');
 ok(/\.ai-assistant-panel-changed-file-menu-item\s*\{/.test(css),'patch export inherits the styled overflow-menu item contract');
 ok(/\.ai-assistant-panel-changed-file-primary\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto/.test(css),'the Presented row is one artifact group plus one overflow trigger');
 ok(!/\.ai-assistant-panel-changed-file-primary\s*\{[^}]*auto auto/.test(css),'no obsolete direct patch/download column survives');

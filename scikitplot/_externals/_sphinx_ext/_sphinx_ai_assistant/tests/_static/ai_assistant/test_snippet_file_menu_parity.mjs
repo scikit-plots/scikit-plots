@@ -13,10 +13,10 @@ ok(src.includes("var snippetMenu = _buildSnippetOverflow(\n                root,
 ok(snippet.includes("label: 'Open in a sheet'") && tracked.includes("label: 'Open in a sheet'"),'both menus begin with Open in a sheet');
 ok(snippet.includes("label: 'Save as\\u2026'") && tracked.includes("label: 'Save as\\u2026'"),'both menus use the same Save as wording');
 ok(snippet.includes("label: 'Continue editing'") && tracked.includes("label: 'Continue editing'"),'both menus expose Continue editing');
-ok(snippet.includes("label: 'Track as file\\u2026'") && tracked.includes("label: 'Download patch'"),'the third slot reflects capability: track first, patch once tracked');
+ok(snippet.includes("label: 'Track as file\\u2026'") && tracked.includes("label: 'Download diff'"),'the third slot reflects capability: track first, patch once tracked');
 
 // An anonymous snippet must not claim git capabilities before it has identity.
-ok(!snippet.includes("label: 'Download patch'"),'an untracked snippet does not offer a fake patch action');
+ok(!snippet.includes("label: 'Download diff'"),'an untracked snippet does not offer a fake patch action');
 ok(snippet.includes("hint: 'Add revisions, diffs and patch export'"),'Track as file explains what identity unlocks');
 ok(snippet.includes("hint: 'Track it, then attach to your next message'"),'Continue editing explains the one-time tracking step');
 
