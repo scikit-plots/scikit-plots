@@ -1,0 +1,251 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_ai_assistant",
+ "sites": [
+  "main",
+  "learn"
+ ],
+ "cases": [
+  {
+   "id": "panel.reopen-at-once",
+   "title": "Closing and opening again at once leaves the panel open",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/reopening-at-once-hides-everything.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click-then | button: Close AI Assistant | Open AI Assistant",
+    "wait | 1",
+    "see | label: Your question"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "panel.minimize-reopen-at-once",
+   "title": "Minimizing and opening again at once leaves the panel open",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/reopening-at-once-hides-everything.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click-then | css: #ai-assistant-panel-minimize | Open AI Assistant",
+    "wait | 1",
+    "see | label: Your question"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "panel.input-method",
+   "title": "Enter confirms a word of an input method and sends nothing",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/enter-sends-an-unconfirmed-word.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "compose | label: Your question | にほん",
+    "press | Enter",
+    "wait | 1",
+    "sent | chat | 0"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "panel.shortcut-mac",
+   "title": "The shortcut opens the panel on a Mac",
+   "kind": "edge",
+   "windows": [
+    "desktop"
+   ],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/shortcut-depends-on-the-typed-letter.md",
+   "steps": [
+    "open | guide",
+    "press-as | Alt+Shift+A | Å",
+    "see | label: Your question"
+   ]
+  },
+  {
+   "id": "panel.shortcut-cyrillic",
+   "title": "The shortcut opens the panel on a Cyrillic keyboard",
+   "kind": "edge",
+   "windows": [
+    "desktop"
+   ],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/shortcut-depends-on-the-typed-letter.md",
+   "steps": [
+    "open | guide",
+    "press-as | Alt+Shift+A | Ф",
+    "see | label: Your question"
+   ]
+  },
+  {
+   "id": "panel.draft-survives",
+   "title": "A question being written is still there after a reload",
+   "kind": "edge",
+   "effect": "browser",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/unsent-question-is-lost-on-another-page.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | Why does the curve",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "holds | label: Your question | Why does the curve"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "panel.long-question",
+   "title": "A long question is not cut in silence",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/long-questions-are-cut-without-a-word.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | @LONG@ @LONG@ Which line is wrong?",
+    "press | Enter",
+    "wait | 2",
+    "not-says | css: #ai-assistant-panel-body | [truncated]"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "panel.leave-while-answering",
+   "title": "Leaving the page during an answer is not reported as a network failure",
+   "kind": "failure",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/leaving-during-an-answer-is-called-a-failure.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | button: Try a different model",
+    "click | menuitem: Stub · slow…",
+    "fill | label: Your question | Take your time",
+    "press | Enter",
+    "see | button: Stop current assistant response",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "says | css: #ai-assistant-panel-body | Take your time",
+    "not-says | css: #ai-assistant-panel-body | could not reach the AI endpoint"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "panel.focus-after-close",
+   "title": "The keyboard returns to the button that opened the panel",
+   "kind": "edge",
+   "windows": [
+    "desktop"
+   ],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/focus-is-lost-when-the-pressed-button-disappears.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "press | Escape",
+    "wait | 1",
+    "focus-in | button: Open AI Assistant"
+   ]
+  },
+  {
+   "id": "panel.escape-after-maximize",
+   "title": "Escape still closes the panel after Maximize",
+   "kind": "edge",
+   "windows": [
+    "desktop"
+   ],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/focus-is-lost-when-the-pressed-button-disappears.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | button: Maximize panel",
+    "press | Escape",
+    "wait | 1",
+    "not-see | label: Your question"
+   ]
+  },
+  {
+   "id": "panel.low-window",
+   "title": "Send can be reached in a low window",
+   "kind": "edge",
+   "windows": [
+    "desktop"
+   ],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/send-is-outside-a-low-panel.md",
+   "steps": [
+    "open | guide",
+    "window | 640 | 360",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "reachable | button: Send question"
+   ]
+  },
+  {
+   "id": "panel.phone-on-its-side",
+   "title": "Send can be reached on a small phone held sideways",
+   "kind": "edge",
+   "windows": [
+    "phone"
+   ],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/send-is-outside-a-low-panel.md",
+   "steps": [
+    "open | guide",
+    "window | 667 | 375",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "reachable | button: Send question"
+   ]
+  },
+  {
+   "id": "panel.keyboard-icon",
+   "title": "The keyboard icon explains the shortcut and does not hide the panel",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/keyboard-icon-hides-the-panel.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | css: .ai-assistant-panel-kbd-hint",
+    "wait | 1",
+    "see | label: Your question"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "panel.right-to-left",
+   "title": "An Arabic question is laid out from right to left",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/text-direction-is-always-left-to-right.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | كيف أرسم المنحنى",
+    "see | css: #ai-assistant-panel-input:dir(rtl)"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  }
+ ]
+}

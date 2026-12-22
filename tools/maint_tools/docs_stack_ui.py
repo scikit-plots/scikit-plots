@@ -86,7 +86,11 @@ VERBS = {
     "click": (1, 1, "Press {0}"),
     "double-click": (1, 1, "Press {0} twice, quickly"),
     "click-if": (1, 1, "Press {0} if it is shown"),
+    "click-then": (2, 2, "Press {0} and at once the button **{1}**"),
     "press": (1, 1, "Press the key `{0}`"),
+    "press-as": (2, 2, "Press the keys `{0}` on a keyboard that types `{1}` with them"),
+    "compose": (2, 2, "Type `{1}` into {0} with an input method and do not confirm it yet"),
+    "window": (2, 2, "Make the window {0} px wide and {1} px high"),
     "fill": (2, 2, "Type into {0}: `{1}`"),
     "choose": (2, 2, "Choose `{1}` in {0}"),
     "wait": (1, 1, "Wait {0} s"),
@@ -109,7 +113,13 @@ VERBS = {
     "new-tab": (1, 1, "→ a new tab opened at `{0}`"),
     "address": (1, 1, "→ the address contains `{0}`"),
     "focus-in": (1, 1, "→ the keyboard is in {0}"),
+    "reachable": (1, 1, "→ {0} is inside the window and nothing covers it"),
 }
+#: Verbs whose first argument is a target.
+AIMED = (
+    "see", "not-see", "click", "double-click", "click-if", "click-then", "enabled", "disabled", "focus-in",
+    "reachable", "compose", "fill", "choose", "says", "not-says", "holds", "count",
+)
 ROLES = (
     "button", "link", "textbox", "searchbox", "tab", "menuitem", "menuitemradio",
     "menuitemcheckbox", "checkbox", "radio", "combobox", "dialog", "heading", "region", "switch", "option",
@@ -166,8 +176,7 @@ def split_step(step):
         raise UIError(f"unknown service {rest[0]!r} in {step!r}; one of {', '.join(SERVICES)}")
     if verb == "answer" and rest[1] not in ANSWERS and not re.fullmatch(r"[45]\d\d", rest[1]):
         raise UIError(f"{step!r}: answer is a 4xx/5xx status or one of {', '.join(ANSWERS)}")
-    if verb in ("see", "not-see", "click", "double-click", "click-if", "enabled", "disabled", "focus-in", "fill", "choose",
-                "says", "not-says", "holds", "count"):
+    if verb in AIMED:
         split_target(rest[0])
     return verb, rest
 
@@ -320,8 +329,7 @@ def sentence(step):
     """Return one step as a sentence for people."""
     verb, rest = split_step(step)
     words = list(rest)
-    if verb in ("see", "not-see", "click", "double-click", "click-if", "enabled", "disabled", "focus-in", "fill", "choose",
-                "says", "not-says", "holds", "count"):
+    if verb in AIMED:
         words[0] = _plain_target(rest[0])
     elif verb == "open":
         words[0] = f"the page *{rest[0]}*"
@@ -810,6 +818,31 @@ class Reader:
         if found.count():
             self._use(target).click()
 
+    def do_click_then(self, target, name):
+        # In one task of the page: a step of its own would come after the animation.
+        self._find(target).first.evaluate(
+            "(first, name) => { first.click();"
+            " const next = [...document.querySelectorAll('button')].find(e => e.getAttribute('aria-label') === name);"
+            " if (!next) throw new Error('no button ' + name); next.click(); }", name)
+
+    def do_press_as(self, keys, typed):
+        *held, letter = keys.split("+")
+        modifiers = sum({"Alt": 1, "Control": 2, "Meta": 4, "Shift": 8}[name] for name in held)
+        session = self.context.new_cdp_session(self.page)
+        for kind in ("rawKeyDown", "keyUp"):
+            session.send("Input.dispatchKeyEvent", {
+                "type": kind, "modifiers": modifiers, "key": typed, "code": f"Key{letter}",
+                "windowsVirtualKeyCode": ord(letter)})
+
+    def do_compose(self, target, text):
+        self._use(target).focus()
+        self.context.new_cdp_session(self.page).send(
+            "Input.imeSetComposition", {"text": text, "selectionStart": len(text), "selectionEnd": len(text)})
+
+    def do_window(self, width, height):
+        self.page.set_viewport_size({"width": int(width), "height": int(height)})
+        self.page.wait_for_timeout(500)
+
     def do_press(self, key):
         self.page.keyboard.press(key)
 
@@ -904,6 +937,14 @@ class Reader:
         self._until(lambda: found.evaluate("e => e === document.activeElement || e.contains(document.activeElement)"),
                     lambda: "the keyboard is in " + self.page.evaluate(
                         "() => document.activeElement.outerHTML.slice(0, 120)"))
+
+    def do_reachable(self, target):
+        found = self._find(target).first
+        self._until(lambda: found.evaluate(
+            "e => { const r = e.getBoundingClientRect();"
+            " const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);"
+            " return Boolean(top) && (e === top || e.contains(top)); }"),
+            f"{target} is outside the window or covered")
 
     def always(self, base):
         """Return what must never happen and did."""

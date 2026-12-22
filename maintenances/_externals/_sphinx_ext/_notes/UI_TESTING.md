@@ -219,7 +219,7 @@ This part is written by the tool from the cases. Do not edit it.
 
 ### Cases
 
-112 cases: 62 normal, 19 edge, 17 failure, 14 hostile. 7 show a known defect.
+126 cases: 62 normal, 32 edge, 18 failure, 14 hostile. 21 show a known defect.
 
 #### `_sphinx_ai_assistant`
 
@@ -655,6 +655,161 @@ Sites: main, learn · windows: desktop · effect: model
 
 </details>
 
+<details><summary><code>panel.reopen-at-once</code> (edge) Closing and opening again at once leaves the panel open</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/reopening-at-once-hides-everything.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Press the button **Close AI Assistant** and at once the button **Open AI Assistant**
+4. Wait 1 s
+5. → the field **Your question** is visible
+
+</details>
+
+<details><summary><code>panel.minimize-reopen-at-once</code> (edge) Minimizing and opening again at once leaves the panel open</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/reopening-at-once-hides-everything.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Press `#ai-assistant-panel-minimize` and at once the button **Open AI Assistant**
+4. Wait 1 s
+5. → the field **Your question** is visible
+
+</details>
+
+<details><summary><code>panel.input-method</code> (edge) Enter confirms a word of an input method and sends nothing</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/enter-sends-an-unconfirmed-word.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Type `にほん` into the field **Your question** with an input method and do not confirm it yet
+4. Press the key `Enter`
+5. Wait 1 s
+6. → 0 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>panel.shortcut-mac</code> (edge) The shortcut opens the panel on a Mac</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/shortcut-depends-on-the-typed-letter.md`
+
+1. Open the page *guide*
+2. Press the keys `Alt+Shift+A` on a keyboard that types `Å` with them
+3. → the field **Your question** is visible
+
+</details>
+
+<details><summary><code>panel.shortcut-cyrillic</code> (edge) The shortcut opens the panel on a Cyrillic keyboard</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/shortcut-depends-on-the-typed-letter.md`
+
+1. Open the page *guide*
+2. Press the keys `Alt+Shift+A` on a keyboard that types `Ф` with them
+3. → the field **Your question** is visible
+
+</details>
+
+<details><summary><code>panel.draft-survives</code> (edge) A question being written is still there after a reload</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: browser · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/unsent-question-is-lost-on-another-page.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Type into the field **Your question**: `Why does the curve`
+4. Reload the page
+5. Press the button **Open AI Assistant** if it is shown
+6. → the field **Your question** holds `Why does the curve`
+
+</details>
+
+<details><summary><code>panel.long-question</code> (edge) A long question is not cut in silence</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/long-questions-are-cut-without-a-word.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Type into the field **Your question**: `@LONG@ @LONG@ Which line is wrong?`
+4. Press the key `Enter`
+5. Wait 2 s
+6. → `#ai-assistant-panel-body` does not say `[truncated]`
+
+</details>
+
+<details><summary><code>panel.focus-after-close</code> (edge) The keyboard returns to the button that opened the panel</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/focus-is-lost-when-the-pressed-button-disappears.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Press the key `Escape`
+4. Wait 1 s
+5. → the keyboard is in the button **Open AI Assistant**
+
+</details>
+
+<details><summary><code>panel.escape-after-maximize</code> (edge) Escape still closes the panel after Maximize</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/focus-is-lost-when-the-pressed-button-disappears.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Press the button **Maximize panel**
+4. Press the key `Escape`
+5. Wait 1 s
+6. → the field **Your question** is not visible
+
+</details>
+
+<details><summary><code>panel.low-window</code> (edge) Send can be reached in a low window</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/send-is-outside-a-low-panel.md`
+
+1. Open the page *guide*
+2. Make the window 640 px wide and 360 px high
+3. Press the button **Open AI Assistant**
+4. Wait 1 s
+5. → the button **Send question** is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>panel.phone-on-its-side</code> (edge) Send can be reached on a small phone held sideways</summary>
+
+Sites: main, learn · windows: phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/send-is-outside-a-low-panel.md`
+
+1. Open the page *guide*
+2. Make the window 667 px wide and 375 px high
+3. Press the button **Open AI Assistant**
+4. Wait 1 s
+5. → the button **Send question** is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>panel.keyboard-icon</code> (edge) The keyboard icon explains the shortcut and does not hide the panel</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/keyboard-icon-hides-the-panel.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Press `.ai-assistant-panel-kbd-hint`
+4. Wait 1 s
+5. → the field **Your question** is visible
+
+</details>
+
+<details><summary><code>panel.right-to-left</code> (edge) An Arabic question is laid out from right to left</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/text-direction-is-always-left-to-right.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Type into the field **Your question**: `كيف أرسم المنحنى`
+4. → `#ai-assistant-panel-input:dir(rtl)` is visible
+
+</details>
+
 <details><summary><code>assistant.remove-page</code> (edge) Without the page the question goes alone</summary>
 
 Sites: main, learn · windows: desktop · effect: model
@@ -776,6 +931,24 @@ Until 2026-12-22 every page with an example address asked about 'personal inform
 4. Press the key `Enter`
 5. → `.ai-assistant-privacy-preflight-dialog` is not visible
 6. → `#ai-assistant-panel-body` says `of the test model.`
+
+</details>
+
+<details><summary><code>panel.leave-while-answering</code> (failure) Leaving the page during an answer is not reported as a network failure</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/leaving-during-an-answer-is-called-a-failure.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Press the button **Try a different model**
+4. Press the menuitem **Stub · slow…**
+5. Type into the field **Your question**: `Take your time`
+6. Press the key `Enter`
+7. → the button **Stop current assistant response** is visible
+8. Reload the page
+9. Press the button **Open AI Assistant** if it is shown
+10. → `#ai-assistant-panel-body` says `Take your time`
+11. → `#ai-assistant-panel-body` does not say `could not reach the AI endpoint`
 
 </details>
 
