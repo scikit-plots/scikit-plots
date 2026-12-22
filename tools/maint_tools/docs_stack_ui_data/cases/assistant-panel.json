@@ -129,14 +129,36 @@
    "title": "A long question is not cut in silence",
    "kind": "edge",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/long-questions-are-cut-without-a-word.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
     "fill | label: Your question | @LONG@ @LONG@ Which line is wrong?",
     "press | Enter",
-    "wait | 2",
-    "not-says | css: #ai-assistant-panel-body | [truncated]"
+    "sent | chat | 0",
+    "holds | label: Your question | Which line is wrong?",
+    "says | css: #ai-assistant-panel-question-limit | Too long to send"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "panel.long-question-attached",
+   "title": "A long text goes along as an attached text",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | first line @LONG@ @LONG@ last line",
+    "click | button: Attach it as text",
+    "see | button: Preview pasted-text.txt…",
+    "fill | label: Your question | Which line is wrong?",
+    "press | Enter",
+    "sent-text | chat | Which line is wrong?",
+    "sent-text | chat | first line",
+    "sent-text | chat | last line"
    ],
    "windows": [
     "desktop",

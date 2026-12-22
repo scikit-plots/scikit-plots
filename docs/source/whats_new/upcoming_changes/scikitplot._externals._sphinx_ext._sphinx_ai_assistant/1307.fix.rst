@@ -1,0 +1,3 @@
+- AI assistant: a question over 4,000 characters is no longer cut. The panel
+  shows the length, sends nothing, keeps the text, and attaches it as a text
+  file with one press.
