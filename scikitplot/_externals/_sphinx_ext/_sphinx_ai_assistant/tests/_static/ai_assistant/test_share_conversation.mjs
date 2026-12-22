@@ -35,8 +35,6 @@ t('outer defaults to local Save file destination',outer.includes("var selectedDe
 // session id and page url was null.
 t('outer owns content preset',outer.includes("var contentPreset = _conversationPresetForDestination('download');"));
 t('local destinations default to complete provenance',src.includes("return (destination === 'download' || destination === 'local')") && src.includes("? 'complete' : 'standard';"));
-t('switching destination re-defaults an unchosen preset',outer.includes("if (contentPreset !== 'custom') {"));
-t('a chosen preset survives a destination change',outer.includes("contentPreset !== 'custom'"));
 t('outer owns one result state',outer.includes('var resultState = null;'));
 t('page-memory managed artifact registry exists',src.includes('var _managedConversationArtifacts = [];'));
 t('Share sheet consumes page-memory artifact registry',outer.includes('var managedArtifacts = _managedConversationArtifacts;'));
@@ -74,7 +72,6 @@ t('content presets exist',outer.includes("['standard','minimal','complete','cust
 t('content option checklist is always visible for preset inspection',/customGrid\.style\.display = ''/.test(outer));
 t('content preset hint explains automatic Customize transition',outer.includes('Preset selections are shown below. Change any option to switch to Customize.'));
 t('preset selection never hides content option checklist',/customGrid\.style\.display = key === 'custom'/.test(outer),false);
-t('editing a checkbox automatically transitions to Customize',/customControls\[key\]\.addEventListener\('change'[\s\S]*contentPreset = 'custom'[\s\S]*_setPreset\('custom'\)/.test(outer));
 t('granular timestamp control exists',outer.includes("['includeTimestamps','Timestamps']"));
 t('granular model control exists',outer.includes("['includeModel','Model and provider']"));
 t('granular ratings control exists',outer.includes("['includeRatings','Ratings and feedback']"));

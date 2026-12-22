@@ -92,7 +92,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>share.minimal-hides-file-names</code> (edge) A link with the setting Minimal does not name the page</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-shared-link-publishes-file-names.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -114,7 +114,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>share.shown-setting-is-used</code> (edge) The setting that is shown is the one that is used</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/share-options-shown-are-not-the-ones-used.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**

@@ -1951,12 +1951,12 @@ MUTANTS: list[dict[str, str]] = [
         "find": (
             "            _globalShareState = null;\n"
             "            _saveGlobalSS(null);\n"
-            "            _setPreset('standard');"
+            "            presetChosen = false;\n"
         ),
         "replace": (
             "            _globalShareState = null;\n"
             "            _saveGlobalSS(null); _ssDel(_GLOBAL_LEDGER_KEY);\n"
-            "            _setPreset('standard');"
+            "            presetChosen = false;\n"
         ),
         "harness": "_static/ai_assistant/test_share_conversation_dom.mjs",
     },

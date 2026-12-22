@@ -1,0 +1,4 @@
+- **Save or share conversation** shares what it shows. The names of attached files
+  and pages have a box of their own and are left out of links unless it is ticked;
+  before, even *Minimal* published them. A setting stays when the destination
+  changes, and the setting that is shown is always the one that is used.

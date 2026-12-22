@@ -11,7 +11,6 @@
    "title": "A link with the setting Minimal does not name the page",
    "kind": "edge",
    "effect": "publish",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-shared-link-publishes-file-names.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -35,7 +34,6 @@
    "title": "The setting that is shown is the one that is used",
    "kind": "edge",
    "effect": "publish",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/share-options-shown-are-not-the-ones-used.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
