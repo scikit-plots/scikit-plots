@@ -4,6 +4,10 @@ This directory contains **current-state developer notes only**. It is intentiona
 
 When a subsystem changes, update its corresponding file in place instead of adding another versioned Markdown report.
 
+## What to work on next
+
+[`OPEN_WORK.md`](OPEN_WORK.md) lists the open ledger notes in priority order.
+
 ## Module guides
 
 - [`AI_ASSISTANT.md`](AI_ASSISTANT.md) — Sphinx AI Assistant, browser runtime, proxy/model services, multimodal routes, resource handling, feedback surfaces, and security boundaries.
