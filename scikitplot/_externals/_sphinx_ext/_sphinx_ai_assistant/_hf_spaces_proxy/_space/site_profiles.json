@@ -16,7 +16,7 @@
       "site_id": "scikit-plots",
       "origins": ["https://scikit-plots.github.io"],
       "features": ["assistant", "feedback"],
-      "endpoints": ["huggingface", "model-space"],
+      "endpoints": ["huggingface", "nebius", "model-space"],
       "capabilities": {
         "feedback": {"routes": ["scikit-plots-docs"]}
       }
@@ -25,7 +25,7 @@
       "site_id": "scikit-plots-learn",
       "origins": ["https://scikit-plots-learn.readthedocs.io"],
       "features": ["assistant", "feedback", "learn"],
-      "endpoints": ["huggingface", "model-space"],
+      "endpoints": ["huggingface", "nebius", "model-space"],
       "capabilities": {
         "learn_publication": {"target": "github-learn-ai"},
         "feedback": {"routes": ["scikit-plots-learn-docs"]}

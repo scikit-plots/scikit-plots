@@ -163,9 +163,10 @@ def test_bundled_worker_allowlist_matches_public_example_models() -> None:
     allowed = set(cfg["vars"]["ALLOWED_MODELS"].split(","))
     assert {
         "openai/gpt-oss-20b",
-        "Qwen/Qwen2.5-Coder-7B-Instruct",
         "Qwen/Qwen2.5-Coder-32B-Instruct",
     } <= allowed
+    # The two bundled proxies offer the same models.
+    assert allowed == set(shared.DEFAULT_HF_PROVIDER_MODELS)
 
 
 def test_client_blocks_known_direct_provider_hosts() -> None:
@@ -178,7 +179,6 @@ def test_client_blocks_known_direct_provider_hosts() -> None:
 def test_hf_space_default_allowlist_matches_public_example_models() -> None:
     assert {
         "openai/gpt-oss-20b",
-        "Qwen/Qwen2.5-Coder-7B-Instruct",
         "Qwen/Qwen2.5-Coder-32B-Instruct",
     } <= set(app.ALLOWED_MODELS)
 

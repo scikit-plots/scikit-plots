@@ -1121,7 +1121,8 @@ export class RateLimitBucket extends DurableObject {
 function _upstreamFailureCode(status) {
   const s = Number(status || 0);
   if (s === 401 || s === 403) return 'UPSTREAM_AUTH_OR_ACCESS_REJECTED';
-  if (s === 404) return 'UPSTREAM_MODEL_OR_ROUTE_NOT_FOUND';
+  if (s === 402) return 'UPSTREAM_OUT_OF_CREDIT';
+  if (s === 404) return 'UPSTREAM_MODEL_NOT_AVAILABLE';
   if (s === 429) return 'UPSTREAM_RATE_LIMITED';
   if (s >= 500) return 'UPSTREAM_SERVICE_ERROR';
   return 'UPSTREAM_REQUEST_REJECTED';
