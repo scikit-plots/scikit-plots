@@ -86,14 +86,20 @@
     {
       "label": "a thumb throws the text away",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
-      "old": "this.config.detailed_enabled && this.hasUnsentText()",
-      "new": "false"
+      "old": "this.config.detailed_enabled && this.words() &&",
+      "new": "false &&"
     },
     {
       "label": "a text already tried blocks the thumb",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
-      "old": "!(comment === (last?.comment || '') &&",
-      "new": "!(false &&"
+      "old": "      this.tried = this.words();\n      // Typed later",
+      "new": "      this.tried = '';\n      // Typed later"
+    },
+    {
+      "label": "a refused text blocks the thumb",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "      if (mode === 'detailed') this.tried = this.words();\n",
+      "new": ""
     }
   ]
 }

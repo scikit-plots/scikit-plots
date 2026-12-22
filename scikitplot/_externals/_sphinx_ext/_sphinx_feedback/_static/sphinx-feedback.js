@@ -753,6 +753,8 @@
         this.status = 'Your earlier feedback may not have been saved. ' + NEXT_STEPS;
         this.statusTone = 'warning';
       }
+      // The words of the last attempt, refused or not: a thumb may replace them.
+      this.tried = this.words();
       // Typed later than the answer above, if both are there.
       const draft = this.accepted || !config.detailed_enabled ? null : readDraft(config);
       if (draft) {
@@ -1120,13 +1122,10 @@
       });
     }
 
-    /** Whether the form holds words that no attempt to send has carried yet. */
-    hasUnsentText() {
-      const last = this.pending?.sent.at(-1);
-      const comment = this.draftComment.trim();
-      const contributor = this.draftContributor.trim();
-      return Boolean(comment || contributor) &&
-        !(comment === (last?.comment || '') && contributor === (last?.contributor?.display_name || ''));
+    /** The typed words, '' for an empty form; to tell whether they were tried. */
+    words() {
+      const pair = [this.draftComment.trim(), this.draftContributor.trim()];
+      return pair.some(Boolean) ? JSON.stringify(pair) : '';
     }
 
     /**
@@ -1135,7 +1134,7 @@
      */
     async vote(rating) {
       if (this.busy || this.accepted) return;
-      if (this.config.detailed_enabled && this.hasUnsentText()) {
+      if (this.config.detailed_enabled && this.words() && this.words() !== this.tried) {
         this.selected = rating;
         this.detailsOpen = true;
         this.edited();
@@ -1188,6 +1187,7 @@
       };
       if (currentRevision(this.config)) request.page_revision = currentRevision(this.config);
       if (comment) request.comment = comment;
+      if (mode === 'detailed') this.tried = this.words();
       await this.deliver(request);
     }
 

@@ -582,3 +582,15 @@ def test_a_thumb_does_not_throw_a_typed_text_away():
 def test_a_thumb_still_replaces_a_text_that_was_tried_already():
     _, second = _story(("detail|3|first", {"answers": ["offline"]}), "up")
     assert second["saved"] == ["q1"]
+
+
+def test_a_refused_text_does_not_block_the_thumb():
+    _, second = _story(("detail|3|first", {"answers": [422]}), "up")
+    assert second["saved"] == ["q1"]
+
+
+def test_a_thumb_after_a_reload_replaces_the_tried_text_but_not_a_newer_one():
+    *_, replaced = _story(("detail|3|first", DOWN), "load", "up")
+    assert replaced["saved"] == ["q1"]
+    *_, kept = _story(("detail|3|first", DOWN), "type|comment|second", ("retry", DOWN), "load", "up")
+    assert (kept["requests"], kept["comment"]) == ([], "second")
