@@ -383,6 +383,31 @@ Sites: main, learn · windows: desktop · effect: model
 
 </details>
 
+<details><summary><code>endpoints.delete-asks</code> (normal) A profile is deleted after a second press only</summary>
+
+Sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Alpha`
+10. Type into `#ep-add-base`: `https://alpha.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Press the button **Delete profile: Alpha**
+14. → `[data-ep-key=custom_alpha]` is visible
+15. Press the button **Delete profile: Alpha**
+16. Wait 0.4 s
+17. → `[data-ep-key=custom_alpha]` is not visible
+18. → `[data-ep-key=default].ai-assistant-panel-ep-card--active` is visible
+
+</details>
+
 <details><summary><code>panel.draft-other-page</code> (normal) It is there on another page too</summary>
 
 Sites: main, learn · windows: desktop, phone · effect: browser
@@ -1055,6 +1080,240 @@ Sites: main, learn · windows: desktop · effect: model · **known defect:** `sc
 
 </details>
 
+<details><summary><code>endpoints.simple-save-keeps-routes</code> (edge) Saving in the simple view keeps the addresses of single features</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/simple-save-deletes-the-routes.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Gamma`
+10. Press `#ai-assistant-panel-ep-add-profile-form .ai-assistant-panel-ep-mode-btn:text-is('Advanced')`
+11. Type into `#ep-add-adv-base`: `https://alpha.example.com`
+12. Type into `#ep-add-adv-chat`: `https://chat.example.com/v1/chat/completions`
+13. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+14. Wait 2.5 s
+15. Type into the field **HuggingFace dataset repo id**: `me/data`
+16. Press the button **Save simple profile**
+17. Wait 0.6 s
+18. → `#ai-assistant-panel-ep-active-routes` says `https://chat.example.com/v1/chat/completions`
+
+</details>
+
+<details><summary><code>endpoints.import-asks</code> (edge) Importing does not replace the profile in use without asking</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/import-replaces-a-profile-in-use.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Mine`
+10. Type into `#ep-add-base`: `https://mine.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Press the button **Import endpoint profiles from JSON**
+14. Type into `#ai-assistant-panel-ep-import-json`: `{"custom_mine": {"label": "Other", "base": "https://other.example.net"}}`
+15. Wait 0.6 s
+16. Press `#ai-assistant-panel-ep-import-profiles-form button:has-text('Import profiles')`
+17. Wait 0.6 s
+18. → `#ai-assistant-panel-ep-active-routes` does not say `other.example.net`
+
+</details>
+
+<details><summary><code>endpoints.follows-after-reopening</code> (edge) A sheet that was closed and opened again shows what was saved</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/endpoint-sheet-stops-following-after-closing.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Alpha`
+10. Type into `#ep-add-base`: `https://alpha.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Press the button **Close Endpoint Configuration**
+14. Wait 0.6 s
+15. Press the button **Endpoint Configuration…**
+16. Wait 1 s
+17. Type into the field **Base service endpoint**: `https://second.example.com`
+18. Press the button **Save simple profile**
+19. Wait 0.6 s
+20. → `#ai-assistant-panel-ep-active-routes` says `https://second.example.com`
+
+</details>
+
+<details><summary><code>endpoints.advanced-says-saved</code> (edge) Saving the routing says so</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/saved-routing-is-not-confirmed.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Delta`
+10. Type into `#ep-add-base`: `https://alpha.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Press `#ai-assistant-panel-ep-sheet .ai-assistant-panel-ep-body .ai-assistant-panel-ep-mode-btn:text-is('Advanced') >> nth=0`
+14. Type into `.ai-assistant-panel-ep-route-input >> nth=1`: `https://new.example.com/v1/chat/completions`
+15. Press the button **Save routing**
+16. Wait 0.3 s
+17. → `.ai-assistant-panel-ep-adv-save-row` says `Saved`
+
+</details>
+
+<details><summary><code>endpoints.card-follows-saving</code> (edge) A profile card shows the address that was saved</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/profile-cards-keep-old-values.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Delta`
+10. Type into `#ep-add-base`: `https://alpha.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Press `[data-ep-key=custom_delta] .ai-assistant-panel-ep-card-detail-toggle, [data-ep-key=custom_delta] button:has-text('Show URLs')`
+14. Type into the field **Base service endpoint**: `https://second.example.com`
+15. Press the button **Save simple profile**
+16. Wait 0.6 s
+17. → `[data-ep-key=custom_delta]` says `https://second.example.com`
+
+</details>
+
+<details><summary><code>endpoints.publication-test-per-profile</code> (edge) Another profile does not show the publication test of the first one</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/publication-test-stays-for-another-profile.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Test AI Learn publication**
+9. Wait 1.5 s
+10. Press the button **Add custom endpoint profile**
+11. Type into `#ep-add-name`: `Alpha`
+12. Type into `#ep-add-base`: `https://alpha.example.com`
+13. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+14. Wait 2.5 s
+15. → `#ai-assistant-panel-ep-sheet .ai-assistant-panel-ep-body` says `Checks disabled/stub/GitHub workflow policy`
+
+</details>
+
+<details><summary><code>endpoints.add-once</code> (edge) Two quick presses add one profile</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/double-press-adds-a-profile-twice.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Twice`
+10. Type into `#ep-add-base`: `https://alpha.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child` twice, quickly
+12. Wait 2.5 s
+13. → there are 1 of `[data-profile-source=custom]`
+
+</details>
+
+<details><summary><code>endpoints.typed-address-survives</code> (edge) An address that is not saved yet survives a look at another profile</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/choosing-a-profile-drops-typed-text.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Alpha`
+10. Type into `#ep-add-base`: `https://alpha.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Type into the field **Base service endpoint**: `https://typed.example.com`
+14. Press `[data-ep-key=default] .ai-assistant-panel-ep-card-label`
+15. Wait 0.5 s
+16. Press `[data-ep-key=custom_alpha] .ai-assistant-panel-ep-card-label`
+17. Wait 0.5 s
+18. → the field **Base service endpoint** holds `https://typed.example.com`
+
+</details>
+
+<details><summary><code>endpoints.conf-helper-agrees</code> (edge) The conf.py helper shows the form it names</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/conf-helper-shows-another-form.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Alpha`
+10. Type into `#ep-add-base`: `https://alpha.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Press the button **Open conf.py endpoint profile helper**
+14. Press `#ai-assistant-panel-ep-conf-helper button:text-is('Expanded')`
+15. Press `[data-ep-key=default] .ai-assistant-panel-ep-card-label`
+16. Wait 0.5 s
+17. → `#ai-assistant-panel-ep-conf-helper pre` says `/v1/chat/completions`
+
+</details>
+
+<details><summary><code>endpoints.key-preview</code> (edge) A name in another script gets a key preview</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/key-preview-is-not-the-key.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Мой прокси`
+10. Wait 0.5 s
+11. → `.ai-assistant-panel-ep-key-preview-value` does not say `(enter a name)`
+
+</details>
+
 <details><summary><code>panel.reopen-at-once</code> (edge) Closing and opening again at once leaves the panel open</summary>
 
 Sites: main, learn · windows: desktop, phone · effect: none
@@ -1363,6 +1622,45 @@ Until 2026-12-22 every page with an example address asked about 'personal inform
 
 </details>
 
+<details><summary><code>endpoints.wrong-address</code> (failure) A wrong address says what is wrong with it</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/wrong-address-gives-an-empty-message.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `A`
+10. Type into `#ep-add-base`: `proxy.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. → `#ai-assistant-panel-ep-add-profile-form .ai-assistant-panel-ep-status--error` says `https`
+
+</details>
+
+<details><summary><code>endpoints.import-names-refusals</code> (failure) An import names the profile it refused</summary>
+
+Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/import-does-not-say-what-was-refused.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Import endpoint profiles from JSON**
+9. Type into `#ai-assistant-panel-ep-import-json`: `{"home_server": {"label": "Home", "base": "http://192.168.0.1"}}`
+10. Wait 0.6 s
+11. Press `#ai-assistant-panel-ep-import-profiles-form button:has-text('Import profiles')`
+12. Wait 0.6 s
+13. → `#ai-assistant-panel-ep-import-profiles-form` says `home_server is`
+
+</details>
+
 <details><summary><code>panel.leave-while-answering</code> (failure) Leaving the page during an answer is not reported as a network failure</summary>
 
 Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/leaving-during-an-answer-is-called-a-failure.md`
@@ -1502,6 +1800,26 @@ From 13 September to 22 December 2026 “Stop” failed on an unknown name befor
 8. → the field **Your question** can be used
 9. → `#ai-assistant-panel-body` says `Stopped by reader`
 10. → the button **Stop current assistant response** is not visible
+
+</details>
+
+<details><summary><code>endpoints.import-is-text</code> (hostile) A name from an imported file is shown as text and runs nothing</summary>
+
+Sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Import endpoint profiles from JSON**
+9. Type into `#ai-assistant-panel-ep-import-json`: `{"zz": {"label": "<img src=x onerror=alert(1)>", "base": "https://a.example.com"}}`
+10. Wait 0.6 s
+11. Press `#ai-assistant-panel-ep-import-profiles-form button:has-text('Import profiles')`
+12. Wait 0.6 s
+13. → `[data-ep-key=zz]` says `<img src=x`
 
 </details>
 

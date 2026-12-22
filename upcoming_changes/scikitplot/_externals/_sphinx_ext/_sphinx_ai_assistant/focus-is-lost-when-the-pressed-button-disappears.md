@@ -27,6 +27,8 @@ Main commit `4366d414`, local build with the test proxy, Chrome.
 - Main and learn, computer. **Maximize panel** or **Collapse full screen**: focus on the page body, Escape does nothing, because the listener is on the panel.
 - **Close** and Escape: focus on “More options” of the *Copy page* button, also when the panel was opened with **Open AI Assistant**.
 - **Minimize**: focus on the page body.
+- Endpoint Configuration, **Delete profile** pressed twice by keyboard: focus on the page body
+  (UI audit: assistant-endpoints).
 
 ## Root cause / current understanding
 
