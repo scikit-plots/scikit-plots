@@ -15,7 +15,9 @@
 #   "keep_latest" runs (25 = the first page of the Actions tab); it has
 #   completed; it is not this run; it was created before "before" and more
 #   than "older_than_days" days ago (each when given); its workflow matches
-#   "workflow" (when given). Running it again deletes nothing more. At most
+#   "workflow" (when given); it is not the one successful run that proves that
+#   one of the newest merged pull requests was tested (OpenSSF Scorecard,
+#   CI-Tests: a deleted run takes its checks with it). Running it again deletes nothing more. At most
 #   "max_delete" runs per run of this workflow (token rate limit: 1,000
 #   requests an hour); run it again for more.
 ---
@@ -32,6 +34,10 @@ on:
         description: "Newest runs always kept (25 = first page)"
         type: string
         default: "25"
+      keep_checked_prs:
+        description: "Newest merged pull requests that keep one successful test run (Scorecard looks at 30)"
+        type: string
+        default: "60"
       older_than_days:
         description: "Only runs older than this many days (e.g. 1; empty = any age)"
         type: string
@@ -71,6 +77,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -93,6 +100,7 @@ jobs:
     permissions:
       contents: read
       actions: write
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -103,6 +111,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run }}
           KEEP_LATEST: ${{ inputs.keep_latest }}
+          KEEP_CHECKED_PRS: ${{ inputs.keep_checked_prs }}
           OLDER_THAN_DAYS: ${{ inputs.older_than_days }}
           BEFORE: ${{ inputs.before }}
           WORKFLOW: ${{ inputs.workflow }}
@@ -112,6 +121,7 @@ jobs:
           # Inputs arrive as environment variables, never as script text.
           args=(
             --keep-latest "$KEEP_LATEST"
+            --keep-checked-prs "$KEEP_CHECKED_PRS"
             --older-than-days "$OLDER_THAN_DAYS"
             --before "$BEFORE"
             --workflow "$WORKFLOW"

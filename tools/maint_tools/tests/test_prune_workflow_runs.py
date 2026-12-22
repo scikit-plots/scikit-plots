@@ -112,12 +112,17 @@ class TestCutoff:
 class _Api:
     """A fake API: pages of runs, and a record of every call."""
 
-    def __init__(self, runs, fail_on=None):
+    def __init__(self, runs, fail_on=None, pulls=()):
         self.runs = list(runs)
+        self.pulls = list(pulls)
         self.calls = []
         self.fail_on = fail_on
 
     def __call__(self, method, url):
+        if "/pulls?" in url:
+            page = int(url.rsplit("page=", 1)[1])
+            size = prune.PAGE_SIZE
+            return 200, self.pulls[(page - 1) * size : page * size]
         self.calls.append((method, url))
         if method == "GET":
             page = int(url.rsplit("page=", 1)[1])
@@ -213,3 +218,74 @@ class TestCommand:
 
     def test_a_failed_listing_exits_1(self, capsys):
         assert prune.main(["--repo", "o/r"], request=lambda *_: (500, None)) == 1
+
+
+def _checked(number, sha, days_old=5.0, conclusion="success", event="pull_request", path="lint.yml"):
+    return {**_run(number, days_old, path=path), "head_sha": sha, "event": event, "conclusion": conclusion}
+
+
+def _pull(sha, day, merged=True):
+    return {"head": {"sha": sha}, "merged_at": f"2026-11-{day:02}T00:00:00Z" if merged else None}
+
+
+class TestProof:
+    """A merged pull request keeps the check that proves it was tested (Scorecard, CI-Tests)."""
+
+    @pytest.fixture(autouse=True)
+    def _no_run(self, monkeypatch):
+        monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
+
+    def test_one_run_stays_and_the_test_run_comes_first(self):
+        runs = [
+            _checked(1, "a", 5),
+            _checked(2, "a", 6, path=prune.EVIDENCE),
+            _checked(3, "a", 7),
+            _checked(4, "b", 8),
+            _checked(5, "b", 9),
+            _checked(6, "closed", 9),
+        ]
+        api = _Api(runs, pulls=[_pull("a", 9), _pull("b", 8), _pull("closed", 7, merged=False)])
+        assert _main(api, "--keep-latest", "0", "--apply") == 0
+        assert api.deleted == [1, 3, 5, 6]
+        assert _main(api, "--keep-latest", "0", "--apply") == 0
+        assert api.deleted == [1, 3, 5, 6]
+
+    @pytest.mark.parametrize(
+        "other", [{"conclusion": "cancelled"}, {"conclusion": "failure"}, {"event": "push"}]
+    )
+    def test_only_a_success_of_the_pull_request_proves_something(self, other):
+        api = _Api([_checked(1, "a", 5, **other), _checked(2, "a", 6)], pulls=[_pull("a", 9)])
+        assert _main(api, "--keep-latest", "0", "--apply") == 0
+        assert api.deleted == [1]
+
+    def test_the_newest_merges_count_not_the_newest_updates(self):
+        runs = [_checked(i, sha, 5) for i, sha in enumerate("abc", 1)]
+        api = _Api(runs, pulls=[_pull("a", 1), _pull("b", 9), _pull("c", 8)])
+        assert _main(api, "--keep-latest", "0", "--keep-checked-prs", "2", "--apply") == 0
+        assert api.deleted == [1]
+
+    def test_all_pages_are_read_until_there_are_enough(self):
+        pulls = [_pull(f"x{i}", 1, merged=False) for i in range(100)] + [_pull("a", 9)]
+        api = _Api([_checked(1, "a", 5)], pulls=pulls)
+        assert _main(api, "--keep-latest", "0", "--apply") == 0
+        assert api.deleted == []
+
+    def test_zero_turns_it_off(self):
+        api = _Api([_checked(1, "a", 5)], pulls=[_pull("a", 9)])
+        assert _main(api, "--keep-latest", "0", "--keep-checked-prs", "0", "--apply") == 0
+        assert api.deleted == [1]
+        assert _main(api, "--keep-checked-prs", "-1") == 2
+
+    def test_without_the_list_nothing_is_deleted(self, capsys):
+        api = _Api([_checked(1, "a", 5)])
+
+        def refused(method, url):
+            return (403, {"message": "no"}) if "/pulls?" in url else api(method, url)
+
+        assert _main(refused, "--keep-latest", "0", "--apply") == 1
+        assert api.deleted == []
+        assert "listing pull requests failed (HTTP 403)" in capsys.readouterr().err
+
+    def test_the_evidence_is_a_workflow_of_this_repository(self):
+        root = Path(__file__).resolve().parents[3]
+        assert (root / ".github/workflows" / prune.EVIDENCE).is_file()
