@@ -55,7 +55,7 @@ The [menu button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)
 
 ## Constraints and non-goals
 
-`focus-is-lost-when-the-pressed-button-disappears.md` is about Close, Minimize and Maximize. Its "one function that moves the focus" can be shared.
+`_giveKeyboard` and `_keepKeyboardIn` in `ai-assistant.js` already move the focus when a pressed control goes away. Use them here too.
 
 ## Edge cases to cover
 

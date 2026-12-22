@@ -40316,6 +40316,9 @@
             if (_inComposition(e)) return;
             if (!e.key || e.key.length !== 1) return;
             if (_isTextEntryTarget(e.target)) return;
+            // After a click on text no control has the keyboard. A reader who
+            // then types means the question, not a command.
+            if (e.target === panel) return;
 
             var run = map[e.key.toUpperCase()];
             if (!run) return;
@@ -42922,6 +42925,29 @@
                 .filter(function (sheet) { return !!sheet; });
         }
 
+        // Every sheet is a dialog with the name in its head.
+        _allPanelSheets().forEach(function (sheet) {
+            sheet.setAttribute('role', 'dialog');
+            sheet.setAttribute('aria-modal', 'true');
+            var title = sheet.querySelector('.ai-assistant-panel-privacy-head strong');
+            if (title && !sheet.hasAttribute('aria-label') && !sheet.hasAttribute('aria-labelledby')) {
+                sheet.setAttribute('aria-label', title.textContent);
+            }
+        });
+
+        /** Focus the open sheet: its chosen entry or its first control. False when none is open. */
+        function _focusOpenSheet() {
+            var target = _allPanelSheets().filter(function (sheet) {
+                return sheet.getAttribute('data-open') === 'true';
+            })[0];
+            if (!target) return false;
+            return _giveKeyboard([
+                (typeof target._takePreferredFocus === 'function') ? target._takePreferredFocus() : null,
+                target.querySelector('input[type="radio"]:checked')
+            ].concat(Array.prototype.slice.call(target.querySelectorAll('button, [href], input, textarea, select'))));
+        }
+        panel._focusOpenSheet = _focusOpenSheet;
+
         /**
          * Open exactly one sheet at a time.  Pass null to close all.
          * @param {HTMLElement|null} target
@@ -42974,20 +43000,7 @@
             if (target) {
                 _sheetOpenerEl = opener;
                 // Defer focus until the visibility transition has rendered.
-                requestAnimationFrame(function () {
-                    // Prefer the checked radio in the model sheet; fall back to
-                    // the close button, then any focusable element.
-                    var preferredFocus = (typeof target._takePreferredFocus === 'function')
-                        ? target._takePreferredFocus() : null;
-                    var firstFocus =
-                        preferredFocus ||
-                        target.querySelector('input[type="radio"]:checked') ||
-                        target.querySelector('button') ||
-                        target.querySelector(
-                            '[href], input, textarea, select, [tabindex]:not([tabindex="-1"])'
-                        );
-                    if (firstFocus) firstFocus.focus();
-                });
+                requestAnimationFrame(_focusOpenSheet);
             }
         }
 
@@ -43034,11 +43047,10 @@
             if (inlinePicker && typeof inlinePicker.setAttribute === 'function') {
                 inlinePicker.setAttribute('aria-expanded', 'false');
             }
-            // Return focus to the element that triggered the sheet.
-            if (_sheetOpenerEl && typeof _sheetOpenerEl.focus === 'function') {
-                _sheetOpenerEl.focus();
-                _sheetOpenerEl = null;
-            }
+            // Back to what opened the sheet. An entry of the menu is hidden by
+            // now: then to the button of the menu.
+            _giveKeyboard([_sheetOpenerEl, hamburgerBtn, panel]);
+            _sheetOpenerEl = null;
         }
 
         // Wire the sub-bar buttons.  Each handler routes through _openSheet
@@ -44266,6 +44278,7 @@
                 if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
                 if (_inComposition(e)) return;
                 if (_isTextEntryTarget(e.target) === true) return;
+                if (e.target === panel) return;  // after a click on text Space scrolls
                 if (!isMicButton(e.target) && e.target && /^(BUTTON|A|INPUT|SELECT|SUMMARY)$/.test(String(e.target.tagName || '').toUpperCase())) return;
                 if (!isMicButton(e.target) && blockedSurfaceOpen()) return;
                 e.preventDefault();
@@ -44295,6 +44308,7 @@
             });
         }());
 
+        _keepKeyboardIn(panel);
         document.body.appendChild(panel);
         _bindDraft();
 
@@ -44391,6 +44405,83 @@
         }, delay);
     }
 
+    /** What had the keyboard when the panel was opened; it gets it back. */
+    var _panelOpener = null;
+
+    /** Whether *el* is on the screen and can take the keyboard now. */
+    function _canTakeKeyboard(el) {
+        return !!el && el.isConnected && !el.disabled && el.getClientRects().length > 0 &&
+            window.getComputedStyle(el).visibility !== 'hidden';
+    }
+
+    /**
+     * Focus the first of *elements* that can take the keyboard.
+     *
+     * @param {Array<Element|null>} elements  In order of preference.
+     * @returns {boolean} False when none of them could.
+     */
+    function _giveKeyboard(elements) {
+        for (var i = 0; i < elements.length; i++) {
+            if (_canTakeKeyboard(elements[i])) {
+                elements[i].focus({ preventScroll: true });
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Keep the keyboard in *panel* when the control that has it goes away.
+     *
+     * A browser moves the keyboard to the page when the focused control is
+     * hidden, disabled or removed. Escape and the letters of the panel are then
+     * dead, and Tab starts at the top of the page. Every button that hides
+     * itself would have to think of it, so it is done here for all of them: the
+     * nearest control that is left takes over.
+     *
+     * @param {HTMLElement} panel
+     */
+    function _keepKeyboardIn(panel) {
+        var controls = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+        var place = [];  // the control, then each element around it, with its neighbours
+
+        function remember() {
+            place = [];
+            for (var el = document.activeElement; el && el !== panel && panel.contains(el); el = el.parentElement) {
+                place.push([el, el.nextElementSibling, el.previousElementSibling]);
+            }
+        }
+        function keep() {
+            var active = document.activeElement;
+            if (!place.length || !panel.classList.contains('ai-assistant-panel--open')) { return; }
+            if (active && active !== document.body && _canTakeKeyboard(active)) { return; }
+            for (var i = 0; i < place.length; i++) {
+                for (var j = 0; j < 3; j++) {
+                    var near = place[i][j];
+                    if (!_canTakeKeyboard(near) || !panel.contains(near)) { continue; }
+                    var inside = Array.prototype.slice.call(near.querySelectorAll(controls));
+                    if (_giveKeyboard(near.matches(controls) ? [near] : inside)) { return; }
+                }
+            }
+            panel.focus({ preventScroll: true });
+        }
+        function after(event) {
+            if (event.key === 'Tab') { place = []; return; }  // leaving the panel by Tab is no loss
+            remember();
+            setTimeout(keep, 0);
+            setTimeout(keep, 300);  // what goes away with an animation
+        }
+
+        panel.setAttribute('tabindex', '-1');  // a click on text keeps the keyboard in the panel
+        panel.addEventListener('focusin', remember);
+        panel.addEventListener('click', after, true);
+        panel.addEventListener('keydown', after, true);
+        panel.addEventListener('focusout', function (event) { if (!event.relatedTarget) { setTimeout(keep, 0); } });
+        document.addEventListener('pointerdown', function (event) {
+            if (!panel.contains(event.target)) { place = []; }
+        }, true);
+    }
+
     /** Toggle the AI panel open/closed. Creates it on first call. */
     function toggleAIPanel() {
         if (!_aiPanelEl) _aiPanelEl = createAIPanel();
@@ -44410,6 +44501,8 @@
         _panelHideTimer = null;
         if (!_aiPanelEl) _aiPanelEl = createAIPanel();
         else _refreshModelCatalog();
+        var opener = document.activeElement;
+        if (opener && opener !== document.body && !_aiPanelEl.contains(opener)) _panelOpener = opener;
 
         // If was minimized, hide trigger first. The panel itself is now the
         // affordance, so the pill is hidden regardless of the reader's
@@ -44436,7 +44529,8 @@
         var inp = document.getElementById('ai-assistant-panel-input');
         if (inp) setTimeout(function () {
             if (_panelHideTimer !== null) return;   // closed again meanwhile
-            inp.focus();
+            // A sheet that was open covers the question: it gets the keyboard.
+            if (!_aiPanelEl._focusOpenSheet || !_aiPanelEl._focusOpenSheet()) inp.focus();
             /* Resize on open: handles the case where the panel is reopened with
                a pre-filled textarea (retry, chip, or restored draft). */
             _autoResizeInput(inp);
@@ -44457,6 +44551,8 @@
             // Always shown while minimized, even when the reader hid the idle
             // pill: the conversation is still live and this is the way back.
             _applyPanelTriggerVisibility('minimized');
+            var active = document.activeElement;
+            if (!active || active === document.body || _aiPanelEl.contains(active)) _giveKeyboard([_aiTriggerEl]);
         });
     }
 
@@ -44480,8 +44576,8 @@
         // Stop speech recognition if active
         _stopSpeechRecognition();
         _hidePanelAfter(300);
-        var dropBtn = document.getElementById('ai-assistant-button-dropdown');
-        if (dropBtn) dropBtn.focus();
+        _giveKeyboard([_panelOpener, _aiTriggerEl, document.getElementById('ai-assistant-button-dropdown')]);
+        _panelOpener = null;
     }
 
     // ── Mic hover popup ───────────────────────────────────────────────────────
