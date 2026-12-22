@@ -1518,16 +1518,7 @@
     function _panelUnlockComposerAfterCancel() {
         var input = document.getElementById('ai-assistant-panel-input');
         var sendBtn = document.getElementById('ai-assistant-panel-send');
-        // Boundary defaults to the transcript, but a caller may widen it.
-        //
-        // The transcript is right for a menu that has room in it. On a short
-        // panel it is not: the menu was clamped to whatever height the body
-        // happened to have -- 181px in one report -- and its lower rows became
-        // unreachable. A menu with items you cannot see is worse than one that
-        // overlaps the composer.
-        var body = (opts && opts.boundarySelector)
-            ? document.querySelector(opts.boundarySelector)
-            : document.getElementById('ai-assistant-panel-body');
+        var body = document.getElementById('ai-assistant-panel-body');
         if (body) _hideTypingIndicator(body);
         if (input) input.disabled = false;
         if (sendBtn) sendBtn.disabled = _attachmentStagePending > 0;
@@ -14397,6 +14388,7 @@
         rows.forEach(function (entry) {
             var eligibility = _zipEditEntryEligibility(entry, st.resourceCaps, st.target && st.target.model);
             var binarySpec=_zipEditBinaryReplacementSpec(entry);
+            var providerGenerator=_zipEditProviderGeneratorForEntry(entry);
             var existingLocal=st.localReplacements.find(function(row){return row&&row.path===entry.relativePath;});
             var row = document.createElement('div'); row.className = 'ai-assistant-panel-zip-edit-row'; row.setAttribute('data-disabled', (eligibility.ok||binarySpec) ? 'false' : 'true'); row.setAttribute('data-lane', existingLocal?(existingLocal.lane||'binary-local'):(eligibility.lane || (binarySpec?'binary-local':'blocked')));
             var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = entry.zipEditSelected === true; cb.disabled = st.busy || !eligibility.ok;
@@ -20262,7 +20254,7 @@
             e.stopPropagation();
             var next = bookmarkMenuBtn.getAttribute('aria-pressed') !== 'true';
             if (!_setAnswerBookmarked(bookmarkId, next)) {
-                _notify('Bookmark could not be saved in this browser.', 'warning');
+                showNotification('Bookmark could not be saved in this browser.', true);
                 return;
             }
             bookmarkMenuBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
@@ -20336,7 +20328,7 @@
                 handled = _dispatchAssistantEvent(homeEvent) === false;
             } catch (_) {}
             if (!handled) {
-                _notify('Home workspace is not configured yet.', 'info');
+                showNotification('Home workspace is not configured yet.', false);
             }
         });
         secondaryBody.appendChild(homeMenuBtn);
@@ -21123,7 +21115,16 @@
         var activeValue = options.activeValue || 'true';
         if (activeAttr && popup.getAttribute(activeAttr) !== activeValue) return;
 
-        var body = document.getElementById('ai-assistant-panel-body');
+        // Boundary defaults to the transcript, but a caller may widen it.
+        //
+        // The transcript is right for a menu that has room in it. On a short
+        // panel it is not: the menu was clamped to whatever height the body
+        // happened to have -- 181px in one report -- and its lower rows became
+        // unreachable. A menu with items you cannot see is worse than one that
+        // overlaps the composer.
+        var body = (options && options.boundarySelector)
+            ? document.querySelector(options.boundarySelector)
+            : document.getElementById('ai-assistant-panel-body');
         var wrapperSelector = options.wrapperSelector || '';
         var wrapper = wrapperSelector && popup.closest ? popup.closest(wrapperSelector) : null;
         if (!body || !wrapper || typeof body.getBoundingClientRect !== 'function' ||
@@ -22651,8 +22652,7 @@
             if (_unsubscribe) { _unsubscribe(); _unsubscribe = null; }
             _cancelConnectionRun(true);
             _cancelIndividualHealthProbes();
-            if (typeof _closeSheet === 'function') { _closeSheet(sheet); }
-            else { sheet.setAttribute('data-open', 'false'); }
+            sheet.setAttribute('data-open', 'false');
         });
         // Hamburger — left of title, mirrors main panel header placement.
         // closeExtra forwards the _unsubscribe teardown so the observer is
@@ -34450,7 +34450,7 @@
                         sheet.setAttribute('data-open', 'false');
                         try { block.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {}
                     } else {
-                        _notify('Detailed feedback is available beside the original answer.', 'info');
+                        showNotification('Detailed feedback is available beside the original answer.', false);
                     }
                 });
                 qaActions.appendChild(edit);
@@ -34850,7 +34850,7 @@
                         if (res && res.status) review.status = res.status;
                         if (res && res.reviewRevision) review.reviewRevision = res.reviewRevision;
                         _refreshFeedbackWorkspace();
-                    }, function () { _notify('Feedback review status could not be refreshed.', 'error'); });
+                    }, function () { showNotification('Feedback review status could not be refreshed.', true); });
                 });
                 var withdraw = _feedbackWorkspaceButton('Withdraw feedback', '', 'danger');
                 withdraw.addEventListener('click', function () {
@@ -34858,7 +34858,7 @@
                         _clearFeedbackAfterWithdrawal(context.answerIndex, context.answerText || '', context.questionText || '');
                         _refreshFeedbackWorkspace();
                         _refreshActivityWorkspace();
-                    }, function () { _notify('Feedback could not be withdrawn.', 'error'); });
+                    }, function () { showNotification('Feedback could not be withdrawn.', true); });
                 });
                 manageActions.appendChild(check); manageActions.appendChild(withdraw);
                 lifecycle.appendChild(manageActions);
@@ -49943,10 +49943,10 @@
         var entry = _generatedArtifactLedger[key];
         var refs = _generatedArtifactRefs[key] || [];
         var kept = [];
+        var stateLabel = _generatedArtifactStateLabel(entry);
         refs.forEach(function (ref) {
             if (!ref || !ref.el || !document.contains(ref.el)) return;
             kept.push(ref);
-            var stateLabel = _generatedArtifactStateLabel(entry);
             if (ref.meta) ref.meta.textContent = 'Latest r' + entry.revision + ' \u00b7 ' + stateLabel;
             ref.el.toggleAttribute('data-artifact-unavailable', !_generatedArtifactIsAvailable(entry));
             ref.el.setAttribute('aria-label', 'Open latest ' + entry.path + ', revision ' + entry.revision + ', ' + stateLabel);

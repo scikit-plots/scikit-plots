@@ -43,7 +43,9 @@ function runCase({kind='feedback', bodyRect, anchorRect, naturalWidth, naturalHe
     }
   };
   const context = {
-    document: { getElementById: (id) => id === 'ai-assistant-panel-body' ? body : null },
+    document: { getElementById: (id) => id === 'ai-assistant-panel-body' ? body : null,
+      // The answer menu asks for the panel; here it has the size of the conversation.
+      querySelector: (sel) => sel === '.ai-assistant-panel' ? body : null },
     isFinite
   };
   vm.createContext(context);
