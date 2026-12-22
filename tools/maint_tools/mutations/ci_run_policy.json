@@ -1,0 +1,93 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_ci_run_policy.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir",
+    "."
+  ],
+  "mutations": [
+    {
+      "label": "coverage can be stopped",
+      "file": ".github/workflows/ci_codecov_test_coverage.yml",
+      "old": "  cancel-in-progress: false\n",
+      "new": "  cancel-in-progress: true\n"
+    },
+    {
+      "label": "coverage takes a shared group",
+      "file": ".github/workflows/ci_codecov_test_coverage.yml",
+      "old": "  group: ${{ github.workflow }}-${{ github.run_id }}\n",
+      "new": "  group: ${{ github.workflow }}-${{ github.ref }}\n"
+    },
+    {
+      "label": "a check runs for a closed pull request",
+      "file": ".github/workflows/pr_check_sweep_static.yml",
+      "old": " && github.event.action != 'closed'",
+      "new": ""
+    },
+    {
+      "label": "a merge does not stop a check",
+      "file": ".github/workflows/pr_check_maint_tools.yml",
+      "old": "reopened, closed]",
+      "new": "reopened]"
+    },
+    {
+      "label": "the block is not compared",
+      "file": "tools/maint_tools/ci_run_policy.py",
+      "old": "    if have != concurrency(rule):\n",
+      "new": "    if not have:\n"
+    },
+    {
+      "label": "closed is not compared",
+      "file": "tools/maint_tools/ci_run_policy.py",
+      "old": "    if closed != rule[\"closed\"]:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "always() is trusted",
+      "file": "tools/maint_tools/ci_run_policy.py",
+      "old": " or re.search(r\"always\\(\\)|cancelled\\(\\)|failure\\(\\)\", _field(body, \"if\"))",
+      "new": ""
+    },
+    {
+      "label": "comments count as conditions",
+      "file": "tools/maint_tools/ci_run_policy.py",
+      "old": "re.sub(r\"\\s#.*\", \"\", part).strip()",
+      "new": "part.strip()"
+    },
+    {
+      "label": "exceptions need no reason",
+      "file": "tools/maint_tools/ci_run_policy.py",
+      "old": "not row.get(\"why\")",
+      "new": "False"
+    },
+    {
+      "label": "a stale entry is accepted",
+      "file": "tools/maint_tools/ci_run_policy.py",
+      "old": "        if not (Path(root) / WORKFLOWS / name).is_file():\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "manual workflows get a rule",
+      "file": "tools/maint_tools/ci_run_policy.py",
+      "old": "if set(triggers(lines)) - BY_HAND else None",
+      "new": "if triggers(lines) else None"
+    },
+    {
+      "label": "write repeats the comment line",
+      "file": "tools/maint_tools/ci_run_policy.py",
+      "old": "        start = found[0] - (found[0] > 0 and lines[found[0] - 1] == wanted[0])\n",
+      "new": "        start = found[0]\n"
+    },
+    {
+      "label": "the default is not used",
+      "file": "tools/maint_tools/ci_run_policy.py",
+      "old": "    return policy[\"default\"] if",
+      "new": "    return None if"
+    }
+  ]
+}

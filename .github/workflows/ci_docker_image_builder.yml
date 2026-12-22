@@ -150,31 +150,9 @@ on:
     - cron: '11 0 1 * *'     # 1st of month 00:11 UTC — starts 10 min after cleaner routine (00:01 UTC); purge completed last-day 23:00 UTC.
 
 
-## simultaneity
-## This ensures that only one deployment to "production" can happen at a time.
-## If a new commit is pushed before the current job finishes, the in-progress job is canceled.
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
 concurrency:
-  ## Ensures that only one instance of this workflow runs per branch or PR at a time.
-  ## The 'group' key defines a unique concurrency group:
-  ## - github.workflow: Name of the workflow file.
-  ## - github.head_ref: (Only on pull_request) The name of the branch from which the PR was created (source branch). Example: "feature/add-login"
-  ## - github.run_id: (Always) A unique numeric ID for each run of a workflow. Useful as a fallback for uniqueness. Example: 6432789156
-  ## - github.ref: (Always) The full ref path of the branch or tag that triggered the workflow. Examples: For a push to a branch: "refs/heads/main" For a PR: "refs/pull/42/merge" For a tag: "refs/tags/v1.0.0"
-  ## - github.ref_name: (Always) Just the final part of the ref path (branch or tag name, does not exist for PRs). Examples: For a push to a branch: "main" For a tag: "v1.0.0"
-  ## This ensures: PRs use head_ref, Pushes/Tags use ref or ref_name, Fallback to run_id in edge cases
-  ##
-  ## github.event_name is included because github.ref alone is NOT sufficient to
-  ## disambiguate triggers that share a ref: a `schedule` (cron) run and a manual
-  ## `workflow_dispatch` run against the same default branch both resolve to the
-  ## same github.ref (refs/heads/main). Without event_name in the group key, a
-  ## manually-triggered run would cancel an in-progress latest or nightly build
-  ## (or vice versa) via cancel-in-progress below — silently, with no error, just
-  ## a vanished run. Multiple pushes to the same branch still collapse into one
-  ## group as intended, since github.event_name is identical ("push") across them.
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref || github.run_id }}
-  ## If you push multiple times quickly, older runs would continue even though newer ones have started.
-  ## Canceling previous runs reduces resource usage and speeds up feedback.
-  ## If a new run is triggered for the same group, cancel the in-progress one.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: true
 
 

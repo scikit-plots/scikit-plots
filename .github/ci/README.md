@@ -318,7 +318,7 @@ Only the report job uses a secret: `CODECOV_TOKEN`, for the upload.
 | `ERROR: every test costs at least ... s before it does any work`, all tests passed | something that runs once per test became expensive: a hook or an `autouse` fixture | see *The check that keeps it from coming back*; find it with `pytest --durations=0 -vv` on a few skipped tests. If the selection really has slow tests only, raise `SKPLT_TEST_FLOOR_BUDGET` in the workflow for that case |
 | A test passes on the pull request and fails after the merge, on `main` | the two runs did not have the same environment | see section 9; compare the `env:` block at the top of the two *Run tests* steps |
 | The report job fails with *at least one test job did not succeed* | a test job failed or was cancelled | open that test job; its `coverage-<job>` artifact still has the JUnit report and the performance record |
-| The report job fails with *did not succeed (cancelled; ...)* and its combine and analysis steps are skipped | the whole run was cancelled (by hand, or a newer push replaced it); a shard that only hit its time limit still gets combined and analysed | nothing to fix; re-run the workflow if that commit needs a verdict |
+| The report job fails with *did not succeed (cancelled; ...)* and its combine and analysis steps are skipped | the whole run was cancelled by hand (a newer push or a merge never stops this workflow, section 14); a shard that only hit its time limit still gets combined and analysed | nothing to fix; re-run the workflow if that commit needs a verdict |
 | A test job reached its time limit | the shard took longer than `shard_timeout_minutes` | the `test-perf` artifact lists every test that finished in that shard, and the last one; see section 12 |
 | `Segmentation fault (core dumped)`, exit status 139, and `::error::the test process ended by signal 11` | native code crashed the test process; it is not a test failure and not `--maxfail` | read the `Fatal Python error: Segmentation fault` stack printed just above it (pytest's faulthandler; `scikitplot/tests/test_session_diagnostics.py` keeps tests from silencing it). A `WARNING TensorFlow was loaded into this test process by <test>` line earlier names a cause seen before: see *TensorFlow and triton* below |
 | `MISSING: <model> does not load offline` in *Fetch the models the tests load* | the model is not in the cache and could not be fetched, or does not load | the library's own error follows the line; the header line `model cache:` of the test step lists what is cached |
@@ -574,3 +574,44 @@ the default branch, or its tip) and this branch into separate virtual environmen
 editable, so an import measures the installed package), runs them
 alternately on the one runner and publishes `benchmarks-on-demand` with
 `compare.md` in the run summary.
+
+## 14. Which runs are stopped, in every workflow
+
+One file decides it for the whole repository: `.github/ci/run_policy.json`.
+
+| Kind | A newer commit comes | The pull request is merged or closed | Used for |
+|---|---|---|---|
+| `newest` (default) | the older run stops at once, the new one starts | the run stops at once | every check |
+| `quick` | the same | it finishes, in seconds | greetings, labels, changelog |
+| `every-run` | both run to their end | it runs to its end | **Codecov only** |
+| `publisher` | what publishes finishes, the next one waits | the check stops | skills repository, deleting old runs |
+| `own` | see the reason in the file | see the reason in the file | deployments, lock files |
+
+**Why Codecov is different.** Codecov compares each pull request with the report of the commit on
+`main` it started from. A run takes up to 47 minutes; on a busy day the next merge comes sooner. A
+stopped run sends no report and marks a good commit as failed.
+
+It is also the proof that a pull request was tested. The OpenSSF Scorecard (*CI-Tests*) looks for
+one successful check on the last commit of each merged pull request. A pull request that is merged
+a minute after its last commit has it, because this run goes on to its end.
+
+**A new workflow** gets the default:
+
+```bash
+python tools/maint_tools/ci_run_policy.py write    # puts the rule into the workflow
+python tools/maint_tools/ci_run_policy.py check    # what CI runs; names every difference
+```
+
+`check` also names each job that needs `github.event.action != 'closed'` in its `if:`. That event
+starts a run which only takes the place of the older one and does nothing: this way GitHub stops
+the older run itself, at once and also for forks, instead of a job that waits for a free runner.
+
+**An exception** is one entry in `workflows`, with its kind and the reason in `why`.
+
+Runs of one kind of event never stop those of another: starting a workflow by hand on `main` leaves
+the run of the last push alone. Pull requests are told apart by number, so two forks that both work
+on a branch called `main` do not stop each other.
+
+**Maintenance tests** (`pr_check_records.yml`) share three jobs. About 20 jobs run at the same time
+in the whole organization, so many small jobs keep everything else waiting. To add a folder, create
+it; to see who runs what: `python tools/maint_tools/area_tests.py plan`.

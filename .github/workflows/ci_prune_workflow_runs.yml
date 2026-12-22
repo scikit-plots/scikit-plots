@@ -49,21 +49,23 @@ on:
         type: string
         default: "500"
   pull_request:
+    types: [opened, synchronize, reopened, closed]  # closed: stops the older run
     paths:
       - ".github/workflows/ci_prune_workflow_runs.yml"
       - "tools/maint_tools/prune_workflow_runs.py"
       - "tools/maint_tools/tests/test_prune_workflow_runs.py"
 
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 
 jobs:
   preview:
     name: "Test and dry run"
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

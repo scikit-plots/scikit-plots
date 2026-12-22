@@ -16,9 +16,9 @@ on:
     ## edited: a changed title is labelled again.
     types: [opened, edited]
 
-## One run per issue at a time; a newer edit cancels the older run.
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.issue.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: true
 
 ## https://docs.github.com/en/actions/security-guides/automatic-token-authentication

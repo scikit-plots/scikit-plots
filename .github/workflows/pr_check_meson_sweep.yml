@@ -27,6 +27,7 @@ on:
   schedule:
     - cron: "17 4 * * 1" # Mondays 04:17 UTC
   pull_request:
+    types: [opened, synchronize, reopened, closed]  # closed: stops the older run
     paths:
       - "scikitplot/_build_utils/_meson_features/**"
       - "scikitplot/_build_utils/install_meson_features.py"
@@ -51,8 +52,9 @@ on:
       - "maintenances/_build_utils/_maintenance/tools/meson_features_sweep.py"
       - ".github/workflows/pr_check_meson_sweep.yml"
 
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -62,7 +64,7 @@ jobs:
   sweep:
     name: "Meson 1.10, 1.12 and latest"
     runs-on: ubuntu-latest
-    if: github.repository == 'scikit-plots/scikit-plots'
+    if: github.repository == 'scikit-plots/scikit-plots' && github.event.action != 'closed'
     timeout-minutes: 30
     steps:
       - name: "⬇️ Checkout"

@@ -38,6 +38,7 @@ on:
   # and built before it merges; a pull request never publishes (its ref is a
   # preview, and `publish` runs only on push or on a dispatch that asks).
   pull_request:
+    types: [opened, synchronize, reopened, closed]  # closed: stops the older run
     paths:
       - ".github/workflows/ci_claude_plugins_publish.yml"
       - "plugins/**"
@@ -57,9 +58,10 @@ on:
 
 permissions: {}
 
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
 concurrency:
-  group: claude-plugins-${{ github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   TARGET_REPO: scikit-plots/skills
@@ -67,6 +69,7 @@ env:
 jobs:
   canonical:
     name: "Generated text is the same on Python ${{ matrix.python }}"
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

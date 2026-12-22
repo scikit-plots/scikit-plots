@@ -17,6 +17,7 @@ name: "CI 📦 Partial Distributions (libs)"
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, closed]  # closed: stops the older run
     paths:
       # Generated from scikitplot/_distributions.py (every tree and file a
       # partial distribution owns); `python -m libs._tools check` fails when
@@ -54,8 +55,9 @@ on:
       - main
   workflow_dispatch:
 
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -66,7 +68,7 @@ jobs:
     name: "Generated files and tooling tests"
     runs-on: ubuntu-latest
     # To enable this workflow on a fork, comment out:
-    if: github.repository == 'scikit-plots/scikit-plots'
+    if: github.repository == 'scikit-plots/scikit-plots' && github.event.action != 'closed'
     steps:
       - name: "⬇️ Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

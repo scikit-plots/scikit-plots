@@ -21,9 +21,11 @@ name: "CI 🔐 Security Review"
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, closed]  # closed: stops the older run
 
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: true
 
 permissions: {}
@@ -31,6 +33,7 @@ permissions: {}
 jobs:
   review:
     name: "S1 to S8 report"
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

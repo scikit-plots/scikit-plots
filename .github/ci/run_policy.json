@@ -1,0 +1,72 @@
+{
+  "contract": "ci.run-policy.v1",
+  "about": "What happens to a run that is overtaken. One rule for every workflow GitHub starts by itself; tools/maint_tools/ci_run_policy.py writes it into the workflows and checks it. Explained in .github/ci/README.md, section 14.",
+  "kinds": {
+    "newest": {
+      "means": "A newer commit of the same pull request or branch stops the older run at once. Merging or closing the pull request stops it too.",
+      "group": "${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}",
+      "cancel": "true",
+      "closed": true
+    },
+    "quick": {
+      "means": "As newest, but it takes seconds, so nothing stops it when the pull request is closed.",
+      "group": "${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}",
+      "cancel": "true",
+      "closed": false
+    },
+    "every-run": {
+      "means": "Every run goes on to its end, whatever comes after it.",
+      "group": "${{ github.workflow }}-${{ github.run_id }}",
+      "cancel": "false",
+      "closed": false
+    },
+    "publisher": {
+      "means": "A run that publishes is never stopped half-way; the next one waits. On a pull request it only checks, and there the newest wins.",
+      "group": "${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}",
+      "cancel": "${{ github.event_name == 'pull_request' }}",
+      "closed": true
+    },
+    "own": {
+      "means": "The workflow has a rule of its own. The reason is given here."
+    }
+  },
+  "default": "newest",
+  "workflows": {
+    "ci_codecov_test_coverage.yml": {
+      "kind": "every-run",
+      "why": "Codecov needs the report of every commit of main, because the next pull requests are compared with it. A stopped run uploads nothing and marks a good commit as failed: commit 4366d414 started at 11:50 on 2026-12-22 and was stopped by the merge at 12:15. It is also the successful check that a pull request keeps when it is merged at once; the OpenSSF Scorecard (CI-Tests) counts pull requests without one as untested."
+    },
+    "ci_claude_plugins_publish.yml": {
+      "kind": "publisher",
+      "why": "It pushes to the repository scikit-plots/skills."
+    },
+    "ci_prune_workflow_runs.yml": {
+      "kind": "publisher",
+      "why": "It deletes old runs page by page."
+    },
+    "ci_docker_registry_cleaner.yml": {
+      "kind": "own",
+      "why": "It deletes images; one at a time over all events."
+    },
+    "ci_docs_stack.yml": {
+      "kind": "own",
+      "why": "It deploys the Space and opens pull requests in learn and the template; one at a time over all events."
+    },
+    "ci_pipenv_artifact.yml": {
+      "kind": "own",
+      "why": "One group for each Python version, on its job: it pushes a lock file."
+    },
+    "ci_uv_artifact.yml": {
+      "kind": "own",
+      "why": "One group for each Python version, on its job: it pushes a lock file."
+    },
+    "pr_labeler.yml": {
+      "kind": "own",
+      "why": "Started by another workflow: github.ref is always main there, so its group is the commit."
+    },
+    "issue_pr_welcome.yml": { "kind": "quick" },
+    "pr_check_changelog.yml": { "kind": "quick" },
+    "pr_check_note_links.yml": { "kind": "quick" },
+    "pr_labeler_trigger.yml": { "kind": "quick" }
+  }
+}

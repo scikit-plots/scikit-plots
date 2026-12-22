@@ -20,10 +20,9 @@ on:
     ## edited: a changed title is labelled again.
     types: [opened, reopened, synchronize, edited, ready_for_review]
 
-## One run per pull request at a time. Keyed by the pull-request number, not
-## the head branch: two forks can both open a pull request from "main".
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: true
 
 ## Nothing here uses the token.

@@ -11,8 +11,10 @@
 #
 # Job "area-tests": every maintenance test folder
 # (maintenances/**/_maintenance/tests, found at run time, so a new area needs
-# no edit here) runs in its own matrix job, with only pytest installed and no
-# build. It runs on every pull request, not only on changes under
+# no edit here) runs in its own process, with only pytest installed and no
+# build. Three jobs share the folders: one job for each folder was 24 jobs of
+# 15 seconds that waited up to 22 minutes for a runner and kept others waiting
+# (tools/maint_tools/area_tests.py). It runs on every pull request, not only on changes under
 # maintenances/: an area's contract check fingerprints its runtime code, so a
 # change to scikitplot/<area> alone can break it. The root pytest.ini is not
 # read (-c /dev/null; its plugins and warning filters need Sphinx and scipy),
@@ -27,12 +29,14 @@ name: "PRs 🗂️ Work Records"
 on:
   workflow_dispatch:
   pull_request:
+    types: [opened, synchronize, reopened, closed]  # closed: stops the older run
   push:
     branches:
       - main
 
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -43,7 +47,7 @@ jobs:
     name: "Check work records"
     runs-on: ubuntu-latest
     # To enable this workflow on a fork, comment out:
-    if: github.repository == 'scikit-plots/scikit-plots'
+    if: github.repository == 'scikit-plots/scikit-plots' && github.event.action != 'closed'
     timeout-minutes: 10
     steps:
       - name: "⬇️ Checkout"
@@ -59,46 +63,17 @@ jobs:
       - name: "🔎 Records are where the router says"
         run: python -B maintenances/_repo/_maintenance/tools/check_records.py
 
-  # The checker's own tests run in area-tests (maintenances/_repo).
-  list-areas:
-    name: "List maintenance test folders"
+  # The checker's own tests run here too (maintenances/_repo).
+  area-tests:
+    name: "Area tests ${{ matrix.part }}/3"
     runs-on: ubuntu-latest
     # To enable this workflow on a fork, comment out:
-    if: github.repository == 'scikit-plots/scikit-plots'
-    timeout-minutes: 5
-    outputs:
-      folders: ${{ steps.list.outputs.folders }}
-    steps:
-      - name: "⬇️ Checkout"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: "📋 Folders"
-        id: list
-        run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          from pathlib import Path
-
-          folders = sorted(
-              p.as_posix()
-              for p in Path("maintenances").glob("**/_maintenance/tests")
-              if p.is_dir() and "history" not in p.parts
-          )
-          print("folders=" + json.dumps(folders))
-          PY
-
-  area-tests:
-    name: "${{ matrix.folder }}"
-    needs: list-areas
-    if: needs.list-areas.outputs.folders != '[]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    if: github.repository == 'scikit-plots/scikit-plots' && github.event.action != 'closed'
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        folder: ${{ fromJSON(needs.list-areas.outputs.folders) }}
+        part: [1, 2, 3]
     env:
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
@@ -116,18 +91,9 @@ jobs:
         run: python -m pip install "pytest>=7.1.2"
 
       # A folder whose tests need more than pytest lists it in its own
-      # requirements.txt (the HF Spaces proxy's release tooling: the Space's
-      # direct dependencies and cryptography). Folders without one run on
-      # pytest alone, as before.
-      - name: "📦 Folder requirements"
-        env:
-          FOLDER: ${{ matrix.folder }}
-        run: |
-          if [ -f "$FOLDER/requirements.txt" ]; then
-            python -m pip install -r "$FOLDER/requirements.txt"
-          fi
-
+      # requirements.txt (the HF Spaces proxy's release tooling) and gets an
+      # environment of its own, so no other folder can lean on it.
       - name: "🧪 Tests"
         env:
-          FOLDER: ${{ matrix.folder }}
-        run: python -m pytest -q -p no:cacheprovider -c /dev/null --rootdir . "$FOLDER"
+          PART: ${{ matrix.part }}
+        run: python -B tools/maint_tools/area_tests.py run --part "$PART/3"

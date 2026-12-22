@@ -177,10 +177,9 @@ on:
     - cron: '11 11 * * 1'  # At 11:11 AM, only on Monday
 
 
-# Cancel superseded runs within the same workflow + branch.
-# PR runs use head_ref (branch name); push/schedule runs use run_id.
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: true
 
 

@@ -21,12 +21,14 @@ name: "PRs 📏 Path Lengths (Windows checkout)"
 on:
   workflow_dispatch:
   pull_request:
+    types: [opened, synchronize, reopened, closed]  # closed: stops the older run
   push:
     branches:
       - main
 
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -37,7 +39,7 @@ jobs:
     name: "Check path lengths"
     runs-on: ubuntu-latest
     # To enable this workflow on a fork, comment out:
-    if: github.repository == 'scikit-plots/scikit-plots'
+    if: github.repository == 'scikit-plots/scikit-plots' && github.event.action != 'closed'
     steps:
       - name: "⬇️ Checkout"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
