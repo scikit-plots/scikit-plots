@@ -10,7 +10,7 @@
     "no:randomly",
     "--rootdir=.",
     "-k",
-    "test_answer_image"
+    "test_answer_file"
   ],
   "mutations": [
     {
@@ -28,49 +28,49 @@
     {
       "label": "any type is shown",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "if (!_ANSWER_IMAGE_TYPES[type] || blob.size",
+      "old": "if (_kindOfType(type) !== model.answers || blob.size",
       "new": "if (blob.size"
     },
     {
       "label": "broken bytes are shown",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "catch (_) { throw _codedError('OWN_KEY_IMAGE_UNREADABLE'); }",
+      "old": "catch (_) { throw _codedError('OWN_KEY_MEDIA_UNREADABLE'); }",
       "new": "catch (_) { bitmap = { width: 1, height: 1, close: function () {} }; }"
     },
     {
       "label": "images outlive their conversation",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        _unkeepAnswerImages(keys);\n    }",
+      "old": "        _unkeepAnswerFiles(keys);\n    }",
       "new": "    }"
     },
     {
       "label": "images are kept for ever",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "> _ANSWER_IMAGE_MAX_AGE_MS) row.delete();",
+      "old": "> _ANSWER_FILE_MAX_AGE_MS) row.delete();",
       "new": "< 0) row.delete();"
     },
     {
       "label": "kept although nothing is remembered",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        if (!_persistEnabled()) return;\n        try {\n            _answerImageMark(true);",
-      "new": "        try {\n            _answerImageMark(true);"
+      "old": "        if (!_persistEnabled()) return;\n        try {\n            _answerFileMark(true);",
+      "new": "        try {\n            _answerFileMark(true);"
     },
     {
       "label": "a failure to keep it is silent",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            showNotification('This browser cannot keep the image. Download it before you leave the page.', true);\n",
+      "old": "            showNotification('This browser cannot keep the file. Download it before you leave the page.', true);\n",
       "new": ""
     },
     {
       "label": "every page opens the store",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        if (!_answerImageMark()) return;\n        _answerImageStore('readwrite', function (store) {\n            var left",
-      "new": "        _answerImageStore('readwrite', function (store) {\n            var left"
+      "old": "        if (!_answerFileMark()) return;\n        _answerFileStore('readwrite', function (store) {\n            var left",
+      "new": "        _answerFileStore('readwrite', function (store) {\n            var left"
     },
     {
       "label": "the page is named under the question",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        if (_makesImages()) return { text: '', sources: []",
+      "old": "        if (_answerKind()) return { text: '', sources: []",
       "new": "        if (false) return { text: '', sources: []"
     },
     {
@@ -82,8 +82,32 @@
     {
       "label": "a page is shown that is not sent",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        return _makesImages() ? out.filter(",
+      "old": "        return _answerKind() ? out.filter(",
       "new": "        return false ? out.filter("
+    },
+    {
+      "label": "an image goes along with a text to speak",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var chosen = speech ? null : _imageToChange;",
+      "new": "var chosen = _imageToChange;"
+    },
+    {
+      "label": "Chinese counts as letters",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(speech ? 2 * (question.match(_WIDE_CHARS_RE) || []).length : 0)",
+      "new": "0"
+    },
+    {
+      "label": "the chosen voice is not used",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (speech && model.voice) body.voice = model.voice;\n",
+      "new": ""
+    },
+    {
+      "label": "an inherited name is a kind",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "typeof value === 'string' && Object.prototype.hasOwnProperty.call(_ANSWER_KINDS, value)",
+      "new": "typeof value === 'string' && value in _ANSWER_KINDS"
     }
   ]
 }

@@ -15,9 +15,9 @@ function page() {
     URL, _modelCatalogs: {}, _cfg: () => c.cfg, cfg: { panelApiModels: [{ endpoint: HERE + '/v1/chat/completions' }] },
     _modelEndpoint: (m) => m.endpoint, _capsOrigin: (u) => { try { return new URL(u).origin; } catch { return ''; } },
     _ssGet: (k) => store[k] ?? null, _ssSet: (k, v) => { store[k] = v; }, _ssDel: (k) => { delete store[k]; },
-    _strHash: () => 'hash', _CONTROL_RESPONSE_MAX_BYTES: 1, _responseFailureError: async () => new Error('refused'),
+    _isAnswerKind: (v) => v === 'image' || v === 'speech', _isVoice: (v) => typeof v === 'string' && /^\w+$/.test(v), _strHash: () => 'hash', _CONTROL_RESPONSE_MAX_BYTES: 1, _responseFailureError: async () => new Error('refused'),
     _readResponseJsonBounded: async (r) => r.doc,
-    _fetch: async (url, o) => { calls.push([url, o]); return { ok: true, doc: { models: ['a/b', '<b>', 7] } }; },
+    _fetch: async (url, o) => { calls.push([url, o]); return { ok: true, doc: { models: ['a/b', '<b>', 7], voices: { 'a/b': ['Kore', '<b>', 7], c: 'x', __proto__: null } } }; },
   });
   vm.runInContext(js.slice(from, to), c);
   c._modelCatalogs[HERE] = { ownKey: c._parseOwnKey(health({ enabled: true, providers: PROVIDERS })) };
@@ -64,8 +64,11 @@ store['ai-assistant-own-keys'] = '{"mistral":{"key":"line\\nbreak","origin":"' +
 t('a damaged store is ignored', code(() => page()._ownKeyRequest(own, chat)), 'AI_OWN_KEY_NEEDED');
 delete store['ai-assistant-own-keys'];
 
-const ids = await p._ownKeyModels(p._ownKeyService(), 'mistral', KEY);
-t('only names of models are listed', ids.join(), 'a/b');
+const offered = await p._ownKeyModels(p._ownKeyService(), 'mistral', KEY, 'speech');
+t('only names of models are listed', offered.models.join(), 'a/b');
+t('and only names of voices', JSON.stringify(offered.voices), '{"a/b":["Kore"]}');
+t('the list is one of speech models', calls[0][0].endsWith('/v1/own-key/models?answers=speech'), true);
+t('a kind that this panel does not know is not offered', p._parseOwnKey(health({ enabled: true, providers: [{ id: 'a', name: 'A', answers: ['text', 'image', 'smell', 'constructor'] }] }))[0].kinds.join(), 'image');
 t('the key is not in the address', calls[0][0].includes(KEY), false);
 t('the list follows no redirect', calls[0][1].redirect, 'error');
 t('the same model has the same id', p._ownKeyModelId('mistral', 'small'), 'own--mistral--small');
@@ -75,12 +78,17 @@ t('an id fits the store', /^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$/.test(p._ownKeyModelId
 // What the saved model holds.
 const sf = js.indexOf('        function _sanitizeModel('), sanitize = js.slice(sf, js.indexOf('\n        }\n', sf) + 11);
 const m = vm.createContext({ _trim: (v) => (typeof v === 'string' ? v.trim() : ''), _MAX_LABEL: 99, _MAX_DESC: 99, _MAX_SIZE: 9, _MAX_URL: 99,
-  _ALLOWED_PROVIDERS: ['mistral', 'custom'], _sanitizeCustomFields: () => [], _sanitizeReasoning: (v) => v });
+  _ALLOWED_PROVIDERS: ['mistral', 'custom'], _sanitizeCustomFields: () => [], _sanitizeReasoning: (v) => v, _isAnswerKind: (v) => v === 'image' || v === 'speech', _isVoice: (v) => typeof v === 'string' && /^\w+$/.test(v) });
 vm.runInContext(sanitize, m);
 const saved = m._sanitizeModel('x', { label: 'X', own_key: 'mistral', key: KEY, api_key: KEY, endpoint: 'https://other.example/' });
 t('a saved model names the provider', saved.own_key, 'mistral');
 t('never the key', JSON.stringify(saved).includes(KEY), false);
 t('and no address of its own', saved.endpoint, '');
+const kept = (more) => { const row = m._sanitizeModel('x', { label: 'X', own_key: 'mistral', ...more }); return [row.answers, row.voice].join(); };
+t('it keeps its voice', kept({ answers: 'speech', voice: 'Kore' }), 'speech,Kore');
+t('a strange voice is dropped', kept({ answers: 'speech', voice: '<b>' }), 'speech,');
+t('an image has none', kept({ answers: 'image', voice: 'Kore' }), 'image,');
+t('and a strange kind is text', kept({ answers: 'toString' }), ',');
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

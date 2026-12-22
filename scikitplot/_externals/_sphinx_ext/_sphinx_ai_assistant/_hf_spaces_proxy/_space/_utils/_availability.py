@@ -91,21 +91,21 @@ _MESSAGES = {
         "The AI provider has no model with this name for your key. Choose one from "
         "its list."
     ),
-    "OWN_KEY_NO_IMAGE_QUOTA": (
-        "The AI provider allows your key no images. Google, for one, makes images only "
-        "with billing switched on; waiting does not help."
+    "OWN_KEY_NO_MEDIA_QUOTA": (
+        "The AI provider allows your key none of these. Google, for one, makes images "
+        "and speech only with billing switched on; waiting does not help."
     ),
-    "OWN_KEY_NO_IMAGE": (
-        "The model made no image. It may have declined the description, or it answers "
-        "in text only. Describe it differently, or choose an image model."
+    "OWN_KEY_NO_MEDIA": (
+        "The model made no file. It may have declined, or it answers in text only. "
+        "Say it differently, or choose a model made for this."
     ),
-    "OWN_KEY_IMAGE_TIMEOUT": (
-        "The image took too long. The AI provider may still have made and billed it, "
-        "so look at your account before you try again."
+    "OWN_KEY_MEDIA_TIMEOUT": (
+        "It took too long. The AI provider may still have made and billed it, so look "
+        "at your account before you try again."
     ),
-    "OWN_KEY_IMAGE_UNREADABLE": (
-        "The AI provider's answer could not be read as an image. It may have been "
-        "billed, so look at your account before you try again."
+    "OWN_KEY_MEDIA_UNREADABLE": (
+        "The AI provider's answer could not be read. It may have been billed, so look "
+        "at your account before you try again."
     ),
 }
 

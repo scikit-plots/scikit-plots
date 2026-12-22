@@ -354,7 +354,7 @@
     var _DIAGNOSTIC_MAX_CHARS = 320;
     var _DIAGNOSTIC_MAX_ARRAY = 32;
     var _DIAGNOSTIC_MAX_KEYS = 64;
-    var _SAFE_PROXY_ERROR_CODE_RE = /^(?:PROXY_(?:ORIGIN_NOT_ALLOWED|CHAT_CONTRACT_INVALID|MODEL_NOT_ALLOWED|USER_MESSAGE_INVALID|CONTEXT_INVALID|REASONING_INVALID)|UPSTREAM_(?:AUTH_OR_ACCESS_REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|RATE_LIMITED|SERVICE_ERROR|REQUEST_REJECTED)|OWN_KEY_(?:REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|LIST_FAILED|NO_IMAGE|NO_IMAGE_QUOTA|IMAGE_TIMEOUT|IMAGE_UNREADABLE|IMAGE_REQUEST))$/;
+    var _SAFE_PROXY_ERROR_CODE_RE = /^(?:PROXY_(?:ORIGIN_NOT_ALLOWED|CHAT_CONTRACT_INVALID|MODEL_NOT_ALLOWED|USER_MESSAGE_INVALID|CONTEXT_INVALID|REASONING_INVALID)|UPSTREAM_(?:AUTH_OR_ACCESS_REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|RATE_LIMITED|SERVICE_ERROR|REQUEST_REJECTED)|OWN_KEY_(?:REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|LIST_FAILED|NO_MEDIA|NO_MEDIA_QUOTA|MEDIA_TIMEOUT|MEDIA_UNREADABLE|MEDIA_REQUEST))$/;
 
     /**
      * Sanitize diagnostic text before it reaches DevTools.
@@ -527,23 +527,26 @@
         if (d.code === 'AI_IMAGE_TEXT_TOO_LONG') {
             return 'This description is too long for an image. The limit is 12,000 characters.';
         }
+        if (d.code === 'AI_SPEECH_TEXT_TOO_LONG') {
+            return 'This text takes too long to say. The limit is 4,000 letters, about five minutes, or 1,333 Chinese, Japanese or Korean characters.';
+        }
         if (d.code === 'AI_IMAGE_GONE') {
             return 'The image you wanted to change is not kept any more. Nothing was sent. Send the description again to make a new image.';
         }
-        if (d.code === 'OWN_KEY_NO_IMAGE') {
-            return 'The model made no image. It may have declined the description, or it answers in text only. Describe it differently, or choose an image model.';
+        if (d.code === 'OWN_KEY_NO_MEDIA') {
+            return 'The model made nothing. It may have declined, or it answers in text only. Say it differently, or choose a model made for this.';
         }
-        if (d.code === 'OWN_KEY_NO_IMAGE_QUOTA') {
-            return 'The provider allows your key no images. Google, for one, makes images only with billing switched on. Waiting does not help.';
+        if (d.code === 'OWN_KEY_NO_MEDIA_QUOTA') {
+            return 'The provider allows your key none of these. Google, for one, makes images and speech only with billing switched on. Waiting does not help.';
         }
-        if (d.code === 'OWN_KEY_IMAGE_TIMEOUT') {
-            return 'The image took too long. The provider may still have made and billed it, so look at your account before you try again.';
+        if (d.code === 'OWN_KEY_MEDIA_TIMEOUT') {
+            return 'It took too long. The provider may still have made and billed it, so look at your account before you try again.';
         }
-        if (d.code === 'OWN_KEY_IMAGE_UNREADABLE') {
-            return 'The provider\u2019s answer could not be read as an image. It may have been billed, so look at your account before you try again.';
+        if (d.code === 'OWN_KEY_MEDIA_UNREADABLE') {
+            return 'The provider\u2019s answer could not be read. It may have been billed, so look at your account before you try again.';
         }
-        if (d.code === 'OWN_KEY_IMAGE_REQUEST') {
-            return 'This provider cannot make this image here. If you are changing an image, it may be too large.';
+        if (d.code === 'OWN_KEY_MEDIA_REQUEST') {
+            return 'This cannot be made here. The text may take too long to say, the image to change may be too large, or the provider does not make this.';
         }
         if (d.code === 'OWN_KEY_REJECTED') {
             return 'The provider did not accept your key for this. Check that the key is complete, still valid and may use this model.';
@@ -7570,6 +7573,38 @@
     } catch (_) {}
 
 
+    /**
+     * What a model can make besides text. ``path`` and ``field`` are the proxy's
+     * (its ``OWN_KEY_MEDIA``); ``types`` are the only ones shown. Stands before the
+     * store of models, which reads it while the script loads.
+     */
+    var _ANSWER_KINDS = {
+        image: {
+            path: '/v1/own-key/image', field: 'prompt', limit: 12000, tooLong: 'AI_IMAGE_TEXT_TOO_LONG',
+            types: { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' },
+            choice: 'An image', by: 'Images made by ', next: ' makes an image of your next description.',
+            about: 'The model gets your description only, not the page. Each image is billed.',
+            placeholder: 'Describe an image\u2026', name: 'Image', doing: 'Making the image', done: 'Made the image',
+            wait: 'This can take a minute or more. Only your description is sent, not the page.'
+        },
+        speech: {
+            path: '/v1/own-key/speech', field: 'text', limit: 4000, tooLong: 'AI_SPEECH_TEXT_TOO_LONG',
+            types: { 'audio/wav': 'wav', 'audio/mpeg': 'mp3' },
+            choice: 'Speech (an audio file)', by: 'Spoken by ', next: ' speaks your next text.',
+            about: 'The model says your text word for word. It gets that text only, not the page, and answers no questions. Each one is billed.',
+            placeholder: 'Text to speak\u2026', name: 'Audio', doing: 'Speaking the text', done: 'Spoke the text',
+            wait: 'This can take a minute. Only your text is sent, not the page.'
+        }
+    };
+    /** Names of voices, as the proxy takes them. */
+    var _VOICE_RE = /^[\p{L}\p{N}_][\p{L}\p{N}_ .:\/-]{0,99}$/u;
+
+    function _isAnswerKind(value) {
+        return typeof value === 'string' && Object.prototype.hasOwnProperty.call(_ANSWER_KINDS, value);
+    }
+
+    function _isVoice(value) { return typeof value === 'string' && _VOICE_RE.test(value); }
+
     // ═══════════════════════════════════════════════════════════════════════
     // _MODEL_STORE — Runtime custom model registry
     //
@@ -7859,7 +7894,8 @@
             if (/^[a-z0-9_-]{1,40}$/.test(_trim(m.own_key))) {
                 safe.own_key = _trim(m.own_key);
                 safe.endpoint = '';   // always the proxy of this page
-                if (m.answers === 'image') safe.answers = 'image';
+                if (_isAnswerKind(m.answers)) safe.answers = m.answers;
+                if (m.answers === 'speech' && _isVoice(m.voice)) safe.voice = m.voice;
             }
             // Reader-defined UI metadata. Deliberately separate from request
             // parameters; no request builder reads this property.
@@ -10780,8 +10816,8 @@
             item._composerIndex = index;
             out.push(item);
         });
-        // Pages do not go to a model that makes images, so none is shown as if.
-        return _makesImages() ? out.filter(function (item) { return item.kind !== 'page'; }) : out;
+        // Pages do not go to a model that makes files, so none is shown as if.
+        return _answerKind() ? out.filter(function (item) { return item.kind !== 'page'; }) : out;
     }
 
     function _effectivePanelContextLimit(cfg) {
@@ -10836,9 +10872,9 @@
     }
 
     async function _privacyPrepareDocumentationContext(cfg) {
-        // A model that makes images gets the description only. No page is taken,
+        // A model that makes files gets the reader's text only. No page is taken,
         // so none is named under the question, and it stays for the next one.
-        if (_makesImages()) return { text: '', sources: [], redactionFindings: [], invisibleRemoved: 0, hiddenRemoved: 0 };
+        if (_answerKind()) return { text: '', sources: [], redactionFindings: [], invisibleRemoved: 0, hiddenRemoved: 0 };
         _loadPinnedPageContexts();
         var sources = [];
         var redactionFindings = [];
@@ -17047,7 +17083,7 @@
             if (_conversationId) _ssSet(_CONVERSATION_ID_KEY, _conversationId);
         } else {
             _ssDel(_TRANSCRIPT_KEY);
-            _unkeepAnswerImages(_transcript.filter(function (m) { return m.image; }).map(function (m) { return m.image.key; })); _ssDel(_TRANSCRIPT_COUNT_KEY);
+            _unkeepAnswerFiles(_answerFileKeys(_transcript)); _ssDel(_TRANSCRIPT_COUNT_KEY);
             _ssDel(_CONVERSATION_ID_KEY);
             _ssDel(_DRAFT_KEY);
             _ssDel(_FEEDBACK_STATE_KEY);
@@ -17343,7 +17379,7 @@
                     ts: Number.isFinite(Number(e.ts)) ? Number(e.ts) : null,
                     model: model,
                     activity: restoredActivity || undefined,
-                    image: e.role === 'assistant' ? _answerImageMeta(e.image) : undefined
+                    file: e.role === 'assistant' ? _answerFileMeta(e.file) : undefined
                 });
             }
             _transcript = restored;
@@ -17418,7 +17454,7 @@
             var activitySummary = _activityPersistSummary(turnMeta.activity);
             if (activitySummary) entry.activity = activitySummary;
         }
-        if (role === 'assistant' && turnMeta && turnMeta.image) entry.image = _answerImageMeta(turnMeta.image);
+        if (role === 'assistant' && turnMeta && turnMeta.file) entry.file = _answerFileMeta(turnMeta.file);
         if (role === 'user' && turnMeta) {
             var resourceSource = turnMeta.resources || turnMeta.attachments;
             var resourceManifest = _sanitizeTurnResourceManifest(
@@ -17443,7 +17479,7 @@
             removedEntries.forEach(function (oldEntry) {
                 if (oldEntry && oldEntry.resourceRuntime) _releaseTurnResourceRuntime(oldEntry.resourceRuntime);
             });
-            _forgetAnswerImages(removedEntries);
+            _forgetAnswerFiles(removedEntries);
             _transcript = _transcript.slice(_transcript.length - maxTurns);
         }
 
@@ -17496,7 +17532,7 @@
         _consumedPageContextUrlsLoaded = true;
         _ssDel(_CONSUMED_PAGE_CONTEXT_KEY);
         _releaseAllTurnResourceRuntime();
-        _forgetAnswerImages(_transcript);
+        _forgetAnswerFiles(_transcript);
         _transcript       = [];
         _feedbackGivenSet = new Set();
         _feedbackStore    = {};                  // v2 — clears all submitted ratings
@@ -20973,7 +21009,7 @@
                     resources: m.resources || m.attachments,
                     resourceRuntime: m.resourceRuntime || null,
                     restoredActivity: m.activity || null,
-                    image: m.image
+                    file: m.file
                 }
             );
         });
@@ -26877,10 +26913,11 @@
             row('open', 'Opening a page',
                 'The assistant asks the service what it offers now. Nothing you typed is part of that.', service);
         }
-        if (chat && model && model.own_key && model.answers === 'image') {
-            row('question', 'Sending a description of an image',
-                'The description, and the image it should change if you chose one. This page and earlier questions do not go. ' +
-                'Your own API key goes with it.',
+        if (chat && model && model.own_key && _isAnswerKind(model.answers)) {
+            var speech = model.answers === 'speech';
+            row('question', speech ? 'Sending a text to be spoken' : 'Sending a description of an image',
+                (speech ? 'The text' : 'The description, and the image it should change if you chose one') +
+                '. This page and earlier questions do not go. Your own API key goes with it.',
                 chat + ', and from there to ' + provider,
                 'The service asks Google to keep nothing; Google does otherwise. The rules of the provider apply.');
         } else if (chat) {
@@ -26954,8 +26991,8 @@
         add(list, 'li', _persistEnabled()
             ? 'Until this tab closes: the conversation and a question you have not sent. \u201cStart a new chat\u201d deletes both.'
             : 'The conversation, until you reload or leave the page.');
-        if (_persistEnabled() && _answerImageMark()) {
-            add(list, 'li', 'Images you made: until \u201cStart a new chat\u201d, or until the assistant is opened more than a day later.');
+        if (_persistEnabled() && _answerFileMark()) {
+            add(list, 'li', 'Images and audio you made: until \u201cStart a new chat\u201d, or until the assistant is opened more than a day later.');
         }
         add(list, 'li', 'Until you remove it: bookmarks, endpoint profiles, models you added, and your choices in the menus.');
         add(list, 'li', 'Copies and downloads you make.');
@@ -27159,7 +27196,7 @@
     //   * without an answer the configured list is used as it is.
 
     var _MODEL_CATALOG_CONTRACT = 'scikitplot-generation-catalog-v1';
-    var _MODEL_CATALOG_KEY = 'ai-assistant-model-catalog:v4:';
+    var _MODEL_CATALOG_KEY = 'ai-assistant-model-catalog:v5:';
     var _MODEL_CATALOG_TTL_MS = 5 * 60 * 1000;
     /** Added models of one provider; the list has a search, pages and a provider filter. */
     var _MODEL_CATALOG_MAX_ADDED = 64;
@@ -27591,7 +27628,7 @@
         var providers = own.providers.filter(function (p) {
             return p && typeof p.id === 'string' && /^[a-z0-9_-]{1,40}$/.test(p.id) && typeof p.name === 'string';
         }).slice(0, 50).map(function (p) {
-            return { id: p.id, name: p.name.slice(0, 60), images: Array.isArray(p.answers) && p.answers.indexOf('image') >= 0, keysUrl: /^https:\/\//.test(p.keys_url || '') ? p.keys_url : '' };
+            return { id: p.id, name: p.name.slice(0, 60), kinds: Array.isArray(p.answers) ? p.answers.filter(_isAnswerKind) : [], keysUrl: /^https:\/\//.test(p.keys_url || '') ? p.keys_url : '' };
         });
         return providers.length ? providers : null;
     }
@@ -27663,17 +27700,29 @@
         return { headers: { 'X-Model-Provider': model.own_key, 'X-Model-Key': key }, redirect: 'error' };
     }
 
-    /** Ask the proxy which models a key may use. Costs nothing and tests the key. */
-    async function _ownKeyModels(service, provider, key, images) {
-        var response = await _fetch(service.origin + '/v1/own-key/models' + (images ? '?answers=image' : ''), {
+    /**
+     * Ask the proxy which models a key may use. Costs nothing and tests the key.
+     *
+     * @returns {Promise<{models: string[], voices: object}>} *voices* holds
+     *     names by model, with ``*`` for every model.
+     */
+    async function _ownKeyModels(service, provider, key, kind) {
+        var response = await _fetch(service.origin + '/v1/own-key/models' + (kind ? '?answers=' + kind : ''), {
             method: 'GET', cache: 'no-store', credentials: 'omit', redirect: 'error',
             headers: { 'X-Model-Provider': provider, 'X-Model-Key': key }
         });
         if (!response.ok) throw await _responseFailureError(response);
         var doc = await _readResponseJsonBounded(response, _CONTROL_RESPONSE_MAX_BYTES);
-        return (doc && Array.isArray(doc.models) ? doc.models : []).filter(function (id) {
-            return typeof id === 'string' && _OWN_KEY_MODEL_RE.test(id);
+        var voices = Object.create(null), listed = doc && doc.voices;
+        if (listed && typeof listed === 'object') Object.keys(listed).forEach(function (id) {
+            if (Array.isArray(listed[id])) voices[id] = listed[id].filter(_isVoice);
         });
+        return {
+            models: (doc && Array.isArray(doc.models) ? doc.models : []).filter(function (id) {
+                return typeof id === 'string' && _OWN_KEY_MODEL_RE.test(id);
+            }),
+            voices: voices
+        };
     }
 
     /** The same model of the same provider has the same id, so adding it again changes nothing. */
@@ -27762,15 +27811,20 @@
         model.spellcheck = false;
         model.maxLength = 200;
         var answers = el('select', 'ai-assistant-panel-custom-select');
-        [['text', 'Text'], ['image', 'An image']].forEach(function (row) {
-            var option = el('option', '', row[1]);
-            option.value = row[0];
-            answers.appendChild(option);
-        });
         var answersRow = field('It answers with', answers, 'answers');
         var known = el('datalist');
         known.id = 'ai-assistant-own-key-models';
         model.setAttribute('list', known.id);
+        var voice = el('input', 'ai-assistant-panel-custom-input');
+        voice.type = 'text';
+        voice.autocomplete = 'off';
+        voice.spellcheck = false;
+        voice.maxLength = 100;
+        voice.placeholder = 'The usual one of the model';
+        var voiceRow = field('Voice (optional)', voice, 'voice');
+        var knownVoices = el('datalist');
+        knownVoices.id = 'ai-assistant-own-key-voices';
+        voice.setAttribute('list', knownVoices.id);
         var status = el('p', 'ai-assistant-panel-own-key-status');
         status.setAttribute('role', 'status');
         var list = el('button', 'ai-assistant-panel-custom-cancel-btn', 'Show my models');
@@ -27780,34 +27834,57 @@
         var buttons = el('div', 'ai-assistant-panel-custom-btn-row');
         buttons.append(use, list);
         form.append(field('Provider', provider, 'provider'), field('API key', key, 'key'), keyRow, note,
-            answersRow, field('Model', model, 'model'), known, status, buttons);
+            answersRow, field('Model', model, 'model'), known, voiceRow, knownVoices, status, buttons);
         section.append(toggle, form);
 
-        var service = null, asked = 0;
+        var service = null, asked = 0, voices = {};
 
         function say(text, bad, about) {
             status.textContent = text;
             status.classList.toggle('is-error', !!bad);
-            [key, model].forEach(function (input) { input.removeAttribute('aria-invalid'); });
+            [key, model, voice].forEach(function (input) { input.removeAttribute('aria-invalid'); });
             if (about) { about.setAttribute('aria-invalid', 'true'); about.focus(); }
         }
         function current() {
             return service && service.providers.filter(function (p) { return p.id === provider.value; })[0] || null;
+        }
+        /** The kind of file the model makes, or '' for text. */
+        function kind() { return _isAnswerKind(answers.value) ? answers.value : ''; }
+        function fill(target, names) {
+            target.textContent = '';
+            names.forEach(function (name) { var option = el('option'); option.value = name; target.appendChild(option); });
+        }
+        function showVoices() {
+            voiceRow.hidden = kind() !== 'speech';
+            fill(knownVoices, voices[model.value.trim()] || voices['*'] || []);
+        }
+        /** Forget the lists: they were for another provider or kind. */
+        function clearLists() {
+            asked += 1;                       // an answer that is on its way is late
+            list.disabled = false;
+            voices = {};
+            fill(known, []);
+            showVoices();
         }
         /** Bring the texts and the known key to the chosen provider. */
         function show() {
             var p = current();
             if (!p) return;
             var row = _ownKeyFor(p.id, service.origin) ? _ownKeyMap()[p.id] : null;
-            asked += 1;                       // an answer for the provider before is late
-            list.disabled = false;
-            known.textContent = '';
             key.value = '';
             key.placeholder = row ? 'This page has your key' : 'Paste your key';
             keep.checked = !!(row && row.kept);
             forget.hidden = !row;
-            answersRow.hidden = !p.images;
-            if (!p.images) answers.value = 'text';
+            var before = answers.value;
+            answers.textContent = '';
+            [''].concat(p.kinds).forEach(function (one) {
+                var option = el('option', '', one ? _ANSWER_KINDS[one].choice : 'Text');
+                option.value = one;
+                answers.appendChild(option);
+            });
+            answers.value = p.kinds.indexOf(before) >= 0 ? before : '';
+            answersRow.hidden = !p.kinds.length;
+            clearLists();
             getKey.hidden = !p.keysUrl;
             getKey.href = p.keysUrl || '#';
             getKey.textContent = 'Get a key from ' + p.name;
@@ -27856,7 +27933,9 @@
                 provider.value = row.own_key;
                 show();
                 model.value = row.model;
-                answers.value = row.answers === 'image' && !answersRow.hidden ? 'image' : 'text';
+                answers.value = current().kinds.indexOf(row.answers) >= 0 ? row.answers : '';
+                voice.value = row.voice || '';
+                showVoices();
             }
             section.scrollIntoView({ block: 'nearest' });
             (row ? key : provider).focus();
@@ -27867,12 +27946,11 @@
             form.hidden = true;
             toggle.setAttribute('aria-expanded', 'false');
         });
-        provider.addEventListener('change', function () { model.value = ''; show(); });
+        provider.addEventListener('change', function () { model.value = voice.value = ''; show(); });
+        model.addEventListener('input', showVoices);
         answers.addEventListener('change', function () {
-            asked += 1;                       // a list that is on its way is the other one
-            list.disabled = false;
-            known.textContent = '';
-            say(answers.value === 'image' ? 'The model gets your description only, not the page. Each image is billed.' : '');
+            clearLists();
+            say(kind() ? _ANSWER_KINDS[kind()].about : '');
         });
         forget.addEventListener('click', function () {
             _setOwnKey(provider.value, '');
@@ -27887,10 +27965,11 @@
             list.disabled = true;
             say('Asking ' + p.name + '\u2026');
             try {
-                var ids = await _ownKeyModels(service, p.id, value, answers.value === 'image');
+                var offered = await _ownKeyModels(service, p.id, value, kind()), ids = offered.models;
                 if (turn !== asked) return;
-                known.textContent = '';
-                ids.forEach(function (id) { var option = el('option'); option.value = id; known.appendChild(option); });
+                fill(known, ids);
+                voices = offered.voices;
+                showVoices();
                 say(ids.length ? ids.length + (ids.length === 1 ? ' model.' : ' models.') + ' Choose one, or type a part of its name.'
                     : p.name + ' listed no models for this key. Type the model\u2019s name.');
                 model.focus();
@@ -27908,23 +27987,24 @@
                 say(name ? 'This is not a model name.' : 'Choose or type a model.', true, model);
                 return;
             }
-            var images = answers.value === 'image';
+            var makes = kind(), said = makes === 'speech' ? voice.value.trim() : '';
+            if (said && !_isVoice(said)) { say('This is not the name of a voice.', true, voice); return; }
             var saved = _MODEL_STORE.addModel(_ownKeyModelId(p.id, name), {
-                label: name.split('/').pop() + ' \u00b7 ' + p.name, provider: p.id, own_key: p.id, model: name,
-                answers: images ? 'image' : undefined,
-                description: (images ? 'Images made by ' : 'Answered by ') + p.name + ' with your own key.', reasoning: false
+                label: name.split('/').pop() + (said ? ' \u00b7 ' + said : '') + ' \u00b7 ' + p.name, provider: p.id, own_key: p.id, model: name,
+                answers: makes || undefined, voice: said || undefined,
+                description: (makes ? _ANSWER_KINDS[makes].by : 'Answered by ') + p.name + ' with your own key.', reasoning: false
             });
             if (!saved.ok) { say(saved.error, true); return; }
             _setOwnKey(p.id, value, service.origin, keep.checked);
             if (typeof bodyEl._refreshModelRow === 'function') bodyEl._refreshModelRow(saved.id);
             _selectQuickModel(saved.id);
-            model.value = '';
+            model.value = voice.value = '';
             show();
             form.hidden = true;
             toggle.setAttribute('aria-expanded', 'false');
             // As after a choice in the list: back to the question.
             _dispatchAssistantEvent(new CustomEvent('ai-assistant-close-model-configuration'));
-            showNotification(name + (images ? ' makes an image of your next description.' : ' answers your next question.'));
+            showNotification(name + (makes ? _ANSWER_KINDS[makes].next : ' answers your next question.'));
         });
         _assistantEvents.addEventListener('ai-assistant-model-edit', function (event) {
             var row = event.detail && event.detail.model;
@@ -27936,54 +28016,75 @@
         scrollEl.insertBefore(section, bodyEl);
     }
 
-    // ── Answers that are images ─────────────────────────────────────────────
+    // ── Answers that are files ──────────────────────────────────────────────
     //
-    // A model of the reader's own key may answer with an image. Making one
-    // costs the reader money, so it must not be lost to a click on the next
-    // page: while the conversation is remembered, its images are kept in this
-    // browser (IndexedDB), under a random name that only this conversation
-    // knows. They go with the conversation, or when they are a day old.
+    // A model of the reader's own key may answer with an image or with speech.
+    // Making one costs the reader money, so it must not be lost to a click on
+    // the next page: while the conversation is remembered, its files are kept
+    // in this browser (IndexedDB), under a random name that only this
+    // conversation knows. They go with the conversation, or when they are a day
+    // old.
 
-    var _ANSWER_IMAGE_DB = 'ai-assistant-images';
-    var _ANSWER_IMAGE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-    var _ANSWER_IMAGE_MAX_BYTES = 17 * 1024 * 1024;
-    var _ANSWER_IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
-    /** key -> {blob, url}: the images this page has open. */
-    var _answerImages = Object.create(null);
-    /** The image the next description changes, or null: {key, modelId}. */
+    /** Characters that take about as long to say as three letters. */
+    var _WIDE_CHARS_RE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff01-\uff60\uffe0-\uffe6]/g;
+
+    // The name is from when images were the only kind. A new one would leave the
+    // files that readers have now without anybody who removes them.
+    var _ANSWER_FILE_DB = 'ai-assistant-images';
+    var _ANSWER_FILE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+    var _ANSWER_FILE_MAX_BYTES = 17 * 1024 * 1024;
+    /** key -> {blob, url}: the files this page has open. */
+    var _answerFiles = Object.create(null);
+    /** The image the next description changes, or null: {key}. */
     var _imageToChange = null;
 
-    /** Whether the next question goes to a model that answers with an image. */
-    function _makesImages() {
+    /** What the next text becomes: a key of ``_ANSWER_KINDS``, or '' for an answer in text. */
+    function _answerKind() {
         var active = _getActiveModel(_cfg());
-        return !!(active && active.own_key && active.answers === 'image');
+        return active && active.own_key && _isAnswerKind(active.answers) ? active.answers : '';
     }
 
     function _questionPlaceholder() {
-        return _makesImages() ? 'Describe an image\u2026' : (_cfg().panelPlaceholder || 'Ask a question about this page\u2026');
+        var kind = _answerKind();
+        return kind ? _ANSWER_KINDS[kind].placeholder : (_cfg().panelPlaceholder || 'Ask a question about this page\u2026');
     }
 
     /** Bring the text field to the kind of the chosen model. */
     function _syncComposerToModel() {
         var input = document.getElementById('ai-assistant-panel-input');
         if (input) input.placeholder = _questionPlaceholder();
-        if (!_makesImages()) _setImageToChange(null);
+        if (_answerKind() !== 'image') _setImageToChange(null);
         _renderComposerAttachments();
     }
 
-    /** Return *value* as the note a message keeps about its image, or undefined. */
-    function _answerImageMeta(value) {
-        if (!value || !/^[a-f0-9]{32}$/.test(value.key) || !_ANSWER_IMAGE_TYPES[value.type]) return undefined;
-        return {
-            key: value.key, type: value.type, size: _safeInt(value.size, 1, _ANSWER_IMAGE_MAX_BYTES, 1),
-            width: _safeInt(value.width, 1, 65535, 1), height: _safeInt(value.height, 1, 65535, 1)
-        };
+    /** Return the kind whose files have the media type *type*, or ''. */
+    function _kindOfType(type) {
+        return Object.keys(_ANSWER_KINDS).filter(function (kind) {
+            return Object.prototype.hasOwnProperty.call(_ANSWER_KINDS[kind].types, type);
+        })[0] || '';
     }
 
-    /** Run *work* on the store of images and return what its request gave. */
-    function _answerImageStore(mode, work) {
+    /** Return *value* as the note a message keeps about its file, or undefined. */
+    function _answerFileMeta(value) {
+        var kind = value && /^[a-f0-9]{32}$/.test(value.key) ? _kindOfType(value.type) : '';
+        if (!kind) return undefined;
+        var meta = { key: value.key, type: value.type, size: _safeInt(value.size, 1, _ANSWER_FILE_MAX_BYTES, 1) };
+        if (kind === 'image') {
+            meta.width = _safeInt(value.width, 1, 65535, 1);
+            meta.height = _safeInt(value.height, 1, 65535, 1);
+        } else if (_isVoice(value.voice)) meta.voice = value.voice;
+        return meta;
+    }
+
+    /** Return the names of the files of *entries*. */
+    function _answerFileKeys(entries) {
+        return entries.filter(function (entry) { return entry && entry.file; }).map(function (entry) { return entry.file.key; });
+    }
+
+    /** Run *work* on the store of files and return what its request gave. */
+    function _answerFileStore(mode, work) {
         return new Promise(function (resolve, reject) {
-            var open = window.indexedDB.open(_ANSWER_IMAGE_DB, 1);
+            var open = window.indexedDB.open(_ANSWER_FILE_DB, 1);
             open.onupgradeneeded = function () { open.result.createObjectStore('images', { keyPath: 'key' }); };
             open.onerror = function () { reject(open.error); };
             open.onsuccess = function () {
@@ -27998,72 +28099,71 @@
         });
     }
 
-    /** The mark that this browser holds images: true, false, or no argument to read it. */
-    function _answerImageMark(value) {
+    /** The mark that this browser holds files: true, false, or no argument to read it. */
+    function _answerFileMark(value) {
         try {
-            if (value === undefined) return localStorage.getItem(_ANSWER_IMAGE_DB) === '1';
-            if (value) localStorage.setItem(_ANSWER_IMAGE_DB, '1');
-            else localStorage.removeItem(_ANSWER_IMAGE_DB);
+            if (value === undefined) return localStorage.getItem(_ANSWER_FILE_DB) === '1';
+            if (value) localStorage.setItem(_ANSWER_FILE_DB, '1');
+            else localStorage.removeItem(_ANSWER_FILE_DB);
         } catch (_) {}
         return !!value;
     }
 
-    /** Remove images that no conversation should need any more. */
-    function _sweepAnswerImages() {
-        // The mark keeps pages of readers who never made an image out of the store.
-        if (!_answerImageMark()) return;
-        _answerImageStore('readwrite', function (store) {
+    /** Remove files that no conversation should need any more. */
+    function _sweepAnswerFiles() {
+        // The mark keeps pages of readers who never made a file out of the store.
+        if (!_answerFileMark()) return;
+        _answerFileStore('readwrite', function (store) {
             var left = 0, cursor = store.openCursor();
             cursor.onsuccess = function () {
                 var row = cursor.result;
-                if (!row) { if (!left) _answerImageMark(false); return; }
-                if (Date.now() - row.value.ts > _ANSWER_IMAGE_MAX_AGE_MS) row.delete();
+                if (!row) { if (!left) _answerFileMark(false); return; }
+                if (Date.now() - row.value.ts > _ANSWER_FILE_MAX_AGE_MS) row.delete();
                 else left += 1;
                 row.continue();
             };
         }).catch(function () {});
     }
 
-    /** Keep a new image: in the page, and with a remembered conversation in this browser. */
-    async function _keepAnswerImage(key, blob) {
-        _answerImages[key] = { blob: blob, url: URL.createObjectURL(blob) };
+    /** Keep a new file: in the page, and with a remembered conversation in this browser. */
+    async function _keepAnswerFile(key, blob) {
+        _answerFiles[key] = { blob: blob, url: URL.createObjectURL(blob) };
         if (!_persistEnabled()) return;
         try {
-            _answerImageMark(true);
-            await _answerImageStore('readwrite', function (store) { store.put({ key: key, blob: blob, ts: Date.now() }); });
+            _answerFileMark(true);
+            await _answerFileStore('readwrite', function (store) { store.put({ key: key, blob: blob, ts: Date.now() }); });
         } catch (_) {
-            showNotification('This browser cannot keep the image. Download it before you leave the page.', true);
+            showNotification('This browser cannot keep the file. Download it before you leave the page.', true);
         }
     }
 
-    /** Return {blob, url} of an image, or null when it is gone. */
-    async function _answerImage(key) {
-        if (_answerImages[key]) return _answerImages[key];
+    /** Return {blob, url} of a file, or null when it is gone. */
+    async function _answerFile(key) {
+        if (_answerFiles[key]) return _answerFiles[key];
         var row = null;
-        try { row = await _answerImageStore('readonly', function (store) { return store.get(key); }); } catch (_) {}
+        try { row = await _answerFileStore('readonly', function (store) { return store.get(key); }); } catch (_) {}
         // Another caller may have been faster.
-        if (!_answerImages[key] && row && row.blob) {
-            _answerImages[key] = { blob: row.blob, url: URL.createObjectURL(row.blob) };
+        if (!_answerFiles[key] && row && row.blob) {
+            _answerFiles[key] = { blob: row.blob, url: URL.createObjectURL(row.blob) };
         }
-        return _answerImages[key] || null;
+        return _answerFiles[key] || null;
     }
 
-    /** Forget the images of *entries*, messages that leave the conversation. */
-    function _forgetAnswerImages(entries) {
-        var keys = entries.filter(function (entry) { return entry && entry.image; }).map(function (entry) { return entry.image.key; });
-        if (!keys.length) return;
+    /** Forget the files of *entries*, messages that leave the conversation. */
+    function _forgetAnswerFiles(entries) {
+        var keys = _answerFileKeys(entries);
         keys.forEach(function (key) {
-            if (_answerImages[key]) URL.revokeObjectURL(_answerImages[key].url);
-            delete _answerImages[key];
+            if (_answerFiles[key]) URL.revokeObjectURL(_answerFiles[key].url);
+            delete _answerFiles[key];
             if (_imageToChange && _imageToChange.key === key) _setImageToChange(null);
         });
-        _unkeepAnswerImages(keys);
+        _unkeepAnswerFiles(keys);
     }
 
-    /** Take images out of the browser's store. An open page still shows its own. */
-    function _unkeepAnswerImages(keys) {
-        if (!keys.length || !_answerImageMark()) return;
-        _answerImageStore('readwrite', function (store) { keys.forEach(function (key) { store.delete(key); }); }).catch(function () {});
+    /** Take files out of the browser's store. An open page still shows its own. */
+    function _unkeepAnswerFiles(keys) {
+        if (!keys.length || !_answerFileMark()) return;
+        _answerFileStore('readwrite', function (store) { keys.forEach(function (key) { store.delete(key); }); }).catch(function () {});
     }
 
     /** Say above the text field which image the next description changes. */
@@ -28074,44 +28174,62 @@
     }
 
     /**
-     * Build the view of an image answer.
+     * Build the view of an answer that is a file.
      *
      * @param {HTMLElement} bubble
      * @param {string} text  The answer in words, for copies and exports.
-     * @param {object} meta  From :js:func:`_answerImageMeta`.
+     * @param {object} meta  From :js:func:`_answerFileMeta`.
      */
-    function _renderAnswerImage(bubble, text, meta) {
+    function _renderAnswerFile(bubble, text, meta) {
+        var kind = _kindOfType(meta.type), image = kind === 'image';
         var figure = document.createElement('figure');
-        figure.className = 'ai-assistant-panel-answer-image';
-        var img = document.createElement('img');
-        img.alt = text;
-        img.width = meta.width;       // the place is there before the image is
-        img.height = meta.height;
+        figure.className = 'ai-assistant-panel-answer-file';
+        var view = document.createElement(image ? 'img' : 'audio');
+        if (image) {
+            view.alt = text;
+            view.width = meta.width;       // the place is there before the image is
+            view.height = meta.height;
+        } else {
+            view.controls = true;
+            view.setAttribute('aria-label', text);
+            view.addEventListener('play', function () {
+                // One voice at a time, the browser's own included.
+                document.querySelectorAll('.ai-assistant-panel-answer-file audio').forEach(function (other) {
+                    if (other !== view) other.pause();
+                });
+                if (window.speechSynthesis) window.speechSynthesis.cancel();
+            });
+        }
         var row = document.createElement('figcaption');
-        row.className = 'ai-assistant-panel-answer-image-row';
+        row.className = 'ai-assistant-panel-answer-file-row';
         var about = document.createElement('span');
-        about.textContent = meta.width + ' \u00d7 ' + meta.height + ' \u00b7 ' + _formatByteSize(meta.size);
+        about.textContent = (image ? meta.width + ' \u00d7 ' + meta.height : 'AI voice' + (meta.voice ? ' ' + meta.voice : '')) +
+            ' \u00b7 ' + _formatByteSize(meta.size);
         row.appendChild(about);
-        figure.append(img, row);
+        figure.append(view, row);
         bubble.appendChild(figure);
 
-        _answerImage(meta.key).then(function (image) {
-            if (!image) {
-                img.remove();
-                about.textContent = 'This image is not kept any more. Images stay for a day, in the browser that made them.';
+        _answerFile(meta.key).then(function (file) {
+            if (!file) {
+                view.remove();
+                about.textContent = 'This file is not kept any more. Files stay for a day, in the browser that made them.';
                 return;
             }
-            img.src = image.url;
+            view.addEventListener('error', function () {
+                about.textContent = 'This browser cannot show the file. Download it to open it elsewhere.';
+            });
+            view.src = file.url;
             function link(label) {
                 var a = document.createElement('a');
                 a.className = 'ai-assistant-panel-ep-io-btn';
-                a.href = image.url;
+                a.href = file.url;
                 a.textContent = label;
                 row.appendChild(a);
                 return a;
             }
-            var name = text.replace(/^Image: /, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60);
-            link('Download').download = (name || 'image') + '.' + _ANSWER_IMAGE_TYPES[meta.type];
+            var name = text.replace(/^\w+: /, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60);
+            link('Download').download = (name || kind) + '.' + _ANSWER_KINDS[kind].types[meta.type];
+            if (!image) return;
             var open = link('Open');
             open.target = '_blank';
             open.rel = 'noopener';
@@ -28120,7 +28238,7 @@
             change.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-change-image';
             change.textContent = 'Change this image';
             change.addEventListener('click', function () {
-                if (!_makesImages()) {
+                if (_answerKind() !== 'image') {
                     showNotification('Choose an image model first. It makes the change.', true);
                     return;
                 }
@@ -28143,11 +28261,11 @@
     }
 
     /**
-     * Ask a model of the reader's own key for an image and show it.
+     * Ask a model of the reader's own key for a file and show it.
      *
-     * Only the description goes out, with the image to change if one was
-     * chosen: no page, no earlier question. A failure is never repeated by
-     * itself, because the provider may have billed it.
+     * Only the text goes out, with the image to change if one was chosen: no
+     * page, no earlier question. A failure is never repeated by itself, because
+     * the provider may have billed it.
      *
      * @param {string} question
      * @param {object} model
@@ -28157,18 +28275,23 @@
      * @param {AbortController} controller
      * @param {object} token
      */
-    async function _ownKeyImage(question, model, endpoint, ownKey, activity, controller, token) {
-        if (question.length > 12000) throw _codedError('AI_IMAGE_TEXT_TOO_LONG');
-        var source = _imageToChange ? await _answerImage(_imageToChange.key) : null;
-        if (_imageToChange && !source) { _setImageToChange(null); throw _codedError('AI_IMAGE_GONE'); }
-        var body = { model: model.model, prompt: question };
+    async function _ownKeyFile(question, model, endpoint, ownKey, activity, controller, token) {
+        var kind = _ANSWER_KINDS[model.answers], speech = model.answers === 'speech';
+        var length = question.length + (speech ? 2 * (question.match(_WIDE_CHARS_RE) || []).length : 0);
+        if (length > kind.limit) throw _codedError(kind.tooLong);
+        var chosen = speech ? null : _imageToChange;
+        var source = chosen && await _answerFile(chosen.key);
+        if (chosen && !source) { _setImageToChange(null); throw _codedError('AI_IMAGE_GONE'); }
+        var body = { model: model.model };
+        body[kind.field] = question;
         if (source) body.image = await _blobDataUrl(source.blob);
+        if (speech && model.voice) body.voice = model.voice;
         _panelTurnEnsureActive(activity, controller, token);
         _activityAddStep(activity, {
-            id: 'model', kind: 'network', state: 'running', label: source ? 'Changing the image' : 'Making the image',
-            detail: 'This can take a minute or more. Only your description is sent, not the page. Stopping does not stop the provider\u2019s bill.'
+            id: 'model', kind: 'network', state: 'running', label: source ? 'Changing the image' : kind.doing,
+            detail: kind.wait + ' Stopping does not stop the provider\u2019s bill.'
         });
-        var response = await _fetch(_capsOrigin(endpoint) + '/v1/own-key/image', {
+        var response = await _fetch(_capsOrigin(endpoint) + kind.path, {
             method: 'POST', cache: 'no-store', credentials: 'omit', redirect: ownKey.redirect,
             headers: Object.assign({ 'Content-Type': 'application/json' }, ownKey.headers),
             body: JSON.stringify(body), signal: controller ? controller.signal : undefined
@@ -28176,18 +28299,24 @@
         if (!response.ok) throw await _responseFailureError(response);
         var type = (response.headers.get('Content-Type') || '').split(';')[0].trim();
         var blob = await response.blob(), bitmap;
-        if (!_ANSWER_IMAGE_TYPES[type] || blob.size > _ANSWER_IMAGE_MAX_BYTES) throw _codedError('OWN_KEY_IMAGE_UNREADABLE');
-        try { bitmap = await createImageBitmap(blob); } catch (_) { throw _codedError('OWN_KEY_IMAGE_UNREADABLE'); }
+        if (_kindOfType(type) !== model.answers || blob.size > _ANSWER_FILE_MAX_BYTES) throw _codedError('OWN_KEY_MEDIA_UNREADABLE');
+        var meta = { type: type, size: blob.size };
+        if (speech) {
+            meta.voice = model.voice;
+        } else {
+            try { bitmap = await createImageBitmap(blob); } catch (_) { throw _codedError('OWN_KEY_MEDIA_UNREADABLE'); }
+            meta.width = bitmap.width;
+            meta.height = bitmap.height;
+            bitmap.close();
+        }
         _panelTurnEnsureActive(activity, controller, token);
-        var key = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function (b) {
+        meta.key = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function (b) {
             return ('0' + b.toString(16)).slice(-2);
         }).join('');
-        var meta = { key: key, type: type, size: blob.size, width: bitmap.width, height: bitmap.height };
-        bitmap.close();
-        await _keepAnswerImage(key, blob);
-        _activityAddStep(activity, { id: 'model', kind: 'network', state: 'done', label: source ? 'Changed the image' : 'Made the image' });
+        await _keepAnswerFile(meta.key, blob);
+        _activityAddStep(activity, { id: 'model', kind: 'network', state: 'done', label: source ? 'Changed the image' : kind.done });
         _setImageToChange(null);
-        _appendPanelMessage('Image: ' + question.slice(0, 300), 'assistant', undefined, { activity: activity, image: meta });
+        _appendPanelMessage(kind.name + ': ' + question.slice(0, 300), 'assistant', undefined, { activity: activity, file: meta });
     }
 
     function _codedError(code) {
@@ -41861,7 +41990,7 @@
         // welcome markup is defined exactly once (no duplication).
         _loadTranscript();
         _loadFeedbackState();
-        _sweepAnswerImages();
+        _sweepAnswerFiles();
         if (_transcript.length > 0) {
             _replayTranscript(body);
         } else {
@@ -49331,9 +49460,9 @@
             var restoredEl = _renderRestoredActivity(turnMeta.restoredActivity);
             if (restoredEl) body.appendChild(restoredEl);
         }
-        if (role === 'assistant' && turnMeta && turnMeta.image) {
+        if (role === 'assistant' && turnMeta && turnMeta.file) {
             bubble.setAttribute('data-raw', text);
-            _renderAnswerImage(bubble, text, turnMeta.image);
+            _renderAnswerFile(bubble, text, turnMeta.file);
         } else if (role === 'assistant') {
             // Render markdown for assistant replies — safe because _mdToHtml
             // escapes all text before applying pattern replacements and only
@@ -52955,8 +53084,8 @@
         if (activeModel && activeModel.own_key && Array.isArray(rawResources) && rawResources.length) {
             throw new Error('AI_OWN_KEY_FILES');
         }
-        if (activeModel && activeModel.own_key && activeModel.answers === 'image') {
-            await _ownKeyImage(question, activeModel, endpoint, ownKey, activity, requestController, requestToken);
+        if (activeModel && activeModel.own_key && _isAnswerKind(activeModel.answers)) {
+            await _ownKeyFile(question, activeModel, endpoint, ownKey, activity, requestController, requestToken);
             return;
         }
 

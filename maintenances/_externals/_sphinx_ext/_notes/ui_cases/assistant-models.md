@@ -83,7 +83,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
 9. Press the button **Show my models**
 10. Wait 1 s
-11. → `.ai-assistant-panel-own-key-status` says `3 models`
+11. → `.ai-assistant-panel-own-key-status` says `4 models`
 12. Type into `#ai-assistant-own-key-model`: `own/small`
 13. Press `.ai-assistant-panel-own-key button[type=submit]`
 14. Wait 0.5 s
@@ -114,7 +114,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 14. Type into the textbox **Your question**: `A red fox`
 15. Press the key `Enter`
 16. Wait 2 s
-17. → `.ai-assistant-panel-answer-image img` is visible
+17. → `.ai-assistant-panel-answer-file img` is visible
 18. → the link **Download** is visible
 19. → `.ai-assistant-panel-user-turn-attachments` is not visible
 20. Press the button **Change this image**
@@ -122,8 +122,37 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 22. Type into the textbox **Your question**: `At night`
 23. Press the key `Enter`
 24. Wait 2 s
-25. → `.ai-assistant-panel-answer-image >> nth=1` is visible
+25. → `.ai-assistant-panel-answer-file >> nth=1` is visible
 26. → `#ai-assistant-panel-image-note` is not visible
+
+</details>
+
+<details><summary><code>models.own-key-speaks-a-text</code> (normal) A text becomes an audio file</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Google Gemini` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Choose `Speech (an audio file)` in `#ai-assistant-own-key-answers`
+10. Type into `#ai-assistant-own-key-model`: `own/voice-tts`
+11. Type into `#ai-assistant-own-key-voice`: `Puck`
+12. Press `.ai-assistant-panel-own-key button[type=submit]`
+13. Wait 0.5 s
+14. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+15. Type into the textbox **Your question**: `Hello there`
+16. Press the key `Enter`
+17. Wait 2 s
+18. → `.ai-assistant-panel-answer-file audio` is visible
+19. → `.ai-assistant-panel-answer-file` says `AI voice Puck`
+20. → the link **Download** is visible
+21. → the button **Change this image** is not visible
+22. → `.ai-assistant-panel-user-turn-attachments` is not visible
 
 </details>
 
@@ -344,8 +373,38 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 17. Reload the page
 18. Press the button **Open AI Assistant** if it is shown
 19. Wait 1 s
-20. → `.ai-assistant-panel-answer-image img` is visible
-21. → `.ai-assistant-panel-answer-image` says `640 × 400`
+20. → `.ai-assistant-panel-answer-file img` is visible
+21. → `.ai-assistant-panel-answer-file` says `640 × 400`
+
+</details>
+
+<details><summary><code>models.own-key-speech-survives-the-next-page</code> (edge) Paid speech, and the model with its voice, are still there after a reload</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `OpenRouter` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Choose `Speech (an audio file)` in `#ai-assistant-own-key-answers`
+10. Type into `#ai-assistant-own-key-model`: `own/voice-tts`
+11. Type into `#ai-assistant-own-key-voice`: `alloy`
+12. Press `.ai-assistant-panel-own-key button[type=submit]`
+13. Wait 0.5 s
+14. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+15. Type into the textbox **Your question**: `Hello there`
+16. Press the key `Enter`
+17. Wait 2 s
+18. Reload the page
+19. Press the button **Open AI Assistant** if it is shown
+20. Wait 1 s
+21. → `.ai-assistant-panel-answer-file audio` is visible
+22. → `.ai-assistant-panel-answer-file` says `AI voice alloy`
+23. → `#ai-assistant-panel-input[placeholder^="Text to speak"]` is visible
 
 </details>
 
@@ -414,6 +473,31 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>models.own-key-long-text-is-not-billed</code> (failure) A text that takes too long to say is not sent</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Google Gemini` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Choose `Speech (an audio file)` in `#ai-assistant-own-key-answers`
+10. Type into `#ai-assistant-own-key-model`: `own/voice-tts`
+11. Press `.ai-assistant-panel-own-key button[type=submit]`
+12. Wait 0.5 s
+13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+14. Type into the textbox **Your question**: `語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語`
+15. Press the key `Enter`
+16. Wait 1 s
+17. → `.ai-assistant-panel-bubble--error` says `takes too long to say`
+18. → `.ai-assistant-panel-answer-file` is not visible
+
+</details>
+
 <details><summary><code>models.own-key-image-is-no-script</code> (hostile) An SVG in place of the image is refused</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -434,7 +518,32 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 14. Type into the textbox **Your question**: `sample:svg`
 15. Press the key `Enter`
 16. Wait 2 s
-17. → `.ai-assistant-panel-bubble--error` says `could not be read as an image`
-18. → `.ai-assistant-panel-answer-image` is not visible
+17. → `.ai-assistant-panel-bubble--error` says `could not be read`
+18. → `.ai-assistant-panel-answer-file` is not visible
+
+</details>
+
+<details><summary><code>models.own-key-speech-is-no-script</code> (hostile) A script in place of the audio is refused</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `OpenRouter` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Choose `Speech (an audio file)` in `#ai-assistant-own-key-answers`
+10. Type into `#ai-assistant-own-key-model`: `own/voice-tts`
+11. Press `.ai-assistant-panel-own-key button[type=submit]`
+12. Wait 0.5 s
+13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+14. Type into the textbox **Your question**: `sample:svg`
+15. Press the key `Enter`
+16. Wait 2 s
+17. → `.ai-assistant-panel-bubble--error` says `could not be read`
+18. → `.ai-assistant-panel-answer-file` is not visible
 
 </details>

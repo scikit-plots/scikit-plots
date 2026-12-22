@@ -123,7 +123,7 @@ function shelfFor({currentOn, currentUrl='https://docs.test/C.html', pins=[], fi
   _pinnedPageContextsLoaded = true;
   function _loadPinnedPageContexts(){ return _pinnedPageContexts; }
   function _currentPageContextEnabled(){ return currentOn; }
-  function _makesImages(){ return false; }
+  function _answerKind(){ return ''; }
   function _currentPageContextActive(){ return currentOn; }
   function _currentContextPageUrl(){ return currentUrl; }
   var _currentPageContextCache = null;

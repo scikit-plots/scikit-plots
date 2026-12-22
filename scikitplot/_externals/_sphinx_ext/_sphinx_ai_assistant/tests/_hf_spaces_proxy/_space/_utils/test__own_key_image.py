@@ -52,15 +52,15 @@ def ask(client, provider="gemini", headers=None, **body):
 
 
 def test_every_image_provider_is_one_that_takes_a_key():
-    assert set(oki.IMAGE_PROVIDERS) <= set(PROVIDERS)
-    for name, interface in oki.IMAGE_PROVIDERS.items():
+    assert set(oki.IMAGES.providers) <= set(PROVIDERS)
+    for name, interface in oki.IMAGES.providers.items():
         # The key goes to the host it goes to for chat, and to no other.
         host = PROVIDERS[name].url.split("/")[2]
         for url in filter(None, (interface.url, interface.models_url)):
             assert url.split("/")[:3] == ["https:", "", host]
 
 
-@pytest.mark.parametrize("provider", list(oki.IMAGE_PROVIDERS))
+@pytest.mark.parametrize("provider", list(oki.IMAGES.providers))
 @pytest.mark.parametrize(
     ("data", "kind"), [(PNG, "image/png"), (JPEG, "image/jpeg"), (WEBP, "image/webp")]
 )
@@ -95,7 +95,7 @@ def test_an_image_can_be_changed(proxy):  # noqa: F811
     source = f"data:image/webp;base64,{b64(PNG)}"  # the type is read, not believed
     right = f"data:image/png;base64,{b64(PNG)}"
     bodies = {}
-    for provider in oki.IMAGE_PROVIDERS:
+    for provider in oki.IMAGES.providers:
         reply["json"] = answer_with(provider, JPEG)
         assert ask(client, provider, image=source).status_code == 200
         bodies[provider] = (str(sent[-1].url), json.loads(sent[-1].content))
@@ -132,7 +132,7 @@ def test_a_wrong_request_reaches_nobody(proxy, body):  # noqa: F811
     client, sent, _reply = proxy
     got = ask(client, **body)
     assert (got.status_code, sent) == (400, [])
-    assert got.json()["code"] == "OWN_KEY_IMAGE_REQUEST" and got.json()["message"]
+    assert got.json()["code"] == "OWN_KEY_MEDIA_REQUEST" and got.json()["message"]
 
 
 def test_a_provider_without_images_says_so(proxy):  # noqa: F811
@@ -142,12 +142,12 @@ def test_a_provider_without_images_says_so(proxy):  # noqa: F811
     assert "Claude" in got.json()["message"]
 
 
-@pytest.mark.parametrize("provider", list(oki.IMAGE_PROVIDERS))
+@pytest.mark.parametrize("provider", list(oki.IMAGES.providers))
 def test_an_svg_or_an_address_is_never_passed_on(proxy, provider):  # noqa: F811
     client, sent, reply = proxy
     reply["json"] = answer_with(provider, SVG)
     got = ask(client, provider)
-    assert (got.status_code, got.json()["code"]) == (502, "OWN_KEY_IMAGE_UNREADABLE")
+    assert (got.status_code, got.json()["code"]) == (502, "OWN_KEY_MEDIA_UNREADABLE")
     reply["json"] = {"data": [{"url": "http://169.254.169.254/"}]}
     assert ask(client, provider).status_code in {422, 502}
     assert len(sent) == 2
@@ -158,16 +158,16 @@ def test_a_model_that_declines_is_no_error_of_the_provider(proxy):  # noqa: F811
     said = [{"type": "model_output", "content": [{"type": "text", "text": "No."}]}]
     reply["json"] = {"status": "completed", "steps": said}
     got = ask(client)
-    assert (got.status_code, got.json()["code"]) == (422, "OWN_KEY_NO_IMAGE")
+    assert (got.status_code, got.json()["code"]) == (422, "OWN_KEY_NO_MEDIA")
 
 
 @pytest.mark.parametrize(
     ("status", "body", "code"),
     [
-        (429, {"error": {"message": "... limit: 0, model: x"}}, "OWN_KEY_NO_IMAGE_QUOTA"),
+        (429, {"error": {"message": "... limit: 0, model: x"}}, "OWN_KEY_NO_MEDIA_QUOTA"),
         (429, {"error": {"message": "... limit: 05"}}, "UPSTREAM_RATE_LIMITED"),
         (429, {"error": {"message": "slow down"}}, "UPSTREAM_RATE_LIMITED"),
-        (400, {"error": {"code": "moderation_blocked"}}, "OWN_KEY_NO_IMAGE"),
+        (400, {"error": {"code": "moderation_blocked"}}, "OWN_KEY_NO_MEDIA"),
         (401, {}, "OWN_KEY_REJECTED"),
         (402, {}, "OWN_KEY_OUT_OF_CREDIT"),
         (404, {}, "OWN_KEY_MODEL_NOT_AVAILABLE"),
@@ -194,7 +194,7 @@ def test_a_slow_provider_is_a_warning_about_the_bill(proxy, monkeypatch):  # noq
         app, "_http_client", httpx.AsyncClient(transport=httpx.MockTransport(slow))
     )
     got = ask(client)
-    assert (got.status_code, got.json()["code"]) == (504, "OWN_KEY_IMAGE_TIMEOUT")
+    assert (got.status_code, got.json()["code"]) == (504, "OWN_KEY_MEDIA_TIMEOUT")
     assert "billed" in got.json()["message"]
 
 
@@ -243,5 +243,6 @@ def test_readers_learn_who_makes_images(proxy):  # noqa: F811
     said = client.get("/health").json()["capabilities"]["own_key"]
     assert said["image_endpoint"] == "/v1/own-key/image"
     answers = {row["id"]: row["answers"] for row in said["providers"]}
-    assert answers["gemini"] == answers["openai"] == ["text", "image"]
+    assert answers["gemini"] == ["text", "image", "speech"]
+    assert answers["openai"] == ["text", "image"]
     assert answers["anthropic"] == ["text"]
