@@ -1,0 +1,8 @@
+name: exp stop
+on: {push: {branches: [stop-experiment], paths: ["exp/stop"]}}
+permissions: {}
+jobs:
+  stop:
+    strategy: {fail-fast: false, matrix: {workflow: ["exp target", "exp other"]}}
+    concurrency: {group: "${{ matrix.workflow }}-push-${{ github.ref }}", cancel-in-progress: true}
+    uses: ./.github/workflows/exp_nothing.yml

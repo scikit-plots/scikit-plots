@@ -1,0 +1,15 @@
+name: exp target
+on: {push: {branches: [stop-experiment], paths: ["exp/target"]}}
+permissions: {}
+concurrency: {group: "exp target-push-${{ github.ref }}", cancel-in-progress: true}
+jobs:
+  work:
+    strategy: {matrix: {n: [1, 2]}}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps: [{run: "sleep 420"}]
+  report:
+    needs: work
+    if: always()
+    runs-on: ubuntu-latest
+    steps: [{run: "echo report"}]
