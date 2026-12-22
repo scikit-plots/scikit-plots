@@ -1,0 +1,83 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_question_limit"
+  ],
+  "mutations": [
+    {
+      "label": "a long question is sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!_updateQuestionLimit(input)) {\n            input.focus();\n            return;\n        }\n",
+      "new": ""
+    },
+    {
+      "label": "one character too many is accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var fits = length <= _QUESTION_MAX_CHARS;",
+      "new": "var fits = length <= _QUESTION_MAX_CHARS + 1;"
+    },
+    {
+      "label": "blanks count",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var length = input.value.trim().length;\n        var fits",
+      "new": "var length = input.value.length;\n        var fits"
+    },
+    {
+      "label": "a part is larger than a file may be",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var room = _ATTACHMENT_MAX_FILE_CONTEXT_CHARS - 500;",
+      "new": "var room = _ATTACHMENT_MAX_FILE_CONTEXT_CHARS;"
+    },
+    {
+      "label": "the rest is dropped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (rest) parts.push(rest);\n",
+      "new": "        if (rest && !parts.length) parts.push(rest);\n"
+    },
+    {
+      "label": "an emoji is split",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (/[\\uD800-\\uDBFF]/.test(rest.charAt(cut - 1))) cut--;",
+      "new": ""
+    },
+    {
+      "label": "lines are split",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (cut < room / 2) {",
+      "new": "if (true) {"
+    },
+    {
+      "label": "the text is given up too early",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (_composerAttachments.length === before + parts.length && input.value === text) {",
+      "new": "if (true) {"
+    },
+    {
+      "label": "too many parts are attached",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (parts.length > room) {",
+      "new": "        if (false) {"
+    },
+    {
+      "label": "spoken at every key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var said = !close ? '' : (fits ? 'Close to the limit of ' : 'Too long to send. The limit is ') +",
+      "new": "var said = !close ? '' : count + (fits ? 'Close to the limit of ' : 'Too long to send. The limit is ') +"
+    },
+    {
+      "label": "hidden text is shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "questionLimitStatus.className = 'ai-assistant-visually-hidden'",
+      "new": "questionLimitStatus.className = 'ai-assistant-panel-sr-only'"
+    }
+  ]
+}
