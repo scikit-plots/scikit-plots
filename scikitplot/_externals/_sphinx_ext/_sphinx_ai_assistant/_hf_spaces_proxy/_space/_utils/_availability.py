@@ -39,6 +39,7 @@ __all__ = [
     "Refusal",
     "RefusalBoard",
     "classify_refusal",
+    "refusal_in",
 ]
 
 #: Seconds a refusal is believed.
@@ -49,6 +50,34 @@ MAX_REFUSALS = 1024
 
 #: Most bytes of a refusal read to find its error code.
 MAX_REFUSAL_BODY_BYTES = 16 * 1024
+
+#: What each public code means: what the reader can do, then what the site's
+#: owner can. Every client shows this text, also one that knows no codes.
+_MESSAGES = {
+    "UPSTREAM_OUT_OF_CREDIT": (
+        "The AI provider's account for this site has no credit left. Choose another "
+        "model or try again later. Site owner: top up the provider account."
+    ),
+    "UPSTREAM_AUTH_OR_ACCESS_REJECTED": (
+        "The AI provider did not accept this site's key for this model. Choose another "
+        "model. Site owner: check the provider key and its access."
+    ),
+    "UPSTREAM_MODEL_NOT_AVAILABLE": (
+        "The AI provider no longer serves this model. Choose another model. Site owner: "
+        "replace it in the site's model list."
+    ),
+    "UPSTREAM_RATE_LIMITED": (
+        "The AI provider is busy. Wait a moment and try again, or choose another model."
+    ),
+    "UPSTREAM_SERVICE_ERROR": (
+        "The AI provider has a problem right now. Try again later, or choose another "
+        "model."
+    ),
+    "UPSTREAM_REQUEST_REJECTED": (
+        "The AI provider could not process this request. Shorten the text or its "
+        "context, or choose another model."
+    ),
+}
 
 #: Provider error codes that mean "this model is not served here".
 _MODEL_CODES = frozenset(
@@ -76,6 +105,11 @@ class Refusal:
     code: str
     scope: str | None = None
     reason: str | None = None
+
+    @property
+    def message(self) -> str:
+        """What the refusal means, for the reader; never the provider's words."""
+        return _MESSAGES[self.code]
 
 
 def _names_a_missing_model(body: bytes) -> bool:
@@ -128,6 +162,36 @@ def classify_refusal(status: int, body: bytes = b"") -> Refusal:  # noqa: PLR091
     if 500 <= status <= 599:  # noqa: PLR2004
         return Refusal("UPSTREAM_SERVICE_ERROR")
     return Refusal("UPSTREAM_REQUEST_REJECTED")
+
+
+def refusal_in(body: object) -> Refusal | None:
+    """
+    Read back the refusal from an error answer of this proxy.
+
+    Parameters
+    ----------
+    body : object
+        Body of a response written with :attr:`Refusal.code`.
+
+    Returns
+    -------
+    Refusal or None
+        None when the body names no known code; nothing else of it is used.
+
+    Examples
+    --------
+    >>> refusal_in(b'{"code": "UPSTREAM_OUT_OF_CREDIT"}').code
+    'UPSTREAM_OUT_OF_CREDIT'
+    >>> refusal_in(b'{"code": "SOMETHING_ELSE"}') is None
+    True
+    """
+    if not isinstance(body, (bytes, bytearray)):
+        return None
+    try:
+        code = json.loads(bytes(body)).get("code")
+    except (UnicodeDecodeError, ValueError, AttributeError, RecursionError):
+        return None
+    return Refusal(code) if isinstance(code, str) and code in _MESSAGES else None
 
 
 class RefusalBoard:
