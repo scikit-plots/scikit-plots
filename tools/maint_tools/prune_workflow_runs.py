@@ -19,7 +19,9 @@ A run is deleted only when ALL of these hold:
 6. its workflow matches ``--workflow`` (when given);
 7. it is not the proof that a pull request was tested before its merge:
    for each of the ``--keep-checked-prs`` newest merged pull requests one
-   successful run is kept, the test run (:data:`EVIDENCE`) when there is one.
+   successful run is kept, the test run (:data:`EVIDENCE`) when there is one;
+8. it is not on the list ``--keep`` and, when ``--only`` is given, it is on
+   that one (pull requests, branches, commits, runs: see :func:`matcher`).
 
 Deleting a run also deletes its checks from the commit. The *CI-Tests* score
 of the OpenSSF Scorecard counts, over the last 30 commits, the merged pull
@@ -128,6 +130,7 @@ def select(  # noqa: PLR0913
     workflow: str | None = None,
     exclude_ids: Iterable[int] = (),
     max_delete: int,
+    wanted: Callable[[dict], bool] | None = None,
 ) -> list[dict]:
     """
     Return the runs to delete, in listing order (newest first).
@@ -147,6 +150,8 @@ def select(  # noqa: PLR0913
         Run ids never deleted (the run executing this script).
     max_delete : int
         Most runs selected.
+    wanted : callable or None, optional
+        Only runs for which it is true are deleted.
 
     Raises
     ------
@@ -164,7 +169,7 @@ def select(  # noqa: PLR0913
             continue
         if run.get("status") != "completed" or run.get("id") in excluded:
             continue
-        if not _matches(run, workflow):
+        if not _matches(run, workflow) or (wanted and not wanted(run)):
             continue
         if created_before is not None:
             created = run.get("created_at")
@@ -175,6 +180,84 @@ def select(  # noqa: PLR0913
         if len(chosen) >= max_delete:
             break
     return chosen
+
+
+def matcher(
+    request: Request, repo: str, text: str, option: str, branch: str = "main"
+) -> Callable[[dict], bool]:
+    """
+    Return a function that is true for the runs a list names.
+
+    Parameters
+    ----------
+    request, repo
+        As for :func:`prune`.
+    text : str
+        Words with a comma or a space between them: ``1312`` or ``#1312`` (every
+        run of that pull request), a branch, a commit (seven digits or more), the
+        address of a run, or ``newest`` (the newest commit of ``branch`` and of
+        every open pull request). Without a word the function is always false.
+    option : str
+        Where the list came from, for the messages.
+    branch : str, optional
+        The branch that ``newest`` starts with.
+
+    Raises
+    ------
+    PruneError
+        For a word that names nothing. A typing mistake must not stop or
+        delete the very run that was to be kept.
+    """
+    commits: set[str] = set()
+    numbers: set[int] = set()
+    branches: set[tuple[str, str]] = set()
+
+    def get(path: str, word: str) -> Any:
+        status, body = request("GET", f"{API}/repos/{repo}/{path}")
+        if status != 200:
+            raise PruneError(
+                f"{option} {word}: GitHub does not know it (HTTP {status}); nothing was changed"
+            )
+        return body
+
+    for word in filter(None, re.split(r"[\s,]+", text)):
+        address = re.search(r"/actions/runs/(\d+)", word)
+        if address:
+            numbers.add(get(f"actions/runs/{address[1]}", word)["id"])
+        elif word == "newest":
+            commits.add(get(f"commits/{branch}", word)["sha"])
+            page = 1
+            while True:
+                pulls = get(f"pulls?state=open&per_page={PAGE_SIZE}&page={page}", word)
+                commits.update(pull["head"]["sha"] for pull in pulls)
+                if len(pulls) < PAGE_SIZE:
+                    break
+                page += 1
+        elif re.fullmatch(r"#?\d{1,6}", word):
+            head = get(f"pulls/{word.lstrip('#')}", word)["head"]
+            # By its branch: after a rebase its last commit can be one of main.
+            if head.get("repo"):
+                branches.add((head["repo"]["full_name"], head["ref"]))
+            else:  # the fork was deleted
+                commits.add(head["sha"])
+        elif re.fullmatch(r"[0-9a-f]{7,40}", word):
+            commits.add(get(f"commits/{word}", word)["sha"])
+        elif re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", word) and ".." not in word:
+            branches.add((repo, get(f"branches/{word}", word)["name"]))
+        else:
+            raise PruneError(
+                f"{option} {word!r} is no pull request, branch, commit or address of a run"
+            )
+
+    def listed(run: dict) -> bool:
+        home = (run.get("head_repository") or {}).get("full_name") or repo
+        return (
+            run["id"] in numbers
+            or run.get("head_sha") in commits
+            or (home, run.get("head_branch")) in branches
+        )
+
+    return listed
 
 
 def list_runs(request: Request, repo: str) -> Iterator[dict]:
@@ -292,6 +375,8 @@ def prune(  # noqa: PLR0913
     max_delete: int,
     keep_checked_prs: int = 0,
     branch: str = "main",
+    keep: str = "",
+    only: str = "",
     out: Any = None,
 ) -> tuple[int, int]:
     """
@@ -313,6 +398,8 @@ def prune(  # noqa: PLR0913
         raise PruneError(f"--repo must be OWNER/NAME; got {repo!r}.")
     if keep_checked_prs < 0:
         raise PruneError(f"--keep-checked-prs must be >= 0; got {keep_checked_prs}.")
+    kept_too = matcher(request, repo, keep, "--keep", branch)
+    listed = matcher(request, repo, only, "--only", branch)
     # Listed in full before any deletion: deleting shifts the pages.
     runs: Iterable[dict] = list_runs(request, repo)
     if keep_checked_prs:
@@ -332,6 +419,7 @@ def prune(  # noqa: PLR0913
         workflow=workflow,
         exclude_ids=exclude_ids,
         max_delete=max_delete,
+        wanted=lambda run: not kept_too(run) and (not only.strip() or listed(run)),
     )
     mode = "delete" if apply else "would delete (dry run)"
     print(f"{mode}: {len(chosen)} run(s) of {repo}", file=out)
@@ -390,6 +478,8 @@ def main(
         help="newest merged pull requests that keep one successful run (0: none)",
     )
     parser.add_argument("--branch", default="main", help="where they were merged")
+    parser.add_argument("--keep", default="", help="never these pull requests, branches, commits, runs")
+    parser.add_argument("--only", default="", help="only these pull requests, branches, commits, runs")
     parser.add_argument("--apply", action="store_true", help="delete (default: dry run)")
     args = parser.parse_args(argv)
     try:
@@ -414,6 +504,8 @@ def main(
             max_delete=args.max_delete,
             keep_checked_prs=args.keep_checked_prs,
             branch=args.branch,
+            keep=args.keep,
+            only=args.only,
         )
     except PruneError as exc:
         print(f"prune_workflow_runs: {exc}", file=sys.stderr)

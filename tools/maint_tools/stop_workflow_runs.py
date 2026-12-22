@@ -4,31 +4,26 @@
 """
 Stop GitHub Actions runs in bulk, so that the ones you wait for start now.
 
-The Actions tab stops one run at a time. This stops all that are waiting or
-running, except the ones you keep. ``--keep`` takes one or more, with a comma
-or a space between them:
+The Actions tab stops one run at a time. This stops the ones that wait or work:
 
-============================  ================================================
-``newest`` (default)          the newest commit of ``main`` and of every open
-                              pull request
-``1312`` or ``#1312``         that pull request
-``stop-runs``                 that branch
-``1f229740``                  that commit (at least seven digits)
-an address of a run           that run
-``none``                      nothing
-============================  ================================================
+* without an option, the **old** ones: every run that is not of the newest
+  commit of ``main`` or of an open pull request. Tests that report to Codecov
+  and runs that publish or deploy go on (``every-run``, ``publisher`` and
+  ``own`` in ``.github/ci/run_policy.json``) unless ``--codecov`` or
+  ``--publishing`` is given. A pull request that was closed without a merge
+  needs no report: its tests are always old.
+* with ``--all``, **every** one, whatever it does.
 
-Two kinds of runs go on unless you say otherwise (``.github/ci/run_policy.json``):
-
-* tests that send a report to Codecov (``every-run``); ``--codecov`` stops them.
-  Those of a pull request that was closed without a merge are always stopped.
-* runs that publish or deploy (``publisher``, ``own``); ``--publishing`` stops
-  them. On a pull request they only check, and are stopped like any other.
+Both take two lists of pull requests (``1312``), branches, commits and addresses
+of runs, with a comma or a space between them: ``--keep`` names what goes on,
+``--only`` what may be stopped. ``--workflow`` limits it to one workflow.
 
 Usage::
 
     python tools/maint_tools/stop_workflow_runs.py --repo OWNER/NAME --dry-run
-    python tools/maint_tools/stop_workflow_runs.py --repo OWNER/NAME --keep 1312 --codecov
+    python tools/maint_tools/stop_workflow_runs.py --repo OWNER/NAME --all
+    python tools/maint_tools/stop_workflow_runs.py --repo OWNER/NAME --all --keep 1312
+    python tools/maint_tools/stop_workflow_runs.py --repo OWNER/NAME --all --only 1290,1291
 
 The token is read from ``GH_TOKEN`` or ``GITHUB_TOKEN`` and needs
 ``actions: write``. Standard library only.
@@ -49,23 +44,24 @@ from __future__ import annotations
 
 import argparse
 import os
-import re
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ci_run_policy import load_policy  # noqa: E402
-from prune_workflow_runs import API, PAGE_SIZE, _REPO, http_request  # noqa: E402
+from prune_workflow_runs import (  # noqa: E402
+    API,
+    PAGE_SIZE,
+    _REPO,
+    PruneError,
+    _matches,
+    http_request,
+    matcher,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 ACTIVE = ("in_progress", "queued", "waiting", "pending", "requested")
-_RUN = re.compile(r"/actions/runs/(\d+)")
-_COMMIT = re.compile(r"(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}")
-
-
-class StopError(Exception):
-    """A setting is wrong or GitHub refused a request; nothing more is stopped."""
 
 
 def _pages(request, address, key=None):
@@ -75,7 +71,7 @@ def _pages(request, address, key=None):
         status, body = request("GET", f"{address}{'&' if '?' in address else '?'}per_page={PAGE_SIZE}&page={page}")
         items = body.get(key) if key and isinstance(body, dict) else body
         if status != 200 or not isinstance(items, list):
-            raise StopError(f"GitHub answered {status} for {address}: {body!r}")
+            raise PruneError(f"GitHub answered {status} for {address}: {body!r}")
         yield from items
         if len(items) < PAGE_SIZE:
             return
@@ -91,55 +87,16 @@ def active_runs(request, repo):
     return [found[number] for number in sorted(found)]
 
 
-def keeper(request, repo, words, branch="main"):
-    """
-    Return ``keeps(run)``, true for a run that somebody waits for.
-
-    Raises
-    ------
-    StopError
-        For a word that names nothing: a typing mistake must not stop
-        the very run that should be kept.
-    """
-    commits, runs, branches = [], set(), set()
-
-    def get(path, word):
-        status, body = request("GET", f"{API}/repos/{repo}/{path}")
-        if status != 200:
-            raise StopError(f"--keep {word}: GitHub does not know it ({status}); nothing was stopped")
-        return body
-
-    for word in words:
-        number = _RUN.search(word)
-        if word == "none":
-            if len(words) > 1:
-                raise StopError("--keep none: it does not go together with another word")
-        elif word == "newest":
-            commits.append(get(f"commits/{branch}", word)["sha"])
-            commits += [pull["head"]["sha"] for pull in _pages(request, f"{API}/repos/{repo}/pulls?state=open")]
-        elif number:
-            runs.add(get(f"actions/runs/{number[1]}", word)["id"])
-        elif re.fullmatch(r"#?\d{1,6}", word):
-            commits.append(get(f"pulls/{word.lstrip('#')}", word)["head"]["sha"])
-        elif _COMMIT.fullmatch(word) or re.fullmatch(r"\d{7,40}", word):
-            commits.append(get(f"commits/{word}", word)["sha"])
-        elif re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", word) and ".." not in word:
-            branches.add(get(f"branches/{word}", word)["name"])
-        else:
-            raise StopError(f"--keep {word!r} is no pull request, branch, commit or address of a run")
-    return lambda run: run["id"] in runs or run["head_sha"] in commits or run.get("head_branch") in branches
-
-
 def given_up(request, repo):
     """Return the last commits of the newest pull requests that were closed without a merge."""
     status, body = request("GET", f"{API}/repos/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page={PAGE_SIZE}")
     if status != 200 or not isinstance(body, list):
-        raise StopError(f"GitHub answered {status} for the closed pull requests")
+        raise PruneError(f"GitHub answered {status} for the closed pull requests")
     merged = {pull["head"]["sha"] for pull in body if pull.get("merged_at")}
     return {pull["head"]["sha"] for pull in body if not pull.get("merged_at")} - merged
 
 
-def choose(runs, keeps, kinds, abandoned=(), *, codecov=False, publishing=False, itself=0):
+def choose(runs, spared, kinds):
     """
     Return ``[(run, reason)]``; an empty reason means that the run is stopped.
 
@@ -147,33 +104,44 @@ def choose(runs, keeps, kinds, abandoned=(), *, codecov=False, publishing=False,
     ----------
     runs : list of dict
         Runs of the API.
-    keeps : callable
-        From :func:`keeper`.
+    spared : list of tuple
+        ``(reason, test)``: the first test that is true for a run spares it. A
+        test gets the run and its kind.
     kinds : callable
         ``kinds(file name)`` returns the kind of a workflow in the run policy.
-    abandoned : set of str
-        Commits of :func:`given_up`.
-    codecov, publishing : bool
-        Also stop those two kinds.
-    itself : int
-        The run that does the stopping.
     """
     rows = []
     for run in runs:
         kind = kinds(Path(str(run.get("path") or "").split("@")[0]).name)
-        on_pull = run.get("event") in ("pull_request", "pull_request_target")
-        if run["id"] == itself:
-            reason = "this run"
-        elif keeps(run):
-            reason = "you keep it"
-        elif kind == "every-run" and not codecov and not (on_pull and run["head_sha"] in abandoned):
-            reason = "reports to Codecov"
-        elif kind in ("publisher", "own") and not publishing and not on_pull:
-            reason = "publishes"
-        else:
-            reason = ""
-        rows.append((run, reason))
+        rows.append((run, next((reason for reason, test in spared if test(run, kind)), "")))
     return rows
+
+
+def rules(request, args, itself):
+    """Return what spares a run, in the order of :func:`choose`."""
+    keep = matcher(request, args.repo, args.keep, "--keep", args.branch)
+    only = matcher(request, args.repo, args.only, "--only", args.branch)
+    spared = [
+        ("this run", lambda run, kind: run["id"] == itself),
+        ("another workflow", lambda run, kind: not _matches(run, args.workflow.strip())),
+        ("not on your list", lambda run, kind: bool(args.only.strip()) and not only(run)),
+        ("you keep it", lambda run, kind: keep(run)),
+    ]
+    if args.all:
+        return spared
+    newest = matcher(request, args.repo, "newest", "--branch", args.branch)
+    dropped = given_up(request, args.repo)
+
+    def on_pull(run):
+        return run.get("event") in ("pull_request", "pull_request_target")
+
+    return [
+        *spared,
+        ("the newest commit", lambda run, kind: newest(run)),
+        ("reports to Codecov", lambda run, kind: kind == "every-run" and not args.codecov
+            and not (on_pull(run) and run["head_sha"] in dropped)),
+        ("publishes", lambda run, kind: kind in ("publisher", "own") and not args.publishing and not on_pull(run)),
+    ]
 
 
 def stop(request, repo, runs, *, patience=20, sleep=time.sleep):
@@ -210,39 +178,41 @@ def main(argv=None, request=None, sleep=time.sleep):
     """Run the command line; return 0 (done), 1 (GitHub refused something) or 2 (a setting is wrong)."""
     parser = argparse.ArgumentParser(description=__doc__.strip().split("\n\n")[0])
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
-    parser.add_argument("--keep", default="newest")
+    parser.add_argument("--all", action="store_true", help="every run, not only the old ones")
+    parser.add_argument("--keep", default="", help="these pull requests, branches, commits, runs go on")
+    parser.add_argument("--only", default="", help="stop only runs of these")
+    parser.add_argument("--workflow", default="", help="only this workflow: name or file name")
     parser.add_argument("--branch", default="main")
     parser.add_argument("--codecov", action="store_true", help="also stop the tests that report to Codecov")
     parser.add_argument("--publishing", action="store_true", help="also stop runs that publish or deploy")
     parser.add_argument("--patience", type=float, default=20, help="seconds before a stop is forced")
     parser.add_argument("--dry-run", action="store_true", help="only list")
     args = parser.parse_args(argv)
-    words = [word for word in re.split(r"[\s,]+", args.keep.strip()) if word] or ["newest"]
     try:
         if not _REPO.fullmatch(args.repo):
-            raise StopError("--repo must be OWNER/NAME")
+            raise PruneError("--repo must be OWNER/NAME")
         if request is None:
             token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
             if not token:
-                raise StopError("set GH_TOKEN or GITHUB_TOKEN")
+                raise PruneError("set GH_TOKEN or GITHUB_TOKEN")
             request = http_request(token)
         policy = load_policy(ROOT)
         itself = os.environ.get("GITHUB_RUN_ID", "")
+        number = int(itself) if itself.isdigit() else 0
+        spared = rules(request, args, number)  # a wrong word ends it here
         rows = choose(
             active_runs(request, args.repo),
-            keeper(request, args.repo, words, args.branch),
+            spared,
             lambda name: policy["workflows"].get(name, {}).get("kind", policy["default"]),
-            given_up(request, args.repo),
-            codecov=args.codecov, publishing=args.publishing, itself=int(itself) if itself.isdigit() else 0,
         )
         chosen = [run for run, reason in rows if not reason]
         refused = [] if args.dry_run else stop(request, args.repo, chosen, patience=args.patience, sleep=sleep)
-    except StopError as exc:
+    except PruneError as exc:
         print(f"stop_workflow_runs: {exc}", file=sys.stderr)
         return 2
     problem = {run["id"]: why for run, why in refused}
     word = "would stop" if args.dry_run else "stopped"
-    print(f"{word} {len(chosen) - len(problem)} of {len(rows)} runs; kept: {' '.join(words)}\n")
+    print(f"{word} {len(chosen) - len(problem)} of {len(rows)} runs that waited or worked\n")
     print("| Run | Commit | Workflow | |\n|---|---|---|---|")
     for run, reason in rows:
         name = str(run.get("name")).replace("|", "/")

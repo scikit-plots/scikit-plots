@@ -3,11 +3,16 @@
 # Stop or delete workflow runs in bulk; the Actions tab does it one by one.
 # "Run workflow", choose what to do, press the button.
 #
+# "stop" and "delete" work alone or together; first it stops, then it deletes.
+# "keep" and "only" are lists of pull requests, branches, commits and addresses
+# of runs, and apply to both.
+#
 # STOP (tools/maint_tools/stop_workflow_runs.py)
-#   Stops everything that waits or runs except what "keep" names, so the run
-#   you wait for starts now. Tests for Codecov and runs that publish go on
-#   unless their box is ticked. Nothing is deleted: a stopped run can be
-#   started again.
+#   "old runs": all that wait or run except those of the newest commit of main
+#   and of every open pull request. Tests for Codecov and runs that publish go
+#   on unless their box is ticked.
+#   "all runs": every one, those two kinds too.
+#   A stopped run can be started again.
 #
 # DELETE (tools/maint_tools/prune_workflow_runs.py)
 #   Deletes a run only when ALL hold: it is not among the newest "keep_latest"
@@ -32,25 +37,43 @@ name: "CI 🧹 Stop or Delete Workflow Runs"
 on:
   workflow_dispatch:
     inputs:
-      action:
-        description: "What to do"
+      stop:
+        description: "Stop runs that wait or work"
         type: choice
-        default: "stop"
+        default: "old runs"
         options:
-          - "stop"
-          - "stop (only list)"
-          - "delete (only list)"
-          - "delete"
+          - "no"
+          - "old runs"
+          - "all runs"
+      delete:
+        description: "Delete finished runs, by the rules below"
+        type: choice
+        default: "no"
+        options:
+          - "no"
+          - "yes"
+      only_list:
+        description: "Change nothing, only list"
+        type: boolean
+        default: false
       keep:
-        description: "Stop: what goes on. newest = newest commit of main and of every open pull request; or a pull request (1312), branch, commit, address of a run; none = stop all"
+        description: "Never touch these: pull requests, branches, commits, addresses of runs (1312, my-branch)"
         type: string
-        default: "newest"
+        default: ""
+      only:
+        description: "Touch only these (same form; empty = all)"
+        type: string
+        default: ""
+      workflow:
+        description: "Touch only this workflow: name or file name (empty = all)"
+        type: string
+        default: ""
       codecov:
-        description: "Stop: also the tests that report to Codecov"
+        description: "Stop old runs: also the tests that report to Codecov"
         type: boolean
         default: false
       publishing:
-        description: "Stop: also runs that publish or deploy"
+        description: "Stop old runs: also runs that publish or deploy"
         type: boolean
         default: false
       keep_latest:
@@ -69,10 +92,6 @@ on:
         description: "Delete: only runs created before this date, YYYY-MM-DD (empty = any)"
         type: string
         default: ""
-      workflow:
-        description: "Delete: only this workflow: name or file name (empty = all)"
-        type: string
-        default: ""
       max_delete:
         description: "Delete: most runs deleted in one go"
         type: string
@@ -88,7 +107,7 @@ on:
 
 # A rule of its own; the reason is in .github/ci/run_policy.json.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || inputs.action }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || format('{0}, {1}', inputs.stop, inputs.delete) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
@@ -121,7 +140,7 @@ jobs:
 
   stop:
     name: "Stop"
-    if: startsWith(inputs.action, 'stop')
+    if: github.event_name == 'workflow_dispatch' && inputs.stop != 'no'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -136,22 +155,27 @@ jobs:
       - name: Stop workflow runs
         env:
           GH_TOKEN: ${{ github.token }}
-          ACTION: ${{ inputs.action }}
+          STOP: ${{ inputs.stop }}
+          ONLY_LIST: ${{ inputs.only_list }}
           KEEP: ${{ inputs.keep }}
+          ONLY: ${{ inputs.only }}
+          WORKFLOW: ${{ inputs.workflow }}
           CODECOV: ${{ inputs.codecov }}
           PUBLISHING: ${{ inputs.publishing }}
         run: |
           set -Eeuo pipefail
           # Inputs arrive as environment variables, never as script text.
-          args=("--keep=$KEEP")
-          if [[ "$ACTION" != "stop" ]]; then args+=(--dry-run); fi
+          args=("--keep=$KEEP" "--only=$ONLY" "--workflow=$WORKFLOW")
+          if [[ "$STOP" == "all runs" ]]; then args+=(--all); fi
+          if [[ "$ONLY_LIST" == "true" ]]; then args+=(--dry-run); fi
           if [[ "$CODECOV" == "true" ]]; then args+=(--codecov); fi
           if [[ "$PUBLISHING" == "true" ]]; then args+=(--publishing); fi
           python3 -B tools/maint_tools/stop_workflow_runs.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
 
   prune:
     name: "Delete"
-    if: startsWith(inputs.action, 'delete')
+    needs: stop
+    if: github.event_name == 'workflow_dispatch' && inputs.delete == 'yes' && !cancelled() && needs.stop.result != 'failure'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -166,7 +190,9 @@ jobs:
       - name: Prune workflow runs
         env:
           GH_TOKEN: ${{ github.token }}
-          ACTION: ${{ inputs.action }}
+          ONLY_LIST: ${{ inputs.only_list }}
+          KEEP: ${{ inputs.keep }}
+          ONLY: ${{ inputs.only }}
           KEEP_LATEST: ${{ inputs.keep_latest }}
           KEEP_CHECKED_PRS: ${{ inputs.keep_checked_prs }}
           OLDER_THAN_DAYS: ${{ inputs.older_than_days }}
@@ -177,6 +203,8 @@ jobs:
           set -Eeuo pipefail
           # Inputs arrive as environment variables, never as script text.
           args=(
+            "--keep=$KEEP"
+            "--only=$ONLY"
             --keep-latest "$KEEP_LATEST"
             --keep-checked-prs "$KEEP_CHECKED_PRS"
             --older-than-days "$OLDER_THAN_DAYS"
@@ -184,7 +212,7 @@ jobs:
             --workflow "$WORKFLOW"
             --max-delete "$MAX_DELETE"
           )
-          if [[ "$ACTION" == "delete" ]]; then
+          if [[ "$ONLY_LIST" != "true" ]]; then
             args+=(--apply)
           fi
           python3 tools/maint_tools/prune_workflow_runs.py "${args[@]}" \

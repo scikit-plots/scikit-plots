@@ -22,8 +22,9 @@ CHECK, CODECOV, PUBLISH, DOCS = (
 )
 
 
-def run(number, sha, workflow=CHECK, event="push", status="queued", branch="main"):
+def run(number, sha, workflow=CHECK, event="push", status="queued", branch="main", home="o/r"):
     return {
+        "head_repository": {"full_name": home},
         "id": number, "head_sha": sha, "path": f".github/workflows/{workflow}", "event": event,
         "status": status, "head_branch": branch, "name": f"W {number}",
     }
@@ -62,7 +63,11 @@ class GitHub:
                 {"head": {"sha": MERGED}, "merged_at": None},
             ]
         known = {
-            "commits/main": {"sha": MAIN}, "pulls/12": {"head": {"sha": PULL}}, "commits/bbbbbbb": {"sha": OLD},
+            "commits/main": {"sha": MAIN}, "pulls/12": {"head": {"sha": PULL, "ref": "x", "repo": {"full_name": "o/r"}}},
+            "pulls/13": {"head": {"sha": DROPPED, "ref": "main", "repo": {"full_name": "fork/r"}}},
+            "pulls/15": {"head": {"sha": MAIN, "ref": "y", "repo": {"full_name": "o/r"}}},
+            "branches/main": {"name": "main"},
+            "pulls/14": {"head": {"sha": DROPPED, "ref": "main", "repo": None}}, "commits/bbbbbbb": {"sha": OLD}, "commits/ccccccc": {"sha": PULL},
             "branches/fix/one": {"name": "fix/one"}, "actions/runs/7": {"id": 7}, "commits/1234567": {"sha": OLD},
         }
         return (200, known[path]) if path in known else (404, {"message": "Not Found"})
@@ -71,8 +76,10 @@ class GitHub:
 ROWS = [
     run(1, OLD), run(2, MAIN), run(3, PULL, event="pull_request", branch="x"),
     run(4, OLD_PULL, event="pull_request", branch="x", status="in_progress"),
-    run(5, OLD, CODECOV, status="in_progress"), run(6, DROPPED, CODECOV, event="pull_request"),
-    run(7, MERGED, CODECOV, event="pull_request"), run(8, OLD, PUBLISH), run(9, OLD_PULL, DOCS, event="pull_request"),
+    run(5, OLD, CODECOV, status="in_progress"),
+    run(6, DROPPED, CODECOV, event="pull_request", home="fork/r"),
+    run(7, MERGED, CODECOV, event="pull_request", branch="z"), run(8, OLD, PUBLISH),
+    run(9, OLD_PULL, DOCS, event="pull_request", branch="x"),
     run(10, OLD, branch="fix/one", status="waiting"),
 ]
 
@@ -87,28 +94,40 @@ def go(github, *args):
     ("args", "stopped"),
     [
         ([], [1, 4, 6, 9, 10]),
-        (["--keep", ""], [1, 4, 6, 9, 10]),
         (["--codecov"], [1, 4, 5, 6, 7, 9, 10]),
         (["--publishing"], [1, 4, 6, 8, 9, 10]),
-        (["--keep", "none", "--codecov", "--publishing"], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
-        (["--keep", "#12"], [1, 2, 4, 6, 9, 10]),
-        (["--keep", "12, fix/one"], [1, 2, 4, 6, 9]),
-        (["--keep", "bbbbbbb"], [2, 3, 4, 6, 9]),
-        (["--keep", "1234567"], [2, 3, 4, 6, 9]),
-        (["--keep", "https://github.com/o/r/actions/runs/7/job/3", "--codecov"], [1, 2, 3, 4, 5, 6, 9, 10]),
+        (["--keep", "12"], [1, 6, 10]),  # every run of the pull request
+        (["--only", "12"], [4, 9]),  # not its newest commit
+        (["--workflow", CODECOV], [6]),
+        (["--all"], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+        (["--all", "--keep", "#12"], [1, 2, 5, 6, 7, 8, 10]),
+        (["--all", "--keep", "12, fix/one"], [1, 2, 5, 6, 7, 8]),
+        (["--all", "--keep", "newest"], [1, 4, 5, 6, 7, 8, 9, 10]),
+        (["--all", "--keep", "bbbbbbb"], [2, 3, 4, 6, 7, 9]),
+        (["--all", "--keep", "1234567"], [2, 3, 4, 6, 7, 9]),
+        (["--all", "--keep", "https://github.com/o/r/actions/runs/7/job/3"], [1, 2, 3, 4, 5, 6, 8, 9, 10]),
+        (["--all", "--only", "12"], [3, 4, 9]),
+        (["--all", "--only", "12 fix/one", "--keep", "ccccccc"], [4, 9, 10]),
+        (["--all", "--only", "13"], [6]),  # a fork's "main" is not our "main"
+        (["--all", "--only", "14"], [6]),  # the fork was deleted
+        (["--all", "--only", "15"], []),  # rebased: its commit is the newest of main
+        (["--all", "--only", "main"], [1, 2, 5, 8]),  # not the fork's
+        (["--all", "--only", ","], []),
+        (["--all", "--workflow", "W 2"], [2]),
     ],
 )
-def test_what_is_kept_goes_on_and_the_rest_stops(args, stopped):
+def test_what_is_spared_goes_on_and_the_rest_stops(args, stopped):
     code, found, _waits = go(GitHub(ROWS), *args)
     assert (code, found) == (0, stopped)
 
 
-@pytest.mark.parametrize("word", ["99", "no-such-branch", "ccccccc", "/actions/runs/404", "a..b", "$(id)", "none newest"])
-def test_a_word_that_names_nothing_stops_nothing(word, capsys):
+@pytest.mark.parametrize("option", ["--keep", "--only"])
+@pytest.mark.parametrize("word", ["99", "no-such-branch", "fffffff", "/actions/runs/404", "a..b", "$(id)", "12, 99"])
+def test_a_word_that_names_nothing_stops_nothing(option, word, capsys):
     github = GitHub(ROWS)
-    code, stopped, _waits = go(github, f"--keep={word}")
+    code, stopped, _waits = go(github, "--all", f"{option}={word}")
     assert (code, stopped, github.forced) == (2, [], [])
-    assert "--keep" in capsys.readouterr().err
+    assert option in capsys.readouterr().err
 
 
 def test_a_run_that_ignores_the_stop_is_forced():
@@ -128,6 +147,8 @@ def test_a_refused_stop_is_reported(capsys):
 def test_a_list_stops_nothing(capsys):
     github = GitHub(ROWS)
     code, stopped, waits = go(github, "--dry-run")
+    go(github, "--dry-run", "--all")
+    assert not github.stopped
     assert (code, stopped, waits) == (0, [], [])
     assert "would stop 5 of 10" in capsys.readouterr().out
 
@@ -138,7 +159,7 @@ def test_nothing_to_stop_waits_for_nothing():
 
 def test_it_does_not_stop_itself(monkeypatch):
     monkeypatch.setenv("GITHUB_RUN_ID", "1")
-    assert 1 not in go(GitHub(ROWS), "--keep", "none")[1]
+    assert 1 not in go(GitHub(ROWS), "--all")[1]
 
 
 def test_more_than_one_page_of_runs():
