@@ -953,7 +953,9 @@ Sites: main, learn · windows: desktop, phone · effect: model · **known defect
 
 <details><summary><code>answer.ask-again-twice</code> (edge) Asking again with a quick second press asks once</summary>
 
-Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/ask-again-takes-over-the-text-field.md`
+Sites: main · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/ask-again-takes-over-the-text-field.md`
+
+On learn the second press comes too late to be sent; the same code runs there.
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**

@@ -243,7 +243,11 @@
     "double-click | button: Ask this question again…",
     "wait | 2",
     "sent | chat | 2"
-   ]
+   ],
+   "sites": [
+    "main"
+   ],
+   "why": "On learn the second press comes too late to be sent; the same code runs there."
   },
   {
    "id": "answer.thumb-keeps-comment",

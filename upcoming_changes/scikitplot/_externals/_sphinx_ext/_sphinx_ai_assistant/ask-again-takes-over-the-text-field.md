@@ -26,7 +26,7 @@ Main commit `a26564c0`, local build with the test proxy, Chrome, main and learn,
 
 - Write "my unsent draft text", press **Retry** at an older answer: the old question is sent, the text field is empty.
 - Write a draft, press **Edit and resend**: the draft is replaced; Ctrl+Z does not bring it back.
-- Press **Ask this question again** twice quickly: 2 requests. The first answer is stopped, "Stopped because a newer request started". The same with **Retry** in the menu.
+- Main: press **Ask this question again** twice quickly: 2 requests. On learn the same press sent one, 3 times of 3; it depends on timing. The first answer is stopped, "Stopped because a newer request started". The same with **Retry** in the menu.
 - **Send** pressed twice sends once.
 - **Ask this question again** reports what changed in the context since; **Retry** in the menu, with the same name for screen readers, does not.
 

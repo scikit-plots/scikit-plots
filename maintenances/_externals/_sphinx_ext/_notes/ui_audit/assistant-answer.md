@@ -44,3 +44,16 @@
 | Bookmark this answer | `_sphinx_ai_assistant/restored-answers-belong-to-the-last-question.md` |
 | More, Home | `_sphinx_ai_assistant/an-answer-has-too-many-controls.md` |
 | Buttons under an answer that failed | ok |
+
+## Suggestions
+
+- One place for one action: **Try again** once instead of twice, one download for one snippet, no **More** inside
+  **More**. 58 buttons stand under each answer today. Source: https://www.nngroup.com/articles/prompt-controls-genai/
+- Answers over the full width, without a bubble; the bubble leaves 85 % of the large panel empty and hides file names.
+  Source: `_sphinx_ai_assistant/file-cards-hide-the-file-name.md`
+- **Copy** and **Download** of a code block always visible in the line of its language, on a computer too, where they
+  appear only on hover. Source: https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html
+- One question for a rating: a thumb, then "What was missing?". No second scale of eleven faces.
+  Source: `_sphinx_feedback/no-reason-after-one-press.md`
+- The site's own version in the panel ("docs from <commit>"), because the public site can be older than `main`.
+  Source: `tools/maint_tools/docs_stack_status.py`
