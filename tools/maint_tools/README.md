@@ -512,6 +512,11 @@ Filters (all must hold): `--keep-latest N`, `--older-than-days D`,
 `--before YYYY-MM-DD`, `--workflow NAME_OR_FILE`; `--max-delete` (default 500)
 bounds one go. Running or queued runs and the current run are never deleted.
 
+Deleting a run deletes its checks from the commit. So that it stays visible
+that pull requests were tested, one successful run is kept for each of the 60
+newest merged ones (`--keep-checked-prs`). The OpenSSF Scorecard looks at the
+last 30 (*CI-Tests*).
+
 ## Time and peak memory of a command (`run_measured.py`)
 
 A benchmark of a submodule needs the same two numbers every time: wall time

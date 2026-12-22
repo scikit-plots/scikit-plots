@@ -1,0 +1,69 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_prune_workflow_runs.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir",
+    "."
+  ],
+  "mutations": [
+    {
+      "label": "the proof is deleted",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "        exclude_ids = {*exclude_ids, *kept}\n",
+      "new": "        exclude_ids = {*exclude_ids}\n"
+    },
+    {
+      "label": "a failed run is a proof",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "            or run.get(\"conclusion\") != \"success\"\n",
+      "new": ""
+    },
+    {
+      "label": "a push is a proof",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "            or run.get(\"event\") != \"pull_request\"\n",
+      "new": ""
+    },
+    {
+      "label": "the test run has no priority",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "            _matches(run, EVIDENCE),\n",
+      "new": "            False,\n"
+    },
+    {
+      "label": "merge time is ignored",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "sorted(merged, reverse=True)[:count]",
+      "new": "merged[:count]"
+    },
+    {
+      "label": "closed pull requests count",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "            if pull.get(\"merged_at\")\n",
+      "new": "            if True\n"
+    },
+    {
+      "label": "one page only",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "        page += 1\n    return [sha",
+      "new": "        break\n    return [sha"
+    },
+    {
+      "label": "a refused list is taken as empty",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "        if status != 200 or not isinstance(body, list):\n            raise PruneError(f\"listing pull requests",
+      "new": "        if status != 200 or not isinstance(body, list):\n            return []\n            raise PruneError(f\"listing pull requests"
+    },
+    {
+      "label": "off by default",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "        default=60,\n",
+      "new": "        default=0,\n"
+    }
+  ]
+}

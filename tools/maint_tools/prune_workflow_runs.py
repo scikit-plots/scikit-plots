@@ -16,7 +16,15 @@ A run is deleted only when ALL of these hold:
 3. it is not the run executing this script (``GITHUB_RUN_ID``);
 4. it was created before ``--before`` (when given);
 5. it was created more than ``--older-than-days`` days ago (when given);
-6. its workflow matches ``--workflow`` (when given).
+6. its workflow matches ``--workflow`` (when given);
+7. it is not the proof that a pull request was tested before its merge:
+   for each of the ``--keep-checked-prs`` newest merged pull requests one
+   successful run is kept, the test run (:data:`EVIDENCE`) when there is one.
+
+Deleting a run also deletes its checks from the commit. The *CI-Tests* score
+of the OpenSSF Scorecard counts, over the last 30 commits, the merged pull
+requests whose last commit has a successful check: after a prune on
+2026-12-22 it saw 6 of 30.
 
 Running it again deletes nothing more (idempotent). At most
 ``--max-delete`` runs are deleted in one go, to stay inside the API rate
@@ -46,6 +54,8 @@ from typing import Any, Callable, Iterable, Iterator
 
 API = "https://api.github.com"
 PAGE_SIZE = 100
+#: The workflow that runs the test suite on every pull request.
+EVIDENCE = "ci_codecov_test_coverage.yml"
 _REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 
 #: ``request(method, url) -> (status, parsed JSON or None)``.
@@ -183,6 +193,58 @@ def list_runs(request: Request, repo: str) -> Iterator[dict]:
         page += 1
 
 
+def merged_heads(request: Request, repo: str, branch: str, count: int) -> list[str]:
+    """
+    Return the last commit of the *count* newest pull requests merged into *branch*.
+
+    Raises
+    ------
+    PruneError
+        If they cannot be listed: without them nothing may be deleted.
+    """
+    merged: list[tuple[str, str]] = []
+    page = 1
+    while len(merged) < count:
+        status, body = request(
+            "GET",
+            f"{API}/repos/{repo}/pulls?state=closed&base={branch}&sort=updated"
+            f"&direction=desc&per_page={PAGE_SIZE}&page={page}",
+        )
+        if status != 200 or not isinstance(body, list):
+            raise PruneError(f"listing pull requests failed (HTTP {status}): {body!r}")
+        merged += [
+            (pull["merged_at"], pull["head"]["sha"])
+            for pull in body
+            if pull.get("merged_at")
+        ]
+        if len(body) < PAGE_SIZE:
+            break
+        page += 1
+    return [sha for _when, sha in sorted(merged, reverse=True)[:count]]
+
+
+def proofs(runs: Iterable[dict], heads: Iterable[str]) -> set[int]:
+    """Return for each commit the id of the one successful run that is kept."""
+    wanted = set(heads)
+    best: dict[str, tuple[bool, str, int]] = {}
+    for run in runs:
+        sha = run.get("head_sha")
+        if (
+            sha not in wanted
+            or run.get("conclusion") != "success"
+            or run.get("event") != "pull_request"
+        ):
+            continue
+        # The test run first, then the newest one.
+        rank = (
+            _matches(run, EVIDENCE),
+            str(run.get("created_at") or ""),
+            run["id"],
+        )
+        best[sha] = max(best.get(sha, rank), rank)
+    return {number for _test, _created, number in best.values()}
+
+
 def http_request(token: str) -> Request:
     """Return a :data:`Request` that calls the GitHub API with *token*."""
 
@@ -228,6 +290,8 @@ def prune(  # noqa: PLR0913
     workflow: str | None,
     exclude_ids: Iterable[int],
     max_delete: int,
+    keep_checked_prs: int = 0,
+    branch: str = "main",
     out: Any = None,
 ) -> tuple[int, int]:
     """
@@ -247,9 +311,22 @@ def prune(  # noqa: PLR0913
     out = sys.stdout if out is None else out
     if not _REPO.fullmatch(repo):
         raise PruneError(f"--repo must be OWNER/NAME; got {repo!r}.")
+    if keep_checked_prs < 0:
+        raise PruneError(f"--keep-checked-prs must be >= 0; got {keep_checked_prs}.")
     # Listed in full before any deletion: deleting shifts the pages.
+    runs: Iterable[dict] = list_runs(request, repo)
+    if keep_checked_prs:
+        runs = list(runs)
+        heads = merged_heads(request, repo, branch, keep_checked_prs)
+        kept = proofs(runs, heads)
+        exclude_ids = {*exclude_ids, *kept}
+        print(
+            f"kept as proof of tests: {len(kept)} run(s) for the {len(heads)} newest"
+            " merged pull requests",
+            file=out,
+        )
     chosen = select(
-        list_runs(request, repo),
+        runs,
         keep_latest=keep_latest,
         created_before=created_before,
         workflow=workflow,
@@ -306,6 +383,13 @@ def main(
     parser.add_argument("--before", default="")
     parser.add_argument("--workflow", default="")
     parser.add_argument("--max-delete", type=int, default=500)
+    parser.add_argument(
+        "--keep-checked-prs",
+        type=int,
+        default=60,
+        help="newest merged pull requests that keep one successful run (0: none)",
+    )
+    parser.add_argument("--branch", default="main", help="where they were merged")
     parser.add_argument("--apply", action="store_true", help="delete (default: dry run)")
     args = parser.parse_args(argv)
     try:
@@ -328,6 +412,8 @@ def main(
             workflow=args.workflow.strip() or None,
             exclude_ids=[int(current)] if current.isdigit() else [],
             max_delete=args.max_delete,
+            keep_checked_prs=args.keep_checked_prs,
+            branch=args.branch,
         )
     except PruneError as exc:
         print(f"prune_workflow_runs: {exc}", file=sys.stderr)

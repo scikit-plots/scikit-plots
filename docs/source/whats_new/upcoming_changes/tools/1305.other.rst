@@ -1,0 +1,3 @@
+- "CI Prune Workflow Runs" keeps one successful test run for each of the 60
+  newest merged pull requests. Deleting a run deletes its checks, and the
+  OpenSSF Scorecard then counts the pull request as merged without tests.
