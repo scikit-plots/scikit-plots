@@ -144,7 +144,7 @@ ok(deleted===1 && Object.keys(_consumedPageContextUrls).length===0, 'runtime: ma
   ];
   function _loadPinnedPageContexts(){}
   function _currentContextPageUrl(){return A;}
-  function _makesImages(){return false;}
+  function _answerKind(){ return ''; }
   function _currentPageContextActive(){return true;}
   async function _prepareCurrentPageContextItem(){return {kind:'page',contextRole:'current',title:'Current A',sourceUrl:A,text:'CUR-A',redactionFindings:[],invisibleRemoved:0};}
   function _log(){}

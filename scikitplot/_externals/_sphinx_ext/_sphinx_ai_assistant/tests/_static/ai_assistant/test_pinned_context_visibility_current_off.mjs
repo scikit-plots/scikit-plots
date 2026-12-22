@@ -70,7 +70,7 @@ ok(_pinnedPageContexts[0].name === 'Bayesian Inference', 'runtime: restored pin 
 
 const _loadPinnedPageContexts = loadFn;
 function _currentPageContextEnabled(){ return false; }
-function _makesImages(){ return false; }
+function _answerKind(){ return ''; }
 function _currentPageContextActive(){ return false; }
 function _currentContextPageUrl(){ return 'https://docs.test/004-next.html'; }
 var _currentPageContextCache = null;

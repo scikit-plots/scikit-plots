@@ -47,15 +47,17 @@ os.environ.update({
 
 import uvicorn  # noqa: E402
 from _space import _server  # noqa: E402
-from _space._utils import _own_key, _own_key_image  # noqa: E402
+from _space._utils import _own_key  # noqa: E402
 
 # The reader's own keys: every known provider is the one on this computer.
 _own_key.PROVIDERS.update({
     name: replace(row, url=f"{provider}/own/{name}/v1/chat/completions") for name, row in _own_key.PROVIDERS.items()})
-_own_key_image.IMAGE_PROVIDERS.update({
-    name: replace(row, models_url=None, url=f"{provider}/own/{name}/v1/" + (
-        "interactions" if name == "gemini" else "images/generations"))
-    for name, row in _own_key_image.IMAGE_PROVIDERS.items()})
+for kind, maker in _server.OWN_KEY_MEDIA.items():
+    path = {"image": "images/generations", "speech": "audio/speech"}[kind]
+    maker.providers.update({
+        name: replace(row, models_url=None, url=f"{provider}/own/{name}/v1/" + (
+            "interactions" if name == "gemini" else path))
+        for name, row in maker.providers.items()})
 _server._learn_publication_workflow_api_url = lambda _policy: f"{provider}/dispatches/x"
 
 

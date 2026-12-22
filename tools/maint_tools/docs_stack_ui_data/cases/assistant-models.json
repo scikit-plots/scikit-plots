@@ -295,7 +295,7 @@
     "fill | css: #ai-assistant-own-key-key | test-key-of-a-reader",
     "click | button: Show my models",
     "wait | 1",
-    "says | css: .ai-assistant-panel-own-key-status | 3 models",
+    "says | css: .ai-assistant-panel-own-key-status | 4 models",
     "fill | css: #ai-assistant-own-key-model | own/small",
     "click | css: .ai-assistant-panel-own-key button[type=submit]",
     "wait | 0.5",
@@ -413,7 +413,7 @@
     "fill | textbox: Your question | A red fox",
     "press | Enter",
     "wait | 2",
-    "see | css: .ai-assistant-panel-answer-image img",
+    "see | css: .ai-assistant-panel-answer-file img",
     "see | link: Download",
     "not-see | css: .ai-assistant-panel-user-turn-attachments",
     "click | button: Change this image",
@@ -421,7 +421,7 @@
     "fill | textbox: Your question | At night",
     "press | Enter",
     "wait | 2",
-    "see | css: .ai-assistant-panel-answer-image >> nth=1",
+    "see | css: .ai-assistant-panel-answer-file >> nth=1",
     "not-see | css: #ai-assistant-panel-image-note"
    ],
    "windows": [
@@ -454,8 +454,8 @@
     "reload",
     "click-if | button: Open AI Assistant",
     "wait | 1",
-    "see | css: .ai-assistant-panel-answer-image img",
-    "says | css: .ai-assistant-panel-answer-image | 640 × 400"
+    "see | css: .ai-assistant-panel-answer-file img",
+    "says | css: .ai-assistant-panel-answer-file | 640 × 400"
    ],
    "windows": [
     "desktop",
@@ -513,8 +513,135 @@
     "fill | textbox: Your question | sample:svg",
     "press | Enter",
     "wait | 2",
-    "says | css: .ai-assistant-panel-bubble--error | could not be read as an image",
-    "not-see | css: .ai-assistant-panel-answer-image"
+    "says | css: .ai-assistant-panel-bubble--error | could not be read",
+    "not-see | css: .ai-assistant-panel-answer-file"
+   ],
+   "windows": [
+    "desktop"
+   ],
+   "effect": "model"
+  },
+  {
+   "id": "models.own-key-speaks-a-text",
+   "title": "A text becomes an audio file",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use your own API key",
+    "choose | css: #ai-assistant-own-key-provider | Google Gemini",
+    "fill | css: #ai-assistant-own-key-key | test-key-of-a-reader",
+    "choose | css: #ai-assistant-own-key-answers | Speech (an audio file)",
+    "fill | css: #ai-assistant-own-key-model | own/voice-tts",
+    "fill | css: #ai-assistant-own-key-voice | Puck",
+    "click | css: .ai-assistant-panel-own-key button[type=submit]",
+    "wait | 0.5",
+    "not-see | css: #ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile",
+    "fill | textbox: Your question | Hello there",
+    "press | Enter",
+    "wait | 2",
+    "see | css: .ai-assistant-panel-answer-file audio",
+    "says | css: .ai-assistant-panel-answer-file | AI voice Puck",
+    "see | link: Download",
+    "not-see | button: Change this image",
+    "not-see | css: .ai-assistant-panel-user-turn-attachments"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "effect": "model"
+  },
+  {
+   "id": "models.own-key-speech-survives-the-next-page",
+   "title": "Paid speech, and the model with its voice, are still there after a reload",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use your own API key",
+    "choose | css: #ai-assistant-own-key-provider | OpenRouter",
+    "fill | css: #ai-assistant-own-key-key | test-key-of-a-reader",
+    "choose | css: #ai-assistant-own-key-answers | Speech (an audio file)",
+    "fill | css: #ai-assistant-own-key-model | own/voice-tts",
+    "fill | css: #ai-assistant-own-key-voice | alloy",
+    "click | css: .ai-assistant-panel-own-key button[type=submit]",
+    "wait | 0.5",
+    "not-see | css: #ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile",
+    "fill | textbox: Your question | Hello there",
+    "press | Enter",
+    "wait | 2",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "wait | 1",
+    "see | css: .ai-assistant-panel-answer-file audio",
+    "says | css: .ai-assistant-panel-answer-file | AI voice alloy",
+    "see | css: #ai-assistant-panel-input[placeholder^=\"Text to speak\"]"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "effect": "model"
+  },
+  {
+   "id": "models.own-key-long-text-is-not-billed",
+   "title": "A text that takes too long to say is not sent",
+   "kind": "failure",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use your own API key",
+    "choose | css: #ai-assistant-own-key-provider | Google Gemini",
+    "fill | css: #ai-assistant-own-key-key | test-key-of-a-reader",
+    "choose | css: #ai-assistant-own-key-answers | Speech (an audio file)",
+    "fill | css: #ai-assistant-own-key-model | own/voice-tts",
+    "click | css: .ai-assistant-panel-own-key button[type=submit]",
+    "wait | 0.5",
+    "not-see | css: #ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile",
+    "fill | textbox: Your question | 語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語",
+    "press | Enter",
+    "wait | 1",
+    "says | css: .ai-assistant-panel-bubble--error | takes too long to say",
+    "not-see | css: .ai-assistant-panel-answer-file"
+   ],
+   "windows": [
+    "desktop"
+   ],
+   "effect": "model"
+  },
+  {
+   "id": "models.own-key-speech-is-no-script",
+   "title": "A script in place of the audio is refused",
+   "kind": "hostile",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use your own API key",
+    "choose | css: #ai-assistant-own-key-provider | OpenRouter",
+    "fill | css: #ai-assistant-own-key-key | test-key-of-a-reader",
+    "choose | css: #ai-assistant-own-key-answers | Speech (an audio file)",
+    "fill | css: #ai-assistant-own-key-model | own/voice-tts",
+    "click | css: .ai-assistant-panel-own-key button[type=submit]",
+    "wait | 0.5",
+    "not-see | css: #ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile",
+    "fill | textbox: Your question | sample:svg",
+    "press | Enter",
+    "wait | 2",
+    "says | css: .ai-assistant-panel-bubble--error | could not be read",
+    "not-see | css: .ai-assistant-panel-answer-file"
    ],
    "windows": [
     "desktop"

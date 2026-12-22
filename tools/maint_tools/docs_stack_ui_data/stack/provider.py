@@ -16,9 +16,10 @@ it refuses everything. It offers ``demo/broke``, which nobody else has, and
 
 The addresses below ``/own/`` are the providers of a reader's own key. They take
 :data:`OWN_KEY` (or :data:`EMPTY_KEY`, an account without credit) and offer
-``own/small`` and ``own/large``, and ``own/picture-image``, which makes images: blue
-ones, and orange ones when it changes an image. ``sample:decline``,
-``sample:quota`` and ``sample:svg`` in a description show what else happens.
+``own/small`` and ``own/large``; ``own/picture-image``, which makes images: blue
+ones, and orange ones when it changes an image; and ``own/voice-tts``, which
+makes a short tone. ``sample:decline``, ``sample:quota`` and ``sample:svg`` (a
+script in place of the file) in a text show what else happens.
 
 A question that holds a word of :data:`SAMPLES`, such as ``sample:table``, gets
 that answer: Markdown, code or files, as real models write them.
@@ -28,10 +29,13 @@ permission does. Nothing here leaves this computer.
 """
 
 import base64
+import io
 import json
+import math
 import struct
 import sys
 import time
+import wave
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -68,6 +72,18 @@ def png(red, green, blue, width=640, height=400):
 
     return (b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
             + part(b"IDAT", zlib.compress(rows)) + part(b"IEND", b""))
+
+
+def tone(seconds=2, rate=24000):
+    """Return a quiet tone, as the WAV that Google answers with."""
+    with io.BytesIO() as out:
+        with wave.open(out, "wb") as sound:
+            sound.setnchannels(1)
+            sound.setsampwidth(2)
+            sound.setframerate(rate)
+            sound.writeframes(b"".join(
+                struct.pack("<h", int(2000 * math.sin(i * 0.115))) for i in range(int(seconds * rate))))
+        return out.getvalue()
 
 
 def draft(text):
@@ -116,14 +132,18 @@ class Provider(BaseHTTPRequestHandler):
         if self.refused_key():
             return None
         if self.path.startswith("/own/"):
-            return self.answer({"data": [{"id": "own/small"}, {"id": "own/large"}, {"id": "own/picture-image"}]})
+            return self.answer({"data": [{"id": "own/small"}, {"id": "own/large"}, {"id": "own/picture-image"},
+                                         {"id": "own/voice-tts"}]})
         names = ("demo/broke", "demo/writer") if self.path.startswith("/empty/") else MODELS
         return self.answer({"data": [{"id": name} for name in names]})
 
-    def image(self, body):
-        """Make or change an image, in the two ways providers do."""
+    def file(self, body):
+        """Make speech, or make or change an image, in the ways providers do."""
         time.sleep(0.5)
-        google = "input" in body
+        speech = self.path.endswith("/audio/speech")
+        google = "input" in body and not speech
+        if speech or "audio" in json.dumps(body.get("response_format")):
+            return self.speech(body, google)
         asked = json.dumps(body["input"] if google else body["prompt"])
         if "sample:quota" in asked:
             return self.answer({"error": {"message": "Quota exceeded, limit: 0, model: x"}}, 429)
@@ -133,20 +153,38 @@ class Provider(BaseHTTPRequestHandler):
         data = base64.b64encode(data).decode()
         if not google:
             return self.answer({"data": [{"b64_json": data}]})
+        return self.google(asked, {"type": "image", "mime_type": "image/png", "data": data})
+
+    def speech(self, body, google):
+        """Say a text: a tone, or a script for ``sample:svg``."""
+        asked = json.dumps(body["input"])
+        if "sample:quota" in asked:
+            return self.answer({"error": {"message": "Quota exceeded, limit: 0, model: x"}}, 429)
+        data = b"<svg onload='window.__canary=1'/>" if "sample:svg" in asked else tone()
+        if google:
+            return self.google(asked, {"type": "audio", "data": base64.b64encode(data).decode()})
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/mpeg")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        return self.wfile.write(data)
+
+    def google(self, asked, made):
+        """Answer as Google's Interactions interface does."""
         content = [{"type": "text", "text": "I would rather not."}]
         if "sample:decline" not in asked:
-            content.append({"type": "image", "mime_type": "image/png", "data": data})
+            content.append(made)
         return self.answer({"status": "completed", "steps": [{"type": "model_output", "content": content}]})
 
     def do_POST(self):
-        """Answer a chat or an image, or refuse a publication."""
+        """Answer a chat or make a file, or refuse a publication."""
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if "dispatches" in self.path:
             return self.answer({"message": "Resource not accessible by personal access token"}, 403)
         if self.refused_key():
             return None
-        if self.path.endswith(("/interactions", "/images/generations", "/images/edits")):
-            return self.image(body)
+        if self.path.endswith(("/interactions", "/images/generations", "/images/edits", "/audio/speech")):
+            return self.file(body)
         COUNT["answers"] += 1
         model, asked = body["model"], body["messages"][-1]["content"]
         time.sleep(0.3)

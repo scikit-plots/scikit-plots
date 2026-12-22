@@ -1,0 +1,3 @@
+- AI assistant: with their own key for Google Gemini or OpenRouter, readers can
+  turn a text into an audio file and choose the voice. The model gets that text
+  only, and the audio stays in the browser for at most a day.

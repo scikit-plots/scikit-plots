@@ -1133,10 +1133,21 @@ The answer is the image (PNG, JPEG or WebP), or JSON with `code` and `message`. 
 make images; `"answers"` of each provider in `/health` says so. `GET
 /v1/own-key/models?answers=image` lists likely image models first.
 
-- **Google gives keys without billing no images.** The proxy says so (`OWN_KEY_NO_IMAGE_QUOTA`)
-  instead of "try again".
+`POST /v1/own-key/speech` says one text, with the same headers:
+
+```bash
+  -d '{"model": "gemini-3.8-flash-tts", "text": "Hello there.", "voice": "Kore"}' -o hello.wav
+```
+
+The answer is WAV (Gemini) or MP3 (OpenRouter). `voice` is optional. `GET
+/v1/own-key/models?answers=speech` also has `voices`: names by model, `*` for every model. A text
+has at most 4,000 letters, some five minutes; a Chinese, Japanese or Korean character counts as
+three. OpenAI is left out because it switches its speech interface off on 6 January 2027.
+
+- **Google gives keys without billing no images and no speech.** The proxy says so
+  (`OWN_KEY_NO_MEDIA_QUOTA`) instead of "try again".
 - Google keeps requests by default; the proxy asks it not to.
-- A failed image is not asked for twice, because the provider may have billed it.
+- A failed file is not asked for twice, because the provider may have billed it.
 
 - The key is used for the one request it came with. It is not stored, logged or returned.
 - It goes to the provider it was sent for and nowhere else. The providers are a fixed table in
@@ -1155,14 +1166,14 @@ offers it, so nothing has to be set in `conf.py`. The panel
 - sends it only to the proxy it was typed for, over HTTPS, and follows no redirect with it;
 - saves the added model with the provider's name and without the key.
 
-**Images.** For Gemini, OpenAI and OpenRouter the form asks "It answers with": text or an image.
+**Images and speech.** The form asks "It answers with" when the provider can make more than text.
 A model for images gets the reader's description only, never the page. **Change this image** sends
-that image along with the next description. While "Remember conversation in this tab" is on, images
-are kept in the browser (IndexedDB) so that the next page still has them. They are deleted with the
+that image along with the next description. A model for speech gets the text only and says it word
+for word. While "Remember conversation in this tab" is on, these files are kept in the browser (IndexedDB) so that the next page still has them. They are deleted with the
 conversation, or when the assistant is opened more than a day later. Exports and shared links hold
-the description, not the image.
+the text, not the file.
 
-Files, audio and video still need a model of the site.
+Files as a source and video still need a model of the site.
 
 ### What protects the bill
 
