@@ -221,6 +221,168 @@ This part is written by the tool from the cases. Do not edit it.
 
 #### `_sphinx_ai_assistant`
 
+<details><summary><code>answer.inline-code</code> (normal) Inline code is shown letter by letter</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:inline`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → `.ai-md-inline-code` says `f(*args, **kwargs)`
+8. → `.ai-md-inline-code` says `x[i](n)`
+
+</details>
+
+<details><summary><code>answer.table</code> (normal) A table is shown as a table</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:table`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → `.ai-assistant-panel-bubble--assistant table` is visible
+8. → `.ai-assistant-panel-bubble--assistant` does not say `:--`
+
+</details>
+
+<details><summary><code>answer.numbered-steps</code> (normal) Steps with code between them keep their numbers</summary>
+
+Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:steps`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → there are 1 of `.ai-md-ol[start='2'], .ai-md-ol > li:nth-child(2)`
+
+</details>
+
+<details><summary><code>answer.message-is-visible</code> (normal) A message of the panel is on top of the panel</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/messages-of-the-panel-are-hidden-behind-it.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Copy this answer**
+8. Wait 0.4 s
+9. → `.ai-assistant-notification` is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>answer.copy-code-says-code</code> (normal) Copying code reports code</summary>
+
+Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/copy-says-done-when-nothing-was-copied.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:command`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Copy code**
+8. → the clipboard holds `pip install scikit-plots`
+9. → `.ai-assistant-notification` does not say `Markdown`
+
+</details>
+
+<details><summary><code>answer.patch-formats</code> (normal) A change can be saved as a diff and as a commit</summary>
+
+Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/patches-only-fit-git-am-and-their-own-first-version.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:files`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **More options for src/app.py**
+8. → the menuitem **Download diff…** is visible
+9. → the menuitem **Download commit…** is visible
+
+</details>
+
+<details><summary><code>answer.file-card-name</code> (normal) The card of a file shows its name</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/file-cards-hide-the-file-name.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:files`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → there are 2 of `.ai-assistant-panel-changed-file-preview .ai-md-artifact-name`
+
+</details>
+
+<details><summary><code>answer.line-numbers</code> (normal) One line of code has one number</summary>
+
+Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/line-numbers-do-not-match-the-code.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:command`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → `.ai-md-file-gutter` says `1`
+8. → `.ai-md-file-gutter` does not say `2`
+
+</details>
+
+<details><summary><code>answer.files-and-previews</code> (normal) Files of an answer can be opened and saved</summary>
+
+Sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:files`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Preview src/app.py**
+8. → the button **Close attachment preview** is visible
+9. Press the key `Escape`
+10. → the button **Close attachment preview** is not visible
+11. Press the button **Download latest src/app.py under its own name**
+12. → a file named `app.py` was saved
+13. Press the button **Download all 2 files**
+14. → a file named `changed-files-.*zip` was saved
+
+</details>
+
+<details><summary><code>answer.continue-file</code> (normal) A file of an answer goes along with the next question</summary>
+
+Sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:files`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **More options for conf/app.yaml**
+8. Press the menuitem **Continue editing…**
+9. → the button **Preview app.yaml…** is visible
+10. Type into the textbox **Your question**: `Make a 2`
+11. Press the key `Enter`
+12. Wait 2 s
+13. → what went to the chat service contains `a: 1`
+
+</details>
+
 <details><summary><code>panel.draft-other-page</code> (normal) It is there on another page too</summary>
 
 Sites: main, learn · windows: desktop, phone · effect: browser
@@ -681,6 +843,215 @@ Sites: main, learn · windows: desktop · effect: model
 6. Press the button **Feedback options**
 7. Press the button **Show detailed feedback form**
 8. → the button **Excellent! (+5)** is visible
+
+</details>
+
+<details><summary><code>answer.rating-is-private-first</code> (edge) A thumb alone sends nothing</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/one-press-on-a-thumb-sends-question-answer-and-files.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press `.ai-assistant-fbk-quick-btn[data-value='-1']`
+8. Wait 1 s
+9. → 0 request(s) went to the feedback service since the page was opened
+
+</details>
+
+<details><summary><code>answer.question-after-reload</code> (edge) After a reload an answer is shared with its own question</summary>
+
+Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/restored-answers-belong-to-the-last-question.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `Question ONE?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Type into the textbox **Your question**: `Question TWO?`
+8. Press the key `Enter`
+9. Wait 2 s
+10. Reload the page
+11. Press the button **Open AI Assistant** if it is shown
+12. Wait 0.8 s
+13. Press the button **More actions**
+14. Press the menuitem **Share this answer**
+15. → the clipboard holds `Q: Question ONE?`
+
+</details>
+
+<details><summary><code>answer.bookmark-after-reload</code> (edge) A bookmark is there after a reload</summary>
+
+Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/restored-answers-belong-to-the-last-question.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `Question ONE?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **More actions**
+8. Press the menuitem **Bookmark this answer**
+9. Press the key `Escape`
+10. Wait 1 s
+11. Press the button **Open AI Assistant** if it is shown
+12. Wait 0.8 s
+13. Type into the textbox **Your question**: `Question TWO?`
+14. Press the key `Enter`
+15. Wait 2 s
+16. Reload the page
+17. Press the button **Open AI Assistant** if it is shown
+18. Wait 0.8 s
+19. Press the button **More actions**
+20. → the menuitem **Remove bookmark…** is visible
+
+</details>
+
+<details><summary><code>answer.ratings-after-reload</code> (edge) After a reload every answer can still be rated</summary>
+
+Sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/one-rating-hides-all-ratings-after-reload.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `Question ONE?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Type into the textbox **Your question**: `Question TWO?`
+8. Press the key `Enter`
+9. Wait 2 s
+10. Press `.ai-assistant-fbk-quick-btn[data-value='1']`
+11. Wait 0.5 s
+12. Reload the page
+13. Press the button **Open AI Assistant** if it is shown
+14. Wait 0.8 s
+15. → there are 2 of `.ai-assistant-fbk-quick`
+
+</details>
+
+<details><summary><code>answer.ask-again-keeps-draft</code> (edge) Asking again leaves the question that is being written</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/ask-again-takes-over-the-text-field.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Type into the textbox **Your question**: `my unsent draft`
+8. Press the button **Ask this question again…**
+9. Wait 2 s
+10. → 2 request(s) went to the chat service since the page was opened
+11. → the textbox **Your question** holds `my unsent draft`
+
+</details>
+
+<details><summary><code>answer.ask-again-twice</code> (edge) Asking again with a quick second press asks once</summary>
+
+Sites: main · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/ask-again-takes-over-the-text-field.md`
+
+On learn the second press comes too late to be sent; the same code runs there.
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Ask this question again…** twice, quickly
+8. Wait 2 s
+9. → 2 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>answer.thumb-keeps-comment</code> (edge) A thumb keeps the comment that is being written</summary>
+
+Sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-thumb-deletes-the-typed-comment.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Feedback options**
+8. Press the button **Show detailed feedback form**
+9. Wait 0.8 s
+10. Type into the textbox **Feedback details**: `It misses the units.`
+11. Press `.ai-assistant-fbk-quick-btn[data-value='1']`
+12. Wait 0.5 s
+13. Press the button **Edit your feedback submission** if it is shown
+14. → the textbox **Feedback details** holds `It misses the units.`
+
+</details>
+
+<details><summary><code>answer.escape-in-more</code> (edge) Escape in More closes the menu, not the panel</summary>
+
+Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/menus-under-an-answer-do-not-behave-like-menus.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **More actions**
+8. Press the key `Escape`
+9. Wait 1 s
+10. → the menuitem **Share this answer** is not visible
+11. → the textbox **Your question** is visible
+
+</details>
+
+<details><summary><code>answer.escape-in-file-menu</code> (edge) Escape in the menu of a file closes the menu, not the panel</summary>
+
+Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/menus-under-an-answer-do-not-behave-like-menus.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:files`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **More options for src/app.py**
+8. Press the key `Escape`
+9. Wait 1 s
+10. → the textbox **Your question** is visible
+
+</details>
+
+<details><summary><code>answer.hidden-entries</code> (edge) A closed menu has no entries for the keyboard</summary>
+
+Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/menus-under-an-answer-do-not-behave-like-menus.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. → the button **Show detailed feedback form** is not visible
+
+</details>
+
+<details><summary><code>answer.one-name-for-one-snippet</code> (edge) The same code has the same file name at the block and at its card</summary>
+
+Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/an-answer-has-too-many-controls.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:steps`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **Download code**
+8. Wait 0.5 s
+9. → a file named `.*-1\.sh` was saved
 
 </details>
 

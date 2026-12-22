@@ -1,0 +1,447 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_ai_assistant",
+ "sites": [
+  "main",
+  "learn"
+ ],
+ "cases": [
+  {
+   "id": "answer.rating-is-private-first",
+   "title": "A thumb alone sends nothing",
+   "kind": "edge",
+   "effect": "publish",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/one-press-on-a-thumb-sends-question-answer-and-files.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | css: .ai-assistant-fbk-quick-btn[data-value='-1']",
+    "wait | 1",
+    "sent | feedback | 0"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "answer.question-after-reload",
+   "title": "After a reload an answer is shared with its own question",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/restored-answers-belong-to-the-last-question.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | Question ONE?",
+    "press | Enter",
+    "wait | 2",
+    "fill | textbox: Your question | Question TWO?",
+    "press | Enter",
+    "wait | 2",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: More actions",
+    "click | menuitem: Share this answer",
+    "copied | Q: Question ONE?"
+   ]
+  },
+  {
+   "id": "answer.bookmark-after-reload",
+   "title": "A bookmark is there after a reload",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/restored-answers-belong-to-the-last-question.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | Question ONE?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: More actions",
+    "click | menuitem: Bookmark this answer",
+    "press | Escape",
+    "wait | 1",
+    "click-if | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | Question TWO?",
+    "press | Enter",
+    "wait | 2",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: More actions",
+    "see | menuitem: Remove bookmark…"
+   ]
+  },
+  {
+   "id": "answer.ratings-after-reload",
+   "title": "After a reload every answer can still be rated",
+   "kind": "edge",
+   "effect": "publish",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/one-rating-hides-all-ratings-after-reload.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | Question ONE?",
+    "press | Enter",
+    "wait | 2",
+    "fill | textbox: Your question | Question TWO?",
+    "press | Enter",
+    "wait | 2",
+    "click | css: .ai-assistant-fbk-quick-btn[data-value='1']",
+    "wait | 0.5",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "wait | 0.8",
+    "count | css: .ai-assistant-fbk-quick | 2"
+   ]
+  },
+  {
+   "id": "answer.inline-code",
+   "title": "Inline code is shown letter by letter",
+   "kind": "normal",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:inline",
+    "press | Enter",
+    "wait | 2",
+    "says | css: .ai-md-inline-code | f(*args, **kwargs)",
+    "says | css: .ai-md-inline-code | x[i](n)"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "answer.table",
+   "title": "A table is shown as a table",
+   "kind": "normal",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:table",
+    "press | Enter",
+    "wait | 2",
+    "see | css: .ai-assistant-panel-bubble--assistant table",
+    "not-says | css: .ai-assistant-panel-bubble--assistant | :--"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "answer.numbered-steps",
+   "title": "Steps with code between them keep their numbers",
+   "kind": "normal",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/answers-are-shown-by-a-partial-markdown-reader.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:steps",
+    "press | Enter",
+    "wait | 2",
+    "count | css: .ai-md-ol[start='2'], .ai-md-ol > li:nth-child(2) | 1"
+   ]
+  },
+  {
+   "id": "answer.message-is-visible",
+   "title": "A message of the panel is on top of the panel",
+   "kind": "normal",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/messages-of-the-panel-are-hidden-behind-it.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Copy this answer",
+    "wait | 0.4",
+    "reachable | css: .ai-assistant-notification"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "answer.copy-code-says-code",
+   "title": "Copying code reports code",
+   "kind": "normal",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/copy-says-done-when-nothing-was-copied.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:command",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Copy code",
+    "copied | pip install scikit-plots",
+    "not-says | css: .ai-assistant-notification | Markdown"
+   ]
+  },
+  {
+   "id": "answer.ask-again-keeps-draft",
+   "title": "Asking again leaves the question that is being written",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/ask-again-takes-over-the-text-field.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "fill | textbox: Your question | my unsent draft",
+    "click | button: Ask this question again…",
+    "wait | 2",
+    "sent | chat | 2",
+    "holds | textbox: Your question | my unsent draft"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "answer.ask-again-twice",
+   "title": "Asking again with a quick second press asks once",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/ask-again-takes-over-the-text-field.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "double-click | button: Ask this question again…",
+    "wait | 2",
+    "sent | chat | 2"
+   ],
+   "sites": [
+    "main"
+   ],
+   "why": "On learn the second press comes too late to be sent; the same code runs there."
+  },
+  {
+   "id": "answer.thumb-keeps-comment",
+   "title": "A thumb keeps the comment that is being written",
+   "kind": "edge",
+   "effect": "publish",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-thumb-deletes-the-typed-comment.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Feedback options",
+    "click | button: Show detailed feedback form",
+    "wait | 0.8",
+    "fill | textbox: Feedback details | It misses the units.",
+    "click | css: .ai-assistant-fbk-quick-btn[data-value='1']",
+    "wait | 0.5",
+    "click-if | button: Edit your feedback submission",
+    "holds | textbox: Feedback details | It misses the units."
+   ]
+  },
+  {
+   "id": "answer.patch-formats",
+   "title": "A change can be saved as a diff and as a commit",
+   "kind": "normal",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/patches-only-fit-git-am-and-their-own-first-version.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:files",
+    "press | Enter",
+    "wait | 2",
+    "click | button: More options for src/app.py",
+    "see | menuitem: Download diff…",
+    "see | menuitem: Download commit…"
+   ]
+  },
+  {
+   "id": "answer.file-card-name",
+   "title": "The card of a file shows its name",
+   "kind": "normal",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/file-cards-hide-the-file-name.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:files",
+    "press | Enter",
+    "wait | 2",
+    "count | css: .ai-assistant-panel-changed-file-preview .ai-md-artifact-name | 2"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "answer.line-numbers",
+   "title": "One line of code has one number",
+   "kind": "normal",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/line-numbers-do-not-match-the-code.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:command",
+    "press | Enter",
+    "wait | 2",
+    "says | css: .ai-md-file-gutter | 1",
+    "not-says | css: .ai-md-file-gutter | 2"
+   ]
+  },
+  {
+   "id": "answer.escape-in-more",
+   "title": "Escape in More closes the menu, not the panel",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/menus-under-an-answer-do-not-behave-like-menus.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: More actions",
+    "press | Escape",
+    "wait | 1",
+    "not-see | menuitem: Share this answer",
+    "see | textbox: Your question"
+   ]
+  },
+  {
+   "id": "answer.escape-in-file-menu",
+   "title": "Escape in the menu of a file closes the menu, not the panel",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/menus-under-an-answer-do-not-behave-like-menus.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:files",
+    "press | Enter",
+    "wait | 2",
+    "click | button: More options for src/app.py",
+    "press | Escape",
+    "wait | 1",
+    "see | textbox: Your question"
+   ]
+  },
+  {
+   "id": "answer.hidden-entries",
+   "title": "A closed menu has no entries for the keyboard",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/menus-under-an-answer-do-not-behave-like-menus.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "not-see | button: Show detailed feedback form"
+   ]
+  },
+  {
+   "id": "answer.one-name-for-one-snippet",
+   "title": "The same code has the same file name at the block and at its card",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/an-answer-has-too-many-controls.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:steps",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Download code",
+    "wait | 0.5",
+    "downloaded | .*-1\\.sh"
+   ]
+  },
+  {
+   "id": "answer.files-and-previews",
+   "title": "Files of an answer can be opened and saved",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:files",
+    "press | Enter",
+    "wait | 2",
+    "click | button: Preview src/app.py",
+    "see | button: Close attachment preview",
+    "press | Escape",
+    "not-see | button: Close attachment preview",
+    "click | button: Download latest src/app.py under its own name",
+    "downloaded | app.py",
+    "click | button: Download all 2 files",
+    "downloaded | changed-files-.*zip"
+   ]
+  },
+  {
+   "id": "answer.continue-file",
+   "title": "A file of an answer goes along with the next question",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:files",
+    "press | Enter",
+    "wait | 2",
+    "click | button: More options for conf/app.yaml",
+    "click | menuitem: Continue editing…",
+    "see | button: Preview app.yaml…",
+    "fill | textbox: Your question | Make a 2",
+    "press | Enter",
+    "wait | 2",
+    "sent-text | chat | a: 1"
+   ]
+  }
+ ]
+}
