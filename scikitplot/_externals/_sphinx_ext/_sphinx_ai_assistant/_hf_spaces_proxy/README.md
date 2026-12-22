@@ -1028,6 +1028,7 @@ All values are in seconds.  Non-integer values silently fall back to the default
 | `MAX_UPSTREAM_RESPONSE_BYTES` | `8388608` | Maximum decoded upstream response body accepted by the proxy. Enforced while streaming before whole-body buffering and hard-clamped to 32 MiB. Oversize or malformed declared lengths fail closed. |
 | `CHAT_RATE_LIMIT_PER_HOUR` | `30` | Chat requests per resolved client identity. Enforced by the selected local or Redis backend. |
 | `PAID_REQUESTS_PER_DAY` | `0` (no cap) | Spend guard: one deployment-wide cap on requests that reach a real chat, document, image, audio or video backend, per fixed 24-hour window, across **all** callers (rotating addresses does not split it). Stub and diagnostic generators never count. Uses the Redis limiter when configured. `/health` shows it under `capabilities.spend_guard`. |
+| `OWN_KEY_ENABLED` | `true` | Readers may use a known provider with their own key, see [A reader's own key](#a-readers-own-key). `false` refuses such requests. |
 | `PAID_REQUESTS_REQUIRE_ORIGIN` | `true` | Spend guard: refuse those billed requests when they carry no browser `Origin` (curl, scripts, other servers); `false` allows them. Foreign browser origins are already refused by `ALLOWED_ORIGINS`. A header can be forged, so this filters casual reuse; the window and the cap are the hard bounds. |
 | `PAID_ACCESS_MODE` | `window` | `window`: billed backends are in **standby** (refused before anything is forwarded; stub models keep working) until the owner opens a window. `open`: always reachable (the cap still applies). An unknown value means `window`. |
 | `PROXY_ADMIN_TOKEN` | empty | **Secret**, at least 32 characters with at least 12 distinct ones (generate one: `python -c "import secrets; print(secrets.token_urlsafe(32))"`), for the owner routes `GET/POST /admin/paid-access`. Kept only as a SHA-256 digest, compared in constant time, never logged. Without it a `window` deployment cannot be opened: it stays in standby. |
@@ -1105,6 +1106,28 @@ safe default. To control it yourself:
 Each wrong token counts toward the lock, so check once, fix, then check again. With the token
 working, open or close billed access from the status page (**Owner**) or with the commands in
 [Opening and closing billed access](#opening-and-closing-billed-access).
+
+### A reader's own key
+
+A reader with an account at a provider can use it here instead of the site's models. The
+question then costs the site nothing, so it also works in standby.
+
+| Header | Holds |
+|---|---|
+| `X-Model-Provider` | one of the ids under `capabilities.own_key.providers` in `/health` |
+| `X-Model-Key` | the reader's key |
+
+`POST /v1/chat/completions` with both headers asks that provider for the `model` of the request.
+`GET /v1/own-key/models` lists the models the key may use.
+
+- The key is used for the one request it came with. It is not stored, logged or returned.
+- It goes to the provider it was sent for and nowhere else. The providers are a fixed table in
+  `_space/_utils/_own_key.py`; an address from the browser is never used.
+- The rules for `Origin` and the hourly limit per address apply. The daily budget does not.
+- The answer limit is at least 8,000 tokens, because reasoning counts towards it.
+- A refusal of one reader's key is never remembered for the others.
+
+A new provider with an OpenAI-compatible chat address is one entry in that table.
 
 ### What protects the bill
 

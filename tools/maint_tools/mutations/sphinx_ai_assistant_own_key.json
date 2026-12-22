@@ -1,0 +1,87 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__own_key.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "an own key waits for the site's money",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        if own is not None:\n            endpoints, model = (own,), chat_req.model\n        else:\n            await _admit",
+      "new": "        if own is not None:\n            endpoints, model = (own,), chat_req.model\n        if True:\n            await _admit"
+    },
+    {
+      "label": "scripts may use it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    _require_browser_origin(request, operation=\"own-key\")\n",
+      "new": ""
+    },
+    {
+      "label": "the switch does nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if not OWN_KEY_ENABLED:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a refusal is taken for the site's",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    classify = own_refusal if endpoint.any_model else classify_refusal\n",
+      "new": "    classify = classify_refusal\n"
+    },
+    {
+      "label": "a full account is taken for a busy one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "in {400, 422} or endpoint.any_model:",
+      "new": "in {400, 422}:"
+    },
+    {
+      "label": "the list is free of limits",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        scope=\"chat\",\n    )\n    if not allowed:\n        raise HTTPException(\n            status_code=429,\n            detail=\"Rate limit exceeded for chat requests.\",\n            headers={\"Retry-After\": \"3600\"},\n        )\n    own = _own",
+      "new": "        scope=\"chat\",\n    )\n    own = _own"
+    },
+    {
+      "label": "any provider",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_own_key.py",
+      "old": "    if provider is None:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "any text is a key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_own_key.py",
+      "old": "    if not _KEY.fullmatch(key):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "OpenAI gets the old field",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_own_key.py",
+      "old": "            limit_field=\"max_completion_tokens\",\n",
+      "new": ""
+    },
+    {
+      "label": "no room for reasoning",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_own_key.py",
+      "old": "max(int(payload.pop(\"max_tokens\")), MIN_TOKEN_LIMIT)",
+      "new": "int(payload.pop(\"max_tokens\"))"
+    },
+    {
+      "label": "Gemini names keep their prefix",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_own_key.py",
+      "old": "i.removeprefix(\"models/\")",
+      "new": "i"
+    },
+    {
+      "label": "any model name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py",
+      "old": "            return MODEL_ID.fullmatch(model) is not None\n",
+      "new": "            return True\n"
+    }
+  ]
+}

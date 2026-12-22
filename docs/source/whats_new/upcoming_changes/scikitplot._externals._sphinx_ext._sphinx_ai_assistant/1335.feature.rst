@@ -1,0 +1,3 @@
+- AI assistant proxy: a request may bring its own key for Anthropic, Google
+  Gemini, OpenAI, Mistral, DeepSeek, Moonshot, OpenRouter, Hugging Face or
+  Nebius. The key is used for that request only.
