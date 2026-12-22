@@ -5292,15 +5292,17 @@ async def _chat_request_transport(
     cannot make the Space read large uploads that only a stub could answer.
     """
     endpoints = _site_endpoints(request.headers)
+    # The whole namespace: "stub/slow:1500" and "stub/error:503" carry an
+    # argument. _stub_intercept answers every one of them here.
+    namespaces = (*accepted_namespaces(endpoints), "stub")
     standby = _PAID_ACCESS.state() == "standby"
     cap = STANDBY_MAX_REQUEST_BYTES if standby else None
     content_type = request.headers.get("content-type", "").lower()
     if content_type.startswith("multipart/form-data"):
         body, chat, uploads, stats = await parse_resource_chat_request(
             request,
-            allowed_models=accepted_models(endpoints)
-            + tuple("stub/" + mode for mode in stub_modes()),
-            allowed_namespaces=accepted_namespaces(endpoints),
+            allowed_models=accepted_models(endpoints),
+            allowed_namespaces=namespaces,
             max_request_bytes=min(
                 RESOURCE_MAX_REQUEST_BYTES, cap or RESOURCE_MAX_REQUEST_BYTES
             ),
@@ -5317,9 +5319,8 @@ async def _chat_request_transport(
         body = await _validated_body(request)
     chat = parse_chat_request(
         body,
-        allowed_models=accepted_models(endpoints)
-        + tuple("stub/" + mode for mode in stub_modes()),
-        allowed_namespaces=accepted_namespaces(endpoints),
+        allowed_models=accepted_models(endpoints),
+        allowed_namespaces=namespaces,
     )
     if chat.resources:
         raise ResourceTransportError("declared resources require multipart/form-data")
