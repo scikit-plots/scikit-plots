@@ -70,7 +70,7 @@ globalThis._INJECTION_THRESHOLD =
 
 for (const name of [
   '_stripInvisibleChars', '_untrustedNonce', '_fenceUntrusted',
-  '_redactSecrets', '_redactionSummary', '_announceRedaction',
+  '_withoutEscapes', '_redactSecrets', '_redactionSummary', '_announceRedaction',
   '_scanInjection', '_injectionSummary', '_announceInjection',
 ]) {
   globalThis[name] = (0, eval)('(' + extract(name) + ')');

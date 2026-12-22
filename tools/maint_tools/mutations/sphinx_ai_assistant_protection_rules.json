@@ -132,6 +132,48 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_cf_worker/index.js",
       "old": "    [/\\beyJ",
       "new": "    [/\\bZyJ"
+    },
+    {
+      "label": "panel: a code block is copied with escapes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "replacement: function (_escaped, node) { return _codeBlockMarkdown(node); }",
+      "new": "replacement: function (_escaped, node) { return '\\n\\n```\\n' + _escaped + '\\n```\\n\\n'; }"
+    },
+    {
+      "label": "panel: Markdown escapes hide a secret",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var view = _withoutEscapes(text);\n",
+      "new": "        var view = { plain: text, removed: [] };\n"
+    },
+    {
+      "label": "panel: positions are not moved back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            return position + seen;",
+      "new": "            return position;"
+    },
+    {
+      "label": "panel: the end of a secret stays behind",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (last && range.start < last.end) last.end = Math.max(last.end, range.end);\n            else joined.push(range);",
+      "new": "            if (!last || range.start >= last.end) joined.push(range);\n            else last.end = Math.min(last.end, range.end);"
+    },
+    {
+      "label": "panel: a fence inside a block ends it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (run.length >= fence.length) fence = run + '`';",
+      "new": "            void run;"
+    },
+    {
+      "label": "panel: Sphinx' language is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            named = wrapper && ",
+      "new": "            named = null && "
+    },
+    {
+      "label": "panel: the feedback widget is part of the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'.sphinx-feedback-mount', '.sk-collection-controls',",
+      "new": "'.sk-collection-controls',"
     }
   ]
 }

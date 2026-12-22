@@ -270,6 +270,7 @@ const t = (name, got, want) => {
     }
     globalThis._SECRET_PATTERNS = (0, eval)('(' + src.slice(start, end + 1) + ')');
   }
+  globalThis._withoutEscapes = (0, eval)('(' + extract('_withoutEscapes') + ')');
   const _redactSecrets = (0, eval)('(' + extract('_redactSecrets') + ')');
   const _redactionSummary = (0, eval)('(' + extract('_redactionSummary') + ')');
 
@@ -352,6 +353,7 @@ const t = (name, got, want) => {
   const innocent = [
     'Set your key with export OPENAI_API_KEY=...',
     'Tokens look like sk-... in the docs.',
+    'An sk-learn estimator is not a key.',
     'AKIA is the prefix used by AWS access key ids.',
     'Use hf_ prefixed tokens from huggingface.co/settings/tokens',
     'A JWT has three dot-separated parts: header.payload.signature',

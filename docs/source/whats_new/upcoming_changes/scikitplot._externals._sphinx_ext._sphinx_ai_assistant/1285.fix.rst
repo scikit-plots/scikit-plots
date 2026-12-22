@@ -5,3 +5,6 @@
   tells the reader about it, and no longer treats ``/\host`` as a link inside
   the site. The log filters of the proxy, the model Space and the Cloudflare
   worker follow the same rules.
+  Code blocks are copied and sent exactly as written: ``plot_roc`` no longer
+  becomes ``plot\_roc``, which also hid keys from these rules. The language of
+  a block is kept, and the feedback widget is not part of a copied page.

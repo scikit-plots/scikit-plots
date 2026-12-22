@@ -138,8 +138,8 @@ MUTANTS: list[dict[str, str]] = [
             "The placeholder tells the model what sort of thing was removed so "
             "it can answer sensibly; a bare marker tells it nothing."
         ),
-        "find": "                return '[redacted:' + spec.name + ']';",
-        "replace": "                return '[redacted]';",
+        "find": "            out.push('[redacted:' + range.name + ']');",
+        "replace": "            out.push('[redacted]');",
         "harness": "_static/ai_assistant/test_untrusted_context.mjs",
     },
     {

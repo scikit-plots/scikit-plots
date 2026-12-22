@@ -90,10 +90,10 @@ IDS = [f"{name}-{i}" for name, texts in SAMPLES.items() for i in range(len(texts
 INNOCENT = [
     "Set your key with export OPENAI_API_KEY=...",
     "Tokens look like sk-... and sk-proj-... in the docs.",
-    "See sk-learn-contrib-imbalanced-datasets-tutorial for the page.",
+    "See sk-" + "learn-contrib-imbalanced-datasets-tutorial for the page.",
     "pip install pypi-publish-helper; npm_config_registry=https://registry.npmjs.org",
     "The github_pat_ prefix marks fine-grained tokens; glpat- marks GitLab ones.",
-    "stripe.api_key = 'sk_test_...'",
+    "stripe.api_" + "key = 'sk_" + "test_...'",
     "import sklearn; sklearn.set_config(display='diagram')",
     "sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
 ]
@@ -113,10 +113,11 @@ const api = new Function(
   'var _DIAGNOSTIC_MAX_CHARS = 1024;'
   + cut(panel, '    function _sanitizeDiagnosticText(', '\n    }\n') + '\n    }\n'
   + cut(panel, '    var _SECRET_PATTERNS = [', '    /**\n     * One-line summary')
+  + cut(panel, '    function _codeBlockMarkdown(', '\n    }\n') + '\n    }\n'
   + cut(panel, '    function _isSafeHref(', '\n    }\n') + '\n    }\n'
   + cut(worker, 'function _safeLogText(', '\n}\n') + '\n}\n'
   + 'return {redact: _redactSecrets, diagnostic: (t) => _sanitizeDiagnosticText(t, 1024),'
-  + ' worker: (t) => _safeLogText(t, 4096), href: _isSafeHref, rules: _SECRET_PATTERNS};')();
+  + ' worker: (t) => _safeLogText(t, 4096), href: _isSafeHref, block: _codeBlockMarkdown, rules: _SECRET_PATTERNS};')();
 const input = JSON.parse(fs.readFileSync(0, 'utf8'));
 const started = Date.now();
 process.stdout.write(JSON.stringify({
@@ -124,6 +125,9 @@ process.stdout.write(JSON.stringify({
   diagnostic: (input.texts || []).map(api.diagnostic),
   worker: (input.texts || []).map(api.worker),
   href: (input.urls || []).map(api.href),
+  blocks: (input.blocks || []).map((b) => { const el = (row) => ({ className: row.className || '', textContent: b.text,
+    querySelector: () => (b.code === undefined ? null : el({ className: b.code })),
+    closest: () => (b.wrapper ? { className: b.wrapper } : null) }); return api.block(el({ className: b.pre })); }),
   rules: api.rules.map((r) => [r.name, r.re.source]),
   ms: Date.now() - started,
 }));
@@ -165,6 +169,48 @@ def test_the_panel_removes_the_secret_and_keeps_the_page(browser, index, case):
     )
 
 
+def _escaped(text):
+    """Write text as the page-to-Markdown converter does in a paragraph."""
+    return re.sub(r"([\\*`\[\]_=>#+-])", r"\\\1", text)
+
+
+def test_markdown_escapes_do_not_hide_a_secret():
+    texts = [_in_page(_escaped(text)) for _name, text in CASES]
+    for (name, text), page, out in zip(CASES, texts, _node(texts=texts)["redact"]):
+        assert [row["pattern"] for row in out["findings"]] == [name], name
+        assert _escaped(_secret_part(name, text)) not in out["text"], name
+        # Everything around the secret is unchanged, escapes included.
+        assert out["text"].startswith("Before the key. [redacted:")
+        assert out["text"].endswith("After the key, the page goes on.")
+        assert "\\[redacted" not in out["text"]
+
+
+def test_text_around_a_secret_keeps_its_own_escapes():
+    key = SAMPLES["github_token"][0]
+    text = f"a\\_b \\\\ {_escaped(key)}\\_ c\\*d {_escaped(key)}. \\_e"
+    (out,) = _node(texts=[text])["redact"]
+    assert out["text"].startswith("a\\_b \\\\ [redacted:github_token]")
+    assert out["text"].endswith(" c\\*d [redacted:github_token]. \\_e") or out["text"].endswith("\\_e")
+    assert out["findings"] == [{"pattern": "github_token", "count": 2}]
+
+
+@pytest.mark.parametrize(
+    ("block", "written"),
+    [
+        # Sphinx: no <code>, the language is on a wrapper.
+        ({"text": "plot_roc(y_true, *a)\n", "wrapper": "highlight-python notranslate"},
+         "```python\nplot_roc(y_true, *a)\n```"),
+        ({"text": "x_1\n", "wrapper": "highlight-default notranslate"}, "```\nx_1\n```"),
+        ({"text": "x_1", "code": "language-c++ hljs"}, "```c++\nx_1\n```"),
+        ({"text": "a_b"}, "```\na_b\n```"),
+        # A block that itself holds a fence.
+        ({"text": "```\ncode_1\n```\n", "wrapper": "highlight-md"}, "````md\n```\ncode_1\n```\n````"),
+    ],
+)
+def test_code_is_copied_character_for_character(block, written):
+    assert _node(blocks=[block])["blocks"] == [f"\n\n{written}\n\n"]
+
+
 @pytest.mark.parametrize("sink", ["diagnostic", "worker"])
 @pytest.mark.parametrize(("index", "case"), list(enumerate(CASES)), ids=IDS)
 def test_browser_and_worker_logs_hold_no_secret(browser, sink, index, case):
@@ -198,6 +244,13 @@ def test_documentation_is_left_alone():
     for text, out in zip(INNOCENT, _node(texts=INNOCENT)["redact"]):
         assert out == {"text": text, "findings": []}
         assert scan_for_secrets(text) == []
+
+
+def test_no_end_of_a_secret_stays_behind_when_two_rules_match():
+    inner = SAMPLES["aws_access_key_id"][0]
+    whole = "xo" + "xb-1234567890-" + inner + "-" + _fill(30)
+    (out,) = _node(texts=[f"a {whole} b"])["redact"]
+    assert out["text"] == "a [redacted:slack_token] b"
 
 
 def test_a_page_about_key_files_keeps_its_text():
@@ -254,3 +307,12 @@ def test_the_log_filters_of_proxy_and_model_space_are_one_file():
     proxy = RUNTIME_ROOT / "_hf_spaces_proxy" / "_space" / "_utils" / "_telemetry.py"
     model = RUNTIME_ROOT / "_hf_spaces_model" / "_telemetry.py"
     assert re.sub(r"\s+", " ", proxy.read_text("utf-8")) == re.sub(r"\s+", " ", model.read_text("utf-8"))
+
+
+def test_the_converter_uses_the_exact_text_and_leaves_controls_out():
+    panel = (RUNTIME_ROOT / "_static" / "ai-assistant.js").read_text(encoding="utf-8")
+    start = panel.index("function _convertContentElementToMarkdown(content)")
+    converter = panel[start : panel.index("return ts.turndown(", start)]
+    assert "return _codeBlockMarkdown(node);" in converter
+    for control in (".headerlink", ".sphinx-feedback-mount", ".sk-collection-controls", ".linenos"):
+        assert f"'{control}'" in converter

@@ -4782,6 +4782,7 @@
      */
     function _scanInjection(text) {
         if (typeof text !== 'string' || !text) return { kinds: [], flagged: false };
+        text = _withoutEscapes(text).plain;
         var kinds = [];
         for (var i = 0; i < _INJECTION_PATTERNS.length; i++) {
             var spec = _INJECTION_PATTERNS[i];
@@ -4903,29 +4904,67 @@
     function _redactSecrets(text) {
         if (typeof text !== 'string' || !text) return { text: '', findings: [] };
 
-        var out = text;
+        var view = _withoutEscapes(text);
+        var ranges = [];
         var findings = [];
-        for (var i = 0; i < _SECRET_PATTERNS.length; i++) {
-            var spec = _SECRET_PATTERNS[i];
-            var count = 0;
-            // A fresh RegExp per call.
-            //
-            // NOT because String.replace would misbehave otherwise — replace
-            // with a /g pattern always starts at 0 and resets lastIndex, so
-            // reusing the literal here is in fact safe today. The isolation is
-            // for the next edit: the moment anyone reaches for .test() or
-            // .exec() on these same shared literals, lastIndex carries between
-            // calls and matches are silently skipped. Paying one allocation to
-            // make a shared-mutable-state bug unreachable is the right trade;
-            // claiming it fixes a live bug would not be true.
+        _SECRET_PATTERNS.forEach(function (spec) {
+            // A fresh RegExp per call: a shared /g literal would keep its
+            // lastIndex between calls and skip matches.
             var rx = new RegExp(spec.re.source, 'g');
-            out = out.replace(rx, function () {
+            var count = 0;
+            var match;
+            while ((match = rx.exec(view.plain)) !== null) {
                 count++;
-                return '[redacted:' + spec.name + ']';
-            });
+                ranges.push({ start: match.index, end: rx.lastIndex, name: spec.name });
+            }
             if (count) findings.push({ pattern: spec.name, count: count });
+        });
+        if (!ranges.length) return { text: text, findings: findings };
+
+        // Two rules can match parts of one secret: remove their union, so that
+        // no end of it stays behind.
+        ranges.sort(function (x, y) { return x.start - y.start || y.end - x.end; });
+        var joined = [];
+        ranges.forEach(function (range) {
+            var last = joined[joined.length - 1];
+            if (last && range.start < last.end) last.end = Math.max(last.end, range.end);
+            else joined.push(range);
+        });
+        var out = [], from = 0, seen = 0;
+        // Positions in the plain view, moved back to the text as it came.
+        function original(position) {
+            while (seen < view.removed.length && view.removed[seen] < position) seen++;
+            return position + seen;
         }
-        return { text: out, findings: findings };
+        joined.forEach(function (range) {
+            var start = original(range.start);
+            out.push(text.slice(from, start));
+            out.push('[redacted:' + range.name + ']');
+            from = original(range.end);
+        });
+        out.push(text.slice(from));
+        return { text: out.join(''), findings: findings };
+    }
+
+    /**
+     * Look at Markdown text without its backslash escapes.
+     *
+     * The page is converted to Markdown first, and ``ghp_...`` in a paragraph
+     * becomes ``ghp\\_...``: a rule for the real token would not see it.
+     *
+     * @param {string} text
+     * @returns {{plain: string, removed: Array<number>}}
+     *     ``removed`` holds, in positions of ``plain``, where a backslash was.
+     */
+    function _withoutEscapes(text) {
+        var removed = [];
+        if (text.indexOf('\\') < 0) return { plain: text, removed: removed };
+        // A backslash before any ASCII punctuation mark.
+        var plain = text.replace(/\\([\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])/g, function (_pair, mark, position) {
+            removed.push(position - removed.length);
+            return mark;
+        });
+        return { plain: plain, removed: removed };
     }
 
     /**
@@ -5209,6 +5248,7 @@
         function visit(v) {
             if (typeof v === 'string') {
                 result.strings_scanned++;
+                v = _withoutEscapes(v).plain;
                 var secretSpecs = _SECRET_PATTERNS.map(function (spec) {
                     return {
                         name: spec.name,
@@ -5671,10 +5711,38 @@
         return Promise.resolve(_convertContentElementToMarkdown(content));
     }
 
+    /**
+     * Write one ``<pre>`` as a fenced code block, character for character.
+     *
+     * Turndown hands a rule the *escaped* content (``plot\\_roc``). Sphinx
+     * writes ``<div class="highlight-python"><pre><span>``, without ``<code>``,
+     * so taking that content put backslashes into every copied example and hid
+     * ``sk\\-...`` keys from the secret rules.
+     *
+     * @param {Element} node The ``<pre>`` element.
+     * @returns {string}
+     */
+    function _codeBlockMarkdown(node) {
+        var code = node.querySelector('code') || node;
+        var named = /(?:^|\s)language-([\w+#-]+)/.exec(code.className + ' ' + node.className);
+        if (!named) {
+            var wrapper = node.closest('[class*="highlight-"]');
+            named = wrapper && /(?:^|\s)highlight-(?!default\b|none\b|text\b)([\w+#-]+)/.exec(wrapper.className);
+        }
+        var text = code.textContent.replace(/\n$/, '');
+        var fence = '```';
+        (text.match(/^`{3,}/gm) || []).forEach(function (run) {
+            if (run.length >= fence.length) fence = run + '`';
+        });
+        return '\n\n' + fence + (named ? named[1] : '') + '\n' + text + '\n' + fence + '\n\n';
+    }
+
     function _convertContentElementToMarkdown(content) {
         var cloned = content.cloneNode(true);
         _stripModelOnlyLiveNodes(content, cloned);
-        ['.headerlink', '.ai-assistant-container', 'script', 'style', '.sidebar', 'nav'].forEach(function (sel) {
+        // Controls and line numbers are around the content, not part of it.
+        ['.headerlink', '.ai-assistant-container', '.sphinx-feedback-mount', '.sk-collection-controls',
+            'button.copybtn', '.linenos', 'script', 'style', '.sidebar', 'nav'].forEach(function (sel) {
             cloned.querySelectorAll(sel).forEach(function (el) { el.remove(); });
         });
 
@@ -5688,14 +5756,7 @@
         _applyConfiguredRules(ts);
         ts.addRule('preserveCodeBlocks', {
             filter: ['pre'],
-            replacement: function (content, node) {
-                var code = node.querySelector('code');
-                if (code) {
-                    var langMatch = code.className.match(/language-(\w+)/);
-                    return '\n\n```' + (langMatch ? langMatch[1] : '') + '\n' + code.textContent + '\n```\n\n';
-                }
-                return '\n\n```\n' + content + '\n```\n\n';
-            },
+            replacement: function (_escaped, node) { return _codeBlockMarkdown(node); },
         });
 
         return ts.turndown(cloned.innerHTML);
