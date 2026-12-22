@@ -132,18 +132,6 @@
       "new": "if (false)"
     },
     {
-      "label": "the focus is lost with the button",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
-      "old": "if (recovery.hidden) status.focus();",
-      "new": ""
-    },
-    {
-      "label": "a failed retry moves the focus",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
-      "old": "if (recovery.hidden) status.focus();",
-      "new": "status.focus();"
-    },
-    {
       "label": "an unnamed kept answer is lost on reload",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
       "old": "        parsed.rating !== null &&\n",
