@@ -1,0 +1,179 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_protection_rules.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_integration/test_context_roundtrip.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "panel: only the key's header line is removed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "{ name: 'private_key_block', re: /-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----(?:(?:(?!-----BEGIN)[\\s\\S]){0,16384}?-----END (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----|(?:(?:\\\\[rn]|\\s)*[A-Za-z0-9+/=]{16,})*)/g }",
+      "new": "{ name: 'private_key_block', re: /-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----/g }"
+    },
+    {
+      "label": "panel: a cut-off key is sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "re: /-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----(?:(?:(?!-----BEGIN)[\\s\\S]){0,16384}?-----END (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----|(?:(?:\\\\[rn]|\\s)*[A-Za-z0-9+/=]{16,})*)/g",
+      "new": "re: /-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----(?:(?:(?!-----BEGIN)[\\s\\S]){0,16384}?-----END (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----|)/g"
+    },
+    {
+      "label": "panel: text between two keys is swallowed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "re: /-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----(?:(?:(?!-----BEGIN)",
+      "new": "re: /-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----(?:(?:"
+    },
+    {
+      "label": "panel: project keys are sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "\\bsk-(?:(?:proj|svcacct|admin|or-v1)-",
+      "new": "\\bsk-(?:(?:svcacct|admin|or-v1)-"
+    },
+    {
+      "label": "panel: fine-grained GitHub tokens are sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "{19,}|github_pat_[A-Za-z0-9_]{20,})/g }",
+      "new": "{19,})/g }"
+    },
+    {
+      "label": "panel: any sk- word is a key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(?:proj|svcacct|admin|or-v1)-[A-Za-z0-9_\\-]{20,}|",
+      "new": "[A-Za-z0-9_\\-]{20,}|"
+    },
+    {
+      "label": "panel log: keys without a type name are written",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            .replace(/-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE",
+      "new": "            .replace(/-----BEGIN (?:[A-Z0-9 ]{1,40} )PRIVATE"
+    },
+    {
+      "label": "panel log: other vendors' keys are written",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            .replace(/\\b(?:(?:AKIA|ASIA)",
+      "new": "            .replace(/\\b(?:(?:XKIA)"
+    },
+    {
+      "label": "panel: hidden tag text is kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "\\uFFF9-\\uFFFB\\u{E0000}-\\u{E007F}",
+      "new": "\\uFFF9-\\uFFFB"
+    },
+    {
+      "label": "panel: hidden selector text is kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "\\u{E0000}-\\u{E007F}\\u{E0100}-\\u{E01EF}]/gu;\n\n    /** Of",
+      "new": "\\u{E0000}-\\u{E007F}]/gu;\n\n    /** Of"
+    },
+    {
+      "label": "panel: hidden text is not reported",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            hidden: hidden ? hidden.length : 0",
+      "new": "            hidden: 0"
+    },
+    {
+      "label": "panel: the reader is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _announceHiddenText(prepared && prepared.hiddenRemoved);\n",
+      "new": ""
+    },
+    {
+      "label": "panel: a backslash link counts as local",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (/[\\\\\\x00-\\x1f\\x7f]/.test(url)) return false;\n",
+      "new": ""
+    },
+    {
+      "label": "panel: a tab link counts as local",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (/[\\\\\\x00-\\x1f\\x7f]/.test(url))",
+      "new": "if (/\\\\/.test(url))"
+    },
+    {
+      "label": "server: rule differs from the panel's",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_stub_model.py",
+      "old": "(?:AKIA|ASIA)[0-9A-Z]{16}",
+      "new": "AKIA[0-9A-Z]{16}"
+    },
+    {
+      "label": "proxy log: keys without a type name are written",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_telemetry.py",
+      "old": "r\"-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE",
+      "new": "r\"-----BEGIN (?:[A-Z0-9 ]{1,40} )PRIVATE"
+    },
+    {
+      "label": "proxy log: other vendors' keys are written",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_telemetry.py",
+      "old": "(?:AKIA|ASIA)[0-9A-Z]{16}|",
+      "new": "ZZZZ|"
+    },
+    {
+      "label": "worker log: private keys are written",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_cf_worker/index.js",
+      "old": "    [/-----BEGIN (?:[A-Z0-9 ]{1,40} )?",
+      "new": "    [/-----XEGIN (?:[A-Z0-9 ]{1,40} )?"
+    },
+    {
+      "label": "worker log: other vendors' keys are written",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_cf_worker/index.js",
+      "old": "    [/\\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|",
+      "new": "    [/\\b(?:ZZZZ|"
+    },
+    {
+      "label": "worker log: JWTs are written",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_cf_worker/index.js",
+      "old": "    [/\\beyJ",
+      "new": "    [/\\bZyJ"
+    },
+    {
+      "label": "panel: a code block is copied with escapes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "replacement: function (_escaped, node) { return _codeBlockMarkdown(node); }",
+      "new": "replacement: function (_escaped, node) { return '\\n\\n```\\n' + _escaped + '\\n```\\n\\n'; }"
+    },
+    {
+      "label": "panel: Markdown escapes hide a secret",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var view = _withoutEscapes(text);\n",
+      "new": "        var view = { plain: text, removed: [] };\n"
+    },
+    {
+      "label": "panel: positions are not moved back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            return position + seen;",
+      "new": "            return position;"
+    },
+    {
+      "label": "panel: the end of a secret stays behind",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (last && range.start < last.end) last.end = Math.max(last.end, range.end);\n            else joined.push(range);",
+      "new": "            if (!last || range.start >= last.end) joined.push(range);\n            else last.end = Math.min(last.end, range.end);"
+    },
+    {
+      "label": "panel: a fence inside a block ends it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (run.length >= fence.length) fence = run + '`';",
+      "new": "            void run;"
+    },
+    {
+      "label": "panel: Sphinx' language is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            named = wrapper && ",
+      "new": "            named = null && "
+    },
+    {
+      "label": "panel: the feedback widget is part of the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'.sphinx-feedback-mount', '.sk-collection-controls',",
+      "new": "'.sk-collection-controls',"
+    }
+  ]
+}

@@ -61,6 +61,7 @@ globalThis._cfg = () => ({ panelInjectionNotice: true });
 {
   const m = src.match(/var _INVISIBLE_CHARS_RE =\s*([\s\S]*?);\n/);
   globalThis._INVISIBLE_CHARS_RE = (0, eval)('(' + m[1] + ')');
+  globalThis._HIDDEN_TEXT_RE = (0, eval)('(' + src.match(/var _HIDDEN_TEXT_RE = (.*?);\n/)[1] + ')');
 }
 globalThis._SECRET_PATTERNS = (0, eval)('(' + extractArrayLiteral('_SECRET_PATTERNS') + ')');
 globalThis._INJECTION_PATTERNS = (0, eval)('(' + extractArrayLiteral('_INJECTION_PATTERNS') + ')');
@@ -69,7 +70,7 @@ globalThis._INJECTION_THRESHOLD =
 
 for (const name of [
   '_stripInvisibleChars', '_untrustedNonce', '_fenceUntrusted',
-  '_redactSecrets', '_redactionSummary', '_announceRedaction',
+  '_withoutEscapes', '_redactSecrets', '_redactionSummary', '_announceRedaction',
   '_scanInjection', '_injectionSummary', '_announceInjection',
 ]) {
   globalThis[name] = (0, eval)('(' + extract(name) + ')');

@@ -115,28 +115,52 @@ _SECRET_HEADERS = frozenset(
 #: false-positive rates precisely because they are structured, unlike "looks
 #: like a password", which cannot be decided by pattern at all.
 _SECRET_PATTERNS: tuple[tuple[str, str], ...] = (
-    ("aws_access_key_id", r"\bAKIA[0-9A-Z]{16}\b"),
-    ("openai_key", r"\bsk-[A-Za-z0-9]{20,}\b"),
+    ("aws_access_key_id", r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
+    # Explicit prefixes: a looser ``sk-`` rule would fire on ``sk-learn-...`` page names.
+    (
+        "openai_key",
+        (
+            r"\bsk-(?:(?:proj|svcacct|admin|or-v1)-[A-Za-z0-9_\-]{20,}"
+            r"|[A-Za-z0-9]{20,}\b)"
+        ),
+    ),
     ("anthropic_key", r"\bsk-ant-[A-Za-z0-9\-_]{20,}\b"),
     # Opaque: classic 36-char tokens and stateless ``ghs_<app id>_<JWT>`` alike.
-    ("github_token", r"\bgh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\-]{19,}"),
+    (
+        "github_token",
+        (
+            r"\b(?:gh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\-]{19,}"
+            r"|github_pat_[A-Za-z0-9_]{20,})"
+        ),
+    ),
+    (
+        "gitlab_token",
+        r"\bgl(?:pat|dt|rt|ptt|cbt|soat|oas|ft|imt|agent)-[A-Za-z0-9_\-.]{20,}",
+    ),
     ("huggingface_token", r"\bhf_[A-Za-z0-9]{20,}\b"),
-    ("slack_token", r"\bxox[abprs]-[A-Za-z0-9\-]{10,}\b"),
+    ("slack_token", r"\b(?:xox[a-z]-[A-Za-z0-9\-]{10,}|xapp-[A-Za-z0-9\-]{10,})"),
     ("google_api_key", r"\bAIza[0-9A-Za-z\-_]{35}\b"),
-    ("jwt", r"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\b"),
-    ("private_key_block", r"-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----"),
+    ("google_oauth_secret", r"\bGOCSPX-[A-Za-z0-9_\-]{20,}"),
+    ("stripe_key", r"\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b"),
+    ("npm_token", r"\bnpm_[A-Za-z0-9]{36}\b"),
+    ("pypi_token", r"\bpypi-AgE[A-Za-z0-9_\-]{40,}"),
+    (
+        "jwt",
+        r"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\b",
+    ),
+    # The whole key, also cut off (no END line) or with ``\n`` as text (JSON, .env).
+    (
+        "private_key_block",
+        (
+            r"-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----"
+            r"(?:(?:(?!-----BEGIN)[\s\S]){0,16384}?"
+            r"-----END (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----"
+            r"|(?:(?:\\[rn]|\s)*[A-Za-z0-9+/=]{16,})*)"
+        ),
+    ),
 )
 
 _COMPILED_SECRETS = tuple((name, re.compile(pat)) for name, pat in _SECRET_PATTERNS)
-
-#: Full PEM block redaction for the human-visible Mirror response. The generic
-#: detector above intentionally matches only the BEGIN marker for low false
-#: positives; a mirror display needs the stronger guarantee that the remainder
-#: of a pasted private key is not reflected back into the transcript.
-_PRIVATE_KEY_BLOCK_RX = re.compile(
-    r"-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----.*?-----END (?:[A-Z ]+ )?PRIVATE KEY-----",
-    re.DOTALL,
-)
 
 #: Mirror is a diagnostic answer, not an unbounded dump endpoint. The raw HTTP
 #: body fingerprint proves which complete body was received even when a very
@@ -445,7 +469,7 @@ def _redact_text_for_display(text: Any) -> tuple[str, list[dict[str, Any]]]:
     if not isinstance(text, str) or not text:
         return ("", [])
     findings = scan_for_secrets(text)
-    out = _PRIVATE_KEY_BLOCK_RX.sub("[redacted:private_key_block]", text)
+    out = text
     for name, rx in _COMPILED_SECRETS:
         out = rx.sub(f"[redacted:{name}]", out)
     return (out, findings)

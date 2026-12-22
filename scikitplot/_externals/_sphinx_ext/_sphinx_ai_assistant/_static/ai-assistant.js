@@ -372,15 +372,15 @@
         maxChars = Math.max(32, Math.min(1024,
             Math.floor(Number(maxChars) || _DIAGNOSTIC_MAX_CHARS)));
         text = text
-            .replace(/-----BEGIN [^-\r\n]{1,80} PRIVATE KEY-----[\s\S]*?-----END [^-\r\n]{1,80} PRIVATE KEY-----/gi,
+            .replace(/-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----(?:(?:(?!-----BEGIN)[\s\S]){0,16384}?-----END (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----|(?:(?:\\[rn]|\s)*[A-Za-z0-9+/=]{16,})*)/gi,
                 '<private-key-redacted>')
             .replace(/\bBearer\s+[^\s,;]+/gi, 'Bearer <credential-redacted>')
             .replace(/\bhf_[A-Za-z0-9]{4,}\b/g, '<credential-redacted>')
             .replace(/\bsk-[A-Za-z0-9._-]{12,}\b/g, '<credential-redacted>')
             .replace(/\bgithub_pat_[A-Za-z0-9_]{8,}\b/gi, '<credential-redacted>')
             .replace(/\bgh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\-]{19,}/gi, '<credential-redacted>')
-            .replace(/\bAKIA[0-9A-Z]{16}\b/g, '<credential-redacted>')
-            .replace(/\bAIza[0-9A-Za-z_-]{20,}\b/g, '<credential-redacted>')
+            .replace(/\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|xox[a-z]-[A-Za-z0-9-]{8,}|xapp-[A-Za-z0-9-]{8,}|gl(?:pat|dt|rt|ptt|cbt|soat|oas|ft|imt|agent)-[A-Za-z0-9_-]{16,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}|npm_[A-Za-z0-9]{20,}|pypi-AgE[A-Za-z0-9_-]{12,}|GOCSPX-[A-Za-z0-9_-]{8,})/g,
+                '<credential-redacted>')
             .replace(/\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\b/g,
                 '<credential-redacted>')
             .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '<email-redacted>')
@@ -2045,6 +2045,9 @@
      */
     function _isSafeHref(url) {
         if (typeof url !== 'string' || !url) return false;
+        // Browsers read ``\`` as ``/`` and drop tabs and line breaks, so
+        // ``/\evil.example`` and ``/<tab>/evil.example`` leave the site.
+        if (/[\\\x00-\x1f\x7f]/.test(url)) return false;
         // Check the scheme prefix (up to first 10 chars covers all dangerous
         // schemes including 'javascript:' at 11 chars — lowercase the slice only).
         var prefix = url.slice(0, 11).toLowerCase();
@@ -4779,6 +4782,7 @@
      */
     function _scanInjection(text) {
         if (typeof text !== 'string' || !text) return { kinds: [], flagged: false };
+        text = _withoutEscapes(text).plain;
         var kinds = [];
         for (var i = 0; i < _INJECTION_PATTERNS.length; i++) {
             var spec = _INJECTION_PATTERNS[i];
@@ -4868,16 +4872,23 @@
      * @type {Array<{name: string, re: RegExp}>}
      */
     var _SECRET_PATTERNS = [
-        { name: 'aws_access_key_id',  re: /\bAKIA[0-9A-Z]{16}\b/g },
-        { name: 'openai_key',         re: /\bsk-[A-Za-z0-9]{20,}\b/g },
-        { name: 'anthropic_key',      re: /\bsk-ant-[A-Za-z0-9\-_]{20,}\b/g },
+        { name: 'aws_access_key_id', re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g },
+        // Explicit prefixes: a looser ``sk-`` rule would fire on ``sk-learn-...`` page names.
+        { name: 'openai_key', re: /\bsk-(?:(?:proj|svcacct|admin|or-v1)-[A-Za-z0-9_\-]{20,}|[A-Za-z0-9]{20,}\b)/g },
+        { name: 'anthropic_key', re: /\bsk-ant-[A-Za-z0-9\-_]{20,}\b/g },
         // Opaque: classic 36-char tokens and stateless ``ghs_<app id>_<JWT>`` alike.
-        { name: 'github_token',       re: /\bgh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\-]{19,}/g },
-        { name: 'huggingface_token',  re: /\bhf_[A-Za-z0-9]{20,}\b/g },
-        { name: 'slack_token',        re: /\bxox[abprs]-[A-Za-z0-9\-]{10,}\b/g },
-        { name: 'google_api_key',     re: /\bAIza[0-9A-Za-z\-_]{35}\b/g },
-        { name: 'jwt',                re: /\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\b/g },
-        { name: 'private_key_block',  re: /-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----/g }
+        { name: 'github_token', re: /\b(?:gh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\-]{19,}|github_pat_[A-Za-z0-9_]{20,})/g },
+        { name: 'gitlab_token', re: /\bgl(?:pat|dt|rt|ptt|cbt|soat|oas|ft|imt|agent)-[A-Za-z0-9_\-.]{20,}/g },
+        { name: 'huggingface_token', re: /\bhf_[A-Za-z0-9]{20,}\b/g },
+        { name: 'slack_token', re: /\b(?:xox[a-z]-[A-Za-z0-9\-]{10,}|xapp-[A-Za-z0-9\-]{10,})/g },
+        { name: 'google_api_key', re: /\bAIza[0-9A-Za-z\-_]{35}\b/g },
+        { name: 'google_oauth_secret', re: /\bGOCSPX-[A-Za-z0-9_\-]{20,}/g },
+        { name: 'stripe_key', re: /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/g },
+        { name: 'npm_token', re: /\bnpm_[A-Za-z0-9]{36}\b/g },
+        { name: 'pypi_token', re: /\bpypi-AgE[A-Za-z0-9_\-]{40,}/g },
+        { name: 'jwt', re: /\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\b/g },
+        // The whole key, also cut off (no END line) or with ``\n`` as text (JSON, .env).
+        { name: 'private_key_block', re: /-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----(?:(?:(?!-----BEGIN)[\s\S]){0,16384}?-----END (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----|(?:(?:\\[rn]|\s)*[A-Za-z0-9+/=]{16,})*)/g }
     ];
 
     /**
@@ -4893,29 +4904,67 @@
     function _redactSecrets(text) {
         if (typeof text !== 'string' || !text) return { text: '', findings: [] };
 
-        var out = text;
+        var view = _withoutEscapes(text);
+        var ranges = [];
         var findings = [];
-        for (var i = 0; i < _SECRET_PATTERNS.length; i++) {
-            var spec = _SECRET_PATTERNS[i];
-            var count = 0;
-            // A fresh RegExp per call.
-            //
-            // NOT because String.replace would misbehave otherwise — replace
-            // with a /g pattern always starts at 0 and resets lastIndex, so
-            // reusing the literal here is in fact safe today. The isolation is
-            // for the next edit: the moment anyone reaches for .test() or
-            // .exec() on these same shared literals, lastIndex carries between
-            // calls and matches are silently skipped. Paying one allocation to
-            // make a shared-mutable-state bug unreachable is the right trade;
-            // claiming it fixes a live bug would not be true.
+        _SECRET_PATTERNS.forEach(function (spec) {
+            // A fresh RegExp per call: a shared /g literal would keep its
+            // lastIndex between calls and skip matches.
             var rx = new RegExp(spec.re.source, 'g');
-            out = out.replace(rx, function () {
+            var count = 0;
+            var match;
+            while ((match = rx.exec(view.plain)) !== null) {
                 count++;
-                return '[redacted:' + spec.name + ']';
-            });
+                ranges.push({ start: match.index, end: rx.lastIndex, name: spec.name });
+            }
             if (count) findings.push({ pattern: spec.name, count: count });
+        });
+        if (!ranges.length) return { text: text, findings: findings };
+
+        // Two rules can match parts of one secret: remove their union, so that
+        // no end of it stays behind.
+        ranges.sort(function (x, y) { return x.start - y.start || y.end - x.end; });
+        var joined = [];
+        ranges.forEach(function (range) {
+            var last = joined[joined.length - 1];
+            if (last && range.start < last.end) last.end = Math.max(last.end, range.end);
+            else joined.push(range);
+        });
+        var out = [], from = 0, seen = 0;
+        // Positions in the plain view, moved back to the text as it came.
+        function original(position) {
+            while (seen < view.removed.length && view.removed[seen] < position) seen++;
+            return position + seen;
         }
-        return { text: out, findings: findings };
+        joined.forEach(function (range) {
+            var start = original(range.start);
+            out.push(text.slice(from, start));
+            out.push('[redacted:' + range.name + ']');
+            from = original(range.end);
+        });
+        out.push(text.slice(from));
+        return { text: out.join(''), findings: findings };
+    }
+
+    /**
+     * Look at Markdown text without its backslash escapes.
+     *
+     * The page is converted to Markdown first, and ``ghp_...`` in a paragraph
+     * becomes ``ghp\\_...``: a rule for the real token would not see it.
+     *
+     * @param {string} text
+     * @returns {{plain: string, removed: Array<number>}}
+     *     ``removed`` holds, in positions of ``plain``, where a backslash was.
+     */
+    function _withoutEscapes(text) {
+        var removed = [];
+        if (text.indexOf('\\') < 0) return { plain: text, removed: removed };
+        // A backslash before any ASCII punctuation mark.
+        var plain = text.replace(/\\([\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e])/g, function (_pair, mark, position) {
+            removed.push(position - removed.length);
+            return mark;
+        });
+        return { plain: plain, removed: removed };
     }
 
     /**
@@ -4957,6 +5006,28 @@
         body.scrollTop = body.scrollHeight;
     }
 
+    /** What the reader is told when a page hides text from them; '' for none. */
+    function _hiddenTextSummary(count) {
+        count = Math.max(0, Math.floor(Number(count) || 0));
+        if (!count) return '';
+        return 'This page hides text from you: ' + count + (count === 1 ? ' invisible character that'
+            : ' invisible characters that') + ' AI systems can read. '
+            + (count === 1 ? 'It was' : 'They were') + ' removed before sending.';
+    }
+
+    /** Tell the reader that text hidden from them was removed. */
+    function _announceHiddenText(count) {
+        var summary = _hiddenTextSummary(count);
+        var body = summary && document.getElementById('ai-assistant-panel-body');
+        if (!body) return;
+        var note = document.createElement('div');
+        note.className = 'ai-assistant-panel-redaction-notice';
+        note.setAttribute('role', 'status');
+        note.textContent = summary;
+        body.appendChild(note);
+        body.scrollTop = body.scrollHeight;
+    }
+
     /**
      * Characters removed from untrusted text before it is sent.
      *
@@ -4965,14 +5036,23 @@
      * the classic carrier for hidden instructions. Documentation has no
      * legitimate use for them, so removal is lossless rather than a trade-off.
      *
-     *   U+200B-200F  zero-width space/joiners, LTR/RTL marks
-     *   U+202A-202E  bidi embedding and override
-     *   U+2060-2064  word joiner and invisible operators
-     *   U+2066-2069  bidi isolates
-     *   U+FEFF       zero-width no-break space (BOM)
+     *   U+034F, U+180E           combining joiner, Mongolian separator
+     *   U+061C, U+200B-200F      zero-width space/joiners, direction marks
+     *   U+202A-202E              bidi embedding and override
+     *   U+2060-206F              word joiner, invisible operators, isolates
+     *   U+FE00-FE0D              variation selectors (FE0E/FE0F choose text or
+     *                            emoji style and stay)
+     *   U+FEFF, U+FFF9-FFFB      BOM, interlinear annotation
+     *   U+E0000-E007F            tags: an invisible copy of ASCII. A whole
+     *                            sentence for the model fits behind one letter.
+     *   U+E0100-E01EF            supplementary variation selectors, used to
+     *                            carry arbitrary bytes the same way
      */
     var _INVISIBLE_CHARS_RE =
-        /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
+        /[\u034F\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFE00-\uFE0D\uFEFF\uFFF9-\uFFFB\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
+
+    /** Of these, the ones nobody types by accident: they can only hide text. */
+    var _HIDDEN_TEXT_RE = /[\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
 
     // ── Local privacy preflight ─────────────────────────────────────────────
     //
@@ -5082,7 +5162,8 @@
         '2067': 'Right-to-left isolate',
         '2068': 'First strong isolate',
         '2069': 'Pop directional isolate',
-        'FEFF': 'Zero width no-break space'
+        'FEFF': 'Zero width no-break space',
+        'E0000': 'Hidden text that only AI systems can read'
     };
 
     function _privacyFreshRegex(re) {
@@ -5119,6 +5200,8 @@
         while ((match = rx.exec(text)) !== null) {
             var cp = match[0].codePointAt(0).toString(16).toUpperCase();
             while (cp.length < 4) cp = '0' + cp;
+            // One line for a hidden sentence, not one per letter.
+            if (match[0].length === 2) cp = 'E0000';
             counts[cp] = (counts[cp] || 0) + 1;
         }
         return Object.keys(counts).sort().map(function (cp) {
@@ -5165,6 +5248,7 @@
         function visit(v) {
             if (typeof v === 'string') {
                 result.strings_scanned++;
+                v = _withoutEscapes(v).plain;
                 var secretSpecs = _SECRET_PATTERNS.map(function (spec) {
                     return {
                         name: spec.name,
@@ -5244,7 +5328,8 @@
         return {
             text: _redacted.text,
             redactionFindings: _redacted.findings,
-            invisibleRemoved: _cleaned.removed
+            invisibleRemoved: _cleaned.removed,
+            hiddenRemoved: _cleaned.hidden
         };
     }
 
@@ -5521,14 +5606,18 @@
      * Strip invisible codepoints from a string.
      *
      * @param {string} text
-     * @returns {{text: string, removed: number}}
+     * @returns {{text: string, removed: number, hidden: number}}
+     *     ``hidden`` counts the removed characters that can only carry text a
+     *     reader cannot see.
      */
     function _stripInvisibleChars(text) {
-        if (typeof text !== 'string' || !text) return { text: '', removed: 0 };
+        if (typeof text !== 'string' || !text) return { text: '', removed: 0, hidden: 0 };
         var matches = text.match(_INVISIBLE_CHARS_RE);
+        var hidden = text.match(_HIDDEN_TEXT_RE);
         return {
             text: text.replace(_INVISIBLE_CHARS_RE, ''),
-            removed: matches ? matches.length : 0
+            removed: matches ? matches.length : 0,
+            hidden: hidden ? hidden.length : 0
         };
     }
 
@@ -5622,10 +5711,38 @@
         return Promise.resolve(_convertContentElementToMarkdown(content));
     }
 
+    /**
+     * Write one ``<pre>`` as a fenced code block, character for character.
+     *
+     * Turndown hands a rule the *escaped* content (``plot\\_roc``). Sphinx
+     * writes ``<div class="highlight-python"><pre><span>``, without ``<code>``,
+     * so taking that content put backslashes into every copied example and hid
+     * ``sk\\-...`` keys from the secret rules.
+     *
+     * @param {Element} node The ``<pre>`` element.
+     * @returns {string}
+     */
+    function _codeBlockMarkdown(node) {
+        var code = node.querySelector('code') || node;
+        var named = /(?:^|\s)language-([\w+#-]+)/.exec(code.className + ' ' + node.className);
+        if (!named) {
+            var wrapper = node.closest('[class*="highlight-"]');
+            named = wrapper && /(?:^|\s)highlight-(?!default\b|none\b|text\b)([\w+#-]+)/.exec(wrapper.className);
+        }
+        var text = code.textContent.replace(/\n$/, '');
+        var fence = '```';
+        (text.match(/^`{3,}/gm) || []).forEach(function (run) {
+            if (run.length >= fence.length) fence = run + '`';
+        });
+        return '\n\n' + fence + (named ? named[1] : '') + '\n' + text + '\n' + fence + '\n\n';
+    }
+
     function _convertContentElementToMarkdown(content) {
         var cloned = content.cloneNode(true);
         _stripModelOnlyLiveNodes(content, cloned);
-        ['.headerlink', '.ai-assistant-container', 'script', 'style', '.sidebar', 'nav'].forEach(function (sel) {
+        // Controls and line numbers are around the content, not part of it.
+        ['.headerlink', '.ai-assistant-container', '.sphinx-feedback-mount', '.sk-collection-controls',
+            'button.copybtn', '.linenos', 'script', 'style', '.sidebar', 'nav'].forEach(function (sel) {
             cloned.querySelectorAll(sel).forEach(function (el) { el.remove(); });
         });
 
@@ -5639,14 +5756,7 @@
         _applyConfiguredRules(ts);
         ts.addRule('preserveCodeBlocks', {
             filter: ['pre'],
-            replacement: function (content, node) {
-                var code = node.querySelector('code');
-                if (code) {
-                    var langMatch = code.className.match(/language-(\w+)/);
-                    return '\n\n```' + (langMatch ? langMatch[1] : '') + '\n' + code.textContent + '\n```\n\n';
-                }
-                return '\n\n```\n' + content + '\n```\n\n';
-            },
+            replacement: function (_escaped, node) { return _codeBlockMarkdown(node); },
         });
 
         return ts.turndown(cloned.innerHTML);
@@ -10282,7 +10392,8 @@
                 loading: false,
                 localOnly: false,
                 redactionFindings: prepared && Array.isArray(prepared.redactionFindings) ? prepared.redactionFindings : [],
-                invisibleRemoved: prepared && Number(prepared.invisibleRemoved) || 0
+                invisibleRemoved: prepared && Number(prepared.invisibleRemoved) || 0,
+                hiddenRemoved: prepared && Number(prepared.hiddenRemoved) || 0
             };
             _currentPageContextCache = item;
             return item;
@@ -10415,6 +10526,7 @@
         var sources = [];
         var redactionFindings = [];
         var invisibleRemoved = 0;
+        var hiddenRemoved = 0;
         var currentUrl = _currentContextPageUrl();
         var currentActive = _currentPageContextActive();
         if (currentActive && !_pageContextConsumed(currentUrl)) {
@@ -10424,6 +10536,7 @@
                     sources.push(current);
                     redactionFindings = current.redactionFindings || [];
                     invisibleRemoved = current.invisibleRemoved || 0;
+                    hiddenRemoved = current.hiddenRemoved || 0;
                 }
             } catch (_e) {
                 _log('debug', 'current-page context preparation failed', _e);
@@ -10440,7 +10553,8 @@
             text: _assembleDocumentationContextSources(sources, _effectivePanelContextLimit(cfg || _cfg())),
             sources: sources,
             redactionFindings: redactionFindings,
-            invisibleRemoved: invisibleRemoved
+            invisibleRemoved: invisibleRemoved,
+            hiddenRemoved: hiddenRemoved
         };
     }
 
@@ -50952,6 +51066,7 @@
                 ? prepared.redactionFindings : []
         };
         _announceRedaction(_redacted.findings);
+        _announceHiddenText(prepared && prepared.hiddenRemoved);
 
         // Scanned after redaction/privacy review so a removed key cannot itself
         // look like an opaque blob. Purely informational; fencing is authority.
@@ -51855,15 +51970,7 @@
     ].join('\n\n');
 
     function _localMirrorRedact(value) {
-        var text = String(value == null ? '' : value);
-        // Mirror display is persisted as an assistant turn, so redact the whole
-        // PEM block before the ordinary structured-secret pass can replace only
-        // its BEGIN marker.
-        text = text.replace(
-            /-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----[\s\S]*?-----END (?:[A-Z ]+ )?PRIVATE KEY-----/g,
-            '[redacted:private_key_block]'
-        );
-        return _redactSecrets(text);
+        return _redactSecrets(String(value == null ? '' : value));
     }
 
     function _localMirrorSecurityLine(label, scan) {

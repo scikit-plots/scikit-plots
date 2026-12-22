@@ -307,11 +307,14 @@ function _safeLogText(value, maxChars = 160) {
     .replace(/\r/g, '\\r')
     .replace(/\n/g, '\\n');
   const patterns = [
+    [/-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----(?:(?:(?!-----BEGIN)[\s\S]){0,16384}?-----END (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----|(?:(?:\\[rn]|\s)*[A-Za-z0-9+/=]{16,})*)/gi, '<private-key-redacted>'],
     [/\bBearer\s+[^\s,;]+/gi, 'Bearer <credential-redacted>'],
     [/\bhf_[A-Za-z0-9]{4,}\b/g, '<credential-redacted>'],
     [/\bsk-(?:ant-)?[A-Za-z0-9_-]{8,}\b/g, '<credential-redacted>'],
     // GitHub tokens are opaque (``ghs_<app id>_<JWT>`` is ~520 chars): prefix + token chars.
     [/\b(?:gh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\-]{7,}|github_pat_[A-Za-z0-9_]{8,})/g, '<credential-redacted>'],
+    [/\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|xox[a-z]-[A-Za-z0-9-]{8,}|xapp-[A-Za-z0-9-]{8,}|gl(?:pat|dt|rt|ptt|cbt|soat|oas|ft|imt|agent)-[A-Za-z0-9_-]{16,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{8,}|npm_[A-Za-z0-9]{20,}|pypi-AgE[A-Za-z0-9_-]{12,}|GOCSPX-[A-Za-z0-9_-]{8,})/g, '<credential-redacted>'],
+    [/\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}/g, '<credential-redacted>'],
     [/\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|password|passwd|secret|token)\s*[:=]\s*[^\s,;&]+/gi, '<credential-field-redacted>'],
     [/\bhttps?:\/\/[^\s"'<>]+/gi, '<url-redacted>'],
     [/\bfile:\/\/[^\s"'<>]+/gi, '<local-url-redacted>'],

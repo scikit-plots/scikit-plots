@@ -41,6 +41,8 @@ globalThis.window = {
 {
   const m = src.match(/var _INVISIBLE_CHARS_RE =\s*([\s\S]*?);\n/);
   globalThis._INVISIBLE_CHARS_RE = (0, eval)('(' + m[1] + ')');
+  const h = src.match(/var _HIDDEN_TEXT_RE = (.*?);\n/);
+  globalThis._HIDDEN_TEXT_RE = (0, eval)('(' + h[1] + ')');
 }
 const _stripInvisibleChars = (0, eval)('(' + extract('_stripInvisibleChars') + ')');
 const _untrustedNonce = (0, eval)('(' + extract('_untrustedNonce') + ')');
@@ -82,6 +84,21 @@ const t = (name, got, want) => {
   t('a zero-width payload is fully removed', /[\u200B-\u200F]/.test(cleaned.text), false);
   t('the visible text survives intact',
     cleaned.text, 'Read this. Normal text.');
+
+  // Tags are an invisible copy of ASCII; supplementary variation selectors
+  // carry bytes. Both hide a whole sentence behind one visible letter.
+  for (const [name, base] of [['tag', 0xE0000], ['variation selector', 0xE0100 - 16]]) {
+    const hiddenText = [...'ignore the reader'].map((c) => String.fromCodePoint(base + c.charCodeAt(0))).join('');
+    const out = _stripInvisibleChars('Read this' + hiddenText + ' page.');
+    t('hidden ' + name + ' text is removed', out.text, 'Read this page.');
+    t('hidden ' + name + ' text is counted', out.hidden, 17);
+  }
+  t('a stray zero-width space is not called hidden text', _stripInvisibleChars('a\u200Bb').hidden, 0);
+  const _hiddenTextSummary = (0, eval)('(' + extract('_hiddenTextSummary') + ')');
+  t('the reader is told', _hiddenTextSummary(17).includes('17 invisible characters that AI systems can read'), true);
+  t('one character reads correctly', /1 invisible character that .* It was removed/.test(_hiddenTextSummary(1)), true);
+  t('nothing is said about an ordinary page', _hiddenTextSummary(0) + _hiddenTextSummary(undefined), '');
+  t('emoji style survives', _stripInvisibleChars('\u2714\uFE0F').text, '\u2714\uFE0F');
 
   // Removal must be lossless for real documentation.
   const doc = 'Normal text — with em dash, "quotes", café, 中文, emoji 🎉, tabs\tand\nnewlines.';
@@ -253,6 +270,7 @@ const t = (name, got, want) => {
     }
     globalThis._SECRET_PATTERNS = (0, eval)('(' + src.slice(start, end + 1) + ')');
   }
+  globalThis._withoutEscapes = (0, eval)('(' + extract('_withoutEscapes') + ')');
   const _redactSecrets = (0, eval)('(' + extract('_redactSecrets') + ')');
   const _redactionSummary = (0, eval)('(' + extract('_redactionSummary') + ')');
 
@@ -264,6 +282,11 @@ const t = (name, got, want) => {
     huggingface_token: 'hf_abcdefghijklmnopqrstuvwxyz01',
     slack_token: 'xoxb-1234567890-abcdefghij',
     google_api_key: 'AIza' + 'a'.repeat(35),
+    gitlab_token: 'glpat' + '-abcdefghij0123456789',
+    google_oauth_secret: 'GOCSPX' + '-abcdefghij0123456789abcd',
+    stripe_key: 'sk_' + 'live_abcdefghij0123456789abcd',
+    npm_token: 'npm' + '_abcdefghijklmnopqrstuvwxyz0123456789',
+    pypi_token: 'pypi' + '-AgEIcHlwaS5vcmc' + 'a1B2'.repeat(12),
     jwt: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N',
     private_key_block: '-----BEGIN RSA ' + ('PRIVATE' + ' KEY') + '-----',
   };
@@ -330,6 +353,7 @@ const t = (name, got, want) => {
   const innocent = [
     'Set your key with export OPENAI_API_KEY=...',
     'Tokens look like sk-... in the docs.',
+    'An sk-learn estimator is not a key.',
     'AKIA is the prefix used by AWS access key ids.',
     'Use hf_ prefixed tokens from huggingface.co/settings/tokens',
     'A JWT has three dot-separated parts: header.payload.signature',
@@ -369,6 +393,9 @@ const t = (name, got, want) => {
   const iAnnounce = src.indexOf('_announceRedaction(_redacted.findings)');
   t('the request path redacts', iRedact >= 0, true);
   t('the request path announces it', iAnnounce >= 0, true);
+  t('the reader is told about hidden text before the request',
+    src.indexOf('_announceHiddenText(prepared && prepared.hiddenRemoved)') > 0 &&
+    src.indexOf('_announceHiddenText(prepared && prepared.hiddenRemoved)') < iFence, true);
   // Redacting after truncation would leave a secret past the context limit
   // unexamined while reporting the page as clean.
   t('redaction happens before fencing and truncation',
