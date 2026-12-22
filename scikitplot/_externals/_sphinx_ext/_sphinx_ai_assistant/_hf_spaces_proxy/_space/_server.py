@@ -7581,7 +7581,9 @@ async def own_key_models(request: Request) -> JSONResponse:
             502,
             {
                 "code": "OWN_KEY_LIST_FAILED",
-                "message": "The provider's model list could not be read. Type the model's name.",
+                "message": (
+                    "The provider's model list could not be read. Type the model's name."
+                ),
             },
         )
     return answer(200, {"provider": own.provider, "models": listed})
