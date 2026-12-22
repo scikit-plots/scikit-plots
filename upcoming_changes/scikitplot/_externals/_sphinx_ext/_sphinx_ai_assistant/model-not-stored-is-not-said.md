@@ -22,7 +22,7 @@ The reader's settings are lost without a warning.
 
 ## Current evidence
 
-Read in the code of the model registry; the same code in the profile registry was seen to lose a profile, on `1f229740`: let `localStorage.setItem` fail, add a profile, reload.
+Commit `ef74a93f`, UI audit: assistant-models, main and learn: let `localStorage.setItem` fail (storage full), press **Add model** in Model Configuration. The model is in the list, nothing is said, after a reload it is gone.
 
 The UI cases cannot make the storage fail, so this note has no case that shows it.
 

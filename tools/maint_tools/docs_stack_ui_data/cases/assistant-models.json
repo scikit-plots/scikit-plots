@@ -1,0 +1,265 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_ai_assistant",
+ "sites": [
+  "main",
+  "learn"
+ ],
+ "cases": [
+  {
+   "id": "models.search",
+   "title": "The search finds a model and says so when there is none",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "fill | searchbox: Search models | short",
+    "wait | 0.4",
+    "see | css: .ai-assistant-panel-model-row[data-id='demo--short']",
+    "not-see | css: .ai-assistant-panel-model-row[data-id='demo--thinker']",
+    "fill | searchbox: Search models | zzzz",
+    "wait | 0.4",
+    "says | css: #ai-assistant-panel-model-sheet | No models match"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "models.provider",
+   "title": "A provider shows only its models",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | css: #ai-assistant-panel-model-sheet .ai-assistant-panel-filter-chip:text-is('Empty AI')",
+    "wait | 0.4",
+    "see | css: .ai-assistant-panel-model-row[data-id='demo--broke']",
+    "not-see | css: .ai-assistant-panel-model-row[data-id='demo--short']"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "models.effort-is-sent",
+   "title": "The chosen effort is in the request",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | css: .ai-assistant-panel-custom-new-btn",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input | demo/writer",
+    "choose | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(7) select | Supported",
+    "click | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn",
+    "wait | 0.4",
+    "fill | searchbox: Search models | mine",
+    "wait | 0.4",
+    "click | css: .ai-assistant-panel-model-row[data-id='mine'] input",
+    "wait | 0.5",
+    "click | button: Model Configuration…",
+    "wait | 0.5",
+    "click | css: .ai-assistant-panel-effort-btn:has-text('Max')",
+    "click | button: Close model picker",
+    "wait | 0.4",
+    "fill | textbox: Your question | Hello?",
+    "press | Enter",
+    "wait | 2",
+    "sent-text | chat | \"effort\":\"max\""
+   ],
+   "windows": [
+    "desktop"
+   ],
+   "effect": "model"
+  },
+  {
+   "id": "models.delete-can-be-undone",
+   "title": "A deleted model can be brought back, or the press asks",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/deleting-a-model-cannot-be-undone.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | css: .ai-assistant-panel-custom-new-btn",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input | demo/writer",
+    "click | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn",
+    "wait | 0.4",
+    "fill | searchbox: Search models | mine",
+    "wait | 0.4",
+    "click | css: .ai-assistant-panel-model-row[data-id='mine'] .ai-assistant-panel-model-remove-btn",
+    "wait | 0.4",
+    "see | css: .ai-assistant-panel-model-row[data-id='mine'], button:text-is('Undo')"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "models.delete-active-keeps-a-real-model",
+   "title": "Deleting the model in use does not select a test model",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/deleting-the-active-model-selects-a-test-model.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | css: .ai-assistant-panel-model-row[data-id='demo--writer'] .ai-assistant-panel-model-remove-btn",
+    "wait | 0.4",
+    "not-says | css: .ai-assistant-panel-inline-model-picker | Stub"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "models.own-model-survives-reload",
+   "title": "A model of the reader is still chosen after a reload",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/own-model-is-forgotten-after-a-reload.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | css: .ai-assistant-panel-custom-new-btn",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input | demo/writer",
+    "click | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn",
+    "wait | 0.4",
+    "fill | searchbox: Search models | mine",
+    "wait | 0.4",
+    "click | css: .ai-assistant-panel-model-row[data-id='mine'] input",
+    "wait | 0.5",
+    "says | css: .ai-assistant-panel-inline-model-picker | mine",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "wait | 1",
+    "says | css: .ai-assistant-panel-inline-model-picker | mine"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "models.arrow-keys-keep-the-list",
+   "title": "The arrow keys move through the models and the list stays open",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/arrow-key-chooses-a-model-and-closes-the-list.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | searchbox: Search models",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "press | Tab",
+    "focus-in | css: .ai-assistant-panel-model-row[data-id='demo--writer']",
+    "press | ArrowDown",
+    "wait | 0.5",
+    "see | searchbox: Search models"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "models.form-has-names",
+   "title": "The fields of a new model have names",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/fields-of-the-model-form-have-no-names.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | css: .ai-assistant-panel-custom-new-btn",
+    "fill | label: Model string | demo/writer",
+    "holds | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input | demo/writer"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "models.form-keeps-its-draft",
+   "title": "A second press on Add model keeps what was typed",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/opening-the-model-form-again-empties-it.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | css: .ai-assistant-panel-custom-new-btn",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input | demo/writer",
+    "click | css: .ai-assistant-panel-custom-new-btn",
+    "holds | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "models.thinking-supported-can-be-used",
+   "title": "Thinking can be switched on for a model that supports it",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/effort-and-thinking-are-shown-where-they-do-nothing.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | css: .ai-assistant-panel-custom-new-btn",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input | demo/writer",
+    "choose | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(8) select | Supported",
+    "click | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn",
+    "wait | 0.4",
+    "fill | searchbox: Search models | mine",
+    "wait | 0.4",
+    "click | css: .ai-assistant-panel-model-row[data-id='mine'] input",
+    "wait | 0.5",
+    "click | button: Model Configuration…",
+    "wait | 0.5",
+    "enabled | css: .ai-assistant-panel-thinking-toggle"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  }
+ ]
+}
