@@ -1,0 +1,101 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "endpoint_rules"
+  ],
+  "mutations": [
+    {
+      "label": "an import may touch a profile of the site",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_builtin[key]) { return refuse(",
+      "new": "            if (false) { return refuse("
+    },
+    {
+      "label": "the limit is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!_profiles[key] && room <= 0)",
+      "new": "if (false)"
+    },
+    {
+      "label": "a full list cannot be changed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!_profiles[key] && room <= 0)",
+      "new": "if (room <= 0)"
+    },
+    {
+      "label": "the plan forgets the places it gives away",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                    room--;\n",
+      "new": ""
+    },
+    {
+      "label": "a replacement is called new",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (!checked.update) {\n                    room--;",
+      "new": "                if (true) {\n                    room--;"
+    },
+    {
+      "label": "a change of one address is no change",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return (mine[field] || '') === (checked.value[field] || '');",
+      "new": "return true;"
+    },
+    {
+      "label": "the profile in use is not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "row.inUse = getActive() === key;",
+      "new": ""
+    },
+    {
+      "label": "the preview of the key has a rule of its own",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "fKeyPreviewVal.textContent = name && _epSafe ? _epSafe.nextKey(name) : '(enter a name)';",
+      "new": "fKeyPreviewVal.textContent = name;"
+    },
+    {
+      "label": "a second name gets the first key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "for (var number = 2; _profiles[key]; number++)",
+      "new": "for (var number = 2; false; number++)"
+    },
+    {
+      "label": "a name in another script has no key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'custom_' + (slug || 'profile')",
+      "new": "'custom_' + slug"
+    },
+    {
+      "label": "the line under the field moves the button",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            show('', '');\n            return note;",
+      "new": "            show('', '');\n            note.style.display = 'none';\n            return note;"
+    },
+    {
+      "label": "the message of the validator is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "show('error', result.error)",
+      "new": "show('error', result.reason)"
+    },
+    {
+      "label": "http is not mentioned",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "result.warning === 'HTTP_ONLY'",
+      "new": "false"
+    },
+    {
+      "label": "a token is taken without permission",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(_runtimeTokensAllowed() && typeof tok === 'string')",
+      "new": "(typeof tok === 'string')"
+    }
+  ]
+}

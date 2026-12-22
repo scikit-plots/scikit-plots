@@ -6563,6 +6563,8 @@
         // Must start with a letter; only [a-z0-9_-].  This blocks __proto__,
         // constructor, toString, and any other prototype-chain attack string.
         var _SAFE_KEY_RE = /^[a-z][a-z0-9_-]{0,63}$/;
+        /** The addresses of a profile; the base first, because the others can inherit from it. */
+        var _ADDRESS_KEYS = ['base', 'chat', 'share', 'training', 'image', 'video', 'audio', 'document', 'publication'];
 
         // ── Null-prototype registries (V-01) ──────────────────────────────────
         // Using Object.create(null) ensures no inherited prototype keys exist,
@@ -6864,7 +6866,7 @@
         // ── Profile shape validator for localStorage reads (V-03) ─────────────
         function _isValidProfileShape(obj) {
             if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
-            var url_keys = ['base', 'chat', 'share', 'training', 'image', 'video', 'audio', 'document', 'publication'];
+            var url_keys = _ADDRESS_KEYS;
             for (var i = 0; i < url_keys.length; i++) {
                 var v = obj[url_keys[i]];
                 if (typeof v === 'string' && v) return true;
@@ -7236,63 +7238,103 @@
             return { isBuiltin: !!m.isBuiltin, createdAt: m.createdAt, lastActivated: m.lastActivated };
         }
 
-        // ── Public: addProfile (V-02, V-04, V-05) ────────────────────────────
         /**
-         * Validate and add a custom profile to the registry.
+         * Say whether a profile may be stored under a key, without storing it.
          *
-         * All URL fields go through the SSRF guard (_sanitizeRuntimeUrl).
-         * The profile key must pass _SAFE_KEY_RE.
+         * The one place for these rules: adding, saving, importing and the
+         * preview of an import all ask here, so that they agree.
          *
-         * @param {string} key     Profile identifier.
-         * @param {Object} profile Raw profile object from the user.
-         * @returns {{ok: boolean, error?: string}}
+         * @param {string} key
+         * @param {Object} profile Raw profile from the reader.
+         * @param {number} room    How many more profiles fit.
+         * @returns {{ok: boolean, error?: string, value?: Object, update?: boolean}}
+         *     ``value`` is what would be stored; ``error`` is a sentence.
          */
-        function addProfile(key, profile) {
+        function _checkProfile(key, profile, room) {
+            var refuse = function (error) { return { ok: false, error: error }; };
             if (typeof key !== 'string' || !_SAFE_KEY_RE.test(key)) {
-                return { ok: false,
-                    error: 'Profile key must match [a-z][a-z0-9_-]{0,63}. Got: ' + String(key).slice(0, 30) };
+                return refuse('A key has lower-case letters, digits, - and _, starts with a letter and has at most 64 characters.');
             }
-            if (_builtin[key]) {
-                return { ok: false, error: 'Cannot overwrite a built-in profile: ' + key };
-            }
-            var isUpdate = !!_profiles[key];
-            if (!isUpdate && _countCustomOwn() >= _MAX_CUSTOM_PROFILES) {
-                return { ok: false, error: 'Maximum custom profiles (' + _MAX_CUSTOM_PROFILES + ') reached.' };
+            if (_builtin[key]) { return refuse('This profile belongs to the site and cannot be changed here.'); }
+            if (!_profiles[key] && room <= 0) {
+                return refuse('Maximum custom profiles (' + _MAX_CUSTOM_PROFILES + ') reached.');
             }
             if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
-                return { ok: false, error: 'Profile must be a plain object.' };
+                return refuse('Profile must be a plain object.');
             }
-            var sanitized = {
+            var value = {
                 label:    profile.label ? String(profile.label).slice(0, _MAX_LABEL_LEN) : key,
                 ttlDays:  (typeof profile.ttlDays === 'number' && profile.ttlDays > 0)
                               ? Math.floor(profile.ttlDays) : 30,
                 datasetRepo: (typeof profile.datasetRepo === 'string')
                     ? profile.datasetRepo.trim().slice(0, 200) : '',
             };
-            var baseResult = _sanitizeRuntimeUrl(profile.base, false);
-            if (!baseResult.ok) { _endpointSecurityWarn(baseResult.code || 'BASE_REJECTED', 'base'); return { ok: false, error: 'base: ' + baseResult.error }; }
-            sanitized.base = baseResult.url;
-            var endpointKeys = ['chat', 'share', 'training', 'image', 'video', 'audio', 'document', 'publication'];
-            for (var i = 0; i < endpointKeys.length; i++) {
-                var field  = endpointKeys[i];
-                var result = _sanitizeRuntimeEndpoint(profile[field]);
-                if (!result.ok) { _endpointSecurityWarn(result.code || 'ENDPOINT_REJECTED', field); return { ok: false, error: field + ': ' + result.error }; }
-                sanitized[field] = result.url;
+            for (var i = 0; i < _ADDRESS_KEYS.length; i++) {
+                var field  = _ADDRESS_KEYS[i];
+                var result = field === 'base' ? _sanitizeRuntimeUrl(profile.base, false)
+                                              : _sanitizeRuntimeEndpoint(profile[field]);
+                if (!result.ok) {
+                    _endpointSecurityWarn(result.code || 'ENDPOINT_REJECTED', field);
+                    return refuse(field + ': ' + result.error);
+                }
+                value[field] = result.url;
             }
-            // Token fields: strip control characters only; never validate URL.
-            var tok_keys = ['shareToken'];
-            for (var j = 0; j < tok_keys.length; j++) {
-                var tok = profile[tok_keys[j]];
-                sanitized[tok_keys[j]] = (_runtimeTokensAllowed() && typeof tok === 'string')
-                    ? tok.trim().replace(/[\x00-\x1f\x7f]/g, '') : '';
-            }
-            _profiles[key] = sanitized;
+            // A token loses control characters only; it is never read as an address.
+            var tok = profile.shareToken;
+            value.shareToken = (_runtimeTokensAllowed() && typeof tok === 'string')
+                ? tok.trim().replace(/[\x00-\x1f\x7f]/g, '') : '';
+            return { ok: true, value: value, update: !!_profiles[key] };
+        }
+
+        // ── Public: addProfile (V-02, V-04, V-05) ────────────────────────────
+        /**
+         * Add a custom profile, or replace the one with this key.
+         *
+         * @param {string} key     Profile identifier.
+         * @param {Object} profile Raw profile object from the user.
+         * @returns {{ok: boolean, error?: string}}
+         */
+        function addProfile(key, profile) {
+            var checked = _checkProfile(key, profile, _MAX_CUSTOM_PROFILES - _countCustomOwn());
+            if (!checked.ok) { return { ok: false, error: checked.error }; }
+            _profiles[key] = checked.value;
             _builtin[key]  = false;
-            if (!isUpdate) {
+            if (!checked.update) {
                 _metadata[key] = { isBuiltin: false, createdAt: Date.now(), lastActivated: null };
             }
             _persistCustom();
             return { ok: true };
+        }
+
+        /**
+         * Say what importing profiles would do, without doing it.
+         *
+         * @param {Object} entries Key to raw profile.
+         * @returns {Array<{key: string, action: string, label: string, error: string, inUse: boolean, base: string}>}
+         *     ``action`` is ``new``, ``same`` (nothing changes), ``replace``
+         *     (the reader has another profile with this key) or ``refused``.
+         */
+        function planImport(entries) {
+            var room = _MAX_CUSTOM_PROFILES - _countCustomOwn();
+            return Object.keys(entries).map(function (key) {
+                var checked = _checkProfile(key, entries[key], room);
+                var row = { key: key, action: 'refused', label: key, error: checked.error || '', inUse: false, base: '' };
+                if (!checked.ok) { return row; }
+                row.base = checked.value.base;
+                if (!checked.update) {
+                    room--;
+                    row.action = 'new';
+                    row.label = checked.value.label;
+                    return row;
+                }
+                var mine = _profiles[key];
+                row.label = mine.label;
+                row.inUse = getActive() === key;
+                row.action = _ADDRESS_KEYS.concat(['label', 'datasetRepo', 'ttlDays']).every(function (field) {
+                    return (mine[field] || '') === (checked.value[field] || '');
+                }) ? 'same' : 'replace';
+                return row;
+            });
         }
 
         // ── Public: removeProfile ─────────────────────────────────────────────
@@ -7323,24 +7365,20 @@
         }
 
         // ── Current custom-profile helpers ─────────────────────────────────
-        function _keyFromLabel(label) {
-            var base = 'custom_' + String(label || 'profile')
-                .toLowerCase().replace(/[^a-z0-9]+/g, '_')
+        /** Return the key that a new profile with this name gets: readable, and not in use. */
+        function nextKey(label) {
+            var slug = String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, '_')
                 .replace(/^_+|_+$/g, '').slice(0, 50);
-            return /^[a-z]/.test(base) ? base : 'custom_' + base.replace(/^[^a-z]+/, '');
+            var base = 'custom_' + (slug || 'profile');
+            var key = base;
+            for (var number = 2; _profiles[key]; number++) { key = base + '_' + number; }
+            return key;
         }
 
         function addCustomProfile(profile) {
-            if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
-                return { ok: false, error: 'Profile data must be a plain object.' };
-            }
-            var baseKey = _keyFromLabel(profile.label || 'profile');
-            var key = baseKey;
-            var suffix = 2;
-            while (_profiles[key] && suffix <= 9999) { key = (baseKey.slice(0, 58) + '_' + suffix++).slice(0, 64); }
-            if (_profiles[key]) return { ok: false, error: 'Unable to allocate a unique profile key.' };
+            var key = nextKey(profile && profile.label);
             var result = addProfile(key, profile);
-            return result && result.ok ? { ok: true, key: key } : result;
+            return result.ok ? { ok: true, key: key } : result;
         }
 
         function deleteCustomProfile(key) {
@@ -7361,13 +7399,6 @@
         function importProfile(key, profile) {
             var result = addProfile(key, profile);
             return result && result.ok ? { ok: true, key: key } : result;
-        }
-
-        function register(key, profile, active) {
-            var result = addProfile(key, profile);
-            if (!result || !result.ok) return null;
-            if (active) setActive(key);
-            return key;
         }
 
         function exportCustom() {
@@ -7409,11 +7440,6 @@
 
         function auditLog() { return _profileAudit.slice(); }
         function isKeyAvailable(key) { return typeof key === 'string' && _SAFE_KEY_RE.test(key) && !_profiles[key]; }
-        function isPrivateUrl(url) {
-            var result = validateUrl(url);
-            return !!(result && !result.ok && result.code === 'URL_PRIVATE_HOST');
-        }
-        function isHttpUrl(url) { return typeof url === 'string' && /^http:\/\//i.test(url.trim()); }
 
         // ── Public: countCustom ───────────────────────────────────────────────
         function countCustom() { return _countCustomOwn(); }
@@ -7445,15 +7471,14 @@
             deleteCustomProfile: deleteCustomProfile,
             clearCustom:         clearCustom,
             importProfile:       importProfile,
-            register:            register,
+            planImport:          planImport,
+            nextKey:             nextKey,
             exportCustom:        exportCustom,
             exportCustomJson:    exportCustomJson,
             countCustom:         countCustom,
             onChange:            onChange,
             auditLog:            auditLog,
             isKeyAvailable:      isKeyAvailable,
-            isPrivateUrl:        isPrivateUrl,
-            isHttpUrl:           isHttpUrl,
             validateUrl:         validateUrl,
             validateEndpoint:    validateEndpoint,
             MAX_CUSTOM_PROFILES: _MAX_CUSTOM_PROFILES,
@@ -22901,6 +22926,16 @@
             return btn;
         }
 
+        /** Make the list of cards; a site without profiles of its own has none at first. */
+        function _ensureCards() {
+            if (_cardsWrap) { return; }
+            var hint = profileSection.querySelector('.ai-assistant-panel-ep-hint');
+            if (hint) { profileSection.removeChild(hint); }
+            _cardsWrap = document.createElement('div');
+            _cardsWrap.className = 'ai-assistant-panel-ep-cards';
+            profileSection.appendChild(_cardsWrap);
+        }
+
         function _setEpDisclosureState(btn, isOpen) {
             btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             btn.setAttribute('data-open', isOpen ? 'true' : 'false');
@@ -23370,7 +23405,7 @@
                     ? (_epSafe.validateUrl ? _epSafe.validateUrl(raw) : { ok: true })
                     : (_epSafe.validateEndpoint ? _epSafe.validateEndpoint(raw) : { ok: true });
                 invalid = !check.ok;
-                reason = invalid ? String(check.error || check.reason || 'Invalid endpoint draft') : '';
+                reason = invalid ? String(check.error || 'Invalid endpoint draft') : '';
             }
             // A valid relative route still cannot resolve while its editable
             // Base draft is invalid.
@@ -23378,7 +23413,7 @@
                 var baseCheck = _epSafe && _epSafe.validateUrl ? _epSafe.validateUrl(_advBaseInp.value.trim()) : { ok: true };
                 if (!baseCheck.ok) {
                     invalid = true;
-                    reason = String(baseCheck.error || baseCheck.reason || 'Invalid Base endpoint draft');
+                    reason = String(baseCheck.error || 'Invalid Base endpoint draft');
                 }
             }
             if (input) { input.setAttribute('aria-invalid', invalid ? 'true' : 'false'); }
@@ -23998,20 +24033,13 @@
         fKeyRow.appendChild(fKeyStatus);
         addForm.appendChild(fKeyRow);
 
-        // Live name → key-preview + counter update (debounced)
-        var _nameDebounce = null;
-        fNameInp.addEventListener('input', function () {
+        // The registry makes the key, so the preview asks the registry.
+        function _refreshKeyPreview() {
+            var name = fNameInp.value.trim();
             fNameCounter.textContent = fNameInp.value.length + ' / ' + _MAX_LABEL;
-            clearTimeout(_nameDebounce);
-            _nameDebounce = setTimeout(function () {
-                var slug = fNameInp.value.trim()
-                    .toLowerCase()
-                    .replace(/[^a-z0-9]+/g, '_')
-                    .replace(/^_+|_+$/g, '')
-                    .slice(0, 40);
-                fKeyPreviewVal.textContent = slug ? 'custom_' + slug : '(enter a name)';
-            }, 200);
-        });
+            fKeyPreviewVal.textContent = name && _epSafe ? _epSafe.nextKey(name) : '(enter a name)';
+        }
+        fNameInp.addEventListener('input', _refreshKeyPreview);
 
         // Key override live validation
         fKeyInp.addEventListener('input', function () {
@@ -24044,14 +24072,9 @@
         fBaseInp.required    = true;
         fBaseInp.setAttribute('aria-label', 'Base URL for all features (required)');
         fBaseInp.setAttribute('autocomplete', 'off');
-        var fBaseRisk = _makeRiskBadgeEl();
-        var fBaseErr  = document.createElement('span');
-        fBaseErr.className    = 'ai-assistant-panel-ep-url-err';
-        fBaseErr.style.display = 'none';
         fBaseRow.appendChild(fBaseLbl);
         fBaseRow.appendChild(fBaseInp);
-        fBaseRow.appendChild(fBaseRisk);
-        fBaseRow.appendChild(fBaseErr);
+        fBaseRow.appendChild(_makeUrlNote(fBaseInp));
         fSimpleWrap.appendChild(fBaseRow);
         var fDatasetRow = document.createElement('div');
         fDatasetRow.className = 'ai-assistant-panel-ep-form-row';
@@ -24070,8 +24093,6 @@
         fDatasetRow.appendChild(fDatasetInp);
         fSimpleWrap.appendChild(fDatasetRow);
         addForm.appendChild(fSimpleWrap);
-        _wireUrlRisk(fBaseInp, fBaseRisk);
-        _wireUrlValidation(fBaseInp, fBaseErr);
 
         // Advanced mode: per-feature URLs + optional page-session credentials
         var fAdvWrap = document.createElement('div');
@@ -24125,14 +24146,7 @@
                 arow.appendChild(albl);
                 arow.appendChild(ainp);
                 if (afd.type === 'url') {
-                    var arisk = _makeRiskBadgeEl();
-                    var aerr  = document.createElement('span');
-                    aerr.className    = 'ai-assistant-panel-ep-url-err';
-                    aerr.style.display = 'none';
-                    arow.appendChild(arisk);
-                    arow.appendChild(aerr);
-                    _wireUrlRisk(ainp, arisk);
-                    _wireUrlValidation(ainp, aerr);
+                    arow.appendChild(_makeUrlNote(ainp));
                 } else if (afd.type === 'password') {
                     // Password field: show/hide toggle
                     arow.appendChild(_makeShowHideBtn(ainp));
@@ -24207,9 +24221,9 @@
                 }
                 var bv = _epSafe
                     ? _epSafe.validateUrl(base)
-                    : { ok: /^https?:\/\//i.test(base), reason: 'Must start with https://' };
+                    : { ok: /^https?:\/\//i.test(base), error: 'URL must use https:// or http://.' };
                 if (!bv.ok) {
-                    fError.textContent = bv.reason;
+                    fError.textContent = bv.error;
                     fError.style.display = '';
                     fBaseInp.focus();
                     return;
@@ -24264,10 +24278,10 @@
                                 : (_epSafe.validateEndpoint ? _epSafe.validateEndpoint(_pair[1]) : _epSafe.validateUrl(_pair[1]));
                         } else {
                             _vr = _pair[0] === 'base'
-                                ? { ok: /^https?:\/\//i.test(_pair[1]), reason: 'Invalid Base URL' }
+                                ? { ok: /^https?:\/\//i.test(_pair[1]), error: 'URL must use https:// or http://.' }
                                 : { ok: true };
                         }
-                        if (!_vr.ok) { urlErr = _pair[0] + ': ' + (_vr.reason || _vr.error || 'Invalid endpoint'); }
+                        if (!_vr.ok) { urlErr = _pair[0] + ': ' + (_vr.error || 'Invalid endpoint'); }
                     }
                 }
                 if (urlErr) {
@@ -24294,15 +24308,14 @@
             var manualKey  = fKeyInp.value.trim();
             var addResult;
             if (manualKey) {
-                // register() = importProfile() + optional setActive()
-                var regKey = _epSafe.register(manualKey, profileData, true);
-                addResult  = regKey
-                    ? { ok: true, key: regKey }
-                    : { ok: false, error: 'Key "' + manualKey + '" is invalid, already taken, or limit reached.' };
+                addResult = _epSafe.isKeyAvailable(manualKey)
+                    ? _epSafe.addProfile(manualKey, profileData)
+                    : { ok: false, error: 'Key "' + manualKey + '" is taken or not allowed.' };
+                addResult.key = manualKey;
             } else {
                 addResult = _epSafe.addCustomProfile(profileData);
-                if (addResult.ok) { _epSafe.setActive(addResult.key); }
             }
+            if (addResult.ok) { _epSafe.setActive(addResult.key); }
 
             if (!addResult.ok) {
                 fError.textContent = addResult.error;
@@ -24312,15 +24325,7 @@
 
             var newKey = addResult.key;
 
-            // Ensure the cards wrapper exists
-            if (!_cardsWrap) {
-                var _oldHint = profileSection.querySelector('.ai-assistant-panel-ep-hint');
-                if (_oldHint) { profileSection.removeChild(_oldHint); }
-                _cardsWrap = document.createElement('div');
-                _cardsWrap.className = 'ai-assistant-panel-ep-cards';
-                profileSection.appendChild(_cardsWrap);
-            }
-
+            _ensureCards();
             _deactivateAllCards(_cardsWrap);
             _appendProfileCard(_cardsWrap, newKey, label, 'custom', newKey);
             _refreshAll();
@@ -24332,14 +24337,15 @@
 
             // Brief success state, then reset
             fSubmitBtn.textContent = '✓ Profile added';
+            fSubmitBtn.disabled = true;  // a second press would add the same profile again
             setTimeout(function () {
+                fSubmitBtn.disabled = false;
                 fSubmitBtn.textContent = 'Add Profile';
                 addForm.style.display = 'none';
                 _setEpDisclosureState(addToggleBtn, false);
                 // Reset form fields
                 fNameInp.value = '';
-                fNameCounter.textContent = '0 / ' + _MAX_LABEL;
-                fKeyPreviewVal.textContent = '(enter a name)';
+                _refreshKeyPreview();
                 fKeyInp.value = '';
                 fKeyStatus.textContent = '';
                 fBaseInp.value = '';
@@ -24472,8 +24478,8 @@
         var importHint = document.createElement('p');
         importHint.className = 'ai-assistant-panel-ep-hint ai-assistant-panel-ep-import-intro';
         importHint.textContent =
-            'Paste JSON exported from this tool. Profiles are validated before import; ' +
-            'build-time profiles and credentials are never overwritten.';
+            'Paste JSON exported from this tool. You see what the import does before it ' +
+            'does it. Profiles of this site are never changed.';
         importFormWrap.appendChild(importHint);
 
         var importEditor = document.createElement('div');
@@ -24519,6 +24525,23 @@
         importEditor.appendChild(importStatus);
         importFormWrap.appendChild(importEditor);
 
+        // What the import would do, one line for each profile that needs a word.
+        var importPlanList = document.createElement('ul');
+        importPlanList.className = 'ai-assistant-panel-ep-import-plan';
+        importPlanList.hidden    = true;
+        importFormWrap.appendChild(importPlanList);
+
+        // Replacing a profile of the reader is a choice of its own.
+        var importReplaceRow = document.createElement('label');
+        importReplaceRow.className = 'ai-assistant-panel-ep-import-replace';
+        importReplaceRow.hidden    = true;
+        var importReplaceBox = document.createElement('input');
+        importReplaceBox.type = 'checkbox';
+        var importReplaceText = document.createElement('span');
+        importReplaceRow.appendChild(importReplaceBox);
+        importReplaceRow.appendChild(importReplaceText);
+        importFormWrap.appendChild(importReplaceRow);
+
         var importActions = document.createElement('div');
         importActions.className = 'ai-assistant-panel-ep-import-actions';
 
@@ -24549,7 +24572,9 @@
         ioSection.appendChild(importFormWrap);
 
         var _IMPORT_MAX_CHARS = 131072; // 128 KiB — intentionally bounded before JSON.parse().
-        var _importParsed = null;
+        var _IMPORT_REFUSALS_SHOWN = 5;
+        var _importParsed = null;       // key to raw profile, as pasted
+        var _importPlan = [];           // what importing it would do
         var _importValidatedRaw = '';
         var _importValidateTimer = null;
 
@@ -24574,9 +24599,48 @@
             return { line: lines.length, column: (lines[lines.length - 1] || '').length + 1 };
         }
 
+        function _planned(action) {
+            return _importPlan.filter(function (row) { return row.action === action; });
+        }
+
+        function _countText(count, one, many) { return count ? [count + ' ' + (count === 1 ? one : many)] : []; }
+
+        /** Show the plan: what is new, what is replaced, what is refused and why. */
+        function _showImportPlan() {
+            var refused = _planned('refused');
+            var replaced = _planned('replace');
+            var lines = refused.slice(0, _IMPORT_REFUSALS_SHOWN).map(function (row) {
+                return row.key.slice(0, 64) + ' is refused. ' + row.error;
+            });
+            if (refused.length > _IMPORT_REFUSALS_SHOWN) {
+                lines.push((refused.length - _IMPORT_REFUSALS_SHOWN) + ' more are refused.');
+            }
+            while (importPlanList.firstChild) { importPlanList.removeChild(importPlanList.firstChild); }
+            lines.forEach(function (line) {
+                var item = document.createElement('li');
+                item.textContent = line;  // text of a file: never HTML
+                importPlanList.appendChild(item);
+            });
+            importPlanList.hidden = !lines.length;
+
+            importReplaceBox.checked = false;
+            importReplaceRow.hidden  = !replaced.length;
+            var inUse = replaced.filter(function (row) { return row.inUse; })[0];
+            importReplaceText.textContent = !replaced.length ? '' :
+                'Also replace ' + replaced.map(function (row) { return row.label; }).join(', ') + ', which you have already.' +
+                (inUse ? ' ' + inUse.label + ' is in use: your next question goes to ' + (inUse.base || 'no address') + '.' : '');
+        }
+
+        function _refreshImportButton() {
+            importBtn.disabled = !(_planned('new').length || (importReplaceBox.checked && _planned('replace').length));
+        }
+        importReplaceBox.addEventListener('change', _refreshImportButton);
+
         function _inspectImportJson() {
             var raw = importTA.value;
             _importParsed = null;
+            _importPlan = [];
+            _showImportPlan();
             _importValidatedRaw = '';
             importBtn.disabled = true;
             importClearBtn.disabled = raw.length === 0;
@@ -24616,9 +24680,19 @@
             }
 
             _importParsed = parsed;
+            _importPlan = _epSafe ? _epSafe.planImport(parsed) : [];
             _importValidatedRaw = raw;
-            importBtn.disabled = false;
-            _setImportStatus('ok', 'Valid · ' + count + ' profile' + (count === 1 ? '' : 's') + ' ready to import.');
+            _showImportPlan();
+            _refreshImportButton();
+            var refused = _planned('refused').length;
+            _setImportStatus(
+                refused === count ? 'error' : (refused || _planned('replace').length ? 'warn' : 'ok'),
+                [].concat(
+                    _countText(_planned('new').length, 'new profile', 'new profiles'),
+                    _countText(_planned('replace').length, 'replaces one of yours', 'replace some of yours'),
+                    _countText(_planned('same').length, 'is here already', 'are here already'),
+                    _countText(refused, 'is refused', 'are refused')
+                ).join(' · ') + '.');
             return true;
         }
 
@@ -24649,59 +24723,41 @@
 
         importClearBtn.addEventListener('click', function () {
             importTA.value = '';
-            _importParsed = null;
-            _importValidatedRaw = '';
-            importBtn.disabled = true;
-            importClearBtn.disabled = true;
-            _setImportStatus('', 'Paste a profile object to validate it.');
+            _inspectImportJson();
             importTA.focus();
         });
 
         importBtn.addEventListener('click', function () {
-            var raw = importTA.value;
-            if (!_importParsed || _importValidatedRaw !== raw) {
-                if (!_inspectImportJson()) { return; }
-            }
-            if (!_epSafe) {
-                _setImportStatus('error', 'Endpoint registry is not ready. Try again after the sheet finishes loading.');
+            var replace = importReplaceBox.checked;
+            if (!_epSafe || !_importParsed || _importValidatedRaw !== importTA.value) {
+                _inspectImportJson();  // the text changed after the check: show the new plan first
                 return;
             }
-
-            var parsed   = _importParsed;
-            var iKeys    = Object.keys(parsed);
-            var imported = 0;
-            var skipped  = 0;
-            for (var _ik = 0; _ik < iKeys.length; _ik++) {
-                var _ky  = iKeys[_ik];
-                var _res = _epSafe.importProfile(_ky, parsed[_ky]);
-                if (_res.ok) {
-                    imported++;
-                    // Add card if not already present.
-                    var _iProf = _epSafe.getProfile(_ky);
-                    if (_iProf && _cardsWrap) {
-                        var _existCard = _cardsWrap.querySelector('[data-ep-key="' + _ky + '"]');
-                        if (!_existCard) {
-                            if (!_cardsWrap.parentNode) { profileSection.appendChild(_cardsWrap); }
-                            _appendProfileCard(
-                                _cardsWrap, _ky, _iProf.label,
-                                _iProf.source, _epSafe.getActive()
-                            );
-                        }
-                    }
-                } else {
-                    skipped++;
-                }
+            // Exactly the plan on the screen, nothing else.
+            var active = _epSafe.getActive();
+            var done = _importPlan.filter(function (row) {
+                return (row.action === 'new' || (replace && row.action === 'replace')) &&
+                    _epSafe.importProfile(row.key, _importParsed[row.key]).ok;
+            });
+            if (done.length) { _ensureCards(); }
+            done.forEach(function (row) {
+                var old = _cardsWrap.querySelector('[data-ep-key="' + row.key + '"]');
+                var profile = _epSafe.getProfile(row.key);
+                _appendProfileCard(_cardsWrap, row.key, profile.label, profile.source, active);
+                if (old) { _cardsWrap.replaceChild(_cardsWrap.lastChild, old); }
+            });
+            if (done.some(function (row) { return row.key === active; })) {
+                _epSafe.setActive(active);  // everybody who listens learns the new address
             }
             _refreshAll();
             _updateAddCapWarning();
-
-            if (imported > 0 && skipped === 0) {
-                _setImportStatus('ok', 'Imported ' + imported + ' profile' + (imported === 1 ? '' : 's') + '.');
-            } else if (imported > 0) {
-                _setImportStatus('warn', 'Imported ' + imported + '; skipped ' + skipped + ' invalid or protected profile' + (skipped === 1 ? '' : 's') + '.');
-            } else {
-                _setImportStatus('error', 'No profiles were imported. Entries may be invalid, protected, or over the custom-profile limit.');
-            }
+            var left = _planned('replace').length && !replace
+                ? ' Not replaced: ' + _planned('replace').map(function (row) { return row.label; }).join(', ') + '.' : '';
+            _setImportStatus(left || _planned('refused').length ? 'warn' : 'ok',
+                'Imported ' + done.length + ' profile' + (done.length === 1 ? '' : 's') + '.' + left);
+            importReplaceRow.hidden = true;
+            importBtn.disabled = true;
+            _importParsed = null;
         });
 
         // ── Clear all custom ──────────────────────────────────────────────────
@@ -26658,92 +26714,36 @@
         }
 
         /**
-         * Create a hidden risk-badge element (shown by _wireUrlRisk on blur).
+         * Make the line under an address field that says what is wrong with it.
          *
-         * Returns
-         * -------
-         * HTMLElement
-         */
-        function _makeRiskBadgeEl() {
-            var el = document.createElement('span');
-            el.className    = 'ai-assistant-panel-ep-risk-badge';
-            el.style.display = 'none';
-            return el;
-        }
-
-        /**
-         * Wire a URL input to its risk badge element.
-         * On blur: shows SSRF-block badge (error) or HTTP-only badge (warning).
-         * On focus: hides badge and clears risk CSS classes.
+         * It is filled when the field is left and always takes its place: a
+         * line that appears just then moves the button below it away from the
+         * mouse, and the press that left the field is lost.
          *
-         * Parameters
-         * ----------
-         * inp   : HTMLInputElement
-         * badge : HTMLElement   Created by _makeRiskBadgeEl().
+         * @param {HTMLInputElement} inp Needs an id.
+         * @returns {HTMLElement}
          */
-        function _wireUrlRisk(inp, badge) {
+        function _makeUrlNote(inp) {
+            var base = 'ai-assistant-panel-ep-url-note';
+            var note = document.createElement('span');
+            note.id = inp.id + '-note';
+            note.setAttribute('role', 'status');
+            inp.setAttribute('aria-describedby', note.id);
+            function show(kind, text) {
+                note.className = base + (kind ? ' ' + base + '--' + kind : '');
+                note.textContent = text;
+                inp.classList.toggle('ai-assistant-panel-ep-input--err', kind === 'error');
+                inp.setAttribute('aria-invalid', kind === 'error' ? 'true' : 'false');
+            }
+            inp.addEventListener('focus', function () { show('', ''); });
             inp.addEventListener('blur', function () {
-                var val = inp.value.trim();
-                if (!val) { badge.style.display = 'none'; return; }
-                if (_epSafe && _epSafe.isPrivateUrl(val)) {
-                    badge.textContent = '🚫 Private / loopback address blocked (SSRF guard)';
-                    badge.className   = 'ai-assistant-panel-ep-risk-badge ai-assistant-panel-ep-risk-badge--error';
-                    badge.style.display = '';
-                    inp.classList.add('ai-assistant-panel-ep-input--risk-error');
-                    inp.classList.remove('ai-assistant-panel-ep-input--risk-warn');
-                } else if (_epSafe && _epSafe.isHttpUrl(val)) {
-                    badge.textContent = '⚠ HTTP (not HTTPS) — traffic is unencrypted';
-                    badge.className   = 'ai-assistant-panel-ep-risk-badge ai-assistant-panel-ep-risk-badge--warn';
-                    badge.style.display = '';
-                    inp.classList.add('ai-assistant-panel-ep-input--risk-warn');
-                    inp.classList.remove('ai-assistant-panel-ep-input--risk-error');
-                } else {
-                    badge.style.display = 'none';
-                    inp.classList.remove('ai-assistant-panel-ep-input--risk-error',
-                                        'ai-assistant-panel-ep-input--risk-warn');
-                }
+                var result = _epSafe && inp.value.trim() ? _epSafe.validateUrl(inp.value) : { ok: true };
+                if (!result.ok) { show('error', result.error); }
+                else if (result.warning === 'HTTP_ONLY') { show('warn', 'http:// is not encrypted. Others on the way can read what is sent.'); }
+                else { show('', ''); }
             });
-            inp.addEventListener('focus', function () {
-                badge.style.display = 'none';
-                inp.classList.remove('ai-assistant-panel-ep-input--risk-error',
-                                     'ai-assistant-panel-ep-input--risk-warn');
-            });
-        }
-
-        /**
-         * Wire a URL input to a validation-error span.
-         * Error shown on blur (not on every keystroke to avoid noise).
-         * Clears on focus (fresh start while typing).
-         *
-         * Parameters
-         * ----------
-         * inp   : HTMLInputElement
-         * errEl : HTMLElement   Element that shows the error string.
-         */
-        function _wireUrlValidation(inp, errEl) {
-            inp.addEventListener('blur', function () {
-                var val = inp.value.trim();
-                if (!val) {
-                    errEl.style.display = 'none';
-                    inp.classList.remove('ai-assistant-panel-ep-input--err');
-                    return;
-                }
-                var vr = _epSafe
-                    ? _epSafe.validateUrl(val)
-                    : { ok: /^https?:\/\//i.test(val), reason: 'Must start with https://' };
-                if (!vr.ok) {
-                    errEl.textContent  = vr.reason;
-                    errEl.style.display = '';
-                    inp.classList.add('ai-assistant-panel-ep-input--err');
-                } else {
-                    errEl.style.display = 'none';
-                    inp.classList.remove('ai-assistant-panel-ep-input--err');
-                }
-            });
-            inp.addEventListener('focus', function () {
-                errEl.style.display = 'none';
-                inp.classList.remove('ai-assistant-panel-ep-input--err');
-            });
+            show('', '');
+            return note;
         }
 
         /**
@@ -43138,8 +43138,8 @@
 
         // Sync the sub-bar endpoint-pill label, aria-label, and title with the
         // active profile whenever any code path changes it.  setActive(),
-        // removeProfile() (and its wrappers deleteCustomProfile / clearCustom),
-        // and register() all dispatch 'ai-assistant:profile-changed', so this
+        // removeProfile() and its wrappers deleteCustomProfile / clearCustom
+        // all dispatch 'ai-assistant:profile-changed', so this
         // single listener is the authoritative update point — no querySelector
         // lookups in individual call sites are needed.
         if (epRightBtn) {
