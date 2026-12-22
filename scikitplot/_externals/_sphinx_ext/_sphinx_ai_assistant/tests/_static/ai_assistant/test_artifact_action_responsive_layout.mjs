@@ -21,13 +21,14 @@ const listRule = (css.match(/\.ai-assistant-conv-share-artifacts\s*\{[^}]*\}/) |
 ok(/container-type\s*:\s*inline-size/.test(listRule), 'responsive behavior measures the real artifact-list width');
 ok(/container-name\s*:\s*conv-share-artifacts/.test(listRule), 'artifact container query is explicitly scoped');
 
-const textRules = css.match(/\.ai-assistant-conv-share-artifact-text\s*\{[^}]*\}/g) || [];
+const textRules = css.match(/^\.ai-assistant-conv-share-artifact-text\s*\{[^}]*\}/gm) || [];
 ok(textRules.length === 1, 'artifact metadata has one flex authority instead of duplicate shorthand rules');
 ok(/flex\s*:\s*1 1 12rem/.test(textRules[0] || ''), 'metadata keeps a meaningful wide-row flex basis');
 ok(!/flex\s*:\s*1\s*(?:;|$)/.test(textRules[0] || ''), 'metadata basis cannot be silently reset to zero percent');
 
 const narrow = (css.match(/@container\s+conv-share-artifacts\s*\(max-width:\s*30rem\)\s*\{[\s\S]*?\n\}/) || [''])[0];
 ok(/flex-direction\s*:\s*column/.test(narrow), 'narrow cards put metadata on its own first row');
+ok(/artifact-text\s*\{\s*flex\s*:\s*none/.test(narrow), 'in a column the 12rem width does not become a height');
 ok(/align-items\s*:\s*stretch/.test(narrow), 'narrow card rows expose full content width to the action group');
 ok(/\.ai-assistant-conv-share-artifact-actions\s*\{[\s\S]*?width\s*:\s*100%/.test(narrow),
    'narrow action group claims the second row');

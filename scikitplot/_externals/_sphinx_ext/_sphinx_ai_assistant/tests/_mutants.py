@@ -550,9 +550,9 @@ MUTANTS: list[dict[str, str]] = [
     {'id': 'share-session-copy-overstates-privacy',
      'why': 'Self-contained links are embedded readable data, not encrypted or remotely revocable. UI copy '
             'must not promise stronger privacy/lifecycle semantics.',
-     'find': "            'Reviewed static HTML · not encrypted · copied links cannot be revoked');",
-     'replace': "            'Reviewed static HTML · encrypted · removable everywhere');",
-     'harness': '_static/ai_assistant/test_share_conversation.mjs'},
+     'find': "            'Long · not encrypted · cannot be taken back');",
+     'replace': "            'Long · encrypted · can be taken back');",
+     'harness': '_static/ai_assistant/test_share_conversation_dom.mjs'},
 
     # ── Client secret lifecycle boundary (B18 Run 1) ───────────────────
     {
@@ -1152,14 +1152,6 @@ MUTANTS: list[dict[str, str]] = [
         "find": "        flex-direction:column;\n        align-items:stretch;",
         "replace": "        flex-direction:row;\n        align-items:stretch;",
         "harness": "_static/ai_assistant/test_artifact_action_responsive_layout.mjs",
-        "target": "css",
-    },
-    {
-        "id": "section-title-reads-as-the-preview-caption",
-        "why": "A title tuned to follow ordinary text sits too close under a bordered full-height preview, where it reads as that preview's caption rather than the next section's heading.",
-        "find": ".ai-assistant-conv-share-format-preview + .ai-assistant-conv-share-section-title {\n    margin-top: 1rem;\n}",
-        "replace": ".ai-assistant-conv-share-format-preview + .ai-assistant-conv-share-section-title {\n    margin-top: .2rem;\n}",
-        "harness": "_static/ai_assistant/test_share_conversation.mjs",
         "target": "css",
     },
     {
@@ -1795,9 +1787,9 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "run8-self-contained-removal-overclaims-revocation",
         "why": "A self-contained URL already copied elsewhere cannot be revoked; removal copy must never imply remote deletion.",
-        "find": "                showNotification('Removed from this browser. Already copied self-contained links cannot be revoked.', false);",
+        "find": "                showNotification('Removed from this list. Copies you have sent cannot be taken back.', false);",
         "replace": "                showNotification('Link deleted everywhere and revoked.', false);",
-        "harness": "_static/ai_assistant/test_share_conversation.mjs",
+        "harness": "_static/ai_assistant/test_share_conversation_dom.mjs",
     },
     {
         "id": "run8-global-revoke-bypasses-server-delete",

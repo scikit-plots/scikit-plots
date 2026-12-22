@@ -87,12 +87,15 @@ const sharePanel = section('function _buildConversationShareSheet(initialFmt)', 
 ok(sharePanel.includes('await _privacyPreflightReview(snapshot'), 'all Share destinations use shared privacy preflight');
 ok(sharePanel.includes("destination: destinationLabel"), 'Share preflight is destination-aware');
 ok(sharePanel.includes("var artifact = _addArtifact({ kind: 'local', url: url, snapshot: snapshot"), 'local preview retains exact reviewed snapshot');
-ok(sharePanel.includes("var artifact = _addArtifact({ kind: 'self_contained', url: url, bytes: portable.bytes"), 'self-contained artifact stores canonical reviewed data URL without duplicating the reviewed snapshot');
+ok(sharePanel.includes("var artifact = _addArtifact({ kind: 'self_contained', url: url, content: portable.content, bytes: portable.bytes"), 'a self-contained link keeps the reviewed document it holds');
 ok(sharePanel.includes("snapshot: snapshot, bytes: bytes, format: meta.fmt"), 'Global managed artifact retains reviewed snapshot');
 const contributionPanel = section('function _buildDatasetContributionSheet()', 'function _buildKeyboardShortcutsSheet()');
 ok(contributionPanel.includes("var review = await _privacyPreflightReview(payload"), 'dataset contribution uses privacy preflight');
 ok(sharePanel.includes('var content = meta.buildStr(snapshot)'), 'serializer consumes reviewed snapshot');
-ok(sharePanel.includes("window.open(artifact.url, '_blank', 'noopener,noreferrer')"), 'artifact reopening uses the already-generated canonical URL and never rebuilds Self-contained content from the raw transcript');
+ok(sharePanel.includes("new Blob([artifact.content], { type: 'text/html;charset=utf-8' })"), 'Open shows the reviewed document and never builds it again from the conversation');
+
+const twice = scan({ session: {}, records: [{ text: 'a\u200Bb' }], turns: [{ user: { text: 'a\u200Bb' } }] });
+ok(twice.control_findings[0].count === 1, 'a conversation that holds a text twice is counted once');
 
 ok(!review.includes('PII free'), 'user-facing review never claims PII-free status');
 

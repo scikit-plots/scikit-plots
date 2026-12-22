@@ -36,7 +36,7 @@ lacks(outer, /payload\s*=\s*\{[^}]*ext\s*:/, 'Global payload no longer sends ext
 has(outer, /editToken:\s*editToken/, 'POST result retains edit capability in live state');
 has(outer, /published && published\.uuid && published\.editToken/, 'fixed update requires live edit capability');
 has(outer, /_patchGlobalShare\([\s\S]{0,220}published\.editToken/, 'fixed update call passes the per-share edit capability');
-has(outer, /read-only restored · status not checked/, 'restored public URL is explicitly read-only for mutation');
+has(outer, /made on an earlier page and cannot be deleted from here/, 'a restored link says that it cannot be deleted');
 const loadSSStart = outer.indexOf('function _loadGlobalSS');
 const loadSSEnd = outer.indexOf('function _saveGlobalSS', loadSSStart);
 const loadSS = outer.slice(loadSSStart, loadSSEnd);
@@ -51,7 +51,7 @@ lacks(saveSS, /contentHash\s*:/, 'sessionStorage serializer excludes conversatio
 has(saveSS, /uuid:\s*state\.uuid/, 'sessionStorage keeps public UUID only');
 has(outer, /_deleteGlobalShare\([\s\S]{0,180}artifact\.editToken/, 'Global revoke uses per-share edit capability');
 has(outer, /err\.status === 404 \|\| err\.status === 405 \|\| err\.status === 410/, 'fixed update fallback treats explicit expiry as a create-new boundary');
-has(outer, /unavailable · reason unknown · recheck or forget/, 'HTTP 404 lifecycle copy remains reason-agnostic and recheckable');
+has(outer, /does not know this link now\. That can change/, 'HTTP 404 names no reason and can be checked again');
 has(outer, /if \(state === 'revoked' \|\| state === 'expired'\) \{[\s\S]{0,180}artifact\.editToken = ''/, 'only confirmed terminal lifecycle states erase live mutation capability');
 has(outer, /artifact\.state === 'unavailable' && artifact\.editToken[\s\S]{0,420}_forgetGlobalArtifactRecord\(artifact\)/, 'unavailable with live capability exposes separate truthful Forget action');
 
@@ -67,10 +67,10 @@ has(outer, /Check status/, 'Global artifact lifecycle exposes explicit status ch
 has(src, /function _probeGlobalShareStatus[\s\S]{0,700}\/status[\s\S]{0,300}method:\s*'POST'/, 'Global status probe uses fixed POST path without capability in URL');
 has(src, /function _probeGlobalShareStatus[\s\S]{0,900}body:\s*JSON\.stringify\(\{ shareId: loc\.id \}\)/, 'Global status probe carries public capability in request body');
 has(src, /function _probeGlobalShareStatus[\s\S]{0,500}redirect:\s*'error'/, 'Global status probe does not follow redirects');
-has(outer, /Global link revoked on the server/, 'Global revoke reports true remote deletion');
+has(outer, /'The link is deleted'/, 'a deletion on the server is reported as one');
 has(outer, /artifact\.busy = false;[\s\S]{0,220}_markGlobalArtifactState\(artifact, 'revoked'\)/, 'successful Global revoke clears busy before rendering Forget');
 
-has(outer, /Already copied self-contained links cannot be revoked/, 'self-contained removal does not claim remote revocation');
+has(outer, /Copies you have sent cannot be taken back/, 'self-contained removal does not claim remote revocation');
 
 has(src, /function _patchGlobalShare[\s\S]{0,500}\+ '\/update'/, 'Global update uses fixed request path');
 has(src, /function _deleteGlobalShare[\s\S]{0,500}\+ '\/revoke'/, 'Global revoke uses fixed request path');
