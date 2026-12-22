@@ -83,7 +83,7 @@ def unnamed_removals(body: str, changes: dict[str, str]) -> list[str]:
     changes : dict of str to str
         :func:`parse_changes`.
     """
-    named = [match.strip("` ") for match in _REMOVES.findall(body.replace("\r\n", "\n"))]
+    named = [match.strip("` \r") for match in _REMOVES.findall(body)]
     left = [
         path for path, status in changes.items()
         if status == "D" and not any(path == name or (name.endswith("/") and path.startswith(name)) for name in named)
