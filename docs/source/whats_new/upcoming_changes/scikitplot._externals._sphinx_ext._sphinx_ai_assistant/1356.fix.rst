@@ -1,0 +1,3 @@
+- AI assistant: images that the proxy makes with the site's own OpenAI token come
+  from ``gpt-image-2.6-flare``. OpenAI switches ``gpt-image-2`` off on
+  10 February 2027.
