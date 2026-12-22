@@ -1,0 +1,77 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_share_conversation_dom or test_serializers"
+  ],
+  "mutations": [
+    {
+      "label": "names stay without the box",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            m.items = [];\n",
+      "new": ""
+    },
+    {
+      "label": "the size is told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            m.totalBytes = 0;\n",
+      "new": ""
+    },
+    {
+      "label": "Standard names files",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            includePageTitle: true,\n            includeFileNames: false,",
+      "new": "            includePageTitle: true,\n            includeFileNames: true,"
+    },
+    {
+      "label": "Minimal names files",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                includePageTitle: false,\n                includeFileNames: false,",
+      "new": "                includePageTitle: false,\n                includeFileNames: true,"
+    },
+    {
+      "label": "the option is not used",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "!!sharePageUrl, opt.includeFileNames);",
+      "new": "!!sharePageUrl, true);"
+    },
+    {
+      "label": "the default is not shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                    presetChosen = false;\n                    _setPreset(next);",
+      "new": "                    presetChosen = false; contentPreset = next; contentOptions = _conversationContentPreset(next);"
+    },
+    {
+      "label": "a chosen preset is replaced",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!presetChosen || (contentPreset === 'complete'",
+      "new": "if (contentPreset !== 'custom' || (contentPreset === 'complete'"
+    },
+    {
+      "label": "Complete goes into a link",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": " || (contentPreset === 'complete' && next !== 'complete')) {",
+      "new": ") {"
+    },
+    {
+      "label": "a changed box is replaced",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                presetChosen = true;\n                contentOptions[key] =",
+      "new": "                contentOptions[key] ="
+    },
+    {
+      "label": "a new chat keeps the choice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            presetChosen = false;\n            _setPreset(_conversationPresetForDestination(selectedDestination));",
+      "new": "            _setPreset(contentPreset);"
+    }
+  ]
+}

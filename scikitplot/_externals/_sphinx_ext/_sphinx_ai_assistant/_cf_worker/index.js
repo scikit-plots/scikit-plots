@@ -831,13 +831,13 @@ function _shareResourceTextLines(m) {
   if (!m || !m.totalCount) return [];
   const lines=[`[${_shareResourceSummary(m)}]`];
   for (const item of m.items||[]) lines.push(`- [${item.badge||'FILE'}] ${item.name||'file'}${item.status?' — '+item.status:''}`);
-  if (m.omittedCount) lines.push(`- … ${m.omittedCount} resource metadata row${m.omittedCount===1?'':'s'} omitted from restored state`);
+  if (m.omittedCount) lines.push(`- … ${m.omittedCount} ${m.omittedCount===1?'file or page':'files or pages'} without a name`);
   return lines;
 }
 function _shareResourceHtml(m) {
   if (!m || !m.totalCount) return '';
   let rows=(m.items||[]).map(item=>`<li class="resource-card"><span class="resource-badge">${_escapeShareHtml(item.badge||'FILE')}</span><span class="resource-name">${_escapeShareHtml(item.name||'file')}</span>${item.status?`<span class="resource-status">${_escapeShareHtml(item.status)}</span>`:''}</li>`).join('');
-  if (m.omittedCount) rows+=`<li class="resource-card omitted">… ${m.omittedCount} resource metadata row${m.omittedCount===1?'':'s'} omitted</li>`;
+  if (m.omittedCount) rows+=`<li class="resource-card omitted">… ${m.omittedCount} ${m.omittedCount===1?'file or page':'files or pages'} without a name</li>`;
   return `<section class="resources"><div class="resource-summary">${_escapeShareHtml(_shareResourceSummary(m))}</div><ul class="resource-list">${rows}</ul></section>`;
 }
 

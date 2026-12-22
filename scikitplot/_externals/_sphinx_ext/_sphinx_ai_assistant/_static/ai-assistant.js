@@ -12315,8 +12315,14 @@
      * URLs.  HTTP(S) source URLs are kept only when the user explicitly enabled
      * the Safe source URLs option for the reviewed Share snapshot.
      */
-    function _sanitizeShareResourceManifest(value, includeSourceUrls) {
+    function _sanitizeShareResourceManifest(value, includeSourceUrls, includeNames) {
         var m = _sanitizeTurnResourceManifest(value, _TURN_RESOURCE_LIVE_MAX_ITEMS);
+        if (!includeNames) {
+            // A row is a name, a path, a type and a size. Without the name the
+            // rest still tells which file it was, so only the numbers stay.
+            m.items = [];
+            m.totalBytes = 0;
+        }
         var allowUrls = includeSourceUrls === true;
         m.items = m.items.map(function (source) {
             var item = Object.assign({}, source || {});
@@ -17749,6 +17755,7 @@
             includeRatings: _flag('includeRatings', true),
             includeErrors: _flag('includeErrors', true),
             includePageTitle: _flag('includePageTitle', true),
+            includeFileNames: _flag('includeFileNames', true),
             includeSafeSourcePage: _flag('includeSafeSourcePage', true),
             // Share defaults deliberately omit the stable session identifier.
             // Local downloads preserve the historical complete export unless
@@ -17784,6 +17791,7 @@
                 includeRatings: false,
                 includeErrors: false,
                 includePageTitle: false,
+                includeFileNames: false,
                 includeSafeSourcePage: false,
                 includeSessionId: false,
             };
@@ -17796,6 +17804,7 @@
                 includeRatings: true,
                 includeErrors: true,
                 includePageTitle: true,
+                includeFileNames: true,
                 includeSafeSourcePage: true,
                 // Stable identifiers still require an explicit granular opt-in.
                 includeSessionId: false,
@@ -17812,6 +17821,7 @@
             includeRatings: false,
             includeErrors: false,
             includePageTitle: true,
+            includeFileNames: false,
             includeSafeSourcePage: false,
             includeSessionId: false,
         };
@@ -17868,7 +17878,7 @@
                 // Source URLs are all-or-nothing with the reviewed source-URL
                 // option.  If the current page itself is non-HTTP(S), fail
                 // closed and remove page-resource URLs too.
-                r.resources = _sanitizeShareResourceManifest(r.resources, !!sharePageUrl);
+                r.resources = _sanitizeShareResourceManifest(r.resources, !!sharePageUrl, opt.includeFileNames);
             }
             if (!opt.includeSessionId) { r.session_id = null; }
             if (opt.sharePolicy) r.page_url = sharePageUrl;
@@ -18026,8 +18036,7 @@
         });
         if (m.omittedCount) {
             lines.push('- … ' + m.omittedCount +
-                ' resource metadata row' + (m.omittedCount === 1 ? '' : 's') +
-                ' omitted from restored state');
+                (m.omittedCount === 1 ? ' file or page' : ' files or pages') + ' without a name');
         }
         return lines;
     }
@@ -18046,8 +18055,8 @@
         });
         if (m.omittedCount) {
             rows += '<li class="resource-card resource-card--omitted">' +
-                '<span class="resource-name">… ' + m.omittedCount + ' resource metadata row' +
-                (m.omittedCount === 1 ? '' : 's') + ' omitted from restored state</span></li>';
+                '<span class="resource-name">… ' + m.omittedCount +
+                (m.omittedCount === 1 ? ' file or page' : ' files or pages') + ' without a name</span></li>';
         }
         return '<section class="msg__resources" aria-label="Resources used for this question">' +
             '<div class="resource-summary">' + _escapeHtml(_resourceManifestSummaryText(m)) + '</div>' +
@@ -37779,7 +37788,7 @@
                 if (r.role !== 'user' || !r.resources || typeof r.resources !== 'object' || Array.isArray(r.resources)) return null;
                 if (!Array.isArray(r.resources.items) || r.resources.items.length > _TURN_RESOURCE_LIVE_MAX_ITEMS) return null;
                 if (_safeTurnResourceTotal(r.resources.totalCount) > _TURN_RESOURCE_LIVE_MAX_ITEMS) return null;
-                resources = _sanitizeShareResourceManifest(r.resources, !!safePage);
+                resources = _sanitizeShareResourceManifest(r.resources, !!safePage, true);
                 if (resources.totalCount > _TURN_RESOURCE_LIVE_MAX_ITEMS ||
                         resources.itemCount > resources.totalCount ||
                         resources.omittedCount > resources.totalCount) return null;
@@ -37911,6 +37920,7 @@
         // Changing the preset, not the redaction: the review screen still
         // shows what will be included and the reader can still choose
         // `standard` or `minimal`. Nothing is added behind their back.
+        var presetChosen = false; // the reader pressed a preset or a box
         var contentPreset = _conversationPresetForDestination('download');
         var contentOptions = _conversationContentPreset(contentPreset);
         var boundConversationId = _getConversationId();
@@ -38304,6 +38314,7 @@
             ['includeRatings','Ratings and feedback'],
             ['includeErrors','Error messages'],
             ['includePageTitle','Page title'],
+            ['includeFileNames','Names of files and pages'],
             ['includeSafeSourcePage','Safe source URLs'],
             ['includeSessionId','Session identifier']
         ].forEach(function (item) {
@@ -38405,11 +38416,14 @@
             _markStale(); _refreshSummary();
         }
         Object.keys(presetButtons).forEach(function (key) {
-            presetButtons[key].addEventListener('click', function () { _setPreset(key); });
+            presetButtons[key].addEventListener('click', function () {
+                presetChosen = true;
+                _setPreset(key);
+            });
         });
         Object.keys(customControls).forEach(function (key) {
             customControls[key].addEventListener('change', function () {
-                contentPreset = 'custom';
+                presetChosen = true;
                 contentOptions[key] = !!customControls[key].checked;
                 contentOptions.sharePolicy = true;
                 _setPreset('custom');
@@ -38518,15 +38532,13 @@
             if (!destinationButtons[key] || destinationButtons[key].disabled) return false;
             if (selectedDestination !== key) {
                 selectedDestination = key;
-                // A reader who has picked a preset keeps it; one who has not
-                // gets the default for where the file is now going, because
-                // the exposure changed under them.
-                if (contentPreset !== 'custom') {
-                    var next = _conversationPresetForDestination(key);
-                    if (next !== contentPreset) {
-                        contentPreset = next;
-                        contentOptions = _conversationContentPreset(next);
-                    }
+                // A preset the reader pressed stays. One nobody pressed is the
+                // default of the destination. "Complete" is for a file: a link
+                // goes back to its careful default, where the reader sees it.
+                var next = _conversationPresetForDestination(key);
+                if (!presetChosen || (contentPreset === 'complete' && next !== 'complete')) {
+                    presetChosen = false;
+                    _setPreset(next);
                 }
                 _markStale();
             }
@@ -39163,12 +39175,13 @@
             resultState = null;
             _globalShareState = null;
             _saveGlobalSS(null);
-            _setPreset('standard');
+            presetChosen = false;
+            _setPreset(_conversationPresetForDestination(selectedDestination));
             _renderResult(); _renderArtifacts(); _refreshSummary(); _updatePrimaryLabel();
         });
 
         _managedConversationArtifactRenderHook = _renderArtifacts;
-        _setPreset('standard');
+        _setPreset(contentPreset);
         _renderFormat();
         _refreshGlobalAvailability();
         _selectDestination('local');

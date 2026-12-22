@@ -574,7 +574,7 @@ def _resource_text_lines(manifest: dict[str, Any] | None) -> list[str]:
     if manifest.get("omittedCount"):
         count = manifest["omittedCount"]
         lines.append(
-            f"- … {count} resource metadata row{'s' if count != 1 else ''} omitted from restored state"
+            f"- … {count} {'file or page' if count == 1 else 'files or pages'} without a name"
         )
     return lines
 
@@ -597,7 +597,7 @@ def _resource_html(manifest: dict[str, Any] | None) -> str:
     if manifest.get("omittedCount"):
         count = manifest["omittedCount"]
         rows.append(
-            f'<li class="resource-card omitted">… {count} resource metadata row{"s" if count != 1 else ""} omitted</li>'
+            f'<li class="resource-card omitted">… {count} {"file or page" if count == 1 else "files or pages"} without a name</li>'
         )
     return (
         '<section class="resources"><div class="resource-summary">'
