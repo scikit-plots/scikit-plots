@@ -119,6 +119,7 @@ class SectionReference:
     classes: list[str]
     sources: list[str]
     exclude: set[str]
+    documented_in: Optional[str]
     autosummary_node: ast.List
     classes_node: Optional[ast.List]
 
@@ -867,6 +868,24 @@ def _description_sources(
     return values
 
 
+def _documented_in(node: Optional[ast.AST]) -> Optional[str]:
+    """Return the module whose names follow a section's description, or None for the page's own."""
+
+    module: Optional[str] = None
+    for child in ast.walk(node) if node is not None else ():
+        if (
+            isinstance(child, ast.Call)
+            and isinstance(child.func, ast.Name)
+            and child.func.id == "_get_submodule"
+            and child.args
+        ):
+            given = [kw.value for kw in child.keywords if kw.arg == "document_in"]
+            value = _literal(given[0] if given else child.args[0])
+            if isinstance(value, str):
+                module = value
+    return module
+
+
 def _module_generator_config(
     node: Optional[ast.AST],
 ) -> tuple[Optional[str], set[str], bool]:
@@ -989,6 +1008,7 @@ def load_reference(
                     classes=_string_list(classes_node, field_name="classes"),
                     sources=list(dict.fromkeys(explicit_sources + inferred_sources)),
                     exclude=exclude,
+                    documented_in=_documented_in(fields.get("description")),
                     autosummary_node=autosummary_node,
                     classes_node=classes_node,
                 )
@@ -1211,6 +1231,21 @@ def _structural_errors(model: ReferenceModel) -> list[str]:
     for module_ref in model.modules.values():
         seen: dict[str, str] = {}
         for section in module_ref.sections:
+            if (
+                section.autosummary
+                and section.documented_in is not None
+                and section.documented_in != module_ref.name
+            ):
+                errors.append(
+                    "%s section %s documents its names in %r, where the API index "
+                    "does not look for them; pass document_in=%r to _get_submodule"
+                    % (
+                        module_ref.name,
+                        section.label,
+                        section.documented_in,
+                        module_ref.name,
+                    )
+                )
             for name in section.autosummary:
                 previous = seen.get(name)
                 if previous is not None:
@@ -1754,7 +1789,10 @@ def _parser() -> argparse.ArgumentParser:
     rebuild.add_argument(
         "--check",
         action="store_true",
-        help="exit nonzero when the canonical file differs from a clean full rebuild",
+        help=(
+            "exit nonzero when the canonical file differs from a clean full rebuild "
+            "or its structure is wrong"
+        ),
     )
     rebuild.add_argument(
         "--json",
@@ -1940,12 +1978,18 @@ def main(
             )
             changed = current != candidate
             if args.check:
+                structural = (
+                    _structural_errors(load_reference(reference_path))
+                    if current
+                    else []
+                )
                 if args.json:
                     print(
                         json.dumps(
                             {
                                 "changed": changed,
                                 "exists": reference_path.is_file(),
+                                "structural_errors": structural,
                                 "reference_file": str(reference_path),
                                 "modules": module_count,
                                 "deprecated_versions": deprecated_count,
@@ -1957,7 +2001,10 @@ def main(
                     )
                 elif changed:
                     print(
-                        "API reference requires a full rebuild: %s" % reference_path,
+                        "API reference requires a full rebuild: %s differs from its "
+                        "template. Move edits made in it to %s, then run: python -m "
+                        "scikitplot._build_utils.generate_apis_reference rebuild --apply"
+                        % (reference_path, default_template_path().name),
                         file=out,
                     )
                 else:
@@ -1965,7 +2012,10 @@ def main(
                         "API reference full rebuild is clean: %s" % reference_path,
                         file=out,
                     )
-                return 1 if changed else 0
+                if not args.json:
+                    for error in structural:
+                        print("ERROR %s" % error, file=out)
+                return 1 if changed or structural else 0
             if args.apply:
                 _atomic_write(reference_path, candidate)
             elif args.output is not None:

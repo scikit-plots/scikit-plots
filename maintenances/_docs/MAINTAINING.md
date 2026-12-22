@@ -18,6 +18,8 @@ A task that changes both gets a one-line pointer in the other.
 - Active tasks: [`todo.md`](todo/todo.md).
 - Completed tasks: archived verbatim under `_maintenance/history/` (created
   with the first completed docs-plane task).
+- Older versions kept for learning, never used by the build:
+  [`_backup/README.md`](_backup/README.md).
 - Rules for documentation work:
   [`documentation.md`](../../plugins/_shared/skills/scikitplot-engineering-rules/rules/documentation.md), plus
   the rules every increment loads ([`SKILL.md`](../../plugins/_shared/skills/scikitplot-engineering-rules/SKILL.md)).

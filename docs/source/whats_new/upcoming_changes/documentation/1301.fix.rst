@@ -1,0 +1,5 @@
+- The API reference has no dead entries left: the 47 astrostatistics and
+  Tweedie names of :mod:`scikitplot.stats` are documented under their public
+  names, so the index links them, and the type aliases ``MetadataDict``,
+  ``BowVector`` and ``EmbeddingVector`` of :mod:`scikitplot.corpus` have
+  their pages back.

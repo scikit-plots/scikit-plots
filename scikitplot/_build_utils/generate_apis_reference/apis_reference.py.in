@@ -77,6 +77,7 @@ def _get_submodule(
     module_name: str,
     submodule_name: str,
     *,
+    document_in: str | None = None,
     include_docstring: bool = True,
     strict: bool = True,
     format: str = "rst",
@@ -93,6 +94,12 @@ def _get_submodule(
         Parent module path (e.g. "scikitplot.api").
     submodule_name : str
         Submodule name (e.g. "metrics").
+    document_in : str, optional
+        The module whose names the section lists. Default: ``module_name``.
+        Give the page's own module when it re-exports what a private
+        submodule defines (``scikitplot.stats`` and
+        ``scikitplot.cexternals._astropy.stats``): readers import, and the
+        index links, the public name.
     include_docstring : bool, default=True
         Whether to include the submodule's top-level docstring in the output.
     strict : bool, default=False
@@ -185,21 +192,18 @@ def _get_submodule(
     # .. currentmodule:: scikitplot.experimental
     lines = [
         f".. automodule:: {full_name}",
-        f".. currentmodule:: {module_name}\n",
+        f".. currentmodule:: {document_in or module_name}\n",
         # f"{doc}\n"
     ]
     return "\n\n".join(lines)
 
 
 # ---------------------------------------------------------------------------
-# Idempotency invariants (shared single source of truth with the Jinja
-# templates ``module.rst.template`` and ``index.rst.template``).
-#
-# The templates can either re-implement these rules inline (using the
-# ``imp0rt('re')`` global already available to them) or delegate to the
-# functions below via :func:`register_api_jinja_globals`. Keeping the logic
-# here makes it directly unit-testable and guarantees both rendering paths
-# enforce identical, deterministic behaviour.
+# The logic of the API pages. ``conf.py`` hands these functions to the Jinja
+# templates ``module.rst.template`` and ``index.rst.template`` with
+# :func:`register_api_jinja_globals`; the templates hold no logic of their own.
+# Until 2026-12 they did, the two copies disagreed about the module of a
+# section, and 47 names of the index led nowhere.
 #
 # All functions are pure (no I/O, no global state) and deterministic: the same
 # input always yields the same output, so re-rendering is a no-op (idempotent).
@@ -426,11 +430,9 @@ def qualified_object(module, obj):
 
 def register_api_jinja_globals(env, *, importer=None):
     """
-    Register the idempotency helpers (and ``imp0rt``) on a Jinja environment.
+    Hand the functions above (and ``imp0rt``) to the API templates.
 
-    Wiring the templates to these tested functions is optional: the templates
-    are self-contained via the ``imp0rt`` global. Use this when you prefer the
-    rendering to delegate to the Python single source of truth.
+    ``conf.py`` calls this before it renders them; they need it.
 
     Parameters
     ----------
@@ -561,6 +563,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
                     "get_config",
                     "set_config",
                     "show_config",
+                    "show_runtime",
                     "show_versions",
                 ],
             },
@@ -3910,7 +3913,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
             {
                 "title": "Astrostatistics Tools",
                 "description": (
-                    _get_submodule("scikitplot.cexternals._astropy.stats", "funcs")
+                    _get_submodule("scikitplot.cexternals._astropy.stats", "funcs", document_in="scikitplot.stats")
                     + "\n\n" +
                     _get_guide("astrostatistics-index")
                 ),
@@ -3951,7 +3954,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
             {
                 "title": "Astrostatistics: Model Selection",
                 "description": (
-                    _get_submodule("scikitplot.cexternals._astropy.stats", "info_theory")
+                    _get_submodule("scikitplot.cexternals._astropy.stats", "info_theory", document_in="scikitplot.stats")
                     + "\n\n" +
                     _get_guide("astrostatistics-index")
                 ),
@@ -3965,7 +3968,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
             {
                 "title": "Astrostatistics: Robust Biweight Estimators",
                 "description": (
-                    _get_submodule("scikitplot.cexternals._astropy.stats", "biweight")
+                    _get_submodule("scikitplot.cexternals._astropy.stats", "biweight", document_in="scikitplot.stats")
                     + "\n\n" +
                     _get_guide("astrostatistics-index")
                 ),
@@ -3980,7 +3983,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
             {
                 "title": "Astrostatistics: Sigma Clipping",
                 "description": (
-                    _get_submodule("scikitplot.cexternals._astropy.stats", "sigma_clipping")
+                    _get_submodule("scikitplot.cexternals._astropy.stats", "sigma_clipping", document_in="scikitplot.stats")
                     + "\n\n" +
                     _get_guide("astrostatistics-index")
                 ),
@@ -3994,7 +3997,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
             {
                 "title": "Astrostatistics: Circular Statistics",
                 "description": (
-                    _get_submodule("scikitplot.cexternals._astropy.stats", "circstats")
+                    _get_submodule("scikitplot.cexternals._astropy.stats", "circstats", document_in="scikitplot.stats")
                     + "\n\n" +
                     _get_guide("astrostatistics-index")
                 ),
@@ -4012,7 +4015,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
             {
                 "title": "Astrostatistics: Jackknife Resampling",
                 "description": (
-                    _get_submodule("scikitplot.cexternals._astropy.stats", "jackknife")
+                    _get_submodule("scikitplot.cexternals._astropy.stats", "jackknife", document_in="scikitplot.stats")
                     + "\n\n" +
                     _get_guide("astrostatistics-index")
                 ),
@@ -4024,7 +4027,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
             {
                 "title": "Astrostatistics: Spatial Statistics",
                 "description": (
-                    _get_submodule("scikitplot.cexternals._astropy.stats", "spatial")
+                    _get_submodule("scikitplot.cexternals._astropy.stats", "spatial", document_in="scikitplot.stats")
                     + "\n\n" +
                     _get_guide("astrostatistics-index")
                 ),
@@ -4035,7 +4038,7 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
             {
                 "title": "Discrete Distributions Tools",
                 "description": (
-                    _get_submodule("scikitplot.externals._tweedie", "_tweedie_dist")
+                    _get_submodule("scikitplot.externals._tweedie", "_tweedie_dist", document_in="scikitplot.stats")
                     + "\n\n" +
                     _get_guide("tweedie-dist-index")
                 ),
@@ -4127,23 +4130,41 @@ APIS_REFERENCE: dict[str, dict[str, any]] = {
     # },
     "scikitplot.visualkeras": {
         "short_summary": (
-            "Visualization of Neural Network Architectures Keras "
-            "(either standalone or included in tensorflow)."
+            "Architecture diagrams of Keras models "
+            "(standalone Keras or the one in TensorFlow)."
         ),
         "description": _get_guide("visualkeras-index"),
         "sections": [
             {
-                "title": "Graphical Visualization",
-                "description": _get_submodule("scikitplot.visualkeras", "_graph"),
+                "title": "Views",
+                "description": None,
                 "autosummary": [
+                    "layered_view",
                     "graph_view",
+                    "functional_view",
+                    "lenet_view",
+                    "show",
                 ],
             },
             {
-                "title": "Layered Visualization",
-                "description": _get_submodule("scikitplot.visualkeras", "_layered"),
+                "title": "Options",
+                "description": None,
                 "autosummary": [
-                    "layered_view",
+                    "LayeredOptions",
+                    "GraphOptions",
+                    "FunctionalOptions",
+                    "LenetOptions",
+                ],
+            },
+            {
+                "title": "Presets",
+                "description": None,
+                "autosummary": [
+                    "LAYERED_PRESETS",
+                    "GRAPH_PRESETS",
+                    "FUNCTIONAL_PRESETS",
+                    "LENET_PRESETS",
+                    "LAYERED_TEXT_CALLABLES",
                 ],
             },
             {

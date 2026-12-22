@@ -577,7 +577,10 @@ def compare(
 
 def _run_as_script(argv: list[str] | None = None) -> int:
     """
-    Run ``coverage`` from this file's path, without importing ``scikitplot``.
+    Run the checks that need no build, without importing ``scikitplot``.
+
+    Without arguments: ``rebuild --check`` and ``coverage``. Arguments go to
+    ``coverage`` alone.
 
     ``python -m scikitplot._build_utils.generate_apis_reference`` imports
     the ``scikitplot`` package first, which needs a build; the pre-commit
@@ -598,7 +601,8 @@ def _run_as_script(argv: list[str] | None = None) -> int:
     sys.modules[name] = package
     spec.loader.exec_module(package)
     args = sys.argv[1:] if argv is None else argv
-    return package.main(["--repo-root", ".", "coverage", *args])
+    checked = 0 if args else package.main(["--repo-root", ".", "rebuild", "--check"])
+    return package.main(["--repo-root", ".", "coverage", *args]) or checked
 
 
 if __name__ == "__main__":
