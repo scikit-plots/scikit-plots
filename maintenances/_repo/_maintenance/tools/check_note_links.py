@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 """
-Check that a pull request closes or narrows the ledger notes it says it does.
+Check that a pull request does to notes and protected files what it says it does.
 
 Usage::
 
@@ -25,6 +25,13 @@ note`` requires it to edit the note and keep it. A pull request that deletes
 a note without a ``Closes note`` line for it fails too, so every closure can
 be traced to the pull request that made it. A bullet (``-`` or ``*``) and
 backticks around the path are allowed; the keyword is case-insensitive.
+
+Files that must not go by accident need a line as well (Rule 181): everything
+under ``.github/``, and any set of more than 50 files. The line names the file,
+or a folder with a slash at its end::
+
+    Removes: .github/workflows/old_check.yml
+    Removes: scikitplot/old_module/
 
 **Developer notes.** Deterministic and read-only: standard library only, no
 import of ``scikitplot``. The description is data, never executed: CI passes
@@ -56,6 +63,40 @@ _LINK = re.compile(
     r"^[ \t]*(?:[-*][ \t]+)?(closes|narrows)[ \t]+note:[ \t]*(.*?)[ \t]*$",
     re.IGNORECASE | re.MULTILINE,
 )
+
+#: One line that names a file or a folder the pull request removes on purpose.
+_REMOVES = re.compile(r"(?im)^[ \t]*(?:[-*][ \t]+)?removes:[ \t]*(.*?)[ \t]*$")
+#: Without these nothing is tested: a pull request without them runs no check.
+_PROTECTED = ".github/"
+#: More removed files than this are named too.
+_MANY = 50
+
+
+def unnamed_removals(body: str, changes: dict[str, str]) -> list[str]:
+    """
+    Return a problem for protected or many removed files the description does not name.
+
+    Parameters
+    ----------
+    body : str
+        The pull request description.
+    changes : dict of str to str
+        :func:`parse_changes`.
+    """
+    named = [match.strip("`").strip() for match in _REMOVES.findall(body.replace("\r\n", "\n"))]
+    left = [
+        path for path, status in changes.items()
+        if status == "D" and not any(path == name or (name.endswith("/") and path.startswith(name)) for name in named)
+    ]
+    problems = [
+        f"{path} is removed: add 'Removes: {path}' to the description if that is meant"
+        for path in left if path.startswith(_PROTECTED)
+    ]
+    if len(left) > _MANY:
+        problems.append(
+            f"{len(left)} files are removed: name their folders in the description, one 'Removes: <folder>/' each"
+        )
+    return problems
 
 
 def is_note(path: str) -> bool:
@@ -236,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"check_note_links: {error}\n")
         return 2
     links, problems = parse_links(text)
-    problems = sorted(problems + check(links, changes, args.root))
+    problems = sorted(problems + check(links, changes, args.root) + unnamed_removals(text, changes))
     if args.json:
         sys.stdout.write(
             json.dumps({"links": links, "problems": problems}, indent=2, sort_keys=True)

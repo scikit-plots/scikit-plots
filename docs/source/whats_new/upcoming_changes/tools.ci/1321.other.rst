@@ -1,0 +1,3 @@
+- A pull request that removes a file under ``.github/``, or more than 50 files,
+  has to name them in its description on lines ``Removes: <path>``; the check
+  that compares the description with the change refuses it otherwise.
