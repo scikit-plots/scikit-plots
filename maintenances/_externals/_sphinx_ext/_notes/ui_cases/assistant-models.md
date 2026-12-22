@@ -1,0 +1,330 @@
+# What is tested: assistant-models
+
+Written by `docs_stack_ui.py guide` from `tools/maint_tools/docs_stack_ui_data/cases/assistant-models.json`. Do not edit it.
+How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
+
+<details><summary><code>models.search</code> (normal) The search finds a model and says so when there is none</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Type into the searchbox **Search models**: `short`
+7. Wait 0.4 s
+8. → `.ai-assistant-panel-model-row[data-id='demo--short']` is visible
+9. → `.ai-assistant-panel-model-row[data-id='demo--thinker']` is not visible
+10. Type into the searchbox **Search models**: `zzzz`
+11. Wait 0.4 s
+12. → `#ai-assistant-panel-model-sheet` says `No models match`
+
+</details>
+
+<details><summary><code>models.provider</code> (normal) A provider shows only its models</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `#ai-assistant-panel-model-sheet .ai-assistant-panel-filter-chip:text-is('Empty AI')`
+7. Wait 0.4 s
+8. → `.ai-assistant-panel-model-row[data-id='demo--broke']` is visible
+9. → `.ai-assistant-panel-model-row[data-id='demo--short']` is not visible
+
+</details>
+
+<details><summary><code>models.effort-is-sent</code> (normal) The chosen effort is in the request</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
+8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
+9. Choose `Supported` in `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(7) select`
+10. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn`
+11. Wait 0.4 s
+12. Type into the searchbox **Search models**: `mine`
+13. Wait 0.4 s
+14. Press `.ai-assistant-panel-model-row[data-id='mine'] input`
+15. Wait 0.5 s
+16. Press the button **Model Configuration…**
+17. Wait 0.5 s
+18. Press `.ai-assistant-panel-effort-btn:has-text('Max')`
+19. Press the button **Close model picker**
+20. Wait 0.4 s
+21. Type into the textbox **Your question**: `Hello?`
+22. Press the key `Enter`
+23. Wait 2 s
+24. → what went to the chat service contains `"effort":"max"`
+
+</details>
+
+<details><summary><code>models.own-key-answers</code> (normal) A model answers with the reader's own key</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Mistral` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Press the button **Show my models**
+10. Wait 1 s
+11. → `.ai-assistant-panel-own-key-status` says `2 models`
+12. Type into `#ai-assistant-own-key-model`: `own/small`
+13. Press `.ai-assistant-panel-own-key button[type=submit]`
+14. Wait 0.5 s
+15. Type into the textbox **Your question**: `Hello?`
+16. Press the key `Enter`
+17. Wait 2 s
+18. → `.ai-assistant-panel-bubble--assistant` says `Answer of own/small for mistral`
+
+</details>
+
+<details><summary><code>models.delete-can-be-undone</code> (edge) A deleted model can be brought back, or the press asks</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/deleting-a-model-cannot-be-undone.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
+8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
+9. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn`
+10. Wait 0.4 s
+11. Type into the searchbox **Search models**: `mine`
+12. Wait 0.4 s
+13. Press `.ai-assistant-panel-model-row[data-id='mine'] .ai-assistant-panel-model-remove-btn`
+14. Wait 0.4 s
+15. → `.ai-assistant-panel-model-row[data-id='mine'], button:text-is('Undo')` is visible
+
+</details>
+
+<details><summary><code>models.delete-active-keeps-a-real-model</code> (edge) Deleting the model in use does not select a test model</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-model-row[data-id='demo--writer'] .ai-assistant-panel-model-remove-btn`
+7. Wait 0.4 s
+8. → `.ai-assistant-panel-inline-model-picker` does not say `Stub`
+9. Press the button **Revert all local model changes**
+10. Wait 0.4 s
+11. → `.ai-assistant-panel-inline-model-picker` says `demo/writer`
+
+</details>
+
+<details><summary><code>models.own-model-survives-reload</code> (edge) A model of the reader is still chosen after a reload</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
+8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
+9. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn`
+10. Wait 0.4 s
+11. Type into the searchbox **Search models**: `mine`
+12. Wait 0.4 s
+13. Press `.ai-assistant-panel-model-row[data-id='mine'] input`
+14. Wait 0.5 s
+15. → `.ai-assistant-panel-inline-model-picker` says `mine`
+16. Reload the page
+17. Press the button **Open AI Assistant** if it is shown
+18. Wait 1 s
+19. → `.ai-assistant-panel-inline-model-picker` says `mine`
+
+</details>
+
+<details><summary><code>models.failed-answer-offers-a-choice</code> (edge) A failed answer offers the other models</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Try a different model**
+5. Press the menuitem **Stub · error 503…**
+6. Type into the textbox **Your question**: `Hello?`
+7. Press the key `Enter`
+8. Wait 2.5 s
+9. Press the button **Choose another model**
+10. Press the menuitem **demo/short…**
+11. → `.ai-assistant-panel-inline-model-picker` says `demo/short`
+12. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>models.arrow-keys-keep-the-list</code> (edge) The arrow keys move through the models and the list stays open</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. → the keyboard is in `.ai-assistant-panel-model-row[data-id='demo--writer']`
+7. Press the key `ArrowDown`
+8. Wait 0.3 s
+9. Press the key `ArrowDown`
+10. Wait 0.3 s
+11. → the keyboard is in `.ai-assistant-panel-model-row:has(input:checked)`
+12. → `.ai-assistant-panel-model-row[data-id='demo--writer'] input:checked` is not visible
+13. Press the key `Enter`
+14. Wait 0.4 s
+15. → the searchbox **Search models** is not visible
+
+</details>
+
+<details><summary><code>models.form-has-names</code> (edge) The fields of a new model have names</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into the field **Model string**: `demo/writer`
+8. → `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input` holds `demo/writer`
+9. Choose `Supported` in the field **Thinking support**
+
+</details>
+
+<details><summary><code>models.form-keeps-its-draft</code> (edge) A second press on Add model keeps what was typed</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/opening-the-model-form-again-empties-it.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
+8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
+9. Press `.ai-assistant-panel-custom-new-btn`
+10. → `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input` holds `mine`
+
+</details>
+
+<details><summary><code>models.thinking-supported-can-be-used</code> (edge) Thinking can be switched on for a model that supports it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/effort-and-thinking-are-shown-where-they-do-nothing.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
+8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
+9. Choose `Supported` in `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(8) select`
+10. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn`
+11. Wait 0.4 s
+12. Type into the searchbox **Search models**: `mine`
+13. Wait 0.4 s
+14. Press `.ai-assistant-panel-model-row[data-id='mine'] input`
+15. Wait 0.5 s
+16. Press the button **Model Configuration…**
+17. Wait 0.5 s
+18. → `.ai-assistant-panel-thinking-toggle` can be used
+
+</details>
+
+<details><summary><code>models.own-key-is-forgotten</code> (edge) After a reload the key is gone, and one press leads to its field</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Mistral` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Type into `#ai-assistant-own-key-model`: `own/small`
+10. Press `.ai-assistant-panel-own-key button[type=submit]`
+11. Wait 0.5 s
+12. Reload the page
+13. Press the button **Open AI Assistant** if it is shown
+14. Wait 1 s
+15. Type into the textbox **Your question**: `Hello?`
+16. Press the key `Enter`
+17. Wait 2 s
+18. → `.ai-assistant-panel-bubble--error` says `needs your own key`
+19. Press the button **Enter your key**
+20. Wait 0.6 s
+21. → the keyboard is in `#ai-assistant-own-key-key`
+22. → `#ai-assistant-own-key-model` holds `own/small`
+
+</details>
+
+<details><summary><code>models.own-key-refused</code> (failure) A wrong key is said at the form, before a question is asked</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Mistral` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-that-is-wrong`
+9. Press the button **Show my models**
+10. Wait 1 s
+11. → `.ai-assistant-panel-own-key-status` says `did not accept your key`
+
+</details>
+
+<details><summary><code>models.own-key-without-credit</code> (failure) An empty account is named as the reader's, not the site's</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Mistral` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-without-credit`
+9. Type into `#ai-assistant-own-key-model`: `own/small`
+10. Press `.ai-assistant-panel-own-key button[type=submit]`
+11. Wait 0.5 s
+12. Type into the textbox **Your question**: `Hello?`
+13. Press the key `Enter`
+14. Wait 2 s
+15. → `.ai-assistant-panel-bubble--error` says `Your account at the provider has no credit left`
+16. → the text of the button **Choose another model** is not cut off
+
+</details>
