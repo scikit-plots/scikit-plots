@@ -1129,6 +1129,16 @@ question then costs the site nothing, so it also works in standby.
 
 A new provider with an OpenAI-compatible chat address is one entry in that table.
 
+In the panel this is **Model Configuration > Use your own API key**. It appears when `/health`
+offers it, so nothing has to be set in `conf.py`. The panel
+
+- keeps the key in memory. A reload forgets it, unless the reader ticks "Keep it until this tab
+  closes" (`sessionStorage`, which other pages of the same site in that tab can read);
+- sends it only to the proxy it was typed for, over HTTPS, and follows no redirect with it;
+- saves the added model with the provider's name and without the key.
+
+Text answers only: files, images, audio and video still need a model of the site.
+
 ### What protects the bill
 
 This proxy's source is public, so assume every limit and default is known to

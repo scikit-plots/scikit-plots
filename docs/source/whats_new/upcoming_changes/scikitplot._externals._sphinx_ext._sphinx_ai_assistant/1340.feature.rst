@@ -1,0 +1,4 @@
+- AI assistant: "Use your own API key" in the model sheet. Readers with an
+  account at Anthropic, Google Gemini, OpenAI, Mistral, DeepSeek, Moonshot,
+  OpenRouter, Hugging Face or Nebius can choose its models. The key stays in
+  the page and goes only to the proxy of the site.

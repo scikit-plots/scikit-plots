@@ -14,6 +14,10 @@ The address below ``/empty/`` is a second provider whose account has no credit:
 it refuses everything. It offers ``demo/broke``, which nobody else has, and
 ``demo/writer``, which the first provider has too.
 
+The addresses below ``/own/`` are the providers of a reader's own key. They take
+:data:`OWN_KEY` (or :data:`EMPTY_KEY`, an account without credit) and offer
+``own/small`` and ``own/large``.
+
 A question that holds a word of :data:`SAMPLES`, such as ``sample:table``, gets
 that answer: Markdown, code or files, as real models write them.
 
@@ -26,6 +30,7 @@ import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+OWN_KEY, EMPTY_KEY = "test-key-of-a-reader", "test-key-without-credit"
 MODELS = ("demo/writer", "demo/short", "demo/thinker", "demo/hostile", "demo/extra")
 HOSTILE = "\n\n".join([
     "Here is the answer.",
@@ -76,16 +81,35 @@ class Provider(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def refused_key(self):
+        """Refuse a wrong key of a reader, as every provider does."""
+        if not self.path.startswith("/own/"):
+            return False
+        key = self.headers.get("Authorization", "").removeprefix("Bearer ")
+        if key == EMPTY_KEY and self.command == "POST":
+            self.answer({"error": "payment required"}, 402)
+        elif key not in (OWN_KEY, EMPTY_KEY):
+            self.answer({"error": f"invalid key {key}"}, 401)
+        else:
+            return False
+        return True
+
     def do_GET(self):
         """List the models."""
+        if self.refused_key():
+            return None
+        if self.path.startswith("/own/"):
+            return self.answer({"data": [{"id": "own/small"}, {"id": "own/large"}]})
         names = ("demo/broke", "demo/writer") if self.path.startswith("/empty/") else MODELS
-        self.answer({"data": [{"id": name} for name in names]})
+        return self.answer({"data": [{"id": name} for name in names]})
 
     def do_POST(self):
         """Answer a chat, or refuse a publication."""
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if "dispatches" in self.path:
             return self.answer({"message": "Resource not accessible by personal access token"}, 403)
+        if self.refused_key():
+            return None
         COUNT["answers"] += 1
         model, asked = body["model"], body["messages"][-1]["content"]
         time.sleep(0.3)
@@ -99,6 +123,8 @@ class Provider(BaseHTTPRequestHandler):
             text = json.dumps(draft(HOSTILE if model == "demo/hostile" else title))
         else:
             text = HOSTILE if model == "demo/hostile" else f"Answer {COUNT['answers']} of the test model."
+            if self.path.startswith("/own/"):
+                text = f"Answer of {model} for {self.path.split('/')[2]}."
             text = next((sample for word, sample in SAMPLES.items() if word in asked), text)
         cut = model == "demo/short"
         return self.answer({"choices": [{
