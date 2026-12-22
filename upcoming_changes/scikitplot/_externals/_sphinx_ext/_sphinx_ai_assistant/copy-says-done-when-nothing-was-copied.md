@@ -28,6 +28,7 @@ Main commit `a26564c0`, local build with the test proxy, Chrome, main and learn,
 - After the refused copy the keyboard is on the page body.
 - **Copy code** with a working clipboard copies the code and reports "Markdown copied".
 - `navigator.share` refused with `NotAllowedError`: no message, nothing copied.
+- UI audit assistant-share-export, commit `094ba252`: **Copy link** and **Copy data link** in **Save or share conversation** say "Markdown copied to clipboard!". **Copy link** in the page's **Share** sheet says nothing.
 
 ## Root cause / current understanding
 
