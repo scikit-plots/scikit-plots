@@ -1,0 +1,5 @@
+- The AI Learn studios list the models of every AI provider of a site by name,
+  start with the one the proxy recommends instead of the first in the alphabet,
+  and keep a provider without credit in the list with its reason. When a model
+  is refused without a charge, the next one writes the draft and the studio
+  says so; a provider that the reader chose is never replaced.

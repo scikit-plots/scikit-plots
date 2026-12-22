@@ -52632,7 +52632,9 @@
             id: String(model.id || '').slice(0, 160),
             label: String(model.label || model.id || 'Model').slice(0, 200),
             provider: String(model.provider || 'custom').slice(0, 80),
-            model: String(model.model || model.id || '').slice(0, 240),
+            model: String(model.model || model.id || '').slice(0, 320),
+            // Who answers and, when nobody does now, why.
+            hint: _modelHint(model),
             description: String(model.description || '').slice(0, 600),
             info_url: (typeof model.info_url === 'string' && /^https?:\/\//i.test(model.info_url))
                 ? model.info_url.slice(0, 2048) : '',
@@ -52665,6 +52667,12 @@
                 },
                 getState: function () { _refreshModelCatalog(); return _publicModelState(); },
                 selectModel: function (id) { return _selectQuickModel(String(id || '')); },
+                /** Another model for a request that model ``id`` refused with ``code``, or null. */
+                nextModel: function (id, code) {
+                    var refused = _findModel(_quickModelCandidates(_cfg()), String(id || ''));
+                    var error = Object.assign(new Error('refused'), { code: String(code || '') });
+                    return _nextModelAfterRefusal(error, refused, {}).then(_publicModelSnapshot);
+                },
                 openPicker: function (opener) {
                     try {
                         if (!_aiPanelEl) _aiPanelEl = createAIPanel();

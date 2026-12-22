@@ -216,7 +216,7 @@ This part is written by the tool from the cases. Do not edit it.
 
 ### Cases
 
-107 cases: 61 normal, 16 edge, 16 failure, 14 hostile. 3 show a known defect.
+108 cases: 61 normal, 16 edge, 17 failure, 14 hostile. 3 show a known defect.
 
 #### `_sphinx_ai_assistant`
 
@@ -1415,7 +1415,7 @@ Sites: template, learn · windows: desktop · effect: publish
 
 </details>
 
-<details><summary><code>learn.no-credit</code> (failure) The provider's account is empty</summary>
+<details><summary><code>learn.no-credit</code> (failure) The provider's account is empty: another model writes the draft</summary>
 
 Sites: template, learn · windows: desktop · effect: model
 
@@ -1424,8 +1424,27 @@ Sites: template, learn · windows: desktop · effect: model
 3. Press the menuitem **demo/broke…**
 4. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
 5. Press the button **Generate Now**
-6. Wait 2 s
+6. → `[data-record-result]` says `Gradient descent, draft`
+7. → `[data-generation-status-message]` says `could not answer`
+8. → 2 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.chosen-provider-empty</code> (failure) The chosen provider has no credit: nobody else gets the text unasked</summary>
+
+Sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Wait 1 s
+3. Press the button **Try a different model**
+4. Press the menuitem **writer · Empty AI…**
+5. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+6. Press the button **Generate Now**
 7. → `[data-generation-status-message]` says `credit`
+8. → `[data-generation-status-message]` says `is selected now`
+9. → 1 request(s) went to the chat service since the page was opened
+10. Press the button **Generate Now**
+11. → `[data-record-result]` says `Gradient descent, draft`
 
 </details>
 

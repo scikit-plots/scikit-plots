@@ -226,7 +226,7 @@
   },
   {
    "id": "learn.no-credit",
-   "title": "The provider's account is empty",
+   "title": "The provider's account is empty: another model writes the draft",
    "kind": "failure",
    "effect": "model",
    "steps": [
@@ -235,8 +235,28 @@
     "click | menuitem: demo/broke…",
     "fill | label: Creation brief… | Explain gradient descent to a beginner",
     "click | button: Generate Now",
-    "wait | 2",
-    "says | css: [data-generation-status-message] | credit"
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "says | css: [data-generation-status-message] | could not answer",
+    "sent | chat | 2"
+   ]
+  },
+  {
+   "id": "learn.chosen-provider-empty",
+   "title": "The chosen provider has no credit: nobody else gets the text unasked",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | new topic",
+    "wait | 1",
+    "click | button: Try a different model",
+    "click | menuitem: writer · Empty AI…",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-generation-status-message] | credit",
+    "says | css: [data-generation-status-message] | is selected now",
+    "sent | chat | 1",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft"
    ]
   },
   {

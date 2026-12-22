@@ -87,8 +87,8 @@
     {
       "label": "js: discovery replaces the site's own models",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
-      "old": "    var rows = configured.length ? configured.slice() : discovered.live.slice();\n",
-      "new": "    var rows = discovered.live.length ? discovered.live.slice() : configured.slice();\n"
+      "old": "    var rows = configured.length ? configuredRows() : discovered.live.slice();\n",
+      "new": "    var rows = discovered.live.length ? discovered.live.slice() : configuredRows();\n"
     },
     {
       "label": "js: any id can be selected",

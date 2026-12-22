@@ -26,8 +26,6 @@ Observed in a real browser with a fake provider for each case:
 | No Topic chosen in a media studio, instructions written | "Choose context and provide document instructions." |
 | The reply was cut by the length limit (`finish_reason: length`) | "The AI returned invalid draft JSON. Try again" |
 | A reasoning model used its whole budget thinking | "The AI runtime returned no text." |
-| The provider has no credit (402) | "The upstream AI provider rejected the request." |
-| Nothing selected as model | the alphabetically first model, whether or not it can answer |
 | GitHub refuses the publication (403) | the button stays enabled and invites the same failure |
 
 `finish_reason` is read nowhere in `_static/*.js` or in the proxy's
@@ -35,18 +33,17 @@ Observed in a real browser with a fake provider for each case:
 
 ## Root cause / current understanding
 
-Verified: `text-generation-ui.js` `runRequest` keeps only the error's message text,
-not its code; the validators return one sentence for several conditions.
+Verified: the validators return one sentence for several conditions, and nothing reads
+`finish_reason`. Since #1297 an error keeps the proxy's `code` and `status`
+(`runtimeError` in `generation-ui.js`); refusals by a provider and the default model
+are repaired there.
 
 ## Expected behavior
 
 - Each condition has its own message with the next step, next to the field it is
   about, and the field gets the focus.
-- Provider refusals use the proxy's codes (#1281), in the same words as the chat
-  panel.
 - A cut reply is said to be cut. The studio offers *Continue with a longer limit*
   once, keeps the partial text, and never marks it ready.
-- The default model is the proxy's `preferred` one, never simply the first listed.
 - After `destination-refused`, *Propose for publication* gives way to *Download the
   request*, with the reason.
 

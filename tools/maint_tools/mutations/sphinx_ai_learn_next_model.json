@@ -1,0 +1,99 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_next_model_js.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "a refusal ends the request",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "if (FREE_REFUSAL_RE.test(error.code) && api && typeof api.nextModel",
+      "new": "if (false && api && typeof api.nextModel"
+    },
+    {
+      "label": "what may have cost something is sent again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "if (FREE_REFUSAL_RE.test(error.code) && api && typeof api.nextModel",
+      "new": "if (api && typeof api.nextModel"
+    },
+    {
+      "label": "the reader is not told what is selected",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
+      "old": "error.message += ' ' + now.label + ' is selected now.';",
+      "new": ""
+    },
+    {
+      "label": "the draft names the model that refused",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+      "old": "    request.model=answer.model;\n",
+      "new": ""
+    },
+    {
+      "label": "the reader is not told who wrote it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+      "old": ",response.note].filter(Boolean)",
+      "new": "].filter(Boolean)"
+    },
+    {
+      "label": "the first model of the list is the default",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "return r.id === discovered.preferred && !r.refused;",
+      "new": "return false;"
+    },
+    {
+      "label": "a refused model is used by itself",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "return !r.refused && r.id.indexOf('stub/') !== 0;",
+      "new": "return true;"
+    },
+    {
+      "label": "the reader cannot insist",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "(!r.refused || r.id === insisted)",
+      "new": "!r.refused"
+    },
+    {
+      "label": "a refused choice is kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "        insisted = '';\n",
+      "new": ""
+    },
+    {
+      "label": "a chosen provider is replaced",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": " || chosen || ",
+      "new": " || "
+    },
+    {
+      "label": "the site's rule is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": " || !discovered.fallback) return null;",
+      "new": ") return null;"
+    },
+    {
+      "label": "a test model writes the draft",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "next.id.indexOf('stub/') === 0 || ",
+      "new": ""
+    },
+    {
+      "label": "the reason is not shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": "hint: who + (why ? ' — ' + why : ''),",
+      "new": "hint: who,"
+    },
+    {
+      "label": "refused models are listed first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
+      "old": ".concat(out.offers.filter(function (o) { return !o.reason; }).map(offered),\n          out.offers.filter(function (o) { return o.reason; }).map(offered));",
+      "new": ".concat(out.offers.filter(function (o) { return o.reason; }).map(offered),\n          out.offers.filter(function (o) { return !o.reason; }).map(offered));"
+    }
+  ]
+}
