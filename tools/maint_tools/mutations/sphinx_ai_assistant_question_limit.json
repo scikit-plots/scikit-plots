@@ -16,7 +16,7 @@
     {
       "label": "a long question is sent",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        if (!_updateQuestionLimit(input)) {\n            input.focus();\n            return;\n        }\n",
+      "old": "        if (!given && !_updateQuestionLimit(input)) {\n            input.focus();\n            return;\n        }\n",
       "new": ""
     },
     {
