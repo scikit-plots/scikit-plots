@@ -1469,8 +1469,8 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "quick-swap-list-frozen-at-build-time",
         "why": "The menu is built once with the composer. Reading candidates then binds the list to the models configured at that moment and to whichever model was active, so the tick marks the wrong row for the rest of the session.",
-        "find": "            var quickModelBtn = _buildOverflowMenu('Try a different model', function () {\n                var live = _quickModelCandidates(_cfg());",
-        "replace": "            var frozen = _quickModelCandidates(_cfg());\n            var quickModelBtn = _buildOverflowMenu('Try a different model', function () {\n                var live = frozen;",
+        "find": "            var quickModelBtn = _buildOverflowMenu('Try a different model', function () {\n                var live = _quickModelMenu(_cfg());",
+        "replace": "            var frozen = _quickModelMenu(_cfg());\n            var quickModelBtn = _buildOverflowMenu('Try a different model', function () {\n                var live = frozen;",
         "harness": "_static/ai_assistant/test_first_message_privacy_and_quick_model.mjs",
     },
     {

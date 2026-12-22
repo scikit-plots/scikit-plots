@@ -173,7 +173,8 @@ ok(deleted===1 && Object.keys(_consumedPageContextUrls).length===0, 'runtime: ma
 // ----- Runtime: blocked sessionStorage cannot make Mirror UI send Echo -----
 {
   var _PANEL_MODEL_KEY='active-model';
-  var _activeModelIdMemory=null;
+  var _activeModelIdMemory=null, _refusedModelChosen='';
+  const _cfg=()=>({}), _findModel=()=>null;
   var sessionStorage={
     getItem(){ return 'stub-echo'; },
     setItem(){ throw new Error('blocked'); }

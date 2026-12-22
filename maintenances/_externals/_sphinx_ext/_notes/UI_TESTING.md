@@ -118,11 +118,12 @@ A weakness that works on a public site is not an issue report: use the private w
 |---|---|
 | the front page of the Space | each site has its own row, and nothing is "missing" that a site needs |
 | `GET /health` | `generation_catalog` lists the models that can answer now; `source_commit` is the one you expect |
-| the panel's model menu, on a site | the same models; one that cannot answer says so |
+| the panel's model list, on a site | one button for each provider that has a key; one without credit says so and can still be tried |
 | the models "Stub · …" in that menu | each does what its name says; they are free |
 
 The answer *"The AI provider's account for this site has no credit left"* is correct behaviour of
-the proxy. The owner tops up the account or adds a second provider.
+the proxy. A reader sees it only when no other model could answer, or when they chose that very
+provider. The owner tops up the account or adds a second provider.
 
 </details>
 
@@ -215,7 +216,7 @@ This part is written by the tool from the cases. Do not edit it.
 
 ### Cases
 
-104 cases: 60 normal, 15 edge, 15 failure, 14 hostile. 3 show a known defect.
+107 cases: 61 normal, 16 edge, 16 failure, 14 hostile. 3 show a known defect.
 
 #### `_sphinx_ai_assistant`
 
@@ -348,6 +349,29 @@ Sites: main, learn · windows: desktop · effect: model
 6. Press the button **Export conversation**
 7. Press the menuitemcheckbox **Export action mode…**
 8. → the menuitem **JSON…** is visible
+
+</details>
+
+<details><summary><code>assistant.choose-provider</code> (normal) Two providers offer the same model: choose who answers</summary>
+
+Sites: main, learn · windows: desktop · effect: model
+
+On 2026-12-22 the models of one provider seemed to be gone as soon as a second provider was set up.
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Press the button **Demo AI**
+6. → the radio **writer · Demo AI…** is visible
+7. → the radio **writer · Empty AI…** is not visible
+8. Press the radio **writer · Demo AI…**
+9. Type into the field **Your question**: `Who are you?`
+10. Press the key `Enter`
+11. → `#ai-assistant-panel-body` says `of the test model.`
+12. → what went to the chat service contains `demo/writer@demo`
+13. Press the button **Worked for…**
+14. → `#ai-assistant-panel-body` says `Answered by Demo AI`
 
 </details>
 
@@ -682,6 +706,33 @@ Sites: main, learn · windows: desktop · effect: none
 
 </details>
 
+<details><summary><code>assistant.insist</code> (edge) A provider known to be empty can still be tried, once</summary>
+
+Sites: main, learn · windows: desktop · effect: model
+
+An account may have been topped up a minute ago. After another refusal the panel must not keep a model that cannot answer.
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Try a different model**
+5. Press the menuitem **demo/broke…**
+6. Type into the field **Your question**: `First?`
+7. Press the key `Enter`
+8. → `#ai-assistant-panel-body` says `of the test model.`
+9. Press the button **Model Configuration…**
+10. Press the button **Empty AI — no credit left**
+11. Press the radio **writer · Empty AI…**
+12. Type into the field **Your question**: `Second?`
+13. Press the key `Enter`
+14. → `#ai-assistant-panel-body` says `HTTP 402`
+15. → 3 request(s) went to the chat service since the page was opened
+16. → `#ai-assistant-panel-body` says `writer · Empty AI is not available now (no credit left)`
+17. Press the button **Try a different model**
+18. → the menuitem **✓ demo/writer…** is visible
+
+</details>
+
 <details><summary><code>assistant.added-model</code> (edge) A model that the server got after the site was built</summary>
 
 Sites: main, learn · windows: desktop · effect: model
@@ -725,9 +776,11 @@ Until 2026-12-22 every page with an example address asked about 'personal inform
 
 </details>
 
-<details><summary><code>assistant.no-credit</code> (failure) The provider's account is empty</summary>
+<details><summary><code>assistant.no-credit</code> (failure) The provider's account is empty: another model answers at once</summary>
 
 Sites: main, learn · windows: desktop · effect: model
+
+On 2026-12-22 readers had to ask twice, and the second answer did not know the page any more, because the failed try had used it up.
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -735,7 +788,30 @@ Sites: main, learn · windows: desktop · effect: model
 4. Press the menuitem **demo/broke…**
 5. Type into the field **Your question**: `What does this page cover?`
 6. Press the key `Enter`
-7. → `#ai-assistant-panel-body` says `credit`
+7. → `#ai-assistant-panel-body` says `no credit left`
+8. → `#ai-assistant-panel-body` says `of the test model.`
+9. → 2 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>assistant.chosen-provider-empty</code> (failure) The chosen provider has no credit: nobody else gets the text unasked</summary>
+
+Sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Press the button **Empty AI…**
+6. Press the radio **writer · Empty AI…**
+7. Type into the field **Your question**: `What is this page about?`
+8. Press the key `Enter`
+9. → `#ai-assistant-panel-body` says `HTTP 402`
+10. → 1 request(s) went to the chat service since the page was opened
+11. → `#ai-assistant-panel-body` says `is used instead`
+12. Press the button **Ask this question again…**
+13. → `#ai-assistant-panel-body` says `of the test model.`
+14. → 2 request(s) went to the chat service since the page was opened
 
 </details>
 

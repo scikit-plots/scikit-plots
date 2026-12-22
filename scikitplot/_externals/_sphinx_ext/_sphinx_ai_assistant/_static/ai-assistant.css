@@ -8485,7 +8485,9 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     gap: 0.3rem;
 }
 
-/* Pill chip — toggleable search-scope filter */
+.ai-assistant-panel-filter-chips-row[hidden] { display: none; }
+
+/* Pill chip — toggleable filter: AI provider, or search scope */
 .ai-assistant-panel-filter-chip {
     display: inline-flex;
     align-items: center;

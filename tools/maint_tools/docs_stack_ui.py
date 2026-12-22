@@ -594,6 +594,18 @@ class Stack:
         return self
 
     @staticmethod
+    def forget():
+        """
+        Let the proxy forget what providers and GitHub refused.
+
+        It remembers a refusal for five minutes. Without this, the result of
+        a case depends on the cases before it.
+        """
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        opener.open(urllib.request.Request(  # noqa: S310 - this computer
+            f"http://127.0.0.1:{PROXY_PORT}/test/forget", method="POST"), timeout=5).close()
+
+    @staticmethod
     def _wait(port, process, log):
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         for _ in range(120):
@@ -963,16 +975,15 @@ def run(sites, cases, args):
         Path(args.shots).mkdir(parents=True, exist_ok=True)
     rows = []
 
-    def visit(name, base, extension=""):
+    def visit(name, base, before=lambda: None):
         site = sites["sites"][name]
         for case in select(cases, site=name, words=args.case, kinds=args.kind):
-            if extension and case["extension"] != extension:
-                continue
             opened = {split_step(s)[1][0] for s in case["steps"] if s.startswith("open | ")}
             if args.live and (case["effect"] not in ("none", "browser", *allow)
                               or any(site["pages"][page].startswith("!") for page in opened)):
                 continue
             for window in case["windows"]:
+                before()
                 row = {"site": name, **perform(browser, case, base, site, window=window, allow=allow,
                                                live=bool(args.live), shots=args.shots)}
                 rows.append(row)
@@ -991,11 +1002,9 @@ def run(sites, cases, args):
                 chosen = select(cases, site=name, words=args.case, kinds=args.kind)
                 server = serve(Path(args.html) / name) if chosen else None
                 try:
-                    # A new proxy for each extension: it remembers for minutes
-                    # that an account was empty.
-                    for extension in dict.fromkeys(case["extension"] for case in chosen):
-                        with Stack(args.python):
-                            visit(name, f"http://127.0.0.1:{SITE_PORT}/", extension)
+                    if chosen:
+                        with Stack(args.python) as stack:
+                            visit(name, f"http://127.0.0.1:{SITE_PORT}/", stack.forget)
                 finally:
                     if server:
                         server.shutdown()
