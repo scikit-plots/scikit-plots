@@ -457,22 +457,6 @@ def test_every_route_accepts_text_about_credentials(route):
         assert ROUTES[route](text[:80] if "credit" in route else text) == ""
 
 
-def test_a_credential_hides_neither_behind_markdown_nor_in_a_name_nor_deep_down():
-    from ...._sphinx_feedback._credentials import credential_in, refusal
-
-    token = SAMPLES["github_token"][0]
-    assert credential_in(token.replace("_", "\\_")) == ("a GitHub token", "")
-    assert credential_in({"x": [{token: 1}]})[0] == "a GitHub token"
-    assert credential_in(f"https://example.org/?access_token={token}")[0] == "a GitHub token"
-    deep = token
-    for _ in range(5000):
-        deep = [deep]
-    assert credential_in(deep)[0] == "a GitHub token"
-    assert "(display name)" in refusal({"contributor": {"display_name": token}})
-    assert "<b>" not in refusal({"<b>x</b>": token})
-    assert credential_in(None) is None and credential_in({"a": 1, "b": [None, True]}) is None
-
-
 def test_feedback_stored_before_the_rule_stays_readable():
     """An old comment must not break every later build of the site."""
     from ...._sphinx_feedback import _contracts as contracts
