@@ -1008,9 +1008,17 @@ def _video_link(src):
     return "Video", src
 
 
-def _apply_conversion_rules(  # ruff: ignore[too-many-branches]
-    html_content: str,
-):
+def _rewriting_rules():
+    """Return the active rules that change the HTML before it is converted."""
+    return [
+        rule
+        for rule in _implemented_conversion_rules()
+        if rule.get("selector")
+        and rule.get("kind") in ("drop", "heading", "link", "video", "unwrap")
+    ]
+
+
+def _apply_conversion_rules(html_content: str):
     """Rewrite the parsed HTML according to the shared rule table.
 
     Parameters
@@ -1044,12 +1052,7 @@ def _apply_conversion_rules(  # ruff: ignore[too-many-branches]
 
     Elements are rewritten on a parsed copy; the caller's string is untouched.
     """
-    rules = [
-        rule
-        for rule in _implemented_conversion_rules()
-        if rule.get("selector")
-        and rule.get("kind") in ("drop", "heading", "link", "video", "unwrap")
-    ]
+    rules = _rewriting_rules()
     if not rules:
         return html_content
     try:
@@ -1060,10 +1063,30 @@ def _apply_conversion_rules(  # ruff: ignore[too-many-branches]
         return html_content
 
     soup = BeautifulSoup(html_content, "html.parser")
+    return str(soup) if _rewrite_by_rules(soup, soup, rules) else html_content
+
+
+def _rewrite_by_rules(soup, root, rules):  # noqa: PLR0912
+    """Apply conversion rules to a parsed element, in place.
+
+    Parameters
+    ----------
+    soup : bs4.BeautifulSoup
+        The document; it creates the new elements.
+    root : bs4.element.Tag
+        The part of it to rewrite.
+    rules : list of dict
+        Entries of :data:`CONVERSION_RULES`.
+
+    Returns
+    -------
+    bool
+        Whether anything changed.
+    """
     changed = False
     for rule in rules:
         try:
-            matches = soup.select(rule["selector"])
+            matches = root.select(rule["selector"])
         except (ValueError, NotImplementedError):
             # An unsupported selector is a rule-authoring error, surfaced by the
             # test suite rather than by breaking a build.
@@ -1112,7 +1135,7 @@ def _apply_conversion_rules(  # ruff: ignore[too-many-branches]
                 anchor.string = label
                 el.replace_with(anchor)
                 changed = True
-    return str(soup) if changed else html_content
+    return changed
 
 
 def _build_converter_class():
@@ -3793,6 +3816,16 @@ def _resolve_content_selectors(
 # ---------------------------------------------------------------------------
 
 
+#: How both converters write Markdown.
+_MARKDOWN_STYLE = {
+    "heading_style": "ATX",
+    "bullets": "*",
+    # A single character: markdownify doubles it for <strong>. "**" here
+    # yields "****text****", which is not bold in any Markdown dialect.
+    "strong_em_symbol": "*",
+}
+
+
 def html_to_markdown(
     html_content: str,
     strip_tags: str | list[str] | None = None,
@@ -3848,14 +3881,7 @@ def html_to_markdown(
 
     ConverterClass = _build_converter_class()  # noqa: N806
     html_content = _apply_conversion_rules(html_content)
-    return ConverterClass(
-        heading_style="ATX",
-        bullets="*",
-        # A single character: markdownify doubles it for <strong>. "**" here
-        # yields "****text****", which is not bold in any Markdown dialect.
-        strong_em_symbol="*",
-        strip=tags,
-    ).convert(html_content)
+    return ConverterClass(strip=tags, **_MARKDOWN_STYLE).convert(html_content)
 
 
 # Legacy alias kept for backwards compatibility
@@ -3885,6 +3911,32 @@ _DEFAULT_CONTENT_SELECTORS: tuple[str, ...] = (
     "article.post-content",  # Jekyll
     "article",  # Generic / Hugo / Docusaurus
     "main",  # Generic HTML5
+)
+
+
+#: Parts of a page that are not its content, whatever holds them: menus around
+#: the article and the controls these extensions add to it.
+_PAGE_FURNITURE: tuple[str, ...] = (
+    ".bd-header-article",  # pydata: breadcrumbs
+    ".bd-sidebar-secondary",  # pydata: "On this page", "Show Source"
+    ".prev-next-footer",
+    ".prev-next-area",
+    "div.related[role=navigation]",  # Sphinx Classic / Alabaster
+    ".toc-drawer",  # Furo
+    ".rst-footer-buttons",  # Read the Docs
+    ".wy-breadcrumbs",
+    ".ai-assistant-container",
+    ".sphinx-feedback-mount",
+    ".sk-collection-controls",
+    # What nobody sees. The panel of a closed tab is content: a click shows it.
+    '[hidden]:not([role="tabpanel"])',
+    '[aria-hidden="true"]:not([role="tabpanel"])',
+    # Controls. A tab's button is its title.
+    'button:not([role="tab"])',
+    "select",
+    "input",
+    "textarea",
+    "dialog",
 )
 
 
@@ -3969,6 +4021,10 @@ def _process_html_file_worker(
         html_content = html_file.read_text(encoding="utf-8", errors="replace")
         soup = BeautifulSoup(html_content, "html.parser")
 
+        # Before the choice: on a short page the menus outweighed the text, and
+        # the whole <main> with its menus was taken for the content.
+        for _el in soup.select(", ".join(_PAGE_FURNITURE)):
+            _el.decompose()
         main_content = _select_content_element(soup, selectors)
 
         if main_content is None:
@@ -3990,6 +4046,8 @@ def _process_html_file_worker(
         for _tag_name in strip_tags:
             for _el in list(main_content.find_all(_tag_name)):
                 _el.decompose()
+        # The same rules as html_to_markdown, on the tree that is parsed already.
+        _rewrite_by_rules(soup, main_content, _rewriting_rules())
 
         html_snippet = str(main_content)
         main_content = None  # release reference into soup
@@ -3997,10 +4055,8 @@ def _process_html_file_worker(
 
         ConverterClass = _build_converter_class()  # noqa: N806
         markdown_content = ConverterClass(
-            heading_style="ATX",
-            bullets="*",
-            strong_em_symbol="**",
             strip=list(strip_tags),  # belt-and-suspenders for markdownify
+            **_MARKDOWN_STYLE,
         ).convert(html_snippet)
 
         # Mirror the relative path under output_dir
