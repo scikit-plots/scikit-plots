@@ -14,6 +14,7 @@ import hashlib
 import json
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from ....._hf_spaces_proxy._space import _server as app
@@ -194,46 +195,17 @@ def test_openai_image_executor_uses_dedicated_image_api_and_binds_output() -> No
     assert len(seen) == 1
 
 
-def test_openai_tts_executor_streams_dedicated_speech_api() -> None:
-    # Minimal valid WAV header/body sufficient for the server signature boundary.
-    import io
-    import wave
-
-    out = io.BytesIO()
-    with wave.open(out, "wb") as wav:
-        wav.setnchannels(1); wav.setsampwidth(2); wav.setframerate(8000); wav.writeframes(b"\x00\x00" * 80)
-    wav_bytes = out.getvalue()
-
-    async def handler(request: httpx.Request) -> httpx.Response:
-        assert str(request.url) == "https://api.openai.com/v1/audio/speech"
-        doc = json.loads(request.content)
-        assert doc["model"] == "gpt-4o-mini-tts"
-        assert doc["response_format"] == "wav"
-        assert doc["voice"] == "coral"
-        return httpx.Response(200, content=wav_bytes, headers={"content-type": "audio/wav"})
-
+def test_openai_makes_no_speech() -> None:
+    # OpenAI switches its whole speech interface off on 2027-01-06.
     async def run():
-        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            registry = ProviderArtifactOutputRegistry()
-            registry.register(OpenAIProviderArtifactOutputExecutor(api_key="secret", client=client, timeout_seconds=30))
-            request = parse_provider_artifact_request(
-                _body(
-                    generator_id="openai/gpt-4o-mini-tts",
-                    kind="audio",
-                    mime_type="audio/wav",
-                    prompt="Say hello",
-                    options={"voice": "coral", "instructions": "Speak clearly."},
-                )
-            )
-            return await registry.generate(request)
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _r: pytest.fail("asked"))) as client:
+            openai = OpenAIProviderArtifactOutputExecutor(api_key="secret", client=client, timeout_seconds=30)
+            assert [spec.kind for spec in openai.specs()] == ["image"]
+            request = _body(generator_id="openai/gpt-image-2", kind="audio", mime_type="audio/wav", prompt="Hi", options={})
+            await openai.generate(parse_provider_artifact_request(request))
 
-    artifact = asyncio.run(run())
-    try:
-        artifact.file.seek(0)
-        assert artifact.file.read() == wav_bytes
-        assert artifact.receipt.model == "gpt-4o-mini-tts"
-    finally:
-        artifact.close()
+    with pytest.raises(ProviderArtifactError, match="PROVIDER_ARTIFACT_CAPABILITY_MISMATCH"):
+        asyncio.run(run())
 
 
 def test_public_capability_does_not_expose_credentials(monkeypatch) -> None:

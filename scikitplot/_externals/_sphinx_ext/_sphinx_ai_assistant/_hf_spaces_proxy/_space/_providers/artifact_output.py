@@ -40,11 +40,8 @@ from .._utils._provider_artifact import (
 )
 
 _OPENAI_IMAGE_URL = "https://api.openai.com/v1/images/generations"
-_OPENAI_SPEECH_URL = "https://api.openai.com/v1/audio/speech"
 _OPENAI_IMAGE_MODEL = "gpt-image-2"
-_OPENAI_TTS_MODEL = "gpt-4o-mini-tts"
 _IMAGE_MAX_OUTPUT = 16 * 1024 * 1024
-_AUDIO_MAX_OUTPUT = 32 * 1024 * 1024
 _IMAGE_JSON_MAX = 24 * 1024 * 1024
 _COPY_CHUNK = 1024 * 1024
 
@@ -273,41 +270,6 @@ async def _read_limited(response: httpx.Response, maximum: int) -> bytes:
     return bytes(out)
 
 
-async def _stream_limited_to_spool(
-    response: httpx.Response, maximum: int
-) -> tuple[tempfile.SpooledTemporaryFile, int, str]:
-    declared = response.headers.get("content-length")
-    if declared:
-        try:
-            if int(declared) > maximum:
-                raise ProviderArtifactError("PROVIDER_ARTIFACT_OUTPUT_TOO_LARGE")
-        except ValueError:
-            pass
-    spool = (
-        # lint
-        tempfile.SpooledTemporaryFile(  # ruff: ignore[open-file-with-context-handler]
-            max_size=8 * 1024 * 1024,
-            mode="w+b",
-        )
-    )
-    digest = hashlib.sha256()
-    total = 0
-    try:
-        async for chunk in response.aiter_bytes(chunk_size=_COPY_CHUNK):
-            total += len(chunk)
-            if total > maximum:
-                raise ProviderArtifactError("PROVIDER_ARTIFACT_OUTPUT_TOO_LARGE")
-            digest.update(chunk)
-            spool.write(chunk)
-        if total <= 0:
-            raise ProviderArtifactError("PROVIDER_ARTIFACT_OUTPUT_INVALID")
-        spool.seek(0)
-        return spool, total, digest.hexdigest()
-    except Exception:
-        spool.close()
-        raise
-
-
 def _decode_b64_image(raw: bytes, *, max_output: int) -> bytes:
     """
     Decode ``{"data": [{"b64_json": ...}]}`` from an images-generation reply.
@@ -360,32 +322,6 @@ class OpenAIProviderArtifactOutputExecutor:
                 "quality": ["auto", "low", "medium", "high"],
             },
         ),
-        ProviderArtifactGeneratorSpec(
-            id="openai/gpt-4o-mini-tts",
-            provider="openai",
-            model=_OPENAI_TTS_MODEL,
-            kind="audio",
-            mime_types=("audio/mpeg", "audio/wav"),
-            max_output_bytes=_AUDIO_MAX_OUTPUT,
-            option_schema={
-                "voice": [
-                    "alloy",
-                    "ash",
-                    "ballad",
-                    "coral",
-                    "echo",
-                    "fable",
-                    "nova",
-                    "onyx",
-                    "sage",
-                    "shimmer",
-                    "verse",
-                    "marin",
-                    "cedar",
-                ],
-                "instructions": "string",
-            },
-        ),
     )
 
     def __init__(
@@ -422,61 +358,20 @@ class OpenAIProviderArtifactOutputExecutor:
             "Content-Type": "application/json",
         }
         timeout = httpx.Timeout(connect=10.0, read=self._timeout, write=30.0, pool=10.0)
-        if spec.kind == "image":
-            fmt = {"image/png": "png", "image/jpeg": "jpeg", "image/webp": "webp"}[
-                request.mime_type
-            ]
-            payload = {
-                "model": _OPENAI_IMAGE_MODEL,
-                "prompt": request.prompt,
-                "size": request.options.get("size", "auto"),
-                "quality": request.options.get("quality", "auto"),
-                "output_format": fmt,
-            }
-            try:
-                response = await self._client.post(
-                    _OPENAI_IMAGE_URL, headers=headers, json=payload, timeout=timeout
-                )
-            except httpx.RequestError as exc:
-                raise ProviderArtifactError(
-                    "PROVIDER_ARTIFACT_UPSTREAM_UNAVAILABLE"
-                ) from exc
-            try:
-                if response.status_code != 200:  # ruff: ignore[magic-value-comparison]
-                    raise ProviderArtifactError("PROVIDER_ARTIFACT_UPSTREAM_REJECTED")
-                raw = await _read_limited(response, _IMAGE_JSON_MAX)
-            finally:
-                await response.aclose()
-            binary = _decode_b64_image(raw, max_output=_IMAGE_MAX_OUTPUT)
-            suffix = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}[
-                request.mime_type
-            ]
-            return _artifact_from_bytes(
-                request=request,
-                spec=spec,
-                payload=binary,
-                filename="generated" + suffix,
-            )
-
-        response_format = "wav" if request.mime_type == "audio/wav" else "mp3"
+        fmt = {"image/png": "png", "image/jpeg": "jpeg", "image/webp": "webp"}[
+            request.mime_type
+        ]
         payload = {
-            "model": _OPENAI_TTS_MODEL,
-            "input": request.prompt,
-            "voice": request.options.get("voice", "marin"),
-            "response_format": response_format,
+            "model": _OPENAI_IMAGE_MODEL,
+            "prompt": request.prompt,
+            "size": request.options.get("size", "auto"),
+            "quality": request.options.get("quality", "auto"),
+            "output_format": fmt,
         }
-        instructions = request.options.get("instructions", "")
-        if instructions:
-            payload["instructions"] = instructions
         try:
-            req = self._client.build_request(
-                "POST",
-                _OPENAI_SPEECH_URL,
-                headers=headers,
-                json=payload,
-                timeout=timeout,
+            response = await self._client.post(
+                _OPENAI_IMAGE_URL, headers=headers, json=payload, timeout=timeout
             )
-            response = await self._client.send(req, stream=True)
         except httpx.RequestError as exc:
             raise ProviderArtifactError(
                 "PROVIDER_ARTIFACT_UPSTREAM_UNAVAILABLE"
@@ -484,20 +379,18 @@ class OpenAIProviderArtifactOutputExecutor:
         try:
             if response.status_code != 200:  # ruff: ignore[magic-value-comparison]
                 raise ProviderArtifactError("PROVIDER_ARTIFACT_UPSTREAM_REJECTED")
-            spool, size, digest = await _stream_limited_to_spool(
-                response, _AUDIO_MAX_OUTPUT
-            )
+            raw = await _read_limited(response, _IMAGE_JSON_MAX)
         finally:
             await response.aclose()
-        receipt = build_provider_artifact_receipt_from_digest(
+        binary = _decode_b64_image(raw, max_output=_IMAGE_MAX_OUTPUT)
+        suffix = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}[
+            request.mime_type
+        ]
+        return _artifact_from_bytes(
             request=request,
             spec=spec,
-            output_size=size,
-            output_sha256=digest,
-        )
-        suffix = ".wav" if request.mime_type == "audio/wav" else ".mp3"
-        return GeneratedProviderArtifact(
-            file=spool, receipt=receipt, filename="generated" + suffix
+            payload=binary,
+            filename="generated" + suffix,
         )
 
 
