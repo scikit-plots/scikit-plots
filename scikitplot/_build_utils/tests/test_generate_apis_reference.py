@@ -386,6 +386,32 @@ def test_full_rebuild_check_detects_generated_file_drift(tmp_path):
     assert "requires a full rebuild" in out.getvalue()
 
 
+@pytest.mark.parametrize(
+    ("call", "module"),
+    [
+        ('_get_submodule("private.pkg", "a")', "private.pkg"),
+        ('_get_submodule("private.pkg", "a", document_in="public")', None),
+        ('_get_submodule("public", "a") + _get_submodule("private.pkg", "b")', "private.pkg"),
+        ('_get_guide("private-index")', None),
+        ("None", None),
+    ],
+)
+def test_check_rejects_names_documented_outside_their_page(tmp_path, monkeypatch, call, module):
+    """The index links ``public.f``; a section that documents ``private.pkg.f`` leaves it dead."""
+    source = (
+        "APIS_REFERENCE = {'public': {'sections': [{'title': 'One', "
+        "'description': %s, 'autosummary': ['f']}]}}\n" % call
+    )
+    _reference(tmp_path, source)
+    (tmp_path / "pyproject.toml").write_text("", encoding="utf-8")
+    monkeypatch.setattr(api_ref, "build_reference_source", lambda: source)
+    out = io.StringIO()
+    status = api_ref.main(["--repo-root", str(tmp_path), "rebuild", "--check"], stdout=out)
+    assert status == (1 if module else 0), out.getvalue()
+    assert ("ERROR public section One documents its names in %r" % module in out.getvalue()) == bool(module)
+    assert "full rebuild is clean" in out.getvalue()
+
+
 def test_blueprint_copy_supports_customization_without_template_mutation():
     original = api_ref.reference_blueprint_copy()["api_reference"]["scikitplot"]["short_summary"]
     blueprint = api_ref.reference_blueprint_copy()

@@ -1,0 +1,82 @@
+{
+  "tests": [
+    "scikitplot/_build_utils/tests/test_api_reference_pages.py",
+    "scikitplot/_build_utils/tests/test_generate_apis_reference.py",
+    "scikitplot/_build_utils/tests/test__static_coverage.py"
+  ],
+  "pytest_args": ["-x", "-q", "-c", "/dev/null", "--rootdir", ".", "--import-mode=importlib", "--noconftest"],
+  "mutations": [
+    {
+      "label": "names stay in the private submodule",
+      "file": "docs/source/apis_reference.py",
+      "old": "{document_in or module_name}",
+      "new": "{module_name}"
+    },
+    {
+      "label": "the index names another module",
+      "file": "docs/source/apis/index.rst.template",
+      "old": "  * - :obj:`~{{ qualified_object(module, obj) }}`",
+      "new": "  * - :obj:`~{{ obj }}`"
+    },
+    {
+      "label": "a documented submodule is listed again",
+      "file": "docs/source/apis/module.rst.template",
+      "old": "automoduled_targets(module, module_info[\"sections\"])",
+      "new": "[]"
+    },
+    {
+      "label": "a documented submodule is drawn again",
+      "file": "docs/source/apis/module.rst.template",
+      "old": " | reject(\"in\", automoduled) | list",
+      "new": " | list"
+    },
+    {
+      "label": "equal anchors",
+      "file": "docs/source/apis_reference.py",
+      "old": "    return base_anchor if seen == 0 else f\"{base_anchor}-{seen + 1}\"",
+      "new": "    return base_anchor"
+    },
+    {
+      "label": "conf does not hand over the logic",
+      "file": "docs/source/conf.py",
+      "old": "register_api_jinja_globals(jinja_env)",
+      "new": "jinja_env.globals.update({})"
+    },
+    {
+      "label": "numpydoc answers for data first",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "priority=400",
+      "new": "priority=600"
+    },
+    {
+      "label": "functions lose their signature",
+      "file": "docs/source/_sphinx_ext/skplt_ext/autodoc_extension.py",
+      "old": "return (None, None) if what == \"data\" else None",
+      "new": "return (\"()\", None)"
+    },
+    {
+      "label": "foreign module accepted",
+      "file": "scikitplot/_build_utils/generate_apis_reference/__init__.py",
+      "old": "                and section.documented_in != module_ref.name\n",
+      "new": "                and False\n"
+    },
+    {
+      "label": "document_in ignored by the check",
+      "file": "scikitplot/_build_utils/generate_apis_reference/__init__.py",
+      "old": "_literal(given[0] if given else child.args[0])",
+      "new": "_literal(child.args[0])"
+    },
+    {
+      "label": "structure not part of the exit status",
+      "file": "scikitplot/_build_utils/generate_apis_reference/__init__.py",
+      "old": "return 1 if changed or structural else 0",
+      "new": "return 1 if changed else 0"
+    },
+    {
+      "label": "the hook forgets the template",
+      "file": "scikitplot/_build_utils/generate_apis_reference/_static_coverage.py",
+      "old": "or checked\n",
+      "new": "or 0\n"
+    }
+  ]
+}

@@ -39,8 +39,7 @@ APIs Reference
 
 This is the class and function reference of scikit-plots. Please refer to the
 :ref:`full user guide <user-guide-index>` for further details, as the raw specifications of
-classes and functions may not be enough to give full guidelines on their uses. For
-reference on concepts repeated across the APIs, see :ref:`glossary-index`.
+classes and functions may not be enough to give full guidelines on their uses.
 
 .. toctree::
   :maxdepth: 2
@@ -68,11 +67,11 @@ reference on concepts repeated across the APIs, see :ref:`glossary-index`.
 {%- set full_module = module -%}
 {%- endif %}
 
-  * - :obj:`~{{ module }}.{{ obj }}` {# Fix D: `~.{{ obj }}` fully-qualified target avoids "more than one target found" for short names shared across modules (e.g. Annoy, get_include); ~ still shows only the last component. #}
+  * - :obj:`~{{ qualified_object(module, obj) }}`
     - .. div:: sk-apis-search-desc
 
         .. currentmodule:: {{ full_module }}
-        .. autoshortsummary:: {{ module }}.{{ obj }}
+        .. autoshortsummary:: {{ qualified_object(module, obj) }}
         .. div:: caption
 
           :mod:`{{ full_module }}`

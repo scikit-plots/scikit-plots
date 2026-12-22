@@ -128,6 +128,8 @@ repos:
       # not in generate_apis_reference/coverage_baseline.json, or on a fixed
       # gap still listed there. Fix: edit the .py.in template and rebuild, or
       # accept with: python -m scikitplot._build_utils.generate_apis_reference coverage --write
+      # Fails also when apis_reference.py differs from its template, or when a
+      # section documents its names where the API index does not link them.
       - id: apis-reference-coverage
         name: API reference covers every public name
         entry: python -I -B scikitplot/_build_utils/generate_apis_reference/_static_coverage.py

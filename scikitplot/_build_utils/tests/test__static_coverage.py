@@ -294,6 +294,20 @@ def test_the_script_entry_point_runs_without_the_package(tmp_path):
     assert done.stdout.strip().splitlines()[-1] == "0 False", done.stdout + done.stderr
 
 
+@pytest.mark.parametrize("broken", ["", "\n# edited here, not in the template\n"])
+def test_the_hook_checks_the_template_too(tmp_path, monkeypatch, capsys, broken):
+    """#1116 and #1140 edited only the generated file; a rebuild would have undone them."""
+    docs = tmp_path / "docs" / "source"
+    docs.mkdir(parents=True)
+    source = api_ref.build_reference_source()
+    (docs / "apis_reference.py").write_text(source + broken, encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text("", encoding="utf-8")
+    (tmp_path / "scikitplot").symlink_to(PACKAGE.parents[1], target_is_directory=True)
+    monkeypatch.chdir(tmp_path)
+    assert sc._run_as_script([]) == bool(broken)
+    assert ("requires a full rebuild" in capsys.readouterr().out) == bool(broken)
+
+
 class TestLazyExports:
     def test_type_checking_imports_of_a_lazy_module(self, tmp_path):
         _module(

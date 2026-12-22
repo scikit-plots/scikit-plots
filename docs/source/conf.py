@@ -296,6 +296,7 @@ extensions = [
     "_sphinx_ext.mpl_ext.github",
     # local sklearn: Custom extensions
     "_sphinx_ext.sklearn_ext.allow_nan_estimators",  # Custom extension for handling NaN values in estimators.
+    "_sphinx_ext.skplt_ext.autodoc_extension",  # Type aliases are data without a signature.
     "_sphinx_ext.sklearn_ext.autoshortsummary",  # Custom extension for generating short summaries.
     "_sphinx_ext.sklearn_ext.doi_role",  # Custom extension for handling DOI references.
     "_sphinx_ext.sklearn_ext.dropdown_anchors",  # Custom extension for dropdown navigation anchors.
@@ -3212,7 +3213,11 @@ url_rst_templates = [
 ## Convert .rst.template files to .rst
 ##########################################################################
 
-from apis_reference import APIS_REFERENCE, DEPRECATED_APIS_REFERENCE
+from apis_reference import (
+    APIS_REFERENCE,
+    DEPRECATED_APIS_REFERENCE,
+    register_api_jinja_globals,
+)
 
 key = lambda m: (
     "._" in m[0],                                            # internal/private modules
@@ -3277,7 +3282,7 @@ if DEPRECATED_APIS_REFERENCE:
 # Step 1: Create a Jinja environment instance
 jinja_env = jinja2.Environment(extensions=["jinja2.ext.i18n"])
 # Step 2: Register constants and functions globally
-jinja_env.globals["imp0rt"] = importlib.import_module  # Make available in all templates
+register_api_jinja_globals(jinja_env)  # the page logic of the API templates, and ``imp0rt``
 
 # Load your template from a file
 for rst_template_name, rst_target_name, kwargs in rst_templates:
