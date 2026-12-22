@@ -590,3 +590,35 @@ def test_every_live_list_is_read_at_startup(monkeypatch):
     monkeypatch.setattr(app, "DECLARED_ENDPOINTS", built)
     monkeypatch.setattr(app, "_BACKEND_MODELS", None)
     assert list(app._live_catalogs()) == ["nebius"]
+
+
+@pytest.mark.parametrize("status", [401, 402, 404, 429, 503])
+def test_the_reason_reaches_every_route_in_words(proxy, status, monkeypatch):
+    """AI Learn shows this text; it said "rejected the resource request" (#1287)."""
+    client, _sent = proxy
+    REFUSE[NEBIUS_HOST] = (status, {"error": {"message": "internal provider detail"}})
+    expected = app.classify_refusal(status)
+    model = NEBIUS_ONLY
+    replies = {"chat": chat(client, TEMPLATE, model)}
+    monkeypatch.setattr(app, "_REFUSALS", app.RefusalBoard())
+    replies["stream"] = client.post(
+        "/v1/chat/completions", headers={"Origin": TEMPLATE},
+        json={"contract": "scikitplot-chat-v1", "model": model, "user_message": "hi",
+              "context": {"page_text": "", "page_descriptor": "Docs"}, "max_tokens": 64, "stream": True},
+    )
+    monkeypatch.setattr(app, "_REFUSALS", app.RefusalBoard())
+    replies["document"] = client.post(
+        "/v1/document", headers={"Origin": TEMPLATE}, json={**document_request(), "selected_model": model}
+    )
+    for route, reply in replies.items():
+        error = reply.json()["error"]
+        assert (reply.status_code, error["code"], error["message"]) == (
+            status, expected.code, expected.message
+        ), route
+        assert "internal provider detail" not in reply.text
+
+
+def test_a_model_that_is_not_offered_is_explained(proxy):
+    client, _sent = proxy
+    message = chat(client, LEARN, NEBIUS_ONLY).json()["error"]["message"]
+    assert message == "This model is not available on this site. Choose another model."

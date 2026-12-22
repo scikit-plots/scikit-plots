@@ -11,6 +11,7 @@ import pytest
 from ....._hf_spaces_proxy._space._utils._availability import (
     RefusalBoard,
     classify_refusal,
+    refusal_in,
 )
 
 
@@ -61,3 +62,18 @@ def test_the_board_is_bounded_and_keeps_the_newest():
     for key in ("a", "b", "a", "c"):
         board.note(key, key)
     assert [board.reason(k) for k in "abc"] == ["a", None, "c"]
+
+
+@pytest.mark.parametrize("status", [400, 401, 402, 403, 404, 429, 500, 503])
+def test_every_refusal_tells_the_reader_what_to_do(status):
+    message = classify_refusal(status, body("x")).message
+    assert "choose another model" in message.lower()
+    assert "secret detail" not in message
+
+
+def test_a_refusal_is_read_back_from_this_proxys_own_answer():
+    found = refusal_in(b'{"code": "UPSTREAM_OUT_OF_CREDIT", "error": {"message": "<b>x</b>"}}')
+    assert found.code == "UPSTREAM_OUT_OF_CREDIT"
+    assert "no credit left" in found.message
+    for other in (None, "text", b"", b"[]", b"\xff", b'{"code": 5}', b'{"code": ["a"]}', b'{"code": "X"}'):
+        assert refusal_in(other) is None
