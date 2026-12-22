@@ -795,3 +795,16 @@ it (`# doctest: +SKIP`, or a guarded import), which is part of fixing that
 submodule. Tests:
 `tests/test_doctest_ratchet.py` (no build needed; it runs a small fake package
 through real child interpreters).
+
+## The documentation sites, used like a reader (`docs_stack_ui.py`)
+
+Performs what readers do, in a real browser, on small local copies of the three sites with the real
+AI proxy, a fake AI provider and a fake GitHub. One record in `docs_stack_ui_data/cases/` is both a
+case and its description in the guide, `maintenances/_externals/_sphinx_ext/_notes/UI_TESTING.md`.
+
+```bash
+python tools/maint_tools/docs_stack_ui.py check                     # records and guide
+python tools/maint_tools/docs_stack_ui.py build /tmp/sites --template ../sphinx-ai-learn-template
+python tools/maint_tools/docs_stack_ui.py run --html /tmp/sites --case feedback --show
+python tools/maint_tools/docs_stack_ui.py run --html /tmp/sites --gaps    # controls no case uses
+```

@@ -1,0 +1,593 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_ai_learn",
+ "sites": [
+  "template",
+  "learn"
+ ],
+ "cases": [
+  {
+   "id": "learn.explore",
+   "title": "Find a topic in the catalogue",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | topics",
+    "fill | searchbox: Search | gaussian",
+    "press | Enter",
+    "says | css: section#topics | Showing 1 of 1 matching topic",
+    "says | css: section#topics | Gaussian Processes",
+    "not-says | css: section#topics | Bayesian linear regression"
+   ]
+  },
+  {
+   "id": "learn.explore-nothing",
+   "title": "A search without a result says so",
+   "kind": "edge",
+   "steps": [
+    "open | topics",
+    "fill | searchbox: Search | zzzzzz",
+    "press | Enter",
+    "says | css: section#topics | Showing 0 of 0 matching topics",
+    "not-says | css: section#topics | Gaussian Processes"
+   ]
+  },
+  {
+   "id": "learn.studio-status",
+   "title": "A studio says who writes and where a draft goes",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new topic",
+    "says | css: [data-studio-status-line] | Drafts are written by demo/writer.",
+    "says | css: [data-studio-status-line] | sphinx-ai-learn-template"
+   ]
+  },
+  {
+   "id": "learn.empty-form",
+   "title": "Generate without any input says what is missing",
+   "kind": "edge",
+   "steps": [
+    "open | new topic",
+    "click | button: Generate Now",
+    "sent | chat | 0",
+    "says | css: [data-generation-status-message] | brief"
+   ]
+  },
+  {
+   "id": "learn.generate-topic",
+   "title": "Write a topic draft, copy it, save it, discard it",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "sent | chat | 1",
+    "click | button: Copy draft JSON",
+    "copied | Gradient descent, draft",
+    "click | button: Download handoff",
+    "downloaded | .*json",
+    "click | button: Discard draft",
+    "not-see | css: [data-record-result]"
+   ]
+  },
+  {
+   "id": "learn.generate-open-problem",
+   "title": "Write a open problem draft, copy it, save it, discard it",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | new open problem",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "sent | chat | 1",
+    "click | button: Copy draft JSON",
+    "copied | Gradient descent, draft",
+    "click | button: Download handoff",
+    "downloaded | .*json",
+    "click | button: Discard draft",
+    "not-see | css: [data-record-result]"
+   ]
+  },
+  {
+   "id": "learn.generate-skill",
+   "title": "Write a skill draft, copy it, save it, discard it",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | new skill",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "sent | chat | 1",
+    "click | button: Copy draft JSON",
+    "copied | Gradient descent, draft",
+    "click | button: Download handoff",
+    "downloaded | .*json",
+    "click | button: Discard draft",
+    "not-see | css: [data-record-result]"
+   ]
+  },
+  {
+   "id": "learn.generate-topic-prompt",
+   "title": "Write a topic prompt draft, copy it, save it, discard it",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | new topic prompt",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "sent | chat | 1",
+    "click | button: Copy draft JSON",
+    "copied | Gradient descent, draft",
+    "click | button: Download handoff",
+    "downloaded | .*json",
+    "click | button: Discard draft",
+    "not-see | css: [data-record-result]"
+   ]
+  },
+  {
+   "id": "learn.generate-source",
+   "title": "A source needs an address and a note",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | new source",
+    "fill | label: Original source URL… | https://example.org/paper",
+    "click | tab: Prompt…",
+    "fill | css: [data-generation-context-prompt] | The abstract of the paper.",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft"
+   ]
+  },
+  {
+   "id": "learn.double-click",
+   "title": "Two quick presses ask the model once",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "double-click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "sent | chat | 1"
+   ]
+  },
+  {
+   "id": "learn.again",
+   "title": "Generating again must not throw the first draft away",
+   "kind": "edge",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studio-drafts-are-lost.md",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "click | button: Generate Now",
+    "wait | 2",
+    "see | text: You already made this"
+   ]
+  },
+  {
+   "id": "learn.draft-after-reload",
+   "title": "A draft survives a reload",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "reload",
+    "says | css: [data-record-result] | Gradient descent, draft"
+   ]
+  },
+  {
+   "id": "learn.publish-refused",
+   "title": "GitHub refuses the publication: the draft stays and the button says why",
+   "kind": "failure",
+   "effect": "publish",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "click | button: Open pull request",
+    "says | css: [data-record-publication-status] | Publication failed; this draft is still local.",
+    "disabled | button: Open pull request",
+    "says | css: [data-studio-status] | Refused",
+    "says | css: [data-record-result] | Gradient descent, draft"
+   ]
+  },
+  {
+   "id": "learn.no-credit",
+   "title": "The provider's account is empty",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | new topic",
+    "click | button: Try a different model",
+    "click | menuitem: demo/broke…",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "wait | 2",
+    "says | css: [data-generation-status-message] | credit"
+   ]
+  },
+  {
+   "id": "learn.cut-reply",
+   "title": "The model stopped in the middle: the reader is told so",
+   "kind": "failure",
+   "effect": "model",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md",
+   "steps": [
+    "open | new topic",
+    "click | button: Try a different model",
+    "click | menuitem: demo/short…",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "wait | 2",
+    "says | css: [data-generation-status-message] | stopped"
+   ]
+  },
+  {
+   "id": "learn.no-text",
+   "title": "The model returned no text",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | new topic",
+    "click | button: Try a different model",
+    "click | menuitem: demo/thinker…",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "wait | 2",
+    "says | css: [data-generation-status-message] | no text"
+   ]
+  },
+  {
+   "id": "learn.offline",
+   "title": "No connection: the text in the form stays",
+   "kind": "failure",
+   "steps": [
+    "open | new topic",
+    "answer | chat | offline",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "wait | 1.5",
+    "not-see | css: [data-record-result]",
+    "holds | label: Creation brief… | Explain gradient descent"
+   ]
+  },
+  {
+   "id": "learn.hostile-draft",
+   "title": "A draft with scripts and tracking pictures is only text",
+   "kind": "hostile",
+   "effect": "model",
+   "steps": [
+    "open | new topic",
+    "click | button: Try a different model",
+    "click | menuitem: demo/hostile…",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | End of the answer.",
+    "count | css: [data-record-result] iframe | 0",
+    "count | css: [data-record-result] img | 0",
+    "count | css: [data-record-result] a[href^='javascript'] | 0"
+   ]
+  },
+  {
+   "id": "learn.hostile-address",
+   "title": "A script address is no source",
+   "kind": "hostile",
+   "effect": "model",
+   "steps": [
+    "open | new source",
+    "fill | label: Original source URL… | javascript:window.__canary=1",
+    "click | tab: Prompt…",
+    "fill | css: [data-generation-context-prompt] | Notes.",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "wait | 1.5",
+    "sent | chat | 0"
+   ]
+  },
+  {
+   "id": "learn.tampered-storage",
+   "title": "A damaged draft in the browser storage does not break the studio",
+   "kind": "hostile",
+   "effect": "model",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "store | learn-ai | {\"title\":\"<img src=x onerror=window.__canary=1>\",\"sections\":\"no list\"}",
+    "reload",
+    "enabled | button: Generate Now"
+   ]
+  },
+  {
+   "id": "learn.whiteboard-needs-topic",
+   "title": "The whiteboard studio says what it needs",
+   "kind": "edge",
+   "steps": [
+    "open | new whiteboard",
+    "says | css: [data-studio-status] | Test renderer",
+    "click | button: Generate Now",
+    "wait | 1",
+    "says | css: [data-generation-status-message] | Choose context"
+   ]
+  },
+  {
+   "id": "learn.whiteboard",
+   "title": "Draw a whiteboard from a topic",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | new whiteboard",
+    "click | radio: Bayesian Regression…",
+    "click | button: Generate Now",
+    "says | css: [data-generation-status-message] | Whiteboard is ready for review.",
+    "see | css: [data-whiteboard-result]",
+    "click | link: Download PNG",
+    "downloaded | .*png"
+   ]
+  },
+  {
+   "id": "learn.audio",
+   "title": "Speak a topic",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | new audio",
+    "click | radio: Bayesian Regression…",
+    "click | button: Generate Now",
+    "wait | 3",
+    "see | css: audio"
+   ]
+  },
+  {
+   "id": "learn.document",
+   "title": "Write a document from a topic",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | new document",
+    "click | radio: Bayesian Regression…",
+    "click | button: Generate Now",
+    "wait | 3",
+    "see | button: Copy…",
+    "see | button: Download…"
+   ]
+  },
+  {
+   "id": "learn.video-off",
+   "title": "Video is off on this server, and the page says so before the reader starts",
+   "kind": "edge",
+   "steps": [
+    "open | new video",
+    "says | css: [data-studio-status] | Disabled",
+    "see | button: Copy request"
+   ]
+  },
+  {
+   "id": "learn.bookmark",
+   "title": "Bookmark a topic and find it again",
+   "kind": "normal",
+   "steps": [
+    "open | a topic",
+    "click | button: Bookmark",
+    "open | bookmarks",
+    "see | link: Bayesian Regression…"
+   ]
+  },
+  {
+   "id": "learn.section-feedback",
+   "title": "Rate a section",
+   "kind": "normal",
+   "effect": "publish",
+   "steps": [
+    "open | a topic",
+    "click | button: Helpful (+1)",
+    "wait | 1.5",
+    "sent | publication | 1"
+   ]
+  },
+  {
+   "id": "learn.save-form",
+   "title": "Save an unfinished form and find it again",
+   "kind": "normal",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | css: [data-generation-save-draft]",
+    "says | css: [data-generation-status-message] | Draft saved in this browser only.",
+    "reload",
+    "holds | label: Creation brief… | Explain gradient descent"
+   ]
+  },
+  {
+   "id": "learn.copy-request",
+   "title": "Copy the request instead of sending it",
+   "kind": "normal",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | css: [data-generation-copy-request]",
+    "copied | Explain gradient descent to a beginner",
+    "sent | chat | 0"
+   ]
+  },
+  {
+   "id": "learn.lenses",
+   "title": "A chosen audience and role reach the model",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | css: [data-record-audience=young-learner]",
+    "click | css: [data-record-role=skeptic]",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "sent-text | chat | young",
+    "sent-text | chat | kept"
+   ]
+  },
+  {
+   "id": "learn.library-archive",
+   "title": "Archive a draft and find it in the archive",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "click | css: [data-generation-library] summary",
+    "click | button: Archive",
+    "click | css: [role=group][aria-label^='Archive this'] button:not(:has-text('Cancel'))",
+    "says | css: [data-generation-library-status] | Archived topic draft.",
+    "choose | css: [data-generation-library-filter] | Archived",
+    "says | css: [data-generation-library] | Gradient descent, draft"
+   ]
+  },
+  {
+   "id": "learn.studio-links",
+   "title": "Go from one studio to the next",
+   "kind": "normal",
+   "steps": [
+    "open | new topic",
+    "click | link: Whiteboards",
+    "address | learn-ai/whiteboards"
+   ]
+  },
+  {
+   "id": "learn.sort",
+   "title": "Sort the catalogue by title",
+   "kind": "normal",
+   "steps": [
+    "open | topics",
+    "click | button: Sort by topic title",
+    "address | sort=title"
+   ]
+  },
+  {
+   "id": "learn.filter",
+   "title": "More search options: a category, then reset",
+   "kind": "normal",
+   "steps": [
+    "open | topics",
+    "click | button: More search options",
+    "choose | label: Category… | Machine Learning",
+    "click | css: [data-explorer-search]",
+    "address | category=",
+    "click | button: Reset",
+    "says | css: section#topics | Bayesian Regression"
+   ]
+  },
+  {
+   "id": "learn.collapse",
+   "title": "Fold a section and open it again",
+   "kind": "normal",
+   "steps": [
+    "open | a topic",
+    "click | button: Hide content",
+    "see | button: Show content",
+    "click | button: Show content",
+    "not-see | button: Show content"
+   ]
+  },
+  {
+   "id": "learn.reading",
+   "title": "Mark a topic as wanted, also after a reload",
+   "kind": "normal",
+   "steps": [
+    "open | a topic",
+    "choose | css: [data-reading] | Want to Read",
+    "reload",
+    "holds | css: [data-reading] | Want to Read"
+   ]
+  },
+  {
+   "id": "learn.section-draft",
+   "title": "Write a new version of one section",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-generate]",
+    "click | css: [data-section-ai-run]",
+    "wait | 2",
+    "sent | chat | 1"
+   ]
+  },
+  {
+   "id": "learn.overview-draft",
+   "title": "Write an overview of the whole topic",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-overview-generate]",
+    "click | css: [data-overview-run]",
+    "wait | 2",
+    "sent | chat | 1"
+   ]
+  },
+  {
+   "id": "learn.section-feedback-detail",
+   "title": "Rate a section in detail",
+   "kind": "normal",
+   "effect": "publish",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-learn-feedback-expand]",
+    "disabled | button: Send feedback",
+    "click | button: Good (+3)",
+    "fill | label: Optional details… | Clear.",
+    "click | button: Send feedback",
+    "wait | 1.5",
+    "sent | publication | 1",
+    "sent-text | publication | Clear."
+   ]
+  },
+  {
+   "id": "learn.prompt-toggle",
+   "title": "Switch a community prompt off",
+   "kind": "normal",
+   "steps": [
+    "open | a topic",
+    "see | heading: Explain it Like I'm 14…",
+    "click | css: label:has([data-prompt-toggle])",
+    "not-see | heading: Explain it Like I'm 14…"
+   ]
+  }
+ ]
+}

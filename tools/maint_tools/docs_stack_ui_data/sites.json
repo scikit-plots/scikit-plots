@@ -1,0 +1,142 @@
+{
+ "contract": "docs-stack.ui-sites.v1",
+ "sites": {
+  "main": {
+   "name": "Main documentation",
+   "url": "https://scikit-plots.github.io/dev/",
+   "extensions": [
+    "_sphinx_ai_assistant",
+    "_sphinx_feedback",
+    "_sphinx_collection",
+    "_sphinx_gallery_grid",
+    "_sphinx_youtube_core",
+    "_sphinx_youtube_gallery",
+    "_sphinxcontrib_youtube",
+    "_pydata_component_list",
+    "_sphinx_jinja_render",
+    "_sphinx_gallery_jupyterlite"
+   ],
+   "pages": {
+    "home": "index.html",
+    "a page": "devel/index.html",
+    "guide": "!guide.html",
+    "hostile": "!hostile.html",
+    "media": "!media.html"
+   }
+  },
+  "template": {
+   "name": "Template",
+   "url": "https://sphinx-ai-learn-template.readthedocs.io/en/latest/",
+   "extensions": [
+    "_sphinx_ai_learn"
+   ],
+   "pages": {
+    "home": "index.html",
+    "learn home": "learn-ai/index.html",
+    "topics": "learn-ai/topics/index.html",
+    "new topic": "learn-ai/topics/new.html",
+    "new source": "learn-ai/sources/new.html",
+    "new open problem": "learn-ai/open-problems/new.html",
+    "new skill": "learn-ai/skills/new.html",
+    "new topic prompt": "learn-ai/topic-prompts/new.html",
+    "new whiteboard": "learn-ai/whiteboards/new.html",
+    "new video": "learn-ai/videos/new.html",
+    "new audio": "learn-ai/audios/new.html",
+    "new document": "learn-ai/documents/new.html",
+    "bookmarks": "learn-ai/bookmarks/index.html",
+    "a topic": "!learn-ai/topics/20260919T121000Z-3034d9c9e8aa7e29/index.html"
+   }
+  },
+  "learn": {
+   "name": "Learn",
+   "url": "https://scikit-plots-learn.readthedocs.io/en/latest/",
+   "extensions": [
+    "_sphinx_ai_assistant",
+    "_sphinx_feedback",
+    "_sphinx_ai_learn",
+    "_sphinx_collection",
+    "_sphinx_gallery_grid",
+    "_sphinx_youtube_core",
+    "_sphinx_youtube_gallery",
+    "_sphinxcontrib_youtube",
+    "_pydata_component_list"
+   ],
+   "pages": {
+    "home": "index.html",
+    "learn home": "learn-ai/index.html",
+    "topics": "learn-ai/topics/index.html",
+    "new topic": "learn-ai/topics/new.html",
+    "new source": "learn-ai/sources/new.html",
+    "new open problem": "learn-ai/open-problems/new.html",
+    "new skill": "learn-ai/skills/new.html",
+    "new topic prompt": "learn-ai/topic-prompts/new.html",
+    "new whiteboard": "learn-ai/whiteboards/new.html",
+    "new video": "learn-ai/videos/new.html",
+    "new audio": "learn-ai/audios/new.html",
+    "new document": "learn-ai/documents/new.html",
+    "bookmarks": "learn-ai/bookmarks/index.html",
+    "a topic": "!learn-ai/topics/20260919T121000Z-3034d9c9e8aa7e29/index.html",
+    "guide": "!guide.html",
+    "hostile": "!hostile.html"
+   }
+  }
+ },
+ "extensions": {
+  "_sphinx_ai_assistant": {
+   "surface": "Ask AI button and search field, the chat panel with its menus, Copy page and its menu",
+   "why": ""
+  },
+  "_sphinx_ai_learn": {
+   "surface": "catalogue filters, nine studios, sections of a record, bookmarks, prompts and skills",
+   "why": ""
+  },
+  "_sphinx_feedback": {
+   "surface": "Helpful, Not helpful and the detailed form",
+   "why": ""
+  },
+  "_sphinx_collection": {
+   "surface": "",
+   "why": "library behind the gallery controls; tested through `_sphinx_youtube_gallery`"
+  },
+  "_sphinx_youtube_gallery": {
+   "surface": "search, filters, sorting and cards of a video gallery",
+   "why": ""
+  },
+  "_sphinx_gallery_grid": {
+   "surface": "",
+   "why": "plain cards; its interactive mode is the one of `_sphinx_collection`"
+  },
+  "_sphinx_youtube_core": {
+   "surface": "",
+   "why": "library that reads YouTube addresses"
+  },
+  "_sphinxcontrib_youtube": {
+   "surface": "",
+   "why": "embeds a player; its buttons belong to YouTube"
+  },
+  "_pydata_component_list": {
+   "surface": "",
+   "why": "a list of links written at build time"
+  },
+  "_sphinx_jinja_render": {
+   "surface": "",
+   "why": "renders templates at build time"
+  },
+  "_sphinx_gallery_jupyterlite": {
+   "surface": "",
+   "why": "build helper; the notebooks belong to JupyterLite"
+  },
+  "_sphinx_rawfiles": {
+   "surface": "",
+   "why": "copies files at build time"
+  },
+  "_ansi_sanitizer": {
+   "surface": "",
+   "why": "cleans console output at build time"
+  },
+  "_sphinx_llm": {
+   "surface": "",
+   "why": "frozen copy of a vendor's extension; no site loads it"
+  }
+ }
+}
