@@ -67,7 +67,7 @@ const capFactory=new Function(`
 `);
 const parseCaps=capFactory();
 function health(overrides={}){
- const raw={version:2,contract:'scikitplot-provider-artifact-output-v1',receipt_contract:'scikitplot-provider-artifact-output-receipt-v1',lifecycle_contract:'scikitplot-provider-artifact-lifecycle-v1',cancel_contract:'scikitplot-provider-artifact-cancel-v1',endpoint:'/v1/artifacts/provider-output',cancel_endpoint:'/v1/artifacts/provider-output/cancel',candidate_ttl_seconds:900,duplicate_window_seconds:90,max_request_bytes:65536,max_prompt_chars:12000,max_output_bytes:67108864,chat_text_is_output_authority:false,resource_input_is_output_authority:false,generators:[{id:'openai/gpt-image-2',provider:'openai',model:'gpt-image-2',kind:'image',mime_types:['image/png'],max_output_bytes:16777216,diagnostic:false}]};
+ const raw={version:2,contract:'scikitplot-provider-artifact-output-v1',receipt_contract:'scikitplot-provider-artifact-output-receipt-v1',lifecycle_contract:'scikitplot-provider-artifact-lifecycle-v1',cancel_contract:'scikitplot-provider-artifact-cancel-v1',endpoint:'/v1/artifacts/provider-output',cancel_endpoint:'/v1/artifacts/provider-output/cancel',candidate_ttl_seconds:900,duplicate_window_seconds:90,max_request_bytes:65536,max_prompt_chars:12000,max_output_bytes:67108864,chat_text_is_output_authority:false,resource_input_is_output_authority:false,generators:[{id:'openai/gpt-image-2.6-flare',provider:'openai',model:'gpt-image-2.6-flare',kind:'image',mime_types:['image/png'],max_output_bytes:16777216,diagnostic:false}]};
  Object.assign(raw,overrides); return {capabilities:{provider_artifact_output:raw}};
 }
 let c=parseCaps(health(),'https://proxy.example');

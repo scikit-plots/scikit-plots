@@ -64,7 +64,7 @@ def test_request_contract_is_strict_and_does_not_accept_archive_authority() -> N
 def test_input_capability_does_not_create_output_generator() -> None:
     registry = ProviderArtifactOutputRegistry()
     assert registry.public_specs() == ()
-    assert registry.spec("openai/gpt-image-2") is None
+    assert registry.spec("openai/gpt-image-2.6-flare") is None
 
 
 def test_stub_generators_are_real_verified_binary_artifacts() -> None:
@@ -171,7 +171,7 @@ def test_openai_image_executor_uses_dedicated_image_api_and_binds_output() -> No
         seen.append(request)
         assert str(request.url) == "https://api.openai.com/v1/images/generations"
         doc = json.loads(request.content)
-        assert doc["model"] == "gpt-image-2"
+        assert doc["model"] == "gpt-image-2.6-flare"
         assert doc["output_format"] == "png"
         return httpx.Response(200, json={"data": [{"b64_json": base64.b64encode(png).decode()}]})
 
@@ -180,7 +180,7 @@ def test_openai_image_executor_uses_dedicated_image_api_and_binds_output() -> No
             executor = OpenAIProviderArtifactOutputExecutor(api_key="secret", client=client, timeout_seconds=30)
             png_registry.register(executor)
             request = parse_provider_artifact_request(
-                _body(generator_id="openai/gpt-image-2", options={"quality": "low", "size": "1024x1024"})
+                _body(generator_id="openai/gpt-image-2.6-flare", options={"quality": "low", "size": "1024x1024"})
             )
             return await png_registry.generate(request)
 
@@ -189,10 +189,19 @@ def test_openai_image_executor_uses_dedicated_image_api_and_binds_output() -> No
         artifact.file.seek(0)
         assert artifact.file.read() == png
         assert artifact.receipt.provider == "openai"
-        assert artifact.receipt.model == "gpt-image-2"
+        assert artifact.receipt.model == "gpt-image-2.6-flare"
     finally:
         artifact.close()
     assert len(seen) == 1
+
+
+def test_openai_takes_every_size_that_is_offered() -> None:
+    # Its rule: sides are multiples of 16, and at most three times as long as wide.
+    spec = OpenAIProviderArtifactOutputExecutor._SPECS[0]
+    for size in set(spec.option_schema["size"]) - {"auto"}:
+        width, height = map(int, size.split("x"))
+        assert width % 16 == height % 16 == 0
+        assert 1 / 3 <= width / height <= 3
 
 
 def test_openai_makes_no_speech() -> None:
@@ -201,7 +210,7 @@ def test_openai_makes_no_speech() -> None:
         async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _r: pytest.fail("asked"))) as client:
             openai = OpenAIProviderArtifactOutputExecutor(api_key="secret", client=client, timeout_seconds=30)
             assert [spec.kind for spec in openai.specs()] == ["image"]
-            request = _body(generator_id="openai/gpt-image-2", kind="audio", mime_type="audio/wav", prompt="Hi", options={})
+            request = _body(generator_id="openai/gpt-image-2.6-flare", kind="audio", mime_type="audio/wav", prompt="Hi", options={})
             await openai.generate(parse_provider_artifact_request(request))
 
     with pytest.raises(ProviderArtifactError, match="PROVIDER_ARTIFACT_CAPABILITY_MISMATCH"):
