@@ -1,0 +1,62 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_feedback",
+ "sites": [
+  "main",
+  "learn"
+ ],
+ "cases": [
+  {
+   "id": "feedback.long-comment",
+   "title": "A comment that is too long is not cut in silence",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/long-comments-are-cut-without-a-word.md",
+   "steps": [
+    "open | guide",
+    "click | button: Detailed feedback options",
+    "fill | label: Optional details | @LONG@",
+    "says | css: .sphinx-feedback | too long"
+   ]
+  },
+  {
+   "id": "feedback.typed-text-survives",
+   "title": "A typed comment is still there after a reload",
+   "kind": "edge",
+   "effect": "browser",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/typed-comment-is-lost-on-reload.md",
+   "steps": [
+    "open | guide",
+    "click | button: Detailed feedback options",
+    "fill | label: Optional details | The second figure is wrong.",
+    "reload",
+    "holds | label: Optional details | The second figure is wrong."
+   ]
+  },
+  {
+   "id": "feedback.say-why",
+   "title": "After one press the reader can still say why",
+   "kind": "normal",
+   "effect": "publish",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/no-reason-after-one-press.md",
+   "steps": [
+    "open | guide",
+    "click | button: Not helpful (-1)",
+    "says | css: .sphinx-feedback-status | Thank you",
+    "see | button: Tell us why…"
+   ]
+  },
+  {
+   "id": "feedback.keyboard-place",
+   "title": "The keyboard keeps its place after a rating",
+   "kind": "edge",
+   "effect": "publish",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/focus-is-lost-after-sending.md",
+   "steps": [
+    "open | guide",
+    "click | button: Helpful (+1)",
+    "says | css: .sphinx-feedback-status | Thank you",
+    "focus-in | css: .sphinx-feedback"
+   ]
+  }
+ ]
+}
