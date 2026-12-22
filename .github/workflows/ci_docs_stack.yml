@@ -1,0 +1,218 @@
+# One control panel for the docs stack: scikit-plots, learn,
+# sphinx-ai-learn-template and the Hugging Face Space scikit-plots/ai.
+#
+#   Actions > "CD 📚 Docs stack" > Run workflow (from branch main)
+#     status   (default) where each target stands against this commit
+#     propose  ask learn and the template to re-vendor this commit; each opens
+#              its own pull request through its own one-click workflow
+#              (learn: vendor-update, template: Vendor upstream)
+#     deploy   deploy this commit to the Space, only if learn and the template
+#              already run the same extensions (merge their pull requests first)
+#
+# Also: a daily `status` run (the summary is the tracker), and, when the
+# repository variable DOCS_STACK_AUTO_PROPOSE is "true", an automatic
+# `propose` on every push to main that changes the extensions. Nothing is
+# merged and nothing is deployed automatically.
+#
+# The order on an update day: merge here -> propose -> merge the two
+# pull requests -> deploy -> status shows every target current.
+#
+# Setup: none is needed for `status` and `deploy`, and none for updating by
+# hand: run these two, keep the values they suggest, merge what they open.
+#   https://github.com/scikit-plots/learn/actions/workflows/vendor-update.yml
+#   https://github.com/scikit-plots/sphinx-ai-learn-template/actions/workflows/vendor-upstream.yml
+# (both repositories: Settings > Actions > General > "Allow GitHub Actions to
+# create and approve pull requests")
+#
+# `propose` only saves these two clicks. It needs a key of its own, because a
+# workflow of this repository may not start workflows of another one. There is
+# no default value: both values come from a GitHub App that you create.
+#   1. github.com/organizations/scikit-plots/settings/apps > New GitHub App.
+#      Any name; homepage https://github.com/scikit-plots/scikit-plots;
+#      Webhook > Active: off; Repository permissions > Actions: Read and
+#      write, nothing else; "Only on this account"; Create.
+#   2. On the app's page: copy the "Client ID" (it starts with "Iv"), and
+#      press "Generate a private key", which saves a .pem file.
+#   3. Install App > scikit-plots > "Only select repositories": learn and
+#      sphinx-ai-learn-template.
+#   4. In this repository: Settings > Environments > docs-stack:
+#        variable DOCS_STACK_APP_CLIENT_ID    = the Client ID
+#        secret   DOCS_STACK_APP_PRIVATE_KEY  = the whole text of the .pem
+#                 file, with its first and last line
+#      Then delete the .pem file. The key goes nowhere else.
+# `deploy` uses ci_hf_space_deploy.yml and its `hf-space` environment.
+# Guide and troubleshooting:
+#   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/README.md
+---
+name: "CD 📚 Docs stack"
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "status, propose (re-vendor downstream) or deploy (the Space)"
+        type: choice
+        options:
+          - status
+          - propose
+          - deploy
+        default: status
+  schedule:
+    - cron: "37 5 * * *"
+  push:
+    branches:
+      - main
+    paths:
+      - "scikitplot/_externals/_sphinx_ext/**"
+
+permissions: {}
+
+concurrency:
+  group: docs-stack
+  cancel-in-progress: false
+
+jobs:
+  status:
+    name: "Where each target stands"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.repository == 'scikit-plots/scikit-plots' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    steps:
+      - name: "📥 Check out the helper"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/maint_tools/docs_stack_status.py
+          sparse-checkout-cone-mode: false
+
+      - name: "🧭 Compare learn, the template and the Space with this commit"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # deploy needs learn and the template current; status only reports.
+          GATE: ${{ inputs.action == 'deploy' && '--require-aligned' || '' }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086 # GATE is empty or one fixed flag.
+          python3 tools/maint_tools/docs_stack_status.py \
+            --commit "${GITHUB_SHA}" --summary "${GITHUB_STEP_SUMMARY}" ${GATE}
+
+  propose:
+    name: "Ask learn and the template to re-vendor"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: status
+    if: >-
+      github.repository == 'scikit-plots/scikit-plots'
+      && github.ref == 'refs/heads/main'
+      && (inputs.action == 'propose'
+          || (github.event_name == 'push' && vars.DOCS_STACK_AUTO_PROPOSE == 'true'))
+    environment: docs-stack
+    permissions: {}
+    steps:
+      - name: "🧾 The GitHub App is configured"
+        env:
+          CLIENT_ID: ${{ vars.DOCS_STACK_APP_CLIENT_ID }}
+          # Presence only: the key itself never reaches this step.
+          HAS_KEY: ${{ secrets.DOCS_STACK_APP_PRIVATE_KEY != '' }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [ -n "${CLIENT_ID}" ] || missing+=("variable DOCS_STACK_APP_CLIENT_ID")
+          [ "${HAS_KEY}" = "true" ] || missing+=("secret DOCS_STACK_APP_PRIVATE_KEY")
+          [ "${#missing[@]}" -eq 0 ] && exit 0
+          list="$(printf '%s, ' "${missing[@]}")"
+          echo "::error title=propose is not set up::Environment docs-stack lacks: ${list%, }. Nothing is broken: start the two updates by hand (links in the summary). To set propose up, see the top of ci_docs_stack.yml."
+          {
+            echo "### \`propose\` is not set up: the same update by hand"
+            echo ""
+            echo "Missing in Settings > Environments > \`docs-stack\`: ${list%, }."
+            echo ""
+            echo "Run each of these with \`ref\` = \`${GITHUB_SHA}\`, then merge the pull requests they open:"
+            echo ""
+            echo "- [learn: vendor-update](https://github.com/scikit-plots/learn/actions/workflows/vendor-update.yml)"
+            echo "- [template: Vendor upstream](https://github.com/scikit-plots/sphinx-ai-learn-template/actions/workflows/vendor-upstream.yml)"
+          } >> "${GITHUB_STEP_SUMMARY}"
+          exit 1
+
+      - name: "🔑 Token for learn and the template, Actions only"
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.DOCS_STACK_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_STACK_APP_PRIVATE_KEY }}
+          owner: scikit-plots
+          repositories: learn,sphinx-ai-learn-template
+          permission-actions: write
+
+      - name: "🚀 Start their one-click workflows at this commit"
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          set -euo pipefail
+          started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          dispatch() {  # repo workflow
+            gh api --method POST "repos/scikit-plots/$1/actions/workflows/$2/dispatches" \
+              -f ref=main -f "inputs[ref]=${GITHUB_SHA}" >/dev/null
+          }
+          dispatch learn vendor-update.yml
+          dispatch sphinx-ai-learn-template vendor-upstream.yml
+          {
+            echo "### Re-vendor requested at \`${GITHUB_SHA:0:12}\`"
+            echo ""
+          } >> "${GITHUB_STEP_SUMMARY}"
+          # Link the runs it started; they open the pull requests.
+          for target in learn:vendor-update.yml sphinx-ai-learn-template:vendor-upstream.yml; do
+            repo="${target%%:*}" file="${target#*:}" url=""
+            for _ in $(seq 1 12); do
+              url="$(gh api "repos/scikit-plots/${repo}/actions/workflows/${file}/runs?event=workflow_dispatch&created=%3E%3D${started}&per_page=1" \
+                --jq '.workflow_runs[0].html_url // ""')"
+              [ -n "${url}" ] && break
+              sleep 5
+            done
+            echo "- ${repo}: ${url:-the run did not appear within a minute; check its Actions tab}" >> "${GITHUB_STEP_SUMMARY}"
+          done
+          echo "" >> "${GITHUB_STEP_SUMMARY}"
+          echo "Merge both pull requests, then run this workflow with \`deploy\`." >> "${GITHUB_STEP_SUMMARY}"
+
+  deploy:
+    name: "Deploy to the Space"
+    needs: status
+    if: >-
+      github.repository == 'scikit-plots/scikit-plots'
+      && github.ref == 'refs/heads/main'
+      && inputs.action == 'deploy'
+    permissions:
+      contents: read
+    # HF_SPACE_TOKEN must be passed by name: a called workflow sees only the
+    # secrets it declares and receives. It is an environment secret, so the
+    # value here is empty; the called job's `hf-space` environment supplies the
+    # real one (environment secrets take precedence), behind its protection.
+    uses: $/.github/workflows/ci_hf_space_deploy.yml
+    with:
+      deploy: true
+    secrets:
+      HF_SPACE_TOKEN: ${{ secrets.HF_SPACE_TOKEN }}
+
+  verify:
+    name: "Every target is current"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: deploy
+    permissions:
+      contents: read
+    steps:
+      - name: "📥 Check out the helper"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/maint_tools/docs_stack_status.py
+          sparse-checkout-cone-mode: false
+
+      - name: "🧭 learn, the template and the Space"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 tools/maint_tools/docs_stack_status.py --commit "${GITHUB_SHA}" \
+            --summary "${GITHUB_STEP_SUMMARY}" --require-aligned --targets learn,template,space
