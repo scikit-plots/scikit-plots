@@ -40,10 +40,12 @@ t('Usage Policy supports trusted conf override', /panelUsagePolicyHtml/.test(usa
 t('Usage Policy defaults fail-safe around sensitive data', /passwords, API keys, access tokens/.test(usage));
 
 t('Keyboard shortcut sheet has stable id', /ai-assistant-panel-shortcuts-sheet/.test(shortcuts));
-t('shortcut sheet is generated from live registry', /_MENU_ITEMS\.forEach/.test(shortcuts));
-t('shortcut sheet filters disabled optional features', /cfg\.panelUsagePolicy === false/.test(shortcuts));
+t('shortcut sheet is generated from live registry', /_MENU_ITEMS\.filter/.test(shortcuts));
+t('shortcut sheet lists the keys the menu has, so none of a disabled feature', /works\[spec\.key\.toUpperCase\(\)\]/.test(shortcuts) && /menu\._accelerators/.test(shortcuts));
+t('shortcut sheet lists microphone keys only with speech recognition', /if \(_speechSupported\(\) &&[^{]*\{\s*sectionTitle\('Microphone'\)/.test(shortcuts));
+t('state sheets are drawn when they open', /sheet\._beforeOpen = draw/.test(shortcuts) && /target\._beforeOpen\(\);\s*_allPanelSheets/.test(src));
 t('shortcut sheet maps Escape to panel close', /shortcutRow\('Close AI Assistant', \['Escape'\]/.test(shortcuts));
-t('shortcut sheet explains transient/live-response priority', /stops microphone capture or a live response/.test(shortcuts));
+t('shortcut sheet explains transient/live-response priority', /stops the microphone or an answer/.test(shortcuts));
 t('shortcut sheet includes composer Send', /Send message/.test(shortcuts));
 t('shortcut sheet includes Shift+Enter newline', /New line/.test(shortcuts));
 
@@ -52,7 +54,7 @@ t('createAIPanel wires Keyboard shortcuts hook', /onKeyboardShortcuts:\s*functio
 t('Escape stops active model response before navigation', /if \(_stopActivePanelResponse\(\)\)[\s\S]{0,120}preventDefault/.test(src));
 t('Escape is advertised as contextual Exit', /Escape: exit current menu or sheet/.test(src), true);
 t('canonical sheet registry contains Usage Policy', /key:\s*'usage-policy'[\s\S]{0,80}sheet:\s*usagePolicySheet/.test(src));
-t('open-sheet sweep consumes canonical registry', /function _openSheet\(target, openerOverride\)[\s\S]{0,250}_allPanelSheets\(\)\.forEach/.test(src));
+t('open-sheet sweep consumes canonical registry', /function _openSheet\(target, openerOverride\)[\s\S]{0,450}_allPanelSheets\(\)\.forEach/.test(src));
 t('close-button wiring consumes canonical registry', /_allPanelSheets\(\)\.forEach\(function \(s\)[\s\S]{0,220}button\[id\$=/.test(src));
 
 console.log(`\n${pass} passed, ${fail} failed`);

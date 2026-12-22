@@ -81,7 +81,7 @@ t('Endpoint has Dataset contributions block', endpoint.includes("_buildExtSub('D
 t('Endpoint can open contribution sheet', endpoint.includes("openContribution.textContent = 'Open contribution sheet'"));
 t('user-facing endpoint label is dataset contribution', src.includes("label: 'Dataset contribution'") && src.includes("label: fd.label + ' endpoint'"));
 
-t('Usage Policy distinguishes local ratings and contribution', usage.includes('ratings') && usage.includes('contribution'));
+t('Usage Policy leaves what is sent to the privacy sheet', !usage.includes('ratings') && usage.includes('see Privacy'));
 t('Usage Policy describes quarantine review promotion', usage.includes('contribution &rarr; quarantine &rarr; review &rarr; authorized promotion'));
 
 console.log(`${passed} passed, ${failed} failed`);

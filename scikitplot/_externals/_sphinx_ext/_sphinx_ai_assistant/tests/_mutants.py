@@ -790,8 +790,8 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "escape-ladder-documentation-drifts",
         "why": "A rung that swallows Escape without being documented makes the key look broken: the reader sees the panel stay open and does not notice that a filter they were not looking at was cleared instead.",
-        "find": "then clears an active search filter, then closes the lightest open menu",
-        "replace": "then closes the lightest open menu",
+        "find": "then clears a filter, then closes the open menu",
+        "replace": "then closes the open menu",
         "harness": "_static/ai_assistant/test_escape_ladder.mjs",
     },
     {

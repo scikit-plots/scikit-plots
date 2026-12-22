@@ -1,0 +1,77 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_what_leaves"
+  ],
+  "mutations": [
+    {
+      "label": "questions are listed on a site without an AI service",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var chat = cfg.panelApiEnabled ? host(_modelEndpoint(model, cfg)) : '';",
+      "new": "var chat = host(_modelEndpoint(model, cfg));"
+    },
+    {
+      "label": "the provider is not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "chat + (provider ? ', and from there to ' + provider : ''),",
+      "new": "chat,"
+    },
+    {
+      "label": "a test model gets a provider",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "model && !_isBuiltInStubModel(model) && model.provider && model",
+      "new": "model && model.provider && model"
+    },
+    {
+      "label": "\"custom\" is shown as a name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": " && model.provider !== 'custom' ?",
+      "new": " ?"
+    },
+    {
+      "label": "the reader's key is not mentioned",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(model && model.own_key ? ' Your own API key goes with it.' : '')",
+      "new": "''"
+    },
+    {
+      "label": "a switched off review is listed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (review && cfg.panelFeedbackReviewDefault !== false) {",
+      "new": "if (review) {"
+    },
+    {
+      "label": "the microphone is listed without one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (_speechSupported() && cfg.panelSpeakBanner !== false) {\n            row(",
+      "new": "if (cfg.panelSpeakBanner !== false) {\n            row("
+    },
+    {
+      "label": "a switched off menu is listed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "Object.assign({}, FEATURE_DEFAULTS, cfg.features || {}).ai_chat\n            ?",
+      "new": "true\n            ?"
+    },
+    {
+      "label": "a new request has no row",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "service.origin + '/v1/own-key/models', {",
+      "new": "service.origin + '/v1/telemetry', {"
+    },
+    {
+      "label": "a new service has no row",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "? (_EP.resolveEndpoint ? _EP.resolveEndpoint('share') : _EP.resolve('share')) : '';",
+      "new": "? (_EP.resolveEndpoint ? _EP.resolveEndpoint('audio') : _EP.resolve('audio')) : '';"
+    }
+  ]
+}

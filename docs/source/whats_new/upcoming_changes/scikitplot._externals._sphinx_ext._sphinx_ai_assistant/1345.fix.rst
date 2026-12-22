@@ -1,0 +1,5 @@
+- The privacy text of the assistant lists what can leave the browser, when,
+  and to whom, for the site, the server and the model in use. Before, it
+  promised things that were no longer true. "Project Links" opens the server in
+  use and shows every description, and the list of shortcuts shows only keys
+  that work.
