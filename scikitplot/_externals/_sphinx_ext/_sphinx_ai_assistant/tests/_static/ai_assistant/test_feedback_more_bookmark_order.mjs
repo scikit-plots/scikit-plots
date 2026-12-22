@@ -10,6 +10,6 @@ t('Bookmark is in answer menu', b>=0);
 t('divider follows Bookmark', sep>b);
 t('secondary More follows divider', more>sep);
 t('Home follows secondary More', home>more);
-t('bookmark reversible', m.includes("bookmarkMenuBtn.setAttribute('aria-pressed', next ? 'true' : 'false')"));
+t('bookmark reversible', m.includes("bookmarkMenuBtn.setAttribute('data-marked', next ? 'true' : 'false')"));
 t('bookmark privacy store retained', src.includes("_ANSWER_BOOKMARKS_KEY = 'ai-assistant-answer-bookmarks-v1'")&&src.includes('_ANSWER_BOOKMARKS_MAX = 500'));
 console.log(`${pass} passed, ${fail} failed`); if(fail)process.exit(1);

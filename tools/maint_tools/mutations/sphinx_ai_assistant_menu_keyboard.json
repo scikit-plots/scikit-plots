@@ -1,0 +1,83 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_menu_keyboard"
+  ],
+  "mutations": [
+    {
+      "label": "the used button is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (menu) openedBy.set(menu, button);\n",
+      "new": ""
+    },
+    {
+      "label": "an unfolded part is a menu of its own",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            while (menu && !buttonOf(menu) &&",
+      "new": "            while (false && !buttonOf(menu) &&"
+    },
+    {
+      "label": "entries of an inner menu are mixed in",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return _canTakeKeyboard(el) && scopeOf(el) === menu;",
+      "new": "return _canTakeKeyboard(el);"
+    },
+    {
+      "label": "a text field loses its keys",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "!active.closest || _isTextEntryTarget(active)) return;",
+      "new": "!active.closest) return;"
+    },
+    {
+      "label": "Escape needs the keyboard in the menu",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!menu && event.key === 'Escape') {",
+      "new": "if (false) {"
+    },
+    {
+      "label": "the panel sees the key too",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            event.preventDefault();\n            event.stopImmediatePropagation();\n        }, true);\n    }\n\n    /** Toggle",
+      "new": "            event.preventDefault();\n        }, true);\n    }\n\n    /** Toggle"
+    },
+    {
+      "label": "a button that only opens keeps the menu open",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (_canTakeKeyboard(menu)) menu.setAttribute('data-open', 'false');\n",
+      "new": ""
+    },
+    {
+      "label": "the first entry is not reached",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (menu && !menu.contains(document.activeElement)) _giveKeyboard(entries(menu));",
+      "new": ""
+    },
+    {
+      "label": "the end does not lead to the start",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": ": (at + move + all.length) % all.length;",
+      "new": ": Math.min(all.length - 1, Math.max(0, at + move));"
+    },
+    {
+      "label": "bound twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (_menuKeyboardBound) return;\n",
+      "new": ""
+    },
+    {
+      "label": "Escape strands the keyboard",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                _giveKeyboard([button]);\n                sync();",
+      "new": "                sync();"
+    }
+  ]
+}

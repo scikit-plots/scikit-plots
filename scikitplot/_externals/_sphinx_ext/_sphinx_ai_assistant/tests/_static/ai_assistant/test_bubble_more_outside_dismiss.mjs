@@ -36,8 +36,7 @@ t('outside pointer listener is capture phase', /pointerdown'[\s\S]*?_dismissBubb
 t('inside wrapper is exempt from dismissal', ensureFn.includes('wrapper.contains(e.target)'));
 t('old WebKit touch fallback exists', ensureFn.includes("document.addEventListener('touchstart', _dismissBubbleMoreOnOutsidePointer, true)"));
 t('non-PointerEvent mouse fallback exists', ensureFn.includes("document.addEventListener('mousedown', _dismissBubbleMoreOnOutsidePointer, true)"));
-t('Escape dismissal is shared', ensureFn.includes("document.addEventListener('keydown'"));
-t('Escape restores trigger focus without scroll', ensureFn.includes('rootToggle.focus({ preventScroll: true })'));
+t('Escape belongs to the one menu keyboard, not to this controller', !ensureFn.includes("'keydown'"));
 
 t('central close resets root data-open', closeFn.includes("rootMenu.setAttribute('data-open', 'false')"));
 t('central close resets root aria-expanded', closeFn.includes("rootToggle.setAttribute('aria-expanded', 'false')"));
@@ -107,7 +106,6 @@ function fixture() {
   const rt = makeRuntime(true);
   rt.ensure(); rt.ensure(); rt.ensure();
   t('singleton registers one pointerdown controller', (rt.listeners.pointerdown || []).length, 1);
-  t('singleton registers one Escape controller', (rt.listeners.keydown || []).length, 1);
   t('modern path does not duplicate touch fallback', (rt.listeners.touchstart || []).length, 0);
   const f = fixture();
   rt.document.querySelectorAll = () => [f.rootMenu];
@@ -123,11 +121,6 @@ function fixture() {
   t('inside pointer keeps owning menu open', f.state.rootOpen, 'true');
   t('inside pointer keeps nested disclosure intact', f.state.secondaryOpen, 'true');
 
-  // Escape closes and restores focus to the owner.
-  rt.document.activeElement = f.inside;
-  rt.listeners.keydown[0].fn({key:'Escape'});
-  t('Escape closes root menu at runtime', f.state.rootOpen, 'false');
-  t('Escape restores owner trigger focus', f.state.focused, 1);
 }
 
 // Two open menus: tapping inside B is outside A, so A closes while B survives.

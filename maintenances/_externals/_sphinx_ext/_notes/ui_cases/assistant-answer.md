@@ -338,7 +338,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 <details><summary><code>answer.escape-in-more</code> (edge) Escape in More closes the menu, not the panel</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/menus-under-an-answer-do-not-behave-like-menus.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -356,7 +356,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 <details><summary><code>answer.escape-in-file-menu</code> (edge) Escape in the menu of a file closes the menu, not the panel</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/menus-under-an-answer-do-not-behave-like-menus.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -373,7 +373,7 @@ On learn the second press comes too late to be sent; the same code runs there.
 
 <details><summary><code>answer.hidden-entries</code> (edge) A closed menu has no entries for the keyboard</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/menus-under-an-answer-do-not-behave-like-menus.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -398,5 +398,27 @@ On learn the second press comes too late to be sent; the same code runs there.
 7. Press the button **Download code**
 8. Wait 0.5 s
 9. → a file named `.*-1\.sh` was saved
+
+</details>
+
+<details><summary><code>answer.arrow-keys-in-more</code> (edge) The arrow keys move through More, and Escape goes back to its button</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Press the button **More actions**
+8. Wait 0.4 s
+9. → the keyboard is in the menuitem **Change model for the next message**
+10. Press the key `End`
+11. → the keyboard is in the menuitem **More answer actions**
+12. Press the key `ArrowDown`
+13. → the keyboard is in the menuitem **Change model for the next message**
+14. Press the key `Escape`
+15. → the keyboard is in the button **More actions**
 
 </details>

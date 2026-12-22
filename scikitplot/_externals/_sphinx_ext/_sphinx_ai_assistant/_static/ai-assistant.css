@@ -2409,7 +2409,7 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     background: var(--pst-color-border, var(--color-foreground-border, #e1e4e5));
 }
 
-.ai-assistant-panel-bubble-action--bookmark[aria-pressed="true"] {
+.ai-assistant-panel-bubble-action--bookmark[data-marked="true"] {
     color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
 }
 
@@ -2465,14 +2465,14 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
  *
  * Three states:
  *   idle     — default; neutral muted colour
- *   playing  — brand-primary accent + pulse animation (aria-pressed="true")
- *   paused   — yellow accent (aria-pressed="mixed" when paused mid-playback)
+ *   playing  — brand-primary accent + pulse animation (data-speech="true")
+ *   paused   — yellow accent (data-speech="paused" when paused mid-playback)
  *
- * aria-pressed is the correct semantics for a toggle action button that does
- * not own a separate "pressed" element.  "true" = currently speaking.
+ * The button is an entry of a menu, which cannot be "pressed"; its label says
+ * what the next press does.
  */
 
-.ai-assistant-panel-bubble-action--listen[aria-pressed="true"] {
+.ai-assistant-panel-bubble-action--listen[data-speech="true"] {
     color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     background: rgba(41, 128, 185, 0.10);
     animation: ai-listen-pulse 1.4s ease-in-out infinite;
@@ -2483,14 +2483,14 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     50%       { opacity: 0.55; }
 }
 
-.ai-assistant-panel-bubble-action--listen[aria-pressed="paused"] {
+.ai-assistant-panel-bubble-action--listen[data-speech="paused"] {
     color: #c49a00;
     background: rgba(196, 154, 0, 0.10);
 }
 
 /* prefers-reduced-motion: stop the listen pulse animation                    */
 @media (prefers-reduced-motion: reduce) {
-    .ai-assistant-panel-bubble-action--listen[aria-pressed="true"] {
+    .ai-assistant-panel-bubble-action--listen[data-speech="true"] {
         animation: none;
     }
 }
@@ -14484,12 +14484,15 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         0 6px 20px rgba(0, 0, 0, 0.13),
         0 2px  6px rgba(0, 0, 0, 0.07);
     opacity: 0;
+    visibility: hidden;   /* a closed menu has no entries for Tab */
     pointer-events: none;
     transform: translateX(6px) translateY(3px);
     transition:
-        opacity   0.14s ease,
-        transform 0.14s ease;
+        opacity    0.14s ease,
+        transform  0.14s ease,
+        visibility 0.14s;
 }
+.ai-assistant-fbk-popup[data-pinned="true"] { visibility: visible; }
 /* Once JS has measured the live panel body, top/left become authoritative.
  * The popup stays inside the transcript viewport and owns its own small scroll
  * area when the panel is shorter than the menu's natural height. */

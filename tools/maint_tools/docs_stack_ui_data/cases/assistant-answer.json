@@ -353,7 +353,6 @@
    "title": "Escape in More closes the menu, not the panel",
    "kind": "edge",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/menus-under-an-answer-do-not-behave-like-menus.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -373,7 +372,6 @@
    "title": "Escape in the menu of a file closes the menu, not the panel",
    "kind": "edge",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/menus-under-an-answer-do-not-behave-like-menus.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -392,7 +390,6 @@
    "title": "A closed menu has no entries for the keyboard",
    "kind": "edge",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/menus-under-an-answer-do-not-behave-like-menus.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -462,6 +459,29 @@
     "press | Enter",
     "wait | 2",
     "sent-text | chat | a: 1"
+   ]
+  },
+  {
+   "id": "answer.arrow-keys-in-more",
+   "title": "The arrow keys move through More, and Escape goes back to its button",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "click | button: More actions",
+    "wait | 0.4",
+    "focus-in | menuitem: Change model for the next message",
+    "press | End",
+    "focus-in | menuitem: More answer actions",
+    "press | ArrowDown",
+    "focus-in | menuitem: Change model for the next message",
+    "press | Escape",
+    "focus-in | button: More actions"
    ]
   }
  ]
