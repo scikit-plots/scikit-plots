@@ -27054,24 +27054,48 @@
 
         var stored = null;
         try { stored = sessionStorage.getItem(_PANEL_MODEL_KEY); } catch (_) {}
-        if (stored && ids[stored]) {
-            _activeModelIdMemory = stored;
-            return stored;
-        }
+        if (stored && ids[stored]) return stored;
 
         // Test models never replace a real one by themselves: the reader would
         // take sample text for an answer. The failure says why instead.
-        if (usable.every(_isBuiltInStubModel) &&
-                models.some(function (m) { return (m._heldBack || m._refused) && !_isBuiltInStubModel(m); })) {
-            usable = models;
-        }
+        if (usable.every(_isBuiltInStubModel) && !models.every(_isBuiltInStubModel)) usable = models;
         var preferred = usable.filter(function (m) { return m.default === true; })[0] ||
             // The site's own order first, then the proxy's.
             usable.filter(function (m) { return !m._fromProxy && !_isBuiltInStubModel(m); })[0] ||
             usable.filter(function (m) { return m._preferred; })[0] ||
             usable.filter(function (m) { return !_isBuiltInStubModel(m); })[0] || usable[0];
-        _activeModelIdMemory = preferred.id;
+        // Only an answer, never a choice: a caller that asks with a part of the
+        // list, or before the proxy has said what it serves, must not decide
+        // for the rest of the page.
         return preferred.id;
+    }
+
+    /**
+     * Offer the models that can answer, under an answer that failed.
+     *
+     * Another model is never tried by itself: the reader would not know who
+     * answered, and may have to pay for it.
+     */
+    function _appendModelChoice(actions) {
+        if (_quickModelCandidates(_cfg()).length < 2) return;
+        var choose = document.createElement('button');
+        choose.type = 'button';
+        choose.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-choose-model';
+        choose.textContent = 'Choose another model';
+        choose.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var menu = document.querySelector('.ai-assistant-panel-inline-picker-more') ||
+                document.querySelector('.ai-assistant-panel-model-link');
+            if (menu) menu.click();
+        });
+        actions.appendChild(choose);
+    }
+
+    /** Take back the reader's choice; the next question goes to the preferred model. */
+    function _forgetActiveModel() {
+        _activeModelIdMemory = null;
+        _refusedModelChosen = '';
+        try { sessionStorage.removeItem(_PANEL_MODEL_KEY); } catch (_) {}
     }
 
     /**
@@ -27374,7 +27398,10 @@
             _dispatchAssistantEvent(new CustomEvent('ai-assistant-model-change',
                 { detail: { id: active.id, provider: active.provider, model: active.model } }));
         } catch (_) {}
-        if (before && before.id !== active.id) _announceModelChange(before, active);
+        if (!before || before.id === active.id) return;
+        var now = _findModel(_cfg().panelApiModels, before.id);
+        // A better model that has just arrived is no loss of the old one.
+        if (!now || now.disabled || now._refused) _announceModelChange(before, active);
     }
 
     /** Say it when another model is used than the one shown before, and why. */
@@ -31801,29 +31828,18 @@
                 }
                 _clearReasoningCircuit({ id: m.id });
 
-                // If the removed row was active, immediately select the first
-                // remaining enabled visible row. Never leave sessionStorage
-                // pointing at a model the reader just removed.
-                var fallbackId = '';
+                // The model in use is gone: use the one a new reader would get.
+                var next = null;
                 if (wasActive) {
-                    var rows = bodyEl.querySelectorAll('.ai-assistant-panel-model-row');
-                    for (var ri = 0; ri < rows.length; ri++) {
-                        var candidate = rows[ri];
-                        if (candidate.getAttribute('data-model-removed') === 'true') continue;
-                        var candidateRadio = candidate.querySelector('.ai-assistant-panel-model-radio');
-                        if (!candidateRadio || candidateRadio.disabled) continue;
-                        candidateRadio.checked = true;
-                        candidate.setAttribute('data-checked', 'true');
-                        fallbackId = candidate.getAttribute('data-id') || '';
-                        break;
-                    }
-                    if (fallbackId) {
-                        _setActiveModelId(fallbackId);
-                        _syncInlinePickers(fallbackId);
-                    } else {
-                        try { sessionStorage.removeItem(_PANEL_MODEL_KEY); } catch (_) {}
+                    _forgetActiveModel();
+                    next = _getActiveModel(_cfg());
+                    if (next) {
+                        _syncInlinePickers(next.id);
+                        _syncModelSheet(next.id);
+                        showNotification((m.label || m.id) + ' was in use. ' + (next.label || next.id) + ' answers now.', false);
                     }
                 }
+                var fallbackId = next ? next.id : '';
 
                 if (typeof bodyEl._filterReindex === 'function') {
                     bodyEl._filterReindex();
@@ -33587,11 +33603,9 @@
             // is restored immediately, not only after a page reload. Hidden
             // rows already exist in the DOM and are replaced/revealed here.
             // Revert means the compiled starting point, including its
-            // default selection. Drop the per-tab selection before resolving
-            // default:true / first-entry fallback.
-            try { sessionStorage.removeItem(_PANEL_MODEL_KEY); } catch (_) {}
+            // default selection.
+            _forgetActiveModel();
             var restoredActive = _getActiveModelId(compiled);
-            if (restoredActive) _setActiveModelId(restoredActive);
             if (typeof buildRowFn === 'function') {
                 for (var bi = 0; bi < compiled.length; bi++) {
                     var baseModel = compiled[bi];
@@ -33622,6 +33636,7 @@
             _exitEditMode();
             _setEditorOpen(false);
             _updateCount();
+            if (restoredActive) _syncInlinePickers(restoredActive);
 
             try {
                 _dispatchAssistantEvent(new CustomEvent('ai-assistant-model-change', {
@@ -40361,8 +40376,7 @@
         var models = Array.isArray(cfg.panelApiModels) ? cfg.panelApiModels : [];
         if (models.length === 0) return null;
 
-        var activeId = _getActiveModelId(models);
-        var active   = _findModel(models, activeId);
+        var active = _getActiveModel(cfg);
 
         var btn = document.createElement('button');
         btn.type = 'button';
@@ -40428,11 +40442,7 @@
         // re-querying the closure, and so the button always reflects the live
         // panelApiModels list even when hot-reloaded after DOMContentLoaded.
         btn._syncState = function (id) {
-            var freshModels = _cfg().panelApiModels;
-            var m = _findModel(
-                Array.isArray(freshModels) ? freshModels : models,
-                id
-            );
+            var m = _findModel(_quickModelCandidates(_cfg()), id) || _findModel(_cfg().panelApiModels, id);
             var text = m ? (m.label || m.id) : id;
             lbl.textContent = text;
             btn.dataset.modelText = text;
@@ -48772,6 +48782,7 @@
                 }, { hapticTap: null });
             }
             actions.appendChild(copyBtn);
+            if (role === 'error') _appendModelChoice(actions);
 
             // ── Quick-rate 👍 👎 (always visible — mobile-first, see CSS D4-c) ──
             // Row order: time | copy | 👍👎⌃ | more(answer utilities + Home disclosure)

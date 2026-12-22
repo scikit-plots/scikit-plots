@@ -95,12 +95,12 @@ t('custom row removal deletes the local model',
 t('compiled row removal uses a tombstone',
   /else \{[\s\S]*?_MODEL_STORE\.hideBuiltin\(m\.id\)/.test(row), true);
 t('removing active row resolves a fallback immediately',
-  /if \(wasActive\)[\s\S]*?_setActiveModelId\(fallbackId\)/.test(row), true);
+  /if \(wasActive\)[\s\S]*?_forgetActiveModel\(\);\s*next = _getActiveModel\(_cfg\(\)\)/.test(row), true);
 
 t('Revert control is created', /ai-assistant-panel-custom-revert-btn/.test(manager), true);
 t('Revert calls the single aggregate reset', /_MODEL_STORE\.resetToCompiled\(\)/.test(manager), true);
 t('Revert clears the tab selection before compiled default resolution',
-  /sessionStorage\.removeItem\(_PANEL_MODEL_KEY\)[\s\S]*?_getActiveModelId\(compiled\)/.test(manager), true);
+  /_forgetActiveModel\(\);\s*var restoredActive = _getActiveModelId\(compiled\)/.test(manager), true);
 t('Revert does not reset Effort or Thinking registries',
   /resetEffortLevels|resetThinking|_clearRuntimeEffortOverride/.test(manager), false);
 
