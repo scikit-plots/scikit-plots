@@ -588,6 +588,38 @@
     "click | css: label:has([data-prompt-toggle])",
     "not-see | heading: Explain it Like I'm 14…"
    ]
+  },
+  {
+   "id": "learn.secret-in-draft",
+   "title": "A key in what would be published is refused; the draft stays",
+   "kind": "hostile",
+   "effect": "publish",
+   "why": "Drafts become pull requests in a public repository.",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "fill | css: [data-publication-credit] | @TOKEN@",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "click | button: Open pull request",
+    "says | css: [data-record-publication-status] | looks like it holds a GitHub token",
+    "says | css: [data-record-result] | Gradient descent, draft"
+   ]
+  },
+  {
+   "id": "learn.secret-in-section-feedback",
+   "title": "A key in a comment on a section is refused",
+   "kind": "hostile",
+   "effect": "publish",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-learn-feedback-expand]",
+    "click | button: Good (+3)",
+    "fill | label: Optional details… | my key @TOKEN@",
+    "click | button: Send feedback",
+    "wait | 1",
+    "says | css: [data-learn-generation-feedback] | looks like it holds a GitHub token"
+   ]
   }
  ]
 }

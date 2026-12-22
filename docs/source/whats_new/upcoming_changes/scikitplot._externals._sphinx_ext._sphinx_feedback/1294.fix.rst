@@ -1,0 +1,4 @@
+- A comment or a public credit that holds a key or a token is refused with 422
+  before it is stored, because comments become public pull requests. The reader
+  is told what kind it looks like and keeps the text. Contributed conversations
+  and reviews of answers are checked in the same way.

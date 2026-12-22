@@ -99,7 +99,7 @@
     },
     {
       "label": "server: rule differs from the panel's",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_stub_model.py",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_page_feedback/_credentials.py",
       "old": "(?:AKIA|ASIA)[0-9A-Z]{16}",
       "new": "AKIA[0-9A-Z]{16}"
     },

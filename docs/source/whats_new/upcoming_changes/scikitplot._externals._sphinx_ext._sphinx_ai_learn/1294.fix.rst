@@ -1,0 +1,3 @@
+- A draft or a comment that holds a key or a token is not published. The AI
+  proxy refuses it with 422, and the publication workflow and the command line
+  tools check again.

@@ -17,6 +17,7 @@ from .._contracts import (
     feedback_request_hash,
     parse_feedback_request,
 )
+from .._credentials import refusal
 from ._bitbucket import submit_bitbucket_review
 from ._config import (
     FeedbackServiceConfig,
@@ -197,6 +198,11 @@ class PageFeedbackService:
     ) -> dict[str, Any]:
         """Normalize one request and enforce server-side submission authority."""
         request = parse_feedback_request(payload)
+        # Here and not in the contract: an event stored before this rule must
+        # stay readable, or one old comment would break every later build.
+        reason = refusal([request.get("comment", ""), request["contributor"]])
+        if reason:
+            raise FeedbackValidationError(reason, code="credential_in_text")
         if (
             self.config.allowed_site_ids
             and request["site_id"] not in self.config.allowed_site_ids

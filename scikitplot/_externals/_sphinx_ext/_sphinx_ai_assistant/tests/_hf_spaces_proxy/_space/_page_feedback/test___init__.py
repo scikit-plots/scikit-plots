@@ -20,6 +20,7 @@ SOURCE = STACK_ROOT / "_sphinx_feedback"
 EXPECTED_VENDORED = {
     "__init__.py",
     "_contracts.py",
+    "_credentials.py",
     "_network.py",
     "_routes.py",
     "_service/__init__.py",

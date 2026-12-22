@@ -19,7 +19,13 @@ SPACE = HERE.parents[1]
 SPHINX_EXT = SPACE.parents[2]
 SOURCE = SPHINX_EXT / "_sphinx_feedback"
 DEST = SPACE / "_page_feedback"
-TOP_LEVEL_FILES = ("__init__.py", "_contracts.py", "_network.py", "_routes.py")
+TOP_LEVEL_FILES = (
+    "__init__.py",
+    "_contracts.py",
+    "_credentials.py",
+    "_network.py",
+    "_routes.py",
+)
 SERVICE_FILES = (
     "__init__.py",
     "_bitbucket.py",
@@ -35,6 +41,10 @@ SERVICE_FILES = (
     "_webhook.py",
     "app.py",
 )
+
+
+#: Also carried by AI Learn, which a site may use without page feedback.
+LEARN_COPY = SPHINX_EXT / "_sphinx_ai_learn" / "_credentials.py"
 
 
 def sync(source: Path = SOURCE, dest: Path = DEST) -> None:
@@ -62,3 +72,4 @@ def sync(source: Path = SOURCE, dest: Path = DEST) -> None:
 
 if __name__ == "__main__":
     sync()
+    shutil.copyfile(SOURCE / "_credentials.py", LEARN_COPY)
