@@ -89,6 +89,15 @@ repos:
         always_run: true
         pass_filenames: false
 
+      # A mutation spec quotes code. Whoever edits that code seldom knows the
+      # spec, so every commit is checked; it reads files only.
+      - id: mutation-specs
+        name: Mutation specs quote the code as it is
+        entry: python -I -B tools/maint_tools/submodule_check.py specs
+        language: python
+        always_run: true
+        pass_filenames: false
+
       # Importability only (not API coverage): every module, _get_submodule
       # target and autosummary name of docs/source/apis_reference.py imports,
       # as the docs build (conf.py, templates, autosummary) imports it.

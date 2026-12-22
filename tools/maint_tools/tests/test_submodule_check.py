@@ -338,16 +338,29 @@ class SpecTests(unittest.TestCase):
                     MODULE.load_spec(path)
 
     def test_the_committed_specs_are_valid(self) -> None:
-        for path in sorted((SCRIPT.parent / "mutations").glob("*.json")):
-            with self.subTest(spec=path.name):
-                spec = MODULE.load_spec(path)
-                checkout = SCRIPT.parents[2]
-                base = checkout if "tests" in spec else checkout / "scikitplot" / spec["package"]
-                for one in spec.get("tests", []):
-                    self.assertTrue((checkout / one).is_file(), one)
-                for item in spec["mutations"]:
-                    text = (base / item["file"]).read_text(encoding="utf-8")
-                    self.assertEqual(text.count(item["old"]), 1, item["label"])
+        self.assertEqual(MODULE.stale_specs(SCRIPT.parents[2]), [])
+
+    def test_a_stale_spec_is_named_with_its_reason(self) -> None:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root / "code.py").write_text("a = 1\nb = 1\nc = 1\nc = 1\n", encoding="utf-8")
+            (root / "t.py").write_text("", encoding="utf-8")
+            folder = root / "specs"
+            folder.mkdir()
+
+            def write(name: str, tests: list, *quotes: tuple) -> None:
+                mutations = [{"label": old, "file": file, "old": old, "new": ""} for file, old in quotes]
+                (folder / name).write_text(json.dumps({"tests": tests, "mutations": mutations}), encoding="utf-8")
+
+            write("fits.json", ["t.py"], ("code.py", "a = 1"))
+            self.assertEqual(MODULE.stale_specs(root, folder), [])
+            write("old.json", ["gone.py"], ("code.py", "x = 1"), ("code.py", "c = 1"), ("no.py", "y"))
+            (folder / "text.json").write_text("no JSON", encoding="utf-8")
+            found = MODULE.stale_specs(root, folder)
+            self.assertEqual(len(found), 5, found)
+            for line, words in zip(found, ("no test gone.py", "0 times", "2 times", "no file no.py", "cannot read")):
+                self.assertIn(words, line)
+            self.assertFalse([line for line in found if "fits.json" in line])
 
 
 @unittest.skipUnless(HAS_PYTEST, "the runs need pytest")
