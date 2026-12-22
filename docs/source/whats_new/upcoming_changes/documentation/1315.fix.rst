@@ -1,0 +1,2 @@
+- **Collapse Sidebar** gives its room to the page. The entries disappeared, but
+  an empty column of full size stayed.
