@@ -2440,8 +2440,8 @@
         // without an end runs to the end of the text, as while it is streamed.
         var src = String(text).replace(/\x00/g, '\uFFFD').replace(/\r\n?/g, '\n').replace(
             /^([ \t>]*)(~{3,})([^\n~]*)\n([\s\S]*?)(?:^[ \t>]*\2~*[ \t]*$|$(?![\s\S]))|^([ \t>]*)(`{3,})(?!`)(?![^\n`]*\n?[\s\S]*?\6)([^\n`]*)\n([\s\S]*)|(^|[^`])(`{3,})(?!`)([^\n`]*)\n?([\s\S]*?)\10`*/gm,
-            function (all, tPre, tRun, tInfo, tCode, oPre, oRun, oInfo, oCode, before, run, info, code, at, whole) {
-                if (tRun) return tPre + fence((tInfo.trim().match(/^[^\s]+/) || [''])[0], unindent(tCode, tPre, ''), false);
+            function (all, tPre, turn, tInfo, tCode, oPre, oRun, oInfo, oCode, before, run, info, code, at, whole) {
+                if (turn) return tPre + fence((tInfo.trim().match(/^[^\s]+/) || [''])[0], unindent(tCode, tPre, ''), false);
                 if (oRun) return oPre + fence(oInfo, unindent(oCode, oPre, ''), true);
                 var start = at + before.length;
                 // Only the last characters: a long line may hold many fences.
