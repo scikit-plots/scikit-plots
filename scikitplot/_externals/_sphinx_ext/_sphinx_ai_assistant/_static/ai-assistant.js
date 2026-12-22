@@ -20628,6 +20628,18 @@
     // ── R7: keyboard shortcut parsing ─────────────────────────────────────────
 
     /**
+     * True while an input method (Japanese, Chinese, Korean, …) is writing.
+     * Its keys belong to it: Enter confirms a word and must not send anything.
+     * Safari ends the composition before the key event and reports only 229.
+     *
+     * @param {KeyboardEvent} e
+     * @returns {boolean}
+     */
+    function _inComposition(e) {
+        return e.isComposing === true || e.keyCode === 229;
+    }
+
+    /**
      * Parse a human shortcut string ("Alt+Shift+A", "Ctrl+/") into a
      * predicate over a KeyboardEvent.  Defensive: returns null for empty or
      * unparsable input so the caller can simply skip binding.
@@ -33637,7 +33649,7 @@
         // ── Enter key submits the form from any text field ────────────────────
         [idInp, labelInp, modelInp, descInp, urlInp].forEach(function (inp) {
             inp.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' || e.keyCode === 13) {
+                if (e.key === 'Enter' && !_inComposition(e)) {
                     e.preventDefault();
                     addBtn.click();
                 }
@@ -35684,7 +35696,7 @@
             _renderReceipt(saved, endpoint);
         });
         recoveryCode.addEventListener('keydown', function (event) {
-            if (event.key === 'Enter') { event.preventDefault(); loadRecoveryCode.click(); }
+            if (event.key === 'Enter' && !_inComposition(event)) { event.preventDefault(); loadRecoveryCode.click(); }
         });
         importReceipt.addEventListener('click', function () { importReceiptFile.click(); });
         importReceiptFile.addEventListener('change', function () {
@@ -39984,7 +39996,7 @@
             if (e.defaultPrevented) return;
             if (e.altKey || e.ctrlKey || e.metaKey) return;
             if (e.repeat) return;
-            if (e.isComposing || e.keyCode === 229) return;
+            if (_inComposition(e)) return;
             if (!e.key || e.key.length !== 1) return;
             if (_isTextEntryTarget(e.target)) return;
 
@@ -40351,7 +40363,7 @@
             inp.value = '';
         }
         inp.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') { e.preventDefault(); _go(); }
+            if (e.key === 'Enter' && !_inComposition(e)) { e.preventDefault(); _go(); }
         });
         launcher.addEventListener('click', function () {
             // A collapsed rail is a launcher, not a hidden-submit control.
@@ -43751,6 +43763,7 @@
         sendBtn.addEventListener('click', handleAIPanelSubmit);
 
         input.addEventListener('keydown', function (e) {
+            if (_inComposition(e)) return;
             if (_handleSlashCommandKeydown(e)) return;
             if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleAIPanelSubmit(); }
         });
@@ -43798,7 +43811,7 @@
             var uploadChord = e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
                 (e.code === 'KeyU' || String(e.key || '').toLowerCase() === 'u');
             if (!uploadChord) return;
-            if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229) return;
+            if (e.defaultPrevented || e.repeat || _inComposition(e)) return;
             e.preventDefault();
             e.stopPropagation();
             _openAttachmentPicker();
@@ -43897,7 +43910,7 @@
             panel.addEventListener('keydown', function (e) {
                 if (e.key !== ' ' && e.code !== 'Space') return;
                 if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
-                if (e.isComposing || e.keyCode === 229) return;
+                if (_inComposition(e)) return;
                 if (_isTextEntryTarget(e.target) === true) return;
                 if (!isMicButton(e.target) && e.target && /^(BUTTON|A|INPUT|SELECT|SUMMARY)$/.test(String(e.target.tagName || '').toUpperCase())) return;
                 if (!isMicButton(e.target) && blockedSurfaceOpen()) return;

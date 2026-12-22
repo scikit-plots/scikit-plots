@@ -1,0 +1,2 @@
+- AI assistant: Enter that confirms a word of a Japanese, Chinese or Korean
+  input method no longer sends the unfinished question.
