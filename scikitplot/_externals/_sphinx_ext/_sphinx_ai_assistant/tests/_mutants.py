@@ -240,27 +240,6 @@ MUTANTS: list[dict[str, str]] = [
         "harness": "_static/ai_assistant/test_panel_trigger.mjs",
     },
     # ── Export surfaces ───────────────────────────────────────────────────
-    {'id': 'export-duplicate-preview',
-     'why': 'The live format-card list must contain each registry format exactly once; duplicating the live '
-            'registry recreates duplicate data-fmt cards.',
-     'find': '    var _EXPORT_CARD_FORMATS = _EXPORT_FORMATS.concat(_EXPORT_STUB_FORMATS);',
-     'replace': '    var _EXPORT_CARD_FORMATS = _EXPORT_FORMATS.concat(_EXPORT_FORMATS);',
-     'harness': '_static/ai_assistant/test_export_formats.mjs'},
-    {
-        "id": "export-previews-unreachable",
-        "why": (
-            "disabled + tabindex=-1 removed previews from the reachable "
-            "accessibility tree, so the roadmap did not exist for keyboard or "
-            "screen-reader users."
-        ),
-        "find": "        el.setAttribute('aria-disabled', 'true');\n        el.setAttribute('title',",
-        "replace": (
-            "        el.disabled = true;\n"
-            "        el.setAttribute('aria-disabled', 'true');\n"
-            "        el.setAttribute('title',"
-        ),
-        "harness": "_static/ai_assistant/test_export_formats.mjs",
-    },
     # ── Reasoning capability ──────────────────────────────────────────────
     {
         "id": "reasoning-default-on",
@@ -527,17 +506,6 @@ MUTANTS: list[dict[str, str]] = [
      'find': '            while (formatHost.firstChild) formatHost.removeChild(formatHost.firstChild);',
      'replace': '            void formatHost.firstChild;',
      'harness': '_static/ai_assistant/test_share_conversation_dom.mjs'},
-    {
-        "id": "share-dispatch-skips-format-selection",
-        "why": (
-            "Opening the unified sheet without selecting the clicked format "
-            "makes a JSON click show whichever format was previously active. "
-            "One shell is only correct if dispatch still preserves user intent."
-        ),
-        "find": "            if (!convShareSheet._selectExportFormat(fmt)) { return; }",
-        "replace": "            if (!convShareSheet) { return; }",
-        "harness": "_static/ai_assistant/test_share_conversation.mjs",
-    },
     {'id': 'share-new-chat-does-not-reset-cached-panels',
      'why': 'New chat must clear active result state without discarding page-memory Global edit '
             'capabilities needed to revoke links created by the previous conversation.',
@@ -559,37 +527,6 @@ MUTANTS: list[dict[str, str]] = [
      'find': '                if (!_sameChat()) {\n                    _release(); _renderArtifacts();',
      'replace': '                if (false) {\n                    _release(); _renderArtifacts();',
      'harness': '_static/ai_assistant/test_share_conversation_dom.mjs'},
-    {
-        "id": "share-export-mode-observers-not-notified",
-        "why": (
-            "There are many Download/Share controls (main header plus sheet "
-            "toolbars). If the setter stops notifying observers, only the "
-            "control clicked by the reader appears current and the others lie."
-        ),
-        "find": "        _notifyExportState();",
-        "replace": "        void _exportLinkMode;",
-        "harness": "_static/ai_assistant/test_share_conversation.mjs",
-    },
-    {
-        "id": "share-export-mode-singleton-id-returns",
-        "why": (
-            "Giving every cloned export-mode control the same id recreates the "
-            "original stale-toolbar bug and invalid duplicate-id DOM. Controls "
-            "must be observer views, never singleton-id authorities."
-        ),
-        "find": (
-            "        var row = document.createElement('button');\n"
-            "        row.type = 'button';\n"
-            "        row.className = (options.rowClass || '') +"
-        ),
-        "replace": (
-            "        var row = document.createElement('button');\n"
-            "        row.type = 'button';\n"
-            "        row.id = 'ai-assistant-export-link-toggle';\n"
-            "        row.className = (options.rowClass || '') +"
-        ),
-        "harness": "_static/ai_assistant/test_share_conversation.mjs",
-    },
     {'id': 'share-conversation-id-follows-trimmed-head',
      'why': 'Transcript position is not conversation identity. The unified Share sheet must bind to the '
             'explicit conversation UUID so trimming cannot change ownership.',
@@ -1844,9 +1781,9 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "run8-direct-download-untracked",
         "why": "Direct toolbar downloads must enter the page-memory artifact registry so every assistant-managed result has truthful lifecycle management.",
-        "find": "        _registerManagedConversationArtifact({\n            kind: 'download',",
-        "replace": "        void ({\n            kind: 'download',",
-        "harness": "_static/ai_assistant/test_share_conversation.mjs",
+        "find": "        return _registerManagedConversationArtifact({\n            kind: 'download',",
+        "replace": "        return ({\n            kind: 'download',",
+        "harness": "_static/ai_assistant/test_share_conversation_dom.mjs",
     },
     {
         "id": "run8-local-remove-skips-blob-revoke",

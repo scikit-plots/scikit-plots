@@ -64,7 +64,7 @@ t('compact export reuses canonical export dropdown builder',
 t('export builder supports optional visible trigger label without changing wide callers',
   buildExport.includes("triggerLabelText") && buildExport.includes("ai-assistant-export-trigger-label"), true);
 t('compact export closes parent after a real format selection',
-  buildExport.includes('if (onSelect) { onSelect(fmt); }') && buildOverflow.includes('onSelect: function () { _closeSheetActionOverflow(entry, false); }'), true);
+  buildExport.includes('if (onSelect) onSelect();') && buildOverflow.includes('onSelect: function () { _closeSheetActionOverflow(entry, false); }'), true);
 t('compact export submenu opens inline instead of sideways off a narrow panel',
   /sheet-overflow-menu \.ai-assistant-export-menu\s*\{[\s\S]*?position:\s*static;/.test(css), true);
 t('minimize stays in compact action menu',

@@ -9,12 +9,10 @@ function extract(name){const i=src.indexOf('function '+name+'(');if(i<0)throw ne
 let pass=0,fail=0;function t(name,got,want=true){if(got===want)pass++;else{fail++;console.log(`  FAIL ${name}\n       got  ${JSON.stringify(got)}\n       want ${JSON.stringify(want)}`)}}
 const outer=extract('_buildConversationShareSheet');
 const panel=extract('_buildFmtSharePanel');
-const mode=extract('_buildExportModeControl');
-const setter=extract('_setExportLinkMode');
 const openSheet=extract('_openSheet');
 const openShare=extract('_openConversationShare');
 const clearConversation=extract('clearConversation');
-const downloadFormat=extract('_downloadConversationFormat');
+const downloadFormat=extract('_saveConversationFile');
 const saveGlobalSS=extract('_buildConversationShareSheet').slice(extract('_buildConversationShareSheet').indexOf('function _saveGlobalSS('), extract('_buildConversationShareSheet').indexOf('_globalShareState = _loadGlobalSS();'));
 
 // One shell; format is representation only, destination is sheet-level state.
@@ -38,7 +36,7 @@ t('local destinations default to complete provenance',src.includes("return (dest
 t('outer owns one result state',outer.includes('var resultState = null;'));
 t('page-memory managed artifact registry exists',src.includes('var _managedConversationArtifacts = [];'));
 t('Share sheet consumes page-memory artifact registry',outer.includes('var managedArtifacts = _managedConversationArtifacts;'));
-t('format panel is description-only',panel.includes('meta.shareDesc || meta.desc'));
+t('format panel is description-only',panel.includes('meta.desc'));
 t('format panel does not own Global save',panel.includes('_postGlobalShare'),false);
 t('format panel does not own contribution',panel.includes('_postTrainingContribution'),false);
 
@@ -138,14 +136,9 @@ t('Share binds to explicit conversation id',outer.includes('var boundConversatio
 t('Share captures operation conversation id',outer.includes('var opConversationId = boundConversationId;'));
 t('async review verifies conversation id',outer.includes('opConversationId !== _getConversationId()'));
 
-// Existing Download/Share top-level mode remains one observable state.
-t('shared mode control builder exists once',(src.match(/function _buildExportModeControl\(/g)||[]).length,1);
-t('menu mode uses menuitemcheckbox',mode.includes("row.setAttribute('role', 'menuitemcheckbox');"));
-t('setter notifies observers',setter.includes('_notifyExportState();'));
-t('setter has no singleton DOM authority',setter.includes('getElementById'),false);
-t('mode builder has no singleton DOM id',mode.includes("row.id = 'ai-assistant-export-link-toggle'"),false);
+// One way into the sheet, and it leads to a link.
 t('central Share dispatcher exists once',(src.match(/function _openConversationShare\(/g)||[]).length,1);
-t('dispatcher selects requested format',openShare.includes('convShareSheet._selectExportFormat(fmt)'));
+t('the way into the sheet chooses a link',openShare.includes('convShareSheet._chooseLink();'));
 t('dispatcher opens unified sheet',openShare.includes('_openSheet(convShareSheet, opener);'));
 t('open sweep consumes sheet registry',openSheet.includes('_allPanelSheets().forEach'));
 t('sheet registry includes unified Share',src.includes("{ key: 'conversation-share', sheet: convShareSheet,   toolbarId: 'conv-share' }"));

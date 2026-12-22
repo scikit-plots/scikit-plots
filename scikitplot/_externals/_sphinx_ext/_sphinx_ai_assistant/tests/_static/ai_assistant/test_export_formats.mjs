@@ -42,28 +42,8 @@ globalThis.ICONS = {
   exportTxt:  '<svg data-icon="txt"></svg>',
 };
 
-const stubIconMatch = src.match(/var _EXPORT_STUB_ICON =\s*([\s\S]*?);\n/);
-if (!stubIconMatch) throw new Error('_EXPORT_STUB_ICON not found');
-globalThis._EXPORT_STUB_ICON = (0, eval)('(' + stubIconMatch[1] + ')');
-
-globalThis._stubFormat = (0, eval)('(' + extract('_stubFormat') + ')');
-
-const _EXPORT_FORMATS      = (0, eval)('(' + extractArray('_EXPORT_FORMATS') + ')');
-const _EXPORT_STUB_FORMATS = (0, eval)('(' + extractArray('_EXPORT_STUB_FORMATS') + ')');
+const _EXPORT_FORMATS = (0, eval)('(' + extractArray('_EXPORT_FORMATS') + ')');
 globalThis._EXPORT_FORMATS = _EXPORT_FORMATS;
-globalThis._EXPORT_STUB_FORMATS = _EXPORT_STUB_FORMATS;
-
-// Evaluate the SHIPPED composition expression, never a re-implementation of it.
-// Rebuilding it here would make every ordering and duplication assertion below
-// vacuous: the harness would be testing its own arithmetic, and a bookend or a
-// reversal in the source would sail straight through.
-const cardExpr = src.match(/var _EXPORT_CARD_FORMATS = ([\s\S]*?);\n/);
-if (!cardExpr) throw new Error('_EXPORT_CARD_FORMATS not found');
-const _EXPORT_CARD_FORMATS = (0, eval)('(' + cardExpr[1] + ')');
-
-const _exportFormatDesc      = (0, eval)('(' + extract('_exportFormatDesc') + ')');
-const _exportFormatAccessibleLabel = (0, eval)('(' + extract('_exportFormatAccessibleLabel') + ')');
-const _stubFormat            = globalThis._stubFormat;
 
 // ── runner ─────────────────────────────────────────────────────────────────
 let pass = 0, fail = 0;
@@ -72,243 +52,72 @@ const t = (name, got, want) => {
   else { fail++; console.log(`  FAIL ${name}\n       got  ${JSON.stringify(got)}\n       want ${JSON.stringify(want)}`); }
 };
 
-// ── no duplicates — the reported defect ────────────────────────────────────
+// ── the list of formats ────────────────────────────────────────────────────
+t('formats in one order', _EXPORT_FORMATS.map((f) => f.fmt).join(), 'json,html,txt,yaml,toml');
+t('extensions follow the formats', _EXPORT_FORMATS.map((f) => f.ext).join(), '.json,.html,.txt,.yaml,.toml');
+t('every format is complete', _EXPORT_FORMATS.every((f) => f.label && f.hint && f.desc && f.icon.startsWith('<svg') && f.mime && typeof f.buildStr === 'function'), true);
+t('media types', _EXPORT_FORMATS.map((f) => f.mime).join(), 'application/json;charset=utf-8,text/html;charset=utf-8,text/plain;charset=utf-8,application/yaml,application/toml');
+
+// ── the menu: every entry does what it says ────────────────────────────────
+function node(tag) {
+  return { tag, className: '', attrs: {}, children: [], on: {}, textContent: '', innerHTML: '',
+    setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+    appendChild(c) { this.children.push(c); return c; }, addEventListener(e, fn) { (this.on[e] ||= []).push(fn); },
+    contains() { return false; }, fire(e) { for (const fn of this.on[e] || []) fn({ stopPropagation() {}, preventDefault() {} }); } };
+}
+const walk = (n) => [n, ...n.children.flatMap(walk)];
+globalThis.document = { createElement: node, addEventListener() {} };
+globalThis._hapticFeedback = () => {};
+globalThis.ICONS.linkChain = '<svg data-icon="link"></svg>';
+globalThis._closeExportMenu = (0, eval)('(' + extract('_closeExportMenu') + ')');
+const build = (0, eval)('(' + extract('_buildExportDropdownBtn') + ')');
+let done = [];
+globalThis._saveConversationFile = (fmt) => done.push('save ' + fmt);
+const menuOf = (opts) => { const all = walk(build(opts)); return { trigger: all.find((n) => n.attrs['aria-haspopup']), menu: all.find((n) => n.attrs.role === 'menu'), items: all.filter((n) => n.attrs.role === 'menuitem') }; };
 {
-  const keys = _EXPORT_CARD_FORMATS.map((f) => f.fmt);
-  t('every fmt key is unique', new Set(keys).size, keys.length);
-  t('data-fmt is therefore a usable selector',
-    keys.filter((k) => k === 'toml').length, 1);
+  const { trigger, menu, items } = menuOf({ onShare: () => done.push('share'), onSelect: () => done.push('closed') });
+  t('one entry for each format and one for a link', items.map((n) => n.attrs['aria-label'].split(' \u2014')[0]).join('|'),
+    'Save as JSON|Save as HTML|Save as Text|Save as YAML|Save as TOML|Share a link\u2026');
+  t('the visible words are the spoken words', items.every((n) => { const [label, hint] = walk(n).filter((c) => /menu-(label|hint)$/.test(c.className)).map((c) => c.textContent); return n.attrs['aria-label'] === label + ' \u2014 ' + hint; }), true);
+  t('no switch in the menu', walk(menu).some((n) => n.attrs.role === 'menuitemcheckbox'), false);
+  let left = 0;
+  items.forEach((n) => { trigger.fire('click'); n.fire('click'); if (menu.attrs['data-open'] === 'true') left++; });
+  t('no entry leaves the menu open', left, 0);
+  t('each entry closes the menu and does its one thing', done.join(), 'closed,save json,closed,save html,closed,save txt,closed,save yaml,closed,save toml,closed,share');
+  t('the menu is closed', menu.attrs['data-open'] + trigger.attrs['aria-expanded'], 'falsefalse');
+  t('without a sheet there is no entry for a link', menuOf({}).items.length, 5);
 }
 
-// ── one order, previews last ───────────────────────────────────────────────
+// ── saving: one way, with the check ────────────────────────────────────────
 {
-  t('implemented formats in canonical order',
-    _EXPORT_FORMATS.map((f) => f.fmt).join(','), 'json,html,txt,yaml,toml');
-  t('no implemented format is a stub',
-    _EXPORT_FORMATS.some((f) => f.stub), false);
-  t('every preview is flagged',
-    _EXPORT_STUB_FORMATS.every((f) => f.stub === true), true);
-
-  const firstStub = _EXPORT_CARD_FORMATS.findIndex((f) => f.stub);
-  const lastLive = _EXPORT_CARD_FORMATS.reduce(
-    (acc, f, i) => (f.stub ? acc : i), -1);
-  t('previews are empty or come after every implemented format',
-    firstStub === -1 || firstStub > lastLive, true);
-
-  // The card order must be the dropdown order with previews appended — not a
-  // re-sort, not a reversal, not a bookend arrangement.
-  t('card order extends dropdown order',
-    _EXPORT_CARD_FORMATS.slice(0, _EXPORT_FORMATS.length).map((f) => f.fmt).join(','),
-    _EXPORT_FORMATS.map((f) => f.fmt).join(','));
-}
-
-// ── both surfaces read the registry, neither keeps a private copy ──────────
-{
-  // A second `var formats = [` anywhere would be a re-introduced local array.
-  t('no surface-local format array remains',
-    (src.match(/var formats = \[/g) || []).length, 0);
-  // Both surfaces iterate the SAME array, so they render the same set in the
-  // same order by construction rather than by anyone remembering to.
-  t('both surfaces iterate the card registry',
-    (src.match(/_EXPORT_CARD_FORMATS\.forEach\(/g) || []).length, 2);
-  t('neither surface iterates a narrower list',
-    (src.match(/_EXPORT_FORMATS\.forEach\(/g) || []).length, 0);
-}
-
-// ── preview behaviour is shared, not re-implemented per surface ────────────
-{
-  // The defect class this whole refactor exists to prevent is "two surfaces,
-  // two copies of the same rule". Assert the rule has exactly ONE definition
-  // and that both surfaces call it.
-  t('preview semantics defined once',
-    (src.match(/function _applyExportPreviewSemantics\(/g) || []).length, 1);
-  t('both surfaces apply the shared semantics',
-    (src.match(/_applyExportPreviewSemantics\(/g) || []).length, 3);  // 1 def + 2 uses
-
-  t('the refusal sentence is defined once',
-    (src.match(/function _exportPreviewNotice\(/g) || []).length, 1);
-  t('no surface hard-codes a refusal sentence',
-    (src.match(/export is not available yet\. /g) || []).length, 1);
-
-  t('the soon badge is built once',
-    (src.match(/function _createExportSoonBadge\(/g) || []).length, 1);
-  t('both surfaces use the shared badge',
-    (src.match(/_createExportSoonBadge\(/g) || []).length, 3);
-
-  t('the live region is built once',
-    (src.match(/function _createExportLiveRegion\(/g) || []).length, 1);
-  t('both surfaces mount a live region',
-    (src.match(/_createExportLiveRegion\(/g) || []).length, 3);
-
-  t('the accessible name is computed once',
-    (src.match(/function _exportFormatAccessibleLabel\(/g) || []).length, 1);
-  t('both surfaces name formats the same way',
-    (src.match(/_exportFormatAccessibleLabel\(/g) || []).length, 3);
-}
-
-// ── the refusal sentence names what IS ready ───────────────────────────────
-{
-  globalThis._EXPORT_FORMATS = _EXPORT_FORMATS;
-  const notice = (0, eval)('(' + extract('_exportPreviewNotice') + ')');
-  const msg = notice('CSV');
-  t('notice names the refused format', msg.startsWith('CSV'), true);
-  t('notice says it is unavailable', /not available yet/.test(msg), true);
-  for (const f of _EXPORT_FORMATS) {
-    t('notice lists ' + f.label, msg.includes(f.label), true);
-  }
-  t('notice does not list the synthetic preview itself',
-    msg.split('not available yet.')[1].includes('CSV'), false);
-}
-
-// ── the dropdown menu keeps preview rows reachable too ─────────────────────
-{
-  const i = src.indexOf('_EXPORT_CARD_FORMATS.forEach(');
-  const j = src.indexOf('menu.appendChild(menuLive);', i);
-  const body = src.slice(i, j);
-  t('menu previews are not `disabled`', /item\.disabled\s*=\s*true/.test(body), false);
-  t('menu previews get the stub class',
-    /ai-assistant-export-menu-item--stub/.test(body), true);
-  t('menu previews get a soon badge',
-    /ai-assistant-export-menu-soon/.test(body), true);
-  // A refused click must not close the menu — nothing happened, and closing
-  // would tear down the live region before it could be read.
-  const stubBranch = body.slice(body.indexOf('if (opt.stub) {', body.indexOf('mousedown')));
-  const elseAt = stubBranch.indexOf('} else {');
-  t('refused click does not close the menu',
-    stubBranch.slice(0, elseAt).includes('_closeExportMenu'), false);
-}
-
-// ── every entry is complete ────────────────────────────────────────────────
-{
-  let bad = 0;
-  for (const f of _EXPORT_CARD_FORMATS) {
-    if (!f.fmt || !f.label || !f.hint || !f.icon) bad++;
-    if (!_exportFormatDesc(f)) bad++;
-    if (typeof f.icon !== 'string' || !f.icon.startsWith('<svg')) bad++;
-  }
-  t('no incomplete registry entry', bad, 0);
-}
-
-// ── implemented formats own download + share serialization metadata ───────
-{
-  let bad = 0;
-  for (const f of _EXPORT_FORMATS) {
-    if (!f.shareDesc || typeof f.shareDesc !== 'string') bad++;
-    if (!f.mime || typeof f.mime !== 'string') bad++;
-    if (!f.ext || typeof f.ext !== 'string' || !f.ext.startsWith('.')) bad++;
-    if (typeof f.buildStr !== 'function') bad++;
-  }
-  t('every live format owns share/download metadata', bad, 0);
-  t('JSON MIME is canonical', _EXPORT_FORMATS[0].mime, 'application/json;charset=utf-8');
-  t('HTML MIME is canonical', _EXPORT_FORMATS[1].mime, 'text/html;charset=utf-8');
-  t('TXT MIME is canonical', _EXPORT_FORMATS[2].mime, 'text/plain;charset=utf-8');
-  t('YAML MIME is canonical', _EXPORT_FORMATS[3].mime, 'application/yaml');
-  t('TOML MIME is canonical', _EXPORT_FORMATS[4].mime, 'application/toml');
-  t('live extensions stay aligned with format keys',
-    _EXPORT_FORMATS.map((f) => f.ext).join(','), '.json,.html,.txt,.yaml,.toml');
-}
-
-// ── the stub template: adding a format is one line ─────────────────────────
-{
-  const yaml = _stubFormat('yaml', 'YAML', 'Human-readable config for CI.');
-  t('template sets the key', yaml.fmt, 'yaml');
-  t('template sets the label', yaml.label, 'YAML');
-  t('template flags it as a preview', yaml.stub, true);
-  t('template supplies a generic icon', yaml.icon, globalThis._EXPORT_STUB_ICON);
-  t('template needs no icon argument', yaml.icon.startsWith('<svg'), true);
-  t('template desc is carried through',
-    _exportFormatDesc(yaml), 'Human-readable config for CI.');
-
-  const custom = _stubFormat('csv', 'CSV', 'Tabular.', { icon: '<svg id="x"/>' });
-  t('template accepts a custom icon', custom.icon, '<svg id="x"/>');
-
-  // Promotion path: dropping the flag must yield a valid implemented entry.
-  delete yaml.stub;
-  t('dropping the flag yields a live format', !!yaml.stub, false);
-  t('promoted entry is still complete',
-    !!(yaml.fmt && yaml.label && yaml.hint && yaml.icon), true);
-}
-
-// ── accessible names ───────────────────────────────────────────────────────
-{
-  const json = _EXPORT_FORMATS[0];
-  const stub = _stubFormat('csv', 'CSV', 'Tabular preview.');
-  t('live card name carries the hint',
-    _exportFormatAccessibleLabel(json).includes(json.hint), true);
-  t('preview card name says it is unavailable',
-    /not available yet/.test(_exportFormatAccessibleLabel(stub)), true);
-  t('preview card name still names the format',
-    _exportFormatAccessibleLabel(stub).startsWith(stub.label), true);
-  t('names differ between a live and a preview card',
-    _exportFormatAccessibleLabel(json) === _exportFormatAccessibleLabel(stub), false);
-
-  // desc falls back to hint so an entry never repeats itself to satisfy layout.
-  t('desc falls back to hint',
-    _exportFormatDesc({ fmt: 'x', label: 'X', hint: 'short' }), 'short');
-}
-
-// ── preview controls stay reachable ────────────────────────────────────────
-{
-  // The shared helper is where reachability is decided for BOTH surfaces.
-  const helper = extract('_applyExportPreviewSemantics');
-  t('helper announces unavailability', /aria-disabled/.test(helper), true);
-  t('helper does not set `disabled`', /\.disabled\s*=\s*true/.test(helper), false);
-  t('helper does not remove from the tab order',
-    /tabindex/.test(helper), false);
-  t('helper refuses activation', /preventDefault\(\)/.test(helper), true);
-  t('helper announces the reason', /_exportPreviewNotice\(/.test(helper), true);
-
-  const region = extract('_createExportLiveRegion');
-  t('live region is polite', /aria-live'\s*,\s*'polite/.test(region), true);
-  t('live region is visually hidden',
-    /ai-assistant-visually-hidden/.test(region), true);
-
-  // Neither surface may re-introduce the old treatment in its own stub branch.
-  //
-  // Scoped to the branches on purpose: the menu applies tabindex="-1" to EVERY
-  // item as its roving-tabindex pattern, which is correct and unrelated. What
-  // must never come back is a preview being singled out for removal from the
-  // tab order or the accessibility tree.
-  const stubBranches = src.split('if (opt.stub) {').slice(1).map(function (chunk) {
-    const end = chunk.indexOf('} else {');
-    return end < 0 ? chunk.slice(0, 900) : chunk.slice(0, end);
+  const files = [], said = [];
+  let chat = 'a', review = (v) => ({ action: 'continue', value: v }), empty = false, asked = null;
+  Object.assign(globalThis, {
+    _getExportFormat: (f) => _EXPORT_FORMATS.find((x) => x.fmt === f) || null,
+    _buildConversationSnapshot: (o) => (empty ? null : { made: o }), _buildConvJsonString: JSON.stringify,
+    _getConversationId: () => chat, _privacyPreflightReview: async (v, o) => { asked = o; return review(v); },
+    _conversationArtifactFilename: (_r, f) => 'chat.' + f, _downloadBlob: (c, _m, n) => files.push(n + ' ' + c),
+    showNotification: (m) => said.push(m), _utf8ByteLength: (x) => x.length, _registerManagedConversationArtifact: (a) => ({ id: 1, ...a }),
   });
-  t('both surfaces have a stub branch', stubBranches.length >= 2, true);
-  let singledOut = 0;
-  for (const b of stubBranches) {
-    if (/\.disabled\s*=\s*true/.test(b)) singledOut++;
-    if (/setAttribute\('tabindex'/.test(b)) singledOut++;
-  }
-  t('no preview is singled out for removal', singledOut, 0);
-
-  // Every stub branch must delegate rather than hand-roll the behaviour.
-  let delegating = 0;
-  for (const b of stubBranches) {
-    if (/_applyExportPreviewSemantics\(|_createExportSoonBadge\(/.test(b)) delegating++;
-  }
-  t('every stub branch delegates to the shared helpers',
-    delegating, stubBranches.length);
+  globalThis._conversationContentPreset = (0, eval)('(' + extract('_conversationContentPreset') + ')');
+  const save = (0, eval)('(async ' + extract('_saveConversationFile') + ')');
+  let row = await save('json');
+  t('a file is saved', files.length, 1);
+  t('a file of the menu has no session number', JSON.parse(files[0].slice(10)).made.includeSessionId, false);
+  t('and keeps the names of files', JSON.parse(files[0].slice(10)).made.includeFileNames, true);
+  t('the reader was asked about keys and hidden characters', asked.title, 'Review before saving');
+  t('the message names the file', said.at(-1), 'Saved as chat.json');
+  t('it is in the list', row.kind + row.format, 'downloadjson');
+  await save('json', { includeModel: false }); t('the sheet decides what is in its file', files[1], 'chat.json {"made":{"includeModel":false}}');
+  review = () => ({ action: 'redact', value: { made: 'clean' } }); await save('json');
+  t('what was removed is not in the file', files[2], 'chat.json {"made":"clean"}'); t('and that is said', said.at(-1), 'Flagged values redacted. Saved as chat.json');
+  review = () => ({ action: 'cancel' }); t('Go back saves nothing', await save('json'), null);
+  review = (v) => { chat = 'b'; return { action: 'continue', value: v }; }; t('a new chat meanwhile: nothing is saved', await save('json'), null);
+  empty = true; t('no conversation: nothing is saved', await save('json'), null); t('and that is said', said.at(-1), 'There is no conversation to save yet');
+  t('three files in all', files.length, 3);
 }
 
-
-// ── mode-aware trigger/chooser icon synchronization ─────────────────────────
 {
-  t('one shared export action icon resolver exists',
-    (src.match(/function _exportActionModeIcon\(/g) || []).length, 1);
-  t('share-link trigger uses the dedicated local classic share glyph',
-    /return linkMode \? ICONS\.linkMode : ICONS\.exportTxt/.test(src), true);
-  t('link-mode uses the classic Octicon share geometry',
-    /linkMode: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M3\.75 6\.5a\.25\.25/.test(src), true);
-  t('upload tray geometry is not reused for link mode',
-    /linkMode:[^\n]*M2\.75 14A1\.75 1\.75/.test(src), false);
-  t('link-mode has no external sprite dependency',
-    /sprites-core-ceb34a6c/.test(src), false);
-  t('both trigger surfaces subscribe their icon to shared export state',
-    (src.match(/innerHTML = _exportActionModeIcon\(state\.linkMode\)/g) || []).length, 2);
-  t('both trigger surfaces initialize from persisted mode',
-    (src.match(/innerHTML = _exportActionModeIcon\(_exportLinkMode\)/g) || []).length, 2);
-  t('mode chooser icon is semantic in both modes',
-    /icon\.innerHTML = on \? ICONS\.linkChain : ICONS\.exportTxt/.test(src), true);
   t('Contribute registry points at the dedicated dataset icon',
     /icon: 'dataset', label: 'Contribute'/.test(src), true);
   t('dataset icon is defined in the JS icon registry',

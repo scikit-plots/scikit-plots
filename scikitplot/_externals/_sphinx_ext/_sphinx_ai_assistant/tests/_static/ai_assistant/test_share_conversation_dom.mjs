@@ -68,14 +68,14 @@ globalThis._deleteGlobalShare=(base,id,edit,ok)=>{globalDeletes.push({base,id,ed
 globalThis._probeGlobalShareStatus=(url,cb)=>cb({status:globalStatus,ok:globalStatus===200});
 globalThis._buildModelInfo=()=>({}); globalThis._postTrainingContribution=()=>{}; globalThis._remotePost=()=>{};
 globalThis._conversationArtifactFilename=(0,eval)('('+extract('_conversationArtifactFilename')+')');
-globalThis._downloadConversationFormat=(0,eval)('('+extract('_downloadConversationFormat')+')');
+globalThis._saveConversationFile=(0,eval)('(async '+extract('_saveConversationFile')+')');
 globalThis.showNotification=(msg,err)=>notices.push({msg,err}); globalThis.copyToClipboard=v=>copied.push(v);
 globalThis._createIconBtn=(suffix,label,icon)=>{const b=makeNode('button');b.id='x-'+suffix;b.setAttribute('aria-label',label);b.innerHTML=icon;return b};globalThis._buildSheetHamburgerBtn=()=>null;
 const _EXPORT_FORMATS=(0,eval)('('+extractArray('_EXPORT_FORMATS')+')');globalThis._EXPORT_FORMATS=_EXPORT_FORMATS;globalThis._getExportFormat=(0,eval)('('+extract('_getExportFormat')+')');globalThis._buildFmtSharePanel=(0,eval)('('+extract('_buildFmtSharePanel')+')');globalThis._buildConversationShareSheet=(0,eval)('('+extract('_buildConversationShareSheet')+')');
 let pass=0,fail=0;function t(n,g,w=true){if(g===w)pass++;else{fail++;console.log(`  FAIL ${n}\n       got  ${JSON.stringify(g)}\n       want ${JSON.stringify(w)}`)}}
 const filenameFormats=['json','html','txt','yaml','toml'];t('all local-save filenames encode role, format, timestamp and extension',filenameFormats.every(f=>_conversationArtifactFilename('local-save',f)===`ai-conversation-local-save-${f}-20260829.${f}`));t('all Global Share filenames encode role and format without capability',filenameFormats.every(f=>_conversationArtifactFilename('global-share',f)===`ai-conversation-global-share-${f}.${f}`));
 const sheet=_buildConversationShareSheet('json');root.appendChild(sheet);
-t('sheet constructs',!!sheet);t('five format tabs',sheet.querySelectorAll('.ai-assistant-conv-share-format-btn').length,5);t('initial format json',sheet._getSelectedExportFormat(),'json');t('one destination section',sheet.querySelectorAll('.ai-assistant-conv-share-destinations').length,1);t('four destinations',sheet.querySelectorAll('.ai-assistant-conv-share-destination').length,4);t('format panel present',sheet.querySelectorAll('.ai-assistant-conv-share-format-panel').length,1);
+t('sheet constructs',!!sheet);{const real=globalThis._buildConversationSnapshot,line=sheet.querySelector('.ai-assistant-conv-share-summary');globalThis._buildConversationSnapshot=()=>null;sheet._beforeOpen();t('it says so when there is no conversation',line.textContent,'No conversation yet');globalThis._buildConversationSnapshot=real;sheet._beforeOpen();t('it counts what is there when it opens',/^1 turns · 2 messages/.test(line.textContent));}t('it opens with a link',sheet._getSelectedShareDestination(),'global');t('five format tabs',sheet.querySelectorAll('.ai-assistant-conv-share-format-btn').length,5);t('initial format json',sheet._getSelectedExportFormat(),'json');t('one destination section',sheet.querySelectorAll('.ai-assistant-conv-share-destinations').length,1);t('four destinations',sheet.querySelectorAll('.ai-assistant-conv-share-destination').length,4);t('format panel present',sheet.querySelectorAll('.ai-assistant-conv-share-format-panel').length,1);
 t('switch YAML',sheet._selectExportFormat('yaml'));t('selected YAML',sheet._getSelectedExportFormat(),'yaml');t('switch does not duplicate destination section',sheet.querySelectorAll('.ai-assistant-conv-share-destinations').length,1);t('still one descriptor panel',sheet.querySelectorAll('.ai-assistant-conv-share-format-panel').length,1);
 // Content & privacy presets always expose their concrete checkbox meaning.
 const privacyGrid=sheet.querySelector('.ai-assistant-conv-share-custom-grid');
@@ -85,7 +85,7 @@ t('privacy hint explains automatic Customize transition',!!byText(sheet,'Preset 
 const shown=()=>presetControls.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join()+':'+(privacyGrid.querySelectorAll('input')).map(c=>c.checked?1:0).join('');
 const go=k=>sheet.querySelector(`[data-key="${k}"]`).click();
 const completePreset=presetControls.find(b=>b.textContent==='Complete');
-t('a preview opens with everything, and says so',shown(),'Complete:11111110');
+await go('local');t('a preview opens with everything, and says so',shown(),'Complete:11111110');
 await go('global');t('a link has the careful default, and says so',shown(),'Standard:00001000');
 await go('download');t('nobody chose: the default of a file comes back',shown(),'Complete:11111110');
 await minimalPreset.click();await go('local');await go('global');t('a chosen preset stays when the destination changes',shown(),'Minimal:00000000');
@@ -131,7 +131,7 @@ await globalDest.click();await primary.click();t('third Global created for new c
 // Delayed privacy review cannot publish previous conversation.
 await selfDest.click();let resolvePrivacy;privacyHook=v=>new Promise(r=>{resolvePrivacy=()=>r({action:'continue',value:v,scan:{flagged:true}})});const before=sheet._getManagedShareArtifactCount();const delayed=primary.click();await Promise.resolve();currentConversationId='conv-c';document.dispatchEvent(new CustomEvent('ai-assistant-conversation-reset',{detail:{conversationId:'conv-c'}}));resolvePrivacy();await delayed;t('stale privacy decision creates no artifact',sheet._getManagedShareArtifactCount(),before);privacyHook=async v=>({action:'continue',value:v,scan:{flagged:false}});
 // Direct toolbar download also enters the same page-memory artifact lifecycle registry.
-const directBefore=sheet._getManagedShareArtifactCount();const downloadsBefore=downloads.length;_downloadConversationFormat('yaml');
+const directBefore=sheet._getManagedShareArtifactCount();const downloadsBefore=downloads.length;await _saveConversationFile('yaml');
 t('direct toolbar download invoked',downloads.length,downloadsBefore+1);t('direct toolbar filename identifies local-save YAML role',downloads.at(-1)?.name,'ai-conversation-local-save-yaml-20260829.yaml');t('direct toolbar download tracked',sheet._getManagedShareArtifactCount(),directBefore+1);
 artifactRows=sheet.querySelectorAll('.ai-assistant-conv-share-artifact');const directDownloadRow=artifactRows.find(r=>byText(r,'Local save'));const directForget=directDownloadRow ? byText(directDownloadRow,'Forget') : null;t('direct toolbar download has Forget',!!directForget);await directForget.click();t('direct toolbar download can be forgotten',sheet._getManagedShareArtifactCount(),directBefore);
 // First-class Save file lifecycle is truthful: forget record only, external file remains user-controlled.

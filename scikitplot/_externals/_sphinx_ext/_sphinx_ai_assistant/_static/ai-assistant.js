@@ -841,7 +841,6 @@
      *
      * @type {string}
      */
-    var _EXPORT_LINK_MODE_KEY = 'ai-assistant-export-link-mode';
 
     /**
      * localStorage key for the Copy representation mode.
@@ -971,52 +970,6 @@
             return '';
         }
     }
-
-    /**
-     * Whether export share-link mode is active.
-     *
-     * ``true`` (default) → clicking an export format opens the "Share
-     *                       conversation" sheet, which generates a blob URL
-     *                       the user can copy/open.
-     * ``false``           → clicking an export format downloads the file.
-     *
-     * Persisted in localStorage so the preference survives page reloads.
-     * Falls back gracefully when storage is unavailable (private mode,
-     * storage quota exceeded, cross-origin iframe, etc.).
-     *
-     * Default resolution:
-     *   - No stored value yet (`null`)   → `true`  (link mode open by default)
-     *   - Stored value is `'true'`       → `true`
-     *   - Stored value is anything else  → `false` (explicit prior opt-out)
-     *
-     * @type {boolean}
-     */
-    var _exportLinkMode = (function () {
-        try {
-            var _stored = localStorage.getItem(_EXPORT_LINK_MODE_KEY);
-            return _stored === null ? true : _stored === 'true';
-        } catch (_) {
-            return true;
-        }
-    }());
-
-    /**
-     * Registry of callbacks notified on every export-state change.
-     *
-     * Each subscriber is a ``function (state)`` where:
-     *   ``state.linkMode`` {boolean} — current value of ``_exportLinkMode``.
-     *
-     * Design: a plain array (not an EventEmitter) to avoid adding a framework
-     * dependency.  Register via ``_exportStateListeners.push(fn)``.
-     * Deregistration is not needed for panel-lifetime surfaces — all registered
-     * callbacks live exactly as long as the panel that owns them.
-     *
-     * Errors thrown by individual subscribers are swallowed inside
-     * ``_notifyExportState`` so one broken surface cannot block others.
-     *
-     * @type {Array<function>}
-     */
-    var _exportStateListeners = [];
 
     // B40 — Internal lifecycle coordination is private to the assistant.
     // Public document events are a separate, explicit same-origin integration
@@ -1696,7 +1649,6 @@
         // for the export link affordance. Geometry intentionally matches `upload`
         // while remaining a distinct semantic registry entry.
         // Mirrors share-link.svg / _SVG_SHARE_LINK in _static/__init__.py.
-        linkMode: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M3.75 6.5a.25.25 0 0 0-.25.25v6.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25v-6.5a.25.25 0 0 0-.25-.25h-1a.75.75 0 0 1 0-1.5h1c.966 0 1.75.784 1.75 1.75v6.5A1.75 1.75 0 0 1 12.25 15h-8.5A1.75 1.75 0 0 1 2 13.25v-6.5C2 5.784 2.784 5 3.75 5h1a.75.75 0 0 1 0 1.5ZM7.823.177a.25.25 0 0 1 .354 0l2.896 2.896a.25.25 0 0 1-.177.427H8.75v5.75a.75.75 0 0 1-1.5 0V3.5H5.104a.25.25 0 0 1-.177-.427Z"></path></svg>',
         // GitHub Octicon "database" — additive and not wired to a control yet.
         // Mirrors database.svg / _SVG_DATABASE in _static/__init__.py.
         database: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 3.5c0-.626.292-1.165.7-1.59.406-.422.956-.767 1.579-1.041C4.525.32 6.195 0 8 0c1.805 0 3.475.32 4.722.869.622.274 1.172.62 1.578 1.04.408.426.7.965.7 1.591v9c0 .626-.292 1.165-.7 1.59-.406.422-.956.767-1.579 1.041C11.476 15.68 9.806 16 8 16c-1.805 0-3.475-.32-4.721-.869-.623-.274-1.173-.62-1.579-1.04-.408-.426-.7-.965-.7-1.591Zm1.5 0c0 .133.058.318.282.551.227.237.591.483 1.101.707C4.898 5.205 6.353 5.5 8 5.5c1.646 0 3.101-.295 4.118-.742.508-.224.873-.471 1.1-.708.224-.232.282-.417.282-.55 0-.133-.058-.318-.282-.551-.227-.237-.591-.483-1.101-.707C11.102 1.795 9.647 1.5 8 1.5c-1.646 0-3.101.295-4.118.742-.508.224-.873.471-1.1.708-.224.232-.282.417-.282.55Zm0 4.5c0 .133.058.318.282.551.227.237.591.483 1.101.707C4.898 9.705 6.353 10 8 10c1.646 0 3.101-.295 4.118-.742.508-.224.873-.471 1.1-.708.224-.232.282-.417.282-.55V5.724c-.241.15-.503.286-.778.407C11.475 6.68 9.805 7 8 7c-1.805 0-3.475-.32-4.721-.869a6.15 6.15 0 0 1-.779-.407Zm0 2.225V12.5c0 .133.058.318.282.55.227.237.592.484 1.1.708 1.016.447 2.471.742 4.118.742 1.647 0 3.102-.295 4.117-.742.51-.224.874-.47 1.101-.707.224-.233.282-.418.282-.551v-2.275c-.241.15-.503.285-.778.406-1.247.549-2.917.869-4.722.869-1.805 0-3.475-.32-4.721-.869a6.327 6.327 0 0 1-.779-.406Z"/></svg>',
@@ -6313,19 +6265,19 @@
 
     // ── Clipboard ─────────────────────────────────────────────────────────────
 
-    function copyToClipboard(text, showInlineConfirmation, onSuccess) {
+    function copyToClipboard(text, showInlineConfirmation, onSuccess, message) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text)
                 .then(function () {
-                    showInlineConfirmation ? showInlineSuccessState() : showNotification('Markdown copied to clipboard!');
+                    showInlineConfirmation ? showInlineSuccessState() : showNotification(message || 'Markdown copied to clipboard!');
                     if (typeof onSuccess === 'function') { onSuccess(); }
                 })
                 .catch(function (err) {
                     _log('error', 'AI Assistant: Clipboard API failed:', err);
-                    fallbackCopy(text, showInlineConfirmation, onSuccess);
+                    fallbackCopy(text, showInlineConfirmation, onSuccess, message);
                 });
         } else {
-            fallbackCopy(text, showInlineConfirmation, onSuccess);
+            fallbackCopy(text, showInlineConfirmation, onSuccess, message);
         }
     }
 
@@ -6347,7 +6299,7 @@
         }, 2000);
     }
 
-    function fallbackCopy(text, showInlineConfirmation, onSuccess) {
+    function fallbackCopy(text, showInlineConfirmation, onSuccess, message) {
         var textarea = document.createElement('textarea');
         textarea.value = text;
         textarea.style.position = 'fixed';
@@ -6356,7 +6308,7 @@
         textarea.select();
         try {
             document.execCommand('copy');
-            showInlineConfirmation ? showInlineSuccessState() : showNotification('Markdown copied to clipboard!');
+            showInlineConfirmation ? showInlineSuccessState() : showNotification(message || 'Markdown copied to clipboard!');
             if (typeof onSuccess === 'function') { onSuccess(); }
         } catch (err) {
             _log('error', 'AI Assistant: Fallback copy failed:', err);
@@ -17599,34 +17551,6 @@
     }
 
     /**
-     * R4 — Dispatch to the requested export format.
-     *
-     * Parameters
-     * ----------
-     * format : string, optional
-     *     ``'json'`` | ``'html'`` | ``'txt'`` (default ``'txt'`` for back-compat).
-     */
-    function exportConversation(format) {
-        var fmt = (typeof format === 'string') ? format.toLowerCase() : 'txt';
-        var meta = _getExportFormat(fmt) || _getExportFormat('txt');
-        if (!meta) { return; }
-        _downloadConversationFormat(meta.fmt);
-    }
-
-    /**
-     * Export the conversation as plain-text (.txt download).  Equivalent to the
-     * v1 exportConversation() — preserved for back-compat and user familiarity.
-     *
-     * Notes
-     * -----
-     * User: Output is human-readable but not machine-parseable.  Use JSON export
-     *   for analytics / ML pipelines.
-     */
-    function exportConversationTxt() {
-        _downloadConversationFormat('txt');
-    }
-
-    /**
      * Build the flat ``records`` array — one row per message, all columns present.
      *
      * Direct pandas load (zero preprocessing):
@@ -17919,33 +17843,6 @@
             .replace(/\u2029/g, '\\u2029');
     }
 
-    /**
-     * Export the conversation as a pandas-ready JSON file.
-     *
-     * Output schema (``schema_version: "2.1"``):
-     *
-     * .. code-block:: text
-     *
-     *     {
-     *       "schema_version": "2.1",
-     *       "session":  { id, page_url, page_title, assistant_name,
-     *                     exported_at, exported_at_iso },
-     *       "turns":    [{ turn_index, user: {...}, assistant: {...} }],
-     *       "records":  [flat rows — direct pd.DataFrame() input]
-     *     }
-     *
-     * Notes
-     * -----
-     * User: Open the downloaded .json, then in Python:
-     *   ``df = pd.DataFrame(json.load(open(f))['records'])`` — zero preprocessing.
-     *
-     * Developer: ``records`` is the canonical flat format.  ``turns`` is a human-
-     *   friendly nested view of the same data for manual inspection.
-     */
-    function exportConversationJSON() {
-        _downloadConversationFormat('json');
-    }
-
     /** Human-facing conversation artifact filename with explicit lifecycle provenance.
      *
      * Local Save filenames include a timestamp because they are user-owned snapshots.
@@ -17959,46 +17856,37 @@
         return 'ai-conversation-' + normalizedRole + '-' + meta.fmt + stamp + meta.ext;
     }
 
-    /** One registry-owned serializer path for every direct download. */
-    function _downloadConversationFormat(fmt) {
-        if (_transcript.length === 0) {
-            showNotification('Nothing to export yet', true);
-            return;
-        }
+    /**
+     * Save the conversation as a file: the one way for the menu and the sheet.
+     *
+     * The reader sees the same check for keys and hidden characters as before
+     * every other way out. Returns the record of the file, or null.
+     */
+    async function _saveConversationFile(fmt, contentOptions) {
         var meta = _getExportFormat(fmt);
-        if (!meta || typeof meta.buildStr !== 'function') {
-            showNotification('Export format is not available', true);
-            return;
-        }
-        var snapshot = _buildConversationSnapshot();
-        var content  = meta.buildStr(snapshot);
-        if (!content) {
-            showNotification('Nothing to export yet', true);
-            return;
-        }
+        var snapshot = meta && _buildConversationSnapshot(contentOptions || _conversationContentPreset('complete'));
+        if (!snapshot) { showNotification('There is no conversation to save yet', true); return null; }
+        var conversationId = _getConversationId();
+        var reviewed = await _privacyPreflightReview(snapshot, {
+            title: 'Review before saving', destination: 'a file on this device',
+            cancelLabel: 'Go back', continueLabel: 'Save unchanged'
+        });
+        if (reviewed.action === 'cancel' || conversationId !== _getConversationId()) return null;
+        var content = meta.buildStr(reviewed.value);
         var filename = _conversationArtifactFilename('local-save', meta.fmt);
         _downloadBlob(content, meta.mime, filename);
-        _registerManagedConversationArtifact({
-            kind: 'download',
-            filename: filename,
-            bytes: _utf8ByteLength(content),
-            format: meta.fmt,
-            lifecycle: 'external device file · delete with file manager',
+        showNotification((reviewed.action === 'redact' ? 'Flagged values redacted. ' : '') + 'Saved as ' + filename, false);
+        return _registerManagedConversationArtifact({
+            kind: 'download', filename: filename, bytes: _utf8ByteLength(content), format: meta.fmt,
+            lifecycle: 'external device file · delete with file manager'
         });
-        if (fmt === 'json') {
-            showNotification('JSON exported — load with pd.DataFrame(data[“records”])', false);
-        } else if (fmt === 'html') {
-            showNotification('HTML exported — safe self-contained offline snapshot', false);
-        } else {
-            showNotification(meta.label + ' exported', false);
-        }
     }
 
     /**
      * Build the complete self-contained HTML export string from the current
      * ``_transcript``.
      *
-     * Extracted from ``exportConversationHTML`` so ``exportConversationHTML``
+     * Extracted from the file export so that saving
      * (file download) and ``_buildConvShareSheet`` (blob-URL share link) both
      * operate on exactly the same rendered output — no duplication, single
      * source of truth.
@@ -18159,7 +18047,7 @@
      * Build the conversation as a plain-text string.
      *
      * Extracted parallel to ``_buildConvHtmlString`` so both the download path
-     * (``exportConversationTxt``) and the per-format share sheet
+     * (``_saveConversationFile``) and the share sheet
      * (``_buildFmtSharePanel('txt')``) operate on exactly the same rendered
      * output — single source of truth, no duplication.
      *
@@ -18230,7 +18118,7 @@
      * Build the conversation as a pandas-ready JSON string.
      *
      * Extracted parallel to ``_buildConvHtmlString`` so both the download path
-     * (``exportConversationJSON``) and the per-format share sheet
+     * (``_saveConversationFile``) and the share sheet
      * (``_buildFmtSharePanel('json')``) use exactly the same payload.
      *
      * Returns
@@ -18361,29 +18249,6 @@
             _tomlWriteResourceManifest(lines, 'records.resources', record && record.resources);
         });
         return lines.join('\n') + '\n';
-    }
-
-    /**
-     * Export the conversation as a self-contained HTML file.
-     *
-     * The generated file:
-     *   - Zero external dependencies — CSS is inlined.
-     *   - Supports light and dark mode via prefers-color-scheme.
-     *   - Renders user bubbles right, assistant bubbles left.
-     *   - Shows model badge + rating chip below each assistant message.
-     *   - Embeds the full JSON payload in a
-     *     ``<script type="application/json" id="export-data">`` block.
-     *
-     * Notes
-     * -----
-     * User: Download the file and open it in any browser — works fully offline.
-     *   To extract data: ``JSON.parse(document.getElementById('export-data').textContent)``
-     *
-     * Developer: HTML content is built by ``_buildConvHtmlString()`` (shared
-     *   with the share-link sheet) — edit that function to change export output.
-     */
-    function exportConversationHTML() {
-        _downloadConversationFormat('html');
     }
 
     /**
@@ -18774,164 +18639,55 @@
 
     // ── Export format registry ────────────────────────────────────────────────
     //
-    // THE single source of truth for every conversation-export format, consumed
-    // by both surfaces that offer them:
+    // The one list of formats a conversation can be saved or shared in. The
+    // export menu and the share sheet show it in this order.
     //
-    //   • the toolbar "Export ▾" dropdown   (_buildExportDropdownBtn)
-    //   • the share sheet's format cards    (_buildShareExportSection)
-    //
-    // Before this registry existed each surface kept its own hand-written array
-    // with the same fmt/label/hint/icon fields copied between them. Two arrays
-    // meant the two surfaces could — and did — disagree about order and about
-    // which formats exist at all. Order is now defined exactly once, here, and
-    // both surfaces render it in registry order, so a reader who learns the
-    // sequence in one place finds the same sequence in the other.
-    //
-    // Fields
-    // ------
-    // fmt   : string   Format key passed to exportConversation() / share links.
-    //                  Unique across the registry — it is also the value of the
-    //                  card's ``data-fmt`` attribute, so duplicates would make
-    //                  that attribute useless as a selector.
-    // label : string   Short display name.
-    // hint  : string   One-line summary. Used by the dropdown, and by the card's
-    //                  aria-label.
-    // desc  : string   Longer body text for the richer card UI. Defaults to
-    //                  ``hint`` when a format does not need a separate blurb.
-    // icon  : string   Inline SVG markup.
-    // stub  : boolean  True marks a preview of a format that is not implemented
-    //                  yet. See _stubFormat() below.
-
-    /**
-     * Generic file icon for preview ("soon") formats.
-     *
-     * Deliberately format-agnostic — a plain document with content lines — so a
-     * developer adding YAML, CSV, or XML needs no new artwork. Pass a custom
-     * ``icon`` to :func:`_stubFormat` only when a format has a genuinely
-     * recognisable symbol worth drawing.
-     *
-     * @type {string}
-     */
-    var _EXPORT_STUB_ICON =
-        '<svg viewBox="0 0 24 24" width="14" height="14" fill="none"' +
-        ' stroke="currentColor" stroke-width="2" stroke-linecap="round"' +
-        ' stroke-linejoin="round">' +
-        '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>' +
-        '<polyline points="14 2 14 8 20 8"/>' +
-        '<line x1="8" y1="13" x2="16" y2="13"/>' +
-        '<line x1="8" y1="17" x2="16" y2="17"/>' +
-        '<line x1="9" y1="9" x2="11" y2="9"/>' +
-        '</svg>';
-
-    /**
-     * Template for a not-yet-implemented format.
-     *
-     * Adding a preview is one line — no icon, no wiring, no CSS::
-     *
-     *     _stubFormat('yaml', 'YAML', 'Human-readable config \u2014 CI and tooling.')
-     *
-     * Shipping it is one edit: implement the format in exportConversation() and
-     * move the entry from _EXPORT_STUB_FORMATS to _EXPORT_FORMATS. Nothing about
-     * the card markup, the ordering, or the styling has to change, because the
-     * only difference between a preview and a live format is the ``stub`` flag
-     * this factory sets.
-     *
-     * @param {string} fmt   Format key. Must be unique across the registry.
-     * @param {string} label Short display name.
-     * @param {string} desc  Longer blurb for the card body.
-     * @param {Object} [opts] ``{icon}`` to override the generic file icon.
-     * @returns {Object} A registry entry with ``stub: true``.
-     */
-    function _stubFormat(fmt, label, desc, opts) {
-        var extra = (opts && typeof opts === 'object') ? opts : {};
-        return {
-            fmt:   fmt,
-            label: label,
-            hint:  'Coming soon',
-            desc:  desc,
-            icon:  extra.icon || _EXPORT_STUB_ICON,
-            stub:  true
-        };
-    }
+    // label : short name          hint : what it is good for
+    // desc  : one sentence        icon, mime, ext, buildStr : the file
 
     /** Implemented formats, in canonical display order. */
     var _EXPORT_FORMATS = [
         {
             fmt: 'json', label: 'JSON',
             hint: 'Structured · pandas / APIs',
-            desc: 'Complete structured snapshot for pandas, APIs, tests, and model pipelines.',
-            shareDesc: 'Structured JSON snapshot (schema v2.1 · pandas-ready · v2.0 import-compatible).',
+            desc: 'Structured data for programs. In pandas: pd.DataFrame(data["records"]).',
             mime: 'application/json;charset=utf-8', ext: '.json',
             buildStr: function (snapshot) { return _buildConvJsonString(snapshot); },
-            icon: ICONS.exportJson,
-            capabilities: { structured: true, humanReadable: true, download: true, localPreview: true, selfContained: true, global: true, activeDocument: false, previewKind: 'code' }
+            icon: ICONS.exportJson
         },
         {
             fmt: 'html', label: 'HTML',
             hint: 'Readable · browser view',
-            desc: 'Readable offline conversation page generated by the trusted viewer.',
-            shareDesc: 'Readable offline conversation page generated by the trusted viewer.',
+            desc: 'A page to read in any browser, also without a connection.',
             mime: 'text/html;charset=utf-8', ext: '.html',
             buildStr: function (snapshot) { return _buildConvHtmlString(snapshot); },
-            icon: ICONS.exportHtml,
-            capabilities: { structured: true, humanReadable: true, download: true, localPreview: true, selfContained: true, global: true, activeDocument: true, previewKind: 'rendered' }
+            icon: ICONS.exportHtml
         },
         {
             fmt: 'txt', label: 'Text',
             hint: 'Simple · copy / notes',
-            desc: 'Plain human-readable transcript for editors, notes, and email.',
-            shareDesc: 'Plain human-readable text snapshot.',
+            desc: 'Plain text for notes and email.',
             mime: 'text/plain;charset=utf-8', ext: '.txt',
             buildStr: function (snapshot) { return _buildConvTxtString(snapshot); },
-            icon: ICONS.exportTxt,
-            capabilities: { structured: false, humanReadable: true, download: true, localPreview: true, selfContained: true, global: true, activeDocument: false, previewKind: 'code' }
+            icon: ICONS.exportTxt
         },
         {
             fmt: 'yaml', label: 'YAML',
             hint: 'Structured · human-readable',
-            desc: 'Deterministic YAML 1.2 snapshot for readable structured-data workflows.',
-            shareDesc: 'YAML 1.2 snapshot with strings kept as inert data; no tags, aliases, or custom object types.',
+            desc: 'Structured data that is easy to read (YAML 1.2).',
             mime: 'application/yaml', ext: '.yaml',
             buildStr: function (snapshot) { return _buildConvYamlString(snapshot); },
-            icon: ICONS.exportTxt,
-            capabilities: { structured: true, humanReadable: true, download: true, localPreview: true, selfContained: true, global: true, activeDocument: false, previewKind: 'code' }
+            icon: ICONS.exportTxt
         },
         {
             fmt: 'toml', label: 'TOML',
             hint: 'Structured · tooling / config',
-            desc: 'Deterministic TOML snapshot using tables and arrays of tables.',
-            shareDesc: 'TOML snapshot; optional null fields are omitted under schema-v2 semantics.',
+            desc: 'Structured data for tools that read TOML. Empty fields are left out.',
             mime: 'application/toml', ext: '.toml',
             buildStr: function (snapshot) { return _buildConvTomlString(snapshot); },
-            icon: ICONS.exportTxt,
-            capabilities: { structured: true, humanReadable: true, download: true, localPreview: true, selfContained: true, global: true, activeDocument: false, previewKind: 'code' }
+            icon: ICONS.exportTxt
         }
     ];
-
-    /** No roadmap previews remain in Run 8; retained for extension compatibility. */
-    var _EXPORT_STUB_FORMATS = [];
-
-    /**
-     * What the share sheet renders: every implemented format, then every
-     * preview. One array, one order, no duplicates.
-     *
-     * The toolbar dropdown deliberately renders ``_EXPORT_FORMATS`` only. A
-     * dropdown is a list of things you can do right now; the roadmap belongs in
-     * the richer card UI where a preview can explain itself.
-     */
-    var _EXPORT_CARD_FORMATS = _EXPORT_FORMATS.concat(_EXPORT_STUB_FORMATS);
-
-    /**
-     * Body text for a format card. Falls back to the short hint so a registry
-     * entry never has to repeat itself just to satisfy the card layout.
-     *
-     * @param {Object} opt Registry entry.
-     * @returns {string}
-     */
-    function _exportFormatDesc(opt) {
-        return opt.desc || opt.hint || '';
-    }
-
 
     /**
      * Resolve one implemented export-format record by key.
@@ -18952,216 +18708,19 @@
     }
 
     /**
-     * Accessible name for a format control: the label plus why you would pick
-     * it, or plus its unavailability when it is a preview.
+     * Build the "Export conversation" button and its menu.
      *
-     * Shared by both surfaces so a format is named identically wherever it
-     * appears — the whole point of a single registry.
+     * One press saves the file in a format; the last entry leads to the sheet
+     * where a link is made. The keyboard of the menu is `_bindMenuKeyboard`.
      *
-     * @param {Object} opt Registry entry.
-     * @returns {string}
-     */
-    function _exportFormatAccessibleLabel(opt) {
-        return opt.stub
-            ? opt.label + ' \u2014 export format, not available yet'
-            : opt.label + ' \u2014 ' + opt.hint;
-    }
-
-    /**
-     * What a preview says when someone tries to use it.
-     *
-     * One sentence, defined once, so the share sheet and the toolbar dropdown
-     * cannot answer the same question differently. It names the ready formats
-     * rather than only refusing — the reader's next question is "then what CAN
-     * I use?", and answering it costs nothing.
-     *
-     * @param {string} label Format label, e.g. 'TOML'.
-     * @returns {string}
-     */
-    function _exportPreviewNotice(label) {
-        var ready = _EXPORT_FORMATS.map(function (f) { return f.label; });
-        var list = ready.length > 1
-            ? ready.slice(0, -1).join(', ') + ' and ' + ready[ready.length - 1]
-            : (ready[0] || '');
-        return label + ' export is not available yet. ' + list + ' are ready now.';
-    }
-
-    /**
-     * A polite live region for preview refusals.
-     *
-     * Visually hidden, aria-atomic, mounted by the caller inside whichever
-     * surface is announcing. One per surface rather than one global node: a
-     * live region inside a closed dropdown or a collapsed sheet is not
-     * announced, so the region has to live with the control it speaks for.
-     *
+     * @param {Object} opts  `onShare` opens the sheet; without it there is no
+     *   such entry. `onSelect` runs before every action. `triggerLabel` is the
+     *   visible text of the button.
      * @returns {HTMLElement}
-     */
-    function _createExportLiveRegion() {
-        var live = document.createElement('div');
-        live.className = 'ai-assistant-visually-hidden';
-        live.setAttribute('aria-live', 'polite');
-        live.setAttribute('aria-atomic', 'true');
-        return live;
-    }
-
-    /**
-     * Apply preview semantics to a format control, on ANY surface.
-     *
-     * Previews are focusable but not activatable:
-     *
-     *   • ``aria-disabled`` WITHOUT the ``disabled`` attribute. The earlier
-     *     card implementation used both, which removed previews from the tab
-     *     order and from the reachable accessibility tree — so keyboard and
-     *     screen-reader users never learned another format was coming. These
-     *     are not controls that do nothing; they are roadmap information
-     *     wearing a button, and WAI-ARIA's treatment for that is
-     *     aria-disabled alone: announced as unavailable, still reachable.
-     *   • Activation is refused HERE, in one handler, for pointer and keyboard
-     *     alike — never by CSS ``pointer-events``, which blocks the mouse while
-     *     Enter still reaches the element.
-     *   • The refusal is announced. A focusable control that swallows Enter
-     *     without a word is worse than an unreachable one.
-     *
-     * @param {HTMLElement} el   The control.
-     * @param {Object} opt       Registry entry (must have ``stub: true``).
-     * @param {HTMLElement} live Live region to announce into.
-     * @returns {HTMLElement} ``el``, for chaining.
-     */
-    function _applyExportPreviewSemantics(el, opt, live) {
-        el.setAttribute('aria-disabled', 'true');
-        el.setAttribute('title', opt.label + ' export is not available yet');
-        el.addEventListener('click', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (live) live.textContent = _exportPreviewNotice(opt.label);
-        });
-        return el;
-    }
-
-    /**
-     * The "soon" badge shown on a preview control. Built here so both surfaces
-     * get the same element and the same aria treatment.
-     *
-     * aria-hidden: the accessible name already says "not available yet", and
-     * repeating it would double-announce.
-     *
-     * @param {string} className Surface-specific class.
-     * @returns {HTMLElement}
-     */
-    function _createExportSoonBadge(className) {
-        var badge = document.createElement('span');
-        badge.className = className;
-        badge.setAttribute('aria-hidden', 'true');
-        badge.textContent = 'soon';
-        return badge;
-    }
-
-
-    /**
-     * Resolve the action glyph for the current export mode.
-     *
-     * Share-link mode uses the dedicated local Octicon share linkMode glyph while
-     * download mode deliberately preserves the established exportTxt glyph.
-     * Keeping this in one helper prevents the header trigger and Share-sheet
-     * trigger from drifting visually as the shared mode changes.
-     *
-     * @param {boolean} linkMode
-     * @returns {string}
-     */
-    function _exportActionModeIcon(linkMode) {
-        return linkMode ? ICONS.linkMode : ICONS.exportTxt;
-    }
-
-    /**
-     * Build one synchronized Download / Share-link mode control.
-     *
-     * Every export surface receives its own DOM button, but all buttons are
-     * views over the same ``_exportLinkMode`` state.  This avoids duplicate
-     * element ids and the nested-interactive ``div role=button > button``
-     * pattern that previously made secondary sheet toolbars stale or awkward
-     * for keyboard/screen-reader users.
-     *
-     * @param {Object} opts Surface classes and optional state callback.
-     * @returns {HTMLButtonElement}
-     */
-    function _buildExportModeControl(opts) {
-        var options = (opts && typeof opts === 'object') ? opts : {};
-        var row = document.createElement('button');
-        row.type = 'button';
-        row.className = (options.rowClass || '') +
-            ' ai-assistant-mic-popup-toggle ai-assistant-export-mode-control';
-        if (options.menu === true) {
-            row.setAttribute('role', 'menuitemcheckbox');
-            row.setAttribute('tabindex', '-1');
-        }
-
-        var icon = document.createElement('span');
-        icon.className = options.iconClass || '';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.innerHTML = ICONS.linkChain;
-
-        var label = document.createElement('span');
-        label.className = options.labelClass || '';
-
-        var track = document.createElement('span');
-        track.className = 'ai-assistant-mic-toggle-track';
-        track.setAttribute('aria-hidden', 'true');
-        var thumb = document.createElement('span');
-        thumb.className = 'ai-assistant-mic-toggle-thumb';
-        track.appendChild(thumb);
-
-        row.appendChild(icon);
-        row.appendChild(label);
-        row.appendChild(track);
-
-        function sync(state) {
-            var on = !!(state && state.linkMode);
-            var modeText = on ? 'Share link' : 'Download';
-            icon.innerHTML = on ? ICONS.linkChain : ICONS.exportTxt;
-            label.textContent = modeText;
-            row.setAttribute('title', 'Export action: ' + modeText);
-            row.setAttribute('aria-label', 'Export action mode: ' + modeText);
-            if (options.menu === true) {
-                row.setAttribute('aria-checked', on ? 'true' : 'false');
-            } else {
-                row.setAttribute('aria-pressed', on ? 'true' : 'false');
-            }
-            if (typeof options.onState === 'function') {
-                options.onState({ linkMode: on });
-            }
-        }
-
-        _exportStateListeners.push(sync);
-        sync({ linkMode: _exportLinkMode });
-
-        if (options.preventMouseDown === true) {
-            row.addEventListener('mousedown', function (e) { e.preventDefault(); });
-        }
-        row.addEventListener('click', function (e) {
-            e.stopPropagation();
-            _setExportLinkMode(!_exportLinkMode);
-        });
-        return row;
-    }
-
-    /**
-     * Build the "Export ▾" header button with a dropdown of every implemented
-     * format.
-     *
-     * The option list and its order come from ``_EXPORT_FORMATS`` — the same
-     * registry the share sheet's format cards render — so the two surfaces can
-     * never disagree about what exists or in what order.
-     *
-     * Behaviour mirrors _buildBubbleMore: the dropdown opens on click of the main
-     * button, closes on outside click, and is keyboard-accessible via tabindex.
-     *
-     * Returns
-     * -------
-     * HTMLElement  A wrapper div containing trigger button + dropdown menu.
      */
     function _buildExportDropdownBtn(opts) {
         var options    = (opts && typeof opts === 'object') ? opts : {};
-        var onLinkMode = typeof options.onLinkMode === 'function' ? options.onLinkMode : null;
+        var onShare = typeof options.onShare === 'function' ? options.onShare : null;
         var onSelect = typeof options.onSelect === 'function' ? options.onSelect : null;
         var triggerLabelText = typeof options.triggerLabel === 'string'
             ? options.triggerLabel : '';
@@ -19187,7 +18746,7 @@
         // making the icon render at full viewBox size when hosted.
         var iconSpan = document.createElement('span');
         iconSpan.setAttribute('aria-hidden', 'true');
-        iconSpan.innerHTML = _exportActionModeIcon(_exportLinkMode);
+        iconSpan.innerHTML = ICONS.exportTxt;
         trigger.appendChild(iconSpan);
         if (triggerLabelText) {
             var visibleTriggerLabel = document.createElement('span');
@@ -19207,102 +18766,52 @@
         menu.setAttribute('role', 'menu');
         menu.setAttribute('data-open', 'false');
 
-        // Same registry, same order, same preview logic as the share sheet's
-        // format cards. The two surfaces previously rendered different sets —
-        // the menu had no previews at all — so a reader who saw "TOML soon" in
-        // the sheet found no trace of it in the menu and could not tell whether
-        // it had been removed or had never existed. One list answers that.
-        var menuLive = _createExportLiveRegion();
-
-        _EXPORT_CARD_FORMATS.forEach(function (opt) {
+        function addItem(label, hint, iconHtml, action) {
             var item = document.createElement('button');
-            item.className = 'ai-assistant-export-menu-item' +
-                (opt.stub ? ' ai-assistant-export-menu-item--stub' : '');
+            item.className = 'ai-assistant-export-menu-item';
             item.type = 'button';
             item.setAttribute('role', 'menuitem');
             item.setAttribute('tabindex', '-1');
-            item.setAttribute('aria-label', _exportFormatAccessibleLabel(opt));
+            item.setAttribute('aria-label', label + ' \u2014 ' + hint);
 
             var icon = document.createElement('span');
             icon.setAttribute('aria-hidden', 'true');
-            icon.innerHTML = opt.icon;
+            icon.innerHTML = iconHtml;
             item.appendChild(icon);
 
-            var textBlock = document.createElement('span');
-            textBlock.className = 'ai-assistant-export-menu-text';
+            var text = document.createElement('span');
+            text.className = 'ai-assistant-export-menu-text';
+            [['label', label], ['hint', hint]].forEach(function (part) {
+                var line = document.createElement('span');
+                line.className = 'ai-assistant-export-menu-' + part[0];
+                line.textContent = part[1];
+                text.appendChild(line);
+            });
+            item.appendChild(text);
 
-            var labelEl = document.createElement('span');
-            labelEl.className = 'ai-assistant-export-menu-label';
-            labelEl.textContent = opt.label;
-
-            var hintEl = document.createElement('span');
-            hintEl.className = 'ai-assistant-export-menu-hint';
-            hintEl.textContent = opt.hint;
-
-            textBlock.appendChild(labelEl);
-            textBlock.appendChild(hintEl);
-            item.appendChild(textBlock);
-
-            if (opt.stub) {
-                item.appendChild(
-                    _createExportSoonBadge('ai-assistant-export-menu-soon'));
-            }
-
-            // Prevent mousedown from moving keyboard focus away from the trigger.
-            // Without this, Safari and Firefox fire focusout on the trigger before
-            // the click event reaches the item (because tabindex="-1" items do not
-            // receive focus on mouse-click in those browsers).  The focusout handler
-            // then calls _closeExportMenu → display:none → browser cancels the click
-            // (element hidden between mousedown and mouseup).  preventDefault keeps
-            // focus on the trigger, no focusout fires, and the click lands correctly.
+            // Safari and Firefox do not focus a pressed entry. Without this the
+            // trigger loses the focus, focusout closes the menu, and the click
+            // finds nothing.
             item.addEventListener('mousedown', function (e) { e.preventDefault(); });
-
-            if (opt.stub) {
-                // Refuse and announce — the shared path, identical to the card.
-                // The menu deliberately stays OPEN: nothing happened, so
-                // closing it would look like the click had worked, and it would
-                // also tear down the live region before it could be read.
-                _applyExportPreviewSemantics(item, opt, menuLive);
-            } else {
-                (function (fmt) {
-                    item.addEventListener('click', function (e) {
-                        e.stopPropagation();
-                        _closeExportMenu(menu, trigger);
-                        if (onSelect) { onSelect(fmt); }
-                        if (_exportLinkMode && onLinkMode) {
-                            onLinkMode(fmt);
-                        } else {
-                            exportConversation(fmt);
-                        }
-                    });
-                }(opt.fmt));
-            }
-
+            item.addEventListener('click', function (e) {
+                e.stopPropagation();
+                _closeExportMenu(menu, trigger);
+                if (onSelect) onSelect();
+                action();
+            });
             menu.appendChild(item);
+        }
+
+        _EXPORT_FORMATS.forEach(function (format) {
+            addItem('Save as ' + format.label, format.hint, format.icon, function () { _saveConversationFile(format.fmt); });
         });
-
-        menu.appendChild(menuLive);
-
-        // ── Mode-toggle row (download ↔ share-link) ───────────────────────────
-        // One real button owns the interaction; the track/thumb are visual
-        // children.  Every dropdown instance subscribes to shared export state,
-        // so sheet toolbars cannot drift from the header dropdown.
-        var modeSep = document.createElement('div');
-        modeSep.className = 'ai-assistant-export-menu-sep';
-        menu.appendChild(modeSep);
-
-        var modeRow = _buildExportModeControl({
-            rowClass: 'ai-assistant-export-menu-mode-row',
-            iconClass: 'ai-assistant-export-menu-mode-icon',
-            labelClass: 'ai-assistant-export-menu-mode-label',
-            menu: true,
-            preventMouseDown: true,
-            onState: function (state) {
-                iconSpan.innerHTML = _exportActionModeIcon(state.linkMode);
-                wrapper.setAttribute('data-link-mode', state.linkMode ? 'true' : 'false');
-            }
-        });
-        menu.appendChild(modeRow);
+        if (onShare) {
+            var separator = document.createElement('div');
+            separator.className = 'ai-assistant-export-menu-sep';
+            separator.setAttribute('role', 'separator');
+            menu.appendChild(separator);
+            addItem('Share a link\u2026', 'Choose what it holds first', ICONS.linkChain, onShare);
+        }
 
         // ── Toggle open/close ─────────────────────────────────────────────────
         trigger.addEventListener('pointerdown', function () { _hapticFeedback([8]); });
@@ -19313,38 +18822,7 @@
             if (!isOpen) {
                 menu.setAttribute('data-open', 'true');
                 trigger.setAttribute('aria-expanded', 'true');
-                // Focus the first actionable/announced menu control.
-                _focusExportMenuControl(menu, 0);
             }
-        });
-
-        // Roving keyboard navigation covers live formats, preview formats, and
-        // the Download/Share-link mode control.  Previously only the first
-        // format got tabindex=0, leaving the mode row unreachable by keyboard.
-        menu.addEventListener('keydown', function (e) {
-            var controls = _exportMenuControls(menu);
-            if (!controls.length) { return; }
-            var current = controls.indexOf(document.activeElement);
-            var next = current;
-            if (e.key === 'ArrowDown') {
-                next = current < 0 ? 0 : (current + 1) % controls.length;
-            } else if (e.key === 'ArrowUp') {
-                next = current < 0 ? controls.length - 1
-                    : (current - 1 + controls.length) % controls.length;
-            } else if (e.key === 'Home') {
-                next = 0;
-            } else if (e.key === 'End') {
-                next = controls.length - 1;
-            } else if (e.key === 'Escape') {
-                e.preventDefault();
-                _closeExportMenu(menu, trigger);
-                trigger.focus();
-                return;
-            } else {
-                return;
-            }
-            e.preventDefault();
-            _focusExportMenuControl(menu, next);
         });
 
         // ── Close on focus-out ────────────────────────────────────────────────
@@ -19371,25 +18849,6 @@
         return wrapper;
     }
 
-    /** Return every keyboard-addressable control in an export menu. */
-    function _exportMenuControls(menu) {
-        if (!menu) { return []; }
-        return Array.prototype.slice.call(menu.querySelectorAll(
-            '[role="menuitem"], [role="menuitemcheckbox"]'
-        ));
-    }
-
-    /** Move the export menu's single roving tabindex and focus it. */
-    function _focusExportMenuControl(menu, index) {
-        var controls = _exportMenuControls(menu);
-        if (!controls.length) { return; }
-        var safeIndex = Math.max(0, Math.min(index, controls.length - 1));
-        controls.forEach(function (it, i) {
-            it.setAttribute('tabindex', i === safeIndex ? '0' : '-1');
-        });
-        try { controls[safeIndex].focus(); } catch (_e) {}
-    }
-
     /**
      * Close the export dropdown menu and restore trigger state.
      *
@@ -19401,9 +18860,6 @@
     function _closeExportMenu(menu, trigger) {
         menu.setAttribute('data-open', 'false');
         trigger.setAttribute('aria-expanded', 'false');
-        _exportMenuControls(menu).forEach(function (it) {
-            it.setAttribute('tabindex', '-1');
-        });
     }
 
     /**
@@ -37087,243 +36543,10 @@
      *
      * @returns {HTMLElement}
      */
-    /**
-     * Build the inline export accordion section for the share sheet.
-     *
-     * Produces a self-contained DOM subtree that sits above the share
-     * targets list in the share sheet.  The section is structurally an
-     * accordion: a trigger row that collapses/expands a body containing
-     * format cards and a share-link mode toggle.
-     *
-     * This is the richer, extended counterpart of the toolbar export
-     * dropdown.  Both surfaces share state via ``_exportStateListeners``
-     * (registered here) and ``_setExportLinkMode`` (the single source of
-     * truth for ``_exportLinkMode``).
-     *
-     * Parameters
-     * ----------
-     * opts : object
-     *     ``onLinkMode {function(fmt)}`` — called with the format key
-     *     (``'json'`` | ``'html'`` | ``'txt'``) when the user clicks a
-     *     format card while share-link mode is ON.  Typically opens the
-     *     unified Share conversation sheet via the central dispatcher.
-     *
-     * Returns
-     * -------
-     * HTMLElement
-     *     Assembled ``.ai-assistant-share-export-section`` element.
-     *
-     * Notes
-     * -----
-     * User: Click "Export" to expand format options.  Toggle "Share link"
-     *   to switch between downloading the file and creating a shareable URL.
-     *   The toggle is synced with the Export button in the toolbar — both
-     *   always show the same mode.
-     *
-     * Developer: ``onLinkMode`` delegates to the same central Share dispatcher
-     *   used by toolbar dropdowns.  No caller owns JSON/HTML/TXT sheet refs.
-     *
-     * Developer: Every Download/Share control is its own button subscribed to
-     *   ``_exportStateListeners``.  There are deliberately no singleton toggle
-     *   ids and no nested interactive controls; state synchronisation is data-
-     *   driven rather than DOM-query-driven.
-     *
-     * Developer: A listener is pushed onto ``_exportStateListeners`` during
-     *   construction.  It lives as long as the panel (panel-lifetime surface)
-     *   so no deregistration is needed — see the registry docblock.
-     */
-    function _buildShareExportSection(opts) {
-        var options    = (opts && typeof opts === 'object') ? opts : {};
-        var onLinkMode = typeof options.onLinkMode === 'function' ? options.onLinkMode : null;
-
-        // Formats come from the shared registry — see _EXPORT_CARD_FORMATS.
-        // Order is implemented-formats-then-previews, identical at every width,
-        // because DOM order is the only order: nothing is hidden, moved, or
-        // duplicated by a breakpoint.
-        //
-        // The previous local array listed the TOML preview TWICE, as symmetric
-        // bookends around the live formats. Two consequences, both bugs:
-        //   • the same data-fmt value appeared on two elements, so it could not
-        //     be used as a selector — which is precisely what its own comment
-        //     claimed it was for;
-        //   • the reflowing auto-fit grid placed the leading preview in a
-        //     different visual position at every container width, so the
-        //     reading order changed as the panel resized.
-
-        // ── Section wrapper ───────────────────────────────────────────────────
-        var section = document.createElement('div');
-        section.className = 'ai-assistant-share-export-section';
-
-        // ── Trigger row ───────────────────────────────────────────────────────
-        var triggerBtn = document.createElement('button');
-        triggerBtn.type = 'button';
-        triggerBtn.className = 'ai-assistant-share-export-trigger';
-        triggerBtn.setAttribute('aria-expanded', 'false');
-        triggerBtn.setAttribute('aria-controls', 'ai-assistant-share-export-body');
-        triggerBtn.setAttribute('aria-label', 'Export conversation — expand options');
-
-        var triggerLhs = document.createElement('span');
-        triggerLhs.className = 'ai-assistant-share-export-trigger-lhs';
-
-        var triggerIcon = document.createElement('span');
-        triggerIcon.setAttribute('aria-hidden', 'true');
-        triggerIcon.className = 'ai-assistant-share-export-trigger-icon';
-        triggerIcon.innerHTML = _exportActionModeIcon(_exportLinkMode);
-
-        var triggerLabel = document.createElement('span');
-        triggerLabel.textContent = 'Export';
-
-        triggerLhs.appendChild(triggerIcon);
-        triggerLhs.appendChild(triggerLabel);
-
-        var triggerRhs = document.createElement('span');
-        triggerRhs.className = 'ai-assistant-share-export-trigger-rhs';
-
-        var modeBadge = document.createElement('span');
-        modeBadge.className = 'ai-assistant-share-export-mode-badge';
-        modeBadge.textContent = _exportLinkMode ? 'Link' : 'Download';
-
-        var chevron = document.createElement('span');
-        chevron.className = 'ai-assistant-share-export-chevron';
-        chevron.setAttribute('aria-hidden', 'true');
-        chevron.innerHTML = ICONS.chevronDown;
-
-        triggerRhs.appendChild(modeBadge);
-        triggerRhs.appendChild(chevron);
-
-        triggerBtn.appendChild(triggerLhs);
-        triggerBtn.appendChild(triggerRhs);
-
-        // ── Collapsible body ──────────────────────────────────────────────────
-        var body = document.createElement('div');
-        body.className = 'ai-assistant-share-export-body';
-        body.id = 'ai-assistant-share-export-body';
-        body.setAttribute('data-open', 'false');
-        body.setAttribute('aria-hidden', 'true');
-        body.setAttribute('inert', '');
-
-        // The 0fr → 1fr accordion animation requires exactly ONE immediate
-        // grid child.  Keep every export control inside this inner wrapper so
-        // the collapsed state contributes zero height; otherwise implicit grid
-        // rows from cards/live-region/mode controls remain in normal flow and
-        // leave a blank gap above the share-target divider.
-        var bodyInner = document.createElement('div');
-        bodyInner.className = 'ai-assistant-share-export-body-inner';
-
-        // ── Format cards ──────────────────────────────────────────────────────
-        var cardsGrid = document.createElement('div');
-        cardsGrid.className = 'ai-assistant-share-export-cards';
-
-        // Polite live region: a preview card that is activated says why nothing
-        // happened, instead of being a control that silently ignores the reader.
-        var cardsLive = _createExportLiveRegion();
-
-        _EXPORT_CARD_FORMATS.forEach(function (opt) {
-            var card = document.createElement('button');
-            card.type = 'button';
-            // data-fmt is unique per card now that the registry holds each
-            // format exactly once, so it is a usable selector for styling and
-            // for tests.
-            card.setAttribute('data-fmt', opt.fmt);
-            card.className = 'ai-assistant-share-export-card' +
-                (opt.stub ? ' ai-assistant-share-export-card--stub' : '');
-            card.setAttribute('aria-label', _exportFormatAccessibleLabel(opt));
-
-            // Preview semantics come from the shared helper — see
-            // _applyExportPreviewSemantics. Deliberately NOT re-implemented
-            // here: a second copy of "how a preview behaves" is exactly the
-            // duplication that made the two surfaces diverge in the first
-            // place.
-            if (opt.stub) {
-                _applyExportPreviewSemantics(card, opt, cardsLive);
-            }
-
-            var cardIcon = document.createElement('span');
-            cardIcon.className = 'ai-assistant-share-export-card-icon';
-            cardIcon.setAttribute('aria-hidden', 'true');
-            cardIcon.innerHTML = opt.icon;
-
-            var cardLabel = document.createElement('span');
-            cardLabel.className = 'ai-assistant-share-export-card-label';
-            cardLabel.textContent = opt.label;
-
-            var cardHint = document.createElement('span');
-            cardHint.className = 'ai-assistant-share-export-card-hint';
-            cardHint.textContent = _exportFormatDesc(opt);
-
-            card.appendChild(cardIcon);
-            card.appendChild(cardLabel);
-            card.appendChild(cardHint);
-
-            if (opt.stub) {
-                // "soon" badge — positional overlay at top-right of card.
-                card.appendChild(
-                    _createExportSoonBadge('ai-assistant-share-export-card-soon'));
-            } else {
-                // Active cards: wire click to export or share-link dispatch.
-                (function (fmt) {
-                    card.addEventListener('click', function (e) {
-                        e.stopPropagation();
-                        if (_exportLinkMode && onLinkMode) {
-                            onLinkMode(fmt);
-                        } else {
-                            exportConversation(fmt);
-                        }
-                    });
-                }(opt.fmt));
-            }
-
-            cardsGrid.appendChild(card);
-        });
-
-        bodyInner.appendChild(cardsGrid);
-        bodyInner.appendChild(cardsLive);
-
-        // ── Mode-toggle row ───────────────────────────────────────────────────
-        var modeSep = document.createElement('div');
-        modeSep.className = 'ai-assistant-share-export-sep';
-        bodyInner.appendChild(modeSep);
-
-        var modeRow = _buildExportModeControl({
-            rowClass: 'ai-assistant-share-export-mode-row',
-            iconClass: 'ai-assistant-share-export-mode-icon',
-            labelClass: 'ai-assistant-share-export-mode-label',
-            onState: function (state) {
-                triggerIcon.innerHTML = _exportActionModeIcon(state.linkMode);
-                modeBadge.textContent = state.linkMode ? 'Link' : 'Download';
-                section.setAttribute('data-link-mode', state.linkMode ? 'true' : 'false');
-            }
-        });
-        bodyInner.appendChild(modeRow);
-
-        // ── Accordion toggle ──────────────────────────────────────────────────
-        triggerBtn.addEventListener('click', function () {
-            var isOpen = body.getAttribute('data-open') === 'true';
-            var willOpen = !isOpen;
-            body.setAttribute('data-open', willOpen ? 'true' : 'false');
-            body.setAttribute('aria-hidden', willOpen ? 'false' : 'true');
-            if (willOpen) {
-                body.removeAttribute('inert');
-            } else {
-                body.setAttribute('inert', '');
-            }
-            triggerBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-        });
-
-        // ── Assemble ──────────────────────────────────────────────────────────
-        // One immediate child is intentional: CSS collapses the body grid row
-        // itself, so the divider/share list move directly below the trigger
-        // while closed.
-        body.appendChild(bodyInner);
-        section.appendChild(triggerBtn);
-        section.appendChild(body);
-        return section;
-    }
-
     function _buildShareSheet(opts) {
         var sheetOpts  = (opts && typeof opts === 'object') ? opts : {};
-        var onLinkMode = typeof sheetOpts.onLinkMode === 'function'
-            ? sheetOpts.onLinkMode : null;
+        var onShareConversation = typeof sheetOpts.onShareConversation === 'function'
+            ? sheetOpts.onShareConversation : null;
         var cfg = _cfg();
         var label = (typeof cfg.panelShareLabel === 'string' &&
             cfg.panelShareLabel) || 'Share';
@@ -37347,72 +36570,56 @@
         head.appendChild(hClose);
         sheet.appendChild(head);
 
-        // ── Inline export accordion (before share targets) ────────────────────
-        // Only added when an onLinkMode dispatch callback is available (i.e.
-        // when the convShareSheet* refs have been wired by createAIPanel).
-        var exportSection = _buildShareExportSection({ onLinkMode: onLinkMode });
-        sheet.appendChild(exportSection);
-
-        // Hairline divider between export section and share targets.
-        var exportDivider = document.createElement('div');
-        exportDivider.className = 'ai-assistant-share-export-divider';
-        sheet.appendChild(exportDivider);
-
         var bodyEl = document.createElement('div');
         bodyEl.className = 'ai-assistant-panel-privacy-body ai-assistant-panel-share-list';
 
-        // Always include the current URL prominently — copyable on click.
+        // One address for what is shown, copied and sent, read when the sheet
+        // opens: the reader may have gone to another section meanwhile.
+        var address = '';
         var urlRow = document.createElement('div');
         urlRow.className = 'ai-assistant-panel-share-url';
         var urlInput = document.createElement('input');
         urlInput.type = 'text';
         urlInput.readOnly = true;
-        urlInput.value = ((typeof _pageUrl === 'function') ? _pageUrl() : ((typeof location !== 'undefined') ? location.href : ''));
         urlInput.setAttribute('aria-label', 'Page URL');
         urlInput.addEventListener('focus', function () { urlInput.select(); });
         urlRow.appendChild(urlInput);
         bodyEl.appendChild(urlRow);
+        sheet._beforeOpen = function () { address = urlInput.value = _pageUrl(); };
+        sheet._beforeOpen();
 
-        var targets = Array.isArray(cfg.panelShareTargets) ? cfg.panelShareTargets : [];
-        targets.forEach(function (t) {
+        function addTarget(id, label, action) {
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'ai-assistant-panel-share-target';
-            btn.setAttribute('aria-label', t.label || t.id);
-
+            btn.setAttribute('data-target', id);
             var icon = document.createElement('span');
             icon.className = 'ai-assistant-panel-share-target-icon';
             icon.setAttribute('aria-hidden', 'true');
             icon.innerHTML = ICONS.share;     // ICONS constant — safe.
             btn.appendChild(icon);
-
             var lbl = document.createElement('span');
-            lbl.textContent = t.label || t.id;
+            lbl.textContent = label;
             btn.appendChild(lbl);
+            btn.addEventListener('click', action);
+            bodyEl.appendChild(btn);
+        }
 
-            btn.addEventListener('click', function () {
+        (Array.isArray(cfg.panelShareTargets) ? cfg.panelShareTargets : []).forEach(function (t) {
+            addTarget(t.id, t.label || t.id, function () {
                 if (t.id === 'copy_link' || !t.url_template) {
-                    _copyShareLink();
-                    sheet.setAttribute('data-open', 'false');
-                    return;
+                    copyToClipboard(address, false, null, 'Link copied');
+                } else {
+                    window.open(String(t.url_template)
+                        .replace(/\{url\}/g, encodeURIComponent(address))
+                        .replace(/\{title\}/g, encodeURIComponent(_pageTitle())), '_blank', 'noopener,noreferrer');
                 }
-                // Build target URL with {url} and {title} placeholders.
-                var pageUrl   = ((typeof _pageUrl === 'function') ? _pageUrl() : ((typeof location !== 'undefined') ? location.href : ''));
-                var pageTitle = ((typeof _pageTitle === 'function') ? _pageTitle() : ((typeof document !== 'undefined' && document.title) ? String(document.title) : ''));
-                var u = String(t.url_template)
-                    .replace(/\{url\}/g,   encodeURIComponent(pageUrl))
-                    .replace(/\{title\}/g, encodeURIComponent(pageTitle));
-                try {
-                    var w = window.open(u, '_blank', 'noopener,noreferrer');
-                    // Newer browsers honour rel via the third arg above; for
-                    // older ones, fall back to clearing opener defensively.
-                    if (w) { try { w.opener = null; } catch (_) {} }
-                } catch (_) {}
                 sheet.setAttribute('data-open', 'false');
             });
-
-            bodyEl.appendChild(btn);
         });
+        if (onShareConversation) {
+            addTarget('conversation', 'Share this conversation\u2026', onShareConversation);
+        }
 
         sheet.appendChild(bodyEl);
         return sheet;
@@ -37758,7 +36965,7 @@
         panel.setAttribute('data-fmt', meta.fmt);
         var desc = document.createElement('p');
         desc.className = 'ai-assistant-conv-share-subnote';
-        desc.textContent = meta.shareDesc || meta.desc || '';
+        desc.textContent = meta.desc;
         panel.appendChild(desc);
         return panel;
     }
@@ -38846,23 +38053,21 @@
             var recoveringGlobal = selectedDestination === 'global' && _pendingGlobalCreate && resultState && resultState.phase === 'outcome_unknown';
             var destinationLabel = selectedDestination === 'global' ? 'the configured Global Share service'
                 : selectedDestination === 'self_contained' ? 'a self-contained link'
-                : selectedDestination === 'download' ? 'a local device file' : 'a temporary local preview';
+                : 'a temporary local preview';
+            if (selectedDestination === 'download') {
+                var options = Object.assign({}, contentOptions);
+                var saved = await _saveConversationFile(meta.fmt, options);
+                if (!saved) return;
+                resultState = { kind: 'download', artifactId: saved.id, filename: saved.filename, bytes: saved.bytes, format: meta.fmt, stale: false };
+                _renderArtifacts(); _renderResult();
+                return;
+            }
+
             var snapshot = recoveringGlobal ? _pendingGlobalCreate.snapshot : await _reviewShareSnapshot(destinationLabel);
             if (!snapshot) return;
             if (recoveringGlobal && _pendingGlobalCreate.format !== meta.fmt) meta = _getExportFormat(_pendingGlobalCreate.format) || meta;
             var content = meta.buildStr(snapshot); if (!content) return;
             var bytes = _utf8ByteLength(content);
-
-            if (selectedDestination === 'download') {
-                var filename = _conversationArtifactFilename('local-save', meta.fmt);
-                _downloadBlob(content, meta.mime, filename);
-                var saved = _addArtifact({ kind: 'download', filename: filename, bytes: bytes, format: meta.fmt,
-                    lifecycle: 'external device file · delete with file manager' });
-                resultState = { kind: 'download', artifactId: saved.id, filename: filename, bytes: bytes, format: meta.fmt, stale: false };
-                _renderArtifacts(); _renderResult();
-                showNotification(meta.label + ' saved locally as ' + filename + '. The file is controlled by your device.', false);
-                return;
-            }
 
             if (selectedDestination === 'local') {
                 try {
@@ -39087,15 +38292,20 @@
         _managedConversationArtifactRenderHook = _renderArtifacts;
         _setPreset(contentPreset);
         _renderFormat();
-        _refreshGlobalAvailability();
-        _selectDestination('local');
+        _chooseLink();
         _renderArtifacts();
         _restoreReadOnlyGlobalArtifact();
 
-        sheet._selectExportFormat = function (fmt) {
+        /** "Share a link…" was pressed: a link is chosen, a public one where the site can store it. */
+        function _chooseLink() {
             _refreshGlobalAvailability();
-            return _selectFormat(fmt, false);
-        };
+            if (selectedDestination === 'global' || selectedDestination === 'self_contained') return;
+            _selectDestination(destinationButtons.global.disabled ? 'self_contained' : 'global');
+        }
+
+        sheet._beforeOpen = function () { _refreshGlobalAvailability(); _refreshSummary(); };
+        sheet._chooseLink = _chooseLink;
+        sheet._selectExportFormat = function (fmt) { return _selectFormat(fmt, false); };
         sheet._getSelectedExportFormat = function () { return selectedFmt; };
         sheet._getSelectedShareDestination = function () { return selectedDestination; };
         sheet._getManagedShareArtifactCount = function () { return _managedConversationArtifacts.length; };
@@ -40445,20 +39655,6 @@
     }
 
 
-    /**
-     * Copy the current page URL to the clipboard with a small toast.
-     * Best-effort; silently no-ops if the browser blocks clipboard access.
-     */
-    function _copyShareLink() {
-        var url = (typeof location !== 'undefined') ? location.href : '';
-        if (!url) return;
-        try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(url);
-            }
-        } catch (_) {}
-    }
-
     // ── Phase B: Hamburger overflow popover ───────────────────────────────────
 
     /**
@@ -41529,11 +40725,7 @@
         // format through one dispatcher, which selects that format inside the
         // unified Share conversation sheet. ``convShareSheet`` is var-hoisted
         // and assigned before any user interaction can occur.
-        var exportDropdown = _buildExportDropdownBtn({
-            onLinkMode: function (fmt) {
-                _openConversationShare(fmt);
-            },
-        });
+        var exportDropdown = _buildExportDropdownBtn({ onShare: function () { _openConversationShare(); } });
 
         headerActions.appendChild(newChatBtn);
         headerActions.appendChild(exportDropdown);
@@ -43564,9 +42756,7 @@
             // convShareSheet is var-hoisted in createAIPanel
             // and assigned below — closures are safe (same pattern as the
             // toolbar exportDropdown wiring a few lines above).
-            onLinkMode: function (fmt) {
-                _openConversationShare(fmt);
-            },
+            onShareConversation: function () { _openConversationShare(); },
         }) : null;
         if (shareSheet) panel.appendChild(shareSheet);
 
@@ -43577,11 +42767,8 @@
         var linksSheet = (cfgRef.panelLinks !== false) ? _buildLinksSheet() : null;
         if (linksSheet) panel.appendChild(linksSheet);
 
-        // One Share conversation sheet for every implemented export format.
-        // Its JSON/HTML/TXT content panels are created lazily on first use, so
-        // format switching stays inside one stable UI surface without paying
-        // the DOM/state cost of three eagerly-built slide-overs.
-        var convShareSheet = _buildConversationShareSheet('json');
+        // A link is for people, so the page to read is the format it opens with.
+        var convShareSheet = _buildConversationShareSheet('html');
         panel.appendChild(convShareSheet);
 
         // ── Endpoint Configuration Sheet ──────────────────────────────────────
@@ -43707,10 +42894,9 @@
          * opener rather than remembering the now-hidden format/export control.
          * Closing Share therefore returns focus to a visible control.
          */
-        function _openConversationShare(fmt) {
-            if (!convShareSheet ||
-                    typeof convShareSheet._selectExportFormat !== 'function') { return; }
-            if (!convShareSheet._selectExportFormat(fmt)) { return; }
+        function _openConversationShare() {
+            if (!convShareSheet) return;
+            convShareSheet._chooseLink();
 
             var opener = document.activeElement;
             var transitioningFromSheet = _allPanelSheets().some(function (sheet) {
@@ -44548,7 +43734,7 @@
                 var compactExport = _buildExportDropdownBtn({
                     triggerLabel: 'Export conversation',
                     onSelect: function () { _closeSheetActionOverflow(entry, false); },
-                    onLinkMode: function (fmt) { _openConversationShare(fmt); },
+                    onShare: function () { _openConversationShare(); },
                 });
                 compactExport.classList.add('ai-assistant-panel-sheet-overflow-export');
                 var compactExportTrigger = compactExport.querySelector('.ai-assistant-export-trigger');
@@ -45725,72 +44911,6 @@
     }
 
     // ── Mic device management ─────────────────────────────────────────────────
-
-    /**
-     * Notify every registered export-state subscriber.
-     *
-     * Iterates ``_exportStateListeners`` and calls each callback with a
-     * frozen state snapshot ``{ linkMode: boolean }``.  Errors thrown by
-     * individual subscribers are caught and silenced so one broken surface
-     * cannot block the others — the pattern matches the resilience contract
-     * documented on ``_exportStateListeners``.
-     *
-     * Notes
-     * -----
-     * Developer: Always call after mutating ``_exportLinkMode`` (i.e. at the
-     *   end of ``_setExportLinkMode``).  Never call it directly from outside
-     *   the setter — the setter is the single source of truth.
-     *
-     * Developer: The snapshot is constructed inline (not cached) so late-
-     *   registered subscribers always see the current value, even if the
-     *   array is modified during a previous notification round.
-     */
-    function _notifyExportState() {
-        var state = Object.freeze({ linkMode: _exportLinkMode });
-        for (var _nei = 0; _nei < _exportStateListeners.length; _nei++) {
-            try { _exportStateListeners[_nei](state); } catch (_e) { _log('debug', 'export-state subscriber threw', _e); }
-        }
-    }
-
-    /**
-     * Set export share-link mode on or off.
-     *
-     * When enabled (``aria-pressed="true"``), clicking any format item in the
-     * export dropdown opens the "Share conversation" sheet instead of
-     * triggering a file download.  The preference is persisted to
-     * ``localStorage`` so it survives page reloads.
-     *
-     * Parameters
-     * ----------
-     * enabled : boolean
-     *     ``true`` → share-link mode ON; ``false`` → download mode (default).
-     *
-     * Notes
-     * -----
-     * Developer: This function is the single source of truth for
-     *   ``_exportLinkMode``.  Always call it instead of mutating the variable
-     *   directly so localStorage, the toggle's ``aria-pressed``, the title
-     *   tooltip, and all ``_exportStateListeners`` subscribers stay in sync.
-     *
-     * Developer: Subscribers registered in ``_exportStateListeners`` (e.g.
-     *   the share-sheet inline export section) are notified via
-     *   ``_notifyExportState()`` at the end of every call so both surfaces
-     *   always reflect the same mode without polling or manual wiring.
-     */
-    function _setExportLinkMode(enabled) {
-        _exportLinkMode = !!enabled;
-
-        // Persist preference.
-        try {
-            localStorage.setItem(
-                _EXPORT_LINK_MODE_KEY, _exportLinkMode ? 'true' : 'false');
-        } catch (_e) {}
-
-        // Every rendered control is an observer.  No DOM id or singleton
-        // query is authoritative here because the panel may contain several
-        // independent export dropdowns at once (header + open sheet toolbar).
-        _notifyExportState();
-    }
 
     function _setFeedbackDomIntegrationMode(enabled) {
         _feedbackDomIntegrationEnabled = !!enabled;

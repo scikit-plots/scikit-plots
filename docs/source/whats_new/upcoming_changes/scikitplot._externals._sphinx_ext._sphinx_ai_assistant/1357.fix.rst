@@ -1,0 +1,5 @@
+- **Export conversation** is a list of plain actions: *Save as JSON* and the other
+  formats save the file at once, *Share a link…* leads to the sheet. The switch
+  between downloading and sharing is gone. Every file is checked for keys and
+  hidden characters first, whichever way it is saved. **Share this page** shows
+  and copies the address of the section the reader is in.

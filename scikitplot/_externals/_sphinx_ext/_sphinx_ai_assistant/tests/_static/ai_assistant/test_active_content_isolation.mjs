@@ -38,7 +38,7 @@ t('JSON consumes canonical snapshot', jsonSrc.includes('snapshot || _buildConver
 t('TXT consumes canonical snapshot', txtSrc.includes('snapshot || _buildConversationSnapshot()'));
 t('HTML consumes canonical snapshot', htmlSrc.includes('snapshot || _buildConversationSnapshot()'));
 t('HTML uses raw-text-safe JSON helper', htmlSrc.includes('_jsonForHtmlRawText(snap, 2)'));
-t('direct download uses registry serializer', extract('_downloadConversationFormat').includes('meta.buildStr(snapshot)'));
+t('direct download uses registry serializer', extract('_saveConversationFile').includes('meta.buildStr(reviewed.value)'));
 // Earlier versions opened conversations from the address of a page (#ai-share-…).
 // An address is written by anybody, so nothing may read it again.
 t('no conversation is opened from the address', /ai-share-|_checkShareHash|location\.hash[^\n]*share/i.test(src), false);

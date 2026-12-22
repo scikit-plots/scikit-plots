@@ -19,7 +19,7 @@
     "press | Enter",
     "wait | 2.5",
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
-    "click | menuitem: JSON…",
+    "click | menuitem: Share a link…",
     "wait | 0.5",
     "click | css: #ai-assistant-panel-conv-share-sheet [data-key=global]",
     "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-collapse-toggle >> nth=0",
@@ -42,7 +42,7 @@
     "press | Enter",
     "wait | 2.5",
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
-    "click | menuitem: JSON…",
+    "click | menuitem: Share a link…",
     "wait | 0.5",
     "click | css: #ai-assistant-panel-conv-share-sheet [data-key=global]",
     "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-collapse-toggle >> nth=0",
@@ -68,7 +68,7 @@
     "press | Enter",
     "wait | 2.5",
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
-    "click | menuitem: JSON…",
+    "click | menuitem: Share a link…",
     "wait | 0.5",
     "click | css: #ai-assistant-panel-conv-share-sheet [data-key=global]",
     "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn",
@@ -77,7 +77,7 @@
     "click-if | button: Open AI Assistant",
     "wait | 0.8",
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
-    "click | menuitem: JSON…",
+    "click | menuitem: Share a link…",
     "wait | 0.5",
     "see | button: Revoke…"
    ]
@@ -96,7 +96,7 @@
     "press | Enter",
     "wait | 2.5",
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
-    "click | menuitem: JSON…",
+    "click | menuitem: Share a link…",
     "wait | 0.5",
     "click | css: #ai-assistant-panel-conv-share-sheet [data-key=global]",
     "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn",
@@ -106,17 +106,16 @@
     "press | Enter",
     "wait | 2.5",
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
-    "click | menuitem: JSON…",
+    "click | menuitem: Share a link…",
     "wait | 0.5",
     "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | changed"
    ]
   },
   {
    "id": "share.link-mode-chooses-a-link",
-   "title": "Share link in the menu opens the sheet with a link chosen",
+   "title": "Share a link… opens the sheet with a public link chosen",
    "kind": "normal",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/export-and-save-file-give-different-files.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -125,7 +124,7 @@
     "press | Enter",
     "wait | 2.5",
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
-    "click | menuitem: JSON…",
+    "click | menuitem: Share a link…",
     "wait | 0.5",
     "see | css: #ai-assistant-panel-conv-share-sheet [data-key=global][aria-pressed=true]"
    ]
@@ -144,7 +143,7 @@
     "press | Enter",
     "wait | 2.5",
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
-    "click | menuitem: JSON…",
+    "click | menuitem: Share a link…",
     "wait | 0.5",
     "click | css: #ai-assistant-panel-conv-share-sheet [data-key=self_contained]",
     "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn",
@@ -170,7 +169,7 @@
     "press | Enter",
     "wait | 2.5",
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
-    "click | menuitem: JSON…",
+    "click | menuitem: Share a link…",
     "wait | 0.5",
     "sent | share | 0",
     "click | css: #ai-assistant-panel-conv-share-sheet [data-key=global]",
@@ -197,7 +196,7 @@
     "press | Enter",
     "wait | 2.5",
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
-    "click | menuitem: JSON…",
+    "click | menuitem: Share a link…",
     "wait | 0.5",
     "click | css: #ai-assistant-panel-conv-share-sheet [data-key=global]",
     "answer | share | lost",
@@ -224,7 +223,7 @@
     "press | Enter",
     "wait | 2.5",
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
-    "click | menuitem: JSON…",
+    "click | menuitem: Share a link…",
     "wait | 0.5",
     "click | css: #ai-assistant-panel-conv-share-sheet [data-key=self_contained]",
     "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn",
@@ -245,12 +244,34 @@
     "click | button: Open AI Assistant",
     "wait | 0.8",
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
-    "click | menuitem: JSON…",
+    "click | menuitem: Share a link…",
     "wait | 0.5",
     "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-summary | No conversation yet",
     "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn",
     "wait | 0.5",
     "not-says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-artifacts | JSON"
+   ]
+  },
+  {
+   "id": "share.menu-saves-a-file",
+   "title": "One press in the menu saves the conversation",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is a ROC curve?",
+    "press | Enter",
+    "wait | 2.5",
+    "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
+    "click | menuitem: Save as JSON…",
+    "downloaded | ai-conversation-local-save-json-*.json",
+    "sent | share | 0"
    ]
   }
  ]
