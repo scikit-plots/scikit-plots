@@ -814,7 +814,8 @@ through real child interpreters).
 
 Performs what readers do, in a real browser, on small local copies of the three sites with the real
 AI proxy, a fake AI provider and a fake GitHub. One record in `docs_stack_ui_data/cases/` is both a
-case and its description in the guide, `maintenances/_externals/_sphinx_ext/_notes/UI_TESTING.md`.
+case and its description in `maintenances/_externals/_sphinx_ext/_notes/ui_cases/`; the guide is
+`UI_TESTING.md` beside it.
 
 ```bash
 python tools/maint_tools/docs_stack_ui.py check                     # records and guide

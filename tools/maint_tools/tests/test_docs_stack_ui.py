@@ -50,9 +50,7 @@ class Records(unittest.TestCase):
         return str(caught.exception)
 
     def test_the_repository_is_valid_and_the_guide_is_current(self):
-        sites, cases = UI.load()
-        text = (ROOT / UI.GUIDE).read_text(encoding="utf-8")
-        self.assertTrue(UI.guide_text(text, sites, cases) == text, "run: docs_stack_ui.py guide")
+        self.assertEqual(UI.outdated(UI.guide_files(*UI.load())), [], "run: docs_stack_ui.py guide")
 
     def test_every_extension_with_a_surface_has_cases_of_every_worry(self):
         sites, cases = UI.load()
@@ -110,13 +108,38 @@ class Guide(unittest.TestCase):
 
     def test_a_guide_without_markers_is_not_overwritten(self):
         with self.assertRaises(UI.UIError):
-            UI.guide_text("# My text", *UI.load())
+            UI.guide_text("# My text", UI.load()[0])
 
     def test_only_the_generated_part_changes(self):
         text = f"before {UI._START} OUTDATED {UI._END} after"
-        new = UI.guide_text(text, *UI.load())
+        new = UI.guide_text(text, UI.load()[0])
         self.assertTrue(new.startswith("before ") and new.endswith(" after"))
         self.assertFalse("OUTDATED" in new)
+
+    def test_two_areas_never_share_a_written_file(self):
+        """Every audit changed one file, so each second pull request had a conflict (2026-12-22)."""
+        sites, cases = UI.load()
+        before = UI.guide_files(sites, cases)
+        new = {**cases[0], "id": f"{cases[0]['id']}-2"}
+        after = UI.guide_files(sites, [*cases, new])
+        changed = [path.stem for path in after if after[path] != before[path]]
+        self.assertEqual(changed, [Path(new["file"]).stem])
+
+    def test_missing_changed_and_left_over_pages_are_found(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            pages = root / UI.CASE_GUIDES
+            pages.mkdir(parents=True)
+            shutil.copy(ROOT / UI.GUIDE, root / UI.GUIDE)
+            sites, cases = UI.load()
+            files = UI.guide_files(sites, cases, root)
+            self.assertEqual(len(UI.outdated(files)), len({case["file"] for case in cases}))
+            for path, text in files.items():
+                path.write_text(text, encoding="utf-8")
+            (pages / "gone.md").write_text("cases that nobody has", encoding="utf-8")
+            (pages / "feedback.md").write_text("by hand", encoding="utf-8")
+            found = UI.outdated(UI.guide_files(sites, cases, root))
+            self.assertEqual(sorted(path.name for path in found), ["feedback.md", "gone.md"])
 
 
 class Settings(unittest.TestCase):

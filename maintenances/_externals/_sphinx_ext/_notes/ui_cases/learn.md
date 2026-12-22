@@ -1,0 +1,590 @@
+# What is tested: learn
+
+Written by `docs_stack_ui.py guide` from `tools/maint_tools/docs_stack_ui_data/cases/learn.json`. Do not edit it.
+How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
+
+<details><summary><code>learn.explore</code> (normal) Find a topic in the catalogue</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *topics*
+2. Type into the searchbox **Search**: `gaussian`
+3. Press the key `Enter`
+4. → `section#topics` says `Showing 1 of 1 matching topic`
+5. → `section#topics` says `Gaussian Processes`
+6. → `section#topics` does not say `Bayesian linear regression`
+
+</details>
+
+<details><summary><code>learn.studio-status</code> (normal) A studio says who writes and where a draft goes</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *new topic*
+2. → `[data-studio-status-line]` says `Drafts are written by demo/writer.`
+3. → `[data-studio-status-line]` says `sphinx-ai-learn-template`
+
+</details>
+
+<details><summary><code>learn.generate-topic</code> (normal) Write a topic draft, copy it, save it, discard it</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. → 1 request(s) went to the chat service since the page was opened
+6. Press the button **Copy draft JSON**
+7. → the clipboard holds `Gradient descent, draft`
+8. Press the button **Download handoff**
+9. → a file named `.*json` was saved
+10. Press the button **Discard draft**
+11. → `[data-record-result]` is not visible
+
+</details>
+
+<details><summary><code>learn.generate-open-problem</code> (normal) Write a open problem draft, copy it, save it, discard it</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new open problem*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. → 1 request(s) went to the chat service since the page was opened
+6. Press the button **Copy draft JSON**
+7. → the clipboard holds `Gradient descent, draft`
+8. Press the button **Download handoff**
+9. → a file named `.*json` was saved
+10. Press the button **Discard draft**
+11. → `[data-record-result]` is not visible
+
+</details>
+
+<details><summary><code>learn.generate-skill</code> (normal) Write a skill draft, copy it, save it, discard it</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new skill*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. → 1 request(s) went to the chat service since the page was opened
+6. Press the button **Copy draft JSON**
+7. → the clipboard holds `Gradient descent, draft`
+8. Press the button **Download handoff**
+9. → a file named `.*json` was saved
+10. Press the button **Discard draft**
+11. → `[data-record-result]` is not visible
+
+</details>
+
+<details><summary><code>learn.generate-topic-prompt</code> (normal) Write a topic prompt draft, copy it, save it, discard it</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic prompt*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. → 1 request(s) went to the chat service since the page was opened
+6. Press the button **Copy draft JSON**
+7. → the clipboard holds `Gradient descent, draft`
+8. Press the button **Download handoff**
+9. → a file named `.*json` was saved
+10. Press the button **Discard draft**
+11. → `[data-record-result]` is not visible
+
+</details>
+
+<details><summary><code>learn.generate-source</code> (normal) A source needs an address and a note</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new source*
+2. Type into the field **Original source URL…**: `https://example.org/paper`
+3. Press the tab **Prompt…**
+4. Type into `[data-generation-context-prompt]`: `The abstract of the paper.`
+5. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+6. Press the button **Generate Now**
+7. → `[data-record-result]` says `Gradient descent, draft`
+
+</details>
+
+<details><summary><code>learn.draft-after-reload</code> (normal) A draft survives a reload</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Reload the page
+6. → `[data-record-result]` says `Gradient descent, draft`
+
+</details>
+
+<details><summary><code>learn.whiteboard</code> (normal) Draw a whiteboard from a topic</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new whiteboard*
+2. Press the radio **Bayesian Regression…**
+3. Press the button **Generate Now**
+4. → `[data-generation-status-message]` says `Whiteboard is ready for review.`
+5. → `[data-whiteboard-result]` is visible
+6. Press the link **Download PNG**
+7. → a file named `.*png` was saved
+
+</details>
+
+<details><summary><code>learn.audio</code> (normal) Speak a topic</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new audio*
+2. Press the radio **Bayesian Regression…**
+3. Press the button **Generate Now**
+4. Wait 3 s
+5. → `audio` is visible
+
+</details>
+
+<details><summary><code>learn.document</code> (normal) Write a document from a topic</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new document*
+2. Press the radio **Bayesian Regression…**
+3. Press the button **Generate Now**
+4. Wait 3 s
+5. → the button **Copy…** is visible
+6. → the button **Download…** is visible
+
+</details>
+
+<details><summary><code>learn.bookmark</code> (normal) Bookmark a topic and find it again</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *a topic*
+2. Press the button **Bookmark**
+3. Open the page *bookmarks*
+4. → the link **Bayesian Regression…** is visible
+
+</details>
+
+<details><summary><code>learn.section-feedback</code> (normal) Rate a section</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *a topic*
+2. Press the button **Helpful (+1)**
+3. Wait 1.5 s
+4. → 1 request(s) went to the publication service since the page was opened
+
+</details>
+
+<details><summary><code>learn.save-form</code> (normal) Save an unfinished form and find it again</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press `[data-generation-save-draft]`
+4. → `[data-generation-status-message]` says `Draft saved in this browser only.`
+5. Reload the page
+6. → the field **Creation brief…** holds `Explain gradient descent`
+
+</details>
+
+<details><summary><code>learn.copy-request</code> (normal) Copy the request instead of sending it</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press `[data-generation-copy-request]`
+4. → the clipboard holds `Explain gradient descent to a beginner`
+5. → 0 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.lenses</code> (normal) A chosen audience and role reach the model</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press `[data-record-audience=young-learner]`
+4. Press `[data-record-role=skeptic]`
+5. Press the button **Generate Now**
+6. → `[data-record-result]` says `Gradient descent, draft`
+7. → what went to the chat service contains `young`
+8. → what went to the chat service contains `kept`
+
+</details>
+
+<details><summary><code>learn.library-archive</code> (normal) Archive a draft and find it in the archive</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Press `[data-generation-library] summary`
+6. Press the button **Archive**
+7. Press `[role=group][aria-label^='Archive this'] button:not(:has-text('Cancel'))`
+8. → `[data-generation-library-status]` says `Archived topic draft.`
+9. Choose `Archived` in `[data-generation-library-filter]`
+10. → `[data-generation-library]` says `Gradient descent, draft`
+
+</details>
+
+<details><summary><code>learn.studio-links</code> (normal) Go from one studio to the next</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new topic*
+2. Press the link **Whiteboards**
+3. → the address contains `learn-ai/whiteboards`
+
+</details>
+
+<details><summary><code>learn.sort</code> (normal) Sort the catalogue by title</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *topics*
+2. Press the button **Sort by topic title**
+3. → the address contains `sort=title`
+
+</details>
+
+<details><summary><code>learn.filter</code> (normal) More search options: a category, then reset</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *topics*
+2. Press the button **More search options**
+3. Choose `Machine Learning` in the field **Category…**
+4. Press `[data-explorer-search]`
+5. → the address contains `category=`
+6. Press the button **Reset**
+7. → `section#topics` says `Bayesian Regression`
+
+</details>
+
+<details><summary><code>learn.collapse</code> (normal) Fold a section and open it again</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *a topic*
+2. Press the button **Hide content**
+3. → the button **Show content** is visible
+4. Press the button **Show content**
+5. → the button **Show content** is not visible
+
+</details>
+
+<details><summary><code>learn.reading</code> (normal) Mark a topic as wanted, also after a reload</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *a topic*
+2. Choose `Want to Read` in `[data-reading]`
+3. Reload the page
+4. → `[data-reading]` holds `Want to Read`
+
+</details>
+
+<details><summary><code>learn.section-draft</code> (normal) Write a new version of one section</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Press `[data-generate]`
+3. Press `[data-section-ai-run]`
+4. Wait 2 s
+5. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.overview-draft</code> (normal) Write an overview of the whole topic</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Press `[data-overview-generate]`
+3. Press `[data-overview-run]`
+4. Wait 2 s
+5. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.section-feedback-detail</code> (normal) Rate a section in detail</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *a topic*
+2. Press `[data-learn-feedback-expand]`
+3. → the button **Send feedback** cannot be used
+4. Press the button **Good (+3)**
+5. Type into the field **Optional details…**: `Clear.`
+6. Press the button **Send feedback**
+7. Wait 1.5 s
+8. → 1 request(s) went to the publication service since the page was opened
+9. → what went to the publication service contains `Clear.`
+
+</details>
+
+<details><summary><code>learn.prompt-toggle</code> (normal) Switch a community prompt off</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *a topic*
+2. → the heading **Explain it Like I'm 14…** is visible
+3. Press `label:has([data-prompt-toggle])`
+4. → the heading **Explain it Like I'm 14…** is not visible
+
+</details>
+
+<details><summary><code>learn.explore-nothing</code> (edge) A search without a result says so</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *topics*
+2. Type into the searchbox **Search**: `zzzzzz`
+3. Press the key `Enter`
+4. → `section#topics` says `Showing 0 of 0 matching topics`
+5. → `section#topics` does not say `Gaussian Processes`
+
+</details>
+
+<details><summary><code>learn.empty-form</code> (edge) Generate without any input says what is missing</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new topic*
+2. Press the button **Generate Now**
+3. → 0 request(s) went to the chat service since the page was opened
+4. → `[data-generation-status-message]` says `brief`
+
+</details>
+
+<details><summary><code>learn.double-click</code> (edge) Two quick presses ask the model once</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate Now** twice, quickly
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. → 1 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.again</code> (edge) Generating again must not throw the first draft away</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studio-drafts-are-lost.md`
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Press the button **Generate Now**
+6. Wait 2 s
+7. → “You already made this” is visible
+
+</details>
+
+<details><summary><code>learn.whiteboard-needs-topic</code> (edge) The whiteboard studio says what it needs</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new whiteboard*
+2. → `[data-studio-status]` says `Test renderer`
+3. Press the button **Generate Now**
+4. Wait 1 s
+5. → `[data-generation-status-message]` says `Choose context`
+
+</details>
+
+<details><summary><code>learn.video-off</code> (edge) Video is off on this server, and the page says so before the reader starts</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new video*
+2. → `[data-studio-status]` says `Disabled`
+3. → the button **Copy request** is visible
+
+</details>
+
+<details><summary><code>learn.publish-refused</code> (failure) GitHub refuses the publication: the draft stays and the button says why</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Press the button **Open pull request**
+6. → `[data-record-publication-status]` says `Publication failed; this draft is still local.`
+7. → the button **Open pull request** cannot be used
+8. → `[data-studio-status]` says `Refused`
+9. → `[data-record-result]` says `Gradient descent, draft`
+
+</details>
+
+<details><summary><code>learn.no-credit</code> (failure) The provider's account is empty: another model writes the draft</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Press the button **Try a different model**
+3. Press the menuitem **demo/broke…**
+4. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+5. Press the button **Generate Now**
+6. → `[data-record-result]` says `Gradient descent, draft`
+7. → `[data-generation-status-message]` says `could not answer`
+8. → 2 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.chosen-provider-empty</code> (failure) The chosen provider has no credit: nobody else gets the text unasked</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Wait 1 s
+3. Press the button **Try a different model**
+4. Press the menuitem **writer · Empty AI…**
+5. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+6. Press the button **Generate Now**
+7. → `[data-generation-status-message]` says `credit`
+8. → `[data-generation-status-message]` says `is selected now`
+9. → 1 request(s) went to the chat service since the page was opened
+10. Press the button **Generate Now**
+11. → `[data-record-result]` says `Gradient descent, draft`
+
+</details>
+
+<details><summary><code>learn.cut-reply</code> (failure) The model stopped in the middle: the reader is told so</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md`
+
+1. Open the page *new topic*
+2. Press the button **Try a different model**
+3. Press the menuitem **demo/short…**
+4. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+5. Press the button **Generate Now**
+6. Wait 2 s
+7. → `[data-generation-status-message]` says `stopped`
+
+</details>
+
+<details><summary><code>learn.no-text</code> (failure) The model returned no text</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Press the button **Try a different model**
+3. Press the menuitem **demo/thinker…**
+4. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+5. Press the button **Generate Now**
+6. Wait 2 s
+7. → `[data-generation-status-message]` says `no text`
+
+</details>
+
+<details><summary><code>learn.offline</code> (failure) No connection: the text in the form stays</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new topic*
+2. Let the chat service answer `offline`
+3. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+4. Press the button **Generate Now**
+5. Wait 1.5 s
+6. → `[data-record-result]` is not visible
+7. → the field **Creation brief…** holds `Explain gradient descent`
+
+</details>
+
+<details><summary><code>learn.hostile-draft</code> (hostile) A draft with scripts and tracking pictures is only text</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Press the button **Try a different model**
+3. Press the menuitem **demo/hostile…**
+4. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+5. Press the button **Generate Now**
+6. → `[data-record-result]` says `End of the answer.`
+7. → there are 0 of `[data-record-result] iframe`
+8. → there are 0 of `[data-record-result] img`
+9. → there are 0 of `[data-record-result] a[href^='javascript']`
+
+</details>
+
+<details><summary><code>learn.hostile-address</code> (hostile) A script address is no source</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new source*
+2. Type into the field **Original source URL…**: `javascript:window.__canary=1`
+3. Press the tab **Prompt…**
+4. Type into `[data-generation-context-prompt]`: `Notes.`
+5. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+6. Press the button **Generate Now**
+7. Wait 1.5 s
+8. → 0 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>learn.tampered-storage</code> (hostile) A damaged draft in the browser storage does not break the studio</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Put `{"title":"<img src=x onerror=window.__canary=1>","sections":"no list"}` into the browser storage entry learn-ai
+6. Reload the page
+7. → the button **Generate Now** can be used
+
+</details>
+
+<details><summary><code>learn.secret-in-draft</code> (hostile) A key in what would be published is refused; the draft stays</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+Drafts become pull requests in a public repository.
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Type into `[data-publication-credit]`: `@TOKEN@`
+4. Press the button **Generate Now**
+5. → `[data-record-result]` says `Gradient descent, draft`
+6. Press the button **Open pull request**
+7. → `[data-record-publication-status]` says `looks like it holds a GitHub token`
+8. → `[data-record-result]` says `Gradient descent, draft`
+
+</details>
+
+<details><summary><code>learn.secret-in-section-feedback</code> (hostile) A key in a comment on a section is refused</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *a topic*
+2. Press `[data-learn-feedback-expand]`
+3. Press the button **Good (+3)**
+4. Type into the field **Optional details…**: `my key @TOKEN@`
+5. Press the button **Send feedback**
+6. Wait 1 s
+7. → `[data-learn-generation-feedback]` says `looks like it holds a GitHub token`
+
+</details>

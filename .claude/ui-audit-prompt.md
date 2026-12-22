@@ -172,8 +172,8 @@ has a reason. Never write "ok" for something you did not use.
 1. Run what CI runs: `python tools/maint_tools/ui_audit.py check`,
    `python tools/maint_tools/docs_stack_ui.py guide`, then `... check`, the new cases with
    `... run --html OUT --case <word>`, and `pre-commit run` on the changed files.
-2. If `main` has moved, merge it. A conflict in the generated part of `UI_TESTING.md` is solved by
-   running the `guide` command again, never by hand.
+2. If `main` has moved, merge it. A conflict in a page of `ui_cases/` is solved by running the
+   `guide` command again, never by hand.
 3. Push, mark the pull request as ready and describe: the area, how many controls, how many
    findings by severity, what could not be tested. End with: "This pull request includes code
    written with the assistance of AI. The code has **not yet been reviewed** by a human."
