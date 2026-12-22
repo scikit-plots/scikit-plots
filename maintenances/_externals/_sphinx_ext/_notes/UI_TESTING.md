@@ -221,6 +221,23 @@ This part is written by the tool from the cases. Do not edit it.
 
 #### `_sphinx_ai_assistant`
 
+<details><summary><code>panel.long-question-attached</code> (normal) A long text goes along as an attached text</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Type into the field **Your question**: `first line @LONG@ @LONG@ last line`
+4. Press the button **Attach it as text**
+5. → the button **Preview pasted-text.txt…** is visible
+6. Type into the field **Your question**: `Which line is wrong?`
+7. Press the key `Enter`
+8. → what went to the chat service contains `Which line is wrong?`
+9. → what went to the chat service contains `first line`
+10. → what went to the chat service contains `last line`
+
+</details>
+
 <details><summary><code>assistant.open-close</code> (normal) Open the panel, close it, open it with the keyboard</summary>
 
 Sites: main, learn · windows: desktop · effect: none
@@ -737,14 +754,15 @@ Sites: main, learn · windows: desktop, phone · effect: browser · **known defe
 
 <details><summary><code>panel.long-question</code> (edge) A long question is not cut in silence</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/long-questions-are-cut-without-a-word.md`
+Sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
 3. Type into the field **Your question**: `@LONG@ @LONG@ Which line is wrong?`
 4. Press the key `Enter`
-5. Wait 2 s
-6. → `#ai-assistant-panel-body` does not say `[truncated]`
+5. → 0 request(s) went to the chat service since the page was opened
+6. → the field **Your question** holds `Which line is wrong?`
+7. → `#ai-assistant-panel-question-limit` says `Too long to send`
 
 </details>
 

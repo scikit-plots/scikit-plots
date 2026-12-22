@@ -41035,7 +41035,30 @@
         input.setAttribute('aria-expanded', 'false');
         input.setAttribute('aria-controls', 'ai-assistant-panel-slash-command-menu');
 
+        input.setAttribute('aria-describedby', 'ai-assistant-panel-question-limit-status');
+
         inputGroup.appendChild(input);
+
+        var questionLimit = document.createElement('div');
+        questionLimit.id = 'ai-assistant-panel-question-limit';
+        questionLimit.className = 'ai-assistant-panel-question-limit';
+        questionLimit.hidden = true;
+        var questionCount = document.createElement('span');
+        questionCount.className = 'ai-assistant-panel-question-count';
+        questionCount.setAttribute('aria-hidden', 'true');
+        questionLimit.appendChild(questionCount);
+        var questionAttach = document.createElement('button');
+        questionAttach.type = 'button';
+        questionAttach.className = 'ai-assistant-panel-question-attach';
+        questionAttach.textContent = 'Attach it as text';
+        questionAttach.addEventListener('click', _attachLongQuestion);
+        questionLimit.appendChild(questionAttach);
+        inputGroup.appendChild(questionLimit);
+        var questionLimitStatus = document.createElement('span');
+        questionLimitStatus.id = 'ai-assistant-panel-question-limit-status';
+        questionLimitStatus.className = 'ai-assistant-visually-hidden';
+        questionLimitStatus.setAttribute('role', 'status');
+        inputGroup.appendChild(questionLimitStatus);
 
         // Slash-command palette lives inside the composer stacking context but
         // opens upward into the panel body.  It does not affect textarea layout.
@@ -41073,7 +41096,7 @@
         inputGroup.appendChild(slashPalette);
 
         var slashPaletteStatus = document.createElement('span');
-        slashPaletteStatus.className = 'ai-assistant-panel-sr-only';
+        slashPaletteStatus.className = 'ai-assistant-visually-hidden';
         slashPaletteStatus.setAttribute('role', 'status');
         slashPaletteStatus.setAttribute('aria-live', 'polite');
         slashPaletteStatus.setAttribute('aria-atomic', 'true');
@@ -48024,8 +48047,100 @@
         var hasText = input.value.trim().length > 0;
         var hasAttachmentText = _composerAttachmentUsableCount() > 0 || !!_composerReplayAttachmentContext;
         sendBtn.classList.toggle('has-text', hasText || hasAttachmentText);
+        _updateQuestionLimit(input);
         /* Resize after toggling send state so the layout is already settled */
         _autoResizeInput(input);
+    }
+
+    /**
+     * Longest question that is sent. A longer one is never cut: a pasted error
+     * comes first and the actual question last, so the cut took the question.
+     * It stays in the field, and one press attaches it as text instead.
+     */
+    var _QUESTION_MAX_CHARS = 4000;
+
+    /** "4,000" in every locale, as the rest of the panel is English. */
+    function _countLabel(n) {
+        return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+
+    /**
+     * Split a long text into parts that each fit one text file of a message
+     * (`_ATTACHMENT_MAX_FILE_CONTEXT_CHARS`), at a line break where there is one.
+     *
+     * @param {string} text
+     * @returns {string[]}  Parts that together are the text, none of them empty.
+     */
+    function _questionAsTextParts(text) {
+        var room = _ATTACHMENT_MAX_FILE_CONTEXT_CHARS - 500;
+        var parts = [];
+        var rest = String(text || '');
+        while (rest.length > room) {
+            var cut = rest.lastIndexOf('\n', room - 1) + 1;
+            if (cut < room / 2) {
+                cut = room;
+                // Never between the two halves of an emoji.
+                if (/[\uD800-\uDBFF]/.test(rest.charAt(cut - 1))) cut--;
+            }
+            parts.push(rest.slice(0, cut));
+            rest = rest.slice(cut);
+        }
+        if (rest) parts.push(rest);
+        return parts;
+    }
+
+    /** Attach the text of the question field as text files and empty the field. */
+    function _attachLongQuestion() {
+        var input = document.getElementById('ai-assistant-panel-input');
+        if (!input || !input.value.trim()) return Promise.resolve();
+        var parts = _questionAsTextParts(input.value);
+        var room = _ATTACHMENT_MAX_FILES - _composerAttachments.length;
+        if (parts.length > room) {
+            showNotification('This text needs ' + parts.length + ' files and there is room for ' + Math.max(0, room) +
+                '. Remove a file or shorten the text.', true);
+            return Promise.resolve();
+        }
+        var before = _composerAttachments.length;
+        var text = input.value;
+        return _queueComposerFiles(parts.map(function (part, i) {
+            var name = 'pasted-text' + (parts.length > 1 ? '-' + (i + 1) : '') + '.txt';
+            return new File([part], name, { type: 'text/plain' });
+        })).then(function () {
+            // Give the text up only when it is attached, and only this text.
+            if (_composerAttachments.length === before + parts.length && input.value === text) {
+                input.value = '';
+                showNotification('Attached as text. Now write your question.', false);
+            }
+            _updateSendBtnState();
+            input.focus();
+        });
+    }
+
+    /**
+     * Say how much room is left, from nine tenths of the limit on.
+     *
+     * @param {HTMLTextAreaElement} input
+     * @returns {boolean}  Whether the question can be sent as it is.
+     */
+    function _updateQuestionLimit(input) {
+        var box = document.getElementById('ai-assistant-panel-question-limit');
+        var length = input.value.trim().length;
+        var fits = length <= _QUESTION_MAX_CHARS;
+        if (!box) return fits;
+        var close = length >= _QUESTION_MAX_CHARS * 0.9;
+        var count = _countLabel(length) + ' of ' + _countLabel(_QUESTION_MAX_CHARS) + ' characters';
+        box.hidden = !close;
+        box.setAttribute('data-over', String(!fits));
+        input.setAttribute('aria-invalid', String(!fits));
+        box.querySelector('.ai-assistant-panel-question-count').textContent =
+            fits ? count : 'Too long to send: ' + count + '.';
+        box.querySelector('.ai-assistant-panel-question-attach').hidden = fits;
+        // Spoken once for each change of state, not at every key.
+        var spoken = document.getElementById('ai-assistant-panel-question-limit-status');
+        var said = !close ? '' : (fits ? 'Close to the limit of ' : 'Too long to send. The limit is ') +
+            _countLabel(_QUESTION_MAX_CHARS) + ' characters.';
+        if (spoken.textContent !== said) spoken.textContent = said;
+        return fits;
     }
 
     // ── Message bubbles ───────────────────────────────────────────────────────
@@ -51121,6 +51236,10 @@
         }
 
         var rawText = input.value.trim();
+        if (!_updateQuestionLimit(input)) {
+            input.focus();
+            return;
+        }
         var skillCreatorCommand = _parseSkillCreatorCommand(rawText);
         if (skillCreatorCommand) {
             if (_cfg().panelSkillGenerator === false) {
@@ -51166,10 +51285,7 @@
         var cfg = _cfg();
         var activeBeforePreflight = _getActiveModel(cfg);
         var localStubNoNetwork = _stubUsesLocalFallback(cfg, activeBeforePreflight);
-        var MAX_CHARS    = 4000;
-        var questionText = rawText.length > MAX_CHARS
-            ? rawText.slice(0, MAX_CHARS) + '\u2026 [truncated]'
-            : rawText;
+        var questionText = rawText;
         if (!questionText && (attachmentText || rawResources.length)) questionText = 'Please review the attached file(s).';
 
         // Run the user-protection preflight before we mutate the composer,
