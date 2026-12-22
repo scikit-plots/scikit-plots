@@ -13,6 +13,8 @@ EXPECTED_HELPERS = {
     "_backend_model_catalog.py",
     "_own_key.py",
     "_own_key_image.py",
+    "_own_key_media.py",
+    "_own_key_speech.py",
     "_paid_access.py",
     "_status_page.py",
     "_chat_contract.py",

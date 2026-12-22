@@ -34,6 +34,8 @@ def proxy(monkeypatch):
 
     def answer(request):
         sent.append(request)
+        if "content" in reply:
+            return httpx.Response(reply["status"], content=reply["content"])
         return httpx.Response(reply["status"], json=reply["json"])
 
     monkeypatch.setattr(app, "OWN_KEY_ENABLED", True)
@@ -140,6 +142,7 @@ def test_the_owner_can_switch_it_off(proxy, monkeypatch):
         "enabled": False,
         "models_endpoint": "/v1/own-key/models",
         "image_endpoint": "/v1/own-key/image",
+        "speech_endpoint": "/v1/own-key/speech",
         "providers": [],
     }
     assert sent == []

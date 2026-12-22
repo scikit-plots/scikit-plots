@@ -429,18 +429,14 @@ from ._utils._own_key import (
     own_refusal,
     public_providers,
 )
-from ._utils._own_key_image import (
-    IMAGE_PROVIDERS,
+from ._utils._own_key_image import IMAGES
+from ._utils._own_key_media import (
     MAX_ANSWER_BYTES,
-    MAX_REQUEST_BYTES,
-    OwnKeyImageError,
-    image_from,
-    image_models,
-    image_models_url,
-    image_refusal,
-    image_request,
-    parse_image_request,
+    MediaMaker,
+    OwnKeyMediaError,
+    media_refusal,
 )
+from ._utils._own_key_speech import SPEECH
 from ._utils._paid_access import (
     PaidAccessGate,
     PaidAccessSettings,
@@ -2766,8 +2762,10 @@ PAID_REQUESTS_PER_DAY: int = max(
 OWN_KEY_ENABLED: bool = os.environ.get(
     "OWN_KEY_ENABLED", "true"
 ).strip().lower() not in {"0", "false", "no", "off"}
-#: How long an image may take. Large ones with much planning need minutes.
-OWN_KEY_IMAGE_TIMEOUT_SECONDS: float = 300.0
+#: What an own key can make besides text: the panel's word for it, and how.
+OWN_KEY_MEDIA: dict[str, MediaMaker] = {"image": IMAGES, "speech": SPEECH}
+#: How long that may take. Large images with much planning need minutes.
+OWN_KEY_MEDIA_TIMEOUT_SECONDS: float = 300.0
 PAID_REQUESTS_REQUIRE_ORIGIN: bool = os.environ.get(
     "PAID_REQUESTS_REQUIRE_ORIGIN", "true"
 ).strip().lower() not in ("false", "0", "no")
@@ -5108,12 +5106,18 @@ def _public_capabilities(
         "enabled": OWN_KEY_ENABLED,
         "models_endpoint": "/v1/own-key/models",
         "image_endpoint": "/v1/own-key/image",
+        "speech_endpoint": "/v1/own-key/speech",
         "providers": [
             {
                 **row,
-                "answers": (
-                    ["text", "image"] if row["id"] in IMAGE_PROVIDERS else ["text"]
-                ),
+                "answers": [
+                    "text",
+                    *(
+                        kind
+                        for kind, maker in OWN_KEY_MEDIA.items()
+                        if row["id"] in maker.providers
+                    ),
+                ],
             }
             for row in (public_providers() if OWN_KEY_ENABLED else [])
         ],
@@ -7577,74 +7581,110 @@ def _own_key_answer(status: int, content: dict[str, Any]) -> JSONResponse:
     )
 
 
-@app.post("/v1/own-key/image")
-async def own_key_image(request: Request) -> Response:
+async def _own_key_media(request: Request, maker: MediaMaker) -> Response:
     """
-    Make or change one image on the reader's account.
+    Make one file on the reader's account.
 
     Parameters
     ----------
     request : fastapi.Request
-        The provider and the key in its headers; ``model``, ``prompt`` and
-        optionally ``image`` in its JSON body.
+        The provider and the key in its headers, the wish in its JSON body.
+    maker : MediaMaker
+        What is made.
 
     Returns
     -------
     Response
-        The image itself, or JSON with ``code`` and ``message``.
+        The file itself, or JSON with ``code`` and ``message``.
 
     Notes
     -----
     **Developer note** -- A failed request is never repeated here: the provider
-    may have made, and billed, the image all the same.
+    may have made, and billed, the file all the same.
     """
     own = await _own_key_request(request)
     try:
-        asked = parse_image_request(
-            await _read_limited_body(request, MAX_REQUEST_BYTES, "Image request")
+        asked = maker.parse(
+            await _read_limited_body(request, maker.max_request_bytes, "Request")
         )
-        url, headers, body = image_request(own, asked)
-    except OwnKeyImageError as exc:
+        url, headers, body = maker.request(own, asked)
+    except OwnKeyMediaError as exc:
         return _own_key_answer(
-            400, {"code": "OWN_KEY_IMAGE_REQUEST", "message": str(exc)}
+            400, {"code": "OWN_KEY_MEDIA_REQUEST", "message": str(exc)}
         )
+
+    def refused(status: int, refusal: Refusal) -> JSONResponse:
+        return _own_key_answer(
+            status, {"code": refusal.code, "message": refusal.message}
+        )
+
     try:
         async with _http_client.stream(
             "POST",
             url,
             headers=headers,
             json=body,
-            timeout=_make_timeout(OWN_KEY_IMAGE_TIMEOUT_SECONDS),
+            timeout=_make_timeout(OWN_KEY_MEDIA_TIMEOUT_SECONDS),
             follow_redirects=False,
         ) as upstream:
             if upstream.status_code != 200:  # ruff: ignore[magic-value-comparison]
-                refusal = await _note_refusal(upstream, own, asked.model, image_refusal)
-                return _own_key_answer(
-                    502, {"code": refusal.code, "message": refusal.message}
+                return refused(
+                    502, await _note_refusal(upstream, own, asked.model, media_refusal)
                 )
             raw = await _read_upstream_limited(upstream, MAX_ANSWER_BYTES)
-        made = await asyncio.to_thread(
-            lambda: image_from(own.provider, json.loads(raw))
-        )
+        made = await asyncio.to_thread(maker.file, own.provider, raw)
     except httpx.TimeoutException:
-        refusal = Refusal("OWN_KEY_IMAGE_TIMEOUT")
-        return _own_key_answer(504, {"code": refusal.code, "message": refusal.message})
+        return refused(504, Refusal("OWN_KEY_MEDIA_TIMEOUT"))
     except (httpx.HTTPError, _UpstreamResponseTooLarge, ValueError, TypeError) as exc:
         # The type only: a message may quote the request.
         logger.warning(
-            "AI proxy: image for an own key failed (%s).", type(exc).__name__
+            "AI proxy: a file for an own key failed (%s).", type(exc).__name__
         )
-        refusal = Refusal("OWN_KEY_IMAGE_UNREADABLE")
-        return _own_key_answer(502, {"code": refusal.code, "message": refusal.message})
+        return refused(502, Refusal("OWN_KEY_MEDIA_UNREADABLE"))
     if made is None:
-        refusal = Refusal("OWN_KEY_NO_IMAGE")
-        return _own_key_answer(422, {"code": refusal.code, "message": refusal.message})
+        return refused(422, Refusal("OWN_KEY_NO_MEDIA"))
     data, kind = made
     return Response(
         data,
         media_type=kind,
         headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
     )
+
+
+@app.post("/v1/own-key/image")
+async def own_key_image(request: Request) -> Response:
+    """
+    Make or change one image: ``model``, ``prompt`` and optionally ``image``.
+
+    Parameters
+    ----------
+    request : fastapi.Request
+        See :func:`_own_key_media`.
+
+    Returns
+    -------
+    Response
+        PNG, JPEG or WebP, or a refusal.
+    """
+    return await _own_key_media(request, IMAGES)
+
+
+@app.post("/v1/own-key/speech")
+async def own_key_speech(request: Request) -> Response:
+    """
+    Speak one text: ``model``, ``text`` and optionally ``voice``.
+
+    Parameters
+    ----------
+    request : fastapi.Request
+        See :func:`_own_key_media`.
+
+    Returns
+    -------
+    Response
+        WAV or MP3, or a refusal.
+    """
+    return await _own_key_media(request, SPEECH)
 
 
 @app.get("/v1/own-key/models")
@@ -7656,19 +7696,20 @@ async def own_key_models(request: Request) -> JSONResponse:
     ----------
     request : fastapi.Request
         With the provider and the key in its headers, never in the address:
-        addresses are logged. ``?answers=image`` asks for models that make
-        images.
+        addresses are logged. ``?answers=image`` and ``?answers=speech`` ask
+        for models that make those.
 
     Returns
     -------
     JSONResponse
-        ``{"provider": ..., "models": [...]}``, or the provider's refusal.
+        ``{"provider": ..., "models": [...]}``, or the provider's refusal. For
+        speech also ``voices``: names by model, ``*`` for every model.
     """
     own = await _own_key_request(request)
     url, headers, params = models_request(own)
-    images = request.query_params.get("answers") == "image"
-    if images:
-        url = image_models_url(own.provider) or url
+    maker = OWN_KEY_MEDIA.get(request.query_params.get("answers", ""))
+    if maker is not None:
+        url = maker.models_url(own.provider) or url
     answer = _own_key_answer
 
     try:
@@ -7683,9 +7724,10 @@ async def own_key_models(request: Request) -> JSONResponse:
             if upstream.status_code != 200:  # ruff: ignore[magic-value-comparison]
                 refusal = await _note_refusal(upstream, own, "")
                 return answer(502, {"code": refusal.code, "message": refusal.message})
-            listed = (image_models if images else own_models)(
-                json.loads(await _read_upstream_limited(upstream))
-            )
+            offered = json.loads(await _read_upstream_limited(upstream))
+            found = {"models": (maker.models if maker else own_models)(offered)}
+            if maker is not None and maker.voices is not None:
+                found["voices"] = maker.voices(own.provider, offered)
     except (httpx.HTTPError, _UpstreamResponseTooLarge, ValueError, TypeError) as exc:
         # The type only: a message may quote the request.
         logger.warning(
@@ -7700,7 +7742,7 @@ async def own_key_models(request: Request) -> JSONResponse:
                 ),
             },
         )
-    return answer(200, {"provider": own.provider, "models": listed})
+    return answer(200, {"provider": own.provider, **found})
 
 
 def _contribution_ledger_http_error(  # ruff: ignore[too-many-return-statements]
@@ -10468,6 +10510,7 @@ ROUTE_CAPABILITY_CLASSES: dict[tuple[str, str], str] = {
         ("POST", "/v1/chat/completions"),
         ("GET", "/v1/own-key/models"),
         ("POST", "/v1/own-key/image"),
+        ("POST", "/v1/own-key/speech"),
     ),
     **_classes(
         "share",
