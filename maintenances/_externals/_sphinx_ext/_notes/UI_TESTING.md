@@ -299,7 +299,7 @@ Sites: main, learn · windows: desktop · effect: model · **known defect:** `sc
 
 <details><summary><code>answer.patch-formats</code> (normal) A change can be saved as a diff and as a commit</summary>
 
-Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/patches-only-fit-git-am-and-their-own-first-version.md`
+Sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**

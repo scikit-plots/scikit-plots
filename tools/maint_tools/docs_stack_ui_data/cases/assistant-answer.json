@@ -274,7 +274,6 @@
    "title": "A change can be saved as a diff and as a commit",
    "kind": "normal",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/patches-only-fit-git-am-and-their-own-first-version.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",

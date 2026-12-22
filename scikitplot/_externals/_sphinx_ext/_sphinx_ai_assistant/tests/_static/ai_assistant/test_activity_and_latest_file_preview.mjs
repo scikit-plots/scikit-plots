@@ -53,7 +53,7 @@ ok(src.includes("sseEventType === 'activity' || sseEventType === 'assistant.acti
 ok(src.includes('_activityIngestWireEvent(activity, publicEvent)')&&src.includes('_activityIngestArtifactEvent(activity, publicEvent)'),'SSE events feed bounded registries');
 
 ok(artifact.includes('old ? old.revision + 1 : 1'),'changed content increments revision');
-ok(artifact.includes('diff: _diffLineStat(old && old.content, content)')&&artifact.includes('baseRevision: old ? _artifactContentRevision(old) : 0'),'each revision records its own +/- stat and the content revision it came from');
+ok(artifact.includes('diff: _diffLineStat(old ? old.content : origin, content)')&&artifact.includes('baseRevision: old ? _artifactContentRevision(old) : 0'),'each revision records its own +/- stat and the content revision it came from');
 // The split is the point: a content change advances contentRevision, while a
 // preview eviction advances only the ledger event counter.
 ok(artifact.includes('contentRevision: old ? _artifactContentRevision(old) + 1 : 1'),'a content change advances the content revision');
@@ -265,12 +265,12 @@ ok(/\.ai-assistant-panel-changed-file-menu-icon \{[^}]*align-items:\s*center/.te
 ok(/\.ai-assistant-panel-changed-file-menu-icon \{[^}]*margin-top/.test(cssSrc),'and aligned to the first line, not the middle of a two-line item');
 ok(/forced-colors: active[\s\S]{0,200}?menu-icon[\s\S]{0,60}?ButtonText/.test(cssSrc),'and survives forced-colours mode');
 // Each glyph matches what its action produces.
-ok(/'Download patch'[^}]*icon: ICONS\.gitMark/.test(src),'the patch export carries the git mark');
+ok(/'Download diff'[^}]*icon: ICONS\.gitMark/.test(src),'the patch export carries the git mark');
 ok(/'Save as\\u2026'[^}]*icon: ICONS\.exportTxt/.test(src),'save-as carries the download arrow');
 ok(/'Open in a sheet'[^}]*icon: ICONS\.terms/.test(src),'opening a sheet carries the document glyph');
 const fileItems = extract('_fileOverflowItems');
 const fileMenu = extract('_buildFileOverflow');
-ok(fileItems.includes('_generatedArtifactDownloadPatch(key)')&&fileItems.includes('_generatedArtifactContinueEditing(key)'),'patch and continue live in the canonical tracked-file action list, still one click away');
+ok(fileItems.includes('_generatedArtifactDownloadChange(key')&&fileItems.includes('_generatedArtifactContinueEditing(key)'),'patch and continue live in the canonical tracked-file action list, still one click away');
 ok(fileItems.includes('_generatedArtifactSaveAs(key)')&&fileItems.includes('_generatedArtifactOpenSheet(key)'),'save-as and open-in-a-sheet are canonical tracked-file actions');
 ok(fileMenu.includes('return _fileOverflowItems(key);'),'the Presented-file wrapper delegates to the canonical action list');
 ok(menu.includes("menu.setAttribute('role', 'menu')")&&menu.includes("row.setAttribute('role', 'menuitem')"),'the menu is announced as a menu');
@@ -293,19 +293,17 @@ ok(sheet.includes('_generatedArtifactOpenLatest(key, null, { sheet: true })'),'t
 ok(sheet.includes('_generatedArtifactIsAvailable(entry)'),'an unavailable revision cannot be opened as a sheet');
 ok(changed.includes("badge.textContent = (ext || 'file').slice(0, 6).toUpperCase();"),'each card carries a type badge that survives path truncation');
 // The bulk pair is now the wide version of a file row: Download all is the big
-// segment, Download patch series the narrow one beside it.
+// segment, the changes for git the narrow one beside it.
 ok(changed.includes("_buildArtifactSegmentGroup(\n                'All ' + combined.length + ' presented files', all, series)"),'bulk actions are one segmented control');
 // One file: a single action, spanning the section and wearing the group's
 // chrome, so the footer does not change kind when a second file arrives.
 ok(changed.includes("series.classList.add('ai-assistant-panel-changed-files-solo');")&&changed.includes('footer.appendChild(series);'),'a single-file section offers patch export as one full-width control');
 ok(/\.ai-assistant-panel-changed-files-solo\s*\{[^}]*flex:\s*1 1 100%/.test(cssSrc),'the solo footer control spans the section');
 ok(/\.ai-assistant-panel-changed-files-solo\s*\{[^}]*border:\s*1px/.test(cssSrc),'the solo control wears the group chrome rather than sitting bare');
-// Wording follows the count: a "series" of one makes a reader look for the
-// other files.
-ok(changed.includes("many ? 'Download patch series' : 'Download patch'"),'a one-file export is called a patch, not a series');
-ok(changed.includes("'Download ' + _generatedArtifactLedger[combined[0]].path + ' as a git patch'"),'the one-file accessible name says which file');
-ok(changed.includes("'Download all ' + combined.length + ' tracked files as one git patch series'"),'the many-file accessible name says how many');
-ok(!changed.includes("'Download every tracked file as one git patch series'"),'the count-blind label is gone');
+// Two formats, one menu: nobody has to know which command a ".patch" is for.
+ok(changed.includes("many ? 'Download commits' : 'Download commit'"),'the wording follows the count');
+ok(changed.includes("'Save the change of ' + _generatedArtifactLedger[combined[0]].path"),'the one-file accessible name says which file');
+ok(changed.includes("_generatedArtifactDownloadAllChanges('diff')")&&changed.includes("_generatedArtifactDownloadAllChanges('commit')"),'all files can be saved as a diff and as commits');
 // The preview segment is built from the snippet card's own classes, not a
 // parallel class tree styled to match -- the two had already diverged.
 ok(changed.includes("preview.className = 'ai-md-artifact-card ai-assistant-panel-changed-file-preview';"),'a presented file uses the snippet card markup');

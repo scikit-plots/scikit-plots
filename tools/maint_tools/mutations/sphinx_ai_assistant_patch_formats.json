@@ -1,0 +1,65 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_git_patch_export"
+  ],
+  "mutations": [
+    {
+      "label": "a patch starts from the version before",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var last = opts.since === 'previous';",
+      "new": "var last = !!entry.base;"
+    },
+    {
+      "label": "a commit is given as a diff",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (opts.format !== 'commit') return body;",
+      "new": "return body;"
+    },
+    {
+      "label": "the missing last line break is not marked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "else lines[lines.length - 1] += '\\n\\\\ No newline at end of file';",
+      "new": ";"
+    },
+    {
+      "label": "Windows line ends are lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return /(^|[^\\r])\\n/.test(base) ? lf : lf.replace(/\\n/g, '\\r\\n');",
+      "new": "return lf;"
+    },
+    {
+      "label": "an empty file of the reader is a new file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var newFile = typeof beforeText !== 'string';",
+      "new": "var newFile = !before.length;"
+    },
+    {
+      "label": "a name with spaces is cut",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "path.indexOf(' ') === -1 ? '' : '\\t'",
+      "new": "''"
+    },
+    {
+      "label": "an excerpt counts as the file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (row.boundedExcerpt || item",
+      "new": "if (item"
+    },
+    {
+      "label": "a version of the panel counts as the reader's file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "item.sourceKind === 'working-file' || typeof",
+      "new": "typeof"
+    }
+  ]
+}

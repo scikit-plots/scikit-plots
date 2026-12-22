@@ -11542,7 +11542,7 @@
                 var bounded = body.length < text.length || (Number(item.size) || 0) > readBytes;
                 item.sendEligible = true;
                 item.lastContextError = '';
-                included.push({ item: item, boundedExcerpt: bounded, bodyChars: body.length });
+                included.push({ item: item, boundedExcerpt: bounded, bodyChars: body.length, body: body });
                 parts.push(row.header + '\n' + body);
             } catch (err) {
                 // Mislabeled/binary-looking text is excluded from the text-context
@@ -49150,16 +49150,42 @@
     }
 
     /**
+     * Lines of a patch. Unlike the lines of a statistic they keep what decides
+     * whether a patch applies: a carriage return, and a missing last line break.
+     *
+     * The marker is part of the last line, so that two files which differ only
+     * there differ in that line, and it is printed exactly where git expects it.
+     */
+    function _patchLines(text) {
+        if (typeof text !== 'string' || text === '') return [];
+        var lines = text.split('\n');
+        if (lines[lines.length - 1] === '') lines.pop();
+        else lines[lines.length - 1] += '\n\\ No newline at end of file';
+        return lines;
+    }
+
+    /**
+     * Give new content the line ends of the file it changes. A model answers
+     * with LF; without this, one changed word in a CRLF file is a patch that
+     * replaces every line.
+     */
+    function _withLineEndsOf(base, text) {
+        if (typeof base !== 'string' || base.indexOf('\n') === -1) return text;
+        var lf = text.replace(/\r\n/g, '\n');
+        return /(^|[^\r])\n/.test(base) ? lf : lf.replace(/\n/g, '\r\n');
+    }
+
+    /**
      * Build unified-diff hunks for one file revision pair.
      *
-     * @param {string|null} beforeText  Previous content; null/'' means new file.
+     * @param {string|null} beforeText  Previous content; null means new file.
      * @param {string} afterText        Current content.
      * @returns {{body: string, added: number, removed: number, coarse: boolean, newFile: boolean}}
      */
     function _diffUnified(beforeText, afterText) {
-        var before = _diffStatSplitLines(beforeText);
-        var after = _diffStatSplitLines(afterText);
-        var newFile = !before.length;
+        var before = _patchLines(beforeText);
+        var after = _patchLines(_withLineEndsOf(beforeText, afterText));
+        var newFile = typeof beforeText !== 'string';
         var ops = _diffOps(before, after);
 
         // Line numbers for every op position, computed once. Deriving them
@@ -49228,7 +49254,16 @@
     }
 
     /**
-     * Render one revision as a `git am`-compatible mailbox patch.
+     * Render the change of one file as a patch.
+     *
+     * One writer, two envelopes. `diff` is what `git diff` prints; `git apply`,
+     * `patch -p1` and editors read it, and it changes files without a commit.
+     * `commit` puts the same diff into a mailbox for `git am`, which commits.
+     *
+     * The change starts from what the reader has (`entry.origin`: the file they
+     * attached, or nothing), not from the version before the last one. A patch
+     * from version 1 to 2 cannot be applied by somebody who never took
+     * version 1. `opts.since: 'previous'` asks for that last step alone.
      *
      * Deliberately omits the `index <blob>..<blob>` line: computing git blob
      * SHA-1s in the browser would require an async digest for a value that
@@ -49238,59 +49273,65 @@
      * The author is the panel, never the reader: this file has no identity for
      * the person using it and must not fabricate one. The reader's own git
      * records who applied it.
+     *
+     * @param {Object} entry  Ledger entry.
+     * @param {{format: string, since: string}} [opts]
+     * @returns {string}  '' when there is nothing to change.
      */
     function _gitPatchText(entry, opts) {
         opts = opts || {};
         if (!entry || typeof entry.content !== 'string') return '';
-        var baseContent = (entry.base && typeof entry.base.content === 'string')
-            ? entry.base.content : null;
+        var last = opts.since === 'previous';
+        var baseContent = last ? (entry.base && entry.base.content) : entry.origin;
+        if (typeof baseContent !== 'string') {
+            if (last) return '';
+            baseContent = null;
+        }
         var diff = _diffUnified(baseContent, entry.content);
+        if (!diff.body) return '';
         var path = entry.path;
-        var oldPath = diff.newFile ? '/dev/null' : ('a/' + path);
-        var subject = _patchSafeSubjectText(opts.subject ||
-            ((diff.newFile ? 'Add ' : 'Update ') + path)) || 'Update file';
+        // As git does: a name with a space ends with a tab, or `patch` cuts it.
+        var end = path.indexOf(' ') === -1 ? '' : '\t';
+        var body = 'diff --git a/' + path + ' b/' + path + '\n' +
+            (diff.newFile ? 'new file mode 100644\n' : '') +
+            '--- ' + (diff.newFile ? '/dev/null' : 'a/' + path + end) + '\n' +
+            '+++ b/' + path + end + '\n' + diff.body;
+        if (opts.format !== 'commit') return body;
 
-        var head = [
-            'From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001',
-            'From: sphinx-ai-assistant <ai-assistant@localhost>',
-            'Date: ' + new Date().toUTCString(),
-            'Subject: [PATCH] ' + subject,
-            '',
+        var notes = [
             'Generated in the browser by the documentation assistant panel.',
             'This patch was NOT applied to any repository; applying it is your',
             'own explicit action.',
             ''
         ];
-        if (diff.newFile) {
-            head.push('The previous revision was not retained in this browser session, so');
-            head.push('the file is emitted in full rather than as an incremental change.');
-            head.push('');
-        } else {
-            head.push('Base: revision r' + entry.base.revision + ' \u2192 r' + _artifactContentRevision(entry) + '.');
-            head.push('');
+        if (entry.originLost && !last) {
+            notes.push('The first version was not retained in this browser session, so');
+            notes.push('the file is emitted in full rather than as an incremental change.');
+            notes.push('');
         }
         if (diff.coarse) {
-            head.push('The changed region exceeded the in-browser diff budget, so it is');
-            head.push('expressed as a whole-region replacement rather than minimal hunks.');
-            head.push('');
+            notes.push('The changed region exceeded the in-browser diff budget, so it is');
+            notes.push('expressed as a whole-region replacement rather than minimal hunks.');
+            notes.push('');
         }
-        head.push('---');
-
-        var fileHead = [
-            'diff --git a/' + path + ' b/' + path
-        ];
-        if (diff.newFile) fileHead.push('new file mode 100644');
-        fileHead.push('--- ' + oldPath);
-        fileHead.push('+++ b/' + path);
-
-        return head.join('\n') + '\n' + fileHead.join('\n') + '\n' + diff.body +
-            '-- \n2.0.0\n';
+        return [
+            'From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001',
+            'From: sphinx-ai-assistant <ai-assistant@localhost>',
+            'Date: ' + new Date().toUTCString(),
+            'Subject: [PATCH] ' + (_patchSafeSubjectText((diff.newFile ? 'Add ' : 'Update ') + path) || 'Update file'),
+            ''
+        ].concat(notes).join('\n') + '\n---\n' + body + '-- \n2.0.0\n';
     }
 
-    /** Suggested filename for a revision patch: stable, ordered, portable. */
-    function _gitPatchFilename(entry) {
+    /** Suggested filename for the change of one file: stable, ordered, portable. */
+    function _gitPatchFilename(entry, opts) {
+        opts = opts || {};
         var stem = _artifactNameSlug(entry.path.replace(/\//g, '-')) || 'file';
-        var seq = String(Math.max(1, _artifactContentRevision(entry) || 1));
+        var revision = Math.max(1, _artifactContentRevision(entry) || 1);
+        if (opts.format !== 'commit') {
+            return stem + (opts.since === 'previous' ? '-r' + (revision - 1) + '-r' + revision : '') + '.diff';
+        }
+        var seq = String(revision);
         while (seq.length < 4) seq = '0' + seq;
         return seq + '-' + stem + '.patch';
     }
@@ -49513,6 +49554,9 @@
         if (entry.base && typeof entry.base.content === 'string') {
             total += _utf8ByteLength(entry.base.content);
         }
+        if (typeof entry.origin === 'string' && !(entry.base && entry.base.content === entry.origin)) {
+            total += _utf8ByteLength(entry.origin);
+        }
         return total;
     }
 
@@ -49533,6 +49577,8 @@
         // successor was evicted would let a patch be generated from bytes the
         // ledger has already declared unavailable.
         entry.base = null;
+        entry.origin = null;
+        entry.originLost = true;
         entry.state = 'unavailable';
         entry.reason = reason || 'Preview was evicted from this browser session.';
         entry.sourceLabel = 'preview unavailable';
@@ -49819,14 +49865,20 @@
               run: function () { _generatedArtifactOpenSheet(key); } },
             { label: 'Save as\u2026', hint: 'Download under a name you choose', icon: ICONS.exportTxt,
               run: function () { _generatedArtifactSaveAs(key); } },
-            { label: 'Download patch', hint: 'Apply with git am', icon: ICONS.gitMark,
-              run: function () { _generatedArtifactDownloadPatch(key); } },
+            { label: 'Download diff', hint: 'For git apply, patch or your editor', icon: ICONS.gitMark,
+              run: function () { _generatedArtifactDownloadChange(key, { format: 'diff' }); } },
+            { label: 'Download commit', hint: 'For git am: applies and commits', icon: ICONS.gitMark,
+              run: function () { _generatedArtifactDownloadChange(key, { format: 'commit' }); } }
+        ].concat(_generatedArtifactLedger[key] && _generatedArtifactLedger[key].base ? [
+            { label: 'Download last change', hint: 'Diff to the version before', icon: ICONS.gitMark,
+              run: function () { _generatedArtifactDownloadChange(key, { format: 'diff', since: 'previous' }); } }
+        ] : []).concat([
             _workingFileContinuations[key]
                 ? { label: 'Stop continuing', hint: 'Remove from your next message', icon: ICONS.close,
                     run: function () { _generatedArtifactStopContinuing(key); } }
                 : { label: 'Continue editing', hint: 'Attach to your next message', icon: ICONS.chevronDown,
                     run: function () { _generatedArtifactContinueEditing(key); } }
-        ];
+        ]);
     }
 
     /**
@@ -50327,34 +50379,32 @@
     }
 
     /**
-     * Export every tracked file as one `git am`-able series.
+     * Save the changes of all tracked files as one file.
      *
-     * A concatenated mailbox is what git itself produces for a range, so a
-     * multi-file turn applies as an ordered set of commits rather than as
-     * several downloads the reader has to sequence by hand.
+     * Several diffs in one file are what `git diff` prints; several mailbox
+     * messages are what git writes for a range, one commit for each file.
+     *
+     * @param {string} format  'diff' or 'commit'.
      */
-    function _generatedArtifactDownloadPatchSeries() {
-        var keys = Object.keys(_generatedArtifactLedger).sort();
+    function _generatedArtifactDownloadAllChanges(format) {
         var parts = [], skipped = 0;
-        keys.forEach(function (key) {
+        Object.keys(_generatedArtifactLedger).sort().forEach(function (key) {
             var entry = _generatedArtifactLedger[key];
-            if (!_generatedArtifactIsAvailable(entry)) { skipped++; return; }
-            var text = _gitPatchText(entry, {
-                subject: (entry.base ? 'Update ' : 'Add ') + entry.path
-            });
+            var text = _generatedArtifactIsAvailable(entry) ? _gitPatchText(entry, { format: format }) : '';
             if (text) parts.push(text); else skipped++;
         });
         if (!parts.length) {
-            showNotification('There are no available file revisions to export as a patch series.', true);
+            showNotification('There is no change to save: the files are the same as yours, or no longer kept.', true);
             return;
         }
         if (skipped) {
-            showNotification(skipped + ' file revision(s) were omitted because they are not available.', false);
+            showNotification(skipped + ' file(s) left out: unchanged, or no longer kept.', false);
         }
-        _downloadBlob(parts.join('\n'), 'text/x-patch', 'ai-assistant-changes.patch');
+        _downloadBlob(parts.join(format === 'commit' ? '\n' : ''), 'text/x-patch',
+            'ai-assistant-changes' + (format === 'commit' ? '.patch' : '.diff'));
     }
 
-    function _generatedArtifactDownloadPatch(key) {
+    function _generatedArtifactDownloadChange(key, opts) {
         var entry = _generatedArtifactLedger[key];
         if (!_generatedArtifactIsAvailable(entry)) {
             if (entry) {
@@ -50364,12 +50414,12 @@
             }
             return;
         }
-        var text = _gitPatchText(entry);
+        var text = _gitPatchText(entry, opts);
         if (!text) {
-            showNotification('A patch could not be produced for ' + entry.path + '.', true);
+            showNotification(entry.path + ' is the same as yours: there is no change to save.', true);
             return;
         }
-        _downloadBlob(text, 'text/x-patch', _gitPatchFilename(entry));
+        _downloadBlob(text, 'text/x-patch', _gitPatchFilename(entry, opts));
     }
 
     function _generatedArtifactRefreshRefs(key) {
@@ -50473,6 +50523,27 @@
         return entry;
     }
 
+    /**
+     * Text of the files the reader attached to a question, by path.
+     *
+     * Only complete ones, because a patch against an excerpt cannot be
+     * applied, and not those that "Continue editing" attached: the reader does
+     * not have them, they are versions of this panel.
+     *
+     * @param {Object} plan  Result of _prepareComposerAttachmentPlan.
+     * @returns {Object<string, string>}
+     */
+    function _readerFilesOf(plan) {
+        var files = Object.create(null);
+        ((plan && plan.included) || []).forEach(function (row) {
+            var item = row.item || {};
+            if (row.boundedExcerpt || item.sourceKind === 'working-file' || typeof row.body !== 'string') return;
+            var path = _generatedArtifactSafePath(item.relativePath || item.name || '');
+            if (path) files[path] = row.body;
+        });
+        return files;
+    }
+
     function _registerGeneratedArtifact(spec, st) {
         if (_cfg().panelGeneratedFilePreview === false || !spec) return null;
         var path = _generatedArtifactSafePath(spec.path);
@@ -50536,17 +50607,25 @@
             if (st) st.changedFileKeys[path] = true;
             return old;
         }
+        // What the reader has: the file they attached to this question, else
+        // what they had before the first version. null means a new file.
+        var attached = st && st.readerFiles ? st.readerFiles[path] : undefined;
+        var origin = typeof attached === 'string' ? attached
+            : (old && typeof old.origin === 'string' ? old.origin : null);
+        if (origin !== null && _utf8ByteLength(origin) > _TURN_ACTIVITY_FILE_MAX_BYTES) origin = null;
         var entry = {
             key: path,
             path: path,
             content: content,
+            origin: origin,
+            originLost: typeof attached !== 'string' && !!(old && old.originLost),
             mediaType: mediaType,
             language: _activityBoundedText(spec.language || '', 40),
             // Diffed against the previous revision's bytes while they are
             // still in hand. `old.content` is null once a revision has been
             // evicted or was never previewable, and _diffLineStat treats that
             // as a new file rather than inventing a comparison.
-            diff: _diffLineStat(old && old.content, content),
+            diff: _diffLineStat(old ? old.content : origin, content),
             baseRevision: old ? _artifactContentRevision(old) : 0,
             contentRevision: old ? _artifactContentRevision(old) + 1 : 1,
             // Retained only when the predecessor is still available AND small
@@ -51094,22 +51173,22 @@
                 }).join(' \u00b7 ')
             });
         }
-        // Patch export is offered whenever anything is tracked. The wording
-        // follows the count: a "series" of one file is just a patch, and
-        // naming it a series makes a reader look for the other files.
+        // The change can be saved whenever anything is tracked. Two formats, so
+        // the button opens the menu that every file has; nobody has to know
+        // which command a ".patch" is for before pressing.
         var many = combined.length > 1;
-        var series = document.createElement('button');
-        series.type = 'button';
-        series.className = 'ai-assistant-panel-changed-files-series';
-        _decorateIconButton(series, ICONS.gitMark,
-            many ? 'Download patch series' : 'Download patch');
-        series.setAttribute('aria-label', many
-            ? 'Download all ' + combined.length + ' tracked files as one git patch series'
-            : 'Download ' + _generatedArtifactLedger[combined[0]].path + ' as a git patch');
-        series.title = many
-            ? 'One mailbox applying every tracked file in order (git am)'
-            : 'Apply with git am';
-        series.addEventListener('click', _generatedArtifactDownloadPatchSeries);
+        var series = _buildOverflowMenu(
+            many ? 'Save the changes of all files' : 'Save the change of ' + _generatedArtifactLedger[combined[0]].path,
+            [
+                { label: 'Download diff', hint: 'For git apply, patch or your editor', icon: ICONS.gitMark,
+                  run: function () { _generatedArtifactDownloadAllChanges('diff'); } },
+                { label: many ? 'Download commits' : 'Download commit',
+                  hint: many ? 'For git am: one commit for each file' : 'For git am: applies and commits',
+                  icon: ICONS.gitMark,
+                  run: function () { _generatedArtifactDownloadAllChanges('commit'); } }
+            ], 'ai-assistant-panel-changed-files-series', ICONS.gitMark);
+        _decorateIconButton(series, ICONS.gitMark, 'Save changes');
+        series.title = 'Save the changes for git, patch or your editor';
         var footer = document.createElement('div');
         footer.className = 'ai-assistant-panel-changed-files-footer';
         footerRef = footer;
@@ -51167,7 +51246,7 @@
                 if (unavailable) showNotification(unavailable + ' unavailable latest file revision' + (unavailable === 1 ? ' was' : 's were') + ' skipped.', false);
                 _downloadBlob(_buildZipBlob(files), 'application/zip', 'changed-files-' + _isoFileStamp() + '.zip');
             });
-            // Download all is the big segment; Download patch series is the
+            // Download all is the big segment; the changes for git are the
             // narrow one beside it -- the same shape as a file row, so the
             // footer reads as the bulk version of the control above it rather
             // than as two loose buttons.
@@ -51468,6 +51547,7 @@
             modelLabel: activityModel && (activityModel.label || activityModel.model || activityModel.id)
                 ? (activityModel.label || activityModel.model || activityModel.id) : 'selected model'
         });
+        turnActivity.readerFiles = _readerFilesOf(attachmentPlan);
         input.value = '';
         // Every selected context source is one-turn transport state. Current-page
         // defaults and saved pins only make sources easy to stage; they do not
