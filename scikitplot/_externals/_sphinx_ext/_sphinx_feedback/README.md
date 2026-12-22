@@ -18,9 +18,10 @@ rating-telemetry or older-contract fallback.
 - `page_id` comes from the canonical Sphinx `pagename`, not `window.location`.
 - Feedback IDs are independent 192-bit CSPRNG event nonces (`feedback-` + 48 lowercase
   hex characters), never participant identifiers.
-- Ambiguous retries reuse the exact request; pending state exists only in
-  `sessionStorage` and is bound to site, docs channel, page, revision, and configured
-  endpoint authority. A changed endpoint cannot silently receive an old pending event.
+- An unconfirmed answer exists only in `sessionStorage` and is bound to site, docs channel,
+  page, revision, and configured endpoint authority. A changed endpoint cannot silently
+  receive an old answer. *Don't send* deletes its text and keeps only the random id. See
+  [When delivery is uncertain](#when-delivery-is-uncertain).
 - Unknown fields, duplicate JSON object keys, non-finite JSON numbers, malformed page
   IDs, control-character credit, and oversized requests fail closed.
 - Request receipts are accepted by the browser only when the feedback ID, status, and
@@ -545,6 +546,25 @@ same feedback_id + identical request  -> replay success
 same feedback_id + different request  -> conflict
 new feedback_id                        -> independent event
 ```
+
+### When delivery is uncertain
+
+A failed request does not say whether the answer was stored: the reply may have been lost. The
+widget never locks and never guesses. Until one answer is confirmed, every answer the reader
+gives is sent under the **same** id, and the service stores at most one per id:
+
+| The reader | First answer never arrived | First answer did arrive |
+|---|---|---|
+| presses *Try again* | stored (202) | confirmed (202, `replay`) |
+| chooses another answer | the new one is stored (202) | 409; the first is kept, and the widget says which |
+| presses *Don't send*, votes later | the new one is stored (202) | 409; the earlier one is kept |
+
+After a 409 the widget finds the stored answer by repeating the earlier ones. That cannot store
+anything, because the id is taken. A receiver must therefore answer 409, and nothing else, for an
+id stored with different content. Nothing is sent when a page loads.
+
+A final refusal (400, 403, 413, 415, 422) and a page without `https`, where the browser offers
+no SHA-256, are reported as such and offer no retry.
 
 The GitHub adapter uses deterministic event paths/branches and reconciles ambiguous
 failures after branch creation, event commit, and pull-request creation. Repository event

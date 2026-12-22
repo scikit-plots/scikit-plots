@@ -5,14 +5,15 @@
   const CONFIG_ID = 'sphinx-feedback-config';
   const CONFIG_CONTRACT = 'page.feedback-config.v2';
   const REQUEST_CONTRACT = 'page.feedback-request.v2';
-  // v2 keys hold the channel: one origin serves /dev/ and /0.5/, and a retry
+  // Keys hold the channel: one origin serves /dev/ and /0.5/, and a retry
   // must never cross from one docs line into another.
-  const PENDING_PREFIX = 'sphinx-feedback:pending:v2:';
+  const PENDING_PREFIX = 'sphinx-feedback:pending:v3:';
   const ACCEPTED_PREFIX = 'sphinx-feedback:accepted:v2:';
   const MAX_RESPONSE_CHUNKS = 512;
   const MAX_RESPONSE_BYTES = 65536;
   const MAX_REQUEST_BYTES = 16 * 1024;
   const MAX_PENDING_STATE_CHARS = 12000;
+  const MAX_UNCONFIRMED_ANSWERS = 5;
   const MAX_ACCEPTED_STATE_CHARS = 4096;
   const REQUEST_TIMEOUT_MS = 20000;
   const FEEDBACK_ID_RE = /^feedback-[0-9a-f]{48}$/;
@@ -65,6 +66,8 @@
     [4, 'Very good', '😁'],
     [5, 'Excellent!', '🤩'],
   ];
+
+  const NEXT_STEPS = 'Try again, or choose another answer. It is counted once either way.';
 
   const one = (root, selector) => root?.querySelector?.(selector) || null;
   const all = (root, selector) =>
@@ -287,23 +290,38 @@
         sessionStorage.removeItem(key);
         return null;
       }
-      const request = sanitizeStoredRequest(config, parsed.request);
-      if (!request) {
+      const sent = Array.isArray(parsed.sent)
+        ? parsed.sent.map((request) => sanitizeStoredRequest(config, request))
+        : [null];
+      if (
+        !FEEDBACK_ID_RE.test(String(parsed.feedback_id || '')) ||
+        sent.length > MAX_UNCONFIRMED_ANSWERS ||
+        sent.some((request) => !request || request.feedback_id !== parsed.feedback_id)
+      ) {
         sessionStorage.removeItem(key);
         return null;
       }
-      return {fingerprint: requestFingerprint(request), request, endpoint: config.endpoint};
+      return {feedback_id: parsed.feedback_id, sent, forgotten: parsed.forgotten === true};
     } catch {
       try { sessionStorage.removeItem(key); } catch {}
       return null;
     }
   }
 
-  function writePending(config, value) {
+  function writePending(config, pending) {
     try {
       const key = stateKey(PENDING_PREFIX, config);
-      if (value) sessionStorage.setItem(key, JSON.stringify({...value, endpoint: config.endpoint}));
-      else sessionStorage.removeItem(key);
+      if (!pending) {
+        sessionStorage.removeItem(key);
+        return;
+      }
+      // Long comments: forget the oldest answers first, never the id.
+      const row = {...pending, sent: [...pending.sent], endpoint: config.endpoint};
+      while (row.sent.length && JSON.stringify(row).length > MAX_PENDING_STATE_CHARS) {
+        row.sent.shift();
+        row.forgotten = true;
+      }
+      sessionStorage.setItem(key, JSON.stringify(row));
     } catch {
       // sessionStorage may be unavailable. In-memory retry still works.
     }
@@ -330,7 +348,11 @@
         sessionStorage.removeItem(key);
         return null;
       }
-      if (!Number.isInteger(parsed.rating) || parsed.rating < -5 || parsed.rating > 5) {
+      // null: an earlier answer was stored, but which one is not known.
+      if (
+        parsed.rating !== null &&
+        (!Number.isInteger(parsed.rating) || parsed.rating < -5 || parsed.rating > 5)
+      ) {
         sessionStorage.removeItem(key);
         return null;
       }
@@ -423,13 +445,19 @@
     return JSON.stringify(value);
   }
 
+  /** A failure before anything was sent: trying again cannot help. */
+  function notSent(message) {
+    return Object.assign(new Error(message), {definitive: true});
+  }
+
   async function requestCommitment(request) {
     if (!globalThis.crypto?.subtle?.digest) {
-      throw new Error('Secure request verification is unavailable in this browser.');
+      // Browsers offer this only on https:// pages (and localhost).
+      throw notSent('This page is not served over a secure (https) address.');
     }
     const bytes = new TextEncoder().encode(canonicalJson(request));
     if (bytes.byteLength > MAX_REQUEST_BYTES) {
-      throw new Error('Feedback request exceeds the safety limit.');
+      throw notSent('The comment is too long.');
     }
     const digest = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes));
     return [...digest].map((value) => value.toString(16).padStart(2, '0')).join('');
@@ -508,6 +536,18 @@
     } finally {
       clearTimeout(timeout);
     }
+  }
+
+  function answerName(request) {
+    if (request.mode === 'quick') return request.rating > 0 ? 'Helpful' : 'Not helpful';
+    return RATINGS.find(([rating]) => rating === request.rating)?.[1] || String(request.rating);
+  }
+
+  /** Why an answer is unconfirmed, for the reader. */
+  function unconfirmedReason(error) {
+    if (globalThis.navigator?.onLine === false) return 'You are offline.';
+    if (error?.status === 429) return 'Too much feedback arrived just now.';
+    return 'We could not confirm that your feedback was saved.';
   }
 
   function findFirst(selectors) {
@@ -631,16 +671,17 @@
       this.detailsOpen = false;
       this.pending = readPending(config);
       this.accepted = readAccepted(config);
+      this.unconfirmed = false;
       this.draftComment = '';
       this.draftContributor = '';
 
       if (this.accepted) {
         if (this.accepted.mode === 'quick') this.quick = this.accepted.rating;
         else this.selected = this.accepted.rating;
-        this.status = 'Feedback already submitted in this tab for this page revision.';
+        this.status = 'You already gave feedback on this page. Thank you.';
         this.statusTone = 'success';
-      } else if (this.pending) {
-        const request = this.pending.request;
+      } else if (this.pending?.sent.length) {
+        const request = this.pending.sent.at(-1);
         if (request.mode === 'quick') {
           this.quick = request.rating;
         } else {
@@ -649,7 +690,8 @@
           this.draftComment = request.comment || '';
           this.draftContributor = request.contributor?.display_name || '';
         }
-        this.status = 'A previous feedback attempt may not have completed. Retry will reuse the same feedback id.';
+        this.unconfirmed = true;
+        this.status = 'Your earlier feedback may not have been saved. ' + NEXT_STEPS;
         this.statusTone = 'warning';
       }
     }
@@ -871,9 +913,18 @@
         class: 'sphinx-feedback-status',
         role: 'status',
         'aria-live': 'polite',
+        tabindex: '-1',
         hidden: true,
       });
-      root.append(status);
+      const recovery = el('div', {class: 'sphinx-feedback-recovery', hidden: true});
+      const retry = el('button', {type: 'button', class: 'sphinx-feedback-submit'}, 'Try again');
+      const withdraw = el(
+        'button',
+        {type: 'button', class: 'sphinx-feedback-submit'},
+        'Don\'t send',
+      );
+      recovery.append(retry, withdraw);
+      root.append(status, recovery);
       mount.append(root);
 
       const view = {
@@ -889,7 +940,18 @@
         contributor,
         ratingButtons,
         status,
+        recovery,
+        retry,
+        withdraw,
       };
+
+      // These two disappear when they succeed: keep the keyboard in the widget.
+      const thenKeepFocus = async (action) => {
+        await action();
+        if (recovery.hidden) status.focus();
+      };
+      retry.addEventListener('click', () => thenKeepFocus(() => this.retry()));
+      withdraw.addEventListener('click', () => thenKeepFocus(() => this.withdraw()));
 
       down?.addEventListener('click', () => this.send(-1, 'quick', '', ''));
       up?.addEventListener('click', () => this.send(1, 'quick', '', ''));
@@ -927,25 +989,19 @@
         if (view.mount?.isConnected === false) this.views.delete(view);
       }
       const transportLocked = this.busy || Boolean(this.accepted) || !this.config.endpoint;
-      const pendingRequest = this.pending?.request || null;
-      const hasPending = Boolean(pendingRequest) && !this.accepted;
       this.views.forEach((view) => {
         view.root.dataset.feedbackTone = this.statusTone;
         if (view.down) {
           view.down.setAttribute('aria-pressed', String(this.quick === -1));
-          view.down.disabled =
-            transportLocked ||
-            (hasPending && !(pendingRequest.mode === 'quick' && pendingRequest.rating === -1));
+          view.down.disabled = transportLocked;
         }
         if (view.up) {
           view.up.setAttribute('aria-pressed', String(this.quick === 1));
-          view.up.disabled =
-            transportLocked ||
-            (hasPending && !(pendingRequest.mode === 'quick' && pendingRequest.rating === 1));
+          view.up.disabled = transportLocked;
         }
         if (view.expand) {
           view.expand.setAttribute('aria-expanded', String(this.detailsOpen));
-          view.expand.disabled = this.busy || Boolean(this.accepted) || hasPending;
+          view.expand.disabled = this.busy || Boolean(this.accepted);
         }
         if (view.detail) view.detail.hidden = !this.detailsOpen;
         view.ratingButtons.forEach((button) => {
@@ -953,29 +1009,28 @@
             'aria-pressed',
             String(Number(button.dataset.rating) === this.selected),
           );
-          button.disabled = transportLocked || hasPending;
+          button.disabled = transportLocked;
         });
         if (view.submit) {
-          const retryingDetail = hasPending && pendingRequest.mode === 'detailed';
-          view.submit.disabled =
-            transportLocked ||
-            this.selected === null ||
-            (hasPending && !retryingDetail);
+          view.submit.disabled = transportLocked || this.selected === null;
         }
         if (view.comment) {
           if (view.comment.value !== this.draftComment) view.comment.value = this.draftComment;
-          view.comment.disabled = transportLocked || hasPending;
+          view.comment.disabled = transportLocked;
         }
         if (view.contributor) {
           if (view.contributor.value !== this.draftContributor) {
             view.contributor.value = this.draftContributor;
           }
-          view.contributor.disabled = transportLocked || hasPending;
+          view.contributor.disabled = transportLocked;
         }
         if (view.status) {
           view.status.textContent = this.status;
           view.status.hidden = !this.status;
         }
+        view.recovery.hidden = !this.unconfirmed || Boolean(this.accepted);
+        view.retry.disabled = transportLocked;
+        view.withdraw.disabled = this.busy;
       });
     }
 
@@ -998,19 +1053,7 @@
         return;
       }
 
-      const fingerprint = JSON.stringify([rating, mode, comment, contributor]);
-      let pending = this.pending && this.pending.fingerprint === fingerprint ? this.pending : null;
-      if (!pending) {
-        // If an ambiguous request is already pending, do not mint a second event
-        // merely because the user changed the form. That would defeat exactly-once
-        // retry semantics and could inflate counters after a lost response.
-        if (this.pending) {
-          this.announce(
-            'A previous feedback attempt is pending. Retry that feedback before changing the response.',
-            'warning',
-          );
-          return;
-        }
+      if (!this.pending) {
         const id = secureFeedbackId();
         if (!id) {
           this.announce(
@@ -1019,77 +1062,135 @@
           );
           return;
         }
-        const request = {
-          contract: REQUEST_CONTRACT,
-          action: 'submit',
-          site_id: this.config.site_id,
-          channel: this.config.channel,
-          page_id: this.config.page_id,
-          feedback_id: id,
-          rating: Number(rating),
-          mode,
-          contributor: {display_name: contributor},
-        };
-        if (currentRevision(this.config)) request.page_revision = currentRevision(this.config);
-        if (comment) request.comment = comment;
-        pending = {fingerprint, request, endpoint: this.config.endpoint};
-        this.pending = pending;
-        writePending(this.config, pending);
+        this.pending = {feedback_id: id, sent: [], forgotten: false};
       }
+      const request = {
+        contract: REQUEST_CONTRACT,
+        action: 'submit',
+        site_id: this.config.site_id,
+        channel: this.config.channel,
+        page_id: this.config.page_id,
+        feedback_id: this.pending.feedback_id,
+        rating: Number(rating),
+        mode,
+        contributor: {display_name: contributor},
+      };
+      if (currentRevision(this.config)) request.page_revision = currentRevision(this.config);
+      if (comment) request.comment = comment;
+      await this.deliver(request);
+    }
 
-      if (pending.request.mode === 'quick') this.quick = pending.request.rating;
+    /** Send the last unconfirmed answer again, byte for byte. */
+    async retry() {
+      const request = this.pending?.sent.at(-1);
+      if (request && !this.busy && !this.accepted) await this.deliver(request);
+    }
+
+    /**
+     * Stop trying. The answer is forgotten; only its random id is kept, so that
+     * a later answer cannot be counted next to one that did arrive.
+     */
+    withdraw() {
+      if (this.busy || !this.pending) return;
+      this.pending = {...this.pending, sent: [], forgotten: true};
+      writePending(this.config, this.pending);
+      this.unconfirmed = false;
+      this.quick = null;
+      this.selected = null;
+      this.draftComment = '';
+      this.draftContributor = '';
+      this.announce('This answer will not be sent again. The first attempt may have arrived.');
+    }
+
+    /**
+     * Deliver one answer under the pending id.
+     *
+     * Every answer given while the outcome is unknown uses the same id, and the
+     * service stores at most one per id. So a changed answer is either stored,
+     * because the first never arrived, or refused with 409, because it did.
+     */
+    async deliver(request) {
+      const pending = this.pending;
+      const fingerprint = requestFingerprint(request);
+      pending.sent = pending.sent.filter((row) => requestFingerprint(row) !== fingerprint);
+      pending.sent.push(request);
+      if (pending.sent.length > MAX_UNCONFIRMED_ANSWERS) {
+        pending.sent.shift();
+        pending.forgotten = true;
+      }
+      writePending(this.config, pending);
+
+      this.quick = request.mode === 'quick' ? request.rating : null;
       this.busy = true;
       this.announce('Sending feedback…');
       try {
-        const receipt = await submitRequest(this.config, pending.request);
-        this.pending = null;
-        writePending(this.config, null);
-        this.accepted = {
-          rating: pending.request.rating,
-          mode: pending.request.mode,
-          page_revision: pending.request.page_revision || '',
-        };
-        writeAccepted(this.config, pending.request.rating, pending.request.mode);
-        if (pending.request.mode === 'quick') this.quick = pending.request.rating;
-        else this.selected = pending.request.rating;
-        this.draftComment = '';
-        this.draftContributor = '';
-        this.detailsOpen = false;
-
-        const mirrorDegraded =
-          receipt?.mirrors && Object.values(receipt.mirrors).some((value) => value !== 'ok');
-        if (receipt?.status === 'replay') {
-          this.announce(
-            'Feedback was already received; the retry was handled idempotently.',
-            mirrorDegraded ? 'warning' : 'success',
-          );
-        } else {
-          this.announce(
-            mirrorDegraded
-              ? 'Feedback accepted; a backup mirror is temporarily degraded.'
-              : 'Feedback accepted for review.',
-            mirrorDegraded ? 'warning' : 'success',
-          );
-        }
+        await submitRequest(this.config, request);
+        this.accept(request, 'Thank you. Your feedback was received.');
       } catch (error) {
-        if (error?.definitive) {
-          if (pending.request.mode === 'quick') this.quick = null;
-          this.pending = null;
-          writePending(this.config, null);
-          this.announce(
-            `Feedback was rejected safely: ${String(error?.message || error)} You can revise it and try again.`,
-            'error',
-          );
-        } else {
-          this.announce(
-            `Unable to confirm feedback delivery: ${String(error?.message || error)} Retry will reuse the same feedback id.`,
-            'error',
-          );
-        }
+        const mayBeStored = pending.sent.length > 1 || pending.forgotten;
+        if (error?.status === 409 && mayBeStored) await this.keepEarlier(request);
+        else if (error?.definitive) this.refuse(request, error);
+        else this.leaveUnconfirmed(error);
       } finally {
         this.busy = false;
         this.sync();
       }
+    }
+
+    /** An earlier answer holds the id: find which, without storing another. */
+    async keepEarlier(request) {
+      const earlier = this.pending.sent.filter((row) => row !== request).reverse();
+      for (const row of earlier) {
+        try {
+          await submitRequest(this.config, row);
+          this.accept(
+            row,
+            `Your earlier answer, “${answerName(row)}”, had already been received, so it was kept.`,
+          );
+          return;
+        } catch (error) {
+          if (!error?.definitive) {
+            this.leaveUnconfirmed(error);
+            return;
+          }
+        }
+      }
+      this.accept(null, 'An earlier answer of yours had already been received, so it was kept.');
+    }
+
+    accept(request, message) {
+      this.pending = null;
+      writePending(this.config, null);
+      this.unconfirmed = false;
+      const rating = request ? request.rating : null;
+      const mode = request ? request.mode : 'quick';
+      this.accepted = {rating, mode, page_revision: currentRevision(this.config)};
+      writeAccepted(this.config, rating, mode);
+      this.quick = mode === 'quick' ? rating : null;
+      this.selected = mode === 'detailed' ? rating : null;
+      this.draftComment = '';
+      this.draftContributor = '';
+      this.detailsOpen = false;
+      this.announce(message, 'success');
+    }
+
+    /** The service will never take this answer; the ones before it may be stored. */
+    refuse(request, error) {
+      this.pending.sent = this.pending.sent.filter((row) => row !== request);
+      if (!this.pending.sent.length && !this.pending.forgotten) this.pending = null;
+      writePending(this.config, this.pending);
+      this.unconfirmed = Boolean(this.pending?.sent.length);
+      if (request.mode === 'quick') this.quick = null;
+      this.announce(
+        `Your feedback was not accepted: ${String(error?.message || error)}` +
+          (this.unconfirmed ? ` Your earlier answer is still unconfirmed. ${NEXT_STEPS}` : ''),
+        'error',
+      );
+    }
+
+    leaveUnconfirmed(error) {
+      this.unconfirmed = true;
+      this.announce(`${unconfirmedReason(error)} ${NEXT_STEPS}`, 'error');
     }
   }
 
