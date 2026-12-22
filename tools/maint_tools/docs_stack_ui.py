@@ -43,7 +43,8 @@ opens a public site and stops every request that would cost money or publish;
 **Developer note** -- A step is one line, ``verb | argument | ...``
 (:data:`VERBS`). A case that shows a known defect names its ledger note in
 ``known``: it must fail, and when it starts to pass the run says so, so that
-the note is closed. Besides its own expectations every case checks what must
+the note is closed. A case in which the reader types a server of their own names
+it in ``hosts``; only the reserved ``example.*`` names are allowed there. Besides its own expectations every case checks what must
 always hold (:func:`_always`): no script error, no dialog nobody asked for, no
 request to an unknown host, and no script planted by hostile content.
 Playwright is imported only by ``run``; ``check`` and ``guide`` need the
@@ -74,6 +75,8 @@ DATA = Path(__file__).resolve().parent / "docs_stack_ui_data"
 EXTENSIONS = Path("scikitplot/_externals/_sphinx_ext")
 GUIDE = Path("maintenances/_externals/_sphinx_ext/_notes/UI_TESTING.md")
 CONTRACT = "docs-stack.ui-cases.v1"
+#: Names that belong to nobody (RFC 2606): what a reader types as a server of their own.
+_RESERVED = re.compile(r"[a-z0-9-]+\.example\.(com|net|org)")
 KINDS = ("normal", "edge", "failure", "hostile")
 EFFECTS = ("none", "browser", "model", "publish")
 SITE_PORT, PROXY_PORT, PROVIDER_PORT = 8900, 8901, 9201
@@ -233,7 +236,7 @@ def load(data=DATA, root=ROOT):
             continue
         for row in doc["cases"]:
             case = {"extension": doc["extension"], "effect": "none", "windows": ["desktop"],
-                    "sites": doc.get("sites", []), "known": "", **row, "file": path.name}
+                    "sites": doc.get("sites", []), "known": "", "hosts": [], **row, "file": path.name}
             problems += [f"{path.name}: {case.get('id', '?')}: {text}"
                          for text in _case_problems(case, sites, root)]
             if case.get("id") in seen:
@@ -280,6 +283,9 @@ def _case_problems(case, sites, root):
     for window in case["windows"]:
         if window not in WINDOWS:
             yield f"unknown window {window!r}"
+    for host in case["hosts"]:
+        if not _RESERVED.fullmatch(host):
+            yield f"hosts: {host!r} is not a name under example.com, example.net or example.org"
     if case["known"] and not (root / "upcoming_changes" / case["known"]).is_file():
         yield f"known: no ledger note upcoming_changes/{case['known']} (closed? then drop 'known')"
     pages, expects = set(), False
@@ -945,18 +951,18 @@ class Reader:
             " return Boolean(top) && (e === top || e.contains(top)); }"),
             f"{target} is outside the window or covered")
 
-    def always(self, base):
-        """Return what must never happen and did."""
+    def always(self, base, hosts=()):
+        """Return what must never happen and did; ``hosts`` are those that the case itself types."""
         out = [f"script error: {text}" for text in dict.fromkeys(self.errors)]
         if self.page.evaluate("() => Boolean(window.__canary)"):
             out.append("content of a page or a model ran as a script")
-        allowed = (*KNOWN_HOSTS, "127.0.0.1", re.sub(r"^https?://|[:/].*$", "", base))
+        allowed = (*KNOWN_HOSTS, *hosts, "127.0.0.1", re.sub(r"^https?://|[:/].*$", "", base))
         seen = self.page.evaluate("() => performance.getEntriesByType('resource').map(e => e.name)")
         wide = self.page.evaluate("() => document.documentElement.scrollWidth - innerWidth")
         if wide > 1:
             out.append(f"the page is {wide} px wider than the window, so parts are outside")
-        hosts = {re.sub(r"^https?://|[:/].*$", "", url) for url in seen if url.startswith("http")}
-        out += [f"a request went to the unknown host {host}" for host in sorted(hosts - set(allowed))]
+        asked = {re.sub(r"^https?://|[:/].*$", "", url) for url in seen if url.startswith("http")}
+        out += [f"a request went to the unknown host {host}" for host in sorted(asked - set(allowed))]
         return out
 
 
@@ -987,7 +993,7 @@ def perform(browser, case, base, site, *, window, allow, live, shots=None):
             except Exception as exc:  # noqa: BLE001 - every browser error is a finding of this step
                 problem = f"step {number} ({line}): {str(exc).splitlines()[0][:200]}"
                 break
-        problems = ([problem] if problem else []) + reader.always(base)
+        problems = ([problem] if problem else []) + reader.always(base, case["hosts"])
         if reader.blocked:
             problems.append(f"stopped before it left: {sorted(set(reader.blocked))}")
         if shots and problems:

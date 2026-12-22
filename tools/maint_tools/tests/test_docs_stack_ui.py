@@ -77,6 +77,8 @@ class Records(unittest.TestCase):
             ({"id": "Bad id"}, "id is lower-case"),
             ({"id": "feedback.helpful"}, "is also in feedback.json"),
             ({"known": "gone.md"}, "no ledger note"),
+            ({"hosts": ["huggingface.co"]}, "'huggingface.co' is not a name under example.com"),
+            ({"hosts": ["a.example.com.evil.test"]}, "is not a name under example.com"),
             ({"title": ""}, "title is missing"),
         ):
             with self.subTest(words):
