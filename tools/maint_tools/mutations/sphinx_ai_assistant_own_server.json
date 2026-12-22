@@ -1,0 +1,59 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_own_server"
+  ],
+  "mutations": [
+    {
+      "label": "the model of the site wins again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return _readerServer(model) || String((model && model.endpoint) || '').trim() ||",
+      "new": "return String((model && model.endpoint) || '').trim() || _readerServer(model) ||"
+    },
+    {
+      "label": "a profile of the site overrules the site's model",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!profile || profile.source === 'build') return '';",
+      "new": "if (!profile) return '';"
+    },
+    {
+      "label": "the address of a reader's model is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(model._isCustom || (_MODEL_STORE",
+      "new": "((_MODEL_STORE"
+    },
+    {
+      "label": "a changed address is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "model._isCustom || (_MODEL_STORE.getOverride(model.id) || {}).endpoint",
+      "new": "model._isCustom"
+    },
+    {
+      "label": "any change counts as an address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(_MODEL_STORE.getOverride(model.id) || {}).endpoint",
+      "new": "_MODEL_STORE.getOverride(model.id)"
+    },
+    {
+      "label": "the request has its own order again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            endpoint = _modelEndpoint(activeModel, cfg);\n            modelName",
+      "new": "            endpoint = (activeModel.endpoint || '').trim();\n            modelName"
+    },
+    {
+      "label": "the address of the reader is recorded",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "activeModel.endpoint && !_readerServer(activeModel) ?",
+      "new": "activeModel.endpoint ?"
+    }
+  ]
+}

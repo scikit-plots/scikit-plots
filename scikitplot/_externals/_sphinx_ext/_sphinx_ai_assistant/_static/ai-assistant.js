@@ -13495,11 +13495,9 @@
         var model = '';
         var provider = '';
         if (activeModel) {
-            var profileEndpoint = '';
-            try { profileEndpoint = _EP.hasProfiles() && _EP.resolveEndpoint ? _EP.resolveEndpoint('chat') : ''; } catch (_) {}
-            endpoint = String(activeModel.endpoint || '').trim() || profileEndpoint || String(cfg.panelApiUrl || '').trim();
+            endpoint = _modelEndpoint(activeModel, cfg);
             model = String(activeModel.model || activeModel.id || '').trim();
-            provider = String(activeModel.provider || 'custom').toLowerCase();
+            provider = _readerServer(activeModel) ? 'custom' : String(activeModel.provider || 'custom').toLowerCase();
         } else {
             endpoint = String(cfg.panelApiUrl || '').trim();
             model = String(cfg.panelApiModel || 'claude-sonnet-4-20250514').trim();
@@ -27250,10 +27248,34 @@
         });
     }
 
-    /** The address a model's requests go to; the same order as the request itself. */
+    /**
+     * The chat address of an endpoint profile the reader added, when it decides
+     * for *model*; '' otherwise.
+     *
+     * Who names a server of their own wants their questions there. A model of
+     * the site often carries the address of the site's proxy; it must not send
+     * the questions there behind the reader's back. An address the reader gave
+     * to a model is more exact than the profile and stays.
+     */
+    function _readerServer(model) {
+        if (!_EP.hasProfiles()) return '';
+        var profile = _EP.getProfile(_EP.getActive());
+        if (!profile || profile.source === 'build') return '';
+        if (model && model.endpoint && (model._isCustom || (_MODEL_STORE.getOverride(model.id) || {}).endpoint)) return '';
+        return String(_EP.resolveEndpoint('chat') || '');
+    }
+
+    /**
+     * The address the requests of a model go to. Everything asks here: the
+     * request, the lists, the checks and the privacy text.
+     *
+     * @param {object|null} model
+     * @param {object} cfg
+     * @returns {string} '' when the page has none.
+     */
     function _modelEndpoint(model, cfg) {
-        return String((model && model.endpoint) || '').trim() ||
-            (_EP.hasProfiles() && _EP.resolveEndpoint ? String(_EP.resolveEndpoint('chat') || '') : '') ||
+        return _readerServer(model) || String((model && model.endpoint) || '').trim() ||
+            (_EP.hasProfiles() ? String(_EP.resolveEndpoint('chat') || '') : '') ||
             (typeof cfg.panelApiUrl === 'string' ? cfg.panelApiUrl.trim() : '');
     }
 
@@ -27362,7 +27384,7 @@
         var same = old.length === _modelsMerged.length && old.every(function (m, i) {
             var now = _modelsMerged[i];
             return m && now && m.id === now.id && !!m.disabled === !!now.disabled &&
-                m._refused === now._refused && m.description === now.description &&
+                m._refused === now._refused && m.description === now.description && m.endpoint === now.endpoint &&
                 (m._offeredBy || []).length === (now._offeredBy || []).length;
         });
         if (same) { _modelsMerged = old; return; }
@@ -28018,7 +28040,8 @@
                 provider:    activeModel.provider || 'custom',
                 model:       activeModel.model || activeModel.id,
                 label:       (activeModel.label       != null) ? activeModel.label       : null,
-                endpoint:    (activeModel.endpoint    != null) ? activeModel.endpoint    : null,
+                // The address of the site; that of the reader's own server is private.
+                endpoint:    activeModel.endpoint && !_readerServer(activeModel) ? activeModel.endpoint : null,
                 info_url:    (activeModel.info_url    != null) ? activeModel.info_url    : null,
                 description: (activeModel.description != null) ? activeModel.description : null,
                 default:     (activeModel.default     != null) ? activeModel.default     : null,
@@ -28761,34 +28784,6 @@
     // Discovery never blocks a request. It runs once per origin per session,
     // caches the result, and a chat sent before it resolves simply uses the
     // declared config. Nothing waits on the network to answer a question.
-
-    /**
-     * Chat endpoint for a model, using the same precedence the request path
-     * uses.
-     *
-     * Extracted rather than duplicated: discovery must probe the origin that
-     * will actually receive the chat request, and a second copy of this
-     * precedence would eventually disagree with the first — asking one server
-     * what another one supports.
-     *
-     * @param {Object|null} activeModel
-     * @param {Object} cfg
-     * @returns {string} Absolute or relative URL, '' when none is configured.
-     */
-    function _reasoningEndpoint(activeModel, cfg) {
-        cfg = cfg || _cfg();
-        if (activeModel && typeof activeModel === 'object') {
-            var per = (activeModel.endpoint || '').trim();
-            if (per) return per;
-        }
-        try {
-            if (_EP && _EP.hasProfiles()) {
-                var endpoint = _EP.resolveEndpoint ? _EP.resolveEndpoint('chat') : '';
-                if (endpoint) return endpoint;
-            }
-        } catch (_) { /* profiles unavailable; fall through */ }
-        return (typeof cfg.panelApiUrl === 'string') ? cfg.panelApiUrl.trim() : '';
-    }
 
     /** Session-cache prefix for discovered capabilities, keyed by origin. */
     var _CAPS_KEY_PREFIX = 'ai-assistant-caps:';
@@ -29536,7 +29531,7 @@
             ? activeModel.reasoning : undefined;
         var source = 'model';
         if (decl === undefined || decl === null) {
-            decl = _capsCached(_capsOrigin(_reasoningEndpoint(activeModel, cfg)));
+            decl = _capsCached(_capsOrigin(_modelEndpoint(activeModel, cfg)));
             source = 'discovery';
         }
         if (decl === undefined || decl === null) {
@@ -31009,8 +31004,8 @@
         // or the request path ever waits on this.
         (function () {
             var _am = _getActiveModel(_cfg());
-            if (_capsCached(_capsOrigin(_reasoningEndpoint(_am, _cfg()))) !== null) return;
-            _capsDiscover(_reasoningEndpoint(_am, _cfg())).then(function (found) {
+            if (_capsCached(_capsOrigin(_modelEndpoint(_am, _cfg()))) !== null) return;
+            _capsDiscover(_modelEndpoint(_am, _cfg())).then(function (found) {
                 if (found === null) return;
                 try {
                     _dispatchAssistantEvent(new CustomEvent(
@@ -43540,6 +43535,10 @@
         // all dispatch 'ai-assistant:profile-changed', so this
         // single listener is the authoritative update point — no querySelector
         // lookups in individual call sites are needed.
+        // Another server has other models.
+        _EP.onChange(function () {
+            Promise.resolve(_modelCatalogPending).then(function () { return _refreshModelCatalog(); });
+        });
         if (epRightBtn) {
             (typeof _assistantEvents !== 'undefined' ? _assistantEvents : document).addEventListener('ai-assistant:profile-changed', function (ev) {
                 var d = ev && ev.detail;
@@ -52513,20 +52512,11 @@
         var provider = '';
 
         if (activeModel) {
-            // Per-model endpoint wins; falls back to shared panelApiUrl so
-            // the convenient list[str] config shape still works.
-            // Endpoint resolution priority:
-            // 1. Per-model endpoint field in panelApiModels (most specific)
-            // 2. Active _EP profile chat base (profile-level override)
-            // 3. Legacy shared panelApiUrl (backward compat)
-            var _epChatUrl = _EP.hasProfiles()
-                ? (_EP.resolveEndpoint ? _EP.resolveEndpoint('chat') : '') : '';
-            endpoint = (activeModel.endpoint || '').trim()
-                || _epChatUrl
-                || (typeof cfg.panelApiUrl === 'string' ? cfg.panelApiUrl.trim() : '');
+            endpoint = _modelEndpoint(activeModel, cfg);
             modelName = activeModel.model || activeModel.id;
-            // With the reader's own key the proxy speaks one protocol for all providers.
-            provider  = activeModel.own_key ? 'custom' : (activeModel.provider || 'custom').toLowerCase();
+            // With the reader's own key, and on the reader's own server, there
+            // is one protocol for all providers.
+            provider  = activeModel.own_key || _readerServer(activeModel) ? 'custom' : (activeModel.provider || 'custom').toLowerCase();
         } else {
             // Legacy single-model path (ai_assistant_panel_api_url +
             // ai_assistant_panel_api_model).  Defaults to Anthropic so
@@ -53475,12 +53465,7 @@
 
     function _stubUsesLocalFallback(cfg, model) {
         if (!_isBuiltInStubModel(model)) return false;
-        var endpoint = model && typeof model.endpoint === 'string' ? model.endpoint.trim() : '';
-        if (!endpoint && typeof _EP !== 'undefined' && _EP && typeof _EP.hasProfiles === 'function' && _EP.hasProfiles()) {
-            endpoint = (_EP.resolveEndpoint ? _EP.resolveEndpoint('chat') : '') || '';
-        }
-        if (!endpoint && cfg && typeof cfg.panelApiUrl === 'string') endpoint = cfg.panelApiUrl.trim();
-        return !endpoint;
+        return !_modelEndpoint(model, cfg || {});
     }
 
     function _isBuiltInStubModel(model) {

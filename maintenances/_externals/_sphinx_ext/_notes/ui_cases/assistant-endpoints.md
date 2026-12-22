@@ -319,6 +319,34 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>endpoints.privacy-names-my-server</code> (edge) The privacy text names the server of the active profile</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Mine`
+10. Type into `#ep-add-base`: `https://alpha.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Press the button **Close Endpoint Configuration**
+14. Wait 0.5 s
+15. Press the button **Open menu**
+16. Wait 0.4 s
+17. Press the menuitem **More, shortcut O**
+18. Wait 0.4 s
+19. Press the menuitem **Privacy & Responsibility…**
+20. Wait 0.5 s
+21. → `[data-leaves=question]` says `alpha.example.com`
+
+</details>
+
 <details><summary><code>endpoints.wrong-address</code> (failure) A wrong address says what is wrong with it</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
@@ -397,5 +425,31 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 11. Press `#ai-assistant-panel-ep-import-profiles-form button:has-text('Import profiles')`
 12. Wait 0.6 s
 13. → `[data-ep-key=zz]` says `<img src=x`
+
+</details>
+
+<details><summary><code>endpoints.questions-go-to-my-server</code> (hostile) With a server of my own, no question goes to the site's service</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+The site ties its models to its own proxy. The reader chose another server; the address must not be overruled in silence.
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Mine`
+10. Type into `#ep-add-base`: `https://alpha.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Press the button **Close Endpoint Configuration**
+14. Wait 0.5 s
+15. Type into the field **Your question**: `What is a ROC curve?`
+16. Press the button **Send question**
+17. → `#ai-assistant-panel-body` says `could not reach the AI endpoint`
 
 </details>
