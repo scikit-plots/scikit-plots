@@ -1,0 +1,1277 @@
+# Workflow to build and test wheels.
+# To work on the wheel building infrastructure on a fork, comment out:
+#
+# if: github.repository == 'scikit-plots/scikit-plots'
+#
+# in the get_commit_message job. Be sure to include [wheel build] in your commit
+# message to trigger the build. All files related to wheel building are located
+# at tools/wheels/
+# Alternatively, you can add labels to the pull request in order to trigger wheel
+# builds.
+#
+# The labels that trigger builds are:
+# 36 - Build(for changes to the building process,
+# 14 - Release(ensure wheels build before release)
+---
+# → Built distribution (binary or pure Python)
+# ← .whl Designed to be a pre-built, installable package — no build step needed on install.
+name: "CI 📦 Wheels Conda"
+
+on:
+  ## manually trigger the workflow from the GitHub Actions UI.
+  ## Ad-Hoc Scenarios: Use this to rerun workflows with specific parameters or to debug a workflow.
+  ## Manual Jobs: When you need a flexible way to trigger a job, such as running a custom deployment or testing process.
+  ## Manual Trigger for Flexibility
+  workflow_dispatch: # Allows manual triggering of the workflow
+  ## triggers a workflow when a pull request (PR) is opened
+  ## Code Review: Use this to run tests, checks, or CI pipelines
+  ## Pre-Merge Validation: Ensure that changes introduced in the PR won't break
+  ## Pull Requests to Ensure Code Quality
+  pull_request:
+    types: [opened, synchronize, reopened, closed]  # closed: stops the older run
+    # branches: [ "main", "*.X" ]
+    branches:
+      - main
+      ## Release branches
+      - maintenance/**
+    # types:
+    #   - opened
+    #   - synchronize
+    #   - reopened
+    #   - labeled  # "ci build wheels"
+  ## triggers a workflow when commits are pushed to specific branches or tags.
+  ## Releases: Use this to automate packaging or deployment when pushing a versioned tag.
+  ## Continuous Deployment (CD): Automatically deploy changes in main or maintenance/ branches.
+  ## Push for Continuous Integration or Tagged Releases for Versioned Deployments
+  push:
+    ## Release by branches|tags
+    # branches: [ "main", "*.X" ]
+    branches:
+      - main
+      ## Release branches
+      - maintenance/**
+    tags:
+      - v*
+  schedule:
+    ## Automatically built and released every night (or at a regular interval, often nightly)
+    ## Cron schedule for automated runs
+    ## https://crontab.cronhub.io
+    ## https://freeformatter.com/cron-expression-generator-quartz.html#cronexpressionexamples
+    ## https://crontab.io/validator
+    ## https://cron-checker.com/
+    ## "* * * * * * *" 7 fields (Quartz with year)         <second> <minute> <hour> <day of month> <month> <day of week> <year>
+    ## "* * * * * *"   6 fields (Quartz / some schedulers) <second> <minute> <hour> <day of month> <month> <day of week>
+    ## "* * * * *"     5 fields (standard Unix cron)       <minute> <hour> <day of month> <month> <day of week>
+    ##        ┌─────────────────────── minute           (0 - 59)
+    ##        │  ┌──────────────────── hour             (0 - 23)
+    ##        │  │  ┌───────────────── day of the month (1 - 31)
+    ##        │  │  │ ┌─────────────── month            (1 - 12 or JAN-DEC)
+    ##        │  │  │ │ ┌───────────── day of the week  (0 - 7 or SUN-SAT)
+    ##        │  │  │ │ │
+    ## cron: "11 11 * * SUN,WED"  # Runs every Sunday and Wednesday at 11:11 UTC
+    # - cron: '11 11 1 * *'  # At 11:11 AM, on day 1 of the month
+    - cron: '11 11 * * 1'  # At 11:11 AM, only on Monday
+
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
+  cancel-in-progress: true
+
+## Top-level permissions (outside jobs)
+## Job-level permissions (inside a specific job)
+## Restrict the permissions granted to the use of secrets.GITHUB_TOKEN in this
+## github actions workflow:
+## https://docs.github.com/en/actions/security-guides/automatic-token-authentication
+permissions:
+  ## only required for workflows in private repositories
+  contents: read  # to fetch code for actions/checkout
+
+## Global environment variables (available to all jobs and steps)
+## Job-level environment variables (override global, scoped to this job)
+## Step-level environment variables (override job + global, scoped to this step)
+# env:
+#   ## Initially set IS_SKIP as false (you can set it to true here if you prefer a different default value)
+#   IS_SKIP: true  # ${{ env.IS_SKIP == 'false' }}
+
+## https://learn.microsoft.com/en-us/azure/devops/pipelines/process/expressions
+## https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/evaluate-expressions-in-workflows-and-actions#example-of-literals
+## https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/store-information-in-variables#default-environment-variables
+jobs:
+  ## Check whether to build the wheels and the source tarball
+  check_build_trigger:
+    name: Check build trigger by Commit Message
+    runs-on: ubuntu-22.04  # ubuntu-latest
+
+    outputs:
+      COMMIT_MESSAGE: ${{ steps.id_commit_message.outputs.COMMIT_MESSAGE }}
+
+    # To enable this workflow on a fork, comment out:
+    if: github.repository == 'scikit-plots/scikit-plots' && github.event.action != 'closed'
+
+    steps:
+      ## 📥 Checkout the Git repository into the runner
+      - name: "⬇️ Checkout (cloned) repository with full history"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # Prevents accidental credential exposure
+          # submodules: true  # Fetch Hugo themes (true OR recursive)
+          fetch-depth: 0    # Fetch all history for .GitInfo and .Lastmod
+          lfs: true
+          ## Gets the correct commit message for pull request
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
+
+      - name: Get Commit Message
+        id: id_commit_message  # $COMMIT_MESSAGE
+        ## echo github.ref: "$HEAD"
+        ## echo github.ref:  github.ref }}
+        run: |
+          ## (Optional) Use Utility script by source it
+          ## source .github/scripts/utils.sh
+
+          set -ex
+          ## Check that COMMIT contains '[wheel build]'
+          COMMIT_MSG=$(git log --no-merges -1 --oneline)
+          if [[ "$COMMIT_MSG" == *"[wheel build]"* ]]; then
+            ## Set COMMIT_MESSAGE to "true" in $GITHUB_OUTPUT
+            echo "COMMIT_MESSAGE=true" >> $GITHUB_OUTPUT
+          fi
+
+  ## Build the wheels for Linux, Windows and macOS for Python 3.9 and newer
+  ## https://peps.python.org/pep-0425/
+  ## https://peps.python.org/pep-0427/
+  ## The wheel filename is {distribution}-{version}(-{build tag})?-{python tag}-{abi tag}-{platform tag}.whl.
+  build_wheels:
+    name: >-
+      Wheel-${{ matrix.python[0] }}-${{ join(matrix.buildplat, '-') }}
+    ## Allows splitting a string across multiple lines while treating it as a single logical line.
+    ## ${{ matrix.buildplat[1] && format('-{0}', matrix.buildplat[1]) || '' }}
+    ## ${{ matrix.buildplat[2] && format('-{0}', matrix.buildplat[2]) || '' }}
+    ## ${{ matrix.buildplat[3] && format('-{0}', matrix.buildplat[3]) || '' }}
+    ## ${{ matrix.buildplat[4] && format('-{0}', matrix.buildplat[4]) || '' }}
+    ## ${{ matrix.buildplat[1] != '' && '-' || '' }}${{ matrix.buildplat[1] }}
+    ## Wheel-cp310-macosx-arm64-accelerate-14.0
+    runs-on: ${{ matrix.buildplat[0] }}
+    needs: check_build_trigger  # OUTPUT Contains '[wheel build]' or '1'
+
+    ## https://docs.github.com/en/actions/reference/evaluate-expressions-in-workflows-and-actions
+    strategy:
+      ## Ensure that a wheel builder finishes even if another fails
+      fail-fast: false
+      ## Dynamic Environment Variables Using Matrix Context
+      matrix:
+        ## Github Actions doesn't support pairing matrix values together, let's improvise
+        ## https://github.com/github/feedback/discussions/7835#discussioncomment-1769026
+        buildplat:  # matrix.buildplat[0]
+          # should also be able to do multi-archs on a single entry, e.g.
+          # [windows-latest, win*, "AMD64 x86"]. However, those two require a different compiler setup
+          # so easier to separate out here.
+          # os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm, macos-15-intel, macos-latest]
+          - [ubuntu-22.04, manylinux, x86_64]
+          - [ubuntu-24.04-arm, manylinux, aarch64]
+          - [ubuntu-22.04, musllinux, x86_64]
+          - [ubuntu-24.04-arm, musllinux, aarch64]
+          # macos-15-intel replaced macos-13 https://github.com/actions/runner-images/issues/13046
+          # (the test-rename of 14.0 x86_64 wheels is keyed on the runner's macOS version, see "macOS Setup")
+          # macosx Numcpp: C/C++ error: 'path' is unavailable: Use introduced in macOS 10.15
+          # MACOSX_DEPLOYMENT_TARGET Needed for full C++17 support on macOS >= macOS 10.14
+          - [macos-15-intel, macosx, x86_64, openblas, "10.15"]
+          - [macos-15-intel, macosx, x86_64, accelerate, "14.0"]
+          # macos-14 was retired on 2026-11-02 (github.blog changelog 2026-10-01);
+          # macos-15 is the pinned arm64 replacement (macos-latest moves).
+          - [macos-15, macosx, arm64, openblas, "12.3"]
+          - [macos-15, macosx, arm64, accelerate, "14.0"]
+          - [windows-2022, win, AMD64]  # Window 64 bit ("*-win_amd64", "*-x86_64")
+          - [windows-11-arm, win, ARM64]  # Window 64 bit ("*-win_arm64", "*-x86_64")
+        python: [  # matrix.python[0]
+          ## python[0] is used to specify the python versions made by cibuildwheel
+          ## ["pp310", "3.10"],  # pp310 (PyPy 3.10) Slower startup Just-In-Time (JIT) warm-up
+          ## Min Py version "3.10" due to array api compat
+          ## Keep sync with cibuildwheel's supported Python versions by scikit-learn, numpy, scipy, pandas, etc.
+          ["cp38",   "3.8"],   # CPython 3.8   – Stable, but partially without support for some cexternals, externals packages  # need clang llvm on macOS
+          ["cp39",   "3.9"],   # CPython 3.9   – Stable, but partially without support for some cexternals, externals packages
+          ["cp310",  "3.10"],  # CPython 3.10  – Broadest library support, stable
+          ["cp311",  "3.11"],  # CPython 3.11  – Faster, improved error messages
+          ["cp312",  "3.12"],  # CPython 3.12  – Latest stable release
+          ["cp313",  "3.13"],  # CPython 3.13  – In development / pre-release
+          ["cp313t", "3.13"],  # CPython 3.13t - w/ limited support (e.g. for testing; see: https://github.com/scipy/scipy/issues/21970)
+          ["cp314",  "3.14"],  # CPython 3.14
+          ["cp314t", "3.14"],  # CPython 3.14t
+          ["cp315",  "3.15"],  # CPython 3.15
+        ]
+        exclude:
+          # (Optional) Don't build PyPy 32-bit windows ("*-win32", "*-x86")
+          # Don't build PyPy 32-bit windows
+          # - buildplat: [windows-2019, win32,]
+          #   python: ["pp310", "3.10"]
+          # 3.8 is not supported some lib
+          - buildplat: [ubuntu-22.04, musllinux, x86_64]
+            python: ["cp38", "3.8"]  # need scipy Dependency "OpenBLAS" not found
+          - buildplat: [ubuntu-24.04-arm, musllinux, aarch64]
+            python: ["cp38", "3.8"]  # need scipy Dependency "OpenBLAS" not found
+          - buildplat: [windows-11-arm, win, ARM64]
+            python: ["cp38", "3.8"]  # 0 builds selected:
+          # 3.9 is not supported some lib
+          - buildplat: [ubuntu-24.04-arm, musllinux, aarch64]
+            python: ["cp39", "3.9"]  # need scipy File _distributor_init_local.py does not exist.
+          - buildplat: [windows-11-arm, win, ARM64]
+            python: ["cp39", "3.9"]  # need numpy ninja: build stopped: subcommand failed.
+          # 3.10
+          - buildplat: [windows-11-arm, win, ARM64]
+            python: ["cp310", "3.10"]  # need `clang-cl /?` -> 0 LLVM compiler
+
+    # +-------------------------+---------------------+------------------------------------------+
+    # | Context                 | Syntax              | Example                                  |
+    # +=========================+=====================+==========================================+
+    # | GitHub YAML expression  | ``env.IS_32_BIT``   | ``if: env.IS_32_BIT == 'true'``          |
+    # +-------------------------+-----------------+----------------------------------------------+
+    # | PowerShell shell        | ``$env:IS_32_BIT``  | ``run: echo $env:IS_32_BIT``             |
+    # +-------------------------+---------------------+------------------------------------------+
+    # | Bash shell              | ``$IS_32_BIT``      | ``run: echo "$IS_32_BIT"``               |
+    # +-------------------------+---------------------+------------------------------------------+
+    # GitHub Actions syntax (${{ }}), ${{ fromJSON(env.IS_32_BIT) }}
+    # Works in any shell, because it's replaced in the YAML itself.
+    # run: echo "${{ env.IS_32_BIT }}"
+    # use $GITHUB_ENV (bash) or $env:GITHUB_ENV (pwsh)
+    # echo "KEY=value" >> $env:GITHUB_ENV
+    # +---------------------------------+-------------------------+----------------------------------------------+
+    # | Syntax                          | Context                 | Description                                  |
+    # +============================+=========================+===================================================+
+    # | ``echo "${{ env.IS_32_BIT }}"`` | GitHub YAML expression  | Resolved before shell runs; shell-agnostic   |
+    # +---------------------------------+-------------------------+----------------------------------------------+
+    # | ``echo $env:IS_32_BIT``         | PowerShell (pwsh)       | Resolved at runtime in PowerShell shell      |
+    # +---------------------------------+-------------------------+----------------------------------------------+
+    # +-------------------------+--------------------------------------------+-----------------------------------------------------------------+
+    # | Shell                   | Check if exists                            | Extend or initialize (for all subsequent steps in the same job) |
+    # +=========================+============================================+=================================================================+
+    # | Bash                    | ``if [ -z "${MYVAR}" ]; then else fi``     | ``echo "MYVAR=${MYVAR:+$MYVAR }c=d" >> $GITHUB_ENV``            |
+    # +-------------------------+--------------------------------------------+-----------------------------------------------------------------+
+    # | PowerShell (pwsh)       | ``if (-not $env:MYVAR) {} elseif/else {}`` | ``"MYVAR=$($env:MYVAR) c=d" >> $env:GITHUB_ENV``                |
+    # +-------------------------+--------------------------------------------+-----------------------------------------------------------------+
+    env:  # Job level environment NAME: '', $NAME, ${{ env.NAME }}
+      # https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#example-matching-an-array-of-strings
+      # IS_32_BIT: ${{ matrix.buildplat[2] == 'x86' }}  # Build platform is 32-bit (e.g., 'x86', 'win32')
+      # IS_32_BIT: ${{ matrix.buildplat[2] == 'x86' || matrix.buildplat[2] == 'win32' }}
+      IS_32_BIT: ${{ contains(fromJson('["x86", "win32"]'), matrix.buildplat[2]) }}
+      # upload to staging if it's a push to a maintenance branch
+      # and the last GIT COMMIT MESSAGE contains '[wheel build]'
+      # Check current EVENT is a "push" event
+      # Triggered for specific BRANCHES (e.g., main, maintenance/**)
+      # Triggered for TAGS starting with 'v'
+      IS_PUSH: >-
+        ${{
+          contains(needs.check_build_trigger.outputs.COMMIT_MESSAGE, 'true') &&
+          github.event_name == 'push' &&
+          (startsWith(github.ref, 'refs/heads/main') ||
+           startsWith(github.ref, 'refs/tags/v') ||
+           contains( github.ref,  'maintenance')
+          )
+        }}
+      # Checks if the EVENT is a "schedule" or manual "workflow_dispatch"
+      IS_SCHEDULE_DISPATCH: >-
+        ${{
+          github.event_name == 'workflow_dispatch' ||
+          github.event_name == 'schedule'
+        }}
+
+    # https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#operators
+    # https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#example-of-literals
+    if: >-
+      contains(needs.check_build_trigger.outputs.COMMIT_MESSAGE, 'true') ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'schedule' ||
+      (github.event_name == 'push' &&
+       startsWith(github.ref, 'refs/tags/v') &&
+       ( ! endsWith(github.ref, 'dev0') )
+      )
+
+    steps:
+      - name: "⬇️ Checkout (cloned) repository with full history"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # shell: bash -el {0}
+        # shell: sh -l {0}
+        # shell: cmd /C CALL {0}
+        # shell: powershell
+        # shell: pwsh
+        with:
+          persist-credentials: false  # Prevents accidental credential exposure
+          fetch-depth: 0    # Fetch all history for .GitInfo and .Lastmod
+          fetch-tags: true
+          submodules: true  # Fetch Hugo themes (true OR recursive)
+
+      - name: "🐍 Python Setup"  # → Used to push the built wheels
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # python-version: "3.x"
+          python-version: "3.11"
+
+      # --- RUNNER_OS ---
+
+      # Compiler	Use flags style
+      # cl	      MSVC style /O2 /fp:precise
+      # clang-cl	MSVC style only  # clang (clang-cl /?) LLVM compiler
+      # clang	    GCC style
+      # gcc	      GCC style
+      - name: "🛠️ Windows AMD64 Setup (MSVC/Clang ←→ Visual Studio) (32|64-bit)"  # 🔧 MSVC (Visual Studio only — no LLVM)
+        if: ${{ runner.os == 'Windows' && matrix.buildplat[2] == 'AMD64' }}
+        # - uses: ilammy/msvc-dev-cmd@v1
+        uses: bus1/cabuild/action/msdevshell@e22aba57d6e74891d059d66501b6b5aed8123c4d  # v1
+        with:
+          architecture: ${{ env.IS_32_BIT == 'true' && 'x86' || 'x64' }}
+
+      - name: 🛠️ Disable Git link.exe and verify MSVC linker (prevent MSVC shadowing) (MSVC linker)
+        if: ${{ runner.os == 'Windows' && matrix.buildplat[2] == 'AMD64' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # --- Validate MSVC environment is initialized ---
+          if (-not $env:VCToolsInstallDir) {
+            throw "MSVC environment not initialized. Run vcvarsall.bat or use a Visual Studio Developer shell."
+          }
+          # --- Resolve canonical MSVC linker path from environment ---
+          $linkPath = Join-Path $env:VCToolsInstallDir "bin\HostX64\x64\link.exe"
+          if (-not (Test-Path $linkPath)) {
+            throw "MSVC linker not found at expected path: $linkPath"
+          }
+          # --- Capture linker identity banner ---
+          # CRITICAL: link.exe /? writes the version banner to stdout and exits with code 1 by design (not an error).
+          # 2>&1 merges stderr into the pipeline in case output routing changes across versions.
+          # Reset $LASTEXITCODE immediately so it cannot propagate as a script failure.
+          $versionOutput = & $linkPath /? 2>&1 | Out-String;
+          $global:LASTEXITCODE = 0
+          # --- Verify identity: must be the genuine MSVC incremental linker ---
+          if ([string]::IsNullOrWhiteSpace($versionOutput)) {
+              throw "Linker at '$linkPath' produced no output. Binary may be corrupt or not executable."
+          }
+          if ($versionOutput -notmatch 'Microsoft\s+\(R\)\s+Incremental\s+Linker') {
+              throw "Resolved linker is not MSVC link.exe.`nPath   : $linkPath`nBanner : $($versionOutput.Trim())"
+          }
+          # --- Persist MSVC bin dir as the first PATH entry for ALL subsequent steps ---
+          # $env:PATH mutations are process-local and die with this step.
+          # Writing to $GITHUB_PATH is the only mechanism that survives step boundaries.
+          $msvcDir = Split-Path $linkPath
+          # $pathEntries = $env:PATH -split ';'
+          # --- Prepend MSVC bin dir to All subsequent steps not Current process only, idempotently ---
+          # if ($pathEntries[0] -ne $msvcDir) { $env:PATH = "$msvcDir;$env:PATH"; }
+          Add-Content -Path $env:GITHUB_PATH -Value $msvcDir -Encoding utf8
+          Write-Host "MSVC linker verified. '$msvcDir' prepended to GITHUB_PATH."
+          Write-Host "Effective for all subsequent steps — not this step."
+          # Disable Git's link.exe so it can never shadow MSVC regardless of PATH order.
+          # Rename entire job filesystem rather than delete: reversible, and avoids permission errors on locked files.
+          $gitLink = "C:\Program Files\Git\usr\bin\link.exe"
+          if (Test-Path $gitLink) {
+              Rename-Item -Path $gitLink -NewName "link.exe.bak_msvc_priority" -Force
+              Write-Host "Git link.exe neutralized: $gitLink"
+          }
+          # Explicitly exit 0 so the runner receives a clean success code
+          exit 0
+          # try {} catch {}
+          # The @() guarantees array wrapping. $links = @(where.exe link)
+
+      # compiler: [msvc, gcc] MSVC environment + GCC compiler That creates ABI conflicts (CRT mismatch, linking failures, NumPy build breakage).
+      # ⚠️ Important: Do NOT Mix GCC + MSVC
+      # cl.exe      (MSVC compiler)
+      # link.exe    (MSVC linker)
+      - name: "🛠️ Windows AMD64 Setup Configure 🔍 Verify MSVC toolchain (MSVC/Clang ← Visual Studio) (32|64-bit)"  # 🔧 MSVC (Visual Studio only — no LLVM)
+        if: ${{ runner.os == 'Windows' && matrix.buildplat[2] == 'AMD64' }}  # compiler 'msvc'
+        run: |
+          # Meson will auto-detect MSVC once PATH is correct.
+          # "CC=cl" >> $env:GITHUB_ENV
+          # "CXX=cl" >> $env:GITHUB_ENV
+          echo "CC=cl" >> "$env:GITHUB_ENV"
+          echo "CXX=cl" >> "$env:GITHUB_ENV"
+          echo "CL=/bigobj" >> "$env:GITHUB_ENV"
+
+          ## Step outputs, Verify Tools
+          # echo cl /? >> $GITHUB_OUTPUT
+          # echo gcc --version >> $GITHUB_OUTPUT
+
+          where cl >> $GITHUB_OUTPUT
+          where link >> $GITHUB_OUTPUT
+
+      - name: "🛠️ Windows AMD64 Setup Configure MSVC (MinGW/GCC ← RTools) (32|64-bit)"  # R package compilation
+        if: ${{ runner.os == 'Windows' && matrix.buildplat[2] == 'AMD64' }}  # compiler == 'gcc'
+        run: |
+          if ($env:IS_32_BIT -eq "true") {
+            ## mingw-w32
+            choco install rtools -y --no-progress --skip-automatic
+            echo "c:/rtools40/i386/bin" >> $env:GITHUB_PATH
+            ## Export for GitHub Actions all subsequent steps in the same job
+            # echo "PKG_CONFIG_PATH=c:/rtools40/i386/lib/pkgconfig" >> $env:GITHUB_ENV
+          } else {
+            ## mingw-w64
+            # choco install rtools -y --no-progress --force --version=4.0.0.20220206
+            choco install rtools -y --no-progress --skip-automatic
+            echo "c:/rtools40/ucrt64/bin" >> $env:GITHUB_PATH
+            ## Export for GitHub Actions all subsequent steps in the same job
+            # echo "PKG_CONFIG_PATH=c:/rtools40/ucrt64/lib/pkgconfig" >> $env:GITHUB_ENV
+          }
+
+          # "CC=gcc" >> $env:GITHUB_ENV
+          # "CXX=g++" >> $env:GITHUB_ENV
+          # echo "CC=gcc" >> "$env:GITHUB_ENV"
+          # echo "CXX=g++" >> "$env:GITHUB_ENV"
+          # echo "FC=gfortran" >> "$env:GITHUB_ENV"
+
+          ## Step outputs, Verify Tools
+          where gcc >> $GITHUB_OUTPUT
+          # gcc --version
+
+      - name: "🛠️ Windows AMD64 Setup (pkg-config ← Strawberry Perl) (32|64-bit)"
+        if: ${{ runner.os == 'Windows' && matrix.buildplat[2] == 'AMD64' }}
+        run: |
+          ## Install "pkg-config" via Chocolatey
+          ## For x86/x64 Windows, pkgconfiglite is sufficient.
+          ## For ARM64 Windows, vcpkg pkgconf is mandatory because Chocolatey doesn't provide ARM64 binaries.
+          choco install --no-progress --skip-automatic --stoponfirstfailure --checksum 6004DF17818F5A6DBF19CB335CC92702 pkgconfiglite
+          ## Verify pkg-config installation and its version
+          pkg-config --version
+
+      - name: 🛠️ Windows ARM64 Setup (MSVC/Clang ← Visual Studio) (C++ Toolchain)  # MSVC → C/C++ compilation
+        if: ${{ runner.os == 'Windows' && matrix.buildplat[2] == 'ARM64' }}
+        uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 #v3.0.0
+        with:
+          # This ensures MSBuild/toolchain is available for ARM64 builds
+          # x86 (default), x64, and arm64
+          msbuild-architecture: arm64
+
+      - name: 🛠️ Windows ARM64 Setup (flang-new/clang-cl ← LLVM) (pkgconf ← MSVC Toolchain vcvarsall)
+        if: ${{ runner.os == 'Windows' && matrix.buildplat[2] == 'ARM64' }}
+        uses: $/.github/windows_arm64_steps  # zizmor use '$/...' instead of './...'
+
+      # GITHUB_ENV (so the CI runner knows)
+      # CIBW_ENVIRONMENT (so cibuildwheel's docker/venv sees it)
+      - name: "🛠️ Windows Set up Env ← CIBW_ENVIRONMENT_WINDOWS"
+        if: ${{ runner.os == 'Windows' }}
+        run: |
+          # Set up the  $env:var environment variable, in PowerShell (Windows)
+          # pkgconfig needs a complete path, and not just "./openblas" since the
+          # build is run in a tmp dir (?)
+          # It seems somewhere in the env passing, `\` is not passed through, so convert it to '/'
+          # Convert workspace path to forward slashes -> Example .pc file (.openblas/openblas.pc)
+          # Sync logic with  pyproject.toml -> [tool.cibuildwheel] PKG_CONFIG_PATH
+          $pkg_config_path = "${{ github.workspace }}/.openblas".replace("\", "/")
+
+          # Export for GitHub Actions steps
+          # $pkg_config_path = if ($env:PKG_CONFIG_PATH) { "$pkg_config_path;$env:PKG_CONFIG_PATH" } else { $pkg_config_path }
+          echo "PKG_CONFIG_PATH=$pkg_config_path" >> $env:GITHUB_ENV
+
+          # Critical: Pass into build cibuildwheel environment
+          $cibw_env = "PKG_CONFIG_PATH=$pkg_config_path"
+          if ($env:PKG_CONFIG) { $cibw_env += " PKG_CONFIG=$env:PKG_CONFIG" }
+          if ($env:CIBW_ENVIRONMENT) { $cibw_env += " $env:CIBW_ENVIRONMENT" }
+
+          $cibw_env_win = "PKG_CONFIG_PATH=$pkg_config_path"
+          if ($env:CIBW_ENVIRONMENT_WINDOWS) { $cibw_env_win += " $env:CIBW_ENVIRONMENT_WINDOWS" }
+
+          # Export
+          echo "CIBW_ENVIRONMENT=$cibw_env" >> $env:GITHUB_ENV
+          echo "CIBW_ENVIRONMENT_WINDOWS=$cibw_env_win" >> $env:GITHUB_ENV
+
+          ## Debug the PKG_CONFIG_PATH and check if it's set correctly
+          ## valid properly formatted KEY=VALUE pairs
+          echo "DEBUG_PKG_CONFIG_PATH=$pkg_config_path" >> $env:GITHUB_OUTPUT
+          echo "DEBUG_CIBW_ENV=$cibw_env" >> $env:GITHUB_OUTPUT
+
+      # --- matrix.buildplat ---
+
+      - name: "🛠️ macOS Setup"
+        if: startsWith( matrix.buildplat[0], 'macos-' )
+        run: |
+          ## Needed due to https://github.com/actions/runner-images/issues/3371
+          ## Supported versions: https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md
+          echo "FC=gfortran-13" >> "$GITHUB_ENV"
+          echo "F77=gfortran-13" >> "$GITHUB_ENV"
+          echo "F90=gfortran-13" >> "$GITHUB_ENV"
+
+          # matrix.buildplat[3] → openblas, accelerate
+          if [[ ${{ matrix.buildplat[3] }} == 'accelerate' ]]; then
+            echo CIBW_CONFIG_SETTINGS=\"setup-args=-Dblas=accelerate\" >> "$GITHUB_ENV"
+            ## Always use preinstalled gfortran for Accelerate builds
+            ln -s $(which gfortran-13) gfortran
+            export PATH=$PWD:$PATH
+            echo "PATH=$PATH" >> "$GITHUB_ENV"
+            LIB_PATH=$(dirname $(gfortran --print-file-name libgfortran.dylib))
+          fi
+
+          # Find the newest Xcode version starting with 14 or 15
+          XCODE_VER=$(ls /Applications | grep -E 'Xcode_(14|15)\.' | sed -E 's/Xcode_([0-9]+\.[0-9]+\.[0-9]+)\.app/\1/' | sort -V | tail -n 1)
+          # If none found in 14 or 15 range, fall back to highest overall Xcode version installed
+          if [[ -z "$XCODE_VER" ]]; then
+            echo "⚠️ No Xcode_14 or Xcode_15 found. Falling back to highest overall Xcode version."
+            XCODE_VER=$(ls /Applications | grep -E 'Xcode_[0-9]+' | sed -E 's/Xcode_([0-9]+\.[0-9]+\.[0-9]+)\.app/\1/' | sort -V | tail -n 1)
+          fi
+          echo "✅ Selected Xcode version: $XCODE_VER"
+          # [[ -z "$XCODE_VER" ]] || echo "❌ No Xcode installations found in /Applications"
+          # matrix.buildplat[4] → (macos-15-intel 10.15, 14.0) (macos-15 arm64 12.3, 14.0)
+          #          XCODE_VER='16.0'
+          #          CIBW="sudo xcode-select -s /Applications/Xcode_${XCODE_VER}.app"
+          #          echo "CIBW_BEFORE_ALL=$CIBW" >> $GITHUB_ENV
+          # setting SDKROOT necessary when using the gfortran compiler
+          # installed in cibw_before_build_macos.sh
+          # sudo xcode-select -s /Applications/Xcode_${XCODE_VER}.app
+          ## Use the selected Xcode version in the xcode-select command
+          CIBW="sudo xcode-select -s /Applications/${XCODE_VER}"
+          echo "CIBW_BEFORE_ALL=$CIBW" >> $GITHUB_ENV
+          sudo xcode-select -s /Applications/${XCODE_VER}
+
+          CIBW="MACOSX_DEPLOYMENT_TARGET=${{ matrix.buildplat[4] }}\
+            SDKROOT=$(xcrun --sdk macosx --show-sdk-path)\
+            PKG_CONFIG_PATH=${{ github.workspace }}/.openblas"
+          # PKG_CONFIG_PATH="$PWD/.openblas"
+          # DYLD="$DYLD_LIBRARY_PATH:/$PWD/.openblas/lib"
+          # echo "CIBW_ENVIRONMENT_MACOS=$CIBW PKG_CONFIG_PATH=$PKG_CONFIG_PATH DYLD_LIBRARY_PATH=$DYLD" >> "$GITHUB_ENV"
+          echo "CIBW_ENVIRONMENT=$CIBW" >> "$GITHUB_ENV"
+          echo "CIBW_ENVIRONMENT_MACOS=$CIBW" >> "$GITHUB_ENV"
+
+          echo "REPAIR_PATH=$LIB_PATH" >> "$GITHUB_ENV"
+
+          PREFIX=DYLD_LIBRARY_PATH="\$(dirname \$(gfortran --print-file-name libgfortran.dylib))"
+          ## remove libgfortran from location used for linking (if any), to
+          ## check wheel has bundled things correctly and all tests pass without
+          ## needing installed gfortran
+          POSTFIX=" sudo rm -rf /opt/gfortran-darwin-x86_64-native &&\
+                    sudo rm -rf /usr/local/gfortran/lib"
+          CIBW="$PREFIX delocate-listdeps -d {wheel} && echo "-----------" &&\
+            $PREFIX delocate-wheel -v $EXCLUDE --require-archs \
+            {delocate_archs} -w {dest_dir} {wheel} && echo "-----------" &&\
+            delocate-listdeps -d {dest_dir}/*.whl && echo "-----------" &&\
+            $POSTFIX"
+
+          ## A wheel whose deployment target is newer than the runner's macOS
+          ## cannot be installed there for its tests (pip refuses the tag).
+          ## It is renamed to the runner's version for testing and renamed
+          ## back by "macOS Wheels Packages Rename". This used to be keyed on
+          ## the runner label (macos-13 with a 14.0 target, x86_64 Accelerate),
+          ## so the move to macos-15-intel left it dead code. It is now keyed
+          ## on the versions themselves, read from the runner:
+          ## macos-15/macos-15-intel (macOS 15) with targets 10.15, 12.3 and
+          ## 14.0 need no rename; an older runner, or a newer target, does.
+          ##
+          ## Legacy (kept for reference; replaced in PR 1166). The macos-13
+          ## runner (macOS 13) built x86_64 Accelerate wheels for target 14.0
+          ## and renamed them to 13_0 for testing; it matched on the label,
+          ## so it stopped running silently when the row became macos-15-intel:
+          ##   if [[ ${{ matrix.buildplat[0] }} == 'macos-13' && ${{ matrix.buildplat[4] }} == '14.0' ]]; then
+          ##     CIBW+=" && mv {dest_dir}/\$(basename {wheel}) \
+          ##       {dest_dir}/\$(echo \$(basename {wheel}) | sed 's/14_0/13_0/')"
+          ##   fi
+          ## The strategy itself (test a newer-target wheel on an older runner
+          ## under the runner's tag, publish it under the target's tag) is what
+          ## the version check below still does, for any runner and target.
+          TARGET='${{ matrix.buildplat[4] }}'
+          TARGET_MAJOR=${TARGET%%.*}
+          RUNNER_MAJOR=$(sw_vers -productVersion | cut -d. -f1)
+          echo "macOS runner $(sw_vers -productVersion), wheel target $TARGET"
+          if ! [[ "$TARGET_MAJOR" =~ ^[0-9]+$ && "$RUNNER_MAJOR" =~ ^[0-9]+$ ]]; then
+            echo "::error::cannot compare macOS versions: runner '$RUNNER_MAJOR', target '$TARGET'"
+            exit 1
+          fi
+          if (( RUNNER_MAJOR < TARGET_MAJOR )); then
+            if (( TARGET_MAJOR < 11 || RUNNER_MAJOR < 11 )); then
+              # 10.x tags carry the minor version; not handled by a major rename.
+              echo "::error::runner macOS $RUNNER_MAJOR is older than target $TARGET and below 11"
+              exit 1
+            fi
+            FROM="macosx_${TARGET_MAJOR}_0_"
+            TO="macosx_${RUNNER_MAJOR}_0_"
+            CIBW+=" && mv {dest_dir}/\$(basename {wheel}) \
+              {dest_dir}/\$(basename {wheel} | sed 's/${FROM}/${TO}/')"
+            # The rename-back step reads these; unset means no rename.
+            echo "MACOS_TEST_TAG_FROM=$TO" >> "$GITHUB_ENV"
+            echo "MACOS_TEST_TAG_TO=$FROM" >> "$GITHUB_ENV"
+            echo "Wheel renamed $FROM -> $TO for tests on this runner"
+          fi
+
+          ## macos-arm64-openblas wheels that target macos-12 need a
+          ## MACOS_DEPLOYMENT_TARGET of 12.3 otherwise delocate complains.
+          ## Unclear of cause, possibly build tool related.
+          ## This results in wheels that have 12_3 in their name. Since Python
+          ## has no concept of minor OS versions in packaging land rename the
+          ## wheel back to 12.
+          ## Keyed on the wheel (arm64, OpenBLAS, 12.3), not on the runner label,
+          ## so a runner migration cannot silently skip the rename.
+          if [[ '${{ matrix.buildplat[2] }}' == 'arm64' && '${{ matrix.buildplat[3] }}' == 'openblas' && '${{ matrix.buildplat[4] }}' == '12.3' ]]; then
+            CIBW+=" && echo \$(ls {dest_dir}) && \
+            mv {dest_dir}/*.whl \$(find {dest_dir} -type f -name '*.whl' | sed 's/12_3/12_0/')"
+          fi
+          echo "CIBW_REPAIR_WHEEL_COMMAND_MACOS=$CIBW" >> "$GITHUB_ENV"
+
+      # - name: 🛠️ Add cp313t build constraint
+      #   if: >-
+      #     startsWith(matrix.python[0], 'cp313t') &&
+      #     !startsWith(matrix.buildplat[0], 'ubuntu')
+      #   shell: bash
+      #   run: |
+      #     if [[ "${{ matrix.python[0] }}" == cp313t* ]] &&
+      #       [[ "${{ matrix.buildplat[0] }}" != ubuntu* ]]; then
+      #       grep -qxF 'numpy<=2.5.0' requirements/build.txt \
+      #         || printf '\nnumpy<=2.5.0\n' >> requirements/build.txt
+      #     fi
+      #     cat requirements/build.txt
+
+      # --- matrix.python ---
+
+      # - name: "🛠️ Inject environment variable for python dev version"
+      #   if: ${{ matrix.python[1] == '3.14-dev'
+      #   shell: bash
+      #   run: |
+      #     # For dev versions of python need to use wheels from scientific-python-nightly-wheels
+      #     # When the python version is released please comment out this section, but do not remove
+      #     # (there will soon be another dev version to target).
+      #     DEPS0="pip install --pre -i https://pypi.anaconda.org/scientific-python-nightly-wheels/simple numpy"
+      #     DEPS1="pip install ninja meson-python pybind11 pythran cython"
+
+      #     CIBW="$DEPS0;$DEPS1;bash {project}/tools/wheels/cibw_before_build_linux.sh {project}"
+      #     echo "CIBW_BEFORE_BUILD_LINUX=$CIBW" >> "$GITHUB_ENV"
+
+      #     CIBW="$DEPS0 && $DEPS1 && bash {project}/tools/wheels/cibw_before_build_win.sh {project}"
+      #     echo "CIBW_BEFORE_BUILD_WINDOWS=$CIBW" >> "$GITHUB_ENV"
+
+      #     CIBW="$DEPS0;$DEPS1;bash {project}/tools/wheels/cibw_before_build_macos.sh {project}"
+      #     echo "CIBW_BEFORE_BUILD_MACOS=$CIBW" >> "$GITHUB_ENV"
+
+      #     echo "CIBW_BEFORE_TEST=$DEPS0" >> "$GITHUB_ENV"
+
+      # ── VERSIONING RATIONALE ────────────────────────────────────────────────────
+      # cibuildwheel 4.x dropped two categories of build selectors:
+      #   • Python < 3.9  → "cibuildwheel 4.x no longer supports Python < 3.9"
+      #   • cp313t        → "cibuildwheel 4.x no longer supports Python 3.13 free-threading"
+      # Fix: gate on matrix.python[0] to dispatch the correct action version.
+      #
+      # │ python[0]  │ cibuildwheel │ CIBW_ENABLE                                │
+      # │────────────│──────────────│────────────────────────────────────────────│
+      # │ cp38       │ v3.4.1       │ cpython-prerelease (freethreading harmless) │
+      # │ cp313t     │ v3.4.1       │ cpython-freethreading cpython-prerelease    │
+      # │ cp39+      │ v4.3.0       │ cpython-prerelease                          │
+      # │ cp314t     │ v4.3.0       │ cpython-prerelease (native support)         │
+      # ────────────────────────────────────────────────────────────────────────────
+
+      # ── cp38 | cp313t → cibuildwheel v3.4.1 ────────────────────────────────
+      # • cp38:   cibuildwheel 4.x dropped Python <3.9; must use 3.x series.
+      #           cpython-freethreading included here is harmless: no free-threaded
+      #           build identifier matches cp38-*, so it resolves to a no-op.
+      # • cp313t: cibuildwheel 4.x dropped cp313t; must use 3.x series.
+      #           CIBW_ENABLE MUST include cpython-freethreading in v3.x to
+      #           unlock the t-suffix build identifier.
+      - name: "📦 Build Wheels Packages (cp38 | cp313t → cibuildwheel v3.4.1)"
+        if: ${{ matrix.python[0] == 'cp38' || matrix.python[0] == 'cp313t' }}
+        # uses: pypa/cibuildwheel@8d2b08b68458a16aeb24b64e68a09ab1c8e82084  # v3.4.1
+        uses: pypa/cibuildwheel@8d2b08b68458a16aeb24b64e68a09ab1c8e82084 # v3.4.1
+        env:
+          ## ✅ Use pyproject.toml (Best for portability & reuse)
+          CIBW_BUILD: ${{ matrix.python[0] }}-${{ matrix.buildplat[1] }}*
+          CIBW_ARCHS: ${{ matrix.buildplat[2] }}
+          ## cpython-freethreading: required by cp313t; harmless for cp38
+          ## cpython-prerelease:    retained for any pre-release selector in this group
+          CIBW_ENABLE: cpython-freethreading cpython-prerelease
+          # https://cibuildwheel.pypa.io/en/stable/options/#build-skip-examples
+          # CIBW_SKIP: >-  # "cp313t-macosx_arm64 cp313t-win_amd64 cp313t-win_arm64"
+          #   ${{ matrix.buildplat[2] == 'x86_64'  && 'cp313t-*linux_x86_64*'  || '' }}  # (many/musl) Testing wheel...
+          #   ${{ matrix.buildplat[2] == 'aarch64' && 'cp313t-*linux_aarch64*' || '' }}  # (many/musl) Testing wheel...
+          #   ${{ matrix.buildplat[2] == 'x86_64'  && 'cp313t-macosx_x86_64*'  || '' }}  # Testing wheel...
+          #   ${{ matrix.buildplat[2] == 'arm64'   && 'cp313t-macosx_arm64*'   || '' }}  # Building wheel...
+          #   ${{ matrix.buildplat[2] == 'AMD64'   && 'cp313t-win_amd64*'      || '' }}  # Building wheel...
+          #   ${{ matrix.buildplat[2] == 'ARM64'   && '*-win_arm64*'           || '' }}  # Building wheel...
+          # The value must be a skip pattern string (or empty string).
+          CIBW_TEST_SKIP: >-  # "cp313t-win_arm64 cp313t-win_amd64 cp313t-macosx_arm64"
+            ${{ matrix.buildplat[2] == 'x86_64'  && 'cp313t-*linux_x86_64*'  || '' }}
+            ${{ matrix.buildplat[2] == 'aarch64' && 'cp313t-*linux_aarch64*' || '' }}
+            ${{ matrix.buildplat[2] == 'x86_64'  && 'cp313t-macosx_x86_64*'  || '' }}
+            ${{ matrix.buildplat[2] == 'arm64'   && 'cp313t-macosx_arm64*'   || '' }}
+            ${{ matrix.buildplat[2] == 'AMD64'   && 'cp313t-win_amd64*'      || '' }}
+            ${{ matrix.buildplat[2] == 'ARM64'   && '*-win_arm64*'           || '' }}
+          # PKG_CONFIG: ${{ env.PKGCONFIG_EXE }}
+          # PKG_CONFIG_PATH: ${{ github.workspace }}/.openblas
+          # PATH: ${{ github.workspace }}/.openblas/bin;${{ github.workspace }}/.openblas/lib;$PATH
+          # PKG_CONFIG_PATH="$(pwd)/.openblas"
+
+      # ── cp39+ (excluding cp313t) → cibuildwheel v4.3.0 ─────────────────────
+      # Covers: cp39, cp310, cp311, cp312, cp313, cp314, cp314t
+      # cp314t is supported natively in v4.3.0 without a separate freethreading flag.
+      # https://github.com/scipy/scipy/blob/main/.github/workflows/wheels.yml#L153
+      - name: "📦 Build Wheels Packages (cp39+ → cibuildwheel v4.3.0)"
+        if: ${{ matrix.python[0] != 'cp38' && matrix.python[0] != 'cp313t' }}
+        # uses: pypa/cibuildwheel@8d2b08b68458a16aeb24b64e68a09ab1c8e82084  # v3.4.1
+        # uses: pypa/cibuildwheel@294735312765b09d24a2fbec22660ce817587d55  # v4.1.0
+        uses: pypa/cibuildwheel@adba99c781d3746d38b3a09b1cf797965bcb7fe6 # v4.3.0
+        env:
+          ## ✅ Use pyproject.toml (Best for portability & reuse)
+          CIBW_BUILD: ${{ matrix.python[0] }}-${{ matrix.buildplat[1] }}*
+          CIBW_ARCHS: ${{ matrix.buildplat[2] }}
+          ## cpython-prerelease enables cp314, cp314t selectors
+          ## cpython-freethreading NOT needed here: v4.3.0 handles 314t natively
+          CIBW_ENABLE: cpython-prerelease
+          # https://cibuildwheel.pypa.io/en/stable/options/#build-skip-examples
+          # CIBW_SKIP: >-  # "cp313t-macosx_arm64 cp313t-win_amd64 cp313t-win_arm64"
+          #   ${{ matrix.buildplat[2] == 'x86_64'  && 'cp313t-*linux_x86_64*'  || '' }}  # (many/musl) Testing wheel...
+          #   ${{ matrix.buildplat[2] == 'aarch64' && 'cp313t-*linux_aarch64*' || '' }}  # (many/musl) Testing wheel...
+          #   ${{ matrix.buildplat[2] == 'x86_64'  && 'cp313t-macosx_x86_64*'  || '' }}  # Testing wheel...
+          #   ${{ matrix.buildplat[2] == 'arm64'   && 'cp313t-macosx_arm64*'   || '' }}  # Building wheel...
+          #   ${{ matrix.buildplat[2] == 'AMD64'   && 'cp313t-win_amd64*'      || '' }}  # Building wheel...
+          #   ${{ matrix.buildplat[2] == 'ARM64'   && '*-win_arm64*'           || '' }}  # Building wheel...
+          # The value must be a skip pattern string (or empty string).
+          CIBW_TEST_SKIP: >-  # "cp313t-win_arm64 cp313t-win_amd64 cp313t-macosx_arm64"
+            ${{ matrix.buildplat[2] == 'x86_64'  && 'cp313t-*linux_x86_64*'  || '' }}
+            ${{ matrix.buildplat[2] == 'aarch64' && 'cp313t-*linux_aarch64*' || '' }}
+            ${{ matrix.buildplat[2] == 'x86_64'  && 'cp313t-macosx_x86_64*'  || '' }}
+            ${{ matrix.buildplat[2] == 'arm64'   && 'cp313t-macosx_arm64*'   || '' }}
+            ${{ matrix.buildplat[2] == 'AMD64'   && 'cp313t-win_amd64*'      || '' }}
+            ${{ matrix.buildplat[2] == 'ARM64'   && '*-win_arm64*'           || '' }}
+          # PKG_CONFIG: ${{ env.PKGCONFIG_EXE }}
+          # PKG_CONFIG_PATH: ${{ github.workspace }}/.openblas
+          # PATH: ${{ github.workspace }}/.openblas/bin;${{ github.workspace }}/.openblas/lib;$PATH
+
+      # --- matrix.buildplat ---
+
+      - name: "🛠️ macOS Wheels Packages Rename"
+        if: startsWith( matrix.buildplat[0], 'macos-' )
+        run: |
+          ## Legacy (kept for reference; replaced in PR 1166), the rename back
+          ## for the macos-13 runner. Keyed on the label, and one `mv` for all
+          ## wheels, so it handled a single wheel only:
+          ##   if [[ ${{ matrix.buildplat[0] }} == 'macos-13' && ${{ matrix.buildplat[4] }} == '14.0' ]]; then
+          ##     mv ./wheelhouse/*.whl $(find ./wheelhouse -type f -name '*.whl' | sed 's/13_0/14_0/')
+          ##   fi
+          ##
+          ## Wheels renamed to the runner's macOS version so they could be
+          ## tested (see "macOS Setup") get their target version back. Each
+          ## wheel is renamed on its own, so more than one wheel is handled.
+          set -euo pipefail
+          shopt -s nullglob
+          if [[ -n "${MACOS_TEST_TAG_FROM:-}" ]]; then
+            for whl in ./wheelhouse/*.whl; do
+              name=$(basename "$whl")
+              renamed=${name/"$MACOS_TEST_TAG_FROM"/"$MACOS_TEST_TAG_TO"}
+              if [[ "$renamed" != "$name" ]]; then
+                mv -- "$whl" "./wheelhouse/$renamed"
+                echo "$name -> $renamed"
+              fi
+            done
+          fi
+
+          ## Every wheel names the deployment target of its matrix row, so a
+          ## rename that was skipped (or done twice) fails here, not in users'
+          ## pip. 12.3 is published as 12_0 (the arm64 OpenBLAS rename in
+          ## "macOS Setup").
+          expected=$(echo '${{ matrix.buildplat[4] }}' | tr . _)
+          [[ "$expected" == "12_3" ]] && expected="12_0"
+          expected="macosx_${expected}_${{ matrix.buildplat[2] }}"
+          wheels=(./wheelhouse/*.whl)
+          if [[ ${#wheels[@]} -eq 0 ]]; then
+            echo "::error::no wheel in ./wheelhouse"
+            exit 1
+          fi
+          for whl in "${wheels[@]}"; do
+            if [[ "$(basename "$whl" .whl)" != *"-$expected" ]]; then
+              echo "::error::$(basename "$whl") does not end in $expected"
+              exit 1
+            fi
+          done
+          echo "All ${#wheels[@]} wheel(s) are tagged $expected"
+
+      # --- RUNNER_OS ---
+
+      - name: "🛠️ Ensure wheel files exist and list them"
+        if: ${{ runner.os != 'Windows' }}
+        run: |
+          echo "🔍 Looking for wheel files in ./wheelhouse..."
+          if compgen -G "./wheelhouse/*.whl" > /dev/null; then
+            echo "✅ Found the following wheels:"
+            ls -lh ./wheelhouse/*.whl
+          else
+            echo "❌ No wheel files found in ./wheelhouse/"
+            ls -lh ./
+            exit 1  # Optional: fail the step if no wheels are found
+          fi
+
+      # --- CPU baseline smoke (tools/maint_tools/check_cpu_isa.py smoke) ---
+      # Every Linux x86_64 wheel is already disassembled by `check_cpu_isa.py
+      # binary` in tools/wheels/cibw_test_command.sh. This imports each
+      # extension module of one wheel natively, then on QEMU's Nehalem model
+      # (x86-64-v2: SSE4.2 and POPCNT, no AVX), the baseline meson_cpu builds
+      # for. One cell is enough: the flags do not depend on the Python version.
+      # OPENBLAS_CORETYPE: under QEMU's Nehalem model OpenBLAS's own detection
+      # picks an AVX kernel and NumPy dies on import; a real Nehalem is
+      # detected correctly. `--control numpy` makes that case an error, not a
+      # verdict about this package.
+      - name: "🐍 Python for the CPU baseline smoke"
+        id: smoke-python
+        if: ${{ matrix.buildplat[1] == 'manylinux' && matrix.buildplat[2] == 'x86_64' && matrix.python[0] == 'cp312' }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          update-environment: false
+
+      - name: "🧮 Import every extension on an emulated x86-64-v2 CPU"
+        if: ${{ matrix.buildplat[1] == 'manylinux' && matrix.buildplat[2] == 'x86_64' && matrix.python[0] == 'cp312' }}
+        timeout-minutes: 60
+        env:
+          SMOKE_PYTHON: ${{ steps.smoke-python.outputs.python-path }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends qemu-user
+          "$SMOKE_PYTHON" -m venv "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke/bin/python" -m pip install -q ./wheelhouse/*.whl
+          "$RUNNER_TEMP/smoke/bin/python" tools/maint_tools/check_cpu_isa.py smoke \
+            --package scikitplot \
+            --emulator "qemu-x86_64 -cpu Nehalem" \
+            --control numpy \
+            --emulator-env OPENBLAS_CORETYPE=Nehalem
+
+      - name: "📦 Upload Wheelhouse Wheels Artifact(s) (.whl Packages)"
+        id: artifact-upload-step
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          # if-no-files-found: error
+          # include-hidden-files: true
+          path: ./wheelhouse/*.whl
+          name: >-
+            Wheel-${{ matrix.python[0] }}-${{ join(matrix.buildplat, '-') }}
+
+      - name: Conda environment creation and activation anaconda-client
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+        with:
+          ## for installation of anaconda-client, required for upload to
+          ## anaconda.org
+          ## Note that this step is *after* specific pythons have been used to
+          ## build and test the wheel
+          ## for installation of anaconda-client, for upload to anaconda.org
+          ## environment will be activated after creation, and in future bash steps
+          ## environment-file: devtools/conda-envs/build_env.yaml    # Path to the build conda environment
+          # environment-file: etc/example-explicit.conda.lock
+          # channels: conda-forge,defaults
+          # channel-priority: true
+          # auto-activate-base: false
+          # conda-remove-defaults: true
+          # auto-update-conda: true
+          python-version: "3.11"  # ${{ matrix.python[1] }}
+          show-channel-urls: true
+          # mamba-version: "*"
+          miniforge-version: latest
+          channels: conda-forge,defaults
+          # channel-priority: true
+          channel-priority: strict
+          # activate-environment: anaconda-client-env
+          # environment-file: etc/example-environment.yml
+          # environment-file: etc/example-explicit.conda.lock
+          # 'Architecture of Miniconda that should be installed. This is automatically
+          # detected by the runner. If you want to override it, you can use "x64",
+          # "x86", "arm64", "aarch64", "s390x".'
+          architecture: ${{ (matrix.buildplat[1] == 'win' && matrix.buildplat[2] == 'ARM64') && 'x64' || '' }}
+
+      - name: "📥 Upload Scikit-plots Wheels (.whl) Package(s) to Anaconda.org PyPI index"
+        if: success()
+        ## see https://github.com/marketplace/actions/setup-miniconda for why
+        ## `-el {0}` is required.
+        shell: bash -el {0}
+        # with: # Set the secret as an input
+        #   super_secret: ${{ secrets.SuperSecret }}
+        env: # Or as an environment variable
+          ## ${{ secrets.<SECRET_NAME> }} retrieves the value of a secret stored securely
+          ## in the Repository's Secrets or  Environments Secrets settings on GitHub.
+          SKPLT_STAGING_UPLOAD_TOKEN: ${{ secrets.SKPLT_STAGING_UPLOAD_TOKEN }}  # Use as TOKEN
+          ## commented out so the sdist doesn't upload to nightly
+          SKPLT_STAGING_UPLOAD_TOKEN_NIGHTLY: ${{ secrets.SKPLT_STAGING_UPLOAD_TOKEN_NIGHTLY }}  # Use as TOKEN nightly
+          ARTIFACTS_PATH: wheelhouse
+        run: |
+          source tools/wheels/upload_wheels.sh
+          set_upload_vars  # export Required TOKEN, USERNAME
+          # For cron jobs (restricted to main branch) or "Run workflow" trigger
+          # an upload to:
+          #
+          # https://anaconda.org/scikit-plots-wheels-staging-nightly/scikit-plots
+          #
+          # Pushes to a maintenance branch that contain '[wheel build]' will
+          # cause wheels to be built and uploaded to:
+          #
+          # https://anaconda.org/scikit-plots-wheels-staging/scikit-plots
+          #
+          # The tokens were originally generated at anaconda.org
+          upload_wheels  # Required ARTIFACTS_PATH
+
+  build_sdist:
+    name: "Build Source (sdist) Package"
+    runs-on: ubuntu-latest
+    needs: check_build_trigger
+
+    env:  # Job level environment NAME: '', $NAME, ${{ env.NAME }}
+      # IS_32_BIT: ${{ matrix.buildplat[2] == 'x86' }}  # Build platform is 32-bit (e.g., 'x86', 'win32')
+      # upload to staging if it's a push to a maintenance branch
+      # and the last GIT COMMIT MESSAGE contains '[wheel build]'
+      # Check current EVENT is a "push" event
+      # Triggered for specific BRANCHES (e.g., main, maintenance/**)
+      # Triggered for TAGS starting with 'v'
+      IS_PUSH: >-
+        ${{
+          contains(needs.check_build_trigger.outputs.COMMIT_MESSAGE, 'true') &&
+          github.event_name == 'push' &&
+          (startsWith(github.ref, 'refs/heads/main') ||
+           startsWith(github.ref, 'refs/tags/v') ||
+           contains( github.ref,  'maintenance')
+          )
+        }}
+      # Checks if the EVENT is a "schedule" or manual "workflow_dispatch"
+      IS_SCHEDULE_DISPATCH: >-
+        ${{
+          github.event_name == 'workflow_dispatch' ||
+          github.event_name == 'schedule'
+        }}
+
+    if: >-
+      contains(needs.check_build_trigger.outputs.COMMIT_MESSAGE, 'true') ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'schedule' ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && ( ! endsWith(github.ref, 'dev0') )) ||
+      (github.event_name == 'pull_request' &&
+       (contains(github.event.pull_request.labels.*.name, '36 - Build') ||
+        contains(github.event.pull_request.labels.*.name, '14 - Release')
+       )
+      )
+
+    steps:
+      - name: "⬇️ Checkout (cloned) repository with full history"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # Prevents accidental credential exposure
+          submodules: true  # Fetch Hugo themes (true OR recursive)
+          fetch-depth: 0    # Fetch all history for .GitInfo and .Lastmod
+          fetch-tags: true
+
+      - name: "🛠️ Install system dependencies, Not needed cause os independent"
+        run: |
+          sudo apt-get update --fix-missing -y
+          sudo apt-get install --fix-missing -y --no-install-recommends \
+            ninja-build \
+            ccache \
+            cm-super \
+            graphviz \
+            ffmpeg \
+            inkscape \
+            make \
+            gfortran \
+            libopenblas-dev \
+            liblapack-dev \
+            libgmp-dev \
+            libmpfr-dev
+
+      # Used to push the built wheels
+      - name: "🐍 Python Setup"  # Used to push the built wheels
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # Build sdist on lowest supported Python
+          python-version: "3.10"  # due to array api compat
+
+      # Source distribution (raw source code archive)
+      # Think of -march as a strict requirement and -mtune as a strong suggestion.
+      # - march=cpu-type (Machine Architecture): Dictates the minimum hardware requirement.
+      # It allows the compiler to use special instruction sets (like SSE4, AVX, AVX2) specific to that CPU.
+      # Code compiled with a specific -march will not run on processors that do not support those instructions.
+      # - mtune=cpu-type (Machine Tune): Optimizes the ordering and scheduling of instructions to run as fast as possible on the specified CPU,
+      # but it does not use instructions that would break compatibility.
+      # The code will still run everywhere, it just might be slightly less efficient on CPUs other than the tuned target.
+      # For most extensions, you should rely on the default settings of setuptools, scikit-build, or maturin (for Rust).
+      # They default to safe baselines. If you are passing CFLAGS (and CXXFLAGS for C++) manually, use:
+      #     CFLAGS="-O3 -march=x86-64 -mtune=generic"
+      #     CFLAGS="-O3 -march=x86-64-v2 -mtune=generic"  # For safer, broader compatibility (2009+)
+      #     CFLAGS="-O3 -march=x86-64-v3 -mtune=generic"  # For maximum performance on 95% of modern hardware (2013+)
+      # (Note: If you want to drop support for ancient pre-2009 CPUs, -march=x86-64-v2 is becoming the new modern baseline).
+      # v1 (x86-64)	Baseline (SSE2)     	2003+	Extreme legacy support. Slowest for math.
+      # v2	        SSE4.2, POPCNT	        2009+	Safe Baseline. Supports almost all active PCs/Servers.
+      # v3	        AVX, AVX2, BMI2, FMA	2013+	High Performance. Required for fast vector math.
+      # -march=native	    0/10 (Crashes others)	    10/10	Local builds / Private servers
+      # -march=x86-64	   10/10 (Works on everything)	3/10	Basic CLI tools, non-math libs
+      # -march=x86-64-v3	8/10 (2013+ CPUs)	        9/10	Vector DBs, AI, Data Science
+      - name: "📦 Build Source Distribution (.tar.gz, sdist) of a Python package"
+        run: |
+          pip install -r requirements/build.txt
+
+          # meson setup builddir && meson dist -C builddir
+          # meson setup builddir && meson dist -C builddir --allow-dirty --no-tests --formats gztar
+          # The -D options below only apply to the configure step that
+          # `meson dist` needs (no CPU feature probes, so it is faster). They
+          # are not stored in the sdist: a user's build from it gets
+          # meson.options' defaults (cpu-baseline=min, cpu-baseline-detect=
+          # enabled, cpu-dispatch=max); the next step checks that.
+          python -m build --sdist -Csetup-args=-Dallow-noblas=true -Csetup-args=-Dcpu-baseline=none -Csetup-args=-Dcpu-dispatch=none
+
+      - name: "🧮 The sdist builds with the default CPU options and no host CPU flags"
+        run: |
+          set -euo pipefail
+          # Exactly one sdist, unpacked outside the source tree.
+          shopt -s nullglob
+          sdists=(dist/*.tar.gz)
+          if [ "${#sdists[@]}" -ne 1 ]; then
+            echo "::error::expected one sdist in dist/, found ${#sdists[@]}: ${sdists[*]:-none}"
+            exit 1
+          fi
+          unpacked="$RUNNER_TEMP/sdist-unpacked"
+          rm -rf "$unpacked" && mkdir -p "$unpacked"
+          tar -xzf "${sdists[0]}" -C "$unpacked"
+          root=$(find "$unpacked" -mindepth 1 -maxdepth 1 -type d)
+          # Same policy as the source tree: meson.options defaults
+          # (cpu_isa_policy.json) and no -march/-mcpu/-mavx* in build recipes.
+          python tools/maint_tools/check_cpu_isa.py source --root "$root"
+
+      - name: Test the sdist
+        run: |
+          ## TODO: Don't run test suite, and instead build wheels from sdist
+          ## Depends on pypa/cibuildwheel#1020
+          ## See: pyproject.toml cibuildwheel before-test
+          # pip install -r requirements/test.txt || pip install -r requirements/test_nogil.txt
+          pip install -r requirements/test.txt
+
+          python -m pip cache purge
+          # python -m pip install . -v -Csetup-args=-Dallow-noblas=true -Csetup-args=-Dcpu-baseline=none -Csetup-args=-Dcpu-dispatch=none
+          # python -m pip install --no-build-isolation --no-cache-dir -e. -v -Csetup-args=-Dcpu-baseline=none -Csetup-args=-Dcpu-dispatch=none
+          # The CPU options a user's `pip install scikit-plots-<v>.tar.gz` gets
+          # (meson.options: cpu-baseline=min, cpu-dispatch=max), so the dispatch
+          # kernels and the run-time check of this build path are compiled here.
+          python -m pip install -v dist/*.gz -Csetup-args=-Dallow-noblas=true
+
+          ## Can't import "scikitplot" within "scikitplot" src directory
+          cd dist
+          ## python -c "import scikitplot, sys; print(scikitplot.__version__); sys.exit(numpy.test() is False)"
+          python -c "import scikitplot, sys; print(scikitplot.__version__);"
+
+      - name: "🧮 CPU baseline and dispatch of the sdist build"
+        run: |
+          set -euo pipefail
+          # Outside the source tree, so the installed package is imported.
+          (cd dist && python -c "import scikitplot; scikitplot.show_runtime()")
+          # The baseline this build declares: X86_V2 where the compiler
+          # defaults to x86-64, X86_V3 on ubuntu-latest, whose GCC 15 defaults
+          # to x86-64-v3 (meson.options: cpu-baseline-detect=enabled).
+          level=$(cd dist && python -c "import scikitplot; b = set(scikitplot.show_runtime(mode='dict')['baseline']); print(next(l for l in ('X86_V4', 'X86_V3', 'X86_V2') if l in b))")
+          echo "declared baseline: $level"
+          # No instruction above that baseline outside dispatched functions
+          # (wheels are checked at X86_V2 by cibw_test_command.sh).
+          python tools/maint_tools/check_cpu_isa.py binary --package scikitplot --baseline "$level"
+
+      - name: "🧪 PyPI Check README rendering"
+        run: |
+          python -m pip install twine
+          twine check dist/*.gz
+
+      - name: Upload Wheelhouse Wheels Packages
+        id: artifact-upload-step
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          # if-no-files-found: error
+          # include-hidden-files: true
+          path: ./dist/*.gz
+          name: sdist
+
+      - name: Conda environment creation and activation anaconda-client
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+        with:
+          # for installation of anaconda-client, required for upload to
+          # anaconda.org
+          # Note that this step is *after* specific pythons have been used to
+          # build and test the wheel
+          # for installation of anaconda-client, for upload to anaconda.org
+          # environment will be activated after creation, and in future bash steps
+          # environment-file: devtools/conda-envs/build_env.yaml    # Path to the build conda environment
+          # auto-activate-base: false
+          # conda-remove-defaults: "true"
+          # auto-update-conda: true
+          python-version: "3.11"
+          show-channel-urls: true
+          # mamba-version: "*"
+          miniforge-version: latest
+          channels: conda-forge,defaults
+          # channel-priority: true
+          channel-priority: strict
+          # activate-environment: anaconda-client-env
+          # environment-file: etc/example-environment.yml
+          # environment-file: etc/example-explicit.conda.lock
+
+      - name: "📥 Upload Scikit-plots Source (sdist) Package to Anaconda.org PyPI index"
+        if: success()
+        # see https://github.com/marketplace/actions/setup-miniconda for why
+        # `-el {0}` is required.
+        shell: bash -el {0}
+        env:
+          # ${{ secrets.<SECRET_NAME> }} retrieves the value of a secret stored securely
+          # in the Repository's Secrets or  Environments Secrets settings on GitHub.
+          SKPLT_STAGING_UPLOAD_TOKEN: ${{ secrets.SKPLT_STAGING_UPLOAD_TOKEN }}  # Use as TOKEN
+          # commented out so the sdist doesn't upload to nightly
+          SKPLT_STAGING_UPLOAD_TOKEN_NIGHTLY: ${{ secrets.SKPLT_STAGING_UPLOAD_TOKEN_NIGHTLY }}  # Use as TOKEN nightly
+          ARTIFACTS_PATH: dist
+        run: |
+          source tools/wheels/upload_wheels.sh
+          set_upload_vars  # Required TOKEN, USERNAME
+          # For cron jobs (restricted to main branch) or "Run workflow" trigger
+          # an upload to:
+          #
+          # https://anaconda.org/scikit-plots-wheels-staging-nightly/scikit-plots
+          #
+          # Pushes to a maintenance branch that contain '[wheel build]' will
+          # cause wheels to be built and uploaded to:
+          #
+          # https://anaconda.org/scikit-plots-wheels-staging/scikit-plots
+          #
+          # The tokens were originally generated at anaconda.org
+          upload_wheels  # Required ARTIFACTS_PATH
+
+  build_wasm:
+    name: Build WASM (WebAssembly/Emscripten/Pyodide) Package for Pyodide
+    # runs-on: ubuntu-latest  # Use the latest Ubuntu virtual environment
+    runs-on: ubuntu-22.04  # python3.12
+    needs: check_build_trigger
+
+    env:  # Job level environment NAME: '', $NAME, ${{ env.NAME }}
+      # IS_32_BIT: ${{ matrix.buildplat[2] == 'x86' }}  # Build platform is 32-bit (e.g., 'x86', 'win32')
+      # upload to staging if it's a push to a maintenance branch
+      # and the last GIT COMMIT MESSAGE contains '[wheel build]'
+      # Check current EVENT is a "push" event
+      # Triggered for specific BRANCHES (e.g., main, maintenance/**)
+      # Triggered for TAGS starting with 'v'
+      IS_PUSH: >-
+        ${{
+          contains(needs.check_build_trigger.outputs.COMMIT_MESSAGE, 'true') &&
+          github.event_name == 'push' &&
+          (startsWith(github.ref, 'refs/heads/main') ||
+           startsWith(github.ref, 'refs/tags/v') ||
+           contains( github.ref,  'maintenance')
+          )
+        }}
+      # Checks if the EVENT is a "schedule" or manual "workflow_dispatch"
+      IS_SCHEDULE_DISPATCH: >-
+        ${{
+          github.event_name == 'workflow_dispatch' ||
+          github.event_name == 'schedule'
+        }}
+
+    if: >-
+      contains(needs.check_build_trigger.outputs.COMMIT_MESSAGE, 'true') ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'schedule' ||
+      (github.event_name == 'push' &&
+       startsWith(github.ref, 'refs/tags/v') &&
+       ( ! endsWith(github.ref, 'dev0') )
+      ) ||
+      (github.event_name == 'pull_request' &&
+       (contains(github.event.pull_request.labels.*.name, '36 - Build') ||
+        contains(github.event.pull_request.labels.*.name, '14 - Release')
+       )
+      )
+
+    steps:
+      - name: "⬇️ Checkout (cloned) repository with full history"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # Prevents accidental credential exposure
+          submodules: true  # Fetch Hugo themes (true OR recursive)
+          fetch-depth: 0    # Fetch all history for .GitInfo and .Lastmod
+          fetch-tags: true
+
+      # Pre-0.21                           emscripten_{major}_{minor}_{patch}_wasm32 emscripten_3_1_27_wasm32   ❌
+      # cibuildwheel v2–v3 / Python ≤ 3.13 pyodide_{YEAR}_{PATCH}_wasm32             pyodide_2024_0_wasm32      ❌
+      # cibuildwheel v4 / Python 3.13+     pyemscripten_{YEAR}_{PATCH}_wasm32        pyemscripten_2025_0_wasm32 ✅
+      #
+      # Python  Tag produced by cibuildwheel v4           Pyodide runtime   PyPI OK?  CIBW_ENABLE needed?
+      # ──────  ──────────────────────────────────────     ───────────────   ────────  ───────────────────
+      # 3.11    not supported (dropped in cibuildwheel)    —                 —         —
+      # 3.12    pyodide_2024_0_wasm32                      0.26–0.28.x       ❌        pyodide-eol
+      # 3.13    pyemscripten_2025_0_wasm32                 0.29.x            ✅        (default)
+      # 3.14    pyemscripten_2026_0_wasm32                 314.x             ✅        (default)
+      - name: Build Pyodide Wheels Packages
+        # uses: pypa/cibuildwheel@8d2b08b68458a16aeb24b64e68a09ab1c8e82084  # v3.4.1
+        # uses: pypa/cibuildwheel@294735312765b09d24a2fbec22660ce817587d55  # v4.1.0
+        uses: pypa/cibuildwheel@adba99c781d3746d38b3a09b1cf797965bcb7fe6 # v4.3.0
+        # A gate, not advisory: with continue-on-error the job reported
+        # success while the Pyodide build failed (wasm-ld duplicate symbol),
+        # and the test (tools/wheels/wasm_smoke.py: every compiled module,
+        # show_runtime, Annoy's kernels, in one process) never ran.
+        continue-on-error: false
+        env:  # Step level environment NAME: '', $NAME, ${{ env.NAME }}
+          CIBW_PLATFORM: pyodide
+          # https://www.npmjs.com/package/pyodide?activeTab=versions
+          # https://pyodide.org/en/stable/development/abi.html#platform-versions
+          # https://pyodide.org/en/stable/usage/index.html#web-browsers
+          # Keep Kernel Sync with "docs/source/jupyter-lite.json":
+          # "https://cdn.jsdelivr.net/pyodide/v314.0.0/full/pyodide.js"
+          # "https://cdn.jsdelivr.net/pyodide/v0.29.4/full/pyodide.js"
+          # "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js"
+          # "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"
+          # "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"
+          #
+          # Explicit version selection (without this, ALL enabled versions build).
+          # cp312 → pyodide_2024_0_wasm32   (needs pyodide-eol above)
+          # cp313 → pyemscripten_2025_0_wasm32
+          # cp314 → pyemscripten_2026_0_wasm32
+          # scikit_plots-0.5.dev0-cp312-cp312-pyodide_2024_0_wasm32.whl       (Pyodide 0.26–0.28.x which runs Python 3.12)
+          # scikit_plots-0.5.dev0-cp313-cp313-pyemscripten_2025_0_wasm32.whl  (Pyodide 0.28.x/0.29.x PyPI OK)
+          # scikit_plots-0.5.dev0-cp314-cp314-pyemscripten_2026_0_wasm32.whl  (Pyodide 314.x PyPI OK)
+          CIBW_BUILD: "cp311-* cp312-* cp313-* cp314-*"
+          # Opt-in to Python 3.12 (produces pyodide_2024_0 tag — PyPI rejects it,
+          # but anaconda.org accepts it fine for your nightly staging channel).
+          # https://cibuildwheel.pypa.io/en/stable/options/#enable
+          # Enable under python 3.13
+          CIBW_ENABLE: pypy-eol pyodide-eol
+
+      - name: Upload Wheelhouse Wheels Artifact(s) (.whl Packages)
+        id: artifact-upload-step
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
+        with:
+          # if-no-files-found: error
+          # include-hidden-files: true
+          path: ./wheelhouse/*.whl
+          # name: wasm32_artifact
+
+      - name: Conda environment creation and activation anaconda-client
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+        continue-on-error: true
+        with:
+          ## for installation of anaconda-client, required for upload to
+          ## anaconda.org
+          ## Note that this step is *after* specific pythons have been used to
+          ## build and test the wheel
+          ## for installation of anaconda-client, for upload to anaconda.org
+          ## environment will be activated after creation, and in future bash steps
+          ## environment-file: devtools/conda-envs/build_env.yaml    # Path to the build conda environment
+          # auto-activate-base: false
+          # conda-remove-defaults: "true"
+          # auto-update-conda: true
+          python-version: "3.11"
+          show-channel-urls: true
+          # mamba-version: "*"
+          miniforge-version: latest
+          channels: conda-forge,defaults
+          # channel-priority: true
+          channel-priority: strict
+          # activate-environment: anaconda-client-env
+          # environment-file: etc/example-environment.yml
+          # environment-file: etc/example-explicit.conda.lock
+
+      - name: "📥 Upload Scikit-plots WASM Wheel (.whl) Package to Anaconda.org PyPI index"
+        if: success()
+        ## see https://github.com/marketplace/actions/setup-miniconda for why
+        ## `-el {0}` is required.
+        shell: bash -el {0}
+        # with: # Set the secret as an input
+        #   super_secret: ${{ secrets.SuperSecret }}
+        env: # Or as an environment variable
+          ## ${{ secrets.<SECRET_NAME> }} retrieves the value of a secret stored securely
+          ## in the Repository's Secrets or  Environments Secrets settings on GitHub.
+          SKPLT_STAGING_UPLOAD_TOKEN: ${{ secrets.SKPLT_STAGING_UPLOAD_TOKEN }}  # Use as TOKEN
+          ## commented out so the sdist doesn't upload to nightly
+          SKPLT_STAGING_UPLOAD_TOKEN_NIGHTLY: ${{ secrets.SKPLT_STAGING_UPLOAD_TOKEN_NIGHTLY }}  # Use as TOKEN
+          ARTIFACTS_PATH: wheelhouse
+        run: |
+          source tools/wheels/upload_wheels.sh
+          set_upload_vars  # Required TOKEN, USERNAME
+          # For cron jobs (restricted to main branch) or "Run workflow" trigger
+          # an upload to:
+          #
+          # https://anaconda.org/scikit-plots-wheels-staging-nightly/scikit-plots
+          #
+          # Pushes to a maintenance branch that contain '[wheel build]' will
+          # cause wheels to be built and uploaded to:
+          #
+          # https://anaconda.org/scikit-plots-wheels-staging/scikit-plots
+          #
+          # The tokens were originally generated at anaconda.org
+          upload_wheels  # Required ARTIFACTS_PATH

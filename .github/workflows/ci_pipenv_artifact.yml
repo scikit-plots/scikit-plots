@@ -1,0 +1,645 @@
+# .github/workflows/ci_env_pipenv.yml
+# ──────────────────────────────────────────────────────────────────────────────
+# PURPOSE
+# -------
+# Regenerate docker/env_pipenv/<pyXYZ>/Pipfile and Pipfile.lock from the
+# project's requirements/*.txt sources — for ONE Python version, or for every
+# SUPPORTED version IN PARALLEL on separate Linux runners — then open (or
+# update) a Pull Request per version so branch-protection rules and required
+# status checks are honoured.
+#
+# DESIGN (read this before editing)
+# ----------------------------------
+# 1. `setup` expands the requested `py_version` input into a JSON matrix
+#    with tools/maint_tools/env_policy.py. The only list of Python versions
+#    is docker/environments.json: "main" versions open a PR here, the other
+#    "all" versions (3.8, 3.9) are locked the same way and uploaded as an
+#    artifact (never committed: see the Dependabot note below). The
+#    dropdowns must match the policy; `env_policy.py check` fails otherwise.
+# 2. `update-pipenv` fans out via `strategy.matrix: fromJSON(needs.setup
+#    .outputs.matrix)` — one fully isolated runner per Python version,
+#    each writing its own docker/env_pipenv/py<XYZ>/{Pipfile,Pipfile.lock}
+#    and opening its own bot/pipenv-lock-py<X.Y> branch + PR.
+# 3. Concurrency is JOB-level (keyed on ref + matrix.py_version), not
+#    workflow-level, so different Python versions run truly in parallel;
+#    re-triggering the SAME version on the SAME ref still queues safely.
+# 4. Exactly one version — ROOT_PY_VERSION — is also mirrored to the
+#    canonical docker/env_pipenv/Pipfile{,.lock} (for tooling that doesn't
+#    know which per-version sub-directory to use). ROOT_PY_VERSION is
+#    defined once in `setup` and propagated to `update-pipenv` as a job
+#    output (single source of truth — change it in `setup` only). The
+#    mirror step's `if:` checks BOTH update_root AND
+#    `PY_VERSION == ROOT_PY_VERSION`, so with N parallel matrix jobs
+#    exactly one (or zero, if ROOT_PY_VERSION was excluded from this run)
+#    ever writes the root files — no multi-writer race.
+#
+# PERMISSIONS REQUIRED
+# ────────────────────
+# contents: write      — to push the lock-update branch
+# pull-requests: write — to open / update the PR
+#
+# NOTE: PRs created via GITHUB_TOKEN DO trigger required CI checks on the
+# PR branch, satisfying branch-protection status-check requirements for
+# merging into `main`. The only limitation is that workflow files themselves
+# cannot be modified; for that a PAT or GitHub App token would be needed
+# (not required here).
+#
+# OPERATIONAL NOTE: with the default input ("all"), a single trigger opens
+# one parallel PR per "main" Python version. If your branch-protection
+# rules pin required status checks to a literal job-name string, remember
+# that matrix expansion produces one check per version
+# (e.g. "Update Pipenv Artifacts (py3.11)") — update those rules accordingly,
+# or scope required checks to the workflow rather than individual matrix
+# names.
+#
+# Dependabot's graph pipeline discovers every manifest and supports Python
+# 3.10+ only, so versions outside "main" (3.8, 3.9, 3.10) are never committed
+# here: this workflow uploads them as artifacts, and scikit-plots-envs keeps
+# them.
+# ──────────────────────────────────────────────────────────────────────────────
+
+name: CI 📦 Pipenv Artifacts Update
+
+on:
+  workflow_dispatch: # Allows manual triggering of the workflow
+    inputs:
+      py_version:
+        description: "'all' = versions kept here (PRs), 'full' = also versions kept outside (artifacts), or one version"
+        required: false
+        default: "all"
+        type: choice
+        options: ["all", "full", "3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+      update_root_pipenv:
+        description: "Mirror the canonical version's Pipfile{,.lock} to the root docker/env_pipenv/ store"
+        required: false
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+      root_py_version:
+        description: "Python version into Pipfile{,.lock} to the root docker/env_pipenv/ store"
+        required: false
+        default: "3.11"
+        type: choice
+        options: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+  schedule:
+    ## Automatically built and released every night (or at a regular interval, often nightly)
+    ## Cron schedule for automated runs
+    ## https://crontab.cronhub.io
+    ## https://freeformatter.com/cron-expression-generator-quartz.html#cronexpressionexamples
+    ## https://crontab.io/validator
+    ## https://cron-checker.com/
+    ## "* * * * * * *" 7 fields (Quartz with year)         <second> <minute> <hour> <day of month> <month> <day of week> <year>
+    ## "* * * * * *"   6 fields (Quartz / some schedulers) <second> <minute> <hour> <day of month> <month> <day of week>
+    ## "* * * * *"     5 fields (standard Unix cron)       <minute> <hour> <day of month> <month> <day of week>
+    ##        ┌─────────────────────── minute           (0 - 59)
+    ##        │  ┌──────────────────── hour             (0 - 23)
+    ##        │  │  ┌───────────────── day of the month (1 - 31)
+    ##        │  │  │ ┌─────────────── month            (1 - 12 or JAN-DEC)
+    ##        │  │  │ │ ┌───────────── day of the week  (0 - 7 or SUN-SAT)
+    ##        │  │  │ │ │
+    ## cron: "11 11 * * SUN,WED"  # Runs every Sunday and Wednesday at 11:11 UTC
+    # On schedule there are no `inputs`, so `setup` treats this as "all"
+    # versions with root mirroring enabled (see the `setup` job below).
+    # - cron: '11 11 * * 1'  # At 11:11 AM, only on Monday
+    - cron: '11 11 1 * *'  # At 11:11 AM, on day 1 of the month
+
+# ── Minimal token permissions (principle of least privilege) ─────────────────
+# `update-pipenv` needs both; `setup` overrides this down to read-only below
+# since it never touches repository contents or PRs.
+permissions:
+  contents: read
+  # contents: write        # push the lock-update branch
+  # pull-requests: write   # open / update the PR
+
+# ──────────────────────────────────────────────────────────────────────────────
+jobs:
+
+  # ────────────────────────────────────────────────────────────────────────
+  # SETUP — turns the single `py_version` input into a JSON matrix consumed
+  # by `update-pipenv`. Checks out only the policy and its reader.
+  # ────────────────────────────────────────────────────────────────────────
+  setup:
+    name: 🧮 Resolve Python version matrix
+    runs-on: ubuntu-latest
+
+    if: github.repository == 'scikit-plots/scikit-plots'
+
+    permissions:
+      contents: read
+
+    outputs:
+      matrix:           ${{ steps.resolve.outputs.matrix }}
+      update_root:      ${{ steps.resolve.outputs.update_root }}
+      root_py_version:  ${{ steps.resolve.outputs.root_py_version }}
+
+    steps:
+      - name: "⬇️ Checkout the environment policy"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docker/environments.json
+            tools/maint_tools/env_policy.py
+          sparse-checkout-cone-mode: false
+
+      - name: "🧮 Expand input into a JSON Python-version matrix"
+        id: resolve
+        shell: bash
+        env:
+          # Pass inputs through `env:` rather than interpolating `${{ }}`
+          # straight into the script body — keeps untrusted/edited input
+          # values out of the shell-parsed command text (script-injection
+          # hardening), consistent with how PY_VERSION etc. are handled
+          # further down in `update-pipenv`.
+          PY_VERSION_INPUT:  ${{ inputs.py_version }}
+          UPDATE_ROOT_INPUT: ${{ inputs.update_root_pipenv }}
+          ROOT_PY_VERSION:  ${{ inputs.root_py_version }}
+        run: |
+          set -Eeuo pipefail
+          # The versions come from docker/environments.json only: "all" is the
+          # versions kept in this repository, "full" adds the ones kept outside
+          # it (built and uploaded as an artifact, never committed here). The
+          # helper also refuses a version or root that the policy does not have
+          # (the REST API does not enforce `type: choice`).
+          python3 -B tools/maint_tools/env_policy.py matrix \
+            --input "${PY_VERSION_INPUT}" --event "${GITHUB_EVENT_NAME}" \
+            --root "${ROOT_PY_VERSION}" > "${RUNNER_TEMP}/matrix.env"
+          UPDATE_ROOT="${UPDATE_ROOT_INPUT:-true}"   # empty on schedule
+          ROOT="$(sed -n 's/^root_py_version=//p' "${RUNNER_TEMP}/matrix.env")"
+          {
+            cat "${RUNNER_TEMP}/matrix.env"
+            echo "update_root=${UPDATE_ROOT}"
+          } >> "$GITHUB_OUTPUT"
+          cat "${RUNNER_TEMP}/matrix.env"
+          echo "update_root=${UPDATE_ROOT}"
+          if [[ "${UPDATE_ROOT}" == "true" ]] && ! grep -q "\"py_version\":\"${ROOT}\"" "${RUNNER_TEMP}/matrix.env"; then
+            echo "::warning::root_py_version=${ROOT} is not in this run; the store root files are not touched."
+          fi
+
+  # ────────────────────────────────────────────────────────────────────────
+  # UPDATE-PIPENV — fans out across the resolved Python-version matrix.
+  # Each entry runs on its own ubuntu-latest runner, fully isolated from
+  # the others, and produces its own
+  # docker/env_pipenv/<pyXYZ>/{Pipfile,Pipfile.lock} via its own PR.
+  # ────────────────────────────────────────────────────────────────────────
+  update-pipenv:
+    needs: setup
+    name: >-
+      Update Pipenv Artifacts (py${{ matrix.py_version }})
+    runs-on: ${{ matrix.runner }}  # docker/environments.json "runners"
+
+    permissions:
+      contents: write        # push the lock-update branch
+      pull-requests: write   # open / update the PR
+
+    # NOTE: needs.setup.result == 'success' is listed explicitly here because
+    # any custom `if:` replaces (not ANDs with) GitHub Actions' implicit
+    # success() check for jobs that declare `needs:`. Without it, if `setup`
+    # fails the matrix expansion evaluates fromJSON(''), producing a confusing
+    # error instead of a clean skip.
+    if: >-
+      github.repository == 'scikit-plots/scikit-plots' &&
+      needs.setup.result == 'success'
+    timeout-minutes: 90
+
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
+
+    # ── Safety: one lock-update run per (ref, Python version) at a time.
+    # JOB-level (not workflow-level) concurrency is what lets every matrix
+    # entry for a DIFFERENT Python version run fully in parallel, while
+    # still queueing duplicate runs of the SAME version on the SAME ref.
+    concurrency:
+      group: pipenv-update-${{ github.ref_name }}-py${{ matrix.py_version }}
+      cancel-in-progress: false   # let an in-progress run finish; queue the next
+
+    # ── Job-level env vars ──────────────────────────────────────────────────
+    env:
+      PY_VERSION:                ${{ matrix.py_version }}
+      UPDATE_ROOT_PIPENV:        ${{ needs.setup.outputs.update_root }}
+      # Propagated from the setup job output — single source of truth.
+      # To change the root version, edit ROOT_PY_VERSION in setup only.
+      ROOT_PY_VERSION:           ${{ needs.setup.outputs.root_py_version }}
+      PIPENV_STORE_DIR:          docker/env_pipenv
+      REQUIREMENTS_DIR:          requirements
+      # pipenv behaviour flags — keep verbosity off to reduce log noise
+      PIPENV_VENV_IN_PROJECT:    "1"
+      PIPENV_IGNORE_VIRTUALENVS: "1"
+      PIPENV_VERBOSITY:          "-1"
+
+    # ── Steps ───────────────────────────────────────────────────────────────
+    steps:
+
+      # ── 1. Checkout ───────────────────────────────────────────────────────
+      ## 📥 Checkout the Git repository into the runner.
+      ##
+      ## `persist-credentials: false` is intentionally kept:
+      ##   It prevents the short-lived GITHUB_TOKEN from being stored in the
+      ##   local git config after checkout, ensuring the token is never
+      ##   accidentally used outside of explicit, audited steps.
+      ##   The `create-pull-request` step receives its own explicit token.
+      - name: "⬇️ Checkout repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token:               ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
+          fetch-depth:         0      # full history needed for .GitInfo / .Lastmod
+          lfs:                 true
+
+      # ── 2. Derive ALL versioned paths (single source of truth) ───────────
+      # Converts PY_VERSION ("3.11") → PY_DIR ("py311") and derives every
+      # path constant used downstream in ONE place: PY_DIR, VERSIONED_DIR,
+      # ABS_VERSIONED_DIR, PIPENV_PIPFILE, FLAT_DIR, REQ_RUNTIME, REQ_DEV.
+      # FLAT_DIR is suffixed with PY_DIR (not just GITHUB_RUN_ID) so that
+      # parallel matrix jobs sharing a host (e.g. self-hosted runners)
+      # never collide on the same /tmp directory.
+      - name: "🧭 Derive versioned paths"
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          # Remove dots and prepend "py": 3.11 → py311
+          PY_DIR="py$(echo "${PY_VERSION}" | tr -d '.')"
+          VERSIONED_DIR="${PIPENV_STORE_DIR}/${PY_DIR}"
+          ABS_VERSIONED_DIR="${GITHUB_WORKSPACE}/${VERSIONED_DIR}"
+          FLAT_DIR="/tmp/pipenv_flat_${GITHUB_RUN_ID}_${PY_DIR}"
+
+          {
+            echo "PY_DIR=${PY_DIR}"
+            echo "VERSIONED_DIR=${VERSIONED_DIR}"
+            echo "ABS_VERSIONED_DIR=${ABS_VERSIONED_DIR}"
+            echo "PIPENV_PIPFILE=${ABS_VERSIONED_DIR}/Pipfile"
+            echo "FLAT_DIR=${FLAT_DIR}"
+            echo "REQ_RUNTIME=${GITHUB_WORKSPACE}/${REQUIREMENTS_DIR}/default.txt"
+            echo "REQ_DEV=${GITHUB_WORKSPACE}/${REQUIREMENTS_DIR}/all.txt"
+          } >> "$GITHUB_ENV"
+
+          echo "Python version : ${PY_VERSION}"
+          echo "Directory name : ${PY_DIR}"
+          echo "Versioned path : ${VERSIONED_DIR}"
+          echo "Flat reqs dir  : ${FLAT_DIR}"
+
+      # ── 3. Set up Python ──────────────────────────────────────────────────
+      - name: "🐍 Set up Python ${{ matrix.py_version }}"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.py_version }}
+          check-latest:   false
+
+      # ── 4. Install pip and pipenv ─────────────────────────────────────────
+      - name: "📦 Install pip and pipenv"
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python --version    # confirm interpreter
+          python -m pip install --upgrade pip pipenv
+          pipenv --version
+
+      # ── 5. Validate requirements files and prepare workspace ─────────────
+      # Fail fast if source files are missing. Path derivation now lives
+      # entirely in step 2 — this step only validates and clears the slate.
+      - name: "🧪 Validate requirements files and prepare workspace"
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          MISSING=0
+          for req_file in "${REQ_RUNTIME}" "${REQ_DEV}"; do
+            if [[ ! -f "${req_file}" ]]; then
+              echo "❌ ERROR: Required file not found: ${req_file}" >&2
+              MISSING=1
+            else
+              echo "✅ Found: ${req_file}"
+            fi
+          done
+
+          if [[ "${MISSING}" -ne 0 ]]; then
+            echo "" >&2
+            echo "Ensure both files exist under ${REQUIREMENTS_DIR}/:" >&2
+            echo "  default.txt  (runtime dependencies)" >&2
+            echo "  all.txt      (dev / CI dependencies)" >&2
+            exit 1
+          fi
+
+          # ── Temporary directory for flattened requirements ───────────────
+          mkdir -p "${FLAT_DIR}"
+
+          # ── Clean slate inside the versioned directory ───────────────────
+          mkdir -p "${ABS_VERSIONED_DIR}"
+          rm -f  "${ABS_VERSIONED_DIR}/Pipfile"
+          rm -f  "${ABS_VERSIONED_DIR}/Pipfile.lock"
+          rm -rf "${ABS_VERSIONED_DIR}/.venv"
+
+          echo ""
+          echo "Workspace prepared : ${ABS_VERSIONED_DIR}/"
+          echo "PIPENV_PIPFILE     : ${ABS_VERSIONED_DIR}/Pipfile"
+          echo "Flat reqs dir      : ${FLAT_DIR}/"
+          ls -lah "${ABS_VERSIONED_DIR}/" || echo "(directory is now empty)"
+
+      # ── 6. Flatten requirements for target Python version ─────────────────
+      # The helper script evaluates PEP 508 environment markers (python_version,
+      # sys_platform) and emits only the lines that apply to PY_VERSION.
+      - name: "🧬 Flatten requirements for Python ${{ matrix.py_version }}"
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          python3 "${GITHUB_WORKSPACE}/.github/scripts/flatten_reqs.py" \
+            "${REQ_RUNTIME}" \
+            "${REQ_DEV}" \
+            "${FLAT_DIR}/runtime.txt" \
+            "${FLAT_DIR}/dev.txt" \
+            "${PY_VERSION}" \
+            --env-markers "${GITHUB_WORKSPACE}/docker/environments.json"
+
+          # Expose the flat file paths to subsequent steps.
+          echo "REQ_RUNTIME_FLAT=${FLAT_DIR}/runtime.txt" >> "$GITHUB_ENV"
+          echo "REQ_DEV_FLAT=${FLAT_DIR}/dev.txt"         >> "$GITHUB_ENV"
+
+          echo ""
+          echo "── Flattened runtime requirements ──────────────────────────"
+          cat "${FLAT_DIR}/runtime.txt"
+          echo ""
+          echo "── Flattened dev requirements ──────────────────────────────"
+          cat "${FLAT_DIR}/dev.txt"
+
+      # ── 6b. uv floors (policy: pipenv_uv_floors) ──────────────────────────
+      # On these versions pip's resolver backtracks into releases that no
+      # longer build. uv resolves the same flat requirements first; each
+      # requirement then gets ">= uv's version" (a lower bound, not a pin).
+      - name: "⚡ Install uv (uv floors)"
+        if: ${{ matrix.uv_floors }}
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: "🪜 Add lower bounds from a uv lock of the same requirements"
+        if: ${{ matrix.uv_floors }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          UV_DIR="${FLAT_DIR}/uv"
+          python3 .github/scripts/uv_project_from_reqs.py \
+            "${REQ_RUNTIME_FLAT}" "${REQ_DEV_FLAT}" "${UV_DIR}" "${PY_VERSION}"
+          uv lock --directory "${UV_DIR}" --python "${PY_VERSION}"
+          for kind in runtime dev; do
+            python3 .github/scripts/floors_from_uv_lock.py \
+              "${FLAT_DIR}/${kind}.txt" "${UV_DIR}/uv.lock" "${FLAT_DIR}/${kind}.floors.txt"
+          done
+          {
+            echo "REQ_RUNTIME_FLAT=${FLAT_DIR}/runtime.floors.txt"
+            echo "REQ_DEV_FLAT=${FLAT_DIR}/dev.floors.txt"
+          } >> "$GITHUB_ENV"
+
+      # ── 7. Generate Pipfile and Pipfile.lock ──────────────────────────────
+      # The Pipfile is written from the flat requirements by
+      # .github/scripts/pipfile_from_reqs.py (the same text `pipenv install -r`
+      # wrote; its test checks every committed Pipfile byte for byte), then
+      # only LOCKED. `pipenv install -r` also installed the development set
+      # (about 260 packages): on a new Python (3.15 in beta) packages without
+      # wheels (catboost, h5py) failed to build, so no lock was written although
+      # it resolves; Pipenv 2024.x (3.8) also locked before importing `-r`.
+      # Only the runtime set is installed, as a check (`pipenv sync`), the way
+      # the uv store runs `uv sync --no-dev`. Writing the Pipfile first also
+      # meets pipenv 2026.x, which requires PIPENV_PIPFILE to exist at startup.
+      - name: "🛠️ Generate Pipfile and Pipfile.lock"
+        working-directory: ${{ env.ABS_VERSIONED_DIR }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          echo "▶ Working directory    : $(pwd)"
+          echo "▶ PIPENV_PIPFILE       : ${PIPENV_PIPFILE}"
+          echo "▶ Python version       : ${PY_VERSION}"
+          echo "▶ Runtime deps (flat)  : ${REQ_RUNTIME_FLAT}"
+          echo "▶ Dev deps (flat)      : ${REQ_DEV_FLAT}"
+          echo ""
+          python "${GITHUB_WORKSPACE}/.github/scripts/pipfile_from_reqs.py" \
+            "${REQ_RUNTIME_FLAT}" "${REQ_DEV_FLAT}" "$(pwd)" "${PY_VERSION}"
+          cat "${PIPENV_PIPFILE}"
+          echo ""
+          echo "── pipenv lock ──────────────────────────────────────────────"
+          pipenv lock
+          pipenv verify
+          echo ""
+          echo "── pipenv sync (runtime set only) and import ───────────────"
+          pipenv sync
+          pipenv run python -c "import numpy, scipy, pandas, matplotlib, sklearn; print('imports ok')"
+          echo ""
+          echo "✅ Generation complete."
+          echo "   Pipfile      : $(wc -l < Pipfile) lines"
+          echo "   Pipfile.lock : $(wc -c < Pipfile.lock) bytes"
+
+      # ── 8. Validate generated artifacts ───────────────────────────────────
+      # Fail fast — surface resolver errors before any git operations.
+      - name: "🔎 Validate generated artifacts"
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          FAIL=0
+          for artifact in "Pipfile" "Pipfile.lock"; do
+            target="${ABS_VERSIONED_DIR}/${artifact}"
+            if [[ ! -f "${target}" ]]; then
+              echo "❌ ERROR: Missing artifact: ${target}" >&2
+              FAIL=1
+            elif [[ ! -s "${target}" ]]; then
+              echo "❌ ERROR: Artifact is empty: ${target}" >&2
+              FAIL=1
+            else
+              echo "✅ ${target}  ($(wc -c < "${target}") bytes)"
+            fi
+          done
+
+          if [[ "${FAIL}" -ne 0 ]]; then
+            echo "" >&2
+            echo "pipenv did not produce the expected output files." >&2
+            echo "Check the generation step logs for resolver errors." >&2
+            exit 1
+          fi
+
+          echo ""
+          echo "Versioned directory contents:"
+          ls -lh "${ABS_VERSIONED_DIR}/"
+
+      # ── 9. Remove transient files ─────────────────────────────────────────
+      # The in-project .venv and /tmp flat-requirements directory are not
+      # committed; remove them before the PR diff is computed.
+      - name: "🧹 Remove transient files (.venv and flat requirements)"
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          # Remove the in-project virtualenv (PIPENV_VENV_IN_PROJECT=1).
+          VENV_PATH="${ABS_VERSIONED_DIR}/.venv"
+          if [[ -d "${VENV_PATH}" ]]; then
+            rm -rf "${VENV_PATH}"
+            echo "Removed: ${VENV_PATH}"
+          else
+            echo ".venv not present — nothing to remove."
+          fi
+
+          # Remove the temporary flat requirements directory.
+          if [[ -n "${FLAT_DIR:-}" && -d "${FLAT_DIR}" ]]; then
+            rm -rf "${FLAT_DIR}"
+            echo "Removed: ${FLAT_DIR}"
+          else
+            echo "Flat requirements dir not present — nothing to remove."
+          fi
+
+      # ── 10. Mirror ONE canonical version's artifacts to the root store ────
+      # When UPDATE_ROOT_PIPENV=true AND this job's PY_VERSION equals
+      # ROOT_PY_VERSION, the versioned lock files are also written to
+      # docker/env_pipenv/Pipfile{,.lock} so tooling can reference a single
+      # canonical location without knowing the Python sub-directory. The
+      # combined condition guarantees AT MOST ONE matrix job ever writes
+      # these two root files, even when all 7 versions run in parallel —
+      # eliminating the last-writer-wins race that exists if every version
+      # were allowed to copy to the same root path.
+      - name: "📌 Stage root-level Pipfile copies (canonical version only)"
+        if: env.UPDATE_ROOT_PIPENV == 'true' && env.PY_VERSION == env.ROOT_PY_VERSION
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          ROOT_STORE="${GITHUB_WORKSPACE}/${PIPENV_STORE_DIR}"
+          mkdir -p "${ROOT_STORE}"
+
+          cp "${ABS_VERSIONED_DIR}/Pipfile"      "${ROOT_STORE}/Pipfile"
+          cp "${ABS_VERSIONED_DIR}/Pipfile.lock" "${ROOT_STORE}/Pipfile.lock"
+
+          echo "Staged to: ${ROOT_STORE}/"
+          ls -lh "${ROOT_STORE}/Pipfile" "${ROOT_STORE}/Pipfile.lock"
+
+      # ── 10b. Versions kept outside this repository: upload, no PR ────────
+      - name: "📤 Upload the lock files (version kept outside this repository)"
+        if: ${{ !matrix.in_main }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pipenv-lock-py${{ matrix.py_version }}
+          path: |
+            ${{ env.VERSIONED_DIR }}/Pipfile
+            ${{ env.VERSIONED_DIR }}/Pipfile.lock
+          if-no-files-found: error
+          retention-days: 90
+
+      # ── 11. Open / update Pull Request ────────────────────────────────────
+      #
+      # https://github.com/peter-evans/create-pull-request
+      # peter-evans/create-pull-request:
+      #   • Pushes only changed files to a dedicated branch.
+      #   • Is fully IDEMPOTENT: a second run updates the existing open PR
+      #     instead of creating a duplicate.
+      #   • Triggers all required CI checks (CodeQL, status checks) on the PR.
+      #   • Deletes the branch automatically after the PR is merged or closed.
+      #   • Skips opening a PR when no files changed (nothing to commit).
+      #   • One branch/PR PER Python version (bot/pipenv-lock-py<X.Y>) keeps
+      #     each version's diff small, independently reviewable, and
+      #     independently revertable — deliberately not consolidated into a
+      #     single PR.
+      - name: "🔀 Open or update Pull Request with updated lock files"
+        id: cpr
+        if: ${{ matrix.in_main }}
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+          # ── Commit message written into the branch ─────────────────────
+          commit-message: |
+            chore(pipenv): regenerate lock files for Python ${{ matrix.py_version }}
+
+            Triggered by  : ${{ github.event_name }}
+            Workflow run  : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            Versioned dir : ${{ env.VERSIONED_DIR }}
+            Root mirrored : ${{ env.UPDATE_ROOT_PIPENV == 'true' && env.PY_VERSION == env.ROOT_PY_VERSION }}
+            Runtime deps  : ${{ env.REQUIREMENTS_DIR }}/default.txt
+            Dev deps      : ${{ env.REQUIREMENTS_DIR }}/all.txt
+
+          # ── Branch that receives the lock-file commit ──────────────────
+          # The `bot/` prefix is a conventional namespace for machine commits
+          # that is unlikely to be included in restrictive branch rulesets.
+          branch:        bot/pipenv-lock-py${{ matrix.py_version }}
+
+          # Clean up the branch after the PR is merged or closed.
+          delete-branch: true
+
+          # ── Pull-request metadata ──────────────────────────────────────
+          title: "[MAINT] chore(pipenv): regenerate lock files for Python ${{ matrix.py_version }}"
+
+          body: |
+            ## Automated Pipenv Lock File Update
+
+            | Field          | Value |
+            |----------------|-------|
+            | Python version | `${{ matrix.py_version }}` |
+            | Versioned dir  | `${{ env.VERSIONED_DIR }}` |
+            | Root mirrored  | `${{ env.UPDATE_ROOT_PIPENV == 'true' && env.PY_VERSION == env.ROOT_PY_VERSION }}` |
+            | Runtime deps   | `${{ env.REQUIREMENTS_DIR }}/default.txt` |
+            | Dev deps       | `${{ env.REQUIREMENTS_DIR }}/all.txt` |
+            | Triggered by   | `${{ github.event_name }}` |
+            | Workflow run   | [${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
+
+            ### Changed files
+            - `${{ env.VERSIONED_DIR }}/Pipfile`
+            - `${{ env.VERSIONED_DIR }}/Pipfile.lock`
+            - `${{ env.PIPENV_STORE_DIR }}/Pipfile` *(only on the canonical root-mirror run, py${{ env.ROOT_PY_VERSION }})*
+            - `${{ env.PIPENV_STORE_DIR }}/Pipfile.lock` *(only on the canonical root-mirror run, py${{ env.ROOT_PY_VERSION }})*
+
+            ---
+            *This PR was opened automatically by the
+            [Update Pipenv Artifacts](${{ github.server_url }}/${{ github.repository }}/actions/workflows/ci_env_pipenv.yml)
+            workflow. Review the lock-file diff before merging.*
+
+          labels: |
+            dependencies
+            automated
+
+          # assignees: peter-evans
+          # reviewers: peter-evans
+          # team-reviewers: |
+          #   developers
+          #   qa-team
+          # milestone: 1
+          # draft: false
+
+          # ── Target branch (must satisfy branch-protection requirements) ──
+          base: ${{ github.ref_name }}
+
+      # ── 12. Log PR outcome + write job summary ────────────────────────────
+      - name: "📝 Report Pull Request outcome and write job summary"
+        if: always()
+        shell: bash
+        env:
+          PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}
+          PR_URL:    ${{ steps.cpr.outputs.pull-request-url }}
+          PR_OP:     ${{ steps.cpr.outputs.pull-request-operation }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ "${UPDATE_ROOT_PIPENV}" == "true" && "${PY_VERSION}" == "${ROOT_PY_VERSION}" ]]; then
+            ROOT_MIRRORED="true"
+          else
+            ROOT_MIRRORED="false"
+          fi
+
+          {
+            echo "### 📦 py${PY_VERSION} — Pipenv artifacts"
+            echo ""
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| Directory | \`${VERSIONED_DIR}\` |"
+            echo "| Root mirrored | \`${ROOT_MIRRORED}\` |"
+            if [[ -n "${PR_NUMBER:-}" ]]; then
+              echo "| Pull request | [#${PR_NUMBER}](${PR_URL}) (${PR_OP}) |"
+            else
+              echo "| Pull request | _none — already up to date_ |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ -z "${PR_NUMBER:-}" ]]; then
+            echo "ℹ️  No PR created — lock files are already up to date."
+          else
+            echo "✅ PR #${PR_NUMBER} ${PR_OP}: ${PR_URL}"
+          fi

@@ -1,0 +1,124 @@
+# The repository's maintenance helpers keep working (Rule 173).
+#
+# tools/maint_tools/ holds the helpers whose output becomes evidence (sweeps,
+# lanes, locks, measurements, ratchets). Their tests need no build and no
+# import of scikitplot, so they run here with only pytest and ruff installed,
+# on the Python floor the helpers claim (3.8) and on a current Python.
+# Some tests are repository gates, e.g. test_check_cpu_isa.py refuses a
+# host-only CPU flag (-march=native ...) in any build recipe.
+#
+# Job "areas": every live maintenance area's checker (maintenances/<area>/
+# _maintenance/check_trackers.py; 22 areas) must report maintenance=PASS, so an
+# area whose runtime changed without its records fails here instead of on the
+# next maintainer's machine (cexternals/_annoy drifted unseen from PR 1070 to
+# PR 1122). The checkers need only the standard library.
+#
+# Locally:
+#   python -m pytest -q -c /dev/null --rootdir . tools/maint_tools/tests
+#   python -B tools/maint_tools/area_evidence.py check
+---
+name: "PRs 🧰 Maintenance helpers (tools/maint_tools tests)"
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]  # closed: stops the older run
+  push:
+    branches:
+      - main
+
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  maint-tools:
+    name: "Python ${{ matrix.python }}"
+    runs-on: ${{ matrix.runner }}
+    # To enable this workflow on a fork, comment out:
+    if: github.repository == 'scikit-plots/scikit-plots' && github.event.action != 'closed'
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 3.8: the floor the helpers claim; setup-python has no 3.8 for
+          # Ubuntu 26.04 (ubuntu-latest).
+          - python: "3.8"
+            runner: ubuntu-24.04
+          - python: "3.13"
+            runner: ubuntu-latest
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "🐍 Set up Python"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      # Ruff 0.x minor releases change rule behaviour: the range follows
+      # .pre-commit-config.yaml's ruff rev (the ratchet tests run ruff).
+      - name: "📦 pytest and ruff"
+        run: python -m pip install "pytest>=7.1.2" "ruff>=0.17.6,<0.18"
+
+      - name: "🧪 tools/maint_tools tests"
+        run: python -m pytest -q -c /dev/null --rootdir . tools/maint_tools/tests
+
+      # No two install rules put the same file at one place in the wheel
+      # (meson-python would write it twice: "Duplicate name").
+      - name: "📦 No file is installed twice"
+        run: python -B tools/maint_tools/check_install_overlap.py check
+
+  areas:
+    name: "Maintenance areas (check_trackers.py)"
+    runs-on: ubuntu-latest
+    # To enable this workflow on a fork, comment out:
+    if: github.repository == 'scikit-plots/scikit-plots' && github.event.action != 'closed'
+    timeout-minutes: 20
+    steps:
+      - name: "⬇️ Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "🐍 Set up Python"
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      # A pull request also checks out the branch it goes into, so each
+      # failing area says whether this change made it fail ("this change":
+      # refresh it in this PR) or it fails there already ("base": inherited).
+      # The base is moved out of the workspace so nothing scans it twice.
+      - name: "⬇️ Checkout the base branch"
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.base_ref }}
+          path: .area-evidence-base
+          persist-credentials: false
+
+      # On failure, refresh the area's records after reviewing its runtime
+      # change: tools/maint_tools/area_evidence.py refresh AREA (or the
+      # area's check_trackers.py --update), never by hand-editing hashes.
+      # An inherited failure still fails: --base only names its origin.
+      - name: "🗂️ Every live area's checker passes"
+        env:
+          IS_PR: ${{ github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          if [[ "$IS_PR" == "true" ]]; then
+            base="$RUNNER_TEMP/area-evidence-base"
+            rm -rf "$base"
+            mv .area-evidence-base "$base"
+            python -B tools/maint_tools/area_evidence.py check --base "$base"
+          else
+            python -B tools/maint_tools/area_evidence.py check
+          fi
