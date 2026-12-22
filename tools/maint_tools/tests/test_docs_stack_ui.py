@@ -1,0 +1,201 @@
+# SPDX-License-Identifier: BSD-3-Clause
+"""
+Tests for tools/maint_tools/docs_stack_ui.py.
+
+They need no browser, no build and no network: the records, the guide, the
+report and the safety rules of the tool. The cases themselves are performed
+by ``docs_stack_ui.py run`` (workflow ``ci_docs_stack_ui.yml``).
+"""
+
+from __future__ import annotations
+
+import ast
+import importlib.util
+import json
+import shutil
+import socket
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+SCRIPT = ROOT / "tools" / "maint_tools" / "docs_stack_ui.py"
+SPEC = importlib.util.spec_from_file_location("docs_stack_ui", SCRIPT)
+assert SPEC is not None and SPEC.loader is not None
+UI = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = UI
+SPEC.loader.exec_module(UI)
+
+CASE = {"id": "demo.case", "title": "T", "kind": "normal", "steps": ["open | guide", "see | button: A"]}
+
+
+class Records(unittest.TestCase):
+    """The records of the repository, and what is refused."""
+
+    def setUp(self):
+        self.data = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.data)
+        shutil.copytree(UI.DATA, self.data / "d")
+        self.data /= "d"
+
+    def problems(self, **change):
+        """Problems after one more feedback case with *change*."""
+        path = self.data / "cases" / "feedback.json"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc["cases"].append({**CASE, **change})
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        with self.assertRaises(UI.UIError) as caught:
+            UI.load(self.data)
+        return str(caught.exception)
+
+    def test_the_repository_is_valid_and_the_guide_is_current(self):
+        sites, cases = UI.load()
+        text = (ROOT / UI.GUIDE).read_text(encoding="utf-8")
+        self.assertTrue(UI.guide_text(text, sites, cases) == text, "run: docs_stack_ui.py guide")
+
+    def test_every_extension_with_a_surface_has_cases_of_every_worry(self):
+        sites, cases = UI.load()
+        for name in ("_sphinx_ai_assistant", "_sphinx_ai_learn", "_sphinx_feedback"):
+            kinds = {case["kind"] for case in cases if case["extension"] == name}
+            self.assertEqual(kinds, set(UI.KINDS), name)
+
+    def test_mistakes_are_named(self):
+        for change, words in (
+            ({"steps": ["opne | guide"]}, "unknown verb 'opne'"),
+            ({"steps": ["open | guide", "click"]}, "'click' takes 1 argument"),
+            ({"steps": ["open | guide", "click | Save"]}, "unknown target 'Save'"),
+            ({"steps": ["open | guide", "sent | mail | 1"]}, "unknown service 'mail'"),
+            ({"steps": ["open | guide", "answer | chat | 200"]}, "4xx/5xx"),
+            ({"steps": ["open | guide", "click | button: A"]}, "cannot fail"),
+            ({"steps": ["click | button: A"]}, "the first step opens a page"),
+            ({"steps": ["open | nowhere"]}, "has no page 'nowhere'"),
+            ({"kind": "odd"}, "kind is one of"),
+            ({"effect": "odd"}, "effect is one of"),
+            ({"windows": ["watch"]}, "unknown window 'watch'"),
+            ({"sites": ["template"]}, "does not run _sphinx_feedback"),
+            ({"id": "Bad id"}, "id is lower-case"),
+            ({"id": "feedback.helpful"}, "is also in feedback.json"),
+            ({"known": "gone.md"}, "no ledger note"),
+            ({"title": ""}, "title is missing"),
+        ):
+            with self.subTest(words):
+                shutil.rmtree(self.data)
+                shutil.copytree(UI.DATA, self.data)
+                self.assertIn(words, self.problems(**change))
+
+    def test_a_new_extension_must_be_described(self):
+        path = self.data / "sites.json"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc["extensions"]["_new"] = doc["extensions"].pop("_ansi_sanitizer")
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        with self.assertRaises(UI.UIError) as caught:
+            UI.load(self.data)
+        self.assertIn("_ansi_sanitizer is not described", str(caught.exception))
+        self.assertIn("_new does not exist", str(caught.exception))
+
+
+class Guide(unittest.TestCase):
+    """What people read."""
+
+    def test_every_step_is_a_sentence(self):
+        _sites, cases = UI.load()
+        for case in cases:
+            for step in case["steps"]:
+                text = UI.sentence(step)
+                self.assertNotIn(" | ", text)
+                self.assertNotRegex(text, r"\{\d\}")
+
+    def test_a_guide_without_markers_is_not_overwritten(self):
+        with self.assertRaises(UI.UIError):
+            UI.guide_text("# My text", *UI.load())
+
+    def test_only_the_generated_part_changes(self):
+        text = f"before {UI._START} OUTDATED {UI._END} after"
+        new = UI.guide_text(text, *UI.load())
+        self.assertTrue(new.startswith("before ") and new.endswith(" after"))
+        self.assertFalse("OUTDATED" in new)
+
+
+class Settings(unittest.TestCase):
+    """The settings the small main site takes from the real one."""
+
+    CONF = (
+        "import os\n"
+        "base = os.environ.get('X', 'https://a')\n"
+        "unused = open('/etc/passwd')\n"
+        "ai_url = base + '/v1'\n"
+        "project = 'P'\n"
+        "feedback_on: bool = True\n"
+    )
+
+    def test_only_what_is_needed_is_taken_in_order(self):
+        text = UI.settings_of(self.CONF, ("ai_", "feedback_"))
+        names = [node.targets[0].id if isinstance(node, ast.Assign) else node.target.id
+                 for node in ast.parse(text).body]
+        self.assertEqual(names, ["base", "ai_url", "feedback_on"])
+
+    def test_the_real_settings_can_be_taken(self):
+        conf = (ROOT / "docs/source/conf.py").read_text(encoding="utf-8")
+        text = UI.settings_of(conf, ("ai_assistant_", "feedback_"))
+        compile(text, "conf", "exec")
+        self.assertIn("ai_assistant_panel_api_models", text)
+
+
+class Safety(unittest.TestCase):
+    """A test must never pay, publish or hold a secret."""
+
+    def test_the_proxy_refuses_to_start_with_a_way_out(self):
+        text = (UI.DATA / "stack" / "proxy.py").read_text(encoding="utf-8")
+        self.assertIn('startswith("http://127.0.0.1:")', text)
+        self.assertLess(text.index("sys.exit("), text.index("from _space import"))
+
+    def test_keys_are_not_written_out(self):
+        for path in [SCRIPT, *UI.DATA.rglob("*.*")]:
+            text = path.read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"ghp_[A-Za-z0-9]{20}|sk-proj-[A-Za-z0-9]{8}|BEGIN [A-Z ]*PRIVATE\sKEY")
+        planted = UI._plant("@PRIVATE_KEY@ @PROJECT_KEY@ @HIDDEN@")
+        self.assertNotIn("@", planted)
+        self.assertRegex(planted, r"BEGIN PRIVATE\sKEY[\s\S]+sk-proj-")
+
+    def test_a_port_in_use_is_refused(self):
+        with socket.socket() as other:
+            other.bind(("127.0.0.1", 0))
+            other.listen()
+            with self.assertRaises(UI.UIError):
+                UI.free(other.getsockname()[1])
+
+    def test_a_case_that_publishes_says_so(self):
+        """A live run skips cases by their effect, so it must be right."""
+        _sites, cases = UI.load()
+        for case in cases:
+            steps = " ".join(case["steps"])
+            if "Send feedback" in steps or "Open pull request" in steps or "Helpful (+1)" in steps:
+                writes = case["effect"] == "publish"
+                self.assertTrue(writes or "answer | feedback" in steps, case["id"])
+
+
+class Report(unittest.TestCase):
+    """The controls that no case uses."""
+
+    def test_gaps(self):
+        rows = [
+            {"id": "a.b", "controls": ["button x", "button y"], "used": ["button x"]},
+            {"id": "a.c", "controls": ["button y", "button z"], "used": ["button z"]},
+        ]
+        self.assertEqual(UI.gaps(rows), [("button y", "a.b")])
+
+
+class CommandLine(unittest.TestCase):
+    """Exit codes."""
+
+    def test_check_passes(self):
+        self.assertEqual(UI.main(["check"]), 0)
+
+    def test_wrong_calls_are_2(self):
+        self.assertEqual(UI.main(["run", "--live", "nowhere"]), 2)
+        self.assertEqual(UI.main(["build", tempfile.gettempdir(), "--template", "/nowhere"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

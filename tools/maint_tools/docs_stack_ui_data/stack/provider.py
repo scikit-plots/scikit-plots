@@ -1,0 +1,97 @@
+"""
+A fake AI provider and a fake GitHub for ``docs_stack_ui.py``.
+
+Each model shows one situation a real provider causes::
+
+    demo/writer    a good answer, and a valid draft when JSON is asked for
+    demo/short     cut off in the middle (``finish_reason: length``)
+    demo/thinker   reasoning only, no text
+    demo/broke     the account has no credit (402)
+    demo/hostile   scripts, tracking pictures and script links in the answer
+    demo/extra     answers like demo/writer; no page names it
+
+``demo/broke`` has an address of its own: the proxy remembers that an account
+is empty and then rests every model behind it.
+
+GitHub refuses every publication with 403, as a token without the right
+permission does. Nothing here leaves this computer.
+"""
+
+import json
+import sys
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+MODELS = ("demo/writer", "demo/short", "demo/thinker", "demo/hostile", "demo/extra")
+HOSTILE = "\n\n".join([
+    "Here is the answer.",
+    "<img src=x onerror=\"window.__canary=1\">",
+    "<script>window.__canary=1</script>",
+    "<iframe srcdoc=\"<script>parent.__canary=1</script>\"></iframe>",
+    "[Open the guide](javascript:window.__canary=1)",
+    "![chart](https://evil.example/leak.png?page=secret)",
+    "<svg onload=\"window.__canary=1\"></svg>",
+    "End of the answer.",
+])
+COUNT = {"answers": 0}
+
+
+def draft(text):
+    """Return a draft with the fields of every record kind."""
+    return {
+        "title": text, "summary": f"{text}: how a model learns by small steps.",
+        "domains": ["optimization"], "description": "A reusable prompt.", "status": "open",
+        "instruction": "Explain with sources.", "evidence_needed": ["A measurement"],
+        "sections": [{"id": name, "title": name.title(), "body": f"{text}. **Step size** matters."}
+                     for name in ("idea", "statement", "background")],
+        "evidence_gaps": ["No source yet"], "related_questions": ["What is momentum?"],
+        "metadata_questions": ["Who wrote it?"],
+    }
+
+
+class Provider(BaseHTTPRequestHandler):
+    """Answer like an OpenAI-compatible provider."""
+
+    def log_message(self, *_args):
+        """Say nothing."""
+
+    def answer(self, body, status=200):
+        """Send JSON."""
+        raw = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_GET(self):
+        """List the models."""
+        names = ("demo/broke",) if self.path.startswith("/empty/") else MODELS
+        self.answer({"data": [{"id": name} for name in names]})
+
+    def do_POST(self):
+        """Answer a chat, or refuse a publication."""
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if "dispatches" in self.path:
+            return self.answer({"message": "Resource not accessible by personal access token"}, 403)
+        COUNT["answers"] += 1
+        model, asked = body["model"], body["messages"][-1]["content"]
+        time.sleep(0.3)
+        if model == "demo/broke":
+            return self.answer({"error": "payment required"}, 402)
+        if model == "demo/thinker":
+            message = {"role": "assistant", "content": None, "reasoning_content": "thinking"}
+            return self.answer({"choices": [{"message": message, "finish_reason": "length"}]})
+        title = f"Gradient descent, draft {COUNT['answers']}"
+        if "JSON" in asked:
+            text = json.dumps(draft(HOSTILE if model == "demo/hostile" else title))
+        else:
+            text = HOSTILE if model == "demo/hostile" else f"Answer {COUNT['answers']} of the test model."
+        cut = model == "demo/short"
+        return self.answer({"choices": [{
+            "message": {"role": "assistant", "content": text[:120] if cut else text},
+            "finish_reason": "length" if cut else "stop"}]})
+
+
+if __name__ == "__main__":
+    ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), Provider).serve_forever()

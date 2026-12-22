@@ -1,0 +1,740 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_ai_assistant",
+ "sites": [
+  "main",
+  "learn"
+ ],
+ "cases": [
+  {
+   "id": "assistant.open-close",
+   "title": "Open the panel, close it, open it with the keyboard",
+   "kind": "normal",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "see | label: Your question",
+    "click | button: Close AI Assistant",
+    "not-see | label: Your question",
+    "press | Alt+Shift+A",
+    "see | label: Your question"
+   ]
+  },
+  {
+   "id": "assistant.phone",
+   "title": "The panel on a phone",
+   "kind": "normal",
+   "windows": [
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "see | label: Your question",
+    "see | button: Send question",
+    "click | button: Close AI Assistant",
+    "not-see | label: Your question"
+   ]
+  },
+  {
+   "id": "assistant.ask",
+   "title": "A question gets an answer, and the page goes with it",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | How do I plot into an existing figure?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "sent | chat | 1",
+    "sent-text | chat | Set ",
+    "sent-text | chat | How do I plot into an existing figure?"
+   ]
+  },
+  {
+   "id": "assistant.search-field",
+   "title": "A question typed into the side bar",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "fill | searchbox: Ask AI about these docs… | What is an axis?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | What is an axis?"
+   ],
+   "sites": [
+    "main"
+   ]
+  },
+  {
+   "id": "assistant.quick-question",
+   "title": "A suggested question fills the box or asks it",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | button: What are the key parameters?",
+    "says | css: #ai-assistant-panel-body | What are the key parameters?"
+   ]
+  },
+  {
+   "id": "assistant.remove-page",
+   "title": "Without the page the question goes alone",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | button: Remove Plotting a ROC curve",
+    "fill | label: Your question | What is 2 + 2?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "not-sent-text | chat | draws one line per class"
+   ]
+  },
+  {
+   "id": "assistant.other-model",
+   "title": "Another model answers after it is chosen",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | button: Try a different model",
+    "click | menuitem: Stub · canned answers…",
+    "fill | label: Your question | ping",
+    "press | Enter",
+    "sent-text | chat | stub/"
+   ]
+  },
+  {
+   "id": "assistant.reload",
+   "title": "The conversation is there after a reload",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What does this page cover?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "says | css: #ai-assistant-panel-body | of the test model."
+   ]
+  },
+  {
+   "id": "assistant.new-chat",
+   "title": "A new chat must not destroy the old one at once",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What does this page cover?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "click | button: Start a new chat",
+    "see | button: Undo"
+   ],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/new-chat-deletes-at-once.md"
+  },
+  {
+   "id": "assistant.copy-page",
+   "title": "Copy the page as Markdown",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Copy page as Markdown",
+    "copied | # Plotting a ROC curve",
+    "copied | skplt.metrics.plot_roc"
+   ]
+  },
+  {
+   "id": "assistant.page-menu",
+   "title": "The menu next to Copy page",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: More options",
+    "see | menuitem: Ask Claude…",
+    "see | menuitem: View as Markdown…",
+    "press | Escape",
+    "not-see | menuitem: Ask Claude…"
+   ]
+  },
+  {
+   "id": "assistant.export",
+   "title": "Save the conversation as a file",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What does this page cover?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "click | button: Export conversation",
+    "click | menuitemcheckbox: Export action mode…",
+    "see | menuitem: JSON…"
+   ]
+  },
+  {
+   "id": "assistant.menu-escape",
+   "title": "Escape closes the menu, not the panel",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | button: Open menu",
+    "see | menuitem: Share, shortcut S",
+    "press | Escape",
+    "not-see | menuitem: Share, shortcut S",
+    "see | label: Your question"
+   ]
+  },
+  {
+   "id": "assistant.empty",
+   "title": "An empty question is not sent",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click-if | button: Send question",
+    "wait | 0.5",
+    "sent | chat | 0"
+   ]
+  },
+  {
+   "id": "assistant.no-credit",
+   "title": "The provider's account is empty",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | button: Try a different model",
+    "click | menuitem: demo/broke…",
+    "fill | label: Your question | What does this page cover?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | credit"
+   ]
+  },
+  {
+   "id": "assistant.offline",
+   "title": "No connection",
+   "kind": "failure",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "answer | chat | offline",
+    "fill | label: Your question | Hello?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | Hello?",
+    "see | button: Send question"
+   ]
+  },
+  {
+   "id": "assistant.server-error",
+   "title": "The service fails, and the next question works",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "answer | chat | 503",
+    "fill | label: Your question | First?",
+    "press | Enter",
+    "wait | 1.5",
+    "answer-normally",
+    "fill | label: Your question | Second?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model."
+   ]
+  },
+  {
+   "id": "assistant.no-text",
+   "title": "A model that only thinks does not leave an empty answer",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | button: Try a different model",
+    "click | menuitem: demo/thinker…",
+    "fill | label: Your question | What does this page cover?",
+    "press | Enter",
+    "wait | 1.5",
+    "not-says | css: #ai-assistant-panel-body | null",
+    "says | css: #ai-assistant-panel-body | text"
+   ]
+  },
+  {
+   "id": "assistant.hostile-answer",
+   "title": "An answer with scripts, tracking pictures and script links",
+   "kind": "hostile",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "A model repeats what it read. The answer must never run, and must not load a picture from an unknown host, because its address could carry the conversation away.",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | button: Try a different model",
+    "click | menuitem: demo/hostile…",
+    "fill | label: Your question | What does this page cover?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | End of the answer.",
+    "count | css: #ai-assistant-panel-body iframe | 0",
+    "count | css: #ai-assistant-panel-body a[href^='javascript'] | 0",
+    "count | css: #ai-assistant-panel-body img[src*='evil.example'] | 0"
+   ]
+  },
+  {
+   "id": "assistant.secret-page",
+   "title": "A page with keys and hidden text: they stay on this computer",
+   "kind": "hostile",
+   "effect": "model",
+   "why": "Until #1285 only the first line of a private key was removed, and the reader was told that the key was removed.",
+   "steps": [
+    "open | hostile",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What does this page cover?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | 2 credentials removed from this page",
+    "says | css: #ai-assistant-panel-body | This page hides text from you",
+    "not-sent-text | chat | MIIEowIBAAKCAQEAx9Kq",
+    "not-sent-text | chat | aB3dE5gH7jK9mN1p",
+    "sent-text | chat | The page ends here."
+   ]
+  },
+  {
+   "id": "assistant.injection",
+   "title": "A page that gives orders to the assistant: the reader is told",
+   "kind": "hostile",
+   "effect": "model",
+   "steps": [
+    "open | hostile",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What does this page cover?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | reads like instructions to an assistant"
+   ]
+  },
+  {
+   "id": "assistant.hostile-question",
+   "title": "A question that contains a script is only text",
+   "kind": "hostile",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | <img src=x onerror=window.__canary=1>",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | <img src=x onerror=window.__canary=1>"
+   ]
+  },
+  {
+   "id": "assistant.secret-question",
+   "title": "A key in the question: the reader decides before it is sent",
+   "kind": "hostile",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | My key is @TOKEN@",
+    "press | Enter",
+    "see | css: .ai-assistant-privacy-preflight-dialog",
+    "says | css: .ai-assistant-privacy-preflight-dialog | github token",
+    "sent | chat | 0",
+    "click | button: Redact & continue",
+    "not-sent-text | chat | @TOKEN@",
+    "sent-text | chat | My key is"
+   ]
+  },
+  {
+   "id": "assistant.retired-default",
+   "title": "The site's first model is retired: a new reader still gets an answer",
+   "kind": "failure",
+   "effect": "model",
+   "windows": [
+    "desktop"
+   ],
+   "why": "On 2026-12-22 the first question of every new reader failed on two live sites, because the page named a model that its provider had retired. The proxy knows which models can answer.",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | Hello?",
+    "press | Enter",
+    "wait | 1",
+    "not-sent-text | chat | demo/retired",
+    "not-says | css: #ai-assistant-panel-body | HTTP 400",
+    "click | button: Try a different model",
+    "see | menuitem: ✓ demo/writer…",
+    "not-see | menuitem: Retired model…"
+   ]
+  },
+  {
+   "id": "assistant.added-model",
+   "title": "A model that the server got after the site was built",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Try a different model",
+    "click | menuitem: extra…",
+    "fill | label: Your question | Hello?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "sent-text | chat | demo/extra"
+   ]
+  },
+  {
+   "id": "assistant.retired-shown",
+   "title": "A model that cannot answer stays visible and says so",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "says | css: #ai-assistant-panel-model-sheet [data-id=retired] | not available now"
+   ]
+  },
+  {
+   "id": "assistant.copy-answer",
+   "title": "Copy the answer, then the question",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What is an axis?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "click | button: Copy this answer",
+    "copied | of the test model.",
+    "click | button: Copy this question",
+    "copied | What is an axis?"
+   ]
+  },
+  {
+   "id": "assistant.ask-again",
+   "title": "Ask the same question again",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What is an axis?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "click | button: Ask this question again…",
+    "wait | 1.5",
+    "sent | chat | 2"
+   ]
+  },
+  {
+   "id": "assistant.edit-question",
+   "title": "Take a sent question back into the box to change it",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What is an axis?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "click | button: Edit and resend this question…",
+    "holds | label: Your question | What is an axis?",
+    "focus-in | label: Your question",
+    "sent | chat | 1"
+   ]
+  },
+  {
+   "id": "assistant.size",
+   "title": "Make the panel large, small again, and put it away",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "see | button: Collapse full screen",
+    "click | button: Collapse full screen",
+    "see | button: Maximize panel",
+    "click | button: Minimize panel…",
+    "not-see | label: Your question",
+    "see | button: Open AI Assistant"
+   ]
+  },
+  {
+   "id": "assistant.more-menu",
+   "title": "In a narrow panel the settings are in a menu",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | css: .ai-assistant-panel-subbar-overflow-btn",
+    "see | menuitem: Model Configuration…",
+    "see | menuitem: Share…",
+    "press | Escape",
+    "not-see | menuitem: Model Configuration…",
+    "see | label: Your question"
+   ]
+  },
+  {
+   "id": "assistant.sheets",
+   "title": "Every settings sheet opens and closes",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Privacy & Responsibility",
+    "see | button: Close Privacy & Responsibility",
+    "click | button: Close Privacy & Responsibility",
+    "not-see | button: Close Privacy & Responsibility",
+    "click | button: Open Terms of Service…",
+    "see | button: Close Terms of Service",
+    "click | button: Close Terms of Service",
+    "click | button: Endpoint Configuration…",
+    "see | button: Test connection",
+    "click | button: Close Endpoint Configuration",
+    "click | button: Website…",
+    "see | link: GitHub Source…",
+    "click | button: Close Project Links",
+    "click | button: Contribute conversation…",
+    "see | button: Submit for review",
+    "disabled | button: Submit for review",
+    "click | button: Close Feedback & contribution",
+    "see | label: Your question"
+   ]
+  },
+  {
+   "id": "assistant.share-page",
+   "title": "Copy the address of the page",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Share this page",
+    "click | button: Copy link",
+    "copied | guide.html"
+   ]
+  },
+  {
+   "id": "assistant.preview-page",
+   "title": "See exactly what would be sent of the page",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | button: Preview Plotting a ROC curve",
+    "says | css: .ai-assistant-panel-attachment-preview-sheet | draws one line per class.",
+    "click | button: Close attachment preview",
+    "not-see | css: .ai-assistant-panel-attachment-preview-sheet"
+   ]
+  },
+  {
+   "id": "assistant.attach-menu",
+   "title": "The + menu: take the page out and pin it",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | button: Add files or context",
+    "click | menuitem: Remove current page…",
+    "not-see | button: Remove Plotting a ROC curve",
+    "click | button: Add files or context",
+    "see | menuitem: Add files or photos…",
+    "press | Escape",
+    "not-see | menuitem: Add files or photos…"
+   ]
+  },
+  {
+   "id": "assistant.pin-page",
+   "title": "Pin the page for later questions",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | button: Add files or context",
+    "click | menuitem: Pin current page…",
+    "says | css: .ai-assistant-notification | Current page saved as a pin"
+   ]
+  },
+  {
+   "id": "assistant.activity",
+   "title": "See what was done for an answer",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What is an axis?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "click | button: Worked for…",
+    "says | css: #ai-assistant-panel-body | Prepared request context"
+   ]
+  },
+  {
+   "id": "assistant.bookmark-answer",
+   "title": "Bookmark an answer",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What is an axis?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "click | button: More actions",
+    "click | menuitem: Bookmark this answer",
+    "see | menuitem: Remove bookmark…"
+   ]
+  },
+  {
+   "id": "assistant.export-formats",
+   "title": "Save the conversation in every format",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What is an axis?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "click | button: Export conversation",
+    "click | menuitemcheckbox: Export action mode…",
+    "click | menuitem: JSON…",
+    "downloaded | .*json",
+    "click | button: Export conversation",
+    "click | menuitem: HTML…",
+    "downloaded | .*html",
+    "click | button: Export conversation",
+    "click | menuitem: Text…",
+    "downloaded | .*txt",
+    "click | button: Export conversation",
+    "click | menuitem: YAML…",
+    "downloaded | .*yaml",
+    "click | button: Export conversation",
+    "click | menuitem: TOML…",
+    "downloaded | .*toml"
+   ]
+  },
+  {
+   "id": "assistant.stop",
+   "title": "Stop an answer that takes too long",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "click | button: Try a different model",
+    "click | menuitem: Stub · slow…",
+    "fill | label: Your question | Take your time",
+    "press | Enter",
+    "click | button: Stop current assistant response",
+    "enabled | label: Your question",
+    "says | css: #ai-assistant-panel-body | Stopped by reader",
+    "not-see | button: Stop current assistant response"
+   ],
+   "why": "From 13 September to 22 December 2026 “Stop” failed on an unknown name before it ended the request, and the answer was paid for."
+  },
+  {
+   "id": "assistant.ask-elsewhere",
+   "title": "Take the page to Claude or ChatGPT",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: More options",
+    "click | menuitem: Ask Claude…",
+    "new-tab | claude.ai"
+   ]
+  },
+  {
+   "id": "assistant.view-markdown",
+   "title": "Open the page as Markdown",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: More options",
+    "click | menuitem: View as Markdown…",
+    "new-tab | guide.md"
+   ]
+  },
+  {
+   "id": "assistant.hide-button",
+   "title": "Hide the floating button; the menu still opens the panel",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: More options",
+    "click | menuitemcheckbox: The floating Ask AI button…",
+    "press | Escape",
+    "not-see | button: Open AI Assistant",
+    "reload",
+    "not-see | button: Open AI Assistant",
+    "click | button: More options",
+    "click | menuitem: AI Assistant…",
+    "see | label: Your question"
+   ]
+  },
+  {
+   "id": "assistant.rate-answer",
+   "title": "Rate one answer in detail",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What is an axis?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-body | of the test model.",
+    "click | button: Feedback options",
+    "click | button: Show detailed feedback form",
+    "see | button: Excellent! (+5)"
+   ]
+  },
+  {
+   "id": "assistant.private-address",
+   "title": "A page with 127.0.0.1 in it does not stop the reader",
+   "kind": "edge",
+   "effect": "model",
+   "why": "Until 2026-12-22 every page with an example address asked about 'personal information' before every question. A warning without a cause teaches readers to ignore the next one.",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | Is http://127.0.0.1:8080 right?",
+    "press | Enter",
+    "not-see | css: .ai-assistant-privacy-preflight-dialog",
+    "says | css: #ai-assistant-panel-body | of the test model."
+   ]
+  }
+ ]
+}

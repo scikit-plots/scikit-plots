@@ -1,0 +1,88 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_youtube_gallery",
+ "sites": [
+  "main"
+ ],
+ "cases": [
+  {
+   "id": "gallery.search",
+   "title": "Filter the videos",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | media",
+    "see | text: Principal Component Analysis in Python",
+    "fill | searchbox: Filter this gallery | second",
+    "press | Enter",
+    "see | text: A second video",
+    "not-see | text: Principal Component Analysis in Python"
+   ]
+  },
+  {
+   "id": "gallery.nothing",
+   "title": "A filter without a result says so",
+   "kind": "edge",
+   "steps": [
+    "open | media",
+    "fill | searchbox: Filter this gallery | zzzz",
+    "press | Enter",
+    "not-see | text: A second video",
+    "says | css: .sk-collection-status | 0"
+   ]
+  },
+  {
+   "id": "gallery.sort",
+   "title": "Sort by title and back",
+   "kind": "normal",
+   "steps": [
+    "open | media",
+    "says | css: .sk-collection .sd-card-title | Principal Component Analysis in Python A second video",
+    "click | button: Sort: Title A–Z",
+    "says | css: .sk-collection .sd-card-title | A second video Principal Component Analysis in Python",
+    "click | button: Clear Title A–Z",
+    "says | css: .sk-collection .sd-card-title | Principal Component Analysis in Python A second video"
+   ]
+  },
+  {
+   "id": "gallery.hostile-filter",
+   "title": "A script in the filter is only text",
+   "kind": "hostile",
+   "steps": [
+    "open | media",
+    "fill | searchbox: Filter this gallery | <img src=x onerror=window.__canary=1>",
+    "press | Enter",
+    "wait | 0.5",
+    "not-see | text: A second video"
+   ]
+  },
+  {
+   "id": "gallery.clear",
+   "title": "Take one filter back",
+   "kind": "normal",
+   "steps": [
+    "open | media",
+    "fill | searchbox: Filter this gallery | second",
+    "press | Enter",
+    "click | button: Clear Search: second",
+    "see | text: Principal Component Analysis in Python",
+    "says | css: .sk-collection-status | 2 of 2"
+   ]
+  },
+  {
+   "id": "gallery.options",
+   "title": "The options of the gallery open and close",
+   "kind": "normal",
+   "steps": [
+    "open | media",
+    "click | button: More gallery options",
+    "see | button: Reset view",
+    "click | button: More gallery options",
+    "not-see | button: Reset view"
+   ]
+  }
+ ]
+}

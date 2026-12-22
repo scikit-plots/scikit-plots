@@ -1,5 +1,5 @@
 ---
-title: "The real-browser audit of the docs stack is not in the repository"
+title: "The page-by-page crawl of the docs stack is not in the repository"
 status: open
 kind: "reliability"
 area: "tools/maint_tools"
@@ -10,35 +10,26 @@ towncrier_type: "other"
 towncrier_fragment: ""
 ---
 
-# The real-browser audit of the docs stack is not in the repository
+# The page-by-page crawl of the docs stack is not in the repository
 
 ## Summary
 
-The findings of 2026-12-22 came from scripts in a scratch folder: a crawl of every page at
-four sizes with axe-core, and flows that use the nine studios, the Assistant and Feedback
-against the real proxy and a fake provider. Engineering Rule 173 asks for such helpers in the
-repository. They found data loss and dead ends that 3,000 unit tests did not.
+`tools/maint_tools/docs_stack_ui.py` performs what readers do, on the pages its cases name. The
+other half of the audit of 2026-12-22 is still missing: a crawl that opens **every** page of the
+three built sites at four sizes (360, 768, 1280 and 1920 px), with light and dark colours, and
+reports script errors, broken links and pictures, parts outside the window, and what axe-core
+finds.
 
 ## Expected behavior
 
-`tools/maint_tools/docs_stack_audit.py` (`crawl`, `studios`, `assistant`, `feedback`, `--json`)
-builds the sites, starts the proxy with a fake provider and a fake GitHub, and prints the
-findings. It is run weekly and on request by a workflow, not on every pull request.
+`docs_stack_ui.py crawl --html OUT [--json]` uses the same built sites and the same stack. Findings
+are grouped by cause, because one theme problem appears on every page. The weekly workflow runs it.
 
 ## Constraints and non-goals
 
-- **The proxy must have no route to the internet.** On 2026-12-22 the scratch version's
-  feedback service tried to create a branch on the real GitHub (refused with 403, nothing was
-  written). The helper sets an unusable outbound proxy and a fake GitHub address and checks both
-  before it starts.
-- No provider key, no paid request.
-- Playwright and axe-core are pinned development tools of the workflow, not dependencies.
-
-## Edge cases to cover
-
-A fake provider for each failure: retired model, no credit, cut reply, reasoning only, slow.
+- axe-core is a pinned development tool of the workflow, not a dependency and not vendored.
+- Findings that exist today are listed once, and the list only shrinks.
 
 ## Verification / acceptance criteria
 
-Run on commit `975fb8e1` it reports the findings listed in the notes discovered during this
-audit.
+It reports the contrast, target and heading findings of `accessibility-of-learn-pages.md`.

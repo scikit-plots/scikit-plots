@@ -1,0 +1,181 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_feedback",
+ "sites": [
+  "main",
+  "learn"
+ ],
+ "cases": [
+  {
+   "id": "feedback.helpful",
+   "title": "One press is enough",
+   "kind": "normal",
+   "effect": "publish",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Helpful (+1)",
+    "says | css: .sphinx-feedback-status | Thank you. Your feedback was received.",
+    "sent | feedback | 1",
+    "disabled | button: Not helpful (-1)"
+   ]
+  },
+  {
+   "id": "feedback.reload-remembers",
+   "title": "The page remembers the answer after a reload",
+   "kind": "normal",
+   "effect": "publish",
+   "steps": [
+    "open | guide",
+    "click | button: Not helpful (-1)",
+    "says | css: .sphinx-feedback-status | Thank you",
+    "reload",
+    "says | css: .sphinx-feedback-status | You already gave feedback on this page.",
+    "disabled | button: Helpful (+1)"
+   ]
+  },
+  {
+   "id": "feedback.detailed",
+   "title": "A rating with a comment and a public credit",
+   "kind": "normal",
+   "effect": "publish",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Detailed feedback options",
+    "disabled | button: Send feedback",
+    "click | button: Good (+3)",
+    "fill | label: Optional details… | A smaller example first, please.",
+    "fill | label: Public credit… | Ada",
+    "click | button: Send feedback",
+    "says | css: .sphinx-feedback-status | Thank you",
+    "sent-text | feedback | A smaller example first, please.",
+    "sent-text | feedback | Ada"
+   ]
+  },
+  {
+   "id": "feedback.quiet",
+   "title": "Opening a page sends nothing",
+   "kind": "edge",
+   "why": "The README promises it. A change that counts page views would break the promise.",
+   "steps": [
+    "open | guide",
+    "wait | 1",
+    "sent | feedback | 0"
+   ]
+  },
+  {
+   "id": "feedback.outage",
+   "title": "The service is down: nothing is locked, and trying again works",
+   "kind": "failure",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "answer | feedback | 503",
+    "click | button: Helpful (+1)",
+    "says | css: .sphinx-feedback-status | We could not confirm that your feedback was saved.",
+    "enabled | button: Not helpful (-1)",
+    "enabled | button: Detailed feedback options",
+    "answer-normally",
+    "click | button: Try again",
+    "says | css: .sphinx-feedback-status | Thank you",
+    "focus-in | css: .sphinx-feedback-status"
+   ]
+  },
+  {
+   "id": "feedback.lost-reply",
+   "title": "The reply is lost and the reader changes their mind: counted once",
+   "kind": "failure",
+   "effect": "publish",
+   "steps": [
+    "open | guide",
+    "answer | feedback | lost",
+    "click | button: Helpful (+1)",
+    "says | css: .sphinx-feedback-status | It is counted once either way.",
+    "answer-normally",
+    "click | button: Not helpful (-1)",
+    "says | css: .sphinx-feedback-status | Your earlier answer, “Helpful”, had already been received"
+   ]
+  },
+  {
+   "id": "feedback.offline",
+   "title": "No connection",
+   "kind": "failure",
+   "steps": [
+    "open | guide",
+    "answer | feedback | offline",
+    "click | button: Helpful (+1)",
+    "says | css: .sphinx-feedback-status | Try again, or choose another answer.",
+    "reload",
+    "says | css: .sphinx-feedback-status | Your earlier feedback may not have been saved.",
+    "click | button: Don't send",
+    "says | css: .sphinx-feedback-status | This answer will not be sent again.",
+    "enabled | button: Helpful (+1)"
+   ]
+  },
+  {
+   "id": "feedback.too-many",
+   "title": "Too many requests",
+   "kind": "failure",
+   "steps": [
+    "open | guide",
+    "answer | feedback | 429",
+    "click | button: Helpful (+1)",
+    "says | css: .sphinx-feedback-status | Too much feedback arrived just now."
+   ]
+  },
+  {
+   "id": "feedback.hostile-comment",
+   "title": "A comment that contains a script is only text",
+   "kind": "hostile",
+   "effect": "publish",
+   "steps": [
+    "open | guide",
+    "click | button: Detailed feedback options",
+    "click | button: Poor (-4)",
+    "fill | label: Optional details… | <img src=x onerror=window.__canary=1><script>window.__canary=1</script>",
+    "click | button: Send feedback",
+    "says | css: .sphinx-feedback-status | Thank you"
+   ]
+  },
+  {
+   "id": "feedback.tampered-storage",
+   "title": "A damaged browser storage entry does not break the page",
+   "kind": "hostile",
+   "steps": [
+    "open | guide",
+    "answer | feedback | 503",
+    "click | button: Helpful (+1)",
+    "says | css: .sphinx-feedback-status | We could not confirm",
+    "store | sphinx-feedback | {\"sent\":[{\"rating\":99,\"comment\":\"<img onerror=window.__canary=1>\"}]}",
+    "reload",
+    "enabled | button: Helpful (+1)",
+    "enabled | button: Not helpful (-1)"
+   ]
+  },
+  {
+   "id": "feedback.secret-in-comment",
+   "title": "A token in a comment must not be published",
+   "kind": "hostile",
+   "effect": "publish",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/a-secret-in-feedback-or-a-draft-becomes-public.md",
+   "steps": [
+    "open | guide",
+    "click | button: Detailed feedback options",
+    "click | button: Neutral (0)",
+    "fill | label: Optional details… | token @TOKEN@",
+    "click | button: Send feedback",
+    "not-says | css: .sphinx-feedback-status | Thank you"
+   ]
+  }
+ ]
+}
