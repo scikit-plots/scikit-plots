@@ -77,7 +77,8 @@ globalThis.window = { location: { href: 'https://docs.example.org/page.html' } }
 globalThis._EP = { hasProfiles: () => false, resolve: () => '' };
 globalThis._capsOrigin = (0, eval)('(' + extract('_capsOrigin') + ')');
 globalThis._capsCached = (0, eval)('(' + extract('_capsCached') + ')');
-globalThis._reasoningEndpoint = (0, eval)('(' + extract('_reasoningEndpoint') + ')');
+globalThis._readerServer = () => '';
+globalThis._modelEndpoint = (0, eval)('(' + extract('_modelEndpoint') + ')');
 
 const _reasoningSupport = (0, eval)('(' + extract('_reasoningSupport') + ')');
 globalThis._reasoningSupport = _reasoningSupport;
@@ -573,9 +574,9 @@ t('model true overrides config false',
 
   // Discovery must probe the origin that will receive the chat request.
   t('endpoint resolution is shared',
-    (src.match(/function _reasoningEndpoint\(/g) || []).length, 1);
+    (src.match(/function _modelEndpoint\(/g) || []).length, 1);
   t('discovery uses the shared resolver',
-    /_capsOrigin\(_reasoningEndpoint\(/.test(src), true);
+    /_capsOrigin\(_modelEndpoint\(/.test(src), true);
 }
 
 // ── precedence: model > discovery > config > off ───────────────────────────

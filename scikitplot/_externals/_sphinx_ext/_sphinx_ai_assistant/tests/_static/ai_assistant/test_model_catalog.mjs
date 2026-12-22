@@ -17,7 +17,7 @@ const make = (config = {}) => new Function('sessionStorage', 'window', '_cfg',
   + "function _isBuiltInStubModel(m) { return /^stub-/.test(m.id); }"
   + cut('    function _capsOrigin(endpoint) {', '\n    }\n') + '\n    }\n'
   + cut('    function _getActiveModelId(models) {', '\n    }\n') + '\n    }\n'
-  + cut('    var _MODEL_CATALOG_CONTRACT', '    /** The address a model')
+  + cut('    var _MODEL_CATALOG_CONTRACT', '    /**\n     * The chat address of an endpoint profile the reader added')
   + ['_parseOwnKey', '_offeredModelId', '_mergeModelCatalogs', '_providersOf', '_isOfferedBy', '_providerNameOf', '_strHash',
     '_quickModelProviderLabel', '_quickModelMenu', '_modelProviders', '_modelHint', '_findModel', '_setActiveModelId'].map(fn).join('')
   + 'function _quickModelCandidates(cfg) { return cfg.panelApiModels; }'

@@ -100,6 +100,7 @@ ok(enabledFn() === false, 'when storage becomes readable, explicit stored tab pr
   function _loadCurrentPageContextExclusions(){ loads++; return []; }
   function _loadConsumedPageContexts(){ loads++; return {}; }
   function _saveTranscript(){ saves++; }
+  const _transcript = []; function _unkeepAnswerImages(){}
   function _saveFeedbackState(){ saves++; }
   function _savePinnedPageContexts(){ saves++; }
   function _saveCurrentPageContextExclusions(){ saves++; }

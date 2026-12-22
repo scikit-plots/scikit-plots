@@ -354,7 +354,7 @@
     var _DIAGNOSTIC_MAX_CHARS = 320;
     var _DIAGNOSTIC_MAX_ARRAY = 32;
     var _DIAGNOSTIC_MAX_KEYS = 64;
-    var _SAFE_PROXY_ERROR_CODE_RE = /^(?:PROXY_(?:ORIGIN_NOT_ALLOWED|CHAT_CONTRACT_INVALID|MODEL_NOT_ALLOWED|USER_MESSAGE_INVALID|CONTEXT_INVALID|REASONING_INVALID)|UPSTREAM_(?:AUTH_OR_ACCESS_REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|RATE_LIMITED|SERVICE_ERROR|REQUEST_REJECTED)|OWN_KEY_(?:REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|LIST_FAILED))$/;
+    var _SAFE_PROXY_ERROR_CODE_RE = /^(?:PROXY_(?:ORIGIN_NOT_ALLOWED|CHAT_CONTRACT_INVALID|MODEL_NOT_ALLOWED|USER_MESSAGE_INVALID|CONTEXT_INVALID|REASONING_INVALID)|UPSTREAM_(?:AUTH_OR_ACCESS_REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|RATE_LIMITED|SERVICE_ERROR|REQUEST_REJECTED)|OWN_KEY_(?:REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|LIST_FAILED|NO_IMAGE|NO_IMAGE_QUOTA|IMAGE_TIMEOUT|IMAGE_UNREADABLE|IMAGE_REQUEST))$/;
 
     /**
      * Sanitize diagnostic text before it reaches DevTools.
@@ -523,6 +523,27 @@
         }
         if (d.code === 'AI_OWN_KEY_FILES') {
             return 'Files cannot be sent with your own key yet. Remove them, or choose a model of this site.';
+        }
+        if (d.code === 'AI_IMAGE_TEXT_TOO_LONG') {
+            return 'This description is too long for an image. The limit is 12,000 characters.';
+        }
+        if (d.code === 'AI_IMAGE_GONE') {
+            return 'The image you wanted to change is not kept any more. Nothing was sent. Send the description again to make a new image.';
+        }
+        if (d.code === 'OWN_KEY_NO_IMAGE') {
+            return 'The model made no image. It may have declined the description, or it answers in text only. Describe it differently, or choose an image model.';
+        }
+        if (d.code === 'OWN_KEY_NO_IMAGE_QUOTA') {
+            return 'The provider allows your key no images. Google, for one, makes images only with billing switched on. Waiting does not help.';
+        }
+        if (d.code === 'OWN_KEY_IMAGE_TIMEOUT') {
+            return 'The image took too long. The provider may still have made and billed it, so look at your account before you try again.';
+        }
+        if (d.code === 'OWN_KEY_IMAGE_UNREADABLE') {
+            return 'The provider\u2019s answer could not be read as an image. It may have been billed, so look at your account before you try again.';
+        }
+        if (d.code === 'OWN_KEY_IMAGE_REQUEST') {
+            return 'This provider cannot make this image here. If you are changing an image, it may be too large.';
         }
         if (d.code === 'OWN_KEY_REJECTED') {
             return 'The provider did not accept your key for this. Check that the key is complete, still valid and may use this model.';
@@ -7838,6 +7859,7 @@
             if (/^[a-z0-9_-]{1,40}$/.test(_trim(m.own_key))) {
                 safe.own_key = _trim(m.own_key);
                 safe.endpoint = '';   // always the proxy of this page
+                if (m.answers === 'image') safe.answers = 'image';
             }
             // Reader-defined UI metadata. Deliberately separate from request
             // parameters; no request builder reads this property.
@@ -10758,7 +10780,8 @@
             item._composerIndex = index;
             out.push(item);
         });
-        return out;
+        // Pages do not go to a model that makes images, so none is shown as if.
+        return _makesImages() ? out.filter(function (item) { return item.kind !== 'page'; }) : out;
     }
 
     function _effectivePanelContextLimit(cfg) {
@@ -10813,6 +10836,9 @@
     }
 
     async function _privacyPrepareDocumentationContext(cfg) {
+        // A model that makes images gets the description only. No page is taken,
+        // so none is named under the question, and it stays for the next one.
+        if (_makesImages()) return { text: '', sources: [], redactionFindings: [], invisibleRemoved: 0, hiddenRemoved: 0 };
         _loadPinnedPageContexts();
         var sources = [];
         var redactionFindings = [];
@@ -13497,11 +13523,9 @@
         var model = '';
         var provider = '';
         if (activeModel) {
-            var profileEndpoint = '';
-            try { profileEndpoint = _EP.hasProfiles() && _EP.resolveEndpoint ? _EP.resolveEndpoint('chat') : ''; } catch (_) {}
-            endpoint = String(activeModel.endpoint || '').trim() || profileEndpoint || String(cfg.panelApiUrl || '').trim();
+            endpoint = _modelEndpoint(activeModel, cfg);
             model = String(activeModel.model || activeModel.id || '').trim();
-            provider = String(activeModel.provider || 'custom').toLowerCase();
+            provider = _readerServer(activeModel) ? 'custom' : String(activeModel.provider || 'custom').toLowerCase();
         } else {
             endpoint = String(cfg.panelApiUrl || '').trim();
             model = String(cfg.panelApiModel || 'claude-sonnet-4-20250514').trim();
@@ -17022,7 +17046,8 @@
             _saveConsumedPageContexts();
             if (_conversationId) _ssSet(_CONVERSATION_ID_KEY, _conversationId);
         } else {
-            _ssDel(_TRANSCRIPT_KEY); _ssDel(_TRANSCRIPT_COUNT_KEY);
+            _ssDel(_TRANSCRIPT_KEY);
+            _unkeepAnswerImages(_transcript.filter(function (m) { return m.image; }).map(function (m) { return m.image.key; })); _ssDel(_TRANSCRIPT_COUNT_KEY);
             _ssDel(_CONVERSATION_ID_KEY);
             _ssDel(_DRAFT_KEY);
             _ssDel(_FEEDBACK_STATE_KEY);
@@ -17317,7 +17342,8 @@
                     resources: resources.totalCount ? resources : undefined,
                     ts: Number.isFinite(Number(e.ts)) ? Number(e.ts) : null,
                     model: model,
-                    activity: restoredActivity || undefined
+                    activity: restoredActivity || undefined,
+                    image: e.role === 'assistant' ? _answerImageMeta(e.image) : undefined
                 });
             }
             _transcript = restored;
@@ -17392,6 +17418,7 @@
             var activitySummary = _activityPersistSummary(turnMeta.activity);
             if (activitySummary) entry.activity = activitySummary;
         }
+        if (role === 'assistant' && turnMeta && turnMeta.image) entry.image = _answerImageMeta(turnMeta.image);
         if (role === 'user' && turnMeta) {
             var resourceSource = turnMeta.resources || turnMeta.attachments;
             var resourceManifest = _sanitizeTurnResourceManifest(
@@ -17416,6 +17443,7 @@
             removedEntries.forEach(function (oldEntry) {
                 if (oldEntry && oldEntry.resourceRuntime) _releaseTurnResourceRuntime(oldEntry.resourceRuntime);
             });
+            _forgetAnswerImages(removedEntries);
             _transcript = _transcript.slice(_transcript.length - maxTurns);
         }
 
@@ -17468,6 +17496,7 @@
         _consumedPageContextUrlsLoaded = true;
         _ssDel(_CONSUMED_PAGE_CONTEXT_KEY);
         _releaseAllTurnResourceRuntime();
+        _forgetAnswerImages(_transcript);
         _transcript       = [];
         _feedbackGivenSet = new Set();
         _feedbackStore    = {};                  // v2 — clears all submitted ratings
@@ -20943,7 +20972,8 @@
                 {
                     resources: m.resources || m.attachments,
                     resourceRuntime: m.resourceRuntime || null,
-                    restoredActivity: m.activity || null
+                    restoredActivity: m.activity || null,
+                    image: m.image
                 }
             );
         });
@@ -25170,7 +25200,7 @@
         var rememberDefaultOn = _cfg().panelRememberConversation !== false;
         var rememberToggle = _buildExtToggleRow(
             'Remember conversation in this tab',
-            (rememberDefaultOn ? 'ON' : 'OFF') + ' by site default. When enabled, the transcript, the question you are still writing, explicitly pinned documentation-page Markdown snapshots, and bounded current-page include/exclude preferences are stored only in sessionStorage for this tab so same-tab page changes and reloads can restore the conversation context. The automatic current-page PAGE item is live and is not stored as a snapshot unless you pin it. Your explicit choice is remembered only for this tab. Same-origin page scripts can read sessionStorage, so turn this off on pages you do not fully trust.',
+            (rememberDefaultOn ? 'ON' : 'OFF') + ' by site default. When enabled, the transcript, the question you are still writing, explicitly pinned documentation-page Markdown snapshots, and bounded current-page include/exclude preferences are stored only in sessionStorage for this tab so same-tab page changes and reloads can restore the conversation context. Images made with your own key are kept in this browser for at most a day, or until you clear the conversation. The automatic current-page PAGE item is live and is not stored as a snapshot unless you pin it. Your explicit choice is remembered only for this tab. Same-origin page scripts can read sessionStorage, so turn this off on pages you do not fully trust.',
             _persistEnabled(),
             'ai-assistant-remember-conversation-toggle'
         );
@@ -26847,7 +26877,13 @@
             row('open', 'Opening a page',
                 'The assistant asks the service what it offers now. Nothing you typed is part of that.', service);
         }
-        if (chat) {
+        if (chat && model && model.own_key && model.answers === 'image') {
+            row('question', 'Sending a description of an image',
+                'The description, and the image it should change if you chose one. This page and earlier questions do not go. ' +
+                'Your own API key goes with it.',
+                chat + ', and from there to ' + provider,
+                'The service asks Google to keep nothing; Google does otherwise. The rules of the provider apply.');
+        } else if (chat) {
             row('question', 'Sending a question',
                 'The question, the earlier questions and answers of this conversation, the files you added, and the text of ' +
                 'this page and of pinned pages when you use them as context.' +
@@ -26918,6 +26954,9 @@
         add(list, 'li', _persistEnabled()
             ? 'Until this tab closes: the conversation and a question you have not sent. \u201cStart a new chat\u201d deletes both.'
             : 'The conversation, until you reload or leave the page.');
+        if (_persistEnabled() && _answerImageMark()) {
+            add(list, 'li', 'Images you made: until \u201cStart a new chat\u201d, or until the assistant is opened more than a day later.');
+        }
         add(list, 'li', 'Until you remove it: bookmarks, endpoint profiles, models you added, and your choices in the menus.');
         add(list, 'li', 'Copies and downloads you make.');
 
@@ -27120,7 +27159,7 @@
     //   * without an answer the configured list is used as it is.
 
     var _MODEL_CATALOG_CONTRACT = 'scikitplot-generation-catalog-v1';
-    var _MODEL_CATALOG_KEY = 'ai-assistant-model-catalog:v3:';
+    var _MODEL_CATALOG_KEY = 'ai-assistant-model-catalog:v4:';
     var _MODEL_CATALOG_TTL_MS = 5 * 60 * 1000;
     /** Added models of one provider; the list has a search, pages and a provider filter. */
     var _MODEL_CATALOG_MAX_ADDED = 64;
@@ -27224,10 +27263,34 @@
         });
     }
 
-    /** The address a model's requests go to; the same order as the request itself. */
+    /**
+     * The chat address of an endpoint profile the reader added, when it decides
+     * for *model*; '' otherwise.
+     *
+     * Who names a server of their own wants their questions there. A model of
+     * the site often carries the address of the site's proxy; it must not send
+     * the questions there behind the reader's back. An address the reader gave
+     * to a model is more exact than the profile and stays.
+     */
+    function _readerServer(model) {
+        if (!_EP.hasProfiles()) return '';
+        var profile = _EP.getProfile(_EP.getActive());
+        if (!profile || profile.source === 'build') return '';
+        if (model && model.endpoint && (model._isCustom || (_MODEL_STORE.getOverride(model.id) || {}).endpoint)) return '';
+        return String(_EP.resolveEndpoint('chat') || '');
+    }
+
+    /**
+     * The address the requests of a model go to. Everything asks here: the
+     * request, the lists, the checks and the privacy text.
+     *
+     * @param {object|null} model
+     * @param {object} cfg
+     * @returns {string} '' when the page has none.
+     */
     function _modelEndpoint(model, cfg) {
-        return String((model && model.endpoint) || '').trim() ||
-            (_EP.hasProfiles() && _EP.resolveEndpoint ? String(_EP.resolveEndpoint('chat') || '') : '') ||
+        return _readerServer(model) || String((model && model.endpoint) || '').trim() ||
+            (_EP.hasProfiles() ? String(_EP.resolveEndpoint('chat') || '') : '') ||
             (typeof cfg.panelApiUrl === 'string' ? cfg.panelApiUrl.trim() : '');
     }
 
@@ -27336,7 +27399,7 @@
         var same = old.length === _modelsMerged.length && old.every(function (m, i) {
             var now = _modelsMerged[i];
             return m && now && m.id === now.id && !!m.disabled === !!now.disabled &&
-                m._refused === now._refused && m.description === now.description &&
+                m._refused === now._refused && m.description === now.description && m.endpoint === now.endpoint &&
                 (m._offeredBy || []).length === (now._offeredBy || []).length;
         });
         if (same) { _modelsMerged = old; return; }
@@ -27528,7 +27591,7 @@
         var providers = own.providers.filter(function (p) {
             return p && typeof p.id === 'string' && /^[a-z0-9_-]{1,40}$/.test(p.id) && typeof p.name === 'string';
         }).slice(0, 50).map(function (p) {
-            return { id: p.id, name: p.name.slice(0, 60), keysUrl: /^https:\/\//.test(p.keys_url || '') ? p.keys_url : '' };
+            return { id: p.id, name: p.name.slice(0, 60), images: Array.isArray(p.answers) && p.answers.indexOf('image') >= 0, keysUrl: /^https:\/\//.test(p.keys_url || '') ? p.keys_url : '' };
         });
         return providers.length ? providers : null;
     }
@@ -27601,8 +27664,8 @@
     }
 
     /** Ask the proxy which models a key may use. Costs nothing and tests the key. */
-    async function _ownKeyModels(service, provider, key) {
-        var response = await _fetch(service.origin + '/v1/own-key/models', {
+    async function _ownKeyModels(service, provider, key, images) {
+        var response = await _fetch(service.origin + '/v1/own-key/models' + (images ? '?answers=image' : ''), {
             method: 'GET', cache: 'no-store', credentials: 'omit', redirect: 'error',
             headers: { 'X-Model-Provider': provider, 'X-Model-Key': key }
         });
@@ -27698,6 +27761,13 @@
         model.autocomplete = 'off';
         model.spellcheck = false;
         model.maxLength = 200;
+        var answers = el('select', 'ai-assistant-panel-custom-select');
+        [['text', 'Text'], ['image', 'An image']].forEach(function (row) {
+            var option = el('option', '', row[1]);
+            option.value = row[0];
+            answers.appendChild(option);
+        });
+        var answersRow = field('It answers with', answers, 'answers');
         var known = el('datalist');
         known.id = 'ai-assistant-own-key-models';
         model.setAttribute('list', known.id);
@@ -27710,7 +27780,7 @@
         var buttons = el('div', 'ai-assistant-panel-custom-btn-row');
         buttons.append(use, list);
         form.append(field('Provider', provider, 'provider'), field('API key', key, 'key'), keyRow, note,
-            field('Model', model, 'model'), known, status, buttons);
+            answersRow, field('Model', model, 'model'), known, status, buttons);
         section.append(toggle, form);
 
         var service = null, asked = 0;
@@ -27736,6 +27806,8 @@
             key.placeholder = row ? 'This page has your key' : 'Paste your key';
             keep.checked = !!(row && row.kept);
             forget.hidden = !row;
+            answersRow.hidden = !p.images;
+            if (!p.images) answers.value = 'text';
             getKey.hidden = !p.keysUrl;
             getKey.href = p.keysUrl || '#';
             getKey.textContent = 'Get a key from ' + p.name;
@@ -27784,6 +27856,7 @@
                 provider.value = row.own_key;
                 show();
                 model.value = row.model;
+                answers.value = row.answers === 'image' && !answersRow.hidden ? 'image' : 'text';
             }
             section.scrollIntoView({ block: 'nearest' });
             (row ? key : provider).focus();
@@ -27795,6 +27868,12 @@
             toggle.setAttribute('aria-expanded', 'false');
         });
         provider.addEventListener('change', function () { model.value = ''; show(); });
+        answers.addEventListener('change', function () {
+            asked += 1;                       // a list that is on its way is the other one
+            list.disabled = false;
+            known.textContent = '';
+            say(answers.value === 'image' ? 'The model gets your description only, not the page. Each image is billed.' : '');
+        });
         forget.addEventListener('click', function () {
             _setOwnKey(provider.value, '');
             show();
@@ -27808,7 +27887,7 @@
             list.disabled = true;
             say('Asking ' + p.name + '\u2026');
             try {
-                var ids = await _ownKeyModels(service, p.id, value);
+                var ids = await _ownKeyModels(service, p.id, value, answers.value === 'image');
                 if (turn !== asked) return;
                 known.textContent = '';
                 ids.forEach(function (id) { var option = el('option'); option.value = id; known.appendChild(option); });
@@ -27829,9 +27908,11 @@
                 say(name ? 'This is not a model name.' : 'Choose or type a model.', true, model);
                 return;
             }
+            var images = answers.value === 'image';
             var saved = _MODEL_STORE.addModel(_ownKeyModelId(p.id, name), {
                 label: name.split('/').pop() + ' \u00b7 ' + p.name, provider: p.id, own_key: p.id, model: name,
-                description: 'Answered by ' + p.name + ' with your own key.', reasoning: false
+                answers: images ? 'image' : undefined,
+                description: (images ? 'Images made by ' : 'Answered by ') + p.name + ' with your own key.', reasoning: false
             });
             if (!saved.ok) { say(saved.error, true); return; }
             _setOwnKey(p.id, value, service.origin, keep.checked);
@@ -27843,7 +27924,7 @@
             toggle.setAttribute('aria-expanded', 'false');
             // As after a choice in the list: back to the question.
             _dispatchAssistantEvent(new CustomEvent('ai-assistant-close-model-configuration'));
-            showNotification(name + ' answers your next question.');
+            showNotification(name + (images ? ' makes an image of your next description.' : ' answers your next question.'));
         });
         _assistantEvents.addEventListener('ai-assistant-model-edit', function (event) {
             var row = event.detail && event.detail.model;
@@ -27853,6 +27934,266 @@
         section._sync();
         // Above the list: a site may offer dozens of models.
         scrollEl.insertBefore(section, bodyEl);
+    }
+
+    // ── Answers that are images ─────────────────────────────────────────────
+    //
+    // A model of the reader's own key may answer with an image. Making one
+    // costs the reader money, so it must not be lost to a click on the next
+    // page: while the conversation is remembered, its images are kept in this
+    // browser (IndexedDB), under a random name that only this conversation
+    // knows. They go with the conversation, or when they are a day old.
+
+    var _ANSWER_IMAGE_DB = 'ai-assistant-images';
+    var _ANSWER_IMAGE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+    var _ANSWER_IMAGE_MAX_BYTES = 17 * 1024 * 1024;
+    var _ANSWER_IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+    /** key -> {blob, url}: the images this page has open. */
+    var _answerImages = Object.create(null);
+    /** The image the next description changes, or null: {key, modelId}. */
+    var _imageToChange = null;
+
+    /** Whether the next question goes to a model that answers with an image. */
+    function _makesImages() {
+        var active = _getActiveModel(_cfg());
+        return !!(active && active.own_key && active.answers === 'image');
+    }
+
+    function _questionPlaceholder() {
+        return _makesImages() ? 'Describe an image\u2026' : (_cfg().panelPlaceholder || 'Ask a question about this page\u2026');
+    }
+
+    /** Bring the text field to the kind of the chosen model. */
+    function _syncComposerToModel() {
+        var input = document.getElementById('ai-assistant-panel-input');
+        if (input) input.placeholder = _questionPlaceholder();
+        if (!_makesImages()) _setImageToChange(null);
+        _renderComposerAttachments();
+    }
+
+    /** Return *value* as the note a message keeps about its image, or undefined. */
+    function _answerImageMeta(value) {
+        if (!value || !/^[a-f0-9]{32}$/.test(value.key) || !_ANSWER_IMAGE_TYPES[value.type]) return undefined;
+        return {
+            key: value.key, type: value.type, size: _safeInt(value.size, 1, _ANSWER_IMAGE_MAX_BYTES, 1),
+            width: _safeInt(value.width, 1, 65535, 1), height: _safeInt(value.height, 1, 65535, 1)
+        };
+    }
+
+    /** Run *work* on the store of images and return what its request gave. */
+    function _answerImageStore(mode, work) {
+        return new Promise(function (resolve, reject) {
+            var open = window.indexedDB.open(_ANSWER_IMAGE_DB, 1);
+            open.onupgradeneeded = function () { open.result.createObjectStore('images', { keyPath: 'key' }); };
+            open.onerror = function () { reject(open.error); };
+            open.onsuccess = function () {
+                var db = open.result, request, tx;
+                try {
+                    tx = db.transaction('images', mode);
+                    request = work(tx.objectStore('images'));
+                } catch (error) { db.close(); reject(error); return; }
+                tx.oncomplete = function () { db.close(); resolve(request ? request.result : undefined); };
+                tx.onabort = function () { db.close(); reject(tx.error); };
+            };
+        });
+    }
+
+    /** The mark that this browser holds images: true, false, or no argument to read it. */
+    function _answerImageMark(value) {
+        try {
+            if (value === undefined) return localStorage.getItem(_ANSWER_IMAGE_DB) === '1';
+            if (value) localStorage.setItem(_ANSWER_IMAGE_DB, '1');
+            else localStorage.removeItem(_ANSWER_IMAGE_DB);
+        } catch (_) {}
+        return !!value;
+    }
+
+    /** Remove images that no conversation should need any more. */
+    function _sweepAnswerImages() {
+        // The mark keeps pages of readers who never made an image out of the store.
+        if (!_answerImageMark()) return;
+        _answerImageStore('readwrite', function (store) {
+            var left = 0, cursor = store.openCursor();
+            cursor.onsuccess = function () {
+                var row = cursor.result;
+                if (!row) { if (!left) _answerImageMark(false); return; }
+                if (Date.now() - row.value.ts > _ANSWER_IMAGE_MAX_AGE_MS) row.delete();
+                else left += 1;
+                row.continue();
+            };
+        }).catch(function () {});
+    }
+
+    /** Keep a new image: in the page, and with a remembered conversation in this browser. */
+    async function _keepAnswerImage(key, blob) {
+        _answerImages[key] = { blob: blob, url: URL.createObjectURL(blob) };
+        if (!_persistEnabled()) return;
+        try {
+            _answerImageMark(true);
+            await _answerImageStore('readwrite', function (store) { store.put({ key: key, blob: blob, ts: Date.now() }); });
+        } catch (_) {
+            showNotification('This browser cannot keep the image. Download it before you leave the page.', true);
+        }
+    }
+
+    /** Return {blob, url} of an image, or null when it is gone. */
+    async function _answerImage(key) {
+        if (_answerImages[key]) return _answerImages[key];
+        var row = null;
+        try { row = await _answerImageStore('readonly', function (store) { return store.get(key); }); } catch (_) {}
+        // Another caller may have been faster.
+        if (!_answerImages[key] && row && row.blob) {
+            _answerImages[key] = { blob: row.blob, url: URL.createObjectURL(row.blob) };
+        }
+        return _answerImages[key] || null;
+    }
+
+    /** Forget the images of *entries*, messages that leave the conversation. */
+    function _forgetAnswerImages(entries) {
+        var keys = entries.filter(function (entry) { return entry && entry.image; }).map(function (entry) { return entry.image.key; });
+        if (!keys.length) return;
+        keys.forEach(function (key) {
+            if (_answerImages[key]) URL.revokeObjectURL(_answerImages[key].url);
+            delete _answerImages[key];
+            if (_imageToChange && _imageToChange.key === key) _setImageToChange(null);
+        });
+        _unkeepAnswerImages(keys);
+    }
+
+    /** Take images out of the browser's store. An open page still shows its own. */
+    function _unkeepAnswerImages(keys) {
+        if (!keys.length || !_answerImageMark()) return;
+        _answerImageStore('readwrite', function (store) { keys.forEach(function (key) { store.delete(key); }); }).catch(function () {});
+    }
+
+    /** Say above the text field which image the next description changes. */
+    function _setImageToChange(choice) {
+        _imageToChange = choice;
+        var note = document.getElementById('ai-assistant-panel-image-note');
+        if (note) note.hidden = !choice;
+    }
+
+    /**
+     * Build the view of an image answer.
+     *
+     * @param {HTMLElement} bubble
+     * @param {string} text  The answer in words, for copies and exports.
+     * @param {object} meta  From :js:func:`_answerImageMeta`.
+     */
+    function _renderAnswerImage(bubble, text, meta) {
+        var figure = document.createElement('figure');
+        figure.className = 'ai-assistant-panel-answer-image';
+        var img = document.createElement('img');
+        img.alt = text;
+        img.width = meta.width;       // the place is there before the image is
+        img.height = meta.height;
+        var row = document.createElement('figcaption');
+        row.className = 'ai-assistant-panel-answer-image-row';
+        var about = document.createElement('span');
+        about.textContent = meta.width + ' \u00d7 ' + meta.height + ' \u00b7 ' + _formatByteSize(meta.size);
+        row.appendChild(about);
+        figure.append(img, row);
+        bubble.appendChild(figure);
+
+        _answerImage(meta.key).then(function (image) {
+            if (!image) {
+                img.remove();
+                about.textContent = 'This image is not kept any more. Images stay for a day, in the browser that made them.';
+                return;
+            }
+            img.src = image.url;
+            function link(label) {
+                var a = document.createElement('a');
+                a.className = 'ai-assistant-panel-ep-io-btn';
+                a.href = image.url;
+                a.textContent = label;
+                row.appendChild(a);
+                return a;
+            }
+            var name = text.replace(/^Image: /, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60);
+            link('Download').download = (name || 'image') + '.' + _ANSWER_IMAGE_TYPES[meta.type];
+            var open = link('Open');
+            open.target = '_blank';
+            open.rel = 'noopener';
+            var change = document.createElement('button');
+            change.type = 'button';
+            change.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-change-image';
+            change.textContent = 'Change this image';
+            change.addEventListener('click', function () {
+                if (!_makesImages()) {
+                    showNotification('Choose an image model first. It makes the change.', true);
+                    return;
+                }
+                _setImageToChange({ key: meta.key });
+                var input = document.getElementById('ai-assistant-panel-input');
+                if (input) input.focus();
+            });
+            row.appendChild(change);
+        });
+    }
+
+    /** Return a blob as a ``data:`` address. */
+    function _blobDataUrl(blob) {
+        return new Promise(function (resolve, reject) {
+            var reader = new FileReader();
+            reader.onload = function () { resolve(String(reader.result)); };
+            reader.onerror = function () { reject(reader.error); };
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    /**
+     * Ask a model of the reader's own key for an image and show it.
+     *
+     * Only the description goes out, with the image to change if one was
+     * chosen: no page, no earlier question. A failure is never repeated by
+     * itself, because the provider may have billed it.
+     *
+     * @param {string} question
+     * @param {object} model
+     * @param {string} endpoint  The chat address of the proxy.
+     * @param {{headers: object, redirect: string}} ownKey
+     * @param {object} activity
+     * @param {AbortController} controller
+     * @param {object} token
+     */
+    async function _ownKeyImage(question, model, endpoint, ownKey, activity, controller, token) {
+        if (question.length > 12000) throw _codedError('AI_IMAGE_TEXT_TOO_LONG');
+        var source = _imageToChange ? await _answerImage(_imageToChange.key) : null;
+        if (_imageToChange && !source) { _setImageToChange(null); throw _codedError('AI_IMAGE_GONE'); }
+        var body = { model: model.model, prompt: question };
+        if (source) body.image = await _blobDataUrl(source.blob);
+        _panelTurnEnsureActive(activity, controller, token);
+        _activityAddStep(activity, {
+            id: 'model', kind: 'network', state: 'running', label: source ? 'Changing the image' : 'Making the image',
+            detail: 'This can take a minute or more. Only your description is sent, not the page. Stopping does not stop the provider\u2019s bill.'
+        });
+        var response = await _fetch(_capsOrigin(endpoint) + '/v1/own-key/image', {
+            method: 'POST', cache: 'no-store', credentials: 'omit', redirect: ownKey.redirect,
+            headers: Object.assign({ 'Content-Type': 'application/json' }, ownKey.headers),
+            body: JSON.stringify(body), signal: controller ? controller.signal : undefined
+        });
+        if (!response.ok) throw await _responseFailureError(response);
+        var type = (response.headers.get('Content-Type') || '').split(';')[0].trim();
+        var blob = await response.blob(), bitmap;
+        if (!_ANSWER_IMAGE_TYPES[type] || blob.size > _ANSWER_IMAGE_MAX_BYTES) throw _codedError('OWN_KEY_IMAGE_UNREADABLE');
+        try { bitmap = await createImageBitmap(blob); } catch (_) { throw _codedError('OWN_KEY_IMAGE_UNREADABLE'); }
+        _panelTurnEnsureActive(activity, controller, token);
+        var key = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function (b) {
+            return ('0' + b.toString(16)).slice(-2);
+        }).join('');
+        var meta = { key: key, type: type, size: blob.size, width: bitmap.width, height: bitmap.height };
+        bitmap.close();
+        await _keepAnswerImage(key, blob);
+        _activityAddStep(activity, { id: 'model', kind: 'network', state: 'done', label: source ? 'Changed the image' : 'Made the image' });
+        _setImageToChange(null);
+        _appendPanelMessage('Image: ' + question.slice(0, 300), 'assistant', undefined, { activity: activity, image: meta });
+    }
+
+    function _codedError(code) {
+        var error = new Error(code);
+        error.code = code;
+        return error;
     }
 
     /** Return the canonical runtime model list used by quick switching. */
@@ -27992,7 +28333,8 @@
                 provider:    activeModel.provider || 'custom',
                 model:       activeModel.model || activeModel.id,
                 label:       (activeModel.label       != null) ? activeModel.label       : null,
-                endpoint:    (activeModel.endpoint    != null) ? activeModel.endpoint    : null,
+                // The address of the site; that of the reader's own server is private.
+                endpoint:    activeModel.endpoint && !_readerServer(activeModel) ? activeModel.endpoint : null,
                 info_url:    (activeModel.info_url    != null) ? activeModel.info_url    : null,
                 description: (activeModel.description != null) ? activeModel.description : null,
                 default:     (activeModel.default     != null) ? activeModel.default     : null,
@@ -28735,34 +29077,6 @@
     // Discovery never blocks a request. It runs once per origin per session,
     // caches the result, and a chat sent before it resolves simply uses the
     // declared config. Nothing waits on the network to answer a question.
-
-    /**
-     * Chat endpoint for a model, using the same precedence the request path
-     * uses.
-     *
-     * Extracted rather than duplicated: discovery must probe the origin that
-     * will actually receive the chat request, and a second copy of this
-     * precedence would eventually disagree with the first — asking one server
-     * what another one supports.
-     *
-     * @param {Object|null} activeModel
-     * @param {Object} cfg
-     * @returns {string} Absolute or relative URL, '' when none is configured.
-     */
-    function _reasoningEndpoint(activeModel, cfg) {
-        cfg = cfg || _cfg();
-        if (activeModel && typeof activeModel === 'object') {
-            var per = (activeModel.endpoint || '').trim();
-            if (per) return per;
-        }
-        try {
-            if (_EP && _EP.hasProfiles()) {
-                var endpoint = _EP.resolveEndpoint ? _EP.resolveEndpoint('chat') : '';
-                if (endpoint) return endpoint;
-            }
-        } catch (_) { /* profiles unavailable; fall through */ }
-        return (typeof cfg.panelApiUrl === 'string') ? cfg.panelApiUrl.trim() : '';
-    }
 
     /** Session-cache prefix for discovered capabilities, keyed by origin. */
     var _CAPS_KEY_PREFIX = 'ai-assistant-caps:';
@@ -29510,7 +29824,7 @@
             ? activeModel.reasoning : undefined;
         var source = 'model';
         if (decl === undefined || decl === null) {
-            decl = _capsCached(_capsOrigin(_reasoningEndpoint(activeModel, cfg)));
+            decl = _capsCached(_capsOrigin(_modelEndpoint(activeModel, cfg)));
             source = 'discovery';
         }
         if (decl === undefined || decl === null) {
@@ -30983,8 +31297,8 @@
         // or the request path ever waits on this.
         (function () {
             var _am = _getActiveModel(_cfg());
-            if (_capsCached(_capsOrigin(_reasoningEndpoint(_am, _cfg()))) !== null) return;
-            _capsDiscover(_reasoningEndpoint(_am, _cfg())).then(function (found) {
+            if (_capsCached(_capsOrigin(_modelEndpoint(_am, _cfg()))) !== null) return;
+            _capsDiscover(_modelEndpoint(_am, _cfg())).then(function (found) {
                 if (found === null) return;
                 try {
                     _dispatchAssistantEvent(new CustomEvent(
@@ -41078,7 +41392,7 @@
         _refreshModelCatalog();
         var cfg         = _cfg();
         var title       = cfg.panelTitle       || 'AI Assistant';
-        var placeholder = cfg.panelPlaceholder || 'Ask a question about this page\u2026';
+        var placeholder = _questionPlaceholder();
         // Quick-suggestion chips are now built by _renderWelcome (shared with
         // clearConversation) so they are no longer constructed here.
         var speakBanner = cfg.panelSpeakBanner !== false;   // default true
@@ -41547,6 +41861,7 @@
         // welcome markup is defined exactly once (no duplication).
         _loadTranscript();
         _loadFeedbackState();
+        _sweepAnswerImages();
         if (_transcript.length > 0) {
             _replayTranscript(body);
         } else {
@@ -41687,6 +42002,22 @@
         editCancel.addEventListener('click', function () { _finishEditing(); input.focus(); });
         editNote.appendChild(editCancel);
         inputGroup.appendChild(editNote);
+
+        var imageNote = document.createElement('div');
+        imageNote.id = 'ai-assistant-panel-image-note';
+        imageNote.className = 'ai-assistant-panel-edit-note';
+        imageNote.setAttribute('role', 'status');
+        imageNote.hidden = !_imageToChange;
+        var imageNoteText = document.createElement('span');
+        imageNoteText.textContent = 'Changing your image: describe what should be different';
+        var imageNoteCancel = document.createElement('button');
+        imageNoteCancel.type = 'button';
+        imageNoteCancel.className = 'ai-assistant-panel-question-attach';
+        imageNoteCancel.textContent = 'Make a new one instead';
+        imageNoteCancel.addEventListener('click', function () { _setImageToChange(null); input.focus(); });
+        imageNote.append(imageNoteText, imageNoteCancel);
+        inputGroup.appendChild(imageNote);
+        _assistantEvents.addEventListener('ai-assistant-model-change', _syncComposerToModel);
 
         inputGroup.appendChild(input);
 
@@ -43517,6 +43848,10 @@
         // all dispatch 'ai-assistant:profile-changed', so this
         // single listener is the authoritative update point — no querySelector
         // lookups in individual call sites are needed.
+        // Another server has other models.
+        _EP.onChange(function () {
+            Promise.resolve(_modelCatalogPending).then(function () { return _refreshModelCatalog(); });
+        });
         if (epRightBtn) {
             (typeof _assistantEvents !== 'undefined' ? _assistantEvents : document).addEventListener('ai-assistant:profile-changed', function (ev) {
                 var d = ev && ev.detail;
@@ -48996,7 +49331,10 @@
             var restoredEl = _renderRestoredActivity(turnMeta.restoredActivity);
             if (restoredEl) body.appendChild(restoredEl);
         }
-        if (role === 'assistant') {
+        if (role === 'assistant' && turnMeta && turnMeta.image) {
+            bubble.setAttribute('data-raw', text);
+            _renderAnswerImage(bubble, text, turnMeta.image);
+        } else if (role === 'assistant') {
             // Render markdown for assistant replies — safe because _mdToHtml
             // escapes all text before applying pattern replacements and only
             // emits known-safe tags.  bubble is NOT user-controlled.
@@ -52569,20 +52907,11 @@
         var provider = '';
 
         if (activeModel) {
-            // Per-model endpoint wins; falls back to shared panelApiUrl so
-            // the convenient list[str] config shape still works.
-            // Endpoint resolution priority:
-            // 1. Per-model endpoint field in panelApiModels (most specific)
-            // 2. Active _EP profile chat base (profile-level override)
-            // 3. Legacy shared panelApiUrl (backward compat)
-            var _epChatUrl = _EP.hasProfiles()
-                ? (_EP.resolveEndpoint ? _EP.resolveEndpoint('chat') : '') : '';
-            endpoint = (activeModel.endpoint || '').trim()
-                || _epChatUrl
-                || (typeof cfg.panelApiUrl === 'string' ? cfg.panelApiUrl.trim() : '');
+            endpoint = _modelEndpoint(activeModel, cfg);
             modelName = activeModel.model || activeModel.id;
-            // With the reader's own key the proxy speaks one protocol for all providers.
-            provider  = activeModel.own_key ? 'custom' : (activeModel.provider || 'custom').toLowerCase();
+            // With the reader's own key, and on the reader's own server, there
+            // is one protocol for all providers.
+            provider  = activeModel.own_key || _readerServer(activeModel) ? 'custom' : (activeModel.provider || 'custom').toLowerCase();
         } else {
             // Legacy single-model path (ai_assistant_panel_api_url +
             // ai_assistant_panel_api_model).  Defaults to Anthropic so
@@ -52625,6 +52954,10 @@
         var ownKey = _ownKeyRequest(activeModel, endpoint);
         if (activeModel && activeModel.own_key && Array.isArray(rawResources) && rawResources.length) {
             throw new Error('AI_OWN_KEY_FILES');
+        }
+        if (activeModel && activeModel.own_key && activeModel.answers === 'image') {
+            await _ownKeyImage(question, activeModel, endpoint, ownKey, activity, requestController, requestToken);
+            return;
         }
 
         // ── 3. Use the privacy-reviewed page context ─────────────────────
@@ -53531,12 +53864,7 @@
 
     function _stubUsesLocalFallback(cfg, model) {
         if (!_isBuiltInStubModel(model)) return false;
-        var endpoint = model && typeof model.endpoint === 'string' ? model.endpoint.trim() : '';
-        if (!endpoint && typeof _EP !== 'undefined' && _EP && typeof _EP.hasProfiles === 'function' && _EP.hasProfiles()) {
-            endpoint = (_EP.resolveEndpoint ? _EP.resolveEndpoint('chat') : '') || '';
-        }
-        if (!endpoint && cfg && typeof cfg.panelApiUrl === 'string') endpoint = cfg.panelApiUrl.trim();
-        return !endpoint;
+        return !_modelEndpoint(model, cfg || {});
     }
 
     function _isBuiltInStubModel(model) {

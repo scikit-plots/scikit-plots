@@ -225,6 +225,16 @@ ai_assistant_endpoint_profiles = {
 ai_assistant_endpoint_default_profile = "hf"
 ```
 
+**Who decides where a question goes**, first match wins:
+
+1. the address a reader gave to a model (own model, or a changed one)
+2. the endpoint profile a reader added and chose
+3. the `endpoint` of the model in `conf.py`
+4. the chosen profile of the site, then `ai_assistant_panel_api_url`
+
+So the questions of a reader with their own server never go to the site's proxy, and the model
+list is that of their server.
+
 Absolute provider-specific endpoints are also supported and are used verbatim,
 so heterogeneous deployments can override only the routes that need a different
 host or path. A feature value is never reinterpreted as another service base.

@@ -83,7 +83,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
 9. Press the button **Show my models**
 10. Wait 1 s
-11. → `.ai-assistant-panel-own-key-status` says `2 models`
+11. → `.ai-assistant-panel-own-key-status` says `3 models`
 12. Type into `#ai-assistant-own-key-model`: `own/small`
 13. Press `.ai-assistant-panel-own-key button[type=submit]`
 14. Wait 0.5 s
@@ -91,6 +91,39 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 16. Press the key `Enter`
 17. Wait 2 s
 18. → `.ai-assistant-panel-bubble--assistant` says `Answer of own/small for mistral`
+
+</details>
+
+<details><summary><code>models.own-key-makes-an-image</code> (normal) A description becomes an image, and the next one changes it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Google Gemini` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Choose `An image` in `#ai-assistant-own-key-answers`
+10. Type into `#ai-assistant-own-key-model`: `own/picture-image`
+11. Press `.ai-assistant-panel-own-key button[type=submit]`
+12. Wait 0.5 s
+13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+14. Type into the textbox **Your question**: `A red fox`
+15. Press the key `Enter`
+16. Wait 2 s
+17. → `.ai-assistant-panel-answer-image img` is visible
+18. → the link **Download** is visible
+19. → `.ai-assistant-panel-user-turn-attachments` is not visible
+20. Press the button **Change this image**
+21. → `#ai-assistant-panel-image-note` says `Changing your image`
+22. Type into the textbox **Your question**: `At night`
+23. Press the key `Enter`
+24. Wait 2 s
+25. → `.ai-assistant-panel-answer-image >> nth=1` is visible
+26. → `#ai-assistant-panel-image-note` is not visible
 
 </details>
 
@@ -288,6 +321,34 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>models.own-key-image-survives-the-next-page</code> (edge) A paid image is still there after a reload</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Google Gemini` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Choose `An image` in `#ai-assistant-own-key-answers`
+10. Type into `#ai-assistant-own-key-model`: `own/picture-image`
+11. Press `.ai-assistant-panel-own-key button[type=submit]`
+12. Wait 0.5 s
+13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+14. Type into the textbox **Your question**: `A red fox`
+15. Press the key `Enter`
+16. Wait 2 s
+17. Reload the page
+18. Press the button **Open AI Assistant** if it is shown
+19. Wait 1 s
+20. → `.ai-assistant-panel-answer-image img` is visible
+21. → `.ai-assistant-panel-answer-image` says `640 × 400`
+
+</details>
+
 <details><summary><code>models.own-key-refused</code> (failure) A wrong key is said at the form, before a question is asked</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
@@ -326,5 +387,54 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 14. Wait 2 s
 15. → `.ai-assistant-panel-bubble--error` says `Your account at the provider has no credit left`
 16. → the text of the button **Choose another model** is not cut off
+
+</details>
+
+<details><summary><code>models.own-key-no-image-quota</code> (failure) A key without billing is told so, not to try again</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Google Gemini` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Choose `An image` in `#ai-assistant-own-key-answers`
+10. Type into `#ai-assistant-own-key-model`: `own/picture-image`
+11. Press `.ai-assistant-panel-own-key button[type=submit]`
+12. Wait 0.5 s
+13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+14. Type into the textbox **Your question**: `sample:quota`
+15. Press the key `Enter`
+16. Wait 2 s
+17. → `.ai-assistant-panel-bubble--error` says `Waiting does not help`
+
+</details>
+
+<details><summary><code>models.own-key-image-is-no-script</code> (hostile) An SVG in place of the image is refused</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Google Gemini` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Choose `An image` in `#ai-assistant-own-key-answers`
+10. Type into `#ai-assistant-own-key-model`: `own/picture-image`
+11. Press `.ai-assistant-panel-own-key button[type=submit]`
+12. Wait 0.5 s
+13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+14. Type into the textbox **Your question**: `sample:svg`
+15. Press the key `Enter`
+16. Wait 2 s
+17. → `.ai-assistant-panel-bubble--error` says `could not be read as an image`
+18. → `.ai-assistant-panel-answer-image` is not visible
 
 </details>

@@ -16452,6 +16452,25 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 .ai-assistant-panel-own-key-status:empty { display: none; }
 .ai-assistant-panel-own-key-status.is-error { color: var(--pst-color-danger, #b02a37); }
 
+/* An answer that is an image */
+.ai-assistant-panel-answer-image { margin: 0; }
+.ai-assistant-panel-answer-image img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 60vh;
+    border-radius: 0.5rem;
+}
+.ai-assistant-panel-answer-image-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.6rem;
+    margin-top: 0.45rem;
+    font-size: 0.78rem;
+}
+
 /* §P.6 — Field label */
 .ai-assistant-panel-custom-label {
     font-size: 0.68rem;
