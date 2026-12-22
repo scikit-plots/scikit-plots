@@ -182,6 +182,9 @@ if (gitAvailable) {
             base: e ? { revision: e.revision, content: e.content } : null };
     }
     for (const [tool, [format, command]] of Object.entries(tools)) {
+      // GNU patch on Windows looks for a name in the code page of the computer,
+      // so it cannot find this one whatever the file says. Git finds it.
+      if (process.platform === 'win32' && command[0] === 'patch' && /[^ -~]/.test(name)) continue;
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-both-'));
       const g = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'pipe' });
       g('init','-q'); g('config','user.email','t@example.invalid'); g('config','user.name','T');

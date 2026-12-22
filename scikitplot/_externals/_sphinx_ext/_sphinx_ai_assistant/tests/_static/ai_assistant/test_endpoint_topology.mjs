@@ -19,8 +19,6 @@ ok(/datasetRepo/.test(src), 'profile dataset metadata is retained');
 ok(/Base endpoint/.test(src), 'simple UI exposes Base endpoint');
 ok(/Configure one service endpoint/.test(src), 'simple UI explains one-service topology');
 ok(/Auto-discovered from service/.test(src), 'simple dataset communicates discovery');
-ok(/Save simple profile/.test(src), 'custom simple profiles are editable');
-ok(/chat: '', share: '', training: '', image: '', video: '', audio: '', document: '', publication: ''/.test(src), 'simple save clears current route overrides');
 ok(/Advanced endpoint routing/.test(src) && /Configured value/.test(src) && /Effective endpoint/.test(src), 'active Advanced UI uses semantic routing table terminology');
 ok(/Base endpoint \*/.test(src), 'advanced form requires base');
 ok(/ph: 'Absolute URL, relative ' \+ fd\.suffix\.replace/.test(src) && /or blank to inherit/.test(src), 'advanced form derives absolute, relative, or inherited endpoint guidance from the canonical registry');
@@ -61,7 +59,6 @@ ok(/openPicker:\s*function/.test(src) && /ai-assistant-open-model-configuration/
 ok(/onChange:\s*function/.test(src) && /ai-assistant-effort-change/.test(src), 'model bridge synchronizes model and effort changes');
 ok(/function _publicModelSnapshot/.test(src) && !/function _publicModelSnapshot[\s\S]{0,1200}endpoint:/.test(src), 'public model snapshot does not expose endpoint routing');
 ok(/resolveEndpointFor/.test(src), 'arbitrary-profile complete endpoint resolver exists');
-ok(/Save routing/.test(src), 'runtime profiles can save Advanced routing changes');
 ok(/_advBaseInp\.readOnly = !canEditSimple/.test(src), 'runtime Advanced Base endpoint is editable');
 ok(/_advInputs\[_ofd\.key\]\.readOnly = !canEditSimple/.test(src), 'runtime Advanced feature endpoints are editable');
 ok(/_epSafe\.resolveEndpointFor\(_sf, key\)/.test(src), 'Expanded conf.py snippet emits complete resolved routes');

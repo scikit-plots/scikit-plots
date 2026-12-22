@@ -19,6 +19,8 @@ from ..._hf_spaces_proxy._space._utils._shared_logic import _validate_env
 SPACES = ("_hf_spaces_proxy", "_hf_spaces_model")
 #: A document named in code, with its folder when it has one (``_dataset/storage.md``).
 _NAMED = re.compile(r"\b([A-Za-z0-9_][A-Za-z0-9_./-]*\.md)\b")
+#: A web address may end in ``.md`` too; it is not a file of the folder.
+_ADDRESS = re.compile(r"https?://\S+")
 _LINK = re.compile(r"\]\(([^)\s#]+\.md)(?:#[^)\s]*)?\)")
 
 
@@ -30,13 +32,22 @@ def _code(space: str) -> list:
     return sorted(folder.glob("*.py"))
 
 
+def _named(text: str) -> set:
+    return set(_NAMED.findall(_ADDRESS.sub(" ", text)))
+
+
+def test_an_address_on_the_web_is_not_a_document_of_the_folder() -> None:
+    text = "see README.md, _dataset/storage.md\n.. [1] https://example.com/docs/overview.md\n"
+    assert _named(text) == {"README.md", "_dataset/storage.md"}
+
+
 @pytest.mark.parametrize("space", SPACES)
 def test_code_names_only_documents_the_space_ships(space: str) -> None:
     folder = RUNTIME_ROOT / space
     missing = sorted(
         f"{path.relative_to(folder).as_posix()}: {name}"
         for path in _code(space)
-        for name in set(_NAMED.findall(path.read_text(encoding="utf-8")))
+        for name in _named(path.read_text(encoding="utf-8"))
         if not (folder / name).is_file()
     )
     assert missing == []

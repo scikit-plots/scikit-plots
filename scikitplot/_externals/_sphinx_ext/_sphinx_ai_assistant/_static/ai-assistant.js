@@ -6476,7 +6476,7 @@
      * V-04 Runtime-added URLs are checked against _isBlockedHost (SSRF guard).
      * V-05 Custom profile count is capped at _MAX_CUSTOM_PROFILES (20).
      * V-07 ai-assistant:profile-changed is emitted on the private bus; an optional bounded public projection requires explicit page-integration permission.
-     * V-09 _appendProfileCard now reads _EP.getProfile() instead of raw global.
+     * V-09 _makeProfileCard reads _EP.getProfile() instead of raw global.
      *
      * CURRENT PUBLIC API
      * ==================
@@ -6870,6 +6870,9 @@
             return typeof obj.label === 'string' && !!obj.label;
         }
 
+        /** False when the browser refused the last write: what changed is gone after a reload. */
+        var _stored = true;
+
         // ── Bootstrap: load build-time profiles (V-01, V-02) ─────────────────
         (function _loadBuiltin() {
             var raw = window.AI_ASSISTANT_ENDPOINTS;
@@ -6970,7 +6973,7 @@
             return (typeof stored === 'string') ? stored : null;
         }
 
-        /** Persist custom profiles + metadata to localStorage. */
+        /** Persist custom profiles + metadata to localStorage; remember whether that worked. */
         function _persistCustom() {
             try {
                 var profiles = {};
@@ -7008,7 +7011,8 @@
                 }
                 var payload = { _v: _SCHEMA_VER, profiles: profiles, meta: meta };
                 localStorage.setItem(_STORAGE_CUSTOM_KEY, JSON.stringify(payload));
-            } catch (_) {}
+                _stored = true;
+            } catch (_) { _stored = false; }
         }
 
         /** Dispatch ai-assistant:profile-changed on the private assistant bus (V-07). */
@@ -7271,7 +7275,7 @@
                                               : _sanitizeRuntimeEndpoint(profile[field]);
                 if (!result.ok) {
                     _endpointSecurityWarn(result.code || 'ENDPOINT_REJECTED', field);
-                    return refuse(field + ': ' + result.error);
+                    return { ok: false, field: field, error: field + ': ' + result.error };
                 }
                 value[field] = result.url;
             }
@@ -7288,17 +7292,18 @@
          *
          * @param {string} key     Profile identifier.
          * @param {Object} profile Raw profile object from the user.
-         * @returns {{ok: boolean, error?: string}}
+         * @returns {{ok: boolean, error?: string, field?: string}} ``field`` names the address that is wrong.
          */
         function addProfile(key, profile) {
             var checked = _checkProfile(key, profile, _MAX_CUSTOM_PROFILES - _countCustomOwn());
-            if (!checked.ok) { return { ok: false, error: checked.error }; }
+            if (!checked.ok) { return checked; }
             _profiles[key] = checked.value;
             _builtin[key]  = false;
             if (!checked.update) {
                 _metadata[key] = { isBuiltin: false, createdAt: Date.now(), lastActivated: null };
             }
             _persistCustom();
+            if (checked.update && getActive() === key) { _dispatchProfileChange(key); }
             return { ok: true };
         }
 
@@ -7475,6 +7480,7 @@
             onChange:            onChange,
             auditLog:            auditLog,
             isKeyAvailable:      isKeyAvailable,
+            isStored:            function () { return _stored; },
             validateUrl:         validateUrl,
             validateEndpoint:    validateEndpoint,
             MAX_CUSTOM_PROFILES: _MAX_CUSTOM_PROFILES,
@@ -22599,13 +22605,6 @@
      *     by this button — it remains visible behind the popover overlay.
      * idSuffix : string
      *     Unique suffix appended to ``'sheet-ham-'`` to form the button id.
-     * closeExtra : function | null, optional
-     *     **Deprecated / ignored.**  Previously called before the sheet was
-     *     hidden; kept in the signature so existing call-sites (e.g. the EP
-     *     sheet's ``_unsubscribe`` guard) compile without change.  Because
-     *     the sheet no longer closes on hamburger click, no pre-close teardown
-     *     is required.  The EP sheet's DOM-removal ``MutationObserver`` and
-     *     its explicit ``hClose`` handler are the correct teardown paths.
      *
      * Returns
      * -------
@@ -22638,7 +22637,7 @@
      *   3. Click outside the menu / press Escape → menu closes; the sheet that
      *      was already open is still the active view (no navigation side-effect).
      */
-    function _buildSheetHamburgerBtn(sheet, idSuffix, closeExtra) {  // closeExtra retained for call-site compat; not invoked
+    function _buildSheetHamburgerBtn(sheet, idSuffix) {
         var cfg = _cfg();
         if (cfg.panelHamburger === false) return null;
         var btn = _createIconBtn('sheet-ham-' + idSuffix, 'Open menu', ICONS.menu);
@@ -22646,11 +22645,7 @@
         btn.addEventListener('click', function (e) {
             e.stopPropagation();
             // ── Do NOT close the sheet. ───────────────────────────────────────
-            // Previous code called closeExtra() then sheet.setAttribute('data-open',
-            // 'false') here, which dismissed the sheet before showing the popover.
-            // That caused the "navigate to main page" side-effect the user reported.
-            // The fix: keep the sheet open; the hamburger popover's elevated
-            // z-index (100001 > sheets' 99999) makes it paint on top naturally.
+            // The hamburger popover's elevated z-index (100001 > sheets' 99999) makes it paint on top naturally.
             //
             // ── Locate the popover by class+role, NOT getElementById. ─────────
             // _createIconBtn('hamburger') gives the header button the same id
@@ -22959,16 +22954,6 @@
             return btn;
         }
 
-        /** Make the list of cards; a site without profiles of its own has none at first. */
-        function _ensureCards() {
-            if (_cardsWrap) { return; }
-            var hint = profileSection.querySelector('.ai-assistant-panel-ep-hint');
-            if (hint) { profileSection.removeChild(hint); }
-            _cardsWrap = document.createElement('div');
-            _cardsWrap.className = 'ai-assistant-panel-ep-cards';
-            profileSection.appendChild(_cardsWrap);
-        }
-
         function _setEpDisclosureState(btn, isOpen) {
             btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
             btn.setAttribute('data-open', isOpen ? 'true' : 'false');
@@ -22997,19 +22982,10 @@
         hTitle.textContent = 'Endpoint Configuration';
         var hClose = _createIconBtn('ep-sheet-close', 'Close Endpoint Configuration', ICONS.close);
         hClose.addEventListener('click', function () {
-            // Detach observer and abort diagnostic probes before closing so no
-            // callbacks continue against a hidden/dead Endpoint sheet.
-            if (_unsubscribe) { _unsubscribe(); _unsubscribe = null; }
-            _cancelConnectionRun(true);
-            _cancelIndividualHealthProbes();
-            sheet.setAttribute('data-open', 'false');
+            sheet.setAttribute('data-open', 'false');  // _openStateObserver stops the running checks
         });
         // Hamburger — left of title, mirrors main panel header placement.
-        // closeExtra forwards the _unsubscribe teardown so the observer is
-        // detached before the sheet hides (same contract as hClose above).
-        var _epSheetHamBtn = _buildSheetHamburgerBtn(sheet, 'ep', function () {
-            if (_unsubscribe) { _unsubscribe(); _unsubscribe = null; }
-        });
+        var _epSheetHamBtn = _buildSheetHamburgerBtn(sheet, 'ep');
         if (_epSheetHamBtn) { head.appendChild(_epSheetHamBtn); }
         head.appendChild(hTitle);
         head.appendChild(hClose);
@@ -23035,10 +23011,11 @@
         bodyEl.className = 'ai-assistant-panel-privacy-body ai-assistant-panel-ep-body';
 
         // ── Shared closure state ──────────────────────────────────────────────
-        var _cardsWrap   = null;
-        var _profileHint = null;
-        var _unsubscribe = null;
         var _lastSwitchTs = 0;
+        var _shownKey = _epSafe ? _epSafe.getActive() : '';
+        // Text typed and not saved yet: profile key → { field: text }. It is
+        // kept while another profile is chosen, until it is saved or undone.
+        var _drafts = Object.create(null);
 
         // §2 DOM refs populated during construction, read by _refreshUrls
         var _simpleInp  = null;
@@ -23046,8 +23023,6 @@
         var _simpleDatasetMeta = null;
         var _simpleTokenTypeEls = {};
         var _simpleTokenTypeMeta = null;
-        var _simpleSaveBtn = null;
-        var _simpleSaveStatus = null;
         var _simpleDiscoverySeq = 0;
         var _advInputs  = {};  // key → HTMLInputElement (editable for runtime profiles)
         var _advEffectiveCells = {}; // key → effective endpoint table cell
@@ -23088,49 +23063,23 @@
         );
         if (_countHeadEl) { _countHeadEl.appendChild(_countBadge); }
 
-        if (!_epSafe || !_epSafe.hasProfiles()) {
-            _profileHint = document.createElement('p');
-            _profileHint.className  = 'ai-assistant-panel-ep-hint';
-            _profileHint.textContent =
-                'No profiles configured. Add one below, or set ' +
-                'ai_assistant_endpoint_profiles in conf.py for persistent profiles.';
-            profileSection.appendChild(_profileHint);
-        } else {
-            _profileHint = document.createElement('p');
-            _profileHint.className  = 'ai-assistant-panel-ep-hint';
-            _profileHint.textContent =
-                'Select a proxy backend. Switching is instant — no page reload needed.';
-            profileSection.appendChild(_profileHint);
-
-            _cardsWrap = document.createElement('div');
-            _cardsWrap.className = 'ai-assistant-panel-ep-cards';
-
-            var _initList   = _epSafe.list();
-            var _initActive = _epSafe.getActive();
-
-            // Partition into built-in (shipped in conf.py) and custom/imported.
-            var _builtinProfiles = _initList.filter(function (p) { return  p.isBuiltin; });
-            var _customProfiles  = _initList.filter(function (p) { return !p.isBuiltin; });
-
-            // Helper: render a labelled group of profile cards under a header.
-            // Groups with zero profiles emit nothing (no orphan header).
-            function _renderGroup(groupLabel, groupProfiles) {
-                if (!groupProfiles.length) { return; }
-                var hdr = document.createElement('h4');
-                hdr.className   = 'ai-assistant-panel-ep-prof-group-header';
-                hdr.textContent = groupLabel;
-                _cardsWrap.appendChild(hdr);
-                for (var _gi = 0; _gi < groupProfiles.length; _gi++) {
-                    var _gp = groupProfiles[_gi];
-                    _appendProfileCard(_cardsWrap, _gp.key, _gp.label,
-                                       _gp.source, _initActive);
-                }
-            }
-
-            _renderGroup('Built-in', _builtinProfiles);
-            _renderGroup('Custom',   _customProfiles);
-            profileSection.appendChild(_cardsWrap);
-        }
+        var _profileHint = document.createElement('p');
+        _profileHint.className = 'ai-assistant-panel-ep-hint';
+        profileSection.appendChild(_profileHint);
+        var _storeNote = document.createElement('p');
+        _storeNote.className = 'ai-assistant-panel-ep-hint ai-assistant-panel-ep-store-note';
+        _storeNote.setAttribute('role', 'status');
+        profileSection.appendChild(_storeNote);
+        var _cardsWrap = document.createElement('div');
+        _cardsWrap.className = 'ai-assistant-panel-ep-cards';
+        profileSection.appendChild(_cardsWrap);
+        var _groupHeaders = {};
+        ['Built-in', 'Custom'].forEach(function (name) {
+            var header = document.createElement('h4');
+            header.className = 'ai-assistant-panel-ep-prof-group-header';
+            header.textContent = name;
+            _groupHeaders[name] = header;
+        });
 
         // ══════════════════════════════════════════════════════════════════════
         // §2  ACTIVE PROFILE DETAILS
@@ -23279,58 +23228,19 @@
         }
         _renderSimpleTokenType(null, false);
 
-        var _simpleActions = document.createElement('div');
-        _simpleActions.className = 'ai-assistant-panel-ep-simple-actions';
-        _simpleSaveBtn = document.createElement('button');
-        _simpleSaveBtn.type = 'button';
-        _simpleSaveBtn.className = 'ai-assistant-panel-ep-add-btn';
-        _simpleSaveBtn.textContent = 'Save simple profile';
-        _simpleSaveBtn.style.display = 'none';
-        _simpleSaveStatus = document.createElement('span');
-        _simpleSaveStatus.className = 'ai-assistant-panel-ep-status';
-        _simpleActions.appendChild(_simpleSaveBtn);
-        _simpleActions.appendChild(_simpleSaveStatus);
-        _simpleWrap.appendChild(_simpleActions);
+        // Features with an address of their own do not follow the base address.
+        var _routesNote = document.createElement('p');
+        _routesNote.className = 'ai-assistant-panel-ep-hint ai-assistant-panel-ep-routes-note';
+        var _routesText = document.createElement('span');
+        var _routesShow = document.createElement('button');
+        _routesShow.type = 'button';
+        _routesShow.className = 'ai-assistant-panel-ep-card-detail-toggle';
+        _routesShow.textContent = 'Show them';
+        _routesShow.addEventListener('click', function () { _showMode(true); _advModeBtn.focus(); });
+        _routesNote.appendChild(_routesText);
+        _routesNote.appendChild(_routesShow);
+        _simpleWrap.appendChild(_routesNote);
         detailSection.appendChild(_simpleWrap);
-
-        _simpleSaveBtn.addEventListener('click', function () {
-            if (!_epSafe) { return; }
-            var activeKey = _epSafe.getActive();
-            var current = activeKey ? _epSafe.getProfile(activeKey) : null;
-            var meta = activeKey ? _epSafe.getMetadata(activeKey) : null;
-            if (!current || !meta || meta.isBuiltin) { return; }
-            var base = _simpleInp.value.trim().replace(/\/+$/, '');
-            var baseCheck = _epSafe.validateUrl(base);
-            if (!base || !baseCheck.ok) {
-                _simpleSaveStatus.textContent = 'Enter a valid public base endpoint.';
-                _simpleInp.focus();
-                return;
-            }
-            var datasetRepo = _simpleDatasetInp.value.trim();
-            if (datasetRepo && typeof _isValidHfRepoId === 'function' && !_isValidHfRepoId(datasetRepo)) {
-                _simpleSaveStatus.textContent = 'Dataset must use owner/repo, or leave it blank for auto-discovery.';
-                _simpleDatasetInp.focus();
-                return;
-            }
-            // Saving in Simple intentionally removes route overrides: one base
-            // becomes the source of truth. Use Advanced when exact provider
-            // endpoint URLs are required. Tokens/TTL are preserved.
-            var saved = _epSafe.addProfile(activeKey, {
-                label: current.label,
-                base: base,
-                chat: '', share: '', training: '', image: '', video: '', audio: '', document: '', publication: '',
-                datasetRepo: datasetRepo,
-                shareToken: current.shareToken || '',
-                ttlDays: current.ttlDays || 30
-            });
-            if (!saved || !saved.ok) {
-                _simpleSaveStatus.textContent = 'Could not save this profile.';
-                return;
-            }
-            _simpleSaveStatus.textContent = 'Saved';
-            _epSafe.setActive(activeKey); // refresh all subscribers + discovery
-            setTimeout(function () { _simpleSaveStatus.textContent = ''; }, 1800);
-        });
 
         // Advanced routing uses the same semantic table vocabulary as the
         // compare and resolved URL surfaces. Runtime profiles keep editable
@@ -23522,71 +23432,135 @@
                 _advTable.tbody.appendChild(row);
 
                 inp.addEventListener('input', function () { _renderAdvancedEffectiveCell(fd.key); });
+                inp.addEventListener('input', function () { _keepDraft(fd.key, inp.value); });
             }(_FEATURE_DEFS[_fi]));
         }
         _advBaseInp.addEventListener('input', _refreshAdvancedEffectiveEndpoints);
 
-        var _advSaveRow = document.createElement('div');
-        _advSaveRow.className = 'ai-assistant-panel-ep-io-row ai-assistant-panel-ep-adv-save-row';
-        _advSaveRow.style.display = 'none';
-        var _advSaveBtn = document.createElement('button');
-        _advSaveBtn.type = 'button';
-        _advSaveBtn.className = 'ai-assistant-panel-ep-add-btn';
-        _advSaveBtn.textContent = 'Save routing';
-        var _advSaveStatus = document.createElement('span');
-        _advSaveStatus.className = 'ai-assistant-panel-ep-status';
-        _advSaveStatus.setAttribute('role', 'status');
-        _advSaveStatus.setAttribute('aria-live', 'polite');
-        _advSaveRow.appendChild(_advSaveBtn);
-        _advSaveRow.appendChild(_advSaveStatus);
-        _advWrap.appendChild(_advSaveRow);
+        _advBaseInp.addEventListener('input', function () {
+            _simpleInp.value = _advBaseInp.value;
+            _keepDraft('base', _advBaseInp.value);
+        });
+        _simpleInp.addEventListener('input', function () {
+            _advBaseInp.value = _simpleInp.value;
+            _refreshAdvancedEffectiveEndpoints();
+            _keepDraft('base', _simpleInp.value);
+        });
+        _simpleDatasetInp.addEventListener('input', function () { _keepDraft('datasetRepo', _simpleDatasetInp.value); });
+
+        var _routesClear = document.createElement('button');
+        _routesClear.type = 'button';
+        _routesClear.className = 'ai-assistant-panel-ep-card-detail-toggle';
+        _routesClear.textContent = 'Use the base address for all routes';
+        _routesClear.addEventListener('click', function () {
+            _FEATURE_DEFS.forEach(function (fd) {
+                _advInputs[fd.key].value = '';
+                _keepDraft(fd.key, '');
+            });
+            _refreshAdvancedEffectiveEndpoints();
+            _saveBtn.focus();
+        });
+        _advWrap.appendChild(_routesClear);
         detailSection.appendChild(_advWrap);
 
-        _advSaveBtn.addEventListener('click', function () {
-            if (!_epSafe) return;
-            var activeKey = _epSafe.getActive();
-            var current = activeKey ? _epSafe.getProfile(activeKey) : null;
-            var meta = activeKey ? _epSafe.getMetadata(activeKey) : null;
-            if (!current || !meta || meta.isBuiltin) return;
+        // One place to save, for both views: what was typed, and nothing else.
+        var _saveRow = document.createElement('div');
+        _saveRow.className = 'ai-assistant-panel-ep-io-row ai-assistant-panel-ep-save-row';
+        var _saveBtn = document.createElement('button');
+        _saveBtn.type = 'button';
+        _saveBtn.className = 'ai-assistant-panel-ep-add-btn';
+        _saveBtn.textContent = 'Save changes';
+        var _undoBtn = document.createElement('button');
+        _undoBtn.type = 'button';
+        _undoBtn.className = 'ai-assistant-panel-ep-io-btn';
+        _undoBtn.textContent = 'Undo changes';
+        var _saveStatus = document.createElement('span');
+        _saveStatus.setAttribute('role', 'status');
+        var _saveTimer = null;
+        _saveRow.appendChild(_saveBtn);
+        _saveRow.appendChild(_undoBtn);
+        _saveRow.appendChild(_saveStatus);
+        detailSection.appendChild(_saveRow);
 
-            var base = _advBaseInp.value.trim().replace(/\/+$/, '');
-            var baseCheck = _epSafe.validateUrl(base);
-            if (!base || !baseCheck.ok) {
-                _advSaveStatus.textContent = 'Enter a valid public Base endpoint.';
-                _advBaseInp.focus();
+        function _fieldLabel(field) {
+            if (field === 'base') { return 'Base endpoint'; }
+            if (field === 'datasetRepo') { return 'Dataset'; }
+            return _FEATURE_DEFS.filter(function (fd) { return fd.key === field; })[0].label;
+        }
+
+        /** An address or a repository as it is stored: no spaces around it, no slash at its end. */
+        function _tidy(value) { return String(value || '').trim().replace(/\/+$/, ''); }
+
+        /** Remember the text of a field for the active profile, or forget it when it is the stored one. */
+        function _keepDraft(field, value) {
+            var key = _epSafe ? _epSafe.getActive() : '';
+            var profile = key ? _epSafe.getProfile(key) : null;
+            if (!profile || profile.source === 'build') { return; }
+            var draft = _drafts[key] || (_drafts[key] = Object.create(null));
+            if (_tidy(value) === _tidy(profile[field])) { delete draft[field]; } else { draft[field] = value; }
+            if (!Object.keys(draft).length) { delete _drafts[key]; }
+            _refreshSaveRow();
+        }
+
+        /** The text for a field: what was typed, else what is stored. */
+        function _draftOr(key, field, stored) {
+            return _drafts[key] && field in _drafts[key] ? _drafts[key][field] : (stored || '');
+        }
+
+        /** Say what is not saved yet, or ``message`` instead. */
+        function _refreshSaveRow(message, failed) {
+            clearTimeout(_saveTimer);
+            var key = _epSafe ? _epSafe.getActive() : '';
+            var profile = key ? _epSafe.getProfile(key) : null;
+            var names = Object.keys(_drafts[key] || {}).map(_fieldLabel);
+            _saveRow.style.display = profile && profile.source !== 'build' ? '' : 'none';
+            _undoBtn.style.display = names.length ? '' : 'none';
+            _saveStatus.className = 'ai-assistant-panel-ep-status' + (failed ? ' ai-assistant-panel-ep-status--error' : '');
+            _saveStatus.textContent = message || (names.length ? 'Not saved: ' + names.join(', ') : '');
+            if (message && !failed) { _saveTimer = setTimeout(_refreshSaveRow, 2000); }
+        }
+
+        function _refuseSave(field, error) {
+            if (field && field !== 'base' && field !== 'datasetRepo') { _showMode(true); }
+            if (field === 'datasetRepo') { _showMode(false); }
+            _refreshSaveRow(error, true);
+            var input = field === 'datasetRepo' ? _simpleDatasetInp
+                : field && field !== 'base' ? _advInputs[field]
+                    : _simpleWrap.style.display === 'none' ? _advBaseInp : _simpleInp;
+            input.focus();
+        }
+
+        _saveBtn.addEventListener('click', function () {
+            var key = _epSafe ? _epSafe.getActive() : '';
+            var current = key ? _epSafe.getProfile(key) : null;
+            var draft = _drafts[key];
+            if (!current || current.source === 'build') { return; }
+            if (!draft) { _refreshSaveRow('Nothing to save'); return; }
+            var next = { label: current.label, shareToken: current.shareToken, ttlDays: current.ttlDays };
+            ['base', 'datasetRepo'].concat(_FEATURE_DEFS.map(function (fd) { return fd.key; })).forEach(function (field) {
+                next[field] = _tidy(_draftOr(key, field, current[field]));
+            });
+            if (!next.base) { _refuseSave('base', 'The base endpoint is required.'); return; }
+            if (next.datasetRepo && !_isValidHfRepoId(next.datasetRepo)) {
+                _refuseSave('datasetRepo', 'Dataset must use owner/repo, or leave it blank for auto-discovery.');
                 return;
             }
-
-            var next = {
-                label: current.label,
-                base: base,
-                datasetRepo: current.datasetRepo || '',
-                shareToken: current.shareToken || '',
-                ttlDays: current.ttlDays || 30
-            };
-            for (var i = 0; i < _FEATURE_DEFS.length; i++) {
-                var fd = _FEATURE_DEFS[i];
-                var value = (_advInputs[fd.key] ? _advInputs[fd.key].value : '')
-                    .trim().replace(/\/+$/, '');
-                if (value) {
-                    var check = _epSafe.validateEndpoint ? _epSafe.validateEndpoint(value) : _epSafe.validateUrl(value);
-                    if (!check.ok) {
-                        _advSaveStatus.textContent = fd.label + ' endpoint must be an absolute URL or relative route.';
-                        _advInputs[fd.key].focus();
-                        return;
-                    }
-                }
-                next[fd.key] = value;
-            }
-
-            var saved = _epSafe.addProfile(activeKey, next);
-            if (!saved || !saved.ok) {
-                _advSaveStatus.textContent = 'Could not save routing.';
+            delete _drafts[key];  // addProfile tells every listener at once, this sheet too
+            var saved = _epSafe.addProfile(key, next);
+            if (!saved.ok) {
+                _drafts[key] = draft;
+                _refuseSave(saved.field, saved.field
+                    ? _fieldLabel(saved.field) + saved.error.slice(saved.field.length) : saved.error);
                 return;
             }
-            _advSaveStatus.textContent = 'Saved';
-            _epSafe.setActive(activeKey);
-            setTimeout(function () { _advSaveStatus.textContent = ''; }, 1800);
+            _refreshSaveRow(_epSafe.isStored() ? 'Saved' : 'Saved for this page only');
+        });
+
+        _undoBtn.addEventListener('click', function () {
+            delete _drafts[_epSafe.getActive()];
+            _refreshUrls();
+            _refreshSaveRow('Undone');
+            _saveBtn.focus();
         });
 
         function _endpointHealthStateFromResult(result) {
@@ -23823,13 +23797,22 @@
         publicationTestStatus.className = 'ai-assistant-panel-ep-hint';
         publicationTestStatus.setAttribute('role', 'status');
         publicationTestStatus.setAttribute('aria-live', 'polite');
-        publicationTestStatus.textContent = 'Checks disabled/stub/GitHub workflow policy without opening a pull request.';
+        var publicationTestFor = null;  // the address the line speaks about
         publicationTestRow.appendChild(publicationTestBtn);
         publicationTestRow.appendChild(publicationTestStatus);
         detailSection.appendChild(publicationTestRow);
 
+        /** Another address: the old answer does not speak about it. */
+        function _refreshPublicationTest() {
+            var endpoint = _epSafe ? _epSafe.resolveEndpoint('publication') : '';
+            if (endpoint === publicationTestFor) { return; }
+            publicationTestFor = endpoint;
+            publicationTestBtn.disabled = false;
+            publicationTestStatus.textContent = 'Checks disabled/stub/GitHub workflow policy without opening a pull request.';
+        }
+
         publicationTestBtn.addEventListener('click', async function () {
-            var endpoint = _epSafe ? (_epSafe.resolveEndpoint ? _epSafe.resolveEndpoint('publication') : _epSafe.resolve('publication')) : '';
+            var endpoint = publicationTestFor;
             if (!endpoint) { publicationTestStatus.textContent = 'AI Learn publication endpoint is not configured.'; return; }
             publicationTestBtn.disabled = true;
             publicationTestStatus.textContent = 'Testing publication policy…';
@@ -23849,11 +23832,13 @@
                 var doc = raw ? JSON.parse(raw) : {};
                 if (!response.ok) throw new Error(String(doc.detail || doc.message || ('HTTP ' + response.status)));
                 var target = [doc.repository, doc.default_branch ? 'branch ' + doc.default_branch : '', doc.canonical_prefix].filter(Boolean).join(' · ');
+                if (endpoint !== publicationTestFor) { return; }
                 publicationTestStatus.textContent = String(doc.message || doc.state || 'Publication policy reachable.') + (target ? ' Target: ' + target + '.' : '');
             } catch (error) {
+                if (endpoint !== publicationTestFor) { return; }
                 publicationTestStatus.textContent = 'Publication test failed: ' + String(error && error.message || error);
             } finally {
-                publicationTestBtn.disabled = false;
+                if (endpoint === publicationTestFor) { publicationTestBtn.disabled = false; }
             }
         });
 
@@ -23942,22 +23927,16 @@
 
 
         // Mode toggle handlers
-        _simpleModeBtn.addEventListener('click', function () {
-            _simpleModeBtn.classList.add('ai-assistant-panel-ep-mode-btn--active');
-            _advModeBtn.classList.remove('ai-assistant-panel-ep-mode-btn--active');
-            _simpleModeBtn.setAttribute('aria-pressed', 'true');
-            _advModeBtn.setAttribute('aria-pressed', 'false');
-            _simpleWrap.style.display = '';
-            _advWrap.style.display    = 'none';
-        });
-        _advModeBtn.addEventListener('click', function () {
-            _advModeBtn.classList.add('ai-assistant-panel-ep-mode-btn--active');
-            _simpleModeBtn.classList.remove('ai-assistant-panel-ep-mode-btn--active');
-            _advModeBtn.setAttribute('aria-pressed', 'true');
-            _simpleModeBtn.setAttribute('aria-pressed', 'false');
-            _advWrap.style.display    = '';
-            _simpleWrap.style.display = 'none';
-        });
+        function _showMode(advanced) {
+            _simpleModeBtn.classList.toggle('ai-assistant-panel-ep-mode-btn--active', !advanced);
+            _advModeBtn.classList.toggle('ai-assistant-panel-ep-mode-btn--active', advanced);
+            _simpleModeBtn.setAttribute('aria-pressed', advanced ? 'false' : 'true');
+            _advModeBtn.setAttribute('aria-pressed', advanced ? 'true' : 'false');
+            _simpleWrap.style.display = advanced ? 'none' : '';
+            _advWrap.style.display = advanced ? '' : 'none';
+        }
+        _simpleModeBtn.addEventListener('click', function () { _showMode(false); });
+        _advModeBtn.addEventListener('click', function () { _showMode(true); });
 
         // ══════════════════════════════════════════════════════════════════════
         // §3  ADD CUSTOM PROFILE
@@ -24356,26 +24335,16 @@
                 return;
             }
 
-            var newKey = addResult.key;
-
-            _ensureCards();
-            _deactivateAllCards(_cardsWrap);
-            _appendProfileCard(_cardsWrap, newKey, label, 'custom', newKey);
-            _refreshAll();
-            _updateAddCapWarning();
-
-            // Update sub-bar pill label
-            var _epLbl = document.querySelector('.ai-assistant-panel-ep-btn-label');
-            if (_epLbl) { _epLbl.textContent = label; }
-
             // Brief success state, then reset
             fSubmitBtn.textContent = '✓ Profile added';
+            var byKeyboard = document.activeElement === fSubmitBtn;
             fSubmitBtn.disabled = true;  // a second press would add the same profile again
             setTimeout(function () {
                 fSubmitBtn.disabled = false;
                 fSubmitBtn.textContent = 'Add Profile';
                 addForm.style.display = 'none';
                 _setEpDisclosureState(addToggleBtn, false);
+                if (byKeyboard && document.activeElement === document.body) { addToggleBtn.focus(); }
                 // Reset form fields
                 fNameInp.value = '';
                 _refreshKeyPreview();
@@ -24767,23 +24736,11 @@
                 return;
             }
             // Exactly the plan on the screen, nothing else.
-            var active = _epSafe.getActive();
             var done = _importPlan.filter(function (row) {
                 return (row.action === 'new' || (replace && row.action === 'replace')) &&
                     _epSafe.importProfile(row.key, _importParsed[row.key]).ok;
             });
-            if (done.length) { _ensureCards(); }
-            done.forEach(function (row) {
-                var old = _cardsWrap.querySelector('[data-ep-key="' + row.key + '"]');
-                var profile = _epSafe.getProfile(row.key);
-                _appendProfileCard(_cardsWrap, row.key, profile.label, profile.source, active);
-                if (old) { _cardsWrap.replaceChild(_cardsWrap.lastChild, old); }
-            });
-            if (done.some(function (row) { return row.key === active; })) {
-                _epSafe.setActive(active);  // everybody who listens learns the new address
-            }
             _refreshAll();
-            _updateAddCapWarning();
             var left = _planned('replace').length && !replace
                 ? ' Not replaced: ' + _planned('replace').map(function (row) { return row.label; }).join(', ') + '.' : '';
             _setImportStatus(left || _planned('refused').length ? 'warn' : 'ok',
@@ -24830,17 +24787,7 @@
             clearBtn.classList.remove('ai-assistant-panel-ep-io-btn--confirm');
             if (!_epSafe) { return; }
             var n = _epSafe.clearCustom();
-            // Remove custom/imported cards from DOM
-            if (_cardsWrap) {
-                var custCards = _cardsWrap.querySelectorAll(
-                    '[data-profile-source="custom"],[data-profile-source="imported"]'
-                );
-                for (var _cc = 0; _cc < custCards.length; _cc++) {
-                    _cardsWrap.removeChild(custCards[_cc]);
-                }
-            }
             _refreshAll();
-            _updateAddCapWarning();
             clearBtn.textContent      = '✕ Clear all custom profiles';
             clearResult.textContent   = '✓ Removed ' + n + ' custom profile' + (n === 1 ? '' : 's') + '.';
             clearResult.style.display = '';
@@ -25893,41 +25840,22 @@
         // ══════════════════════════════════════════════════════════════════════
         sheet.appendChild(bodyEl);
 
-        // Initial render of all dynamic sections
-        _updateAddCapWarning();
         _refreshAll();
 
-        // Subscribe to _EP.onChange so the sheet self-updates whenever any
-        // other code calls _EP.setActive() (keyboard shortcuts, other widgets, etc.)
-        if (_epSafe && typeof _epSafe.onChange === 'function') {
-            _unsubscribe = _epSafe.onChange(function (payload) {
-                _lastSwitchTs = Date.now();
+        // The registry tells about every change, also those made elsewhere. The
+        // sheet is built once and lives as long as the page, open or closed, so
+        // it listens as long as the page.
+        if (_epSafe) {
+            _epSafe.onChange(function (payload) {
+                var switched = payload.to !== _shownKey;
+                _shownKey = payload.to;
+                if (switched) { _lastSwitchTs = Date.now(); }
                 _refreshAll();
-                // Sync card highlight states
-                if (_cardsWrap) {
-                    _deactivateAllCards(_cardsWrap);
-                    var _nc = _cardsWrap.querySelector(
-                        '[data-ep-key="' + payload.to + '"]'
-                    );
-                    if (_nc) {
-                        _nc.classList.add('ai-assistant-panel-ep-card--active');
-                        var _nr = _nc.querySelector('input[type="radio"]');
-                        if (_nr) { _nr.checked = true; }
-                        var _nb = _nc.querySelector('.ai-assistant-panel-ep-badge--active');
-                        if (_nb) { _nb.style.display = ''; }
-                    }
-                }
-                // Update ARIA live region
-                if (_liveRegion) {
-                    var _ap = payload.profile;
-                    _liveRegion.textContent = 'Profile switched to ' +
-                        (_ap ? _ap.label : payload.to);
-                    setTimeout(function () { _liveRegion.textContent = ''; }, 3000);
-                }
-                // Update conf.py snippet if it's open
-                if (snippetWrap.style.display !== 'none') {
-                    snippetCode.textContent = _buildSnippet();
-                }
+                if (!switched) { return; }
+                var name = payload.profile ? payload.profile.label : payload.to;
+                _profileHint.textContent = '✓ Switched to: ' + name;
+                _liveRegion.textContent = 'Profile switched to ' + name;
+                setTimeout(function () { _liveRegion.textContent = ''; _refreshHint(); }, 2500);
             });
         }
 
@@ -25949,27 +25877,6 @@
             _openStateObserver.observe(sheet, { attributes: true, attributeFilter: ['data-open'] });
         }
 
-        // Automatic cleanup when the sheet is removed from the DOM — prevents
-        // memory leaks when the sheet element is replaced by a new build
-        var _domObserver = (typeof MutationObserver !== 'undefined')
-            ? new MutationObserver(function (muts) {
-                for (var _mi = 0; _mi < muts.length; _mi++) {
-                    var _rn = muts[_mi].removedNodes;
-                    for (var _ri = 0; _ri < _rn.length; _ri++) {
-                        if (_rn[_ri] === sheet) {
-                            if (_unsubscribe) { _unsubscribe(); _unsubscribe = null; }
-                            _cancelConnectionRun(true);
-                            _cancelIndividualHealthProbes();
-                            if (_openStateObserver) { _openStateObserver.disconnect(); }
-                            _domObserver.disconnect();
-                        }
-                    }
-                }
-            }) : null;
-        if (_domObserver && sheet.parentNode) {
-            _domObserver.observe(sheet.parentNode, { childList: true });
-        }
-
         return sheet;
 
         // ══════════════════════════════════════════════════════════════════════
@@ -25978,16 +25885,83 @@
         // being placed after the return for readability.
         // ══════════════════════════════════════════════════════════════════════
 
-        /**
-         * Full re-render of info card, URL display, compare grid, and status bar.
-         * Call this after any profile switch or registry mutation.
-         */
+        /** Draw everything that shows a profile, from the registry. The only way to update the sheet. */
         function _refreshAll() {
+            Object.keys(_drafts).forEach(function (key) {
+                if (!_epSafe.getProfile(key)) { delete _drafts[key]; }
+            });
+            _refreshHint();
+            _refreshCards();
             _refreshInfoCard();
             _refreshUrls();
+            _refreshSaveRow();
+            _refreshPublicationTest();
             _rebuildCompareGrid();
             _refreshStatus();
             _updateProfileCount();
+            _updateAddCapWarning();
+            _refreshSnippet();
+        }
+
+        function _refreshHint() {
+            _profileHint.textContent = _epSafe && _epSafe.hasProfiles()
+                ? 'Select a proxy backend. Switching is instant — no page reload needed.'
+                : 'No profiles configured. Add one below, or set ' +
+                  'ai_assistant_endpoint_profiles in conf.py for persistent profiles.';
+            _storeNote.textContent = _epSafe && !_epSafe.isStored()
+                ? 'Not stored: this browser refuses to save profiles. Your changes are gone after a reload. ' +
+                  'Export the profiles to keep them.' : '';
+        }
+
+        /** Draw the cards. One that shows the same as before stays, with the keyboard in it. */
+        function _refreshCards() {
+            var active = _epSafe ? _epSafe.getActive() : '';
+            var held = _cardsWrap.contains(document.activeElement) ? document.activeElement : null;
+            var heldCard = held && held.closest('[data-ep-key]');
+            var old = {};
+            Array.prototype.forEach.call(_cardsWrap.querySelectorAll('[data-ep-key]'), function (card) {
+                old['card ' + card.getAttribute('data-ep-key')] = card;
+            });
+            var rows = [];
+            ['Built-in', 'Custom'].forEach(function (group) {
+                var mine = (_epSafe ? _epSafe.list() : []).filter(function (p) { return p.isBuiltin === (group === 'Built-in'); });
+                if (mine.length) { rows.push(_groupHeaders[group]); }
+                mine.forEach(function (p) {
+                    var shows = JSON.stringify([p.label, p.source].concat(
+                        _FEATURE_DEFS.map(function (fd) { return _resolveFeatureEndpoint(fd, p.key); })));
+                    var before = old['card ' + p.key];
+                    var card = before;
+                    if (!before || before._shows !== shows) {
+                        card = _makeProfileCard(p.key, p.label, p.source);
+                        card._shows = shows;
+                        if (before) {
+                            if (before.querySelector('.ep-open')) { card.querySelector('.ai-assistant-panel-ep-card-detail-toggle').click(); }
+                            _cardsWrap.replaceChild(card, before);
+                        }
+                    }
+                    rows.push(card);
+                });
+            });
+            Array.prototype.slice.call(_cardsWrap.children).forEach(function (el) {
+                if (rows.indexOf(el) < 0) { _cardsWrap.removeChild(el); }
+            });
+            rows.forEach(function (el, i) {
+                if (_cardsWrap.children[i] !== el) { _cardsWrap.insertBefore(el, _cardsWrap.children[i] || null); }
+                var key = el.getAttribute('data-ep-key');
+                if (key === null) { return; }
+                el.classList.toggle('ai-assistant-panel-ep-card--active', key === active);
+                el.querySelector('input[type="radio"]').checked = key === active;
+                el.querySelector('.ai-assistant-panel-ep-badge--active').style.display = key === active ? '' : 'none';
+            });
+            // The control with the keyboard was drawn again or deleted: its
+            // successor, else the active profile.
+            if (held && !_cardsWrap.contains(held)) {
+                var key = heldCard && heldCard.getAttribute('data-ep-key');
+                var next = rows.filter(function (el) { return key && el.getAttribute('data-ep-key') === key; })[0];
+                var target = next && next.querySelector('.' + held.className.split(' ')[0]) ||
+                    _cardsWrap.querySelector('input[type="radio"]:checked');
+                if (target) { target.focus(); }
+            }
         }
 
         /**
@@ -26023,9 +25997,8 @@
             _infoCard.appendChild(makeInfoRow('Name',   prof.label));
             _infoCard.appendChild(makeInfoRow('Key',    activeKey));
             _infoCard.appendChild(makeInfoRow('Source',
-                prof.source === 'custom'   ? 'Runtime (routing saved locally; credentials memory-only)' :
-                prof.source === 'imported' ? 'Runtime (routing imported locally; credentials memory-only)' :
-                                             'Build-time (public static config)'
+                prof.source === 'build' ? 'Build-time (public static config)'
+                    : 'Runtime (routing saved locally; credentials memory-only)'
             ));
             if (prof.ttlDays > 0) {
                 _infoCard.appendChild(makeInfoRow('Share TTL', prof.ttlDays + ' days'));
@@ -26054,7 +26027,6 @@
             _connectionHealthBindings = Object.create(null);
             _urlDisplay.setAttribute('aria-busy', 'false');
             while (_urlDisplay.firstChild) { _urlDisplay.removeChild(_urlDisplay.firstChild); }
-            if (_advSaveStatus) { _advSaveStatus.textContent = ''; }
             var activeKey = (_epSafe && _epSafe.getActive) ? _epSafe.getActive() : '';
             var activeProfile = activeKey ? _epSafe.getProfile(activeKey) : null;
             var activeMeta = activeKey ? _epSafe.getMetadata(activeKey) : null;
@@ -26076,19 +26048,23 @@
                 _urlDisplay.appendChild(noResolved);
             }
             _refreshConnectionSummaryForProfile(activeKey);
-            _simpleInp.value       = canonicalBase || chatBase;
+            _simpleInp.value       = _draftOr(activeKey, 'base', canonicalBase || chatBase);
             _simpleInp.placeholder = canonicalBase ? '' : 'No endpoint configured';
-            _advBaseInp.value = canonicalBase || '';
+            _advBaseInp.value = _draftOr(activeKey, 'base', canonicalBase);
 
             var canEditSimple = !!(activeProfile && activeMeta && !activeMeta.isBuiltin);
             _simpleInp.readOnly = !canEditSimple;
             _advBaseInp.readOnly = !canEditSimple;
             _advBaseInp.setAttribute('aria-readonly', canEditSimple ? 'false' : 'true');
-            _advSaveRow.style.display = canEditSimple ? '' : 'none';
             _simpleDatasetInp.readOnly = !canEditSimple;
             _simpleInp.setAttribute('aria-readonly', canEditSimple ? 'false' : 'true');
             _simpleDatasetInp.setAttribute('aria-readonly', canEditSimple ? 'false' : 'true');
-            _simpleSaveBtn.style.display = canEditSimple ? '' : 'none';
+            var ownRoutes = _FEATURE_DEFS.filter(function (fd) { return activeProfile && activeProfile[fd.key]; });
+            _routesNote.style.display = ownRoutes.length ? '' : 'none';
+            _routesText.textContent = !ownRoutes.length ? '' : (ownRoutes.length === 1 ? 'One feature uses an address of its own: '
+                : ownRoutes.length + ' features use an address of their own: ') +
+                ownRoutes.map(function (fd) { return fd.label; }).join(', ') + '. ';
+            _routesClear.style.display = canEditSimple && ownRoutes.length ? '' : 'none';
 
             // Advanced view shows only actual overrides; inherited routes use
             // a placeholder so operators can see the topology at a glance.
@@ -26096,7 +26072,7 @@
                 for (var _oi = 0; _oi < _FEATURE_DEFS.length; _oi++) {
                     var _ofd = _FEATURE_DEFS[_oi];
                     if (_advInputs[_ofd.key]) {
-                        _advInputs[_ofd.key].value = activeProfile[_ofd.key] || '';
+                        _advInputs[_ofd.key].value = _draftOr(activeKey, _ofd.key, activeProfile[_ofd.key]);
                         _advInputs[_ofd.key].readOnly = !canEditSimple;
                         _advInputs[_ofd.key].setAttribute('aria-readonly', canEditSimple ? 'false' : 'true');
                         var inherited = (_epSafe && _epSafe.resolveEndpoint)
@@ -26118,7 +26094,12 @@
             var configuredRepo = profileDatasetRepo || confDatasetRepo || localCompatRepo;
             var normalizedConfigured = (typeof _normalizeHfRepoId === 'function')
                 ? _normalizeHfRepoId(configuredRepo) : configuredRepo;
-            _simpleDatasetInp.value = normalizedConfigured || '';
+            // A profile of the reader shows its own dataset; the one it inherits
+            // is the placeholder, so that saving does not make it the profile's.
+            _simpleDatasetInp.value = canEditSimple
+                ? _draftOr(activeKey, 'datasetRepo', profileDatasetRepo) : normalizedConfigured;
+            _simpleDatasetInp.placeholder = canEditSimple && normalizedConfigured && !profileDatasetRepo
+                ? normalizedConfigured : 'Auto-discovered from service';
             _simpleDatasetMeta.textContent = normalizedConfigured
                 ? (profileDatasetRepo ? 'Profile override'
                     : (confDatasetRepo ? 'Configured in conf.py' : 'Local preference'))
@@ -26140,7 +26121,6 @@
                         // Keep an editable custom profile blank to preserve the
                         // semantic "Auto" state; show the resolved repo via placeholder.
                         if (canEditSimple) {
-                            _simpleDatasetInp.value = '';
                             _simpleDatasetInp.placeholder = repo;
                         } else {
                             _simpleDatasetInp.value = repo;
@@ -26214,10 +26194,10 @@
                     thAct.textContent = 'Active';
                     thWrap.appendChild(thAct);
                 }
-                if (_hp.source === 'custom' || _hp.source === 'imported') {
+                if (_hp.source !== 'build') {
                     var thSrc = document.createElement('span');
                     thSrc.className   = 'ai-assistant-panel-ep-badge ai-assistant-panel-ep-badge--runtime';
-                    thSrc.textContent = _hp.source === 'imported' ? 'Imported' : 'Custom';
+                    thSrc.textContent = 'Custom';
                     thWrap.appendChild(thSrc);
                 }
                 th.appendChild(thWrap);
@@ -26307,23 +26287,18 @@
         // ══════════════════════════════════════════════════════════════════════
 
         /**
-         * Append a radio-card for a single profile to *container*.
+         * Build the card of one profile. ``_refreshCards`` places it and marks the active one.
          *
-         * Parameters
-         * ----------
-         * container     : HTMLElement
-         * key           : string   Profile key in the _EP registry.
-         * label         : string   Human-readable display name.
-         * source        : string   'build' | 'custom' | 'imported'
-         * currentActive : string   Key of the currently-active profile (for initial state).
+         * @param {string} key     Profile key in the registry.
+         * @param {string} label   Name for the reader.
+         * @param {string} source  'build' or 'custom'.
+         * @returns {HTMLElement}
          */
-        function _appendProfileCard(container, key, label, source, currentActive) {
-            var isActive  = (key === currentActive);
-            var isRuntime = (source === 'custom' || source === 'imported');
+        function _makeProfileCard(key, label, source) {
+            var isRuntime = source !== 'build';
 
             var card = document.createElement('div');
-            card.className = 'ai-assistant-panel-ep-card' +
-                (isActive ? ' ai-assistant-panel-ep-card--active' : '');
+            card.className = 'ai-assistant-panel-ep-card';
             card.setAttribute('data-ep-key',        key);
             card.setAttribute('data-profile-source', source || 'build');
 
@@ -26331,7 +26306,6 @@
             radio.type      = 'radio';
             radio.name      = 'ai-assistant-ep-profile';
             radio.value     = key;
-            radio.checked   = isActive;
             radio.className = 'ai-assistant-panel-ep-radio';
             radio.setAttribute('aria-label', 'Select profile: ' + label);
 
@@ -26353,7 +26327,6 @@
             var activeBadge = document.createElement('span');
             activeBadge.className   = 'ai-assistant-panel-ep-badge ai-assistant-panel-ep-badge--active';
             activeBadge.textContent = 'Active';
-            activeBadge.style.display = isActive ? '' : 'none';
 
             labelRow.appendChild(labelSpan);
             labelRow.appendChild(keySpan);
@@ -26367,7 +26340,7 @@
             } else {
                 var runtimeBadge = document.createElement('span');
                 runtimeBadge.className   = 'ai-assistant-panel-ep-badge ai-assistant-panel-ep-badge--runtime';
-                runtimeBadge.textContent = source === 'imported' ? 'Imported' : 'Custom';
+                runtimeBadge.textContent = 'Custom';
                 labelRow.appendChild(runtimeBadge);
 
                 // Delete button with two-step confirm
@@ -26394,19 +26367,7 @@
                         return;
                     }
                     if (!_epSafe) { return; }
-                    var deleted = _epSafe.deleteCustomProfile(key);
-                    if (deleted && container.contains(card)) {
-                        container.removeChild(card);
-                        _refreshAll();
-                        _updateAddCapWarning();
-                        // Update sub-bar pill
-                        var _nowActive = _epSafe.getActive();
-                        var _epLbl4 = document.querySelector('.ai-assistant-panel-ep-btn-label');
-                        if (_epLbl4) {
-                            var _nowProf = _nowActive ? _epSafe.getProfile(_nowActive) : null;
-                            _epLbl4.textContent = _nowProf ? _nowProf.label : 'Endpoint Configuration';
-                        }
-                    }
+                    _epSafe.deleteCustomProfile(key);  // tells the sheet too
                 });
                 labelRow.appendChild(delBtn);
             }
@@ -26487,8 +26448,6 @@
 
             card.appendChild(radio);
             card.appendChild(content);
-            container.appendChild(card);
-
             // Keep full-card selection ergonomics without using a <label>
             // around nested buttons/links. Interactive descendants retain their
             // own action; clicking non-interactive card chrome selects profile.
@@ -26505,50 +26464,9 @@
             // Profile switch handler
             radio.addEventListener('change', function () {
                 if (!radio.checked || !_epSafe) { return; }
-                var switched = _epSafe.setActive(key);
-                if (!switched) { return; }
-                _deactivateAllCards(container);
-                card.classList.add('ai-assistant-panel-ep-card--active');
-                activeBadge.style.display = '';
-                radio.checked = true;
-
-                var _epLbl5 = document.querySelector('.ai-assistant-panel-ep-btn-label');
-                if (_epLbl5) { _epLbl5.textContent = label; }
-
-                if (_profileHint) {
-                    _profileHint.textContent = '✓ Switched to: ' + label;
-                    setTimeout(function () {
-                        if (_profileHint) {
-                            _profileHint.textContent =
-                                'Select a proxy backend. Switching is instant — no page reload needed.';
-                        }
-                    }, 2500);
-                }
-                // _refreshAll() is also called via the onChange observer, but
-                // calling it here gives zero-latency feedback if the observer
-                // is not yet registered.
-                _lastSwitchTs = Date.now();
-                _refreshAll();
+                _epSafe.setActive(key);  // the sheet follows, as after every change
             });
-        }
-
-        /**
-         * Clear active-state CSS and aria from all cards in *container*.
-         *
-         * Parameters
-         * ----------
-         * container : HTMLElement
-         */
-        function _deactivateAllCards(container) {
-            if (!container) { return; }
-            var cards = container.querySelectorAll('.ai-assistant-panel-ep-card');
-            for (var _di = 0; _di < cards.length; _di++) {
-                cards[_di].classList.remove('ai-assistant-panel-ep-card--active');
-                var _r = cards[_di].querySelector('input[type="radio"]');
-                if (_r) { _r.checked = false; }
-                var _b = cards[_di].querySelector('.ai-assistant-panel-ep-badge--active');
-                if (_b) { _b.style.display = 'none'; }
-            }
+            return card;
         }
 
         /**

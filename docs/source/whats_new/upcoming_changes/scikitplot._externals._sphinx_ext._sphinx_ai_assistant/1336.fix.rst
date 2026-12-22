@@ -1,0 +1,5 @@
+- Endpoint Configuration of the assistant shows the profiles as they are, also
+  after it was closed or a profile was replaced. One button, "Save changes",
+  saves what was typed and nothing else: addresses of single features stay.
+  Text that is not saved yet stays with its profile and is named, "Undo changes"
+  removes it, and the sheet says when the browser refuses to store a profile.

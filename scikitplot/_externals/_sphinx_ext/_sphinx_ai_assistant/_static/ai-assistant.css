@@ -18189,13 +18189,21 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-text-muted, var(--color-foreground-muted, #6a737d));
 }
 
-.ai-assistant-panel-ep-simple-actions {
-    width: min(100%, 46rem);
-    display: flex;
+/* One place to save, for both views of the profile. */
+.ai-assistant-panel-ep-save-row {
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.6rem;
-    min-height: 1.9rem;
+    min-height: 2.6rem;
+}
+
+.ai-assistant-panel-ep-save-row > * { margin: 0; }
+
+.ai-assistant-panel-ep-store-note:empty { display: none; }
+
+.ai-assistant-panel-ep-store-note {
+    font-weight: 600;
+    color: var(--pst-color-warning-text, var(--pst-color-text-base, #7a4d00));
 }
 
 [data-bs-theme="dark"] .ai-assistant-panel-ep-resource-card {
