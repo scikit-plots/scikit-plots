@@ -196,17 +196,6 @@
     "wait | 1",
     "click | button: Model Configuration…",
     "wait | 0.6",
-    "click | searchbox: Search models",
-    "press | Tab",
-    "press | Tab",
-    "press | Tab",
-    "press | Tab",
-    "press | Tab",
-    "press | Tab",
-    "press | Tab",
-    "press | Tab",
-    "press | Tab",
-    "press | Tab",
     "focus-in | css: .ai-assistant-panel-model-row[data-id='demo--writer']",
     "press | ArrowDown",
     "wait | 0.5",
@@ -284,6 +273,118 @@
    ],
    "windows": [
     "desktop"
+   ]
+  },
+  {
+   "id": "models.own-key-answers",
+   "title": "A model answers with the reader's own key",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use your own API key",
+    "choose | css: #ai-assistant-own-key-provider | Mistral",
+    "fill | css: #ai-assistant-own-key-key | test-key-of-a-reader",
+    "click | button: Show my models",
+    "wait | 1",
+    "says | css: .ai-assistant-panel-own-key-status | 2 models",
+    "fill | css: #ai-assistant-own-key-model | own/small",
+    "click | css: .ai-assistant-panel-own-key button[type=submit]",
+    "wait | 0.5",
+    "fill | textbox: Your question | Hello?",
+    "press | Enter",
+    "wait | 2",
+    "says | css: .ai-assistant-panel-bubble--assistant | Answer of own/small for mistral"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "effect": "model"
+  },
+  {
+   "id": "models.own-key-refused",
+   "title": "A wrong key is said at the form, before a question is asked",
+   "kind": "failure",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use your own API key",
+    "choose | css: #ai-assistant-own-key-provider | Mistral",
+    "fill | css: #ai-assistant-own-key-key | test-key-that-is-wrong",
+    "click | button: Show my models",
+    "wait | 1",
+    "says | css: .ai-assistant-panel-own-key-status | did not accept your key"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "models.own-key-is-forgotten",
+   "title": "After a reload the key is gone, and one press leads to its field",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use your own API key",
+    "choose | css: #ai-assistant-own-key-provider | Mistral",
+    "fill | css: #ai-assistant-own-key-key | test-key-of-a-reader",
+    "fill | css: #ai-assistant-own-key-model | own/small",
+    "click | css: .ai-assistant-panel-own-key button[type=submit]",
+    "wait | 0.5",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "wait | 1",
+    "fill | textbox: Your question | Hello?",
+    "press | Enter",
+    "wait | 2",
+    "says | css: .ai-assistant-panel-bubble--error | needs your own key",
+    "click | button: Enter your key",
+    "wait | 0.6",
+    "focus-in | css: #ai-assistant-own-key-key",
+    "holds | css: #ai-assistant-own-key-model | own/small"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "models.own-key-without-credit",
+   "title": "An empty account is named as the reader's, not the site's",
+   "kind": "failure",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use your own API key",
+    "choose | css: #ai-assistant-own-key-provider | Mistral",
+    "fill | css: #ai-assistant-own-key-key | test-key-without-credit",
+    "fill | css: #ai-assistant-own-key-model | own/small",
+    "click | css: .ai-assistant-panel-own-key button[type=submit]",
+    "wait | 0.5",
+    "fill | textbox: Your question | Hello?",
+    "press | Enter",
+    "wait | 2",
+    "says | css: .ai-assistant-panel-bubble--error | Your account at the provider has no credit left",
+    "whole | button: Choose another model"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
    ]
   }
  ]

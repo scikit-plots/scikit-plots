@@ -32,7 +32,6 @@
    "id": "endpoints.simple-save-keeps-routes",
    "title": "Saving in the simple view keeps the addresses of single features",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/simple-save-deletes-the-routes.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -49,7 +48,7 @@
     "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
     "wait | 2.5",
     "fill | label: HuggingFace dataset repo id | me/data",
-    "click | button: Save simple profile",
+    "click | button: Save changes",
     "wait | 0.6",
     "says | css: #ai-assistant-panel-ep-active-routes | https://chat.example.com/v1/chat/completions"
    ],
@@ -145,7 +144,6 @@
    "id": "endpoints.follows-after-reopening",
    "title": "A sheet that was closed and opened again shows what was saved",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/endpoint-sheet-stops-following-after-closing.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -164,7 +162,7 @@
     "click | button: Endpoint Configuration…",
     "wait | 1",
     "fill | label: Base service endpoint | https://second.example.com",
-    "click | button: Save simple profile",
+    "click | button: Save changes",
     "wait | 0.6",
     "says | css: #ai-assistant-panel-ep-active-routes | https://second.example.com"
    ],
@@ -177,7 +175,6 @@
    "id": "endpoints.advanced-says-saved",
    "title": "Saving the routing says so",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/saved-routing-is-not-confirmed.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -193,9 +190,9 @@
     "wait | 2.5",
     "click | css: #ai-assistant-panel-ep-sheet .ai-assistant-panel-ep-body .ai-assistant-panel-ep-mode-btn:text-is('Advanced') >> nth=0",
     "fill | css: .ai-assistant-panel-ep-route-input >> nth=1 | https://new.example.com/v1/chat/completions",
-    "click | button: Save routing",
+    "click | button: Save changes",
     "wait | 0.3",
-    "says | css: .ai-assistant-panel-ep-adv-save-row | Saved"
+    "says | css: .ai-assistant-panel-ep-save-row | Saved"
    ],
    "hosts": [
     "alpha.example.com",
@@ -206,7 +203,6 @@
    "id": "endpoints.card-follows-saving",
    "title": "A profile card shows the address that was saved",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/profile-cards-keep-old-values.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -222,7 +218,7 @@
     "wait | 2.5",
     "click | css: [data-ep-key=custom_delta] .ai-assistant-panel-ep-card-detail-toggle, [data-ep-key=custom_delta] button:has-text('Show URLs')",
     "fill | label: Base service endpoint | https://second.example.com",
-    "click | button: Save simple profile",
+    "click | button: Save changes",
     "wait | 0.6",
     "says | css: [data-ep-key=custom_delta] | https://second.example.com"
    ],
@@ -235,7 +231,6 @@
    "id": "endpoints.publication-test-per-profile",
    "title": "Another profile does not show the publication test of the first one",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/publication-test-stays-for-another-profile.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -284,7 +279,6 @@
    "id": "endpoints.typed-address-survives",
    "title": "An address that is not saved yet survives a look at another profile",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/choosing-a-profile-drops-typed-text.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -314,7 +308,6 @@
    "id": "endpoints.conf-helper-agrees",
    "title": "The conf.py helper shows the form it names",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/conf-helper-shows-another-form.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -402,6 +395,62 @@
     "wait | 0.4",
     "not-see | css: [data-ep-key=custom_alpha]",
     "see | css: [data-ep-key=default].ai-assistant-panel-ep-card--active"
+   ],
+   "hosts": [
+    "alpha.example.com"
+   ]
+  },
+  {
+   "id": "endpoints.undo",
+   "title": "Undo brings back what is stored, and says what is not saved before",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Alpha",
+    "fill | css: #ep-add-base | https://alpha.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "fill | label: Base service endpoint | https://typed.example.com",
+    "says | css: .ai-assistant-panel-ep-save-row | Not saved: Base endpoint",
+    "click | button: Undo changes",
+    "holds | label: Base service endpoint | https://alpha.example.com",
+    "not-says | css: .ai-assistant-panel-ep-save-row | Not saved"
+   ],
+   "hosts": [
+    "alpha.example.com"
+   ]
+  },
+  {
+   "id": "endpoints.delete-keeps-the-keyboard",
+   "title": "After deleting a profile the keyboard is on the active one, and Escape works",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Alpha",
+    "fill | css: #ep-add-base | https://alpha.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "click | button: Delete profile: Alpha",
+    "wait | 0.3",
+    "press | Enter",
+    "wait | 0.4",
+    "focus-in | css: [data-ep-key=default]",
+    "press | Escape",
+    "not-see | css: #ai-assistant-panel-ep-sheet"
    ],
    "hosts": [
     "alpha.example.com"

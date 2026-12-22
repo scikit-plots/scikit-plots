@@ -26,6 +26,8 @@ Usage
     python -B tools/maint_tools/submodule_check.py mutate SPEC.json
         [--python PYTHON] [--workdir DIR] [--memory-mib N] [--json]
 
+    python -B tools/maint_tools/submodule_check.py specs
+
     python -B tools/maint_tools/submodule_check.py lanes LANES.json
         (--matrix | --plan | --requirements --lane X.Y | --run PYTHON --lane X.Y)
         [--workdir DIR] [--only PKG ...] [--json]
@@ -49,6 +51,9 @@ tests is neither run nor left out, see :func:`unaccounted`), and ``--run`` check
 interpreter and its NumPy are the lane's, then runs each suite. Exit status:
 0 when every suite passes, 1 when one fails, 2 when the file or the
 interpreter is unusable.
+
+``specs`` runs no test: it checks that every committed spec still quotes code
+that is there exactly once (:func:`stale_specs`). A pre-commit hook runs it.
 
 ``mutate`` reads a spec (see :func:`load_spec`), runs the unmutated suite
 once (it must pass, or nothing is concluded), then each mutation in a fresh
@@ -928,6 +933,52 @@ def load_spec(path: Path) -> dict:
     return spec
 
 
+def stale_specs(root: Path, folder: Path | None = None) -> list[str]:
+    """
+    Name the mutation specs that no longer fit the code they quote.
+
+    Parameters
+    ----------
+    root : Path
+        The checkout.
+    folder : Path, optional
+        Where the specs are; ``tools/maint_tools/mutations`` by default.
+
+    Returns
+    -------
+    list of str
+        One line for each spec that cannot be read, test file that is gone,
+        or quoted text that is not in its file exactly once. Empty when every
+        spec can run.
+
+    Notes
+    -----
+    Runs no test, so it is fast enough for every push. A spec goes stale when
+    somebody edits the code it quotes, mostly without knowing the spec.
+    """
+    found = []
+    for path in sorted((folder or root / "tools" / "maint_tools" / "mutations").glob("*.json")):
+        try:
+            spec = load_spec(path)
+        except ValueError as exc:
+            found.append(f"{path.name}: {exc}")
+            continue
+        base = root if "tests" in spec else root / "scikitplot" / spec["package"]
+        found += [f"{path.name}: no test {one}" for one in spec.get("tests", []) if not (root / one).is_file()]
+        for item in spec["mutations"]:
+            try:
+                times = (base / item["file"]).read_text(encoding="utf-8").count(item["old"])
+            except OSError:
+                found.append(f"{path.name}: {item['label']!r}: no file {item['file']}")
+                continue
+            if times != 1:
+                found.append(
+                    f"{path.name}: {item['label']!r}: its 'old' text is {times} times in "
+                    f"{item['file']}, not once; quote the code as it is now"
+                )
+    return found
+
+
 _SKIPPED = re.compile(r"\b(\d+) skipped\b")
 
 
@@ -1631,6 +1682,7 @@ def _parser() -> argparse.ArgumentParser:
     mut.add_argument("--workdir", type=Path)
     mut.add_argument("--memory-mib", type=int)
     mut.add_argument("--json", action="store_true")
+    sub.add_parser("specs", help="check that every mutation spec still quotes the code; runs no test")
     lanes = sub.add_parser("lanes", help="the NumPy-floor lanes of a lane file")
     lanes.add_argument("file", type=Path)
     what = lanes.add_mutually_exclusive_group(required=True)
@@ -1652,6 +1704,10 @@ def main(argv=None) -> int:
     try:
         if args.command == "lanes":
             return _lanes_main(args, root)
+        if args.command == "specs":
+            stale = stale_specs(root)
+            print("\n".join(stale) or "mutation specs: PASS")
+            return 1 if stale else 0
         if args.command == "standin":
             dest = build(
                 args.dest,

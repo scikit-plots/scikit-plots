@@ -671,6 +671,31 @@ Sites: main, learn · windows: desktop · effect: model
 
 </details>
 
+<details><summary><code>models.own-key-answers</code> (normal) A model answers with the reader's own key</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Mistral` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Press the button **Show my models**
+10. Wait 1 s
+11. → `.ai-assistant-panel-own-key-status` says `2 models`
+12. Type into `#ai-assistant-own-key-model`: `own/small`
+13. Press `.ai-assistant-panel-own-key button[type=submit]`
+14. Wait 0.5 s
+15. Type into the textbox **Your question**: `Hello?`
+16. Press the key `Enter`
+17. Wait 2 s
+18. → `.ai-assistant-panel-bubble--assistant` says `Answer of own/small for mistral`
+
+</details>
+
 <details><summary><code>panel.draft-other-page</code> (normal) It is there on another page too</summary>
 
 Sites: main, learn · windows: desktop, phone · effect: browser
@@ -1372,7 +1397,7 @@ Sites: main, learn · windows: desktop · effect: model · **known defect:** `sc
 
 <details><summary><code>endpoints.simple-save-keeps-routes</code> (edge) Saving in the simple view keeps the addresses of single features</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/simple-save-deletes-the-routes.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1389,7 +1414,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 13. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
 14. Wait 2.5 s
 15. Type into the field **HuggingFace dataset repo id**: `me/data`
-16. Press the button **Save simple profile**
+16. Press the button **Save changes**
 17. Wait 0.6 s
 18. → `#ai-assistant-panel-ep-active-routes` says `https://chat.example.com/v1/chat/completions`
 
@@ -1429,7 +1454,7 @@ Sites: main, learn · windows: desktop · effect: none
 
 <details><summary><code>endpoints.follows-after-reopening</code> (edge) A sheet that was closed and opened again shows what was saved</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/endpoint-sheet-stops-following-after-closing.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1448,7 +1473,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 15. Press the button **Endpoint Configuration…**
 16. Wait 1 s
 17. Type into the field **Base service endpoint**: `https://second.example.com`
-18. Press the button **Save simple profile**
+18. Press the button **Save changes**
 19. Wait 0.6 s
 20. → `#ai-assistant-panel-ep-active-routes` says `https://second.example.com`
 
@@ -1456,7 +1481,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>endpoints.advanced-says-saved</code> (edge) Saving the routing says so</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/saved-routing-is-not-confirmed.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1472,15 +1497,15 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 12. Wait 2.5 s
 13. Press `#ai-assistant-panel-ep-sheet .ai-assistant-panel-ep-body .ai-assistant-panel-ep-mode-btn:text-is('Advanced') >> nth=0`
 14. Type into `.ai-assistant-panel-ep-route-input >> nth=1`: `https://new.example.com/v1/chat/completions`
-15. Press the button **Save routing**
+15. Press the button **Save changes**
 16. Wait 0.3 s
-17. → `.ai-assistant-panel-ep-adv-save-row` says `Saved`
+17. → `.ai-assistant-panel-ep-save-row` says `Saved`
 
 </details>
 
 <details><summary><code>endpoints.card-follows-saving</code> (edge) A profile card shows the address that was saved</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/profile-cards-keep-old-values.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1496,7 +1521,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 12. Wait 2.5 s
 13. Press `[data-ep-key=custom_delta] .ai-assistant-panel-ep-card-detail-toggle, [data-ep-key=custom_delta] button:has-text('Show URLs')`
 14. Type into the field **Base service endpoint**: `https://second.example.com`
-15. Press the button **Save simple profile**
+15. Press the button **Save changes**
 16. Wait 0.6 s
 17. → `[data-ep-key=custom_delta]` says `https://second.example.com`
 
@@ -1504,7 +1529,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>endpoints.publication-test-per-profile</code> (edge) Another profile does not show the publication test of the first one</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/publication-test-stays-for-another-profile.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1546,7 +1571,7 @@ Sites: main, learn · windows: desktop · effect: none
 
 <details><summary><code>endpoints.typed-address-survives</code> (edge) An address that is not saved yet survives a look at another profile</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/choosing-a-profile-drops-typed-text.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1571,7 +1596,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>endpoints.conf-helper-agrees</code> (edge) The conf.py helper shows the form it names</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/conf-helper-shows-another-form.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1608,6 +1633,56 @@ Sites: main, learn · windows: desktop · effect: none
 9. Type into `#ep-add-name`: `Мой прокси`
 10. Wait 0.5 s
 11. → `.ai-assistant-panel-ep-key-preview-value` does not say `(enter a name)`
+
+</details>
+
+<details><summary><code>endpoints.undo</code> (edge) Undo brings back what is stored, and says what is not saved before</summary>
+
+Sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Alpha`
+10. Type into `#ep-add-base`: `https://alpha.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Type into the field **Base service endpoint**: `https://typed.example.com`
+14. → `.ai-assistant-panel-ep-save-row` says `Not saved: Base endpoint`
+15. Press the button **Undo changes**
+16. → the field **Base service endpoint** holds `https://alpha.example.com`
+17. → `.ai-assistant-panel-ep-save-row` does not say `Not saved`
+
+</details>
+
+<details><summary><code>endpoints.delete-keeps-the-keyboard</code> (edge) After deleting a profile the keyboard is on the active one, and Escape works</summary>
+
+Sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Alpha`
+10. Type into `#ep-add-base`: `https://alpha.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Press the button **Delete profile: Alpha**
+14. Wait 0.3 s
+15. Press the key `Enter`
+16. Wait 0.4 s
+17. → the keyboard is in `[data-ep-key=default]`
+18. Press the key `Escape`
+19. → `#ai-assistant-panel-ep-sheet` is not visible
 
 </details>
 
@@ -1795,21 +1870,10 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 3. Wait 1 s
 4. Press the button **Model Configuration…**
 5. Wait 0.6 s
-6. Press the searchbox **Search models**
-7. Press the key `Tab`
-8. Press the key `Tab`
-9. Press the key `Tab`
-10. Press the key `Tab`
-11. Press the key `Tab`
-12. Press the key `Tab`
-13. Press the key `Tab`
-14. Press the key `Tab`
-15. Press the key `Tab`
-16. Press the key `Tab`
-17. → the keyboard is in `.ai-assistant-panel-model-row[data-id='demo--writer']`
-18. Press the key `ArrowDown`
-19. Wait 0.5 s
-20. → the searchbox **Search models** is visible
+6. → the keyboard is in `.ai-assistant-panel-model-row[data-id='demo--writer']`
+7. Press the key `ArrowDown`
+8. Wait 0.5 s
+9. → the searchbox **Search models** is visible
 
 </details>
 
@@ -1867,6 +1931,35 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 16. Press the button **Model Configuration…**
 17. Wait 0.5 s
 18. → `.ai-assistant-panel-thinking-toggle` can be used
+
+</details>
+
+<details><summary><code>models.own-key-is-forgotten</code> (edge) After a reload the key is gone, and one press leads to its field</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Mistral` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Type into `#ai-assistant-own-key-model`: `own/small`
+10. Press `.ai-assistant-panel-own-key button[type=submit]`
+11. Wait 0.5 s
+12. Reload the page
+13. Press the button **Open AI Assistant** if it is shown
+14. Wait 1 s
+15. Type into the textbox **Your question**: `Hello?`
+16. Press the key `Enter`
+17. Wait 2 s
+18. → `.ai-assistant-panel-bubble--error` says `needs your own key`
+19. Press the button **Enter your key**
+20. Wait 0.6 s
+21. → the keyboard is in `#ai-assistant-own-key-key`
+22. → `#ai-assistant-own-key-model` holds `own/small`
 
 </details>
 
@@ -2213,6 +2306,47 @@ Sites: main, learn · windows: desktop · effect: none
 10. Wait 0.6 s
 11. → `#ai-assistant-panel-ep-import-profiles-form` says `home_server is refused. base: Private`
 12. → `.ai-assistant-panel-ep-import-submit` cannot be used
+
+</details>
+
+<details><summary><code>models.own-key-refused</code> (failure) A wrong key is said at the form, before a question is asked</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Mistral` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-that-is-wrong`
+9. Press the button **Show my models**
+10. Wait 1 s
+11. → `.ai-assistant-panel-own-key-status` says `did not accept your key`
+
+</details>
+
+<details><summary><code>models.own-key-without-credit</code> (failure) An empty account is named as the reader's, not the site's</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Mistral` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-without-credit`
+9. Type into `#ai-assistant-own-key-model`: `own/small`
+10. Press `.ai-assistant-panel-own-key button[type=submit]`
+11. Wait 0.5 s
+12. Type into the textbox **Your question**: `Hello?`
+13. Press the key `Enter`
+14. Wait 2 s
+15. → `.ai-assistant-panel-bubble--error` says `Your account at the provider has no credit left`
+16. → the text of the button **Choose another model** is not cut off
 
 </details>
 

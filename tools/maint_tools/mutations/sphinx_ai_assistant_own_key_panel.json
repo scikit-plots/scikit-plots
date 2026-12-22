@@ -1,0 +1,71 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_own_key"
+  ],
+  "mutations": [
+    {
+      "label": "the key goes to any address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return row && row.origin === origin ? row.key : '';",
+      "new": "return row ? row.key : '';"
+    },
+    {
+      "label": "a key in the clear",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (catalog && catalog.ownKey && (/^https:/.test(origin) ||",
+      "new": "if (catalog && catalog.ownKey && (/^http/.test(origin) ||"
+    },
+    {
+      "label": "a redirect takes the key along",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'X-Model-Key': key }, redirect: 'error' };",
+      "new": "'X-Model-Key': key }, redirect: undefined };"
+    },
+    {
+      "label": "every key is kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (keys[id].kept) kept[id]",
+      "new": "            kept[id]"
+    },
+    {
+      "label": "a forgotten key stays in the tab",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        else _ssDel(_OWN_KEY_STORE);\n",
+      "new": ""
+    },
+    {
+      "label": "asked without a key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!key) throw new Error('AI_OWN_KEY_NEEDED');\n",
+      "new": ""
+    },
+    {
+      "label": "ids of two models meet",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (name === model && (start + name).length <= 64) return start + name;",
+      "new": "        if ((start + name).length <= 64) return start + name;"
+    },
+    {
+      "label": "a switched-off proxy offers it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "own.enabled !== true ||",
+      "new": ""
+    },
+    {
+      "label": "a saved model has its own address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                safe.endpoint = '';   // always the proxy of this page\n",
+      "new": ""
+    }
+  ]
+}

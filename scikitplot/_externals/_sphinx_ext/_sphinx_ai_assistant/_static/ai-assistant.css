@@ -1993,6 +1993,8 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     padding-left: 0.1rem;
 }
 
+.ai-assistant-panel-bubble-actions--choices { flex-wrap: wrap; }
+
 /* User-bubble action row: timestamp only, anchored to the trailing (right)
  * edge so it sits under the user bubble exactly as the send-time does in
  * iMessage / WhatsApp / Telegram.
@@ -16409,6 +16411,48 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     gap: 0.1rem;
 }
 
+/* A model with the reader's own key */
+.ai-assistant-panel-own-key { padding: 0.45rem 0.75rem; }
+.ai-assistant-panel-own-key[hidden],
+.ai-assistant-panel-own-key [hidden] { display: none; }
+.ai-assistant-panel-own-key-toggle {
+    padding: 0.2rem 0;
+    border: 0;
+    background: none;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--pst-color-link, var(--color-brand-content, #0d6efd));
+    cursor: pointer;
+}
+.ai-assistant-panel-own-key-toggle:hover { text-decoration: underline; }
+.ai-assistant-panel-own-key-toggle:focus-visible {
+    outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #0d6efd));
+    outline-offset: 2px;
+}
+.ai-assistant-panel-own-key-form { gap: 0.45rem; margin-top: 0.35rem; }
+.ai-assistant-panel-own-key-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.9rem;
+    font-size: 0.74rem;
+}
+.ai-assistant-panel-own-key-keep {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+}
+.ai-assistant-panel-own-key-note,
+.ai-assistant-panel-own-key-status {
+    margin: 0;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    color: var(--pst-color-text-muted, var(--color-foreground-secondary, #6c757d));
+}
+.ai-assistant-panel-own-key-status:empty { display: none; }
+.ai-assistant-panel-own-key-status.is-error { color: var(--pst-color-danger, #b02a37); }
+
 /* §P.6 — Field label */
 .ai-assistant-panel-custom-label {
     font-size: 0.68rem;
@@ -18193,13 +18237,21 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-text-muted, var(--color-foreground-muted, #6a737d));
 }
 
-.ai-assistant-panel-ep-simple-actions {
-    width: min(100%, 46rem);
-    display: flex;
+/* One place to save, for both views of the profile. */
+.ai-assistant-panel-ep-save-row {
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.6rem;
-    min-height: 1.9rem;
+    min-height: 2.6rem;
+}
+
+.ai-assistant-panel-ep-save-row > * { margin: 0; }
+
+.ai-assistant-panel-ep-store-note:empty { display: none; }
+
+.ai-assistant-panel-ep-store-note {
+    font-weight: 600;
+    color: var(--pst-color-warning-text, var(--pst-color-text-base, #7a4d00));
 }
 
 [data-bs-theme="dark"] .ai-assistant-panel-ep-resource-card {

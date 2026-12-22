@@ -461,6 +461,10 @@ PACKAGES: tuple[Package, ...] = (
         # Sphinx alone). What single extensions use beyond that (a theme, an
         # HTTP client, ...) stays the choice of the project that enables them.
         requires=("sphinx>=5.0",),  # tested: tools/maint_tools/sphinx_lanes.json
+        # Sphinx 5.0 to 6.1 import ``imghdr``, which Python 3.13 removed
+        # (6.1.3: ``sphinx/util/images.py``; 6.2.0 has its own check). Such a
+        # pair cannot build a page, so the lowest-version run starts at 6.2 there.
+        lowest_constraints=('sphinx>=6.2; python_version >= "3.13"',),
         keywords=("scikit-plots", "sphinx", "documentation", "extension"),
         classifiers=("Framework :: Sphinx :: Extension",),
         # One extra per extension that imports something beyond Sphinx, named
