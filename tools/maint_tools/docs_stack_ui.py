@@ -117,11 +117,12 @@ VERBS = {
     "address": (1, 1, "→ the address contains `{0}`"),
     "focus-in": (1, 1, "→ the keyboard is in {0}"),
     "reachable": (1, 1, "→ {0} is inside the window and nothing covers it"),
+    "whole": (1, 1, "→ the text of {0} is not cut off"),
 }
 #: Verbs whose first argument is a target.
 AIMED = (
     "see", "not-see", "click", "double-click", "click-if", "click-then", "enabled", "disabled", "focus-in",
-    "reachable", "compose", "fill", "choose", "says", "not-says", "holds", "count",
+    "reachable", "whole", "compose", "fill", "choose", "says", "not-says", "holds", "count",
 )
 ROLES = (
     "button", "link", "textbox", "searchbox", "tab", "menuitem", "menuitemradio",
@@ -950,6 +951,15 @@ class Reader:
             " const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);"
             " return Boolean(top) && (e === top || e.contains(top)); }"),
             f"{target} is outside the window or covered")
+
+    def do_whole(self, target):
+        found = self._find(target)
+        self._until(lambda: found.count() > 0, f"{target} is not there")
+        cut = found.evaluate_all(
+            "all => all.filter(e => getComputedStyle(e).overflowX !== 'visible'"
+            " && e.scrollWidth > e.clientWidth + 1).map(e => e.innerText.slice(0, 60))")
+        if cut:
+            raise Failed(f"cut off: {'; '.join(cut)}")
 
     def always(self, base, hosts=()):
         """Return what must never happen and did; ``hosts`` are those that the case itself types."""
