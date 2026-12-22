@@ -57,14 +57,14 @@
     {
       "label": "the document route forgets the site",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "        endpoints = _site_endpoints(request.headers)\n        model = parsed.selected_model",
-      "new": "        endpoints = _default_endpoints()\n        model = parsed.selected_model"
+      "old": "        endpoints, model = _route_of(request.headers, requested)\n        if not _resource_model_allowed(model, endpoints):\n            raise DocumentGenerationError(",
+      "new": "        endpoints, model = _default_endpoints(), requested\n        if not _resource_model_allowed(model, endpoints):\n            raise DocumentGenerationError("
     },
     {
       "label": "chat admits models of the default site",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "    endpoints = _site_endpoints(request.headers)\n    # The whole namespace",
-      "new": "    endpoints = _default_endpoints()\n    # The whole namespace"
+      "old": "    endpoints = _site_endpoints(headers)\n    if not _model_policy(headers).reader_chooses_provider:\n        return accepted_models(endpoints)\n",
+      "new": "    endpoints = _default_endpoints()\n    if not _model_policy(headers).reader_chooses_provider:\n        return accepted_models(endpoints)\n"
     },
     {
       "label": "the missing secret is not named",
@@ -195,14 +195,74 @@
     {
       "label": "audio admits another site's model",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "            parsed.selected_model, _site_endpoints(request.headers)\n        ):\n            raise AudioGenerationError",
-      "new": "            parsed.selected_model, tuple(DECLARED_ENDPOINTS.values())\n        ):\n            raise AudioGenerationError"
+      "old": "        endpoints, model = _route_of(request.headers, parsed.selected_model)\n",
+      "new": "        endpoints, model = tuple(DECLARED_ENDPOINTS.values()), parsed.selected_model\n"
     },
     {
       "label": "test models with an argument are refused",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
       "old": "namespaces = (*accepted_namespaces(endpoints), \"stub\")",
       "new": "namespaces = accepted_namespaces(endpoints)"
+    },
+    {
+      "label": "a refusal ends the request",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    for endpoint in asked if fallback else asked[:1]:",
+      "new": "    for endpoint in asked[:1]:"
+    },
+    {
+      "label": "the policy cannot switch the second provider off",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    for endpoint in asked if fallback else asked[:1]:",
+      "new": "    for endpoint in asked:"
+    },
+    {
+      "label": "a busy provider is paid twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_availability.py",
+      "old": "        \"UPSTREAM_AUTH_OR_ACCESS_REJECTED\",\n    }\n)",
+      "new": "        \"UPSTREAM_AUTH_OR_ACCESS_REJECTED\",\n        \"UPSTREAM_REQUEST_REJECTED\",\n        \"UPSTREAM_RATE_LIMITED\",\n        \"UPSTREAM_SERVICE_ERROR\",\n    }\n)"
+    },
+    {
+      "label": "a named provider is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py",
+      "old": "                return (endpoint,), model",
+      "new": "                return tuple(endpoints), model"
+    },
+    {
+      "label": "the provider gets our own suffix",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            chat_req = replace(chat_req, model=model)\n",
+      "new": ""
+    },
+    {
+      "label": "a site cannot keep the choice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if not _model_policy(headers).reader_chooses_provider:\n        return accepted_models(endpoints)\n",
+      "new": ""
+    },
+    {
+      "label": "a refused provider disappears",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            state = \"refused\"\n        out[\"providers\"].append(",
+      "new": "            continue\n        out[\"providers\"].append("
+    },
+    {
+      "label": "the site's default is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if policy.default:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "the first refusal is not the one shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        first = first or response\n",
+      "new": "        first = response\n"
+    },
+    {
+      "label": "a default may name a provider the site lacks",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "        if name and name not in (endpoints or BUILTIN_ENDPOINT_IDS):",
+      "new": "        if False:"
     }
   ]
 }

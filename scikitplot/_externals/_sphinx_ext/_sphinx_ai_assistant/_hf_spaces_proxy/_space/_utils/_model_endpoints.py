@@ -21,12 +21,19 @@ preference. A site without a list, and any origin that has no profile, uses
 the deployment default: ``backend`` when ``BACKEND_URL`` is set, otherwise
 ``model-space`` and ``huggingface``.
 
+**User note** -- ``model@endpoint`` names the provider too, for example
+``openai/gpt-oss-20b@nebius``: then that one answers or nobody does. A plain
+model id leaves the choice to the site's order.
+
 **Developer note** -- The order decides, never the model's name: the same
-model id is often served by several providers. Selection happens before the
-request is sent; there is no failover to the next endpoint when a provider
-answers with an error, because that would bill a second account for a request
-the reader made once. The *next* request does skip a provider that has just
-refused (see :mod:`._availability`). A declared endpoint whose credential variable is unset
+model id is often served by several providers. A provider that has just
+refused is passed over for some minutes (see :mod:`._availability`). When a
+provider refuses without charging anything -- no credit, a rejected key, a
+model it does not serve -- the next endpoint of the same model is asked in the
+same request (:func:`candidates`). After any other error it is not: the first
+provider may have done the work, and a second one would be paid for it again.
+A *different* model never answers in place of the requested one; the reader
+would not know. A declared endpoint whose credential variable is unset
 is not *ready* and accepts nothing, so a registry can name a provider before
 its key exists. The built-in ``huggingface`` endpoint without ``HF_TOKEN``
 still accepts its models, after every ready endpoint: the provider then
@@ -51,8 +58,25 @@ __all__ = [
     "accepted_models",
     "accepted_namespaces",
     "build_endpoint",
+    "candidates",
+    "narrow",
+    "routed_models",
     "select_endpoint",
 ]
+
+#: Between a model id and the endpoint that shall answer: ``model@endpoint``.
+ROUTE_SEPARATOR = "@"
+
+#: What readers call the known providers.
+PROVIDER_NAMES = {
+    "anthropic": "Anthropic",
+    "custom": "Other provider",
+    "gemini": "Google Gemini",
+    "huggingface": "Hugging Face",
+    "nebius": "Nebius",
+    "openai": "OpenAI",
+    "self_hosted": "Own model server",
+}
 
 
 @dataclass(frozen=True)
@@ -87,6 +111,8 @@ class ModelEndpoint:
         contract instead of a provider request.
     ready : bool
         False when a credential it needs is not configured.
+    label : str
+        The provider's name for readers. Empty: the known name of ``provider``.
     """
 
     id: str
@@ -100,6 +126,19 @@ class ModelEndpoint:
     executor: str | None = None
     relays_contract: bool = False
     ready: bool = True
+    label: str = ""
+
+    def name(self) -> str:
+        """
+        Return the provider's name for readers.
+
+        Returns
+        -------
+        str
+        """
+        return self.label or PROVIDER_NAMES.get(
+            self.provider, self.provider.replace("_", " ").capitalize()
+        )
 
     def models(self) -> tuple[str, ...]:
         """
@@ -211,6 +250,7 @@ def build_endpoint(
         static_models=spec.models if ready and spec.catalog == "static" else (),
         catalog=catalog,
         ready=ready,
+        label=spec.label or "",
     )
 
 
@@ -277,3 +317,97 @@ def accepted_namespaces(endpoints: Iterable[ModelEndpoint]) -> tuple[str, ...]:
     tuple of str
     """
     return tuple(dict.fromkeys(n for e in endpoints for n in e.namespaces))
+
+
+def narrow(
+    endpoints: Sequence[ModelEndpoint], requested: str
+) -> tuple[tuple[ModelEndpoint, ...], str]:
+    """
+    Read ``model@endpoint``: leave only the named endpoint.
+
+    Parameters
+    ----------
+    endpoints : sequence of ModelEndpoint
+        One site's endpoints, in order of preference.
+    requested : str
+        A model id, with or without an endpoint.
+
+    Returns
+    -------
+    tuple of (tuple of ModelEndpoint, str)
+        The endpoints that may answer, and the provider's own model id. What
+        follows the last ``@`` counts only when it is an endpoint of this
+        site; a model id may contain the character itself.
+
+    Examples
+    --------
+    >>> narrow((), "owner/name@somewhere")
+    ((), 'owner/name@somewhere')
+    """
+    model, separator, name = requested.rpartition(ROUTE_SEPARATOR)
+    if separator and model:
+        for endpoint in endpoints:
+            if endpoint.id == name:
+                return (endpoint,), model
+    return tuple(endpoints), requested
+
+
+def routed_models(endpoints: Iterable[ModelEndpoint]) -> tuple[str, ...]:
+    """
+    Return every accepted ``model@endpoint``.
+
+    Parameters
+    ----------
+    endpoints : iterable of ModelEndpoint
+        One site's endpoints, in order of preference.
+
+    Returns
+    -------
+    tuple of str
+    """
+    return tuple(
+        f"{model}{ROUTE_SEPARATOR}{endpoint.id}"
+        for endpoint in endpoints
+        for model in endpoint.models()
+    )
+
+
+def candidates(
+    endpoints: Sequence[ModelEndpoint],
+    model: str,
+    *,
+    refused: Callable[[ModelEndpoint, str], bool] | None = None,
+) -> tuple[ModelEndpoint, ...]:
+    """
+    Return the endpoints to ask for *model*, in order.
+
+    Parameters
+    ----------
+    endpoints : sequence of ModelEndpoint
+        One site's endpoints, in order of preference.
+    model : str
+        The provider's own model id.
+    refused : callable, optional
+        As for :func:`select_endpoint`.
+
+    Returns
+    -------
+    tuple of ModelEndpoint
+        First the one :func:`select_endpoint` chooses, then every other ready
+        endpoint that serves the model and did not refuse recently. Empty when
+        none serves it.
+    """
+    first = select_endpoint(endpoints, model, refused=refused)
+    if first is None:
+        return ()
+    return (
+        first,
+        *(
+            e
+            for e in endpoints
+            if e is not first
+            and e.ready
+            and e.accepts(model)
+            and (refused is None or not refused(e, model))
+        ),
+    )

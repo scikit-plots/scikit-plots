@@ -140,8 +140,8 @@
     {
       "label": "a document hides why the provider refused",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "refusal = refusal_in(getattr(response, \"body\", None))",
-      "new": "refusal = None"
+      "old": "            # The status and a known reason; never an arbitrary upstream body.\n            refusal = refusal_in(getattr(response, \"body\", None))\n",
+      "new": "            # The status and a known reason; never an arbitrary upstream body.\n            refusal = None\n"
     },
     {
       "label": "a model that is not offered is not explained",

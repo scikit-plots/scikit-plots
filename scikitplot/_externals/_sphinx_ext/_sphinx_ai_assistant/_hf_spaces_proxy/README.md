@@ -215,9 +215,14 @@ Browser ──POST /v1/chat/completions──▶ this proxy
 - `/health`, `/` and `/v1/resource-capabilities` answer for the calling site, so its studios and
   chat list only models it can use.
 - A key is only ever sent to its own endpoint.
-- There is no failover after a provider answers with an error: that would bill a second account
-  for one request. The *next* request does skip a provider that answered "no credit" or "wrong
-  key", and a model its provider no longer serves, for five minutes or until it works again.
+- Readers may choose the provider as well: `openai/gpt-oss-20b@nebius` is answered by Nebius or
+  by nobody. `/health` lists every provider of the site under `generation_catalog.text_choice`,
+  also one that has no credit, with its reason.
+- When a provider refuses without charging anything -- "no credit", "wrong key", "I do not serve
+  this model" -- the **same** model is asked at the site's next provider, in the same request. The
+  answer carries `X-AI-Answered-By`. After any other error nothing is sent twice, because the first
+  provider may have done the work. Another model never answers in place of the requested one.
+- A provider that refused is passed over for five minutes, or until it answers again.
 
 See [Model endpoints](#model-endpoints) to add a provider or change a site.
 
@@ -700,6 +705,7 @@ registry's `endpoints` list, then name them in the profiles that use them:
       "origins": ["https://learn.example.org"],
       "features": ["learn"],
       "endpoints": ["nebius", "huggingface"],
+      "models": {"default": "openai/gpt-oss-20b@nebius"},
       "capabilities": {"learn_publication": false}
     }
   ]
@@ -714,6 +720,15 @@ registry's `endpoints` list, then name them in the profiles that use them:
 | `token_env` | The secret that holds the key. The name must start with `AI_MODEL_TOKEN_`, so a registry can never send `HF_TOKEN` or the owner token elsewhere. `null` for a server without a key |
 | `catalog` | `live`: accept what the provider's `/models` lists now. `static`: accept exactly `models` |
 | `models` | Model ids; with `live`, an optional narrowing |
+| `label` | Optional: the provider's name for readers |
+
+A profile's own `models` says how the site chooses. All of it is optional:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `default` | the first model that can answer | What a new reader gets: `model`, or `model@endpoint` |
+| `fallback` | `true` | Ask the next provider of the same model after a refusal that cost nothing |
+| `reader_chooses_provider` | `true` | Show the providers and accept `model@endpoint`. `false`: the order decides alone |
 
 What to change:
 
@@ -722,6 +737,8 @@ What to change:
 | Nebius on the template | Add the Space secret `AI_MODEL_TOKEN_NEBIUS`. Until it exists the log shows `[MODEL_ENDPOINT_NOT_READY]` and the template uses Hugging Face |
 | Hugging Face only on learn or the main site | Remove `"nebius"` from that profile's `endpoints` |
 | Only one provider for a site | List only that one |
+| Both providers, but new readers start with Nebius | `"models": {"default": "openai/gpt-oss-20b@nebius"}` in that profile |
+| Never pay a second provider | `"models": {"fallback": false}` |
 | One provider for a Space of your own | `BACKEND_URL` is enough; no registry needed |
 
 If a Space set `BACKEND_URL` to give one site another provider, remove `BACKEND_URL`,

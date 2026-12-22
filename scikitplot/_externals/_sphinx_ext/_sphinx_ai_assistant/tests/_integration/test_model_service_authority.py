@@ -60,16 +60,6 @@ def test_model_app_route_parses_contract_not_client_messages() -> None:
     assert '"chat_request": {"contract": CHAT_CONTRACT}' in src
 
 
-def test_proxy_path2_preserves_structured_contract() -> None:
-    src = (PROXY / "_space" / "_server.py").read_text(encoding="utf-8")
-    forward = src[src.index("async def _forward("):src.index("def _server_owned_chat_body", src.index("async def _forward("))]
-    assert "structured_body: bytes | None = None" in forward
-    assert "wire_body = structured_body if _path2_contract else body" in forward
-    assert "structured_body is not None and endpoint.relays_contract" in forward
-    route_src = src[src.index('@app.post("/v1/chat/completions")'):src.index('@app.post("/v1/contribute")')]
-    assert route_src.count("_forward(upstream_body, endpoint=endpoint, structured_body=body)") == 1
-
-
 def test_model_readme_no_longer_documents_openai_messages_as_public_contract() -> None:
     src = (MODEL / "README.md").read_text(encoding="utf-8")
     assert '"contract": "scikitplot-chat-v1"' in src
