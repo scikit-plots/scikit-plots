@@ -1,0 +1,105 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_stop_workflow_runs.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir",
+    "."
+  ],
+  "mutations": [
+    {
+      "label": "the newest main is stopped",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "commits.append(get(f\"commits/{branch}\", word)[\"sha\"])",
+      "new": "get(f\"commits/{branch}\", word)"
+    },
+    {
+      "label": "open pull requests are stopped",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "commits += [pull[\"head\"][\"sha\"] for pull",
+      "new": "commits = commits + [None for pull"
+    },
+    {
+      "label": "a mistyped word is ignored",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "raise StopError(f\"--keep {word}: GitHub does not know it ({status}); nothing was stopped\")",
+      "new": "return {\"sha\": \"\", \"head\": {\"sha\": \"\"}, \"name\": \"\", \"id\": 0}"
+    },
+    {
+      "label": "none goes together with a word",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "if len(words) > 1:",
+      "new": "if False:"
+    },
+    {
+      "label": "Codecov is stopped unasked",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "kind == \"every-run\" and not codecov and",
+      "new": "False and"
+    },
+    {
+      "label": "a dropped pull request keeps its Codecov run",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "not (on_pull and run[\"head_sha\"] in abandoned)",
+      "new": "True"
+    },
+    {
+      "label": "a commit merged elsewhere counts as dropped",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "if not pull.get(\"merged_at\")} - merged",
+      "new": "if not pull.get(\"merged_at\")}"
+    },
+    {
+      "label": "publishing is stopped unasked",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "kind in (\"publisher\", \"own\") and not publishing",
+      "new": "False"
+    },
+    {
+      "label": "a pull request's check counts as publishing",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "and not publishing and not on_pull:",
+      "new": "and not publishing:"
+    },
+    {
+      "label": "it stops itself",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "if run[\"id\"] == itself:",
+      "new": "if False:"
+    },
+    {
+      "label": "a stubborn run is left",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "if run[\"id\"] in left:",
+      "new": "if False:"
+    },
+    {
+      "label": "a refusal is hidden",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "return 1 if problem else 0",
+      "new": "return 0"
+    },
+    {
+      "label": "the list stops runs",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "refused = [] if args.dry_run else stop(",
+      "new": "refused = stop("
+    },
+    {
+      "label": "only the first page is read",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "        page += 1\n",
+      "new": "        return\n"
+    },
+    {
+      "label": "only waiting runs are read",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "ACTIVE = (\"in_progress\", \"queued\", \"waiting\", \"pending\", \"requested\")",
+      "new": "ACTIVE = (\"queued\",)"
+    }
+  ]
+}

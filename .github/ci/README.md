@@ -612,6 +612,28 @@ Runs of one kind of event never stop those of another: starting a workflow by ha
 the run of the last push alone. Pull requests are told apart by number, so two forks that both work
 on a branch called `main` do not stop each other.
 
+### Stop runs by hand
+
+*Actions* > **CI 🧹 Stop or Delete Workflow Runs** > *Run workflow*:
+
+| You want | Set |
+|---|---|
+| only the newest commit of `main` and of each open pull request | nothing, press the button |
+| one pull request, now | `keep`: `1312` |
+| one branch, commit or run | `keep`: its name, its first seven digits, or the address of the run |
+| everything off | `keep`: `none`, and tick both boxes |
+| to look first | "What to do": `stop (only list)` |
+
+Codecov tests and publishing runs go on unless you tick their box. A stopped Codecov test leaves
+that commit of `main` without a report. A stopped run can be started again; nothing is deleted.
+
+When all runners are busy, the button waits for one as well. This does not, from any computer
+with the GitHub command line:
+
+```bash
+GH_TOKEN=$(gh auth token) python tools/maint_tools/stop_workflow_runs.py --repo scikit-plots/scikit-plots --keep 1312 --codecov
+```
+
 **Maintenance tests** (`pr_check_records.yml`) share three jobs. About 20 jobs run at the same time
 in the whole organization, so many small jobs keep everything else waiting. To add a folder, create
 it; to see who runs what: `python tools/maint_tools/area_tests.py plan`.
