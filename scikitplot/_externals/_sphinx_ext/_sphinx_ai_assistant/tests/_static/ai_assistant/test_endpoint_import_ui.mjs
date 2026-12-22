@@ -19,14 +19,12 @@ ok(/_IMPORT_MAX_CHARS\s*=\s*131072/.test(src), 'runtime validates import size be
 ok(/aria-describedby', 'ai-assistant-panel-ep-import-status'/.test(src), 'textarea is linked to validation status');
 ok(/aria-live', 'polite'/.test(src), 'validation status is announced accessibly');
 ok(/importBtn\.disabled\s*=\s*true/.test(src), 'import starts disabled');
-ok(/Valid · .*profile/.test(src), 'valid JSON reports ready profile count');
 ok(/Invalid JSON · line/.test(src), 'invalid JSON reports sanitized location');
 ok(!/Invalid JSON:' \+ _e\.message/.test(src), 'raw parser error message is not echoed');
 ok(/Ctrl\/⌘ \+ Enter/.test(src), 'keyboard import shortcut is discoverable');
 ok(/ev\.ctrlKey \|\| ev\.metaKey/.test(src) && /ev\.key === 'Enter'/.test(src), 'keyboard import shortcut is implemented');
+// What the import does is tested by running it: test_endpoint_rules.mjs.
 ok(/ai-assistant-panel-ep-import-clear-btn/.test(src), 'import surface has a clear action');
-ok(/skipped\+\+/.test(src), 'invalid entries are counted rather than echoed');
-ok(!/errors\.push\(_ky \+ ': ' \+ _res\.error\)/.test(src), 'profile keys and validation errors are not echoed');
 
 ok(/\.ai-assistant-panel-ep-import-ta\s*\{[\s\S]*max-height:\s*14rem/.test(css), 'textarea height is bounded on desktop');
 ok(/\.ai-assistant-panel-ep-import-editor:focus-within/.test(css), 'editor has coherent focus state');

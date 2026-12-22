@@ -11844,7 +11844,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
    PART 1  (patch_ep_v2_2_css_additions.css)
      · Styles for all new selectors introduced by patch_ep_v2_2_build_sheet
      · §P  Status bar          .ai-assistant-panel-ep-status-bar*
-     · §Q  Risk badges         .ai-assistant-panel-ep-risk-badge*
      · §R  Health check        .ai-assistant-panel-ep-health-*
      · §S  Compare grid        .ai-assistant-panel-ep-compare-* / ep-grid-*
      · §T  Info card           .ai-assistant-panel-ep-info-*
@@ -11928,53 +11927,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-text-muted, var(--color-foreground-muted, #9aa0a6));
     white-space: nowrap;
     flex-shrink: 0;
-}
-
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   §Q  Risk badges (SSRF-block / HTTP-only warnings on URL inputs)
-   Inline badges rendered next to URL fields by _makeRiskBadgeEl().
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-.ai-assistant-panel-ep-risk-badge {
-    display: none;             /* hidden until _wireUrlRisk() activates it */
-    align-items: center;
-    gap: 0.2rem;
-    padding: 0.1rem 0.4rem;
-    border-radius: 999px;
-    font-size: 0.65rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-    line-height: 1.4;
-    -webkit-user-select: none;
-    user-select: none;
-}
-
-.ai-assistant-panel-ep-risk-badge--error {
-    display: inline-flex;
-    background: #fff0f0;
-    color: #b91c1c;
-    border: 1px solid #fca5a5;
-}
-
-.ai-assistant-panel-ep-risk-badge--warn {
-    display: inline-flex;
-    background: #fffbeb;
-    color: #92400e;
-    border: 1px solid #fcd34d;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-risk-badge--error {
-    background: rgba(185, 28, 28, 0.15);
-    color: #fca5a5;
-    border-color: rgba(185, 28, 28, 0.4);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-risk-badge--warn {
-    background: rgba(146, 64, 14, 0.15);
-    color: #fcd34d;
-    border-color: rgba(146, 64, 14, 0.4);
 }
 
 
@@ -12736,17 +12688,20 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     letter-spacing: 0.01em;
 }
 
-/* URL validation error message. */
-.ai-assistant-panel-ep-url-err {
-    font-size: 0.7rem;
-    color: #dc2626;
+/* What is wrong with an address. Its place is kept while it is empty. */
+.ai-assistant-panel-ep-url-note {
+    display: block;
+    min-height: 1.4em;
     margin-top: 0.15rem;
-    min-height: 1rem;
+    font-size: 0.7rem;
     line-height: 1.4;
+    overflow-wrap: anywhere;
 }
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-url-err {
-    color: #f87171;
+.ai-assistant-panel-ep-url-note--error {
+    color: var(--pst-color-danger, #b91c1c);
+}
+.ai-assistant-panel-ep-url-note--warn {
+    color: var(--pst-color-warning-text, var(--pst-color-text-base, #92400e));
 }
 
 /* URL suffix label (feature path suffix, e.g. /v1/chat/completions). */
@@ -18493,10 +18448,33 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-success, #15803d);
 }
 .ai-assistant-panel-ep-import-status--warn {
-    color: var(--pst-color-warning, #a16207);
+    color: var(--pst-color-text-base, #92400e); /* the theme's orange is too pale for text */
+    font-weight: 600;
 }
 .ai-assistant-panel-ep-import-status--error {
     color: var(--pst-color-danger, #b91c1c);
+}
+
+.ai-assistant-panel-ep-import-plan {
+    margin: 0;
+    padding-inline-start: 1.1rem;
+    font-size: 0.7rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+.ai-assistant-panel-ep-import-replace {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    min-height: 1.5rem;
+    font-size: 0.72rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+.ai-assistant-panel-ep-import-plan[hidden],
+.ai-assistant-panel-ep-import-replace[hidden] {
+    display: none;
 }
 
 .ai-assistant-panel-ep-import-actions {
