@@ -1,0 +1,233 @@
+# What is tested: assistant-share-export
+
+Written by `docs_stack_ui.py guide` from `tools/maint_tools/docs_stack_ui_data/cases/assistant-share-export.json`. Do not edit it.
+How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
+
+<details><summary><code>share.link-mode-chooses-a-link</code> (normal) Share link in the menu opens the sheet with a link chosen</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/export-and-save-file-give-different-files.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is a ROC curve?`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **JSON…**
+9. Wait 0.5 s
+10. → `#ai-assistant-panel-conv-share-sheet [data-key=global][aria-pressed=true]` is visible
+
+</details>
+
+<details><summary><code>share.open-data-link</code> (normal) Open shows the content of a self-contained link</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/open-on-a-self-contained-link-never-works.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is a ROC curve?`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **JSON…**
+9. Wait 0.5 s
+10. Press `#ai-assistant-panel-conv-share-sheet [data-key=self_contained]`
+11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+12. Wait 1.5 s
+13. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result button:has-text('Open')`
+14. → a new tab opened at `blob:`
+
+</details>
+
+<details><summary><code>share.publish-and-revoke</code> (normal) A link is published, read and deleted on request</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is a ROC curve?`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **JSON…**
+9. Wait 0.5 s
+10. → 0 request(s) went to the share service since the page was opened
+11. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
+12. Wait 0.4 s
+13. → 0 request(s) went to the share service since the page was opened
+14. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+15. Wait 1.5 s
+16. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `Global link ready`
+17. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result button:has-text('Revoke')`
+18. Wait 1 s
+19. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `Global link revoked`
+
+</details>
+
+<details><summary><code>share.data-link-stays-here</code> (normal) A self-contained link is made without a request</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is a ROC curve?`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **JSON…**
+9. Wait 0.5 s
+10. Press `#ai-assistant-panel-conv-share-sheet [data-key=self_contained]`
+11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+12. Wait 1.5 s
+13. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `data link ready`
+14. → 0 request(s) went to the share service since the page was opened
+15. Press the button **Copy data link**
+16. → the clipboard holds `data:text/html;charset=utf-8;base64,`
+
+</details>
+
+<details><summary><code>share.minimal-hides-file-names</code> (edge) A link with the setting Minimal does not name the page</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-shared-link-publishes-file-names.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is a ROC curve?`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **JSON…**
+9. Wait 0.5 s
+10. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
+11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-collapse-toggle >> nth=0`
+12. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-preset >> nth=1`
+13. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+14. Wait 1.5 s
+15. → what went to the share service does not contain `"name":"Plotting a ROC curve"`
+
+</details>
+
+<details><summary><code>share.shown-setting-is-used</code> (edge) The setting that is shown is the one that is used</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/share-options-shown-are-not-the-ones-used.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is a ROC curve?`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **JSON…**
+9. Wait 0.5 s
+10. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
+11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-collapse-toggle >> nth=0`
+12. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-preset >> nth=1`
+13. Press `#ai-assistant-panel-conv-share-sheet [data-key=local]`
+14. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
+15. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+16. Wait 1.5 s
+17. → what went to the share service does not contain `"page_title":"Plotting`
+
+</details>
+
+<details><summary><code>share.revoke-after-reload</code> (edge) A published link can still be deleted after a reload</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-published-link-cannot-be-revoked-after-a-reload.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is a ROC curve?`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **JSON…**
+9. Wait 0.5 s
+10. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
+11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+12. Wait 1.5 s
+13. Reload the page
+14. Press the button **Open AI Assistant** if it is shown
+15. Wait 0.8 s
+16. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+17. Press the menuitem **JSON…**
+18. Wait 0.5 s
+19. → the button **Revoke…** is visible
+
+</details>
+
+<details><summary><code>share.says-when-link-is-old</code> (edge) A link that lacks the newest answer says so</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-state-of-a-published-link-is-guessed.md`
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is a ROC curve?`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **JSON…**
+9. Wait 0.5 s
+10. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
+11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+12. Wait 1.5 s
+13. Press the button **Close Save or share conversation**
+14. Type into the textbox **Your question**: `And its area?`
+15. Press the key `Enter`
+16. Wait 2.5 s
+17. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+18. Press the menuitem **JSON…**
+19. Wait 0.5 s
+20. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `changed`
+
+</details>
+
+<details><summary><code>share.empty-conversation</code> (edge) Nothing can be shared before the first question</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+5. Press the menuitem **JSON…**
+6. Wait 0.5 s
+7. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-summary` says `No conversation yet`
+8. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+9. Wait 0.5 s
+10. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-artifacts` does not say `JSON`
+
+</details>
+
+<details><summary><code>share.lost-reply-is-one-link</code> (failure) After a lost reply the retry gives the same link</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is a ROC curve?`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **JSON…**
+9. Wait 0.5 s
+10. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
+11. Let the share service answer `lost`
+12. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+13. Wait 1.5 s
+14. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `outcome unknown`
+15. Let every service answer normally again
+16. Press the button **Retry safely**
+17. Wait 1.5 s
+18. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `Global link ready`
+19. → there are 1 of `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-artifact`
+
+</details>

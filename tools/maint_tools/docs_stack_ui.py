@@ -136,6 +136,7 @@ SERVICES = {
     "chat": "/v1/chat/completions",
     "publication": "/v1/learn",
     "feedback": "/v1/feedback",
+    "share": "/v1/share",
     "any": "",
 }
 #: What ``answer`` can make a service do without touching the real one.
