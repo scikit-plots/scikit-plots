@@ -1,0 +1,3 @@
+- AI assistant: a question that is being written is still there after a reload
+  and on the next page of the same tab, as the conversation is. A text that
+  holds a key is not kept.

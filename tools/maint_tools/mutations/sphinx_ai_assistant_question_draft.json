@@ -1,0 +1,71 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_question_draft"
+  ],
+  "mutations": [
+    {
+      "label": "the switch is ignored when saving",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!_persistEnabled() || !text.trim()",
+      "new": "        if (!text.trim()"
+    },
+    {
+      "label": "the switch is ignored when restoring",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!input || input.value || !_persistEnabled()) return;",
+      "new": "        if (!input || input.value) return;"
+    },
+    {
+      "label": "a key is kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "|| text.length > _DRAFT_MAX_CHARS ||\n                _redactSecrets(text).findings.length) {",
+      "new": "|| text.length > _DRAFT_MAX_CHARS) {"
+    },
+    {
+      "label": "a text is overwritten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!input || input.value || !_persistEnabled()) return;",
+      "new": "        if (!input || !_persistEnabled()) return;"
+    },
+    {
+      "label": "a sent question comes back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!_persistEnabled() || !text.trim() || text",
+      "new": "        if (!text.trim()) return;\n        if (!_persistEnabled() || text"
+    },
+    {
+      "label": "phones are forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (document.visibilityState === 'hidden') _saveDraft();\n",
+      "new": ""
+    },
+    {
+      "label": "every change of visibility writes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (document.visibilityState === 'hidden') _saveDraft();\n",
+      "new": "            _saveDraft();\n"
+    },
+    {
+      "label": "Back is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (e.persisted) _restoreDraft();",
+      "new": ""
+    },
+    {
+      "label": "the switch leaves the text behind",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _ssDel(_DRAFT_KEY);\n            _ssDel(_FEEDBACK_STATE_KEY);\n",
+      "new": "            _ssDel(_FEEDBACK_STATE_KEY);\n"
+    }
+  ]
+}
