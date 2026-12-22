@@ -1,0 +1,3 @@
+- **Save or share conversation** says what the reader gets, in plain words. *Open*
+  works for a link that holds the conversation, and the warning about keys and
+  hidden characters shows in which question or answer they are.

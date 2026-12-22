@@ -79,7 +79,7 @@
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
     "click | menuitem: Share a link…",
     "wait | 0.5",
-    "see | button: Revoke…"
+    "see | button: Delete link…"
    ]
   },
   {
@@ -134,7 +134,6 @@
    "title": "Open shows the content of a self-contained link",
    "kind": "normal",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/open-on-a-self-contained-link-never-works.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -177,10 +176,10 @@
     "sent | share | 0",
     "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn",
     "wait | 1.5",
-    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | Global link ready",
-    "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result button:has-text('Revoke')",
+    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | Public link ready",
+    "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result button:has-text('Delete link')",
     "wait | 1",
-    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | Global link revoked"
+    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | Public link deleted"
    ]
   },
   {
@@ -202,11 +201,11 @@
     "answer | share | lost",
     "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn",
     "wait | 1.5",
-    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | outcome unknown",
+    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | Not known whether",
     "answer-normally",
-    "click | button: Retry safely",
+    "click | button: Try again",
     "wait | 1.5",
-    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | Global link ready",
+    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | Public link ready",
     "count | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-artifact | 1"
    ]
   },
@@ -228,9 +227,9 @@
     "click | css: #ai-assistant-panel-conv-share-sheet [data-key=self_contained]",
     "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn",
     "wait | 1.5",
-    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | data link ready",
+    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | Link ready",
     "sent | share | 0",
-    "click | button: Copy data link",
+    "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result button:has-text('Copy link')",
     "copied | data:text/html;charset=utf-8;base64,"
    ]
   },
@@ -272,6 +271,27 @@
     "click | menuitem: Save as JSON…",
     "downloaded | ai-conversation-local-save-json-*.json",
     "sent | share | 0"
+   ]
+  },
+  {
+   "id": "share.warning-shows-where",
+   "title": "The warning about hidden characters shows the message",
+   "kind": "hostile",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is​ a ROC curve?",
+    "press | Enter",
+    "wait | 1",
+    "click-if | button: Send unchanged",
+    "wait | 2.5",
+    "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
+    "click | menuitem: Share a link…",
+    "wait | 0.5",
+    "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-warning",
+    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-findings | Question 1: U+200B"
    ]
   }
  ]

@@ -5415,7 +5415,8 @@
             }
         }
 
-        visit(value);
+        // A conversation holds its texts twice, in `records` and in `turns`.
+        visit(value && Array.isArray(value.records) && value.turns ? Object.assign({}, value, { turns: null }) : value);
         result.flagged = !!(
             result.secret_findings.length ||
             result.personal_findings.length ||
@@ -17878,7 +17879,7 @@
         showNotification((reviewed.action === 'redact' ? 'Flagged values redacted. ' : '') + 'Saved as ' + filename, false);
         return _registerManagedConversationArtifact({
             kind: 'download', filename: filename, bytes: _utf8ByteLength(content), format: meta.fmt,
-            lifecycle: 'external device file · delete with file manager'
+            lifecycle: 'on your device'
         });
     }
 
@@ -37261,7 +37262,7 @@
 
         var intro = document.createElement('p');
         intro.className = 'ai-assistant-conv-share-subnote ai-assistant-conv-share-v2-intro';
-        intro.textContent = 'Choose one format, then save it locally, preview it, create a portable no-server link, or publish an expiring Global link.';
+        intro.textContent = 'Choose a format and where it goes. Nothing leaves this browser before you press the button.';
         body.appendChild(intro);
 
         var summary = document.createElement('div');
@@ -37273,8 +37274,14 @@
         warning.type = 'button';
         warning.className = 'ai-assistant-conv-share-warning';
         warning.style.display = 'none';
-        warning.textContent = 'Invisible formatting characters detected · Inspect';
+        warning.setAttribute('aria-expanded', 'false');
+        warning.setAttribute('aria-controls', 'ai-assistant-conv-share-findings');
         body.appendChild(warning);
+        var findings = document.createElement('ul');
+        findings.id = 'ai-assistant-conv-share-findings';
+        findings.className = 'ai-assistant-conv-share-findings';
+        findings.hidden = true;
+        body.appendChild(findings);
 
         function _sectionTitle(text) {
             var el = document.createElement('div');
@@ -37332,18 +37339,12 @@
             destWrap.appendChild(b);
             return b;
         }
-        _makeDestination('download', 'Save file',
-            'Download the selected format to this device.',
-            'Local file · nothing is uploaded · device-owned after save');
-        _makeDestination('local', 'Local preview',
-            'Open a temporary preview in this browser.',
-            'Nothing is uploaded · removable from this page');
-        _makeDestination('self_contained', 'Self-contained link',
-            'Create a portable base64 data: URL. No server or source page is required.',
-            'Reviewed static HTML · not encrypted · copied links cannot be revoked');
-        _makeDestination('global', 'Global link',
-            'Create a short cloud/server read URL you can copy and send to someone else.',
-            'Server-backed · expires · revocable while the private edit capability is available');
+        _makeDestination('download', 'Save file', 'A file on this device.', 'Nothing is uploaded.');
+        _makeDestination('local', 'Preview', 'Look at it in a new tab.', 'Nothing is uploaded.');
+        _makeDestination('self_contained', 'Link that holds the conversation', 'Works without a server, for whoever gets it.',
+            'Long · not encrypted · cannot be taken back');
+        _makeDestination('global', 'Public link', 'A short address. Anybody who has it can read the conversation.',
+            'Stored on the server · ends after ' + _resolveGlobalConfig().ttlDays + ' days');
         body.appendChild(destWrap);
         var globalUnavailable = document.createElement('p');
         globalUnavailable.className = 'ai-assistant-conv-share-session-note';
@@ -37387,7 +37388,7 @@
         contentSection.panel.appendChild(presetRow);
         var presetHint = document.createElement('p');
         presetHint.className = 'ai-assistant-conv-share-subnote';
-        presetHint.textContent = 'Preset selections are shown below. Change any option to switch to Customize.';
+        presetHint.textContent = 'What is ticked is included. Change any box to make your own choice.';
         contentSection.panel.appendChild(presetHint);
 
         var customGrid = document.createElement('div');
@@ -37405,8 +37406,8 @@
             ['includeErrors','Error messages'],
             ['includePageTitle','Page title'],
             ['includeFileNames','Names of files and pages'],
-            ['includeSafeSourcePage','Safe source URLs'],
-            ['includeSessionId','Session identifier']
+            ['includeSafeSourcePage','Address of the page'],
+            ['includeSessionId','Session number']
         ].forEach(function (item) {
             var lab = document.createElement('label');
             var chk = document.createElement('input'); chk.type = 'checkbox';
@@ -37416,7 +37417,7 @@
         });
         var locked = document.createElement('p');
         locked.className = 'ai-assistant-conv-share-locked';
-        locked.textContent = '🔒 Share output keeps source URLs only when enabled, strips query/fragment/credentials, and never exports local filesystem/custom-scheme paths.';
+        locked.textContent = '🔒 Addresses never contain passwords, search words or folders of your computer.';
         customGrid.appendChild(locked);
         contentSection.panel.appendChild(customGrid);
 
@@ -37456,17 +37457,17 @@
         }
         var copyResultBtn = _resultButton('Copy');
         var openResultBtn = _resultButton('Open');
-        var inspectResultBtn = _resultButton('Inspect');
+        var inspectResultBtn = _resultButton('Show address');
         var updateResultBtn = _resultButton('Update');
         var removeResultBtn = _resultButton('Remove');
         resultWrap.appendChild(resultTitle); resultWrap.appendChild(resultMeta);
         resultWrap.appendChild(resultNote); resultWrap.appendChild(resultInput); resultWrap.appendChild(resultActions);
         body.appendChild(resultWrap);
 
-        body.appendChild(_sectionTitle('Created artifacts'));
+        body.appendChild(_sectionTitle('Links and files'));
         var artifactsIntro = document.createElement('p');
         artifactsIntro.className = 'ai-assistant-conv-share-subnote';
-        artifactsIntro.textContent = 'Manage links and temporary artifacts created during this page session. Removal semantics are shown per item.';
+        artifactsIntro.textContent = 'What you made since you opened this page. Links of earlier pages in this tab are here too.';
         body.appendChild(artifactsIntro);
         var artifactsList = document.createElement('div');
         artifactsList.className = 'ai-assistant-conv-share-artifacts';
@@ -37530,40 +37531,53 @@
             var meta = _currentMeta();
             if (!snapshot || !meta) {
                 summary.textContent = 'No conversation yet';
-                advancedStats.textContent = 'Nothing to serialize yet.';
-                warning.style.display = 'none';
+                advancedStats.textContent = 'Nothing yet.';
+                warning.style.display = 'none'; _showFindings(false);
                 return;
             }
             var content = meta.buildStr(snapshot) || '';
             var bytes = _utf8ByteLength(content);
-            summary.textContent = (snapshot.turns || []).length + ' turns · ' +
-                (snapshot.records || []).length + ' messages · ' + _formatByteSize(bytes);
+            var questions = (snapshot.turns || []).length;
+            summary.textContent = questions + (questions === 1 ? ' question · ' : ' questions · ') + _formatByteSize(bytes);
             advancedStats.textContent = meta.label + ' · ' + _formatByteSize(bytes) + ' · ' +
-                (snapshot.records || []).length + ' messages · source URL sanitized';
-            var scan = _privacyPreflightScan(snapshot);
-            var controls = scan.control_findings.reduce(function (n, item) { return n + item.count; }, 0);
-            warning.style.display = controls ? '' : 'none';
-            warning.textContent = controls
-                ? ('⚠ Invisible formatting characters detected (' + controls + ') · Inspect')
-                : '';
+                (snapshot.records || []).length + ' messages';
+            _renderFindings(snapshot);
             if (selectedDestination === 'self_contained') {
                 if (bytes > SELF_MAX_BYTES) {
-                    sizeNote.textContent = 'Too large for the configured self-contained-link budget. Use Global link or Download.';
+                    sizeNote.textContent = 'Too large for a link that holds the conversation. Use a public link or save a file.';
                 } else if (bytes > SELF_WARN_BYTES) {
-                    sizeNote.textContent = 'Long self-contained link: some apps may truncate it. Global link or Download is safer.';
+                    sizeNote.textContent = 'This link will be long. Some apps cut long links; a public link or a file is safer.';
                 } else {
-                    sizeNote.textContent = _formatByteSize(bytes) + ' — within the conservative self-contained-link budget.';
+                    sizeNote.textContent = _formatByteSize(bytes) + ' — short enough for a link that holds the conversation.';
                 }
             } else {
-                sizeNote.textContent = 'Self-contained links warn above ' + _formatByteSize(SELF_WARN_BYTES) +
-                    ' and block above ' + _formatByteSize(SELF_MAX_BYTES) + '.';
+                sizeNote.textContent = 'A link that holds the conversation can have up to ' + _formatByteSize(SELF_MAX_BYTES) + '. Some apps cut links above ' + _formatByteSize(SELF_WARN_BYTES) + '.';
             }
         }
-        warning.addEventListener('click', function () {
-            advanced.toggle.setAttribute('aria-expanded', 'true');
-            advanced.panel.style.display = '';
-            if (advanced.toggle.focus) advanced.toggle.focus();
-        });
+        /** Which message holds a key, personal data or hidden characters; the values themselves are not shown. */
+        function _renderFindings(snapshot) {
+            while (findings.firstChild) findings.removeChild(findings.firstChild);
+            var total = 0;
+            (snapshot.records || []).forEach(function (record) {
+                var scan = _privacyPreflightScan(record.text);
+                var found = scan.secret_findings.concat(scan.personal_findings, scan.control_findings);
+                if (!found.length) return;
+                total += found.reduce(function (sum, item) { return sum + item.count; }, 0);
+                if (findings.children.length >= 20) return;
+                var row = document.createElement('li');
+                row.textContent = (record.role === 'user' ? 'Question ' : 'Answer ') + ((record.turn_index || 0) + 1) +
+                    ': ' + _privacyFindingText(found);
+                findings.appendChild(row);
+            });
+            warning.style.display = total ? '' : 'none';
+            warning.textContent = '⚠ ' + total + (total === 1 ? ' place' : ' places') + ' to look at before you share';
+            if (!total) _showFindings(false);
+        }
+        function _showFindings(open) {
+            findings.hidden = !open;
+            warning.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        warning.addEventListener('click', function () { _showFindings(findings.hidden); });
 
         function _renderFormat() {
             var meta = _currentMeta();
@@ -37610,7 +37624,7 @@
             destinationButtons.global.setAttribute('aria-disabled', available ? 'false' : 'true');
             globalUnavailable.style.display = available ? 'none' : '';
             globalUnavailable.textContent = available
-                ? '' : 'Global Share is not configured. Configure a Share endpoint in Endpoint Configuration.';
+                ? '' : 'Public links are not available: no address for them is set in Endpoint Configuration.';
             if (!available && selectedDestination === 'global') _selectDestination('download');
         }
 
@@ -37657,35 +37671,24 @@
 
         function _openArtifact(artifact) {
             if (!artifact || !artifact.url) return;
-            // Open the artifact's canonical URL exactly as generated. In
-            // particular, Self-contained artifacts remain portable
-            // data:text/html;charset=utf-8;base64,... URLs; do not silently
-            // replace them with origin-bound blob: previews. A browser may
-            // still block page-initiated top-level data: navigation as a local
-            // security policy; in that case the copied data URL remains the
-            // canonical portable artifact and can be opened explicitly by the
-            // recipient.
-            try {
-                var win = window.open(artifact.url, '_blank', 'noopener,noreferrer');
-                if (win) { try { win.opener = null; } catch (_e) {} }
-                else if (artifact.url.indexOf('data:text/html;charset=utf-8;base64,') === 0) {
-                    showNotification('Browser blocked direct data-link navigation. Copy the data link and open it explicitly in the address bar.', true);
-                }
-            } catch (_e2) {
-                if (artifact.url.indexOf('data:text/html;charset=utf-8;base64,') === 0) {
-                    showNotification('Browser blocked direct data-link navigation. Copy the data link and open it explicitly in the address bar.', true);
-                }
+            var url = artifact.url;
+            if (artifact.kind === 'self_contained') {
+                // No page may open a data: address in a tab. This is the same
+                // document, byte for byte; it forbids scripts by itself.
+                url = URL.createObjectURL(new Blob([artifact.content], { type: 'text/html;charset=utf-8' }));
+                setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
             }
+            window.open(url, '_blank', 'noopener,noreferrer');
         }
 
         function _globalLifecycleText(artifact) {
             var state = artifact && artifact.state ? artifact.state : 'active';
-            if (state === 'revoked') return 'revoked on server';
+            if (state === 'revoked') return 'deleted';
             if (state === 'expired') return 'expired';
-            if (state === 'unavailable') return 'unavailable · reason unknown · recheck or forget';
-            if (state === 'expiry_due') return 'saved expiry reached · status not checked';
-            if (artifact && artifact.editToken) return 'active · server-revocable';
-            return state === 'restored' ? 'read-only restored · status not checked' : 'active · read-only';
+            if (state === 'unavailable') return 'not found on the server';
+            if (state === 'expiry_due') return 'should have ended';
+            if (artifact && artifact.editToken) return 'public';
+            return state === 'restored' ? 'public, made earlier' : 'public';
         }
 
         function _detachCurrentGlobalState(artifact) {
@@ -37746,17 +37749,17 @@
                         _saveGlobalSS(_globalShareState);
                         _updatePrimaryLabel();
                     }
-                    showNotification('Global link is active', false);
+                    showNotification('The link works', false);
                 } else if (res.status === 410 || (res.status === 404 && artifact.expiresAt && Date.parse(artifact.expiresAt) <= Date.now())) {
                     _markGlobalArtifactState(artifact, 'expired');
-                    showNotification('Global link is expired', true);
+                    showNotification('The link has ended', true);
                     return;
                 } else if (res.status === 404) {
                     _markGlobalArtifactState(artifact, 'unavailable');
-                    showNotification('Global link is no longer available on the server', true);
+                    showNotification('The server does not know this link', true);
                     return;
                 } else {
-                    showNotification('Could not check Global link status', true);
+                    showNotification('The link could not be checked', true);
                 }
                 _renderArtifacts(); _renderResult();
             });
@@ -37770,7 +37773,7 @@
             if (_globalShareState && oldUuid && _globalShareState.uuid === oldUuid) {
                 _globalShareState = null; _saveGlobalSS(null); _updatePrimaryLabel();
             }
-            showNotification('Global artifact record forgotten in this browser. This does not prove or perform remote revocation.', false);
+            showNotification('Removed from this list. The link itself was not deleted.', false);
         }
 
         function _removeArtifact(artifact) {
@@ -37780,17 +37783,17 @@
                     try { URL.revokeObjectURL(artifact.url); } catch (_e) {}
                 }
                 _dropArtifact(artifact.id);
-                showNotification('Local preview removed and Blob URL revoked', false);
+                showNotification('Preview removed', false);
                 return;
             }
             if (artifact.kind === 'self_contained') {
                 _dropArtifact(artifact.id);
-                showNotification('Removed from this browser. Already copied self-contained links cannot be revoked.', false);
+                showNotification('Removed from this list. Copies you have sent cannot be taken back.', false);
                 return;
             }
             if (artifact.kind === 'download') {
                 _dropArtifact(artifact.id);
-                showNotification('Download record removed. Delete the file itself from your device.', false);
+                showNotification('Removed from this list. The file is still on your device.', false);
                 return;
             }
             if (artifact.kind === 'global') {
@@ -37801,7 +37804,7 @@
                 var g = _resolveGlobalConfig();
                 var base = (g.base || '').replace(/\/$/, '');
                 if (!base || !artifact.uuid) {
-                    showNotification('Cannot revoke: Share endpoint is unavailable', true); return;
+                    showNotification('The link cannot be deleted: no address for public links is set', true); return;
                 }
                 artifact.busy = true; _renderArtifacts();
                 var revokeUuid = artifact.uuid;
@@ -37816,15 +37819,15 @@
                             _globalShareState = null; _saveGlobalSS(null);
                         }
                         _markGlobalArtifactState(artifact, 'revoked');
-                        showNotification('Global link revoked on the server. Lifecycle history remains until you Forget it.', false);
+                        showNotification('The link is deleted', false);
                     },
                     function (err) {
                         artifact.busy = false; _renderArtifacts();
                         if (err && (err.status === 404 || err.status === 410)) {
                             _markGlobalArtifactState(artifact, artifact.expiresAt && Date.parse(artifact.expiresAt) <= Date.now() ? 'expired' : 'unavailable');
-                            showNotification('Global link was already unavailable on the server', true);
+                            showNotification('The server did not know this link any more', true);
                         } else {
-                            showNotification('Global revoke failed', true);
+                            showNotification('The link was not deleted. Try again.', true);
                         }
                     }
                 );
@@ -37835,7 +37838,7 @@
             while (artifactsList.firstChild) artifactsList.removeChild(artifactsList.firstChild);
             if (!managedArtifacts.length) {
                 var empty = document.createElement('p'); empty.className = 'ai-assistant-conv-share-session-note';
-                empty.textContent = 'No managed artifacts in this page session.'; artifactsList.appendChild(empty); return;
+                empty.textContent = 'Nothing yet.'; artifactsList.appendChild(empty); return;
             }
             managedArtifacts.forEach(function (artifact) {
                 if (artifact.kind === 'global' && (artifact.state === 'active' || artifact.state === 'restored') &&
@@ -37848,14 +37851,13 @@
                 var row = document.createElement('div'); row.className = 'ai-assistant-conv-share-artifact';
                 var text = document.createElement('div'); text.className = 'ai-assistant-conv-share-artifact-text';
                 var strong = document.createElement('strong');
-                strong.textContent = artifact.kind === 'global' ? 'Global link'
-                    : artifact.kind === 'self_contained' ? 'Self-contained link'
-                    : artifact.kind === 'download' ? 'Local save' : 'Local preview';
+                strong.textContent = artifact.kind === 'global' ? 'Public link'
+                    : artifact.kind === 'self_contained' ? 'Link that holds the conversation'
+                    : artifact.kind === 'download' ? 'File' : 'Preview';
                 var meta = document.createElement('span');
-                var provenanceName = artifact.filename || (artifact.kind === 'global'
-                    ? _conversationArtifactFilename('global-share', artifact.format) : '');
+                var fileName = artifact.kind === 'download' ? artifact.filename : '';
                 meta.textContent = (artifact.format || '').toUpperCase() +
-                    (provenanceName ? ' · ' + provenanceName : '') + ' · ' + (artifact.lifecycle || '');
+                    (fileName ? ' · ' + fileName : '') + ' · ' + (artifact.lifecycle || '');
                 text.appendChild(strong); text.appendChild(meta); row.appendChild(text);
                 var actions = document.createElement('div');
                 actions.className = 'ai-assistant-conv-share-artifact-actions';
@@ -37879,8 +37881,8 @@
                 var remove = document.createElement('button'); remove.type = 'button'; remove.className = 'ai-assistant-conv-share-action-btn';
                 remove.disabled = !!artifact.busy;
                 remove.textContent = artifact.kind === 'global'
-                    ? (artifact.editToken && !terminalGlobal ? 'Revoke' : 'Forget')
-                    : artifact.kind === 'local' ? 'Remove' : artifact.kind === 'download' ? 'Forget' : 'Remove';
+                    ? (artifact.editToken && !terminalGlobal ? 'Delete link' : 'Remove from list')
+                    : artifact.kind === 'local' ? 'Remove' : 'Remove from list';
                 remove.addEventListener('click', function () { _removeArtifact(artifact); }); actions.appendChild(remove);
                 // A reason-unknown 404 may retain a live edit capability. Revoke
                 // can therefore keep failing with 404; provide an explicit local
@@ -37888,7 +37890,7 @@
                 if (artifact.kind === 'global' && artifact.state === 'unavailable' && artifact.editToken) {
                     var forgetUnavailable = document.createElement('button');
                     forgetUnavailable.type = 'button'; forgetUnavailable.className = 'ai-assistant-conv-share-action-btn';
-                    forgetUnavailable.textContent = 'Forget'; forgetUnavailable.disabled = !!artifact.busy;
+                    forgetUnavailable.textContent = 'Remove from list'; forgetUnavailable.disabled = !!artifact.busy;
                     forgetUnavailable.addEventListener('click', function () { _forgetGlobalArtifactRecord(artifact); });
                     actions.appendChild(forgetUnavailable);
                 }
@@ -37914,95 +37916,92 @@
             updateResultBtn.textContent = 'Update'; removeResultBtn.textContent = 'Remove';
             var stale = !!resultState.stale;
             if (resultState.kind === 'global' && resultState.phase === 'pending') {
-                resultTitle.textContent = resultState.operation === 'update' ? 'Updating global link…' : 'Creating global link…';
-                resultMeta.textContent = resultState.format.toUpperCase() + ' · contacting configured Share service';
-                resultNote.textContent = 'The reviewed snapshot is being sent to the configured cloud Share endpoint. This panel will show the public read URL or a concrete error here.';
+                resultTitle.textContent = resultState.operation === 'update' ? 'Updating the public link…' : 'Creating the public link…';
+                resultMeta.textContent = resultState.format.toUpperCase() + ' · waiting for the server';
+                resultNote.textContent = 'The conversation is being sent. The link or the reason why there is none will stand here.';
                 removeResultBtn.style.display = 'none';
                 return;
             }
             if (resultState.kind === 'global' && resultState.phase === 'outcome_unknown') {
-                resultTitle.textContent = 'Global link outcome unknown';
-                resultMeta.textContent = resultState.format.toUpperCase() + ' · server may have created the link';
-                resultNote.textContent = 'No new operation will be created. Retry safely sends the exact same reviewed snapshot with the same recovery identity so a compliant service resolves to one Share, not a duplicate/orphan.';
-                updateResultBtn.textContent = 'Retry safely'; updateResultBtn.style.display = '';
+                resultTitle.textContent = 'Not known whether the link was made';
+                resultMeta.textContent = resultState.format.toUpperCase() + ' · the answer of the server was lost';
+                resultNote.textContent = 'Try again asks the server for the same link. It never makes a second one.';
+                updateResultBtn.textContent = 'Try again'; updateResultBtn.style.display = '';
                 removeResultBtn.textContent = 'Dismiss';
                 return;
             }
             if (resultState.kind === 'global' && resultState.phase === 'error') {
-                resultTitle.textContent = 'Global link not created';
+                resultTitle.textContent = 'The public link was not made';
                 resultMeta.textContent = resultState.status
                     ? (resultState.format.toUpperCase() + ' · HTTP ' + resultState.status)
-                    : (resultState.format.toUpperCase() + ' · network / CORS / configuration failure');
-                resultNote.textContent = resultState.message || 'The configured Share service did not return a usable public read URL.';
-                updateResultBtn.textContent = 'Retry';
+                    : (resultState.format.toUpperCase() + ' · no connection to the server');
+                resultNote.textContent = resultState.message || 'The server gave no link.';
+                updateResultBtn.textContent = 'Try again';
                 updateResultBtn.style.display = '';
                 removeResultBtn.textContent = 'Dismiss';
                 return;
             }
             if (resultState.kind === 'download') {
                 resultTitle.textContent = 'File saved';
-                resultMeta.textContent = resultState.format.toUpperCase() + ' · ' + _formatByteSize(resultState.bytes) + ' · device-local file';
+                resultMeta.textContent = resultState.format.toUpperCase() + ' · ' + _formatByteSize(resultState.bytes) + ' · on your device';
                 resultNote.textContent = stale
-                    ? 'Conversation or options changed. The saved file still contains the earlier reviewed snapshot.'
-                    : 'The file has left this page’s control. Delete it later from browser Downloads or your device file manager. Forget only removes this local activity record.';
-                removeResultBtn.textContent = 'Forget';
+                    ? 'Something changed since. The file holds the earlier conversation.'
+                    : 'The file is in your downloads.';
+                removeResultBtn.textContent = 'Remove from list';
             } else if (resultState.kind === 'local') {
                 resultTitle.textContent = 'Preview ready';
-                resultMeta.textContent = resultState.format.toUpperCase() + ' · ' + _formatByteSize(resultState.bytes) + ' · temporary · browser-local';
+                resultMeta.textContent = resultState.format.toUpperCase() + ' · ' + _formatByteSize(resultState.bytes) + ' · only in this browser';
                 resultNote.textContent = stale
-                    ? 'Conversation or options changed. This preview still contains the earlier snapshot. Its copied Blob link remains browser/session-local.'
-                    : 'Temporary browser artifact. Copy link and Inspect expose this browser-local Blob URL only; it is not portable or uploaded. Remove from browser revokes the Blob URL.';
+                    ? 'Something changed since. The preview shows the earlier conversation.'
+                    : 'Only you can see it. It is gone when you leave this page.';
                 copyResultBtn.textContent = 'Copy link';
                 copyResultBtn.style.display = ''; openResultBtn.style.display = ''; inspectResultBtn.style.display = '';
-                removeResultBtn.textContent = 'Remove from browser';
+                removeResultBtn.textContent = 'Remove from list';
             } else if (resultState.kind === 'self_contained') {
-                resultTitle.textContent = 'Self-contained data link ready';
-                resultMeta.textContent = resultState.format.toUpperCase() + ' · ' + _formatByteSize(resultState.bytes) + ' · portable data URL · no server';
+                resultTitle.textContent = 'Link ready';
+                resultMeta.textContent = resultState.format.toUpperCase() + ' · ' + _formatByteSize(resultState.bytes) + ' · holds the whole conversation';
                 resultNote.textContent = stale
-                    ? 'Conversation or options changed. This data link still contains the earlier reviewed snapshot.'
-                    : 'The full reviewed content is base64-encoded in the URL — not encrypted. No server is needed to read it. Open uses this exact portable data URL, not a Blob URL. If the browser blocks page-initiated data: navigation, copy the same data link and open it explicitly in the address bar. Shared copies cannot be revoked.';
-                copyResultBtn.textContent = 'Copy data link';
+                    ? 'Something changed since. The link holds the earlier conversation.'
+                    : 'The conversation is inside the link, readable for whoever gets it. Open the link in the address bar of a browser; most apps do not make it clickable. Copies you have sent cannot be taken back.';
+                copyResultBtn.textContent = 'Copy link';
                 copyResultBtn.style.display = ''; openResultBtn.style.display = ''; inspectResultBtn.style.display = '';
-                removeResultBtn.textContent = 'Remove from browser';
+                removeResultBtn.textContent = 'Remove from list';
             } else {
                 var globalState = artifact && artifact.state ? artifact.state : 'active';
                 if (globalState === 'revoked' || globalState === 'expired') {
-                    resultTitle.textContent = globalState === 'revoked' ? 'Global link revoked' : 'Global link expired';
-                    resultMeta.textContent = resultState.format.toUpperCase() + ' · lifecycle tracked';
+                    resultTitle.textContent = globalState === 'revoked' ? 'Public link deleted' : 'Public link ended';
+                    resultMeta.textContent = resultState.format.toUpperCase() + '';
                     resultNote.textContent = globalState === 'revoked'
-                        ? 'The server share was revoked. This history row can now be forgotten.'
-                        : 'The Global Share has expired. This history row can now be forgotten.';
-                    removeResultBtn.textContent = 'Forget';
+                        ? 'Nobody can open it any more.'
+                        : 'Nobody can open it any more.';
+                    removeResultBtn.textContent = 'Remove from list';
                 } else if (globalState === 'unavailable') {
-                    resultTitle.textContent = 'Global link unavailable';
-                    resultMeta.textContent = resultState.format.toUpperCase() + ' · status 404 · reason unknown';
+                    resultTitle.textContent = 'Public link not found';
+                    resultMeta.textContent = resultState.format.toUpperCase() + '';
                     resultNote.textContent = artifact && artifact.editToken
-                        ? 'The server currently reports this Share unavailable. The read URL and live edit capability remain page-memory tracked so you can re-check or attempt Revoke; this does not prove revocation.'
-                        : 'The server currently reports this Share unavailable. The bounded read URL remains tracked so you can re-check later or Forget it; this does not prove revocation.';
+                        ? 'The server does not know this link now. That can change, so you can still check it again or delete it.'
+                        : 'The server does not know this link now. That can change, so you can check it again.';
                     resultInput.value = resultState.url || '';
                     resultInput.style.display = '';
-                    copyResultBtn.textContent = 'Copy share link';
+                    copyResultBtn.textContent = 'Copy link';
                     copyResultBtn.style.display = ''; openResultBtn.style.display = '';
-                    removeResultBtn.textContent = artifact && artifact.editToken ? 'Revoke' : 'Forget';
+                    removeResultBtn.textContent = artifact && artifact.editToken ? 'Delete link' : 'Remove from list';
                 } else {
-                    resultTitle.textContent = 'Global link ready';
-                    var storageLabel = resultState.storage && resultState.storage.durable && resultState.storage.shared
-                        ? 'durable/shared' : resultState.storage && resultState.storage.durable
-                            ? 'durable/local' : resultState.storage && resultState.storage.shared
-                                ? 'shared/durability unverified' : resultState.storage ? 'process-local / non-durable' : 'server-backed';
-                    resultMeta.textContent = resultState.format.toUpperCase() + ' · ' + storageLabel + ' · ' +
-                        (resultState.expiresAt ? ('expires ' + new Date(resultState.expiresAt).toLocaleDateString()) : 'expiry managed by service');
+                    resultTitle.textContent = 'Public link ready';
+                    resultMeta.textContent = resultState.format.toUpperCase() + ' · ' +
+                        (resultState.expiresAt ? ('ends on ' + new Date(resultState.expiresAt).toLocaleDateString() +
+                            (resultState.storage && !resultState.storage.durable ? ', or earlier when the server restarts' : '')) : 'the server decides when it ends');
                     resultNote.textContent = stale
-                        ? 'Conversation or options changed. Update/create a link to publish the latest snapshot.'
+                        ? 'Something changed since. The link shows the earlier conversation.'
                         : (artifact && artifact.editToken
-                            ? 'Anyone with the read URL can view it. Revoke permanently removes the server share.'
-                            : 'Read URL restored without its private edit capability. Use Check status to query the server; remote revoke is unavailable without the edit capability.');
+                            ? 'Anybody with the link can read it. Delete link takes it back.'
+                            : 'Anybody with the link can read it. It was made on an earlier page and cannot be deleted from here.');
                     resultInput.value = resultState.url || '';
                     resultInput.style.display = '';
-                    copyResultBtn.textContent = 'Copy share link';
+                    copyResultBtn.textContent = 'Copy link';
                     copyResultBtn.style.display = ''; openResultBtn.style.display = '';
                     if (artifact && artifact.editToken) updateResultBtn.style.display = '';
-                    removeResultBtn.textContent = artifact && artifact.editToken ? 'Revoke' : 'Forget';
+                    removeResultBtn.textContent = artifact && artifact.editToken ? 'Delete link' : 'Remove from list';
                 }
             }
             if (resultState.kind !== 'global') resultInput.value = resultState.url || '';
@@ -38031,7 +38030,7 @@
             if (selectedDestination === 'download') primaryBtn.textContent = 'Save ' + (meta ? meta.label : 'file');
             else if (selectedDestination === 'local') primaryBtn.textContent = 'Open preview';
             else if (selectedDestination === 'self_contained') primaryBtn.textContent = 'Create link';
-            else primaryBtn.textContent = (_globalShareState && _globalShareState.editToken) ? 'Update global link' : 'Create global link';
+            else primaryBtn.textContent = (_globalShareState && _globalShareState.editToken) ? 'Update public link' : 'Create public link';
         }
 
         async function _reviewShareSnapshot(destinationLabel) {
@@ -38051,9 +38050,9 @@
             if (primaryBtn.disabled) return;
             var meta = _currentMeta(); if (!meta) return;
             var recoveringGlobal = selectedDestination === 'global' && _pendingGlobalCreate && resultState && resultState.phase === 'outcome_unknown';
-            var destinationLabel = selectedDestination === 'global' ? 'the configured Global Share service'
-                : selectedDestination === 'self_contained' ? 'a self-contained link'
-                : 'a temporary local preview';
+            var destinationLabel = selectedDestination === 'global' ? 'a public link that anybody can open'
+                : selectedDestination === 'self_contained' ? 'a link that holds the conversation'
+                : 'a preview in this browser';
             if (selectedDestination === 'download') {
                 var options = Object.assign({}, contentOptions);
                 var saved = await _saveConversationFile(meta.fmt, options);
@@ -38074,40 +38073,40 @@
                     var blob = new Blob([content], { type: meta.mime });
                     var url = URL.createObjectURL(blob);
                     var artifact = _addArtifact({ kind: 'local', url: url, snapshot: snapshot, bytes: bytes,
-                        format: meta.fmt, lifecycle: 'removable local Blob URL · current browser session only' });
+                        format: meta.fmt, lifecycle: 'only in this browser' });
                     resultState = { kind: 'local', artifactId: artifact.id, url: url, bytes: bytes, format: meta.fmt, stale: false };
                     _renderResult(); _openArtifact(artifact);
-                } catch (_e) { showNotification('Could not create local preview', true); }
+                } catch (_e) { showNotification('The preview could not be made', true); }
                 return;
             }
 
             if (selectedDestination === 'self_contained') {
                 var portable = _buildPortableSelfContainedDataUrl(snapshot, meta.fmt);
                 if (!portable) {
-                    showNotification('Could not create the portable self-contained data link', true); return;
+                    showNotification('The link could not be made', true); return;
                 }
                 if (portable.bytes > SELF_MAX_BYTES || portable.urlChars > SELF_MAX_URL_CHARS) {
-                    showNotification('Conversation is too large for the configured portable data-link budget. Use Global link or Download.', true); return;
+                    showNotification('The conversation is too large for such a link. Use a public link or save a file.', true); return;
                 }
                 var url = portable.url;
-                var artifact = _addArtifact({ kind: 'self_contained', url: url, bytes: portable.bytes,
-                    format: meta.fmt, lifecycle: 'portable data URL · non-revocable once copied' });
+                var artifact = _addArtifact({ kind: 'self_contained', url: url, content: portable.content, bytes: portable.bytes,
+                    format: meta.fmt, lifecycle: 'cannot be taken back once sent' });
                 resultState = { kind: 'self_contained', artifactId: artifact.id, url: url, bytes: portable.bytes,
                     urlChars: portable.urlChars, format: meta.fmt, stale: false };
                 _renderResult();
                 showNotification(portable.bytes > SELF_WARN_BYTES
-                    ? 'Portable data link created. It is long and some messaging apps may truncate it.'
-                    : 'Portable self-contained data link created — copy it to share.', portable.bytes > SELF_WARN_BYTES);
+                    ? 'Link ready. It is long, and some apps cut long links.'
+                    : 'Link ready. Copy it to share.', portable.bytes > SELF_WARN_BYTES);
                 return;
             }
 
             var g = _resolveGlobalConfig();
             if (!g.base) {
                 resultState = { kind: 'global', phase: 'error', status: 0,
-                    message: 'Global Share endpoint is not configured. Configure a Share endpoint in Endpoint Configuration.',
+                    message: 'No address for public links is set in Endpoint Configuration.',
                     bytes: bytes, format: meta.fmt, stale: false };
                 _renderResult();
-                showNotification('Global Share endpoint is not configured', true);
+                showNotification('Public links are not available', true);
                 return;
             }
             var opConversationId = boundConversationId;
@@ -38119,7 +38118,7 @@
                 else {
                     createEnvelope = await _newOperationEnvelope();
                     if (!createEnvelope) {
-                        resultState = { kind: 'global', phase: 'error', status: 0, message: 'Secure browser randomness is unavailable; a recoverable Global Share cannot be created.', bytes: bytes, format: meta.fmt, stale: false };
+                        resultState = { kind: 'global', phase: 'error', status: 0, message: 'This browser has no safe random numbers, so no link was made.', bytes: bytes, format: meta.fmt, stale: false };
                         _renderResult(); return;
                     }
                     _pendingGlobalCreate = { envelope: createEnvelope, payload: payload, snapshot: snapshot, format: meta.fmt, bytes: bytes };
@@ -38150,14 +38149,14 @@
                 }
                 uuid = String(uuid || '');
                 if (!/^(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(uuid)) {
-                    failure({ status: 502, message: 'Share service returned no valid public locator.' }); return;
+                    failure({ status: 502, message: 'The server gave no link.' }); return;
                 }
                 var url = _resolveGlobalPublicReadUrl(res, uuid, base);
                 if (!url && published && published.uuid === uuid) {
                     url = _safeGlobalLedgerUrl(published.url, uuid);
                 }
                 if (!url) {
-                    failure({ status: 502, message: 'Share service returned no usable public read URL.' }); return;
+                    failure({ status: 502, message: 'The server gave no link.' }); return;
                 }
                 var editToken = res.editToken || (published && published.editToken) || '';
                 published = {
@@ -38170,14 +38169,14 @@
                 var existing = managedArtifacts.find(function (a) { return a.kind === 'global' && a.uuid === uuid; });
                 if (existing) Object.assign(existing, { url: url, editToken: editToken, expiresAt: published.expiresAt,
                     snapshot: snapshot, bytes: bytes, format: meta.fmt, filename: _conversationArtifactFilename('global-share', meta.fmt), state: 'active', ledgerId: ledger && ledger.ledgerId,
-                    lifecycle: editToken ? 'active · server-revocable' : 'active · read-only' });
+                    lifecycle: 'public' });
                 else existing = _addArtifact({ kind: 'global', conversationId: opConversationId, uuid: uuid, url: url, editToken: editToken,
                     expiresAt: published.expiresAt, snapshot: snapshot, bytes: bytes, format: meta.fmt,
                     filename: _conversationArtifactFilename('global-share', meta.fmt), state: 'active', ledgerId: ledger && ledger.ledgerId,
-                    lifecycle: editToken ? 'active · server-revocable' : 'active · read-only' });
+                    lifecycle: 'public' });
                 if (!_sameChat()) {
                     _release(); _renderArtifacts();
-                    showNotification('The link of your earlier chat is ready. You can copy or revoke it under “Created artifacts”.', false);
+                    showNotification('The link of your earlier chat is ready. You can copy or delete it under “Links and files”.', false);
                     return;
                 }
                 _globalShareState = published;
@@ -38186,7 +38185,7 @@
                 resultState = { kind: 'global', phase: 'ready', artifactId: existing.id, url: url, bytes: bytes, format: meta.fmt,
                     expiresAt: published.expiresAt, storage: res.storage || null, stale: false };
                 _renderArtifacts(); _renderResult(); _release();
-                showNotification('Global share link ready — copy the public read URL to share it.', false);
+                showNotification('Public link ready. Copy it to share.', false);
             }
             function failure(err) {
                 var status = Number(err && err.status) || 0;
@@ -38211,21 +38210,21 @@
                 var message = String(err && err.message || '').replace(/\s+/g, ' ').trim();
                 if (message.length > 240) message = message.slice(0, 237) + '...';
                 if (!message) {
-                    message = status === 429 ? 'Global Share rate limit reached.'
-                        : status === 502 ? 'The Share service did not return a usable JSON public-link response.'
-                        : status ? ('The Share service returned HTTP ' + status + '.')
+                    message = status === 429 ? 'Too many links were made just now. Try again later.'
+                        : status === 502 ? 'The server gave no link.'
+                        : status ? ('The server answered HTTP ' + status + '.')
                         : ((window.location && window.location.protocol === 'file:')
-                            ? 'Local-file Global Share could not reach the service. The proxy must explicitly enable SHARE_ALLOW_OPAQUE_ORIGIN=true; Origin:null is not trusted by default.'
-                            : 'The browser could not reach the configured Share service. Check network, CORS, and endpoint configuration.');
+                            ? 'Pages opened from a file cannot make public links, unless the owner of the server allows it (SHARE_ALLOW_OPAQUE_ORIGIN and SHARE_ALLOW_OPAQUE_ORIGIN_WRITE).'
+                            : 'The server for public links was not reached. Check your connection and the address in Endpoint Configuration.');
                 }
                 if (!outcomeUnknown) _pendingGlobalCreate = null;
                 resultState = { kind: 'global', phase: outcomeUnknown ? 'outcome_unknown' : 'error', status: status, message: message,
                     bytes: bytes, format: meta.fmt, stale: false };
                 _renderResult();
-                showNotification(outcomeUnknown ? 'Global Share outcome unknown — retry safely to resolve the same operation'
-                    : status === 429 ? 'Global Share rate limit reached'
-                    : status ? ('Global Share failed (HTTP ' + status + ')')
-                    : 'Global Share request failed before a server result was established', true);
+                showNotification(outcomeUnknown ? 'Not known whether the link was made. Try again gives the same link.'
+                    : status === 429 ? 'Too many links were made just now'
+                    : status ? ('The public link was not made (HTTP ' + status + ')')
+                    : 'The public link was not made', true);
             }
             var base = g.base.replace(/\/$/, '');
             if (published && published.uuid && published.editToken) {
@@ -38235,7 +38234,7 @@
                             published = null;
                             if (_sameChat()) { _globalShareState = null; _saveGlobalSS(null); }
                             createEnvelope = await _newOperationEnvelope();
-                            if (!createEnvelope) { failure({ status: 0, message: 'Secure browser randomness is unavailable.' }); return; }
+                            if (!createEnvelope) { failure({ status: 0, message: 'This browser has no safe random numbers, so no link was made.' }); return; }
                             globalOperation = 'create';
                             _pendingGlobalCreate = { envelope: createEnvelope, payload: payload, snapshot: snapshot, format: meta.fmt, bytes: bytes };
                             _postGlobalShare(base, g.token, payload, createEnvelope, success, failure);
@@ -38262,7 +38261,7 @@
                         editToken: '', expiresAt: item.expiresAt, format: item.format || selectedFmt,
                         conversationId: item.conversationId || '', ledgerId: item.ledgerId,
                         state: restoredState, lifecycle: restoredState === 'restored'
-                            ? 'read-only restored · status not checked' : '' });
+                            ? 'public, made earlier' : '' });
                     existing.lifecycle = _globalLifecycleText(existing);
                 }
                 if (_globalShareState && item.uuid && item.uuid === _globalShareState.uuid) currentArtifact = existing;

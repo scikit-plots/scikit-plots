@@ -9788,11 +9788,9 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     height: 14px;
 }
 
-.ai-assistant-conv-share-format-host {
-    display: flex;
-    flex: 1 1 auto;
-    min-height: 0;
-    min-width: 0;
+/* The sheet scrolls, so none of its parts may give up height for another. */
+.ai-assistant-conv-share-v2-body > * {
+    flex: none;
 }
 
 .ai-assistant-conv-share-format-panel {
@@ -17987,15 +17985,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 .ai-assistant-conv-share-summary { font-size:.78rem; color:var(--pst-color-text-muted,#667085); font-weight:600; }
 .ai-assistant-conv-share-warning { border:1px solid rgba(217,119,6,.35); border-radius:.6rem; background:rgba(245,158,11,.08); padding:.55rem .7rem; text-align:left; font:inherit; font-size:.76rem; cursor:pointer; color:inherit; }
 .ai-assistant-conv-share-section-title { margin-top:.2rem; font-size:.72rem; font-weight:750; letter-spacing:.055em; text-transform:uppercase; opacity:.68; }
-/* A section title directly after the format preview needs real separation.
-   `.2rem` was tuned for a title following ordinary text; after a bordered,
-   full-height preview host it read as a caption belonging to the preview
-   rather than as the heading of the next section. */
-.ai-assistant-conv-share-format-host + .ai-assistant-conv-share-section-title,
-.ai-assistant-conv-share-format-preview + .ai-assistant-conv-share-section-title {
-    margin-top: 1rem;
-}
-.ai-assistant-conv-share-format-host { margin-bottom: .15rem; }
 /* Two columns, not three.
    There are four destinations, so a three-column track always produced a
    3 + 1 row: three cards of one width and a fourth, alone, stretched to the
@@ -18044,6 +18033,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 .ai-assistant-conv-share-locked { grid-column:1/-1; font-size:.7rem; opacity:.72; margin:.25rem 0 0; }
 .ai-assistant-conv-share-advanced-stats { font-size:.74rem; font-weight:600; margin-bottom:.35rem; }
 .ai-assistant-conv-share-primary-row { justify-content:flex-end; }
+.ai-assistant-conv-share-findings { margin:0; padding-inline-start:1.2rem; font-size:.75rem; line-height:1.45; }
 .ai-assistant-conv-share-result { border:1px solid rgba(127,127,127,.25); border-radius:.8rem; padding:.75rem; display:flex; flex-direction:column; gap:.45rem; }
 .ai-assistant-conv-share-result-meta { font-size:.72rem; opacity:.7; }
 .ai-assistant-conv-share-result-actions { display:flex; flex-wrap:wrap; gap:.4rem; }
@@ -18084,6 +18074,8 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         flex-direction:column;
         align-items:stretch;
     }
+    /* Its 12rem are a width. In a column they would be a height. */
+    .ai-assistant-conv-share-artifact-text { flex:none; }
     .ai-assistant-conv-share-artifact-actions {
         width:100%;
         justify-content:flex-start;

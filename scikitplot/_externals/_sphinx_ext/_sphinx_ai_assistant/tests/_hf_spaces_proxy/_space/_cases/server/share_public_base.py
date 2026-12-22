@@ -158,8 +158,8 @@ with TestClient(app.app) as client:
 def test_client_explains_local_file_opaque_origin_opt_in_on_network_cors_failure():
     src = (ROOT / "_static" / "ai-assistant.js").read_text(encoding="utf-8")
     assert "window.location.protocol === 'file:'" in src
-    assert "SHARE_ALLOW_OPAQUE_ORIGIN=true" in src
-    assert "Origin:null is not trusted by default" in src
+    # Making a link needs both: the first alone allows reading only.
+    assert "(SHARE_ALLOW_OPAQUE_ORIGIN and SHARE_ALLOW_OPAQUE_ORIGIN_WRITE)" in src
 
 def test_worker_has_same_share_only_opaque_origin_opt_in():
     src = WORKER.read_text(encoding="utf-8")

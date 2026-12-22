@@ -1,0 +1,59 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_share_conversation_dom or test_privacy_preflight"
+  ],
+  "mutations": [
+    {
+      "label": "Open leads to a data: address again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "url = URL.createObjectURL(new Blob([artifact.content], { type: 'text/html;charset=utf-8' }));",
+      "new": "url = artifact.url;"
+    },
+    {
+      "label": "Open shows something else than the link",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "new Blob([artifact.content],",
+      "new": "new Blob([artifact.url],"
+    },
+    {
+      "label": "the temporary address stays",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                setTimeout(function () { URL.revokeObjectURL(url); }, 60000);\n",
+      "new": ""
+    },
+    {
+      "label": "a press on the warning shows nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "function () { _showFindings(findings.hidden); }",
+      "new": "function () {}"
+    },
+    {
+      "label": "the list stays when nothing is found",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!total) _showFindings(false);\n",
+      "new": ""
+    },
+    {
+      "label": "keys are not announced",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "scan.secret_findings.concat(scan.personal_findings, scan.control_findings)",
+      "new": "scan.control_findings"
+    },
+    {
+      "label": "a conversation is counted twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "visit(value && Array.isArray(value.records) && value.turns ? Object.assign({}, value, { turns: null }) : value);",
+      "new": "visit(value);"
+    }
+  ]
+}

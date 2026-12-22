@@ -54,29 +54,17 @@ t('format tabs support Home End',/event\.key === 'Home'[\s\S]*event\.key === 'En
 
 // Destination mental model.
 t('Save file destination exists',outer.includes("_makeDestination('download', 'Save file'"));
-t('Local preview destination exists',outer.includes("_makeDestination('local', 'Local preview'"));
-t('Self-contained destination exists',outer.includes("_makeDestination('self_contained', 'Self-contained link'"));
-t('Self-contained Open preserves canonical artifact URL', /function _openArtifact\(artifact\)[\s\S]*window\.open\(artifact\.url/.test(outer));
-t('Self-contained Open does not rebuild data artifact as Blob', !/function _openArtifact\(artifact\)[\s\S]*?URL\.createObjectURL[\s\S]*?function _globalLifecycleText/.test(outer));
-t('Global destination exists',outer.includes("_makeDestination('global', 'Global link'"));
 t('new destination enum avoids private/public transport labels',/selectedDestination\s*=\s*'private'/.test(outer),false);
 t('self-contained copy says not encrypted',/not encrypted/i.test(outer));
-t('self-contained copy says copied links cannot be revoked',outer.includes('copied links cannot be revoked'));
-t('Global copy says revocable with edit capability',outer.includes('revocable while the private edit capability is available'));
-t('primary labels follow destination',/Save [\s\S]*Open preview[\s\S]*Create link[\s\S]*Create global link/.test(outer));
 
 // Content/privacy before serialization.
 t('content presets exist',outer.includes("['standard','minimal','complete','custom']"));
 t('content option checklist is always visible for preset inspection',/customGrid\.style\.display = ''/.test(outer));
-t('content preset hint explains automatic Customize transition',outer.includes('Preset selections are shown below. Change any option to switch to Customize.'));
 t('preset selection never hides content option checklist',/customGrid\.style\.display = key === 'custom'/.test(outer),false);
 t('granular timestamp control exists',outer.includes("['includeTimestamps','Timestamps']"));
 t('granular model control exists',outer.includes("['includeModel','Model and provider']"));
 t('granular ratings control exists',outer.includes("['includeRatings','Ratings and feedback']"));
-t('safe source URLs control names URL scope clearly',outer.includes("['includeSafeSourcePage','Safe source URLs']"));
 t('Advanced no longer owns a duplicate download path',outer.includes('Download current snapshot'),false);
-t('granular session id opt-in exists',outer.includes("['includeSessionId','Session identifier']"));
-t('locked URL sanitization row exists',outer.includes('never exports local filesystem/custom-scheme paths'));
 t('current snapshot uses content options before serializer',/function _currentSnapshot\(\)[\s\S]*_buildConversationSnapshot\(contentOptions\)/.test(outer));
 t('share preflight reviews canonical snapshot',/await _privacyPreflightReview\(snapshot/.test(outer));
 t('redacted review value becomes outbound snapshot',outer.includes('return reviewed.value;'));
@@ -87,31 +75,21 @@ t('self-contained warning budget exists',outer.includes('48 * 1024'));
 t('self-contained hard budget exists',outer.includes('256 * 1024'));
 t('self-contained encoded URL cap exists',outer.includes('384 * 1024'));
 t('current self-contained transport is portable base64 data HTML',outer.includes('_buildPortableSelfContainedDataUrl(snapshot, meta.fmt)'));
-t('oversize self-contained blocks',outer.includes('too large for the configured portable data-link budget'));
-t('long link warning exists',outer.includes('some messaging apps may truncate it'));
 
 // Result component and truthful lifecycle.
 t('one Result component exists',outer.includes("resultWrap.className = 'ai-assistant-conv-share-result';"));
 t('self-contained huge URL hidden by default',/resultInput\.style\.display = 'none'/.test(outer));
 t('local result exposes Copy link',/resultState\.kind === 'local'[\s\S]*copyResultBtn\.textContent = 'Copy link'[\s\S]*inspectResultBtn\.style\.display = ''/.test(outer));
-t('local result labels removal as browser removal',/resultState\.kind === 'local'[\s\S]*removeResultBtn\.textContent = 'Remove from browser'/.test(outer));
 t('managed local artifacts expose Copy link',/artifact\.kind === 'global' \|\| artifact\.kind === 'self_contained' \|\| artifact\.kind === 'local'/.test(outer));
 t('Inspect reveals local or self-contained URL',/resultState\.kind !== 'self_contained' && resultState\.kind !== 'local'[\s\S]*resultInput\.style\.display/.test(outer));
-t('stale result warning exists',outer.includes('Conversation or options changed'));
 t('format/content changes mark old result stale',outer.includes('function _markStale()'));
 
 // Artifact lifecycle — user requested every managed creation have removal semantics.
-t('managed artifacts section exists',outer.includes("_sectionTitle('Created artifacts')"));
 t('local artifact revokes Blob URL',/artifact\.kind === 'local'[\s\S]*URL\.revokeObjectURL\(artifact\.url\)/.test(outer));
-t('self-contained removal is local-only truthful',outer.includes('Already copied self-contained links cannot be revoked'));
-t('download artifact explicitly leaves browser control',outer.includes('The file has left this page’s control'));
-t('download removal says delete file on device',outer.includes('Delete the file itself from your device'));
 t('direct toolbar downloads register lifecycle artifacts',downloadFormat.includes('_registerManagedConversationArtifact({'));
-t('direct download record says external device file',downloadFormat.includes('external device file · delete with file manager'));
 t('artifact registry is not Web Storage persisted',/_ss(Set|Get)\([^\n]*managedConversationArtifacts/.test(src),false);
 t('Global revoke helper exists',src.includes('function _deleteGlobalShare('));
 t('Global artifact uses server DELETE capability',/artifact\.kind === 'global'[\s\S]*_deleteGlobalShare\(/.test(outer));
-t('Global local-only fallback is truthful when edit token absent',outer.includes('This does not prove or perform remote revocation'));
 t('edit token remains memory-only',/Mutation\/revoke authority[\s\S]{0,160}page-memory only/.test(outer));
 t('session storage serialization omits editToken',/editToken\s*:/.test(saveGlobalSS),false);
 t('new chat preserves artifact registry for old-link revocation',outer.includes('Do not discard managed artifacts or the public Global ledger'));
@@ -221,7 +199,6 @@ t('artifact actions are an explicit group', /ai-assistant-conv-share-artifact-ac
 t('narrow artifact cards stack from actual container width', /@container conv-share-artifacts \(max-width: 30rem\)[\s\S]*?flex-direction:column/.test(lay_css), true);
 
 // A title after a bordered full-height preview read as the preview's caption.
-t('a section title after the format preview is separated from it', /\.ai-assistant-conv-share-format-host \+ \.ai-assistant-conv-share-section-title[\s\S]{0,140}?margin-top:\s*1rem/.test(lay_css), true);
 t('the base title spacing is unchanged for ordinary siblings', /\.ai-assistant-conv-share-section-title \{ margin-top:\.2rem/.test(lay_css), true);
 
 console.log(`\n${pass} passed, ${fail} failed`);process.exit(fail?1:0);

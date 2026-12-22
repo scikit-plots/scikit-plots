@@ -22,7 +22,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>share.open-data-link</code> (normal) Open shows the content of a self-contained link</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/open-on-a-self-contained-link-never-works.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -60,10 +60,10 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 13. → 0 request(s) went to the share service since the page was opened
 14. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
 15. Wait 1.5 s
-16. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `Global link ready`
-17. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result button:has-text('Revoke')`
+16. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `Public link ready`
+17. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result button:has-text('Delete link')`
 18. Wait 1 s
-19. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `Global link revoked`
+19. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `Public link deleted`
 
 </details>
 
@@ -83,9 +83,9 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 10. Press `#ai-assistant-panel-conv-share-sheet [data-key=self_contained]`
 11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
 12. Wait 1.5 s
-13. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `data link ready`
+13. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `Link ready`
 14. → 0 request(s) went to the share service since the page was opened
-15. Press the button **Copy data link**
+15. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result button:has-text('Copy link')`
 16. → the clipboard holds `data:text/html;charset=utf-8;base64,`
 
 </details>
@@ -175,7 +175,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 16. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
 17. Press the menuitem **Share a link…**
 18. Wait 0.5 s
-19. → the button **Revoke…** is visible
+19. → the button **Delete link…** is visible
 
 </details>
 
@@ -240,11 +240,31 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 11. Let the share service answer `lost`
 12. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
 13. Wait 1.5 s
-14. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `outcome unknown`
+14. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `Not known whether`
 15. Let every service answer normally again
-16. Press the button **Retry safely**
+16. Press the button **Try again**
 17. Wait 1.5 s
-18. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `Global link ready`
+18. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `Public link ready`
 19. → there are 1 of `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-artifact`
+
+</details>
+
+<details><summary><code>share.warning-shows-where</code> (hostile) The warning about hidden characters shows the message</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is​ a ROC curve?`
+5. Press the key `Enter`
+6. Wait 1 s
+7. Press the button **Send unchanged** if it is shown
+8. Wait 2.5 s
+9. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+10. Press the menuitem **Share a link…**
+11. Wait 0.5 s
+12. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-warning`
+13. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-findings` says `Question 1: U+200B`
 
 </details>
