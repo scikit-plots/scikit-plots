@@ -1664,13 +1664,6 @@ MUTANTS: list[dict[str, str]] = [
         "harness": "_static/ai_assistant/test_activity_and_latest_file_preview.mjs",
     },
     {
-        "id": "file-menu-escape-strands-focus",
-        "why": "Closing a menu with Escape must return focus to its trigger. Without it, keyboard focus is stranded at the top of the document and the reader loses their place.",
-        "find": "            if (typeof btn.focus === 'function') btn.focus();",
-        "replace": "            void btn;",
-        "harness": "_static/ai_assistant/test_activity_and_latest_file_preview.mjs",
-    },
-    {
         "id": "timeline-file-row-drops-its-diff-counts",
         "why": "A reader scanning the timeline to see what a turn did should not have to scroll to a file card to learn whether \"Updated file\" meant a typo or a rewrite.",
         "find": "        var stat = _diffStatElement(entry);\n        if (stat) button.appendChild(stat);",

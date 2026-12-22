@@ -1,0 +1,4 @@
+- Every menu of the assistant has the same keys: it opens on its first entry,
+  the arrow keys, Home and End move, and Escape closes only this menu and goes
+  back to its button. Before, Escape in a menu under an answer closed the whole
+  assistant.

@@ -275,19 +275,19 @@ ok(fileItems.includes('_generatedArtifactSaveAs(key)')&&fileItems.includes('_gen
 ok(fileMenu.includes('return _fileOverflowItems(key);'),'the Presented-file wrapper delegates to the canonical action list');
 ok(menu.includes("menu.setAttribute('role', 'menu')")&&menu.includes("row.setAttribute('role', 'menuitem')"),'the menu is announced as a menu');
 ok(menu.includes("btn.setAttribute('aria-haspopup', 'menu')")&&menu.includes("btn.setAttribute('aria-expanded', 'true')"),'the trigger reports its popup and its state');
-ok(menu.includes("if (e.key !== 'Escape') return;")&&menu.includes('btn.focus();'),'Escape closes the menu and returns focus to the trigger');
-// Both listeners, by name. Asserting that the string appears at all passed
+// The listener, by name. Asserting that the string appears at all passed
 // while one of the two removals had been deleted -- the mutant found it.
 const closer = extract('_closeFileMenu');
 ok(closer.includes("document.removeEventListener('click', rec.onDocClick, true);"),'closing the menu removes its click listener');
-ok(closer.includes("document.removeEventListener('keydown', rec.onKeyDown, true);"),'closing the menu removes its keydown listener');
-ok(menu.includes("document.addEventListener('click', rec.onDocClick, true);")&&menu.includes("document.addEventListener('keydown', rec.onKeyDown, true);"),'both listeners are registered when the menu opens');
+ok(menu.includes("document.addEventListener('click', rec.onDocClick, true);"),'the click listener is registered when the menu opens');
+// The keys of every menu are in one place: test_menu_keyboard.mjs.
+ok(!menu.includes("'keydown'") && !closer.includes("'keydown'"),'the file menu has no keys of its own');
 ok(extract('_closeFileMenu').includes('_fileMenuOpen = null;'),'only one file menu can be open at a time');
 // One builder, two surfaces: the snippet card must not grow a second menu with
 // its own (and inevitably weaker) keyboard handling.
 ok(src.includes("'ai-md-artifact-overflow');"),'the snippet card uses the shared menu builder');
 ok(!src.includes("className = 'ai-md-artifact-promote'"),'the snippet card no longer carries a second full-width button');
-ok((src.match(/document\.addEventListener\('keydown', rec\.onKeyDown, true\);/g) || []).length === 1,'there is exactly one menu keyboard implementation');
+ok((src.match(/function _bindMenuKeyboard\(/g) || []).length === 1,'there is exactly one menu keyboard implementation');
 const sheet = extract('_generatedArtifactOpenSheet');
 ok(sheet.includes('_generatedArtifactOpenLatest(key, null, { sheet: true })'),'the sheet is the same viewer asked to show everything');
 ok(sheet.includes('_generatedArtifactIsAvailable(entry)'),'an unavailable revision cannot be opened as a sheet');
