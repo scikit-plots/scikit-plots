@@ -1,0 +1,4 @@
+- A reader who adds an endpoint of their own to the assistant and chooses it
+  now gets the questions there, also with the models of the site. Before, they
+  still went to the service of the site although the panel named the reader's
+  endpoint as the active one.

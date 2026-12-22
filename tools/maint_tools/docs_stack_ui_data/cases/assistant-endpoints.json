@@ -455,6 +455,65 @@
    "hosts": [
     "alpha.example.com"
    ]
+  },
+  {
+   "id": "endpoints.privacy-names-my-server",
+   "title": "The privacy text names the server of the active profile",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Mine",
+    "fill | css: #ep-add-base | https://alpha.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "click | button: Close Endpoint Configuration",
+    "wait | 0.5",
+    "click | button: Open menu",
+    "wait | 0.4",
+    "click | menuitem: More, shortcut O",
+    "wait | 0.4",
+    "click | menuitem: Privacy & Responsibility…",
+    "wait | 0.5",
+    "says | css: [data-leaves=question] | alpha.example.com"
+   ],
+   "hosts": [
+    "alpha.example.com"
+   ]
+  },
+  {
+   "id": "endpoints.questions-go-to-my-server",
+   "title": "With a server of my own, no question goes to the site's service",
+   "kind": "hostile",
+   "why": "The site ties its models to its own proxy. The reader chose another server; the address must not be overruled in silence.",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Mine",
+    "fill | css: #ep-add-base | https://alpha.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "click | button: Close Endpoint Configuration",
+    "wait | 0.5",
+    "fill | label: Your question | What is a ROC curve?",
+    "click | button: Send question",
+    "says | css: #ai-assistant-panel-body | could not reach the AI endpoint"
+   ],
+   "hosts": [
+    "alpha.example.com"
+   ]
   }
  ]
 }
