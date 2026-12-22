@@ -1879,7 +1879,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>models.form-has-names</code> (edge) The fields of a new model have names</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/fields-of-the-model-form-have-no-names.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1889,6 +1889,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 6. Press `.ai-assistant-panel-custom-new-btn`
 7. Type into the field **Model string**: `demo/writer`
 8. → `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input` holds `demo/writer`
+9. Choose `Supported` in the field **Thinking support**
 
 </details>
 

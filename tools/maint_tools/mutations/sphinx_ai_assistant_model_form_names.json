@@ -1,0 +1,29 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_custom_section_dom"
+  ],
+  "mutations": [
+    {
+      "label": "a label without its field",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            inp.id = lbl.htmlFor = 'ai-assistant-model-form-' +",
+      "new": "            inp.id = 'ai-assistant-model-form-' +"
+    },
+    {
+      "label": "fields share an id",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "'ai-assistant-model-form-' + labelText.toLowerCase().replace(/[^a-z]+/g, '-');",
+      "new": "'ai-assistant-model-form-field';"
+    }
+  ]
+}
