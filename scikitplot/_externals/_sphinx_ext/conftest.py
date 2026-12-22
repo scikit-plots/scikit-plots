@@ -47,6 +47,47 @@ from ...logging import _capture
 # ships no root conftest, so it registers the function itself.
 captured_logger = pytest.fixture(_capture.captured_logger, name="captured_logger")
 
+
+@pytest.fixture
+def sphinx_test_app():
+    """
+    Make a ``SphinxTestApp`` from ordinary paths, with every supported Sphinx.
+
+    Before Sphinx 7.2 the class wanted its own path type and gave back text,
+    and its ``cleanup()`` left the node classes registered with docutils. Those
+    are details of a test helper, not of the extensions, so they are dealt with
+    here and nowhere else.
+
+    Yields
+    ------
+    callable
+        ``make(srcdir, builddir)`` returns the application and its output folder.
+    """
+    from pathlib import Path
+
+    import sphinx
+    from sphinx.testing.util import SphinxTestApp
+    from sphinx.util.docutils import docutils_namespace
+
+    def convert(path):
+        if sphinx.version_info >= (7, 2):
+            return path
+        from sphinx.testing.path import path as sphinx_path
+
+        return sphinx_path(path)
+
+    def make(srcdir, builddir):
+        app = SphinxTestApp(
+            "html", srcdir=convert(srcdir), builddir=convert(builddir), freshenv=True
+        )
+        if not hasattr(app, "warning"):
+            app.warning = app._warning
+        return app, Path(app.outdir)
+
+    with docutils_namespace():
+        yield make
+
+
 _SPHINX_DOCUTILS = "sphinx.util.docutils"
 _RST_DIRECTIVES = "docutils.parsers.rst.directives"
 _RST_ROLES = "docutils.parsers.rst.roles"

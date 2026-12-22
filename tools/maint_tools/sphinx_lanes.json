@@ -1,0 +1,50 @@
+{
+  "contract": "sphinx-lanes.v1",
+  "about": "The Sphinx versions the extensions are tested with. Run and explained by tools/maint_tools/sphinx_lanes.py.",
+  "requires": [
+    "sphinx-design",
+    "pydata-sphinx-theme",
+    "numpydoc",
+    "sphinx-gallery",
+    "myst-parser",
+    "jinja2",
+    "pyyaml",
+    "requests",
+    "httpx",
+    "cryptography",
+    "defusedxml",
+    "pydantic",
+    "fastapi",
+    "scipy",
+    "beautifulsoup4",
+    "markdownify",
+    "pytest",
+    "pytest-asyncio",
+    "pytest-regressions",
+    "hypothesis"
+  ],
+  "lanes": {
+    "oldest": {"python": "3.10", "sphinx": "5.0.2", "why": "the oldest version that scikit-plots-sphinx-ext allows"},
+    "7": {"python": "3.10", "sphinx": "7.4.7", "why": "the last version for Python 3.9, and with 7.2 the change to ordinary paths"},
+    "8": {"python": "3.11", "sphinx": "8.2.3", "why": "the last version for Python 3.11 before the new autodoc of Sphinx 9"},
+    "newest": {"python": "3.13", "sphinx": "", "why": "whatever pip installs today; the weekly run meets a new Sphinx before a pull request does"}
+  },
+  "suites": [
+    "_ansi_sanitizer",
+    "_pydata_component_list",
+    "_sphinx_ai_assistant/tests/test___init__.py",
+    "_sphinx_ai_learn",
+    "_sphinx_collection",
+    "_sphinx_feedback",
+    "_sphinx_gallery_grid",
+    "_sphinx_gallery_jupyterlite",
+    "_sphinx_jinja_render",
+    "_sphinx_youtube_core",
+    "_sphinx_youtube_gallery",
+    "_sphinxcontrib_youtube",
+    "tests"
+  ],
+  "left_out": {
+    "_sphinx_llm": "a frozen vendored copy that needs sphinx-markdown-builder"
+  }
+}

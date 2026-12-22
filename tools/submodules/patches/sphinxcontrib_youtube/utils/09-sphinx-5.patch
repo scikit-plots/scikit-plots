@@ -1,0 +1,15 @@
+--- a/utils.py
++++ b/utils.py
+@@ -24,7 +24,11 @@ from docutils import nodes
+ from docutils.parsers.rst import Directive, directives
+ from sphinx.errors import ConfigError
+ from sphinx.util import logging
+-from sphinx.util.display import status_iterator
++
++try:
++    from sphinx.util.display import status_iterator  # Sphinx 6.1
++except ModuleNotFoundError:
++    from sphinx.util import status_iterator
+ 
+ logger = logging.getLogger(__name__)
+ 

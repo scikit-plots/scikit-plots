@@ -16,6 +16,7 @@ the parts before it.
 | `06-opt-in-latex-thumbnails` | LaTeX thumbnail download is opt-in and bounded: HTTPS host allow-list, timeouts, no redirects, image type, per-file and total byte budgets, atomic writes, incremental purge, parallel merge. | Candidate (the timeout and the 404-saved-as-`.jpg` fix at least). |
 | `07-spelling` | Two misspellings in docstrings and comments. | Candidate. |
 | `08-visitor-arguments` | `visit_video_node_html` uses a `platform_url_privacy` passed to it (upstream overwrote it with the node's value first, so it had no effect); `additional_attr` defaults to `None`, not a shared `{}`, and refuses a non-mapping. | Candidate (the ignored argument). |
+| `09-sphinx-5` | `status_iterator` is imported from its place before Sphinx 6.1 when `sphinx.util.display` does not exist; the extensions support Sphinx 5.0. | Candidate. |
 
 ## When upstream changes `utils.py`
 

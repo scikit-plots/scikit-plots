@@ -1,0 +1,99 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_sphinx_lanes.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir",
+    "."
+  ],
+  "mutations": [
+    {
+      "label": "a suite nobody runs is not noticed",
+      "file": "tools/maint_tools/sphinx_lanes.py",
+      "old": "(real ^ (run_here | set(left_out)))",
+      "new": "((run_here | set(left_out)) - real)"
+    },
+    {
+      "label": "a suite run and left out is not noticed",
+      "file": "tools/maint_tools/sphinx_lanes.py",
+      "old": " | (run_here & set(left_out))",
+      "new": ""
+    },
+    {
+      "label": "a suite that is gone is not noticed",
+      "file": "tools/maint_tools/sphinx_lanes.py",
+      "old": " | missing)",
+      "new": ")"
+    },
+    {
+      "label": "a missing reason passes",
+      "file": "tools/maint_tools/sphinx_lanes.py",
+      "old": "if not all(left_out.values()) or not all(row.get(\"why\") for row in lanes.values()):",
+      "new": "if False:"
+    },
+    {
+      "label": "a folder without tests needs an entry",
+      "file": "tools/maint_tools/sphinx_lanes.py",
+      "old": "if any(path.rglob(\"test_*.py\"))",
+      "new": "if True"
+    },
+    {
+      "label": "the floor is compared as text",
+      "file": "tools/maint_tools/sphinx_lanes.py",
+      "old": "f\"{row['sphinx']}.\".startswith(f\"{floor}.\")",
+      "new": "row['sphinx'].startswith(floor)"
+    },
+    {
+      "label": "no floor is needed",
+      "file": "tools/maint_tools/sphinx_lanes.py",
+      "old": "if not floor or not any(",
+      "new": "if floor and not any("
+    },
+    {
+      "label": "two newest lanes",
+      "file": "tools/maint_tools/sphinx_lanes.py",
+      "old": "for row in lanes.values()) != 1",
+      "new": "for row in lanes.values()) > 1"
+    },
+    {
+      "label": "the newest lane is pinned",
+      "file": "tools/maint_tools/sphinx_lanes.py",
+      "old": "f\"sphinx=={version}\" if version else \"sphinx\"",
+      "new": "f\"sphinx=={version}\""
+    },
+    {
+      "label": "a wrong Sphinx runs the lane",
+      "file": "tools/maint_tools/sphinx_lanes.py",
+      "old": "if version and found != version:",
+      "new": "if False:"
+    },
+    {
+      "label": "a failed lane passes",
+      "file": "tools/maint_tools/sphinx_lanes.py",
+      "old": "return 1 if run(args.root, data, args.lane, args.python) else 0",
+      "new": "run(args.root, data, args.lane, args.python)"
+    },
+    {
+      "label": "a newer Sphinx is not reported",
+      "file": "tools/maint_tools/sphinx_lanes.py",
+      "old": "if found != newest:",
+      "new": "if False:"
+    },
+    {
+      "label": "the committed lanes lose the oldest",
+      "file": "tools/maint_tools/sphinx_lanes.json",
+      "old": "\"sphinx\": \"5.0.2\"",
+      "new": "\"sphinx\": \"6.2.1\""
+    },
+    {
+      "label": "a new extension is forgotten",
+      "file": "tools/maint_tools/sphinx_lanes.json",
+      "old": "    \"_sphinx_collection\",\n",
+      "new": ""
+    }
+  ]
+}

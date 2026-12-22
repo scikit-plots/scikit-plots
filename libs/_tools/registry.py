@@ -460,7 +460,7 @@ PACKAGES: tuple[Package, ...] = (
         # package or any module in it (measured: all modules import with
         # Sphinx alone). What single extensions use beyond that (a theme, an
         # HTTP client, ...) stays the choice of the project that enables them.
-        requires=("sphinx",),
+        requires=("sphinx>=5.0",),  # tested: tools/maint_tools/sphinx_lanes.json
         keywords=("scikit-plots", "sphinx", "documentation", "extension"),
         classifiers=("Framework :: Sphinx :: Extension",),
         # One extra per extension that imports something beyond Sphinx, named
