@@ -1,0 +1,3 @@
+- AI assistant: "Ask again" and "Edit" keep the question that is being written.
+  A second press while a question is being answered no longer asks twice.
+  Editing an earlier question can be cancelled.

@@ -1,0 +1,77 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_ask_again"
+  ],
+  "mutations": [
+    {
+      "label": "asking again shares nothing: a second press is sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (_askingAgain === canonicalQuestion ||\n",
+      "new": "        if (\n"
+    },
+    {
+      "label": "a running first answer is not noticed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                (running && !running.cancelled && running.question === canonicalQuestion)) {",
+      "new": "                false) {"
+    },
+    {
+      "label": "a stopped answer blocks its question",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "running && !running.cancelled && running.question",
+      "new": "running && running.question"
+    },
+    {
+      "label": "a failed question stays blocked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": ".then(done, done);",
+      "new": ".then(done, function () {});"
+    },
+    {
+      "label": "the changed context is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (drift) showNotification(drift, false);\n",
+      "new": ""
+    },
+    {
+      "label": "a second edit loses the draft",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!_parkedDraft) _parkedDraft = {",
+      "new": "        _parkedDraft = {"
+    },
+    {
+      "label": "the draft does not come back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (input) input.value = parked.text;\n",
+      "new": ""
+    },
+    {
+      "label": "the files do not come back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _setComposerReplayAttachmentContext(parked.attachmentContext);\n",
+      "new": ""
+    },
+    {
+      "label": "asking again empties the field",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!given) input.value = '';",
+      "new": "        input.value = '';"
+    },
+    {
+      "label": "asking again without the attached text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "text: replay.question, attachmentContext: replay.attachmentContext,",
+      "new": "text: replay.question,"
+    }
+  ]
+}

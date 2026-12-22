@@ -77,7 +77,7 @@ ok(review.includes("e.key === 'Escape'"), 'Escape cancels preflight');
 ok(review.includes("e.key === 'Tab'"), 'Tab focus is trapped inside preflight dialog');
 ok(review.includes("return Promise.resolve({ action: 'cancel'"), 'flagged data fails closed when dialog cannot be built');
 
-const submit = section('async function handleAIPanelSubmit()', '// ── API + stub');
+const submit = section('async function handleAIPanelSubmit(request)', '// ── API + stub');
 ok(submit.includes('await _privacyPreflightReview(outboundCandidate'), 'inference uses privacy preflight');
 ok(submit.indexOf('await _privacyPreflightReview(outboundCandidate') < submit.indexOf('_appendPanelMessage(questionText'), 'inference preflight runs before transcript mutation');
 ok(submit.includes("page_context: preparedPageContext.text"), 'inference preflight includes page context');
