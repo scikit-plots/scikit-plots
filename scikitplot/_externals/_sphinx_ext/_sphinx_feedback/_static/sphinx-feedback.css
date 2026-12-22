@@ -18,3 +18,13 @@
 .sphinx-feedback-quick-count[data-rating-position="right"]{padding-inline-start:.42rem;border-inline-start:1px solid currentColor;border-inline-start-color:color-mix(in srgb,currentColor 24%,transparent)}
 .sphinx-feedback-quick-count[data-rating-position="left"]{padding-inline-end:.42rem;border-inline-end:1px solid currentColor;border-inline-end-color:color-mix(in srgb,currentColor 24%,transparent)}
 @media(forced-colors:active){.sphinx-feedback-quick-count[data-rating-position="right"]{border-inline-start-color:CanvasText}.sphinx-feedback-quick-count[data-rating-position="left"]{border-inline-end-color:CanvasText}}
+
+.sphinx-feedback-length {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 0.78em;
+}
+
+.sphinx-feedback-field [aria-invalid='true'] {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}

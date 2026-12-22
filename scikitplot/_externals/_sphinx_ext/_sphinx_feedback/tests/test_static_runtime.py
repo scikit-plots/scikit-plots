@@ -176,6 +176,8 @@ function view() {
     details: byLabel("Detailed feedback") ? !byLabel("Detailed feedback").disabled : null,
     comment: byClass("sphinx-feedback-field")?.children.find((n) => n.tagName === "TEXTAREA")?.value ?? null,
     pressed: up.getAttribute("aria-pressed") === "true" ? "up" : down.getAttribute("aria-pressed") === "true" ? "down" : null,
+    open: byClass("sphinx-feedback-detail") ? !byClass("sphinx-feedback-detail").hidden : null,
+    notes: [...body.walk()].filter((n) => n.className === "sphinx-feedback-length").map((n) => n.hidden ? "" : n.textContent),
     recovery: !byClass("sphinx-feedback-recovery").hidden, retry: !byText("Try again").disabled,
     status: byClass("sphinx-feedback-status").textContent };
 }
@@ -195,6 +197,7 @@ load();
 for (const [action, net] of steps) {
   network = net || {}; requests = []; busyView = null; focused = "";
   const controller = window.__SPHINX_FEEDBACK_CONTROLLER__;
+  document.activeElement = network.moved_on ? new Element("a") : body;
   if (action === "load") load();
   else if (action === "up") await click(byLabel("Helpful"));
   else if (action === "down") await click(byLabel("Not helpful"));
@@ -202,6 +205,12 @@ for (const [action, net] of steps) {
   else if (action === "withdraw") await click(byText("Don't send"));
   else if (action === "other-id") for (const [key, text] of store) { const row = JSON.parse(text);
     row.sent[0].feedback_id = "feedback-" + "9".repeat(48); store.set(key, JSON.stringify(row)); }
+  else if (action.startsWith("type|")) { const [, what, text] = action.split("|"), field = what === "credit" ? "INPUT" : "TEXTAREA";
+    const node = [...body.walk()].find((n) => n.tagName === field); node.value = text.replace(/^(.+)\*(\d+)$/u, (_m, c, n) => c.repeat(Number(n)));
+    for (const fn of node.listeners.input) fn({}); }
+  else if (action.startsWith("rate|")) await click([...body.walk()].find((n) => n.className === "sphinx-feedback-rating" && n.getAttribute("data-rating") === action.slice(5)));
+  else if (action.startsWith("store|")) store.set("sphinx-feedback:draft:v1:docs:0.5:guide%2Finstall", action.slice(6));
+  else if (action === "send") await click(byText("Send feedback"));
   else if (action === "no-crypto") Object.defineProperty(globalThis.crypto, "subtle", { value: undefined });
   else { const [, rating, comment] = action.split("|"); controller.selected = Number(rating); controller.draftComment = (comment || "").replace(/^(.+)\*(\d+)$/u, (_m, c, n) => c.repeat(Number(n)));
     controller.sync(); await click(byText("Send feedback")); }
@@ -350,7 +359,7 @@ def test_try_again_sends_the_same_answer_under_the_same_id():
 def test_a_failed_retry_keeps_the_buttons_and_the_focus():
     _, second = _story(("up", DOWN), ("retry", DOWN))
     assert second["recovery"] and second["retry"]
-    assert second["focused"] == ""
+    assert second["focused"] == "sphinx-feedback-submit", "a locked button drops the keyboard; it comes back"
 
 
 def test_a_lost_reply_is_counted_once():
@@ -491,3 +500,85 @@ def test_a_stored_answer_with_another_id_is_not_used():
     out = _story(("up", DOWN), "other-id", "load", "up")
     assert out[2]["status"] == "" and not out[2]["recovery"]
     assert out[3]["requests"] == ["02:q1"]
+
+
+def test_typed_text_survives_a_reload_and_is_never_sent():
+    typed, rated, back, sent, after = _story(
+        "type|comment|The second figure is wrong.", "rate|-2", "load", "send", "load"
+    )
+    assert "The second figure is wrong." in typed["stored"]
+    assert (back["comment"], back["open"], back["requests"]) == ("The second figure is wrong.", True, [])
+    assert sent["requests"] == ["01:d-2"]
+    assert "second figure" not in sent["stored"]
+    assert (after["comment"], after["open"]) == ("", False)
+
+
+def test_emptying_the_form_and_not_sending_leave_no_draft():
+    steps = _story("type|comment|x", "type|comment|", ("detail|3|y", {"answers": ["offline"]}), "type|comment|later", "withdraw")
+    assert steps[1]["stored"] == ""
+    assert "later" in steps[3]["stored"]
+    assert "later" not in steps[4]["stored"] and "\"y\"" not in steps[4]["stored"]
+
+
+def test_a_draft_typed_after_an_unconfirmed_answer_is_the_newer_text():
+    steps = _story(("detail|3|first", {"answers": ["offline"]}), "type|comment|second", "load")
+    assert (steps[2]["comment"], steps[2]["recovery"]) == ("second", True)
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        "no JSON",
+        "null",
+        "[]",
+        '{"endpoint": "https://other.example.org/v1/feedback", "comment": "x", "contributor": "", "rating": null}',
+        '{"endpoint": "https://feedback.example.org/v1/feedback", "comment": 5, "contributor": "", "rating": null}',
+        '{"endpoint": "https://feedback.example.org/v1/feedback", "comment": "x", "contributor": "", "rating": 9}',
+    ],
+)
+def test_a_damaged_or_foreign_draft_is_removed(stored):
+    _, back = _story("store|" + stored, "load")
+    assert (back["comment"], back["open"], back["stored"]) == ("", False, "")
+
+
+def test_a_long_text_is_kept_whole_counted_and_not_sent_in_part():
+    room, near, full, over, sent = _story(
+        "type|comment|a*1799", "type|comment|a*1990", "type|comment|😀*2000", "type|comment|a*2500", "rate|3"
+    )
+    assert [step["notes"][0] for step in (room, near, full, over)] == [
+        "", "10 characters left.", "0 characters left.", "500 characters too long. The limit is 2000.",
+    ]
+    assert len(over["comment"]) == 2500
+    *_, refused = _story("type|comment|a*2500", "rate|3", "send")
+    assert refused["requests"] == []
+    assert refused["status"] == "Optional details must be at most 2000 characters."
+    assert len(refused["comment"]) == 2500
+    *_, sent = _story("type|comment|😀*2000", "rate|3", "send")
+    assert sent["saved"] == ["d3"], "the service counts the same characters"
+    *_, credit = _story("type|credit|n*81")
+    assert credit["notes"][1] == "1 character too long. The limit is 80."
+
+
+@pytest.mark.parametrize(
+    ("steps", "place"),
+    [
+        (["up"], "sphinx-feedback-status"),
+        ([("up", {"answers": [400]})], "sphinx-feedback-quick-btn"),
+        (["rate|3", "send"], "sphinx-feedback-status"),
+        ([("up", {"moved_on": True})], ""),
+    ],
+)
+def test_the_keyboard_stays_with_the_button_or_goes_to_the_message(steps, place):
+    assert _story(*steps)[-1]["focused"] == place
+
+
+def test_a_thumb_does_not_throw_a_typed_text_away():
+    _, pressed, sent = _story("type|comment|The link is dead.", "down", "send")
+    assert (pressed["requests"], pressed["comment"], pressed["open"]) == ([], "The link is dead.", True)
+    assert pressed["status"].startswith("You have typed a text.")
+    assert sent["saved"] == ["d-1"]
+
+
+def test_a_thumb_still_replaces_a_text_that_was_tried_already():
+    _, second = _story(("detail|3|first", {"answers": ["offline"]}), "up")
+    assert second["saved"] == ["q1"]

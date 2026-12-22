@@ -22,6 +22,10 @@ rating-telemetry or older-contract fallback.
   page, revision, and configured endpoint authority. A changed endpoint cannot silently
   receive an old answer. *Don't send* deletes its text and keeps only the random id. See
   [When delivery is uncertain](#when-delivery-is-uncertain).
+- A text that was typed and not sent is a draft: it stays in `sessionStorage` of this tab,
+  bound to site, docs channel, page and endpoint, so that a reload does not lose it. It is
+  never sent from there, and it is removed when an answer is received, with *Don't send*,
+  or when the reader empties the form.
 - Unknown fields, duplicate JSON object keys, non-finite JSON numbers, malformed page
   IDs, control-character credit, and oversized requests fail closed.
 - Request receipts are accepted by the browser only when the feedback ID, status, and

@@ -9,12 +9,16 @@
   // must never cross from one docs line into another.
   const PENDING_PREFIX = 'sphinx-feedback:pending:v3:';
   const ACCEPTED_PREFIX = 'sphinx-feedback:accepted:v2:';
+  const DRAFT_PREFIX = 'sphinx-feedback:draft:v1:';
   const MAX_RESPONSE_CHUNKS = 512;
   const MAX_RESPONSE_BYTES = 65536;
   const MAX_REQUEST_BYTES = 16 * 1024;
   const MAX_PENDING_STATE_CHARS = 12000;
   const MAX_UNCONFIRMED_ANSWERS = 5;
   const MAX_ACCEPTED_STATE_CHARS = 4096;
+  const MAX_DRAFT_STATE_CHARS = 40000;
+  const MAX_COMMENT = 2000;
+  const MAX_CREDIT = 80;
   const REQUEST_TIMEOUT_MS = 20000;
   const FEEDBACK_ID_RE = /^feedback-[0-9a-f]{48}$/;
   const HASH_RE = /^[0-9a-f]{64}$/;
@@ -182,8 +186,8 @@
       throw new Error('Public credit must not contain control characters.');
     }
     text = text.replace(/ +/g, ' ').replace(/^ +| +$/g, '');
-    if (codePointLength(text) > 80) {
-      throw new Error('Public credit must be at most 80 characters.');
+    if (codePointLength(text) > MAX_CREDIT) {
+      throw new Error(`Public credit must be at most ${MAX_CREDIT} characters.`);
     }
     if (text.toLowerCase() === 'anonymous') {
       throw new Error('“Anonymous” is reserved; leave public credit blank instead.');
@@ -193,13 +197,20 @@
 
   function normalizeComment(value) {
     const text = String(value || '').normalize('NFC').replace(/^[ \t\n\r]+|[ \t\n\r]+$/g, '');
-    if (codePointLength(text) > 2000) {
-      throw new Error('Optional details must be at most 2000 characters.');
+    if (codePointLength(text) > MAX_COMMENT) {
+      throw new Error(`Optional details must be at most ${MAX_COMMENT} characters.`);
     }
     if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) {
       throw new Error('Optional details contain unsupported control characters.');
     }
     return text;
+  }
+
+  /** What to say about the length of a text, counted as the service counts; '' while there is room. */
+  function lengthNote(value, limit) {
+    const left = limit - codePointLength(String(value || '').normalize('NFC').trim());
+    if (left < 0) return `${-left} character${left === -1 ? '' : 's'} too long. The limit is ${limit}.`;
+    return left <= limit / 10 ? `${left} character${left === 1 ? '' : 's'} left.` : '';
   }
 
   function stateKey(prefix, config) {
@@ -324,6 +335,54 @@
       sessionStorage.setItem(key, JSON.stringify(row));
     } catch {
       // sessionStorage may be unavailable. In-memory retry still works.
+    }
+  }
+
+  /**
+   * The text the reader typed and did not send, for this tab only.
+   *
+   * It is never sent from here. It belongs to the endpoint it was typed for,
+   * but not to a revision of the page: the words are the reader's, also when
+   * the page was built again meanwhile.
+   */
+  function readDraft(config) {
+    const key = stateKey(DRAFT_PREFIX, config);
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (!raw) return null;
+      const row = raw.length <= MAX_DRAFT_STATE_CHARS ? JSON.parse(raw) : null;
+      const rating = row?.rating;
+      if (
+        row?.endpoint === config.endpoint &&
+        typeof row.comment === 'string' &&
+        typeof row.contributor === 'string' &&
+        (rating === null || (Number.isInteger(rating) && rating >= -5 && rating <= 5))
+      ) {
+        return {
+          comment: config.comment_enabled ? row.comment : '',
+          contributor: config.contributor_enabled ? row.contributor : '',
+          rating,
+        };
+      }
+      sessionStorage.removeItem(key);
+    } catch {
+      try { sessionStorage.removeItem(key); } catch {}
+    }
+    return null;
+  }
+
+  /** Keep the draft, or remove it when nothing is typed. */
+  function writeDraft(config, comment, contributor, rating) {
+    try {
+      const key = stateKey(DRAFT_PREFIX, config);
+      const row = JSON.stringify({endpoint: config.endpoint, comment, contributor, rating});
+      if ((!comment && !contributor) || row.length > MAX_DRAFT_STATE_CHARS) {
+        sessionStorage.removeItem(key);
+      } else {
+        sessionStorage.setItem(key, row);
+      }
+    } catch {
+      // Without sessionStorage the text lives as long as the page.
     }
   }
 
@@ -694,6 +753,20 @@
         this.status = 'Your earlier feedback may not have been saved. ' + NEXT_STEPS;
         this.statusTone = 'warning';
       }
+      // Typed later than the answer above, if both are there.
+      const draft = this.accepted || !config.detailed_enabled ? null : readDraft(config);
+      if (draft) {
+        this.draftComment = draft.comment;
+        this.draftContributor = draft.contributor;
+        this.selected = draft.rating;
+        this.detailsOpen = true;
+      }
+    }
+
+    /** After every change of the form: remember it, then show it. */
+    edited() {
+      writeDraft(this.config, this.draftComment, this.draftContributor, this.selected);
+      this.sync();
     }
 
     addView(mount) {
@@ -816,6 +889,8 @@
       let submit = null;
       let comment = null;
       let contributor = null;
+      let commentNote = null;
+      let contributorNote = null;
       const ratingButtons = [];
       if (this.config.detailed_enabled) {
         detail = el('div', {
@@ -859,17 +934,17 @@
         if (this.config.comment_enabled) {
           const field = el('label', {class: 'sphinx-feedback-field'}, 'Optional details');
           comment = el('textarea', {
-            maxlength: '2000',
             rows: '3',
             placeholder: 'What worked, what did not, or what should improve?',
           });
           comment.value = this.draftComment;
           comment.addEventListener('input', () => {
             this.draftComment = comment.value;
-            this.sync();
+            this.edited();
           });
           field.append(comment);
-          detail.append(field);
+          commentNote = el('p', {class: 'sphinx-feedback-length', 'aria-live': 'polite', hidden: true});
+          detail.append(field, commentNote);
         }
         if (this.config.contributor_enabled) {
           const field = el(
@@ -879,17 +954,17 @@
           );
           contributor = el('input', {
             type: 'text',
-            maxlength: '80',
             autocomplete: 'off',
             placeholder: 'Nickname or name',
           });
           contributor.value = this.draftContributor;
           contributor.addEventListener('input', () => {
             this.draftContributor = contributor.value;
-            this.sync();
+            this.edited();
           });
           field.append(contributor);
-          detail.append(field);
+          contributorNote = el('p', {class: 'sphinx-feedback-length', 'aria-live': 'polite', hidden: true});
+          detail.append(field, contributorNote);
         }
         detail.append(
           el(
@@ -938,6 +1013,8 @@
         submit,
         comment,
         contributor,
+        commentNote,
+        contributorNote,
         ratingButtons,
         status,
         recovery,
@@ -945,16 +1022,24 @@
         withdraw,
       };
 
-      // These two disappear when they succeed: keep the keyboard in the widget.
-      const thenKeepFocus = async (action) => {
+      // A button that sends is locked while it works, and gone or locked when it
+      // succeeded: the browser then drops the keyboard. It goes back to the
+      // button, or to the message, unless the reader has moved on meanwhile.
+      const keepFocus = (button, holder, action) => button?.addEventListener('click', async () => {
         await action();
-        if (recovery.hidden) status.focus();
-      };
-      retry.addEventListener('click', () => thenKeepFocus(() => this.retry()));
-      withdraw.addEventListener('click', () => thenKeepFocus(() => this.withdraw()));
+        const now = document.activeElement;
+        if (now && now !== document.body && now !== button) return;
+        (button.disabled || holder.hidden ? status : button).focus({preventScroll: true});
+      });
+      keepFocus(retry, recovery, () => this.retry());
+      keepFocus(withdraw, recovery, () => this.withdraw());
+      keepFocus(down, actions, () => this.vote(-1));
+      keepFocus(up, actions, () => this.vote(1));
+      keepFocus(submit, detail, () => {
+        if (this.selected === null) return undefined;
+        return this.send(this.selected, 'detailed', this.draftComment, this.draftContributor);
+      });
 
-      down?.addEventListener('click', () => this.send(-1, 'quick', '', ''));
-      up?.addEventListener('click', () => this.send(1, 'quick', '', ''));
       expand?.addEventListener('click', () => {
         this.detailsOpen = !this.detailsOpen;
         this.sync();
@@ -963,18 +1048,9 @@
       ratingButtons.forEach((button) =>
         button.addEventListener('click', () => {
           this.selected = Number(button.dataset.rating);
-          this.sync();
+          this.edited();
         }),
       );
-      submit?.addEventListener('click', () => {
-        if (this.selected === null) return;
-        this.send(
-          this.selected,
-          'detailed',
-          this.draftComment,
-          this.draftContributor,
-        );
-      });
       return view;
     }
 
@@ -1024,6 +1100,16 @@
           }
           view.contributor.disabled = transportLocked;
         }
+        for (const [note, field, text, limit] of [
+          [view.commentNote, view.comment, this.draftComment, MAX_COMMENT],
+          [view.contributorNote, view.contributor, this.draftContributor, MAX_CREDIT],
+        ]) {
+          if (!note) continue;
+          const words = lengthNote(text, limit);
+          if (note.textContent !== words) note.textContent = words;
+          note.hidden = !words;
+          field.setAttribute('aria-invalid', String(words.includes('too long')));
+        }
         if (view.status) {
           view.status.textContent = this.status;
           view.status.hidden = !this.status;
@@ -1032,6 +1118,31 @@
         view.retry.disabled = transportLocked;
         view.withdraw.disabled = this.busy;
       });
+    }
+
+    /** Whether the form holds words that no attempt to send has carried yet. */
+    hasUnsentText() {
+      const last = this.pending?.sent.at(-1);
+      const comment = this.draftComment.trim();
+      const contributor = this.draftContributor.trim();
+      return Boolean(comment || contributor) &&
+        !(comment === (last?.comment || '') && contributor === (last?.contributor?.display_name || ''));
+    }
+
+    /**
+     * One press on a thumb. It sends the rating alone, so with a typed text it
+     * would throw the text away: then it only chooses the rating in the form.
+     */
+    async vote(rating) {
+      if (this.busy || this.accepted) return;
+      if (this.config.detailed_enabled && this.hasUnsentText()) {
+        this.selected = rating;
+        this.detailsOpen = true;
+        this.edited();
+        this.announce('You have typed a text. Press “Send feedback” to send it with this rating.');
+        return;
+      }
+      await this.send(rating, 'quick', '', '');
     }
 
     async send(rating, mode, rawComment, rawContributor) {
@@ -1099,6 +1210,7 @@
       this.selected = null;
       this.draftComment = '';
       this.draftContributor = '';
+      writeDraft(this.config, '', '', null);
       this.announce('This answer will not be sent again. The first attempt may have arrived.');
     }
 
@@ -1170,6 +1282,7 @@
       this.selected = mode === 'detailed' ? rating : null;
       this.draftComment = '';
       this.draftContributor = '';
+      writeDraft(this.config, '', '', null);
       this.detailsOpen = false;
       this.announce(message, 'success');
     }

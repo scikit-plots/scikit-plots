@@ -1,0 +1,99 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_static_runtime.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "a draft is not stored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "sessionStorage.setItem(key, row);",
+      "new": ""
+    },
+    {
+      "label": "an empty form leaves a draft",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "(!comment && !contributor) || ",
+      "new": ""
+    },
+    {
+      "label": "a draft of another endpoint is used",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "row?.endpoint === config.endpoint &&\n        typeof row.comment",
+      "new": "row &&\n        typeof row.comment"
+    },
+    {
+      "label": "a rating outside the scale is used",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "rating >= -5 && rating <= 5))\n      ) {\n        return {\n          comment: config",
+      "new": "true))\n      ) {\n        return {\n          comment: config"
+    },
+    {
+      "label": "the form stays closed after a reload",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "        this.selected = draft.rating;\n        this.detailsOpen = true;",
+      "new": "        this.selected = draft.rating;"
+    },
+    {
+      "label": "the draft stays after sending",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "      writeDraft(this.config, '', '', null);\n      this.detailsOpen = false;",
+      "new": "      this.detailsOpen = false;"
+    },
+    {
+      "label": "the draft stays after Don't send",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "      writeDraft(this.config, '', '', null);\n      this.announce('This answer will",
+      "new": "      this.announce('This answer will"
+    },
+    {
+      "label": "UTF-16 units are counted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "limit - codePointLength(String(value || '').normalize('NFC').trim())",
+      "new": "limit - String(value || '').normalize('NFC').trim().length"
+    },
+    {
+      "label": "the limit is off by one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "if (left < 0) return",
+      "new": "if (left <= 0) return"
+    },
+    {
+      "label": "the count is always shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "left <= limit / 10 ?",
+      "new": "left <= limit ?"
+    },
+    {
+      "label": "the keyboard is taken from a reader who moved on",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "if (now && now !== document.body && now !== button) return;",
+      "new": ""
+    },
+    {
+      "label": "the keyboard goes to a locked button",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "(button.disabled || holder.hidden ? status : button)",
+      "new": "(button)"
+    },
+    {
+      "label": "a thumb throws the text away",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "this.config.detailed_enabled && this.hasUnsentText()",
+      "new": "false"
+    },
+    {
+      "label": "a text already tried blocks the thumb",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "!(comment === (last?.comment || '') &&",
+      "new": "!(false &&"
+    }
+  ]
+}
