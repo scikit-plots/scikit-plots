@@ -106,6 +106,7 @@ _SECRET_HEADERS = frozenset(
         "cookie",
         "set-cookie",
         "x-api-key",
+        "x-model-key",
         "api-key",
         "x-auth-token",
         "x-hf-token",

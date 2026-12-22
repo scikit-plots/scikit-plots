@@ -45,7 +45,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from ._backend_model_catalog import BackendModelCatalog, models_url
+from ._backend_model_catalog import MODEL_ID, BackendModelCatalog, models_url
 from ._shared_logic import _validate_credential_destination
 
 if TYPE_CHECKING:
@@ -113,6 +113,9 @@ class ModelEndpoint:
         False when a credential it needs is not configured.
     label : str
         The provider's name for readers. Empty: the known name of ``provider``.
+    any_model : bool
+        Whether every model id is accepted. Only for a reader's own key, see
+        :mod:`._own_key`: then the provider decides, on the reader's account.
     """
 
     id: str
@@ -127,6 +130,7 @@ class ModelEndpoint:
     relays_contract: bool = False
     ready: bool = True
     label: str = ""
+    any_model: bool = False
 
     def name(self) -> str:
         """
@@ -175,6 +179,8 @@ class ModelEndpoint:
         -------
         bool
         """
+        if self.any_model:
+            return MODEL_ID.fullmatch(model) is not None
         if model in self.models():
             return True
         owner, slash, name = model.partition("/")
