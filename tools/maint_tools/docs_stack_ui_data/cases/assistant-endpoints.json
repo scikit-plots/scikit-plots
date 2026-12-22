@@ -1,0 +1,382 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_ai_assistant",
+ "sites": [
+  "main",
+  "learn"
+ ],
+ "cases": [
+  {
+   "id": "endpoints.wrong-address",
+   "title": "A wrong address says what is wrong with it",
+   "kind": "failure",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/wrong-address-gives-an-empty-message.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | A",
+    "fill | css: #ep-add-base | proxy.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "says | css: #ai-assistant-panel-ep-add-profile-form .ai-assistant-panel-ep-status--error | https"
+   ],
+   "hosts": [
+    "proxy.example.com"
+   ]
+  },
+  {
+   "id": "endpoints.simple-save-keeps-routes",
+   "title": "Saving in the simple view keeps the addresses of single features",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/simple-save-deletes-the-routes.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Gamma",
+    "click | css: #ai-assistant-panel-ep-add-profile-form .ai-assistant-panel-ep-mode-btn:text-is('Advanced')",
+    "fill | css: #ep-add-adv-base | https://alpha.example.com",
+    "fill | css: #ep-add-adv-chat | https://chat.example.com/v1/chat/completions",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "fill | label: HuggingFace dataset repo id | me/data",
+    "click | button: Save simple profile",
+    "wait | 0.6",
+    "says | css: #ai-assistant-panel-ep-active-routes | https://chat.example.com/v1/chat/completions"
+   ],
+   "hosts": [
+    "alpha.example.com",
+    "chat.example.com"
+   ]
+  },
+  {
+   "id": "endpoints.import-asks",
+   "title": "Importing does not replace the profile in use without asking",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/import-replaces-a-profile-in-use.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Mine",
+    "fill | css: #ep-add-base | https://mine.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "click | button: Import endpoint profiles from JSON",
+    "fill | css: #ai-assistant-panel-ep-import-json | {\"custom_mine\": {\"label\": \"Other\", \"base\": \"https://other.example.net\"}}",
+    "wait | 0.6",
+    "click | css: #ai-assistant-panel-ep-import-profiles-form button:has-text('Import profiles')",
+    "wait | 0.6",
+    "not-says | css: #ai-assistant-panel-ep-active-routes | other.example.net"
+   ],
+   "hosts": [
+    "mine.example.com",
+    "other.example.net"
+   ]
+  },
+  {
+   "id": "endpoints.import-names-refusals",
+   "title": "An import names the profile it refused",
+   "kind": "failure",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/import-does-not-say-what-was-refused.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Import endpoint profiles from JSON",
+    "fill | css: #ai-assistant-panel-ep-import-json | {\"home_server\": {\"label\": \"Home\", \"base\": \"http://192.168.0.1\"}}",
+    "wait | 0.6",
+    "click | css: #ai-assistant-panel-ep-import-profiles-form button:has-text('Import profiles')",
+    "wait | 0.6",
+    "says | css: #ai-assistant-panel-ep-import-profiles-form | home_server is"
+   ]
+  },
+  {
+   "id": "endpoints.follows-after-reopening",
+   "title": "A sheet that was closed and opened again shows what was saved",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/endpoint-sheet-stops-following-after-closing.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Alpha",
+    "fill | css: #ep-add-base | https://alpha.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "click | button: Close Endpoint Configuration",
+    "wait | 0.6",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "fill | label: Base service endpoint | https://second.example.com",
+    "click | button: Save simple profile",
+    "wait | 0.6",
+    "says | css: #ai-assistant-panel-ep-active-routes | https://second.example.com"
+   ],
+   "hosts": [
+    "alpha.example.com",
+    "second.example.com"
+   ]
+  },
+  {
+   "id": "endpoints.advanced-says-saved",
+   "title": "Saving the routing says so",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/saved-routing-is-not-confirmed.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Delta",
+    "fill | css: #ep-add-base | https://alpha.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "click | css: #ai-assistant-panel-ep-sheet .ai-assistant-panel-ep-body .ai-assistant-panel-ep-mode-btn:text-is('Advanced') >> nth=0",
+    "fill | css: .ai-assistant-panel-ep-route-input >> nth=1 | https://new.example.com/v1/chat/completions",
+    "click | button: Save routing",
+    "wait | 0.3",
+    "says | css: .ai-assistant-panel-ep-adv-save-row | Saved"
+   ],
+   "hosts": [
+    "alpha.example.com",
+    "new.example.com"
+   ]
+  },
+  {
+   "id": "endpoints.card-follows-saving",
+   "title": "A profile card shows the address that was saved",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/profile-cards-keep-old-values.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Delta",
+    "fill | css: #ep-add-base | https://alpha.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "click | css: [data-ep-key=custom_delta] .ai-assistant-panel-ep-card-detail-toggle, [data-ep-key=custom_delta] button:has-text('Show URLs')",
+    "fill | label: Base service endpoint | https://second.example.com",
+    "click | button: Save simple profile",
+    "wait | 0.6",
+    "says | css: [data-ep-key=custom_delta] | https://second.example.com"
+   ],
+   "hosts": [
+    "alpha.example.com",
+    "second.example.com"
+   ]
+  },
+  {
+   "id": "endpoints.publication-test-per-profile",
+   "title": "Another profile does not show the publication test of the first one",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/publication-test-stays-for-another-profile.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Test AI Learn publication",
+    "wait | 1.5",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Alpha",
+    "fill | css: #ep-add-base | https://alpha.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "says | css: #ai-assistant-panel-ep-sheet .ai-assistant-panel-ep-body | Checks disabled/stub/GitHub workflow policy"
+   ],
+   "hosts": [
+    "alpha.example.com"
+   ]
+  },
+  {
+   "id": "endpoints.add-once",
+   "title": "Two quick presses add one profile",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/double-press-adds-a-profile-twice.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Twice",
+    "fill | css: #ep-add-base | https://alpha.example.com",
+    "double-click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "count | css: [data-profile-source=custom] | 1"
+   ],
+   "hosts": [
+    "alpha.example.com"
+   ]
+  },
+  {
+   "id": "endpoints.typed-address-survives",
+   "title": "An address that is not saved yet survives a look at another profile",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/choosing-a-profile-drops-typed-text.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Alpha",
+    "fill | css: #ep-add-base | https://alpha.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "fill | label: Base service endpoint | https://typed.example.com",
+    "click | css: [data-ep-key=default] .ai-assistant-panel-ep-card-label",
+    "wait | 0.5",
+    "click | css: [data-ep-key=custom_alpha] .ai-assistant-panel-ep-card-label",
+    "wait | 0.5",
+    "holds | label: Base service endpoint | https://typed.example.com"
+   ],
+   "hosts": [
+    "alpha.example.com",
+    "typed.example.com"
+   ]
+  },
+  {
+   "id": "endpoints.conf-helper-agrees",
+   "title": "The conf.py helper shows the form it names",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/conf-helper-shows-another-form.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Alpha",
+    "fill | css: #ep-add-base | https://alpha.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "click | button: Open conf.py endpoint profile helper",
+    "click | css: #ai-assistant-panel-ep-conf-helper button:text-is('Expanded')",
+    "click | css: [data-ep-key=default] .ai-assistant-panel-ep-card-label",
+    "wait | 0.5",
+    "says | css: #ai-assistant-panel-ep-conf-helper pre | /v1/chat/completions"
+   ],
+   "hosts": [
+    "alpha.example.com"
+   ]
+  },
+  {
+   "id": "endpoints.key-preview",
+   "title": "A name in another script gets a key preview",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/key-preview-is-not-the-key.md",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Мой прокси",
+    "wait | 0.5",
+    "not-says | css: .ai-assistant-panel-ep-key-preview-value | (enter a name)"
+   ]
+  },
+  {
+   "id": "endpoints.import-is-text",
+   "title": "A name from an imported file is shown as text and runs nothing",
+   "kind": "hostile",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Import endpoint profiles from JSON",
+    "fill | css: #ai-assistant-panel-ep-import-json | {\"zz\": {\"label\": \"<img src=x onerror=alert(1)>\", \"base\": \"https://a.example.com\"}}",
+    "wait | 0.6",
+    "click | css: #ai-assistant-panel-ep-import-profiles-form button:has-text('Import profiles')",
+    "wait | 0.6",
+    "says | css: [data-ep-key=zz] | <img src=x"
+   ],
+   "hosts": [
+    "a.example.com"
+   ]
+  },
+  {
+   "id": "endpoints.delete-asks",
+   "title": "A profile is deleted after a second press only",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "wait | 1",
+    "click | button: Add custom endpoint profile",
+    "fill | css: #ep-add-name | Alpha",
+    "fill | css: #ep-add-base | https://alpha.example.com",
+    "click | css: #ai-assistant-panel-ep-add-profile-form > button:last-child",
+    "wait | 2.5",
+    "click | button: Delete profile: Alpha",
+    "see | css: [data-ep-key=custom_alpha]",
+    "click | button: Delete profile: Alpha",
+    "wait | 0.4",
+    "not-see | css: [data-ep-key=custom_alpha]",
+    "see | css: [data-ep-key=default].ai-assistant-panel-ep-card--active"
+   ],
+   "hosts": [
+    "alpha.example.com"
+   ]
+  }
+ ]
+}
