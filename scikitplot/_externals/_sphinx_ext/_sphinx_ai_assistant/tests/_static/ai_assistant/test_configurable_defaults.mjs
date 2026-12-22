@@ -23,13 +23,13 @@ function runtime(cfg={}, seed={}) {
 }
 
 let r=runtime();
-eq(r.api.review(),true,'built-in maintainer review default is true');
+eq(r.api.review(),false,'no reader choice: nothing is sent, whatever the site sets');
 eq(r.api.page(),false,'built-in page integration default is false');
 eq(r.api.stream(),true,'built-in streaming preference default is true');
 eq(r.api.effectiveStream(),true,'streaming is effective when capability and preference are on');
 
 r=runtime({panelFeedbackReviewDefault:false,panelPageIntegrationDefault:true,panelStreamingDefault:false,panelApiStreaming:true});
-eq(r.api.review(),false,'site can configure maintainer review initial value');
+eq(r.api.review(),false,'the site cannot agree for the reader');
 eq(r.api.page(),true,'site can configure page integration initial value');
 eq(r.api.stream(),false,'site can configure streaming initial value');
 eq(r.api.effectiveStream(),false,'streaming preference off disables runtime SSE');

@@ -1134,9 +1134,9 @@ Sites: main, learn · windows: desktop · effect: model
 
 </details>
 
-<details><summary><code>answer.rating-is-private-first</code> (edge) A thumb alone sends nothing</summary>
+<details><summary><code>answer.rating-is-private-first</code> (edge) A thumb alone sends nothing, "Send" sends that one</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/one-press-on-a-thumb-sends-question-answer-and-files.md`
+Sites: main, learn · windows: desktop, phone · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1147,6 +1147,9 @@ Sites: main, learn · windows: desktop, phone · effect: publish · **known defe
 7. Press `.ai-assistant-fbk-quick-btn[data-value='-1']`
 8. Wait 1 s
 9. → 0 request(s) went to the feedback service since the page was opened
+10. Press the button **Send to the maintainers**
+11. Wait 1.5 s
+12. → 1 request(s) went to the feedback service since the page was opened
 
 </details>
 
