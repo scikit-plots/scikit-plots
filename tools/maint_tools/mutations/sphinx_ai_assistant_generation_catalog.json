@@ -14,8 +14,8 @@
     {
       "label": "catalog: test backends ordered before live",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
-      "old": "key=lambda r: (r[\"execution\"] != \"live\", r[\"id\"])",
-      "new": "key=lambda r: (r[\"execution\"] == \"live\", r[\"id\"])"
+      "old": "(r[0][\"execution\"] != \"live\", r[1], r[0][\"id\"])",
+      "new": "(r[0][\"execution\"] == \"live\", r[1], r[0][\"id\"])"
     },
     {
       "label": "catalog: a test-only modality reported live",
@@ -32,8 +32,8 @@
     {
       "label": "catalog: backend list unbounded",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
-      "old": "    return ordered[:MAX_BACKENDS]",
-      "new": "    return ordered"
+      "old": "    if len(ordered) > MAX_BACKENDS:\n",
+      "new": "    if False:\n"
     },
     {
       "label": "catalog: not-ready text routes listed",
@@ -62,13 +62,13 @@
     {
       "label": "app: HF path readiness ignores HF_TOKEN",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "        ready = bool(BACKEND_URL) or provider != \"huggingface\" or bool(HF_TOKEN)",
-      "new": "        ready = True"
+      "old": "            ready=bool(HF_TOKEN),\n",
+      "new": "            ready=True,\n"
     },
     {
       "label": "app: catalog not published",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "    caps[\"generation_catalog\"] = build_generation_catalog(\n        caps, _generation_text_backends()\n    )\n",
+      "old": "    caps[\"generation_catalog\"] = build_generation_catalog(\n        caps, _generation_text_backends(endpoints)\n    )\n",
       "new": ""
     }
   ]

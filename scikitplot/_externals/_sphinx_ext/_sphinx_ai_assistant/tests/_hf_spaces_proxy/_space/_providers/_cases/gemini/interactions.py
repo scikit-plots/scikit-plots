@@ -24,6 +24,7 @@ from ......._hf_spaces_proxy._space._providers.policy import (
 from ......._hf_spaces_proxy._space._utils._chat_contract import ChatRequest
 from ......._hf_spaces_proxy._space._utils._resource_contract import ResourceDescriptor, VerifiedResource
 from ......._hf_spaces_proxy._space._utils._resource_transport import ResourceUpload
+from ...._serving import serving
 
 
 def _chat(*, model="gemini-3.8-flash", stream=False):
@@ -346,7 +347,7 @@ def test_enabled_health_intersects_gemini_executor_routes(monkeypatch) -> None:
     monkeypatch.setattr(app, "BACKEND_AUTH_TOKEN", "secret")
     app._RESOURCE_EXECUTOR_REGISTRY.register("gemini", FakeGemini())
     try:
-        doc = app._resource_capability_doc("gemini-3.8-flash")
+        doc = app._resource_capability_doc("gemini-3.8-flash", serving(app, "gemini-3.8-flash"))
     finally:
         app._RESOURCE_EXECUTOR_REGISTRY.unregister("gemini")
     assert doc["execution"] == "enabled"

@@ -235,10 +235,10 @@ def test_chat_accepts_exactly_the_live_list(monkeypatch):
     from ....._hf_spaces_proxy._space._utils._chat_contract import ChatContractError
 
     app = _live(monkeypatch, ["org/current"])
-    assert app._allowed_models() == ("org/current",)
-    assert json.loads(app._server_owned_chat_body(_envelope("org/current")))["model"] == "org/current"
+    assert app.accepted_models(app._default_endpoints()) == ("org/current",)
+    assert json.loads(app._server_owned_chat_body(_envelope("org/current"), app._default_endpoints()))["model"] == "org/current"
     with pytest.raises(ChatContractError) as caught:
-        app._server_owned_chat_body(_envelope("org/retired"))
+        app._server_owned_chat_body(_envelope("org/retired"), app._default_endpoints())
     assert app._chat_contract_error_code(caught.value) == "PROXY_MODEL_NOT_ALLOWED"
 
 
@@ -250,15 +250,15 @@ def test_an_empty_live_list_fails_closed(monkeypatch):
     model = "meta-llama/Llama-3.3-70B-Instruct"
     monkeypatch.setattr(app, "ALLOWED_MODELS", (model,))
     with pytest.raises(ChatContractError):
-        app._server_owned_chat_body(_envelope(model))
-    assert app._resource_model_allowed(model) is False
+        app._server_owned_chat_body(_envelope(model), app._default_endpoints())
+    assert app._resource_model_allowed(model, app._default_endpoints()) is False
 
 
 def test_the_catalog_names_nebius_for_text_and_document(monkeypatch):
     app = _live(monkeypatch, ["org/a", "org/b"])
-    rows = app._generation_text_backends()
+    rows = app._generation_text_backends(app._default_endpoints())
     assert [(r["id"], r["provider"]) for r in rows] == [("org/a", "nebius"), ("org/b", "nebius")]
-    caps = app._public_capabilities()
+    caps = app._public_capabilities(app._default_endpoints())
     assert caps["model_catalog"]["source"] == "live" and caps["model_catalog"]["models"] == 2
     modalities = {m["modality"]: m for m in caps["generation_catalog"]["modalities"]}
     assert {b["provider"] for b in modalities["text"]["backends"]} == {"nebius"}
@@ -270,8 +270,9 @@ def test_the_static_source_is_unchanged_without_a_live_catalog(monkeypatch):
     from ....._hf_spaces_proxy._space import _server as app
 
     monkeypatch.setattr(app, "_BACKEND_MODELS", None)
-    assert app._allowed_models() == app.ALLOWED_MODELS
-    assert app._public_capabilities()["model_catalog"] == {
+    # The same models; their order follows the endpoints (Hugging Face first).
+    assert sorted(app.accepted_models(app._default_endpoints())) == sorted(app.ALLOWED_MODELS)
+    assert app._public_capabilities(app._default_endpoints())["model_catalog"] == {
         "source": "static",
         "models": len(app.ALLOWED_MODELS),
     }

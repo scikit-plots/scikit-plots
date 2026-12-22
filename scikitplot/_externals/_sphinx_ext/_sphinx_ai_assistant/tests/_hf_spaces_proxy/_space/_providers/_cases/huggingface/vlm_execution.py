@@ -23,6 +23,7 @@ from ......._hf_spaces_proxy._space._providers.policy import (
 from ......._hf_spaces_proxy._space._utils._chat_contract import ChatRequest
 from ......._hf_spaces_proxy._space._utils._resource_contract import ResourceDescriptor, VerifiedResource
 from ......._hf_spaces_proxy._space._utils._resource_transport import ResourceUpload
+from ...._serving import serving
 
 
 def _upload(data: bytes, *, mime="image/png", modality="image", name="x.png", rid="img") -> ResourceUpload:
@@ -213,12 +214,12 @@ def test_health_intersects_hf_execution_with_exact_vlm_routes(monkeypatch) -> No
     monkeypatch.setattr(app, "HF_BASE", "https://router.huggingface.co")
     app._configure_resource_executors(object())
     try:
-        vlm = app._resource_capability_doc("zai-org/GLM-4.5V")
+        vlm = app._resource_capability_doc("zai-org/GLM-4.5V", serving(app, "zai-org/GLM-4.5V"))
         assert vlm["adapter"] == "huggingface" and vlm["execution"] == "enabled"
         assert vlm["routes"]["image"] == ["native"]
         assert vlm["route_constraints"]["image"]["native"]["max_file_bytes"] == 8 * 1024 * 1024
         assert vlm["routes"]["video"] == ["unsupported"]
-        text_model = app._resource_capability_doc("openai/gpt-oss-120b")
+        text_model = app._resource_capability_doc("openai/gpt-oss-120b", serving(app, "openai/gpt-oss-120b"))
         assert text_model["execution"] == "enabled"
         assert text_model["routes"]["text"] == ["context"]
         assert text_model["routes"]["image"] == ["unsupported"]

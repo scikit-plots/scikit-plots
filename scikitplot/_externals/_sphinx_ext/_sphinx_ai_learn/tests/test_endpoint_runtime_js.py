@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -182,7 +183,8 @@ def test_the_runtime_reads_the_catalog_where_the_proxy_publishes_it():
     if not proxy.is_file():
         pytest.skip("the proxy source is not installed next to this extension")
     src = proxy.read_text(encoding="utf-8")
-    assert '"capabilities": _public_capabilities(),' in src
+    # Where the catalog sits, not how the proxy builds it: "/" and "/health".
+    assert len(re.findall(r'^ +"capabilities": _public_capabilities\(', src, re.M)) == 2
     assert 'caps["generation_catalog"] = build_generation_catalog(' in src
     runtime = SCRIPT.read_text(encoding="utf-8")
     ui = (SCRIPT.parent / "generation-ui.js").read_text(encoding="utf-8")

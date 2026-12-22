@@ -13,6 +13,18 @@ from ......._hf_spaces_proxy._space._providers.executor import ProviderPrivateRe
 from ......._hf_spaces_proxy._space._utils._chat_contract import ChatRequest
 from ......._hf_spaces_proxy._space._utils._resource_contract import ResourceDescriptor, VerifiedResource
 from ......._hf_spaces_proxy._space._utils._resource_transport import ResourceUpload
+from ......._hf_spaces_proxy._space._utils._model_endpoints import ModelEndpoint
+from ...._serving import serving
+
+
+#: The official OpenAI backend, as ``BACKEND_URL`` configures it.
+OPENAI = ModelEndpoint(
+    id="backend",
+    provider="openai",
+    url="https://api.openai.com/v1/responses",
+    timeout_s=30.0,
+    executor="openai",
+)
 
 
 def _chat(model="gpt-5.4"):
@@ -47,7 +59,7 @@ def test_enabled_openai_health_filters_unimplemented_extract_route(monkeypatch):
     monkeypatch.setattr(app, "BACKEND_RESOURCE_ADAPTER", "openai")
     app._RESOURCE_EXECUTOR_REGISTRY.register("openai", E())
     try:
-        doc = app._resource_capability_doc("gpt-5.4")
+        doc = app._resource_capability_doc("gpt-5.4", serving(app, "gpt-5.4"))
     finally:
         app._RESOURCE_EXECUTOR_REGISTRY.unregister("openai")
     assert doc["execution"] == "enabled"
@@ -76,8 +88,8 @@ def test_enabled_anthropic_health_keeps_model_specific_tool_truth(monkeypatch):
     monkeypatch.setattr(app, "BACKEND_RESOURCE_ADAPTER", "anthropic")
     app._RESOURCE_EXECUTOR_REGISTRY.register("anthropic", E())
     try:
-        unknown = app._resource_capability_doc("claude-x")
-        supported = app._resource_capability_doc("claude-sonnet-4-6")
+        unknown = app._resource_capability_doc("claude-x", serving(app, "claude-x"))
+        supported = app._resource_capability_doc("claude-sonnet-4-6", serving(app, "claude-sonnet-4-6"))
     finally:
         app._RESOURCE_EXECUTOR_REGISTRY.unregister("anthropic")
     assert unknown["routes"]["archive"] == ["unsupported"]
@@ -157,13 +169,10 @@ class _ExecutorRegistry:
 @pytest.mark.asyncio
 async def test_server_rejects_unimplemented_route_before_provider_prepare(monkeypatch):
     ex = _Executor()
-    monkeypatch.setattr(
-        app, "_resource_adapter_name_for_model", lambda _model: "openai"
-    )
     monkeypatch.setattr(app, "_RESOURCE_PROVIDER_REGISTRY", _ProviderRegistry())
     monkeypatch.setattr(app, "_RESOURCE_EXECUTOR_REGISTRY", _ExecutorRegistry(ex))
     response = await app._execute_resource_chat(
-        chat_req=_chat(), uploads=(_upload(),)
+        chat_req=_chat(), uploads=(_upload(),), endpoint=OPENAI
     )
     assert response.status_code in {400, 422, 501, 502}
     assert ex.prepare_calls == 0

@@ -1,0 +1,3 @@
+- The proxy's ``BACKEND_URL`` is now the default for sites whose profile lists
+  no ``endpoints``. It no longer replaces the provider of the sites that do,
+  which includes the three shipped profiles.

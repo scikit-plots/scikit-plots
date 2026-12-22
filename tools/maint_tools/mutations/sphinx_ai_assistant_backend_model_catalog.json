@@ -74,8 +74,8 @@
     {
       "label": "app ignores the live list",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "    return _BACKEND_MODELS.models() if _BACKEND_MODELS is not None else ALLOWED_MODELS\n",
-      "new": "    return ALLOWED_MODELS\n"
+      "old": "            catalog=_BACKEND_MODELS,\n",
+      "new": "            catalog=None,\n"
     },
     {
       "label": "app accepts a non-chat BACKEND_URL",

@@ -25,6 +25,18 @@ from ......._hf_spaces_proxy._space._utils._resource_contract import (
     VerifiedResource,
 )
 from ......._hf_spaces_proxy._space._utils._resource_transport import ResourceUpload
+from ......._hf_spaces_proxy._space._utils._model_endpoints import ModelEndpoint
+from ...._serving import serving
+
+
+#: The official OpenAI backend, as ``BACKEND_URL`` configures it.
+OPENAI = ModelEndpoint(
+    id="backend",
+    provider="openai",
+    url="https://api.openai.com/v1/responses",
+    timeout_s=30.0,
+    executor="openai",
+)
 
 
 def _chat(*, stream: bool, resources=()) -> ChatRequest:
@@ -312,10 +324,9 @@ class _FakeChatExecutor:
 async def test_common_buffered_execution_releases_provider_before_return(monkeypatch) -> None:
     upload = _upload("r0", b"abc", modality="document", mime="application/pdf", name="x.pdf")
     ex = _FakeChatExecutor(stream=False)
-    monkeypatch.setattr(app, "_resource_adapter_name_for_model", lambda model: "openai")
     monkeypatch.setattr(app, "_RESOURCE_PROVIDER_REGISTRY", _FakeRegistry(_FakeAdapter()))
     monkeypatch.setattr(app, "_RESOURCE_EXECUTOR_REGISTRY", _FakeRegistry(ex))
-    response = await app._execute_resource_chat(chat_req=_chat(stream=False), uploads=(upload,))
+    response = await app._execute_resource_chat(chat_req=_chat(stream=False), uploads=(upload,), endpoint=OPENAI)
     assert response.status_code == 200
     assert ex.events == ["prepare", "open", "buffer", "release"]
     assert b"file-private" not in response.body
@@ -325,10 +336,9 @@ async def test_common_buffered_execution_releases_provider_before_return(monkeyp
 async def test_common_stream_execution_defers_cleanup_until_stream_closes(monkeypatch) -> None:
     upload = _upload("r0", b"abc", modality="document", mime="application/pdf", name="x.pdf")
     ex = _FakeChatExecutor(stream=True)
-    monkeypatch.setattr(app, "_resource_adapter_name_for_model", lambda model: "openai")
     monkeypatch.setattr(app, "_RESOURCE_PROVIDER_REGISTRY", _FakeRegistry(_FakeAdapter()))
     monkeypatch.setattr(app, "_RESOURCE_EXECUTOR_REGISTRY", _FakeRegistry(ex))
-    response = await app._execute_resource_chat(chat_req=_chat(stream=True), uploads=(upload,))
+    response = await app._execute_resource_chat(chat_req=_chat(stream=True), uploads=(upload,), endpoint=OPENAI)
     assert response.status_code == 200
     assert ex.events == ["prepare", "open"]
     iterator = response.body_iterator
@@ -343,10 +353,9 @@ async def test_common_stream_execution_defers_cleanup_until_stream_closes(monkey
 async def test_provider_rejection_closes_private_handle_and_hides_body(monkeypatch) -> None:
     upload = _upload("r0", b"abc", modality="document", mime="application/pdf", name="x.pdf")
     ex = _FakeChatExecutor(stream=False, status=403)
-    monkeypatch.setattr(app, "_resource_adapter_name_for_model", lambda model: "openai")
     monkeypatch.setattr(app, "_RESOURCE_PROVIDER_REGISTRY", _FakeRegistry(_FakeAdapter()))
     monkeypatch.setattr(app, "_RESOURCE_EXECUTOR_REGISTRY", _FakeRegistry(ex))
-    response = await app._execute_resource_chat(chat_req=_chat(stream=False), uploads=(upload,))
+    response = await app._execute_resource_chat(chat_req=_chat(stream=False), uploads=(upload,), endpoint=OPENAI)
     assert response.status_code == 403
     assert ex.events == ["prepare", "open", "release"]
     assert b"PRIVATE PROVIDER ERROR" not in response.body
@@ -381,9 +390,8 @@ async def test_end_to_end_openai_buffered_resource_chain_uploads_executes_delete
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
         ex = OpenAIResourceExecutor(api_key="sk-private", client=client)
-        monkeypatch.setattr(app, "_resource_adapter_name_for_model", lambda model: "openai")
         monkeypatch.setattr(app, "_RESOURCE_EXECUTOR_REGISTRY", _FakeRegistry(ex))
-        response = await app._execute_resource_chat(chat_req=_chat(stream=False), uploads=(upload,))
+        response = await app._execute_resource_chat(chat_req=_chat(stream=False), uploads=(upload,), endpoint=OPENAI)
 
     assert response.status_code == 200
     assert json.loads(response.body)["choices"][0]["message"]["content"] == "reviewed"
@@ -423,9 +431,8 @@ async def test_end_to_end_openai_stream_cleanup_happens_after_downstream_close(m
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
         ex = OpenAIResourceExecutor(api_key="sk-private", client=client)
-        monkeypatch.setattr(app, "_resource_adapter_name_for_model", lambda model: "openai")
         monkeypatch.setattr(app, "_RESOURCE_EXECUTOR_REGISTRY", _FakeRegistry(ex))
-        response = await app._execute_resource_chat(chat_req=_chat(stream=True), uploads=(upload,))
+        response = await app._execute_resource_chat(chat_req=_chat(stream=True), uploads=(upload,), endpoint=OPENAI)
         assert calls == [("POST", "/v1/files"), ("POST", "/v1/responses")]
         iterator = response.body_iterator
         first = await anext(iterator)
@@ -485,7 +492,7 @@ def test_capability_document_flips_enabled_only_after_authorized_registration(mo
     monkeypatch.setattr(app, "BACKEND_AUTH_TOKEN", "sk-private")
     app._configure_resource_executors(object())
     try:
-        doc = app._resource_capability_doc("gpt-5.4")
+        doc = app._resource_capability_doc("gpt-5.4", serving(app, "gpt-5.4"))
         assert doc["adapter"] == "openai"
         assert doc["execution"] == "enabled"
         assert doc["routes"]["document"] == ["native"]

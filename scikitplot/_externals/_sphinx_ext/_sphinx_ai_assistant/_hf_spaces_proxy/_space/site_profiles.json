@@ -1,11 +1,22 @@
 {
   "contract": "proxy.site-profiles.v1",
   "defaults": {},
+  "endpoints": [
+    {
+      "id": "nebius",
+      "provider": "nebius",
+      "url": "https://api.tokenfactory.nebius.com/v1/chat/completions",
+      "token_env": "AI_MODEL_TOKEN_NEBIUS",
+      "catalog": "live",
+      "note": "Nebius Token Factory: text and document. It serves no images."
+    }
+  ],
   "profiles": [
     {
       "site_id": "scikit-plots",
       "origins": ["https://scikit-plots.github.io"],
       "features": ["assistant", "feedback"],
+      "endpoints": ["huggingface", "model-space"],
       "capabilities": {
         "feedback": {"routes": ["scikit-plots-docs"]}
       }
@@ -14,6 +25,7 @@
       "site_id": "scikit-plots-learn",
       "origins": ["https://scikit-plots-learn.readthedocs.io"],
       "features": ["assistant", "feedback", "learn"],
+      "endpoints": ["huggingface", "model-space"],
       "capabilities": {
         "learn_publication": {"target": "github-learn-ai"},
         "feedback": {"routes": ["scikit-plots-learn-docs"]}
@@ -23,6 +35,7 @@
       "site_id": "sphinx-ai-learn-template",
       "origins": ["https://sphinx-ai-learn-template.readthedocs.io"],
       "features": ["learn"],
+      "endpoints": ["nebius", "huggingface"],
       "capabilities": {
         "learn_publication": {"target": "github-template-ai"}
       }

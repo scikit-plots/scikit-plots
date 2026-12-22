@@ -232,7 +232,7 @@ def test_proxy_public_root_does_not_expose_deployment_topology() -> None:
     assert '"hf_token_type": "unknown"' in root
     assert '"hf_dataset_token_type": "unknown"' in root
     assert '"target_count": len(storage_targets)' in root
-    assert '"capabilities": _public_capabilities()' in root
+    assert '"capabilities": _public_capabilities(_site_endpoints(request.headers))' in root
     assert '"Cache-Control": "no-store"' in root
 
 

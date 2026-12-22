@@ -7,7 +7,6 @@ import importlib
 import json
 import pathlib
 import sys
-from urllib.parse import urlsplit
 
 import pytest
 
@@ -107,43 +106,6 @@ def test_reasoning_intent_is_mapped_by_server_owned_field_names() -> None:
     assert out["thinking"] == {"type": "enabled", "budget_tokens": 900}
 
 
-def test_path1_never_receives_hf_token() -> None:
-    url, headers, _ = shared._resolve_upstream_url(
-        b'{"model":"Qwen/safe"}',
-        backend_url="https://backend.example/v1/chat/completions",
-        hf_token="hf-super-secret",
-        backend_auth_token="backend-only-token",
-    )
-    # Compare the parsed origin, not a string prefix: `startswith` also accepts
-    # `https://backend.example.evil.com/...`, so the assertion would pass on
-    # exactly the misrouting it exists to rule out.
-    parsed = urlsplit(url)
-    assert (parsed.scheme, parsed.netloc) == ("https", "backend.example")
-    assert parsed.path == "/v1/chat/completions"
-    assert headers["Authorization"] == "Bearer backend-only-token"
-    assert "hf-super-secret" not in repr(headers)
-
-
-def test_path2_uses_only_dedicated_space_token() -> None:
-    _url, headers, _ = shared._resolve_upstream_url(
-        b'{"model":"scikit-plots/model"}',
-        backend_url="",
-        hf_token="hf-inference-secret",
-        hf_spaces_auth_token="space-only-token",
-    )
-    assert headers["Authorization"] == "Bearer space-only-token"
-    assert "hf-inference-secret" not in repr(headers)
-
-
-def test_path3_hf_token_stays_on_hf_router() -> None:
-    url, headers, _ = shared._resolve_upstream_url(
-        b'{"model":"Qwen/safe"}', backend_url="", hf_token="hf-inference-secret",
-        hf_spaces_model_namespaces=(),
-    )
-    assert url == "https://router.huggingface.co/v1/chat/completions"
-    assert headers["Authorization"] == "Bearer hf-inference-secret"
-
-
 @pytest.mark.parametrize(
     ("url", "kind"),
     [
@@ -172,7 +134,8 @@ def test_app_rejects_openai_body_before_forwarding() -> None:
             json.dumps({
                 "model": app.DEFAULT_MODEL,
                 "messages": [{"role": "user", "content": "hello"}],
-            }).encode()
+            }).encode(),
+            app._default_endpoints(),
         )
 
 

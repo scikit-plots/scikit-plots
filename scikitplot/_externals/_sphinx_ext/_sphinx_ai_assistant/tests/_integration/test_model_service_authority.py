@@ -65,10 +65,9 @@ def test_proxy_path2_preserves_structured_contract() -> None:
     forward = src[src.index("async def _forward("):src.index("def _server_owned_chat_body", src.index("async def _forward("))]
     assert "structured_body: bytes | None = None" in forward
     assert "wire_body = structured_body if _path2_contract else body" in forward
-    assert "and not BACKEND_URL" in forward
-    assert 'url.rstrip("/") == HF_SPACES_MODEL_URL.rstrip("/")' in forward
+    assert "structured_body is not None and endpoint.relays_contract" in forward
     route_src = src[src.index('@app.post("/v1/chat/completions")'):src.index('@app.post("/v1/contribute")')]
-    assert route_src.count("_forward(upstream_body, structured_body=body)") == 1
+    assert route_src.count("_forward(upstream_body, endpoint=endpoint, structured_body=body)") == 1
 
 
 def test_model_readme_no_longer_documents_openai_messages_as_public_contract() -> None:

@@ -242,7 +242,7 @@ def test_public_capability_does_not_expose_credentials(monkeypatch) -> None:
     registry = ProviderArtifactOutputRegistry()
     registry.register(StubProviderArtifactOutputExecutor())
     monkeypatch.setattr(app, "_PROVIDER_ARTIFACT_OUTPUT_REGISTRY", registry)
-    rendered = json.dumps(app._public_capabilities()["provider_artifact_output"], sort_keys=True)
+    rendered = json.dumps(app._public_capabilities(app._default_endpoints())["provider_artifact_output"], sort_keys=True)
     assert "super-secret-token" not in rendered
     assert "artifact-secret-token" not in rendered
     assert "Authorization" not in rendered

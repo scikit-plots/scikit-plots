@@ -1,0 +1,202 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__model_endpoints.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__generation_catalog.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "BACKEND_URL takes over every site again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if profile is None or profile.endpoints is None:\n        return _default_endpoints()\n",
+      "new": "    if BACKEND_URL or profile is None or profile.endpoints is None:\n        return _default_endpoints()\n"
+    },
+    {
+      "label": "the site is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if profile is None or profile.endpoints is None:\n        return _default_endpoints()\n",
+      "new": "    if True:\n        return _default_endpoints()\n"
+    },
+    {
+      "label": "the declared order is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    return tuple(known[endpoint_id] for endpoint_id in profile.endpoints)\n",
+      "new": "    return tuple(known[endpoint_id] for endpoint_id in sorted(profile.endpoints))\n"
+    },
+    {
+      "label": "the Hugging Face executor acts for a custom backend",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "                None\n                if BACKEND_RESOURCE_ADAPTER == \"huggingface\"\n                else BACKEND_RESOURCE_ADAPTER\n",
+      "new": "                BACKEND_RESOURCE_ADAPTER\n"
+    },
+    {
+      "label": "Hugging Face gets the backend's key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            token=HF_TOKEN,\n            static_models",
+      "new": "            token=BACKEND_AUTH_TOKEN,\n            static_models"
+    },
+    {
+      "label": "the model Space gets HF_TOKEN",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            token=HF_SPACES_AUTH_TOKEN,\n            static_models",
+      "new": "            token=HF_TOKEN,\n            static_models"
+    },
+    {
+      "label": "an unset backend accepts models",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            static_models=ALLOWED_MODELS if BACKEND_URL else (),\n",
+      "new": "            static_models=ALLOWED_MODELS,\n"
+    },
+    {
+      "label": "the document route forgets the site",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        endpoints = _site_endpoints(request.headers)\n        model = parsed.selected_model",
+      "new": "        endpoints = _default_endpoints()\n        model = parsed.selected_model"
+    },
+    {
+      "label": "chat admits models of the default site",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    endpoints = _site_endpoints(request.headers)\n    standby =",
+      "new": "    endpoints = _default_endpoints()\n    standby ="
+    },
+    {
+      "label": "the missing secret is not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        if used and not endpoints[spec.id].ready:\n",
+      "new": "        if used and endpoints[spec.id].ready:\n"
+    },
+    {
+      "label": "a missing secret is reported for an unused endpoint",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        if used and not endpoints[spec.id].ready:\n",
+      "new": "        if not endpoints[spec.id].ready:\n"
+    },
+    {
+      "label": "a declared live list is never read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        if endpoint.catalog is not None\n    }\n",
+      "new": "        if endpoint.catalog is None\n    }\n"
+    },
+    {
+      "label": "a keyless endpoint is hidden without a reason",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        if not endpoint.ready and not served:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a shared model is listed under every provider",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            m for m in endpoint.models() if select_endpoint(endpoints, m) is endpoint\n",
+      "new": "            m for m in reversed(endpoint.models())\n"
+    },
+    {
+      "label": "the default model ignores the site",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if select_endpoint(endpoints, DEFAULT_MODEL) is not None:\n",
+      "new": "    if DEFAULT_MODEL:\n"
+    },
+    {
+      "label": "an endpoint without its key answers first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py",
+      "old": "    return next((e for e in accepting if e.ready), accepting[0] if accepting else None)\n",
+      "new": "    return accepting[0] if accepting else None\n"
+    },
+    {
+      "label": "a keyless static endpoint accepts its models",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py",
+      "old": "static_models=spec.models if ready and spec.catalog",
+      "new": "static_models=spec.models if spec.catalog"
+    },
+    {
+      "label": "repr shows the key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py",
+      "old": "    token: str = field(default=\"\", repr=False)\n",
+      "new": "    token: str = \"\"\n"
+    },
+    {
+      "label": "a blank bearer header is sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py",
+      "old": "        if self.token:\n",
+      "new": "        if True:\n"
+    },
+    {
+      "label": "a bare owner is a model",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_model_endpoints.py",
+      "old": "        return bool(slash and name and owner in self.namespaces)\n",
+      "new": "        return owner in self.namespaces\n"
+    },
+    {
+      "label": "any variable may be the key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "MODEL_KEY_ENV_PREFIX + r\"[A-Z0-9_]{1,64}\\Z\"",
+      "new": "r\"[A-Z0-9_]{1,64}\\Z\""
+    },
+    {
+      "label": "a built-in id may be redefined",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    if endpoint_id in BUILTIN_ENDPOINT_IDS:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "one key may serve two hosts",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "            if hosts.setdefault(spec.token_env, host) != host:\n",
+      "new": "            if False:\n"
+    },
+    {
+      "label": "plain http to a remote host",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "        parts.scheme == \"http\" and _is_loopback_host(host.lower())\n",
+      "new": "        parts.scheme == \"http\"\n"
+    },
+    {
+      "label": "a user name in the address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    if \"@\" in parts.netloc or \"?\" in value",
+      "new": "    if \"?\" in value"
+    },
+    {
+      "label": "an unknown endpoint is accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "    unknown = [item for item in ids if item not in known]\n",
+      "new": "    unknown = []\n"
+    },
+    {
+      "label": "an unknown provider is accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "        if spec.provider not in providers:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "the fingerprint ignores the endpoints",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_site_profiles.py",
+      "old": "                    e.as_dict() for e in sorted(self.endpoints, key=lambda e: e.id)\n",
+      "new": "                    e.id for e in sorted(self.endpoints, key=lambda e: e.id)\n"
+    },
+    {
+      "label": "the alphabet beats the provider order",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
+      "old": "(r[0][\"execution\"] != \"live\", r[1], r[0][\"id\"])",
+      "new": "(r[0][\"execution\"] != \"live\", r[0][\"id\"])"
+    },
+    {
+      "label": "a long list hides the next provider",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_generation_catalog.py",
+      "old": "    if len(ordered) > MAX_BACKENDS:\n",
+      "new": "    ordered = ordered[:MAX_BACKENDS]\n    if False:\n"
+    },
+    {
+      "label": "audio admits another site's model",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            parsed.selected_model, _site_endpoints(request.headers)\n        ):\n            raise AudioGenerationError",
+      "new": "            parsed.selected_model, tuple(DECLARED_ENDPOINTS.values())\n        ):\n            raise AudioGenerationError"
+    }
+  ]
+}

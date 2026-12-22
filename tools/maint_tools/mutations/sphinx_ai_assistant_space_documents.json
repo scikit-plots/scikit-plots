@@ -14,13 +14,13 @@
     {
       "label": "error names a document the Space lacks",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_shared_logic.py",
-      "old": "\"See README.md, 'How it works - routing decision tree', in this Space.\"",
+      "old": "\"See README.md, 'How it works - which provider answers', in this Space.\"",
       "new": "\"See FREE_PROXY_SOLUTIONS.md for the full path decision tree.\""
     },
     {
       "label": "error names a missing section",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_shared_logic.py",
-      "old": "'How it works - routing decision tree'",
+      "old": "'How it works - which provider answers'",
       "new": "'Routing paths'"
     },
     {

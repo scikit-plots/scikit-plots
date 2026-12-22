@@ -30,6 +30,13 @@ A capability value is ``false`` (off), ``true`` (on, with the registry
 target still supplies the credential and workflow. A profile may carry a
 ``note`` for people reading the file.
 
+Which provider answers a site is chosen the same way. The document's
+``endpoints`` list declares model endpoints (:class:`EndpointSpec`), and a
+profile's ``endpoints`` names the ones the site uses, in order of preference;
+:data:`BUILTIN_ENDPOINT_IDS` are always available. A profile without the key
+uses the deployment default. An entry names its credential variable, never
+the credential.
+
 **Developer note** -- Parsing is strict and deterministic: unknown or missing
 fields, duplicate JSON keys, non-finite numbers, oversized documents,
 duplicate site IDs, an origin claimed twice, wildcard origins and empty
@@ -66,6 +73,7 @@ from urllib.parse import urlsplit
 from .._page_feedback._contracts import FeedbackValidationError, normalize_site_id
 
 __all__ = [
+    "BUILTIN_ENDPOINT_IDS",
     "CAPABILITIES",
     "CONTRACT",
     "FEATURES",
@@ -75,6 +83,7 @@ __all__ = [
     "RESERVED_SITE_IDS",
     "ROUTE_CLASSES",
     "CapabilityPolicy",
+    "EndpointSpec",
     "SiteProfile",
     "SiteProfileError",
     "SiteRegistry",
@@ -144,13 +153,46 @@ MAX_NOTE_CHARS = 200
 _HOST_LABEL_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z")
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 
-_TOP_KEYS = frozenset({"contract", "defaults", "profiles"})
+_TOP_KEYS = frozenset({"contract", "defaults", "endpoints", "profiles"})
 _TOP_REQUIRED = frozenset({"contract", "profiles"})
 _PROFILE_KEYS = frozenset(
-    {"site_id", "origins", "features", "capabilities", "local_dev", "note"}
+    {
+        "site_id",
+        "origins",
+        "features",
+        "capabilities",
+        "endpoints",
+        "local_dev",
+        "note",
+    }
 )
 _PROFILE_REQUIRED = frozenset({"site_id", "origins"})
 _RATE_KEYS = frozenset({"requests_per_hour", "requests_per_day"})
+
+#: Endpoints every deployment has, configured by environment variables:
+#: ``BACKEND_URL``, ``HF_SPACES_MODEL_URL`` and ``HF_TOKEN``.
+BUILTIN_ENDPOINT_IDS: tuple[str, ...] = ("backend", "model-space", "huggingface")
+
+#: Most endpoints one registry may declare, and one site may use.
+MAX_ENDPOINTS = 32
+
+#: Most model ids one endpoint entry may list.
+MAX_ENDPOINT_MODELS = 256
+
+#: Longest endpoint address accepted.
+MAX_URL_CHARS = 2048
+
+#: Prefix a credential variable must have, so that a registry file can never
+#: point ``HF_TOKEN`` or the owner token at an address of its own.
+MODEL_KEY_ENV_PREFIX = "AI_MODEL_TOKEN_"
+
+_TOKEN_ENV_RE = re.compile(MODEL_KEY_ENV_PREFIX + r"[A-Z0-9_]{1,64}\Z")
+_MODEL_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}\Z")
+_CATALOGS = ("live", "static")
+_ENDPOINT_KEYS = frozenset(
+    {"id", "provider", "url", "token_env", "catalog", "models", "note"}
+)
+_ENDPOINT_REQUIRED = frozenset({"id", "provider", "url", "token_env", "catalog"})
 #: Policy fields each capability accepts, and the reference it requires.
 _POLICY_KEYS: Mapping[str, frozenset[str]] = MappingProxyType(
     {
@@ -233,6 +275,61 @@ class CapabilityPolicy:
 
 
 @dataclass(frozen=True)
+class EndpointSpec:
+    """
+    One declared model endpoint.
+
+    Parameters
+    ----------
+    id : str
+        Stable id that profiles refer to; never a built-in id.
+    provider : str
+        Name shown to readers and used for its file-handling rules, for
+        example ``nebius``. Checked against the known adapters by
+        :func:`check_references`.
+    url : str
+        The exact chat-completions address, ending in ``/chat/completions``.
+    token_env : str or None
+        Name of the environment variable holding the key
+        (``AI_MODEL_TOKEN_*``), or None for a server that needs none.
+    catalog : str
+        ``"live"``: accept what the provider's own ``/models`` lists.
+        ``"static"``: accept exactly ``models``.
+    models : tuple of str
+        The accepted ids; with ``"live"``, an optional narrowing.
+    note : str or None
+        Free text for people reading the file.
+    """
+
+    id: str
+    provider: str
+    url: str
+    token_env: str | None
+    catalog: str
+    models: tuple[str, ...] = ()
+    note: str | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        """
+        Return the entry as JSON-ready data.
+
+        Returns
+        -------
+        dict
+            Plain data with stable key order.
+        """
+        return {
+            "id": self.id,
+            "provider": self.provider,
+            "url": self.url,
+            "token_env": self.token_env,
+            "catalog": self.catalog,
+            "models": list(self.models),
+            "note": self.note,
+        }
+
+
+@dataclass(frozen=True)
 class SiteProfile:
     """
     One validated site profile.
@@ -251,6 +348,9 @@ class SiteProfile:
         Whether this profile holds loopback development origins.
     note : str or None
         Free text for people reading the file; no logic reads it.
+    endpoints : tuple of str or None
+        Model endpoint IDs in order of preference, or None for the
+        deployment default.
 
     Notes
     -----
@@ -265,6 +365,7 @@ class SiteProfile:
     capabilities: Mapping[str, CapabilityPolicy] = field(hash=False)
     local_dev: bool = False
     note: str | None = None
+    endpoints: tuple[str, ...] | None = None
 
     def allows(self, capability: str) -> bool:
         """
@@ -297,7 +398,8 @@ class SiteProfile:
         -------
         dict
             ``site_id``, ``origins``, ``features`` (None for custom),
-            ``local_dev`` and ``capabilities``: every capability name mapped
+            ``endpoints`` (None for the deployment default), ``local_dev``
+            and ``capabilities``: every capability name mapped
             to ``False`` (off), ``True`` (on, no per-site settings) or its
             policy.
         """
@@ -305,6 +407,7 @@ class SiteProfile:
             "site_id": self.site_id,
             "origins": list(self.origins),
             "features": None if self.features is None else list(self.features),
+            "endpoints": None if self.endpoints is None else list(self.endpoints),
             "local_dev": self.local_dev,
             "note": self.note,
             "capabilities": {
@@ -329,10 +432,13 @@ class SiteRegistry:
         Profiles in document order.
     by_origin : mapping of str to SiteProfile
         Canonical origin to its profile.
+    endpoints : tuple of EndpointSpec
+        Declared model endpoints, in document order.
     """
 
     profiles: tuple[SiteProfile, ...]
     by_origin: Mapping[str, SiteProfile] = field(hash=False)
+    endpoints: tuple[EndpointSpec, ...] = ()
 
     def profile_for_origin(self, origin: str) -> SiteProfile | None:
         """
@@ -373,8 +479,8 @@ class SiteRegistry:
         -------
         str
             ``sha256:<hex>`` of the canonical JSON of every resolved
-            profile. Two files that resolve to the same policy (profile
-            order, key order, feature order, origin spelling or ``true``
+            profile and declared endpoint. Two files that resolve to the same policy (profile
+            or endpoint order, key order, feature order, origin spelling or ``true``
             versus an empty object aside) have the same fingerprint.
 
         Notes
@@ -387,7 +493,12 @@ class SiteRegistry:
         # must not change the fingerprint either.
         ordered = sorted(self.profiles, key=lambda p: p.site_id)
         canonical = json.dumps(
-            [p.as_dict() for p in ordered],
+            {
+                "endpoints": [
+                    e.as_dict() for e in sorted(self.endpoints, key=lambda e: e.id)
+                ],
+                "profiles": [p.as_dict() for p in ordered],
+            },
             sort_keys=True,
             separators=(",", ":"),
             ensure_ascii=True,
@@ -402,14 +513,15 @@ class SiteRegistry:
         -------
         dict
             ``fingerprint``, ``profiles``, ``origins`` and, per capability,
-            how many sites hold it. No origin, site ID or storage reference
-            is included.
+            how many sites hold it. No origin, site ID, provider address or
+            storage reference is included.
         """
         return {
             "contract": CONTRACT,
             "fingerprint": self.fingerprint(),
             "profiles": len(self.profiles),
             "origins": len(self.by_origin),
+            "model_endpoints": len(self.endpoints),
             "sites_per_capability": {
                 name: sum(1 for p in self.profiles if name in p.capabilities)
                 for name in CAPABILITIES
@@ -791,11 +903,139 @@ def _requested_capabilities(
     }
 
 
+def _note(value: Any, where: str) -> str | None:
+    if value is None:
+        return None
+    if not (
+        isinstance(value, str)
+        and 0 < len(value) <= MAX_NOTE_CHARS
+        and all(" " <= ch <= "~" for ch in value)
+    ):
+        raise SiteProfileError(
+            f"{where}: 1-{MAX_NOTE_CHARS} printable ASCII characters"
+        )
+    return value
+
+
+def _chat_url(value: Any, where: str) -> str:
+    """Accept an exact chat-completions address that may receive a key."""
+    if not isinstance(value, str) or not value.isascii() or len(value) > MAX_URL_CHARS:
+        raise SiteProfileError(f"{where}: must be an ASCII URL")
+    if any(ch <= " " or ch == "\x7f" for ch in value):
+        raise SiteProfileError(f"{where}: must not contain spaces or control codes")
+    try:
+        parts = urlsplit(value)
+        host = parts.hostname or ""
+        port_ok = parts.port is None or parts.port > 0
+    except ValueError as exc:
+        raise SiteProfileError(f"{where}: malformed URL") from exc
+    if not host or not port_ok:
+        raise SiteProfileError(f"{where}: malformed URL")
+    if "@" in parts.netloc or "?" in value or "#" in value:
+        raise SiteProfileError(f"{where}: no user name, query or fragment")
+    if parts.scheme != "https" and not (
+        parts.scheme == "http" and _is_loopback_host(host.lower())
+    ):
+        raise SiteProfileError(f"{where}: use https (http only for this machine)")
+    if not value.endswith("/chat/completions"):
+        raise SiteProfileError(
+            f"{where}: give the chat route, ending in /chat/completions"
+        )
+    return value
+
+
+def _parse_endpoint(raw: Any, index: int) -> EndpointSpec:
+    where = f"endpoints[{index}]"
+    obj = _object(raw, where)
+    _check_keys(obj, _ENDPOINT_KEYS, _ENDPOINT_REQUIRED, where)
+    endpoint_id = _reference_id(obj["id"], f"{where}.id")
+    where = f"endpoints[{index}] ({endpoint_id})"
+    if endpoint_id in BUILTIN_ENDPOINT_IDS:
+        raise SiteProfileError(f"{where}.id: is built in and set by environment")
+    provider = obj["provider"]
+    if not isinstance(provider, str) or not re.fullmatch(r"[a-z0-9_]{1,64}", provider):
+        raise SiteProfileError(f"{where}.provider: not a provider name")
+    token_env = obj["token_env"]
+    if token_env is not None and not (
+        isinstance(token_env, str) and _TOKEN_ENV_RE.fullmatch(token_env)
+    ):
+        raise SiteProfileError(
+            f"{where}.token_env: null, or a variable named {MODEL_KEY_ENV_PREFIX}*"
+        )
+    if obj["catalog"] not in _CATALOGS:
+        raise SiteProfileError(f"{where}.catalog: must be live or static")
+    models = obj.get("models", [])
+    if (
+        not isinstance(models, list)
+        or len(models) > MAX_ENDPOINT_MODELS
+        or not all(isinstance(m, str) and _MODEL_ID_RE.fullmatch(m) for m in models)
+    ):
+        raise SiteProfileError(
+            f"{where}.models: a list of at most {MAX_ENDPOINT_MODELS} model ids"
+        )
+    if len(set(models)) != len(models):
+        raise SiteProfileError(f"{where}.models: repeats a model id")
+    if obj["catalog"] == "static" and not models:
+        raise SiteProfileError(f"{where}.models: a static catalog needs model ids")
+    return EndpointSpec(
+        id=endpoint_id,
+        provider=provider,
+        url=_chat_url(obj["url"], f"{where}.url"),
+        token_env=token_env,
+        catalog=obj["catalog"],
+        models=tuple(models),
+        note=_note(obj.get("note"), f"{where}.note"),
+    )
+
+
+def _parse_endpoints(raw: Any) -> tuple[EndpointSpec, ...]:
+    if not isinstance(raw, list) or len(raw) > MAX_ENDPOINTS:
+        raise SiteProfileError(
+            f"registry.endpoints: must be a list of at most {MAX_ENDPOINTS}"
+        )
+    specs = tuple(_parse_endpoint(item, index) for index, item in enumerate(raw))
+    seen: set[str] = set()
+    hosts: dict[str, str] = {}
+    for index, spec in enumerate(specs):
+        if spec.id in seen:
+            raise SiteProfileError(f"endpoints[{index}].id: duplicate id {spec.id!r}")
+        seen.add(spec.id)
+        if spec.token_env is not None:
+            # One key belongs to one provider: sharing the variable between
+            # hosts would hand the first provider's key to the second.
+            host = urlsplit(spec.url).netloc.lower()
+            if hosts.setdefault(spec.token_env, host) != host:
+                raise SiteProfileError(
+                    f"endpoints[{index}] ({spec.id}).token_env: {spec.token_env} "
+                    "is already used for another host"
+                )
+    return specs
+
+
+def _profile_endpoints(
+    raw: Any, known: frozenset[str], where: str
+) -> tuple[str, ...] | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, list) or not raw or len(raw) > MAX_ENDPOINTS:
+        raise SiteProfileError(
+            f"{where}: a non-empty list of endpoint ids; leave it out for the default"
+        )
+    ids = tuple(_reference_id(item, where) for item in raw)
+    if len(set(ids)) != len(ids):
+        raise SiteProfileError(f"{where}: repeats an endpoint id")
+    unknown = [item for item in ids if item not in known]
+    if unknown:
+        raise SiteProfileError(f"{where}: unknown endpoint(s): {', '.join(unknown)}")
+    return ids
+
+
 def _parse_profile(
     raw: Any,
     *,
     index: int,
     defaults: Mapping[str, CapabilityPolicy],
+    endpoint_ids: frozenset[str],
 ) -> SiteProfile:
     where = f"profiles[{index}]"
     obj = _object(raw, where)
@@ -805,15 +1045,7 @@ def _parse_profile(
     local_dev = obj.get("local_dev", False)
     if not isinstance(local_dev, bool):
         raise SiteProfileError(f"{where}.local_dev: must be true or false")
-    note = obj.get("note")
-    if note is not None and not (
-        isinstance(note, str)
-        and 0 < len(note) <= MAX_NOTE_CHARS
-        and all(" " <= ch <= "~" for ch in note)
-    ):
-        raise SiteProfileError(
-            f"{where}.note: 1-{MAX_NOTE_CHARS} printable ASCII characters"
-        )
+    note = _note(obj.get("note"), f"{where}.note")
     origins = _parse_origins(
         obj["origins"], local_dev=local_dev, where=f"{where}.origins"
     )
@@ -836,6 +1068,9 @@ def _parse_profile(
         capabilities=MappingProxyType(resolved),
         local_dev=local_dev,
         note=note,
+        endpoints=_profile_endpoints(
+            obj.get("endpoints"), endpoint_ids, f"{where}.endpoints"
+        ),
     )
 
 
@@ -862,6 +1097,8 @@ def parse_site_profiles(payload: Any) -> SiteRegistry:
     if top["contract"] != CONTRACT:
         raise SiteProfileError(f"registry.contract: must be {CONTRACT!r}")
     defaults = _parse_defaults(top.get("defaults", {}))
+    endpoints = _parse_endpoints(top.get("endpoints", []))
+    endpoint_ids = frozenset({*BUILTIN_ENDPOINT_IDS, *(e.id for e in endpoints)})
     raw_profiles = top["profiles"]
     if not isinstance(raw_profiles, list):
         raise SiteProfileError("registry.profiles: must be a list")
@@ -872,7 +1109,9 @@ def parse_site_profiles(payload: Any) -> SiteRegistry:
     by_origin: dict[str, SiteProfile] = {}
     seen_ids: set[str] = set()
     for index, raw in enumerate(raw_profiles):
-        profile = _parse_profile(raw, index=index, defaults=defaults)
+        profile = _parse_profile(
+            raw, index=index, defaults=defaults, endpoint_ids=endpoint_ids
+        )
         if profile.site_id in seen_ids:
             raise SiteProfileError(
                 f"profiles[{index}].site_id: duplicate site id {profile.site_id!r}"
@@ -887,7 +1126,7 @@ def parse_site_profiles(payload: Any) -> SiteRegistry:
                 )
             by_origin[origin] = profile
         profiles.append(profile)
-    return SiteRegistry(tuple(profiles), MappingProxyType(by_origin))
+    return SiteRegistry(tuple(profiles), MappingProxyType(by_origin), endpoints)
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -984,6 +1223,7 @@ def check_references(
     *,
     feedback_routes: Mapping[str, str],
     publication_targets: Iterable[str],
+    model_providers: Iterable[str],
 ) -> None:
     """
     Check that every profile reference resolves in its own registry.
@@ -996,13 +1236,22 @@ def check_references(
         Feedback route ID to the ``site_id`` that route serves.
     publication_targets : iterable of str
         IDs of storage targets with authority ``learn-ai-publication``.
+    model_providers : iterable of str
+        Resource adapter names an endpoint may carry.
 
     Raises
     ------
     SiteProfileError
         If a feedback route ID is unknown or serves another site, or a
-        publication target ID is unknown.
+        publication target ID or an endpoint's provider is unknown.
     """
+    providers = frozenset(model_providers)
+    for spec in registry.endpoints:
+        if spec.provider not in providers:
+            raise SiteProfileError(
+                f"endpoint {spec.id!r}: provider {spec.provider!r} is not one of "
+                f"{', '.join(sorted(providers))}"
+            )
     targets = frozenset(publication_targets)
     for profile in registry.profiles:
         feedback = profile.capabilities.get("feedback")
@@ -1147,8 +1396,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     * ``presets``: print the 7 feature combinations and their capabilities.
 
     Output is stable JSON, so CI can compare it with a stored copy. The
-    references to feedback routes and storage targets are checked by the
-    proxy at startup, not here.
+    references to feedback routes, storage targets and providers are checked
+    by the proxy at startup, not here.
     """
     parser = argparse.ArgumentParser(
         prog="site_profiles", description="Check proxy.site-profiles.v1 files."

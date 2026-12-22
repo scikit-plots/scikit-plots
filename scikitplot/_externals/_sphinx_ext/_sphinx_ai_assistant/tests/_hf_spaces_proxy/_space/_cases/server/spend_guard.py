@@ -52,7 +52,6 @@ def billed(monkeypatch):
     monkeypatch.setattr(
         app._RESOURCE_EXECUTOR_REGISTRY, "execution_state", lambda _name: "disabled"
     )
-    monkeypatch.setattr(app, "_resource_adapter_name_for_model", lambda model: "")
     # These cases are about the cap and the Origin rule: billed access is open.
     monkeypatch.setattr(
         app, "_PAID_ACCESS", PaidAccessGate(PaidAccessSettings("open", b"", 240, 0))

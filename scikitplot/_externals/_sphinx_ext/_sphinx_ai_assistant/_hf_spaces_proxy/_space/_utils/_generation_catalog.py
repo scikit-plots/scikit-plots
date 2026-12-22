@@ -38,7 +38,8 @@ Contract ``scikitplot-generation-catalog-v1``::
 ``state`` is ``live`` when at least one non-test backend serves the modality,
 ``test`` when only deterministic test backends (``stub/...`` models, diagnostic
 renderers, the stub video backend) do, and ``unavailable`` otherwise. Backends
-are ordered live before test, then by id, and ``preferred`` is the first; the
+are ordered live before test, then by the site's provider order, then by id,
+and ``preferred`` is the first; the
 AI Learn whiteboard studio already chooses its renderer by that rule.
 """
 
@@ -83,14 +84,39 @@ def _backend(
     }
 
 
-def _ordered(rows: Iterable[dict[str, Any] | None]) -> list[dict[str, Any]]:
-    """Drop empty rows and duplicate ids; order live before test, then by id."""
-    seen: dict[str, dict[str, Any]] = {}
-    for row in rows:
+def _ordered(
+    rows: Iterable[tuple[dict[str, Any] | None, int]],
+) -> list[dict[str, Any]]:
+    """
+    Order rows live before test, then by rank and id, within the list bound.
+
+    Empty rows and repeated ids are dropped (the first row of an id wins).
+    When there are more than :data:`MAX_BACKENDS`, every rank keeps an equal
+    share first, so one provider's long list never hides the next provider or
+    the test backends.
+    """
+    seen: dict[str, tuple[dict[str, Any], int]] = {}
+    for row, rank in rows:
         if row is not None and row["id"] not in seen:
-            seen[row["id"]] = row
-    ordered = sorted(seen.values(), key=lambda r: (r["execution"] != "live", r["id"]))
-    return ordered[:MAX_BACKENDS]
+            seen[row["id"]] = (row, rank)
+    ordered = sorted(
+        seen.values(), key=lambda r: (r[0]["execution"] != "live", r[1], r[0]["id"])
+    )
+    if len(ordered) > MAX_BACKENDS:
+        place: dict[int, int] = {}
+        turns = []
+        for position, (_row, rank) in enumerate(ordered):
+            place[rank] = place.get(rank, -1) + 1
+            turns.append((place[rank], position))
+        kept = sorted(position for _turn, position in sorted(turns)[:MAX_BACKENDS])
+        ordered = [ordered[position] for position in kept]
+    return [row for row, _rank in ordered]
+
+
+def _rank(row: Mapping[str, Any]) -> int:
+    """Return a row's place in the site's provider order (first when unset)."""
+    rank = row.get("rank", 0)
+    return rank if isinstance(rank, int) and not isinstance(rank, bool) else 0
 
 
 def _entry(
@@ -156,11 +182,11 @@ def build_generation_catalog(
         unavailable; nothing raises.
     text_backends : sequence of mapping
         The chat models the router serves, each ``{"id", "provider", "test",
-        "ready"}``: ``provider`` is the adapter the router resolves for that
+        "ready", "rank"}``: ``provider`` is the adapter the router resolves for that
         model (never inferred from its name here), ``test`` marks
         deterministic ``stub/...`` models, and ``ready: False`` (a path missing
         its credential) leaves the row out. A row without ``ready`` counts as
-        ready.
+        ready. ``rank`` is the provider's place in the calling site's order.
 
     Returns
     -------
@@ -189,11 +215,14 @@ def build_generation_catalog(
         and row["id"].strip()
     ]
     text_rows = _ordered(
-        _backend(
-            row.get("id"),
-            row.get("provider"),
-            row.get("id"),
-            test=row.get("test") is True,
+        (
+            _backend(
+                row.get("id"),
+                row.get("provider"),
+                row.get("id"),
+                test=row.get("test") is True,
+            ),
+            _rank(row),
         )
         for row in rows
         if row.get("ready", True) is not False
@@ -223,11 +252,14 @@ def build_generation_catalog(
 
     def generator_rows(kind: str) -> list[dict[str, Any]]:
         return _ordered(
-            _backend(
-                g.get("id"),
-                g.get("provider"),
-                g.get("model"),
-                test=g.get("diagnostic") is True,
+            (
+                _backend(
+                    g.get("id"),
+                    g.get("provider"),
+                    g.get("model"),
+                    test=g.get("diagnostic") is True,
+                ),
+                0,
             )
             for g in generators
             if g.get("kind") == kind
@@ -260,7 +292,7 @@ def build_generation_catalog(
     if video_enabled:
         stub = video_mode == "stub"
         video_rows = _ordered(
-            [_backend(f"video/{video_mode}", video_mode, None, test=stub)]
+            [(_backend(f"video/{video_mode}", video_mode, None, test=stub), 0)]
         )
     video = _entry(
         "video",

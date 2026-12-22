@@ -28,6 +28,7 @@ EXPECTED_HELPERS = {
     "_share_contract.py",
     "_share_store.py",
     "_shared_logic.py",
+    "_model_endpoints.py",
     "_site_profiles.py",
     "_storage.py",
     "_stub_model.py",

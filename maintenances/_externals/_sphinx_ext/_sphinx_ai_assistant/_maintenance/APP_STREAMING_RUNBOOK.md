@@ -230,7 +230,7 @@ curl "$BASE/v1/chat/completions" \
   }'
 ```
 
-If no HF token is configured, `_resolve_upstream_url()` must omit the
+If no HF token is configured, `ModelEndpoint.headers()` must omit the
 `Authorization` header entirely. It must never construct an empty bearer value.
 
 ## 8. Response-mode state machine
