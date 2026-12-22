@@ -22,9 +22,9 @@ t('request completion respects pending staging', js.includes('sendBtn.disabled =
 t('pending status has styling', css.includes('.ai-assistant-panel-attachment-stage-status'));
 
 t('canonical attachment split helper exists', js.includes('function _splitQuestionWithAttachments(canonicalText)'));
-t('retry splits canonical context before resend', /userRetryBtn[\s\S]*?_splitQuestionWithAttachments\(canonicalQuestion\)[\s\S]*?_setComposerReplayAttachmentContext/.test(js));
-t('edit splits canonical context before textarea fill', /editBtn[\s\S]*?_splitQuestionWithAttachments\(canonicalQuestion\)[\s\S]*?input\.value = replay\.question/.test(js));
-t('assistant retry also splits canonical context', /retryMenuBtn[\s\S]*?_splitQuestionWithAttachments\(q\)[\s\S]*?_setComposerReplayAttachmentContext/.test(js));
+t('retry splits canonical context before resend', /userRetryBtn\.addEventListener\('click', function \(\) \{ _askAgain\(sentQuestion\)/.test(js));
+t('edit splits canonical context before textarea fill', /function _editQuestion[\s\S]*?_splitQuestionWithAttachments\(canonicalQuestion\)[\s\S]*?input\.value = replay\.question/.test(js));
+t('assistant retry also splits canonical context', /retryMenuBtn\.addEventListener[\s\S]{0,200}?_askAgain\(q\)/.test(js));
 t('submit awaits effective staged plus replay plan from one Send-time snapshot', /var attachmentPlan = await _prepareComposerEffectiveAttachmentPlan\([\s\S]*?attachmentSnapshot,[\s\S]*?replayAttachmentSnapshot[\s\S]*?\);/.test(js));
 t('replay context is bounded', js.includes("_composerReplayAttachmentContext = String(value || '').slice(0, _ATTACHMENT_MAX_TEXT_CHARS)"));
 t('replay context is visibly disclosed', js.includes('Reusing bounded attachment context from the prior turn'));

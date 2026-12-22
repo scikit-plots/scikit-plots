@@ -59,8 +59,8 @@ context.refuse = false; input.value = 'z'.repeat(FILE * 4);
 const before = staged.length; await context._attachLongQuestion();
 t('no room for all parts: nothing is attached, the reader is told', staged.length === before && input.value.length === FILE * 4 && /needs 5 files and there is room for 3/.test(notes.at(-1)));
 
-const submit = js.slice(js.indexOf('async function handleAIPanelSubmit()'));
-t('sending asks first, before the slash command cuts its text', submit.indexOf('if (!_updateQuestionLimit(input))') > 0 && submit.indexOf('if (!_updateQuestionLimit(input))') < submit.indexOf('_parseSkillCreatorCommand('));
+const submit = js.slice(js.indexOf('async function handleAIPanelSubmit(request)'));
+t('sending asks first, before the slash command cuts its text', submit.indexOf('if (!given && !_updateQuestionLimit(input))') > 0 && submit.indexOf('if (!given && !_updateQuestionLimit(input))') < submit.indexOf('_parseSkillCreatorCommand('));
 t('no question is cut', !/\[truncated\]'/.test(submit.slice(0, 12000)));
 
 // This class has no rule in the style sheet, so "hidden" text was shown.

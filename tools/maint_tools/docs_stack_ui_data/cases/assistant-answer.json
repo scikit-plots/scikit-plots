@@ -204,7 +204,6 @@
    "title": "Asking again leaves the question that is being written",
    "kind": "edge",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/ask-again-takes-over-the-text-field.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -228,7 +227,6 @@
    "title": "Asking again with a quick second press asks once",
    "kind": "edge",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/ask-again-takes-over-the-text-field.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -244,6 +242,35 @@
     "main"
    ],
    "why": "On learn the second press comes too late to be sent; the same code runs there."
+  },
+  {
+   "id": "answer.edit-gives-the-draft-back",
+   "title": "Editing an earlier question gives the unsent text back",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is an axis?",
+    "press | Enter",
+    "wait | 2",
+    "fill | textbox: Your question | my unsent draft",
+    "click | button: Edit and resend this question…",
+    "holds | textbox: Your question | What is an axis?",
+    "click | button: Cancel editing",
+    "holds | textbox: Your question | my unsent draft",
+    "click | button: Edit and resend this question…",
+    "fill | textbox: Your question | What is a legend?",
+    "press | Enter",
+    "wait | 2",
+    "sent | chat | 2",
+    "holds | textbox: Your question | my unsent draft"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
   },
   {
    "id": "answer.thumb-keeps-comment",
