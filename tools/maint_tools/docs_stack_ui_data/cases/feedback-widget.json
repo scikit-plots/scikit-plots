@@ -10,7 +10,6 @@
    "id": "feedback.long-comment",
    "title": "A comment that is too long is not cut in silence",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/long-comments-are-cut-without-a-word.md",
    "steps": [
     "open | guide",
     "click | button: Detailed feedback options",
@@ -23,13 +22,28 @@
    "title": "A typed comment is still there after a reload",
    "kind": "edge",
    "effect": "browser",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/typed-comment-is-lost-on-reload.md",
    "steps": [
     "open | guide",
     "click | button: Detailed feedback options",
     "fill | label: Optional details | The second figure is wrong.",
     "reload",
     "holds | label: Optional details | The second figure is wrong."
+   ]
+  },
+  {
+   "id": "feedback.thumb-keeps-text",
+   "title": "One press on a thumb does not throw a typed text away",
+   "kind": "edge",
+   "effect": "publish",
+   "steps": [
+    "open | guide",
+    "click | button: Detailed feedback options",
+    "fill | label: Optional details | The link is dead.",
+    "click | button: Not helpful (-1)",
+    "says | css: .sphinx-feedback-status | You have typed a text",
+    "holds | label: Optional details | The link is dead.",
+    "click | button: Send feedback",
+    "says | css: .sphinx-feedback-status | Thank you"
    ]
   },
   {
@@ -50,7 +64,6 @@
    "title": "The keyboard keeps its place after a rating",
    "kind": "edge",
    "effect": "publish",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/focus-is-lost-after-sending.md",
    "steps": [
     "open | guide",
     "click | button: Helpful (+1)",

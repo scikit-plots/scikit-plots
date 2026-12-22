@@ -1,0 +1,4 @@
+- A text typed into the feedback form is no longer lost. It is there again after a
+  reload, in the same tab only; a text over the limit is counted and stays whole
+  instead of being cut without a word; and a press on *Helpful* or *Not helpful*
+  keeps it. After sending, the keyboard stays in the widget.
