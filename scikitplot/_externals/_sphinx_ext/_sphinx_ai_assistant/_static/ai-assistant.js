@@ -22644,15 +22644,6 @@
      *
      * Notes
      * -----
-     * Developer — selector rationale:
-     *   ``_createIconBtn('hamburger', ...)`` gives the header button
-     *   ``id="ai-assistant-panel-hamburger"`` — identical to the popover div id
-     *   set by ``_buildHamburgerMenu``.  ``getElementById`` returns the button
-     *   (first match in DOM order), not the popover.  We therefore use the
-     *   class+role selector ``'.ai-assistant-panel-hamburger[role="menu"]'``
-     *   which uniquely identifies the popover div and never matches the button
-     *   (class ``ai-assistant-panel-icon-btn``).
-     *
      * Developer — z-index rationale:
      *   Sheets: ``z-index: 99999``.  Hamburger popover: ``z-index: 100001``
      *   (raised from the legacy value of 5 — see CSS).  Both are
@@ -22677,16 +22668,7 @@
             e.stopPropagation();
             // ── Do NOT close the sheet. ───────────────────────────────────────
             // The hamburger popover's elevated z-index (100001 > sheets' 99999) makes it paint on top naturally.
-            //
-            // ── Locate the popover by class+role, NOT getElementById. ─────────
-            // _createIconBtn('hamburger') gives the header button the same id
-            // as the popover div ('ai-assistant-panel-hamburger').  getElementById
-            // returns the button (first in DOM order) which has no data-open and
-            // shows nothing.  The class+role selector is unambiguous: the popover
-            // div carries class 'ai-assistant-panel-hamburger' and role 'menu';
-            // the button carries class 'ai-assistant-panel-icon-btn'.
-            var pop = document.querySelector(
-                '.ai-assistant-panel-hamburger[role="menu"]');
+            var pop = document.getElementById('ai-assistant-panel-hamburger-menu');
             if (!pop) return;
             pop.setAttribute('data-anchor', 'left');
             if (typeof pop._resetMore === 'function') pop._resetMore();
@@ -26866,7 +26848,112 @@
         }
     }
 
-        function _buildPrivacySheet() {
+    /**
+     * Everything the assistant can send, as it is for this reader now.
+     *
+     * The privacy sheet shows this list, so a feature that sends something
+     * belongs here. ``test_what_leaves.mjs`` fails for a request without a row.
+     *
+     * @param {object} cfg
+     * @returns {Array<{id: string, when: string, what: string, to: string, after: string}>}
+     *     Only what is possible here: a site without a service, or a browser
+     *     without speech recognition, has fewer rows.
+     */
+    function _whatLeaves(cfg) {
+        var rows = [];
+        function host(url) { try { return new URL(url).host; } catch (_) { return ''; } }
+        function row(id, when, what, to, after) { rows.push({ id: id, when: when, what: what, to: to, after: after || '' }); }
+
+        var model = _getActiveModel(cfg);
+        var chat = cfg.panelApiEnabled ? host(_modelEndpoint(model, cfg)) : '';
+        var provider = model && model.own_key ? _providerNameOf(model.own_key)
+            : model && !_isBuiltInStubModel(model) && model.provider && model.provider !== 'custom' ? _providerNameOf(model.provider) : '';
+        var service = chat || (_EP.hasProfiles() ? host(_EP.resolveEndpoint('chat')) : '');
+        if (service) {
+            row('open', 'Opening a page',
+                'The assistant asks the service what it offers now. Nothing you typed is part of that.', service);
+        }
+        if (chat) {
+            row('question', 'Sending a question',
+                'The question, the earlier questions and answers of this conversation, the files you added, and the text of ' +
+                'this page and of pinned pages when you use them as context.' +
+                (model && model.own_key ? ' Your own API key goes with it.' : ''),
+                chat + (provider ? ', and from there to ' + provider : ''),
+                'The details under each answer say what was sent. This page cannot delete what they keep; their rules apply.');
+        }
+        var review = host(_resolveFeedbackReviewEndpoint());
+        if (review && cfg.panelFeedbackReviewDefault !== false) {
+            row('review', 'Sending a rating to the maintainers',
+                'The rating, your comment, and the question and answer it is about. Pressing a thumb alone sends nothing, ' +
+                'unless you switched on sending for all ratings.', review,
+                'You can withdraw it from the same tab while it is reviewed.');
+        }
+        var share = _EP.hasProfiles() ? host(_EP.resolveEndpoint('share')) : '';
+        if (share) {
+            row('share', 'Creating a global link',
+                'The conversation as the preview shows it. Everybody with the link can read it until it expires.', share,
+                'You can revoke it from the same tab.');
+        }
+        var data = host(_resolveContributionEndpoint());
+        if (data) {
+            row('contribution', 'Contributing to the dataset',
+                'The questions and answers you selected and confirmed.', data,
+                'It is reviewed before it is used, and an accepted entry can be public. You can withdraw it: it is then no longer ' +
+                'used, but copies and the history of the repository can remain.');
+        }
+        if (_speechSupported() && cfg.panelSpeakBanner !== false) {
+            row('microphone', 'Speaking a question',
+                'Your browser turns speech into text. Some browsers, Chrome among them, send the sound to a service of their ' +
+                'maker for that.', 'the maker of your browser', 'This page gets the text only.');
+        }
+        var others = Object.assign({}, FEATURE_DEFAULTS, cfg.features || {}).ai_chat
+            ? Object.keys(cfg.providers || {}).filter(function (key) { return cfg.providers[key].enabled; }) : [];
+        if (others.length) {
+            row('other', 'Opening this page in another assistant',
+                'The address of this page and a prepared question.',
+                others.map(function (key) { return (cfg.providers[key].label || key).replace(/^Ask /, ''); }).join(', '));
+        }
+        return rows;
+    }
+
+    /** Fill the privacy text with what is true at this moment. */
+    function _renderPrivacyText(body, cfg) {
+        function add(parent, tag, text) {
+            var node = document.createElement(tag);
+            if (text) node.textContent = text;
+            return parent.appendChild(node);
+        }
+        body.textContent = '';
+        var rows = _whatLeaves(cfg);
+        var asks = rows.some(function (one) { return one.id === 'question'; });
+
+        add(body, 'h4', 'What leaves this browser, and when');
+        add(body, 'p', asks
+            ? 'What you type stays here until you send it.'
+            : 'Questions stay in this browser. This site has no AI service; the replies are sample text.');
+        rows.forEach(function (one) {
+            var part = add(body, 'section');
+            part.setAttribute('data-leaves', one.id);
+            add(add(part, 'p'), 'strong', one.when);
+            add(part, 'p', one.what);
+            add(part, 'p', 'Goes to: ' + one.to + '.' + (one.after ? ' ' + one.after : ''));
+        });
+
+        add(body, 'h4', 'What stays in this browser');
+        var list = add(body, 'ul');
+        add(list, 'li', _persistEnabled()
+            ? 'Until this tab closes: the conversation and a question you have not sent. \u201cStart a new chat\u201d deletes both.'
+            : 'The conversation, until you reload or leave the page.');
+        add(list, 'li', 'Until you remove it: bookmarks, endpoint profiles, models you added, and your choices in the menus.');
+        add(list, 'li', 'Copies and downloads you make.');
+
+        add(body, 'h4', 'Warnings about sensitive data');
+        add(body, 'p', 'Before a question, a shared conversation or a contribution is sent, the assistant looks for keys, personal ' +
+            'details and hidden characters, and asks what to do. It does not find everything: no warning does not mean that ' +
+            'nothing is there.');
+    }
+
+    function _buildPrivacySheet() {
         var cfg = _cfg();
         var title = (typeof cfg.panelPrivacyTitle === 'string' &&
             cfg.panelPrivacyTitle) || 'Privacy & Responsibility';
@@ -26897,56 +26984,10 @@
             // Trusted, author-supplied (from conf.py, not end-user input).
             bodyEl.innerHTML = cfg.panelPrivacyHtml;
         } else {
-            var apiOn = !!cfg.panelApiEnabled;
-            bodyEl.innerHTML =
-                '<h4>What this assistant is</h4>' +
-                '<p>This is a documentation helper added by a Sphinx ' +
-                'extension. Its purpose is to make this page easier to use ' +
-                'with AI tools \u2014 nothing more.</p>' +
-
-                '<h4>What the extension does</h4>' +
-                '<ul>' +
-                '<li>Formats the current page as Markdown in your browser.</li>' +
-                '<li>Shows this chat panel and its controls.</li>' +
-                '<li>Stores your conversation and a question you have not sent yet only in this browser tab ' +
-                '(sessionStorage) so it survives navigation; it is cleared ' +
-                'when you press \u201cStart a new chat\u201d or close the tab.</li>' +
-                '</ul>' +
-
-                '<h4>What the extension does NOT do</h4>' +
-                '<ul>' +
-                '<li>It runs no server and keeps no database.</li>' +
-                '<li>In stub mode it makes <strong>zero network calls</strong>.</li>' +
-                '<li>It cannot see, store, or control any AI provider\u2019s ' +
-                'internal logs.</li>' +
-                '</ul>' +
-
-                '<h4>Where the boundary is</h4>' +
-                (apiOn
-                    ? ('<p><strong>API mode is enabled.</strong> When you ' +
-                       'send a question, your text and an extract of this ' +
-                       'page are sent to the configured AI endpoint. From ' +
-                       'that point the answer, any data retention, and all ' +
-                       'logging are the responsibility of <em>that ' +
-                       'provider</em>, governed by <em>their</em> privacy ' +
-                       'policy \u2014 not this extension. We cannot inspect ' +
-                       'or delete their logs.</p>')
-                    : ('<p><strong>Stub mode (default).</strong> No question ' +
-                       'leaves your browser. Enabling API mode would send ' +
-                       'your text to a third-party model whose logging and ' +
-                       'retention are governed by that provider, not by this ' +
-                       'extension.</p>')) +
-
-                '<h4>Local sensitive-data review</h4>' +
-                '<p>Before suspicious-looking user text, a Share snapshot, or an explicit dataset contribution leaves or is packaged by the browser, the panel can warn about high-confidence credential shapes, some possible personal-information patterns, and invisible/bidirectional control characters. The warning shows categories and counts only, never the matching value.</p>' +
-                '<p><strong>Detection is advisory and incomplete.</strong> A missing warning does not mean the data is non-sensitive. When a warning appears you can go back, redact the flagged copy, or deliberately continue unchanged.</p>' +
-
-                '<h4>Your control</h4>' +
-                '<ul>' +
-                '<li>\u201cStart a new chat\u201d erases the stored conversation.</li>' +
-                '<li>Local downloads stay in your browser unless you choose to send/share them elsewhere.</li>' +
-                '<li>Closing the tab clears in-browser history.</li>' +
-                '</ul>';
+            // Drawn each time it opens: the profile, the model and the
+            // services may have changed since the panel was built.
+            sheet._beforeOpen = function () { _renderPrivacyText(bodyEl, _cfg()); };
+            sheet._beforeOpen();
         }
         sheet.appendChild(bodyEl);
         return sheet;
@@ -34392,11 +34433,11 @@
                 '<li>Do not use the assistant to bypass access controls, permissions, rate limits, or provider safeguards.</li>' +
                 '<li>Do not treat generated output as authoritative when an error could cause harm; verify against primary documentation and project policy.</li>' +
                 '</ul>' +
-                '<h4>Feedback review and dataset contribution are different</h4>' +
-                '<p>Assistant ratings stay local. Maintainer feedback review is an explicit action for one Q&A, while dataset contribution is a separate explicit action that lets you inspect selected content, run the privacy review, and consent before submission.</p>' +
-                '<p>Accepted contributions enter review quarantine first: contribution &rarr; quarantine &rarr; review &rarr; authorized promotion or native provider merge &rarr; possible training/evaluation use. Pending content can be deleted with its receipt capability; after promotion, withdrawal removes training eligibility and requests current-view removal without claiming physical erasure of provider history, backups, or caches.</p>' +
+                '<h4>What a contribution goes through</h4>' +
+                '<p>Accepted contributions enter review quarantine first: contribution &rarr; quarantine &rarr; review &rarr; authorized promotion or native provider merge &rarr; possible training/evaluation use.</p>' +
                 '<h4>Provider-specific rules still apply</h4>' +
-                '<p>When API mode is enabled, the selected endpoint or model provider may impose additional acceptable-use rules. The stricter applicable rule should be followed.</p>';
+                '<p>The provider of the model you ask may have more rules. The stricter one counts.</p>' +
+                '<p>What is sent and where: see Privacy.</p>';
         }
         sheet.appendChild(body);
         return sheet;
@@ -36510,40 +36551,45 @@
             row.appendChild(text);
             row.appendChild(_createShortcutCaps(tokens));
             row.setAttribute('aria-label', label + ', shortcut ' + _shortcutSpokenList(tokens));
-            if (note) row.title = note;
             body.appendChild(row);
+            if (note) {
+                var more = document.createElement('p');
+                more.className = 'ai-assistant-panel-shortcut-note';
+                more.textContent = note;
+                body.appendChild(more);
+            }
         }
 
-        sectionTitle('Menu navigation');
-        var cfg = _cfg();
-        _MENU_ITEMS.forEach(function (spec) {
-            if (!spec.key) return;
-            if (spec.hook === 'onTerms' && cfg.panelTerms === false) return;
-            if (spec.hook === 'onShare' && cfg.panelShare === false) return;
-            if (spec.hook === 'onLinks' && cfg.panelLinks === false) return;
-            if (spec.hook === 'onSkillGenerator' && cfg.panelSkillGenerator === false) return;
-            if (spec.hook === 'onUsagePolicy' && cfg.panelUsagePolicy === false) return;
-            shortcutRow(spec.label, [spec.key]);
-        });
-        sectionTitle('Panel');
-        var chord = _shortcutLabel();
-        if (chord) {
-            shortcutRow('Minimize panel', chord.split('+').map(function (t) { return t.trim(); }));
-        }
-        shortcutRow('Close AI Assistant', ['Escape'],
-            'Escape first stops microphone capture or a live response, then clears an active search filter, then closes the lightest open menu, popup, or sheet; otherwise it closes the AI Assistant.');
-        sectionTitle('Composer');
-        shortcutRow('Send message', ['Enter']);
-        shortcutRow('New line', ['Shift', 'Enter']);
-        shortcutRow('Add files or photos', ['Alt', 'U'],
-            'Opens the same local multi-file picker as the footer + menu. Files may also be dragged into the assistant panel.');
-        if (cfg.panelSpeakBanner !== false && cfg.panelMicSpaceShortcut !== false) {
-            sectionTitle('Microphone');
-            shortcutRow('Hold to speak', ['Space'], 'Only while interaction is inside the assistant panel and no text field/menu/sheet owns Space.');
-            shortcutRow('Release to stop and transcribe', ['Space']);
-            shortcutRow('Stop microphone capture', ['Escape']);
-        }
+        function draw() {
+            var cfg = _cfg();
+            body.textContent = '';
+            // The menu knows its keys; an entry this site switched off has none.
+            var menu = document.getElementById('ai-assistant-panel-hamburger-menu');
+            var works = (menu && menu._accelerators) || {};
+            var entries = _MENU_ITEMS.filter(function (spec) { return spec.key && works[spec.key.toUpperCase()]; });
+            if (entries.length) sectionTitle('Menu navigation');
+            entries.forEach(function (spec) { shortcutRow(spec.label, [spec.key]); });
+            sectionTitle('Panel');
+            var chord = _shortcutLabel();
+            if (chord) {
+                shortcutRow('Minimize panel', chord.split('+').map(function (t) { return t.trim(); }));
+            }
+            shortcutRow('Close AI Assistant', ['Escape'],
+                'Escape first stops the microphone or an answer, then clears a filter, then closes the open menu or sheet, and then the assistant.');
+            sectionTitle('Composer');
+            shortcutRow('Send message', ['Enter']);
+            shortcutRow('New line', ['Shift', 'Enter']);
+            shortcutRow('Add files or photos', ['Alt', 'U'],
+                'Or drag the files into the assistant.');
+            if (_speechSupported() && cfg.panelSpeakBanner !== false && cfg.panelMicSpaceShortcut !== false) {
+                sectionTitle('Microphone');
+                shortcutRow('Hold to speak', ['Space'], 'While a button of the conversation has the keyboard, not a text field, a menu or a sheet.');
+                shortcutRow('Release to stop and transcribe', ['Space']);
+                shortcutRow('Stop microphone capture', ['Escape']);
+            }
 
+        }
+        sheet._beforeOpen = draw;
         sheet.appendChild(body);
         return sheet;
     }
@@ -36591,31 +36637,14 @@
         } else {
             bodyEl.innerHTML =
                 '<h4>Documentation context</h4>' +
-                '<p>This assistant ships as part of the documentation. ' +
-                'It is offered "as is", without warranty of any kind. ' +
-                'Use of any answer it produces is at your own risk.</p>' +
-
+                '<p>This assistant is part of the documentation. It is offered \u201cas is\u201d, without warranty of any kind. ' +
+                'Answers may be wrong. Check them against the documentation before you rely on them.</p>' +
                 '<h4>Acceptable use</h4>' +
-                '<ul>' +
-                '<li>Do not submit confidential, regulated, or personally ' +
-                'identifiable information through the chat input.</li>' +
-                '<li>Do not use the assistant to attempt to bypass access ' +
-                'controls or extract content you are not entitled to.</li>' +
-                '<li>Generated answers may be inaccurate. Verify against ' +
-                'the actual documentation before relying on them.</li>' +
-                '</ul>' +
-
+                '<p>Do not send confidential or personal data, and do not try to get around access controls.</p>' +
                 '<h4>Model providers</h4>' +
-                '<p>When API mode is enabled, your question and an extract ' +
-                'of this page are forwarded to the configured AI provider ' +
-                'via the documentation owner\u2019s proxy. Each provider has ' +
-                'its own terms; consult the model\u2019s information page ' +
-                '(\u2139 icon in the model picker) for the canonical link.</p>' +
-
-                '<h4>Feedback and dataset contribution</h4>' +
-                '<p>Assistant ratings stay local. Content leaves only through an ' +
-                'explicit maintainer-feedback review or the separate dataset contribution ' +
-                'workflow, each with its own visible scope, privacy review, and consent.</p>';
+                '<p>The provider of the model you ask has its own terms. Model Configuration links to a model\u2019s page ' +
+                'where the site names one.</p>' +
+                '<p>What is sent and where: see Privacy.</p>';
         }
         sheet.appendChild(bodyEl);
         return sheet;
@@ -39965,119 +39994,116 @@
                 return card;
             }
 
-            var sourceUrl   = (typeof cfg.panelSourceUrl   === 'string') ? cfg.panelSourceUrl   : '';
-            var sourceLabel = (typeof cfg.panelSourceLabel  === 'string' && cfg.panelSourceLabel)
-                              ? cfg.panelSourceLabel : 'Source Repository';
-            var sourceDesc  = (typeof cfg.panelSourceDesc  === 'string') ? cfg.panelSourceDesc  : '';
-            var siteUrl     = (typeof cfg.panelSiteUrl     === 'string') ? cfg.panelSiteUrl     : '';
-            var siteLabel   = (typeof cfg.panelSiteLabel   === 'string' && cfg.panelSiteLabel)
-                              ? cfg.panelSiteLabel   : 'Project Website';
-            var siteDesc    = (typeof cfg.panelSiteDesc    === 'string') ? cfg.panelSiteDesc    : '';
+            // Drawn each time it opens: the active endpoint may be another one.
+            sheet._beforeOpen = function () {
+                bodyEl.textContent = '';
+                var sourceUrl   = (typeof cfg.panelSourceUrl   === 'string') ? cfg.panelSourceUrl   : '';
+                var sourceLabel = (typeof cfg.panelSourceLabel  === 'string' && cfg.panelSourceLabel)
+                                  ? cfg.panelSourceLabel : 'Source Repository';
+                var sourceDesc  = (typeof cfg.panelSourceDesc  === 'string') ? cfg.panelSourceDesc  : '';
+                var siteUrl     = (typeof cfg.panelSiteUrl     === 'string') ? cfg.panelSiteUrl     : '';
+                var siteLabel   = (typeof cfg.panelSiteLabel   === 'string' && cfg.panelSiteLabel)
+                                  ? cfg.panelSiteLabel   : 'Project Website';
+                var siteDesc    = (typeof cfg.panelSiteDesc    === 'string') ? cfg.panelSiteDesc    : '';
 
-            var sourceCard = _buildLinkCard(
-                ICONS.github, sourceLabel, sourceDesc, sourceUrl,
-                'var(--ai-github-accent, #24292f)'
-            );
-            // Extra class lets CSS dark-mode override target this card only.
-            if (sourceCard) sourceCard.classList.add('ai-assistant-panel-source-card');
+                var sourceCard = _buildLinkCard(
+                    ICONS.github, sourceLabel, sourceDesc, sourceUrl,
+                    'var(--ai-github-accent, #24292f)'
+                );
+                // Extra class lets CSS dark-mode override target this card only.
+                if (sourceCard) sourceCard.classList.add('ai-assistant-panel-source-card');
 
-            var siteCard   = _buildLinkCard(
-                ICONS.globe,  siteLabel,   siteDesc,   siteUrl,
-                'var(--ai-site-accent, var(--ai-accent, #2563eb))'
-            );
-            if (siteCard) siteCard.classList.add('ai-assistant-panel-site-card');
+                var siteCard   = _buildLinkCard(
+                    ICONS.globe,  siteLabel,   siteDesc,   siteUrl,
+                    'var(--ai-site-accent, var(--ai-accent, #2563eb))'
+                );
+                if (siteCard) siteCard.classList.add('ai-assistant-panel-site-card');
 
-            if (sourceCard) bodyEl.appendChild(sourceCard);
-            if (siteCard)   bodyEl.appendChild(siteCard);
+                if (sourceCard) bodyEl.appendChild(sourceCard);
+                if (siteCard)   bodyEl.appendChild(siteCard);
 
-            // ── HuggingFace project links (Space / Dataset / Endpoint) ────────
-            // Each card is optional. URLs come from explicit conf.py keys first,
-            // then fall back to values derivable from existing config so a
-            // correctly-configured project surfaces them with no extra setup:
-            //   • Dataset  ← panelHfDatasetUrl  OR  datasets/{panelDatasetRepo}
-            //   • Endpoint ← panelHfEndpointUrl OR  proxy root of training URL
-            //   • Space    ← panelHfSpaceUrl    (no safe automatic derivation)
-            // _buildLinkCard already enforces _isSafeHref + noopener, so unsafe
-            // or empty URLs are dropped silently.
-            var _hfCardCount = 0;
-            (function _appendHfCards() {
-                var _hfDatasetUrl = (typeof cfg.panelHfDatasetUrl === 'string'
-                    && cfg.panelHfDatasetUrl) ? cfg.panelHfDatasetUrl : '';
-                if (!_hfDatasetUrl) {
-                    var _repo = (typeof cfg.panelDatasetRepo === 'string')
-                        ? cfg.panelDatasetRepo.trim() : '';
-                    if (_repo) {
-                        _hfDatasetUrl = 'https://huggingface.co/datasets/' + _repo;
-                    }
-                }
-
-                var _hfEndpointUrl = (typeof cfg.panelHfEndpointUrl === 'string'
-                    && cfg.panelHfEndpointUrl) ? cfg.panelHfEndpointUrl : '';
-                if (!_hfEndpointUrl) {
-                    var _trainUrl = '';
-                    try {
-                        if (typeof _EP.resolve === 'function') {
-                            _trainUrl = (_EP.resolveEndpoint ? _EP.resolveEndpoint('training') : _EP.resolve('training')) || '';
+                // ── HuggingFace project links (Space / Dataset / Endpoint) ────────
+                // Each card is optional. URLs come from explicit conf.py keys first,
+                // then fall back to values derivable from existing config so a
+                // correctly-configured project surfaces them with no extra setup:
+                //   • Dataset  ← panelHfDatasetUrl  OR  datasets/{panelDatasetRepo}
+                //   • Endpoint ← panelHfEndpointUrl OR  base of the active profile
+                //   • Space    ← panelHfSpaceUrl    (no safe automatic derivation)
+                // _buildLinkCard already enforces _isSafeHref + noopener, so unsafe
+                // or empty URLs are dropped silently.
+                var _hfCardCount = 0;
+                (function _appendHfCards() {
+                    var _hfDatasetUrl = (typeof cfg.panelHfDatasetUrl === 'string'
+                        && cfg.panelHfDatasetUrl) ? cfg.panelHfDatasetUrl : '';
+                    if (!_hfDatasetUrl) {
+                        var _repo = (typeof cfg.panelDatasetRepo === 'string')
+                            ? cfg.panelDatasetRepo.trim() : '';
+                        if (_repo) {
+                            _hfDatasetUrl = 'https://huggingface.co/datasets/' + _repo;
                         }
-                    } catch (_e) { _trainUrl = ''; }
-                    if (/^https?:\/\//i.test(_trainUrl)) {
-                        _hfEndpointUrl = _trainUrl
-                            .replace(/\/v1\/contribute\/?$/i, '')
-                            .replace(/\/+$/, '');
                     }
+
+                    var _hfEndpointUrl = (typeof cfg.panelHfEndpointUrl === 'string'
+                        && cfg.panelHfEndpointUrl) ? cfg.panelHfEndpointUrl : '';
+                    if (!_hfEndpointUrl) {
+                        // The base of the profile, also when it takes no contributions.
+                        var _inUse = _EP.getProfile(_EP.getActive());
+                        _hfEndpointUrl = (_inUse && _inUse.base) || '';
+                    }
+
+                    var _hfSpaceUrl = (typeof cfg.panelHfSpaceUrl === 'string'
+                        && cfg.panelHfSpaceUrl) ? cfg.panelHfSpaceUrl : '';
+
+                    var _spaceCard = _buildLinkCard(
+                        ICONS.globe,
+                        (typeof cfg.panelHfSpaceLabel === 'string' && cfg.panelHfSpaceLabel)
+                            ? cfg.panelHfSpaceLabel : 'HuggingFace Space',
+                        'Live demo / inference Space backing this assistant',
+                        _hfSpaceUrl,
+                        'var(--ai-hf-accent, #ff9d00)'
+                    );
+                    if (_spaceCard) {
+                        _spaceCard.classList.add('ai-assistant-panel-hf-card');
+                        bodyEl.appendChild(_spaceCard); _hfCardCount++;
+                    }
+
+                    var _datasetCard = _buildLinkCard(
+                        ICONS.globe,
+                        (typeof cfg.panelHfDatasetLabel === 'string' && cfg.panelHfDatasetLabel)
+                            ? cfg.panelHfDatasetLabel : 'HuggingFace Dataset',
+                        'Reviewed feedback and dataset contributions from this panel',
+                        _hfDatasetUrl,
+                        'var(--ai-hf-accent, #ff9d00)'
+                    );
+                    if (_datasetCard) {
+                        _datasetCard.classList.add('ai-assistant-panel-hf-card');
+                        bodyEl.appendChild(_datasetCard); _hfCardCount++;
+                    }
+
+                    var _endpointCard = _buildLinkCard(
+                        ICONS.externalLink,
+                        (typeof cfg.panelHfEndpointLabel === 'string' && cfg.panelHfEndpointLabel)
+                            ? cfg.panelHfEndpointLabel : 'Active Endpoint',
+                        'Status of the AI service this panel uses now',
+                        _hfEndpointUrl,
+                        'var(--ai-endpoint-accent, #16a34a)'
+                    );
+                    if (_endpointCard) {
+                        _endpointCard.classList.add('ai-assistant-panel-hf-card');
+                        bodyEl.appendChild(_endpointCard); _hfCardCount++;
+                    }
+                }());
+
+                if (!sourceCard && !siteCard && _hfCardCount === 0) {
+                    var empty = document.createElement('p');
+                    empty.className = 'ai-assistant-panel-links-empty';
+                    empty.textContent =
+                        'No project links configured. Set ai_assistant_panel_source_url ' +
+                        'and ai_assistant_panel_site_url in conf.py.';
+                    bodyEl.appendChild(empty);
                 }
-
-                var _hfSpaceUrl = (typeof cfg.panelHfSpaceUrl === 'string'
-                    && cfg.panelHfSpaceUrl) ? cfg.panelHfSpaceUrl : '';
-
-                var _spaceCard = _buildLinkCard(
-                    ICONS.globe,
-                    (typeof cfg.panelHfSpaceLabel === 'string' && cfg.panelHfSpaceLabel)
-                        ? cfg.panelHfSpaceLabel : 'HuggingFace Space',
-                    'Live demo / inference Space backing this assistant',
-                    _hfSpaceUrl,
-                    'var(--ai-hf-accent, #ff9d00)'
-                );
-                if (_spaceCard) {
-                    _spaceCard.classList.add('ai-assistant-panel-hf-card');
-                    bodyEl.appendChild(_spaceCard); _hfCardCount++;
-                }
-
-                var _datasetCard = _buildLinkCard(
-                    ICONS.globe,
-                    (typeof cfg.panelHfDatasetLabel === 'string' && cfg.panelHfDatasetLabel)
-                        ? cfg.panelHfDatasetLabel : 'HuggingFace Dataset',
-                    'Reviewed feedback and dataset contributions from this panel',
-                    _hfDatasetUrl,
-                    'var(--ai-hf-accent, #ff9d00)'
-                );
-                if (_datasetCard) {
-                    _datasetCard.classList.add('ai-assistant-panel-hf-card');
-                    bodyEl.appendChild(_datasetCard); _hfCardCount++;
-                }
-
-                var _endpointCard = _buildLinkCard(
-                    ICONS.externalLink,
-                    (typeof cfg.panelHfEndpointLabel === 'string' && cfg.panelHfEndpointLabel)
-                        ? cfg.panelHfEndpointLabel : 'Active Endpoint',
-                    'Proxy status page (GET /) for the configured deployment',
-                    _hfEndpointUrl,
-                    'var(--ai-endpoint-accent, #16a34a)'
-                );
-                if (_endpointCard) {
-                    _endpointCard.classList.add('ai-assistant-panel-hf-card');
-                    bodyEl.appendChild(_endpointCard); _hfCardCount++;
-                }
-            }());
-
-            if (!sourceCard && !siteCard && _hfCardCount === 0) {
-                var empty = document.createElement('p');
-                empty.className = 'ai-assistant-panel-links-empty';
-                empty.textContent =
-                    'No project links configured. Set ai_assistant_panel_source_url ' +
-                    'and ai_assistant_panel_site_url in conf.py.';
-                bodyEl.appendChild(empty);
-            }
+            };
+            sheet._beforeOpen();
         }
 
         sheet.appendChild(bodyEl);
@@ -40270,7 +40296,7 @@
     function _buildHamburgerMenu(hooks) {
         var pop = document.createElement('div');
         pop.className = 'ai-assistant-panel-hamburger';
-        pop.id = 'ai-assistant-panel-hamburger';
+        pop.id = 'ai-assistant-panel-hamburger-menu';  // the button has the id without "-menu"
         pop.setAttribute('data-open', 'false');
         pop.setAttribute('role', 'menu');
 
@@ -43296,6 +43322,8 @@
          */
         function _openSheet(target, openerOverride) {
             var opener = (arguments.length > 1) ? openerOverride : document.activeElement;
+            // A sheet that shows a state draws it now, not when the panel was built.
+            if (target && typeof target._beforeOpen === 'function') target._beforeOpen();
             _allPanelSheets().forEach(function (sheet) {
                 sheet.setAttribute('data-open', (sheet === target) ? 'true' : 'false');
             });
@@ -43935,8 +43963,8 @@
         });
 
         /**
-         * Build a fresh copy of the header action cluster (new chat / export
-         * / minimize / maximize-collapse) for use inside a slide-over sheet's
+         * Build a fresh copy of the window controls (minimize /
+         * maximize-collapse) for use inside a slide-over sheet's
          * head.
          *
          * Why a fresh instance per sheet instead of moving the main header's
@@ -43946,8 +43974,7 @@
          * .ai-assistant-panel-privacy in the stylesheet) — so its buttons
          * become visually covered and unreachable while any sheet is open.
          * Each instance here is fully independent DOM but routes to the
-         * exact same shared functions (clearConversation, minimizeAIPanel,
-         * _setMaximized) as the main header, so behavior and state stay in
+         * exact same shared functions (minimizeAIPanel, _setMaximized) as the main header, so behavior and state stay in
          * sync regardless of which copy was clicked. Mirrors the same
          * "shared logic, per-context trigger" pattern _buildSheetHamburgerBtn
          * already uses for the hamburger menu.
@@ -44154,32 +44181,36 @@
             entry.compactAttr = options.compactAttr || 'data-sheet-head-compact';
             _sheetActionOverflowEntries.push(entry);
 
-            var newChat = _makeSheetOverflowAction(
-                idSuffix, 'new-chat', 'Start a new chat', ICONS.newChatCompose,
-                function () {
-                    _closeSheetActionOverflow(entry, false);
-                    _hapticFeedback([8]);
-                    clearConversation();
-                });
-            menu.appendChild(newChat);
+            // A sheet covers the conversation: what starts, deletes or exports
+            // it belongs to the header of the conversation only.
+            if (options.conversation) {
+                var newChat = _makeSheetOverflowAction(
+                    idSuffix, 'new-chat', 'Start a new chat', ICONS.newChatCompose,
+                    function () {
+                        _closeSheetActionOverflow(entry, false);
+                        _hapticFeedback([8]);
+                        clearConversation();
+                    });
+                menu.appendChild(newChat);
 
-            // Same canonical export builder as the wide toolbar. A visible label
-            // is optional in that builder and enabled only for this menu surface.
-            var compactExport = _buildExportDropdownBtn({
-                triggerLabel: 'Export conversation',
-                onSelect: function () { _closeSheetActionOverflow(entry, false); },
-                onLinkMode: function (fmt) { _openConversationShare(fmt); },
-            });
-            compactExport.classList.add('ai-assistant-panel-sheet-overflow-export');
-            var compactExportTrigger = compactExport.querySelector('.ai-assistant-export-trigger');
-            if (compactExportTrigger) {
-                compactExportTrigger.id = 'ai-assistant-panel-sheet-overflow-export-' + idSuffix;
-                compactExportTrigger.setAttribute('role', 'menuitem');
-                compactExportTrigger.setAttribute('tabindex', '-1');
-                compactExportTrigger.setAttribute('data-sheet-overflow-control', 'true');
-                compactExportTrigger.setAttribute('aria-haspopup', 'menu');
+                // Same canonical export builder as the wide toolbar. A visible label
+                // is optional in that builder and enabled only for this menu surface.
+                var compactExport = _buildExportDropdownBtn({
+                    triggerLabel: 'Export conversation',
+                    onSelect: function () { _closeSheetActionOverflow(entry, false); },
+                    onLinkMode: function (fmt) { _openConversationShare(fmt); },
+                });
+                compactExport.classList.add('ai-assistant-panel-sheet-overflow-export');
+                var compactExportTrigger = compactExport.querySelector('.ai-assistant-export-trigger');
+                if (compactExportTrigger) {
+                    compactExportTrigger.id = 'ai-assistant-panel-sheet-overflow-export-' + idSuffix;
+                    compactExportTrigger.setAttribute('role', 'menuitem');
+                    compactExportTrigger.setAttribute('tabindex', '-1');
+                    compactExportTrigger.setAttribute('data-sheet-overflow-control', 'true');
+                    compactExportTrigger.setAttribute('aria-haspopup', 'menu');
+                }
+                menu.appendChild(compactExport);
             }
-            menu.appendChild(compactExport);
 
             var minimize = _makeSheetOverflowAction(
                 idSuffix, 'minimize', 'Minimize panel', ICONS.minimize,
@@ -44251,20 +44282,6 @@
             wrap.className =
                 'ai-assistant-panel-header-actions ai-assistant-panel-sheet-toolbar';
 
-            var newChatBtn2 = _createIconBtn(
-                'sheet-new-chat-' + idSuffix, 'Start a new chat', ICONS.newChatCompose);
-            newChatBtn2.title = 'Start a new chat';
-            newChatBtn2.addEventListener('pointerdown', function () { _hapticFeedback([8]); });
-            newChatBtn2.addEventListener('click', clearConversation);
-            wrap.appendChild(newChatBtn2);
-
-            var exportDropdown2 = _buildExportDropdownBtn({
-                onLinkMode: function (fmt) {
-                    _openConversationShare(fmt);
-                },
-            });
-            wrap.appendChild(exportDropdown2);
-
             var minimizeBtn2 = _createIconBtn(
                 'sheet-minimize-' + idSuffix, 'Minimize panel', ICONS.minimize);
             minimizeBtn2.addEventListener('click', function () {
@@ -44317,6 +44334,7 @@
         headerActions.classList.add('ai-assistant-panel-header-toolbar');
         var mainHeaderOverflow = _buildSheetActionOverflow(
             'main', header, headerActions, {
+                conversation: true,
                 leadingMenu: hamburgerBtn,
                 close: closeBtn,
                 compactAttr: 'data-panel-head-compact',
@@ -44324,8 +44342,7 @@
         mainHeaderOverflow.classList.add('ai-assistant-panel-header-overflow');
         header.insertBefore(mainHeaderOverflow, closeBtn);
 
-        // Inject a copy of the header action cluster (new chat / export /
-        // minimize / maximize) into every slide-over sheet's head, so those
+        // Inject a copy of the window controls (minimize / maximize) into every slide-over sheet's head, so those
         // controls stay reachable while browsing any sheet. Previously they
         // were only usable on the main page: every sheet is
         // position:absolute;inset:0 over the whole panel (see

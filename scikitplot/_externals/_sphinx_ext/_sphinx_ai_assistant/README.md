@@ -74,7 +74,11 @@ the server-side proxy's secret store.
 - Opens via the last dropdown entry ("AI Assistant" or your custom label)
 - Slide-in / slide-out animation; fully keyboard-accessible (Enter submits, Escape closes)
 - **Stub mode** (default, `ai_assistant_panel_api_enabled = False`): renders the full UI
-  with a polite placeholder response — zero network calls, works on any static site
+  with sample text. Questions stay in the browser; works on any static site. Other services you
+  configure (shares, ratings, contributions) still work
+- **Privacy sheet**: lists what can leave the browser on this site, when, and to whom, from the
+  settings, the active endpoint and the browser. Your own text replaces it
+  (`ai_assistant_panel_privacy_html`); then you keep it true
 - **API mode** (`ai_assistant_panel_api_enabled = True`): sends the bounded
   `scikitplot-chat-v1` request contract to a configured proxy endpoint and streams
   the answer. Provider credentials stay server-side; the browser must not embed them.

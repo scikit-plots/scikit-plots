@@ -105,7 +105,6 @@
    "id": "info.ratings-text-is-true",
    "title": "The usage policy does not say that ratings stay local while they are sent",
    "kind": "normal",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/privacy-texts-do-not-match-what-is-sent.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -123,7 +122,6 @@
    "id": "info.privacy-names-earlier-messages",
    "title": "The privacy text says that earlier questions are sent",
    "kind": "normal",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/privacy-texts-do-not-match-what-is-sent.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -198,7 +196,6 @@
    "id": "info.active-endpoint-follows",
    "title": "Project Links shows the endpoint in use",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/project-links-show-the-default-endpoint.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -230,7 +227,6 @@
    "id": "info.links-are-whole",
    "title": "The descriptions in Project Links are readable",
    "kind": "normal",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/project-links-and-titles-are-cut-off.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -248,7 +244,6 @@
    "id": "info.title-is-whole",
    "title": "The title of a sheet is readable",
    "kind": "normal",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/project-links-and-titles-are-cut-off.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -266,7 +261,6 @@
    "id": "info.escape-is-explained",
    "title": "The list says in words what Escape does",
    "kind": "normal",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/shortcut-list-shows-keys-that-do-nothing.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",

@@ -10,7 +10,7 @@ ok(src.includes("label: 'Skill Generator'") && src.includes("hook: 'onSkillGener
 ok(src.includes("key: 'G'"), 'Skill Generator has a unique mnemonic');
 ok(src.includes("var skillSheet = (cfgRef.panelSkillGenerator !== false) ? _buildSkillGeneratorSheet() : null"), 'panel builds feature-flagged first-class Skill Generator sheet');
 ok(src.includes("{ key: 'skill-generator',    sheet: skillSheet,       toolbarId: 'skill' }"), 'Skill Generator participates in canonical sheet registry');
-ok(src.includes("spec.hook === 'onSkillGenerator' && cfg.panelSkillGenerator === false"), 'keyboard/menu surfaces respect the site feature flag');
+ok(src.includes("onSkillGenerator: skillSheet ?"), 'keyboard/menu surfaces respect the site feature flag');
 ok(src.includes("ai-assistant-open-skill-generator"), 'future integrations have a stable private open event');
 ok(src.includes("skillSheet._refreshSources"), 'sheet refreshes Context Shelf sources on open');
 ok(src.includes("Quick") && src.includes("Guide me"), 'sheet provides quick and guided modes');

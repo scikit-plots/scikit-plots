@@ -11,7 +11,7 @@ const ok = (c, m) => { c ? n++ : (f++, console.error('FAIL ' + m)); };
 
 const ladder = (src.match(/'Escape first stops[^']*'/) || [''])[0];
 ok(ladder.length > 0,'the shortcuts sheet documents an Escape ladder');
-['microphone capture','live response','search filter','menu, popup, or sheet','closes the AI Assistant']
+['stops the microphone','or an answer','clears a filter','menu or sheet','then the assistant']
   .forEach(function (step) {
     ok(ladder.includes(step), 'the ladder names: ' + step);
   });
@@ -19,7 +19,7 @@ ok(ladder.length > 0,'the shortcuts sheet documents an Escape ladder');
 // Every rung that swallows Escape must be a documented rung. The filter clear
 // stops propagation, so without its entry the description was incomplete in
 // exactly the way that made the behaviour look broken.
-ok(/clears an active search filter/.test(ladder),'the filter-clearing rung is documented');
+ok(/clears a filter/.test(ladder),'the filter-clearing rung is documented');
 ok(src.includes("if ((e.key === 'Escape' || e.keyCode === 27) && _query) {"),'and it only fires when there is a filter to clear');
 ok(src.includes("// Escape clears an active search filter, and stops there."),'the handler states that it terminates the ladder');
 

@@ -505,7 +505,7 @@ Sites: main, learn · windows: desktop · effect: none
 
 <details><summary><code>info.ratings-text-is-true</code> (normal) The usage policy does not say that ratings stay local while they are sent</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/privacy-texts-do-not-match-what-is-sent.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -522,7 +522,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>info.privacy-names-earlier-messages</code> (normal) The privacy text says that earlier questions are sent</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/privacy-texts-do-not-match-what-is-sent.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -556,7 +556,7 @@ Sites: main, learn · windows: desktop · effect: none
 
 <details><summary><code>info.links-are-whole</code> (normal) The descriptions in Project Links are readable</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/project-links-and-titles-are-cut-off.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -573,7 +573,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>info.title-is-whole</code> (normal) The title of a sheet is readable</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/project-links-and-titles-are-cut-off.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -590,7 +590,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>info.escape-is-explained</code> (normal) The list says in words what Escape does</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/shortcut-list-shows-keys-that-do-nothing.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1728,7 +1728,7 @@ Sites: main, learn · windows: desktop · effect: none
 
 <details><summary><code>info.active-endpoint-follows</code> (edge) Project Links shows the endpoint in use</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/project-links-show-the-default-endpoint.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**

@@ -9060,7 +9060,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    padding: 0.75rem 0;
+    padding: 0.75rem;
 }
 
 /* ── Individual link card ────────────────────────────────────────────────── */
@@ -9154,9 +9154,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     font-size: 0.72rem;
     color: var(--pst-color-text-muted,
                var(--color-foreground-muted, #6a737d));
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 .ai-assistant-panel-link-card-url {
     font-size: 0.66rem;
@@ -9165,9 +9163,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     /* color: var(--ai-link-card-accent,
                var(--pst-color-primary, #2563eb)); */
     opacity: 0.85;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
 /* ── External-link arrow ─────────────────────────────────────────────────── */
@@ -18154,6 +18150,11 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     border-radius: 6px;
     background: rgba(127, 127, 127, 0.055);
 }
+.ai-assistant-panel-shortcut-note {
+    margin: 0.1rem 0.55rem 0.35rem;
+    font-size: 0.76rem;
+    opacity: 0.85;
+}
 .ai-assistant-panel-shortcut-label {
     min-width: 0;
     overflow-wrap: anywhere;
@@ -23928,3 +23929,7 @@ button.ai-md-artifact-download-label:focus-visible,
 @media (forced-colors: active) {
     .ai-assistant-panel-changed-file-menu-icon { color: ButtonText; }
 }
+
+/* What can leave the browser: one block for each occasion. */
+.ai-assistant-panel-privacy-body section { margin: 0 0 0.8rem; }
+.ai-assistant-panel-privacy-body section p { margin: 0 0 0.15rem; }

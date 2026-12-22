@@ -2241,12 +2241,11 @@ ai_assistant_panel_activity_auto_collapse = True
 ai_assistant_panel_generated_file_preview = True
 
 # ── R2: privacy / responsibility sheet ────────────────────────────────────
-# A slide-over inside the panel, opened from a small header link.  The
-# built-in default copy is structured for a beginner→expert reader and
-# explicitly separates THIS extension's responsibility (formats the page,
-# stores nothing server-side, zero network calls in stub mode) from the
-# integrated MODEL's responsibility (in API mode the answer, retention and
-# logging belong to that provider; we cannot see or control their logs).
+# A slide-over inside the panel. The built-in text lists what can leave the
+# browser on this site, when, and to whom. It follows the settings, the active
+# endpoint profile, the chosen model and the browser, so it stays true when you
+# change them. Set ``ai_assistant_panel_privacy_html`` only for a text of your
+# own; it replaces the list, and you keep it true.
 #
 # Type:    str — heading + the small header link label.
 ai_assistant_panel_privacy_title = "Privacy & Responsibility"
