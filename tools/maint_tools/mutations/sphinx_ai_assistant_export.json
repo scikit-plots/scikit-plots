@@ -1,0 +1,83 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_export_formats or test_page_share_sheet or test_share_conversation_dom"
+  ],
+  "mutations": [
+    {
+      "label": "a file is saved without the check",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var reviewed = await _privacyPreflightReview(snapshot, {\n            title: 'Review before saving'",
+      "new": "        var reviewed = { action: 'continue', value: snapshot }; void ({\n            title: 'Review before saving'"
+    },
+    {
+      "label": "Go back saves all the same",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (reviewed.action === 'cancel' || conversationId !== _getConversationId()) return null;\n        var content",
+      "new": "if (conversationId !== _getConversationId()) return null;\n        var content"
+    },
+    {
+      "label": "a file of another chat is saved",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (reviewed.action === 'cancel' || conversationId !== _getConversationId()) return null;\n        var content",
+      "new": "if (reviewed.action === 'cancel') return null;\n        var content"
+    },
+    {
+      "label": "the redacted copy is not used",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "meta.buildStr(reviewed.value)",
+      "new": "meta.buildStr(snapshot)"
+    },
+    {
+      "label": "the menu file has another content than the sheet's",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_buildConversationSnapshot(contentOptions || _conversationContentPreset('complete'))",
+      "new": "_buildConversationSnapshot(contentOptions)"
+    },
+    {
+      "label": "the menu stays open",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                _closeExportMenu(menu, trigger);\n                if (onSelect) onSelect();",
+      "new": "                if (onSelect) onSelect();"
+    },
+    {
+      "label": "a link is offered without a sheet",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (onShare) {\n            var separator",
+      "new": "        if (true) {\n            var separator"
+    },
+    {
+      "label": "the way to a link opens a preview",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "destinationButtons.global.disabled ? 'self_contained' : 'global'",
+      "new": "'local'"
+    },
+    {
+      "label": "the sheet shows an old count",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "{ _refreshGlobalAvailability(); _refreshSummary(); };",
+      "new": "{ _refreshGlobalAvailability(); };"
+    },
+    {
+      "label": "the page sheet keeps the old address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        sheet._beforeOpen = function () { address = urlInput.value = _pageUrl(); };\n        sheet._beforeOpen();",
+      "new": "        address = urlInput.value = _pageUrl(); sheet._beforeOpen = function () {};"
+    },
+    {
+      "label": "another address is copied than shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "copyToClipboard(address, false, null, 'Link copied')",
+      "new": "copyToClipboard(_pageUrl(), false, null, 'Link copied')"
+    }
+  ]
+}

@@ -3,9 +3,9 @@
 Written by `docs_stack_ui.py guide` from `tools/maint_tools/docs_stack_ui_data/cases/assistant-share-export.json`. Do not edit it.
 How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
-<details><summary><code>share.link-mode-chooses-a-link</code> (normal) Share link in the menu opens the sheet with a link chosen</summary>
+<details><summary><code>share.link-mode-chooses-a-link</code> (normal) Share a link… opens the sheet with a public link chosen</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/export-and-save-file-give-different-files.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -14,7 +14,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. Press the key `Enter`
 6. Wait 2.5 s
 7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
-8. Press the menuitem **JSON…**
+8. Press the menuitem **Share a link…**
 9. Wait 0.5 s
 10. → `#ai-assistant-panel-conv-share-sheet [data-key=global][aria-pressed=true]` is visible
 
@@ -31,7 +31,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. Press the key `Enter`
 6. Wait 2.5 s
 7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
-8. Press the menuitem **JSON…**
+8. Press the menuitem **Share a link…**
 9. Wait 0.5 s
 10. Press `#ai-assistant-panel-conv-share-sheet [data-key=self_contained]`
 11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
@@ -52,7 +52,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. Press the key `Enter`
 6. Wait 2.5 s
 7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
-8. Press the menuitem **JSON…**
+8. Press the menuitem **Share a link…**
 9. Wait 0.5 s
 10. → 0 request(s) went to the share service since the page was opened
 11. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
@@ -78,7 +78,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. Press the key `Enter`
 6. Wait 2.5 s
 7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
-8. Press the menuitem **JSON…**
+8. Press the menuitem **Share a link…**
 9. Wait 0.5 s
 10. Press `#ai-assistant-panel-conv-share-sheet [data-key=self_contained]`
 11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
@@ -87,6 +87,23 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 14. → 0 request(s) went to the share service since the page was opened
 15. Press the button **Copy data link**
 16. → the clipboard holds `data:text/html;charset=utf-8;base64,`
+
+</details>
+
+<details><summary><code>share.menu-saves-a-file</code> (normal) One press in the menu saves the conversation</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is a ROC curve?`
+5. Press the key `Enter`
+6. Wait 2.5 s
+7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+8. Press the menuitem **Save as JSON…**
+9. → a file named `ai-conversation-local-save-json-*.json` was saved
+10. → 0 request(s) went to the share service since the page was opened
 
 </details>
 
@@ -101,7 +118,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. Press the key `Enter`
 6. Wait 2.5 s
 7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
-8. Press the menuitem **JSON…**
+8. Press the menuitem **Share a link…**
 9. Wait 0.5 s
 10. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
 11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-collapse-toggle >> nth=0`
@@ -123,7 +140,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. Press the key `Enter`
 6. Wait 2.5 s
 7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
-8. Press the menuitem **JSON…**
+8. Press the menuitem **Share a link…**
 9. Wait 0.5 s
 10. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
 11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-collapse-toggle >> nth=0`
@@ -147,7 +164,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. Press the key `Enter`
 6. Wait 2.5 s
 7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
-8. Press the menuitem **JSON…**
+8. Press the menuitem **Share a link…**
 9. Wait 0.5 s
 10. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
 11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
@@ -156,7 +173,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 14. Press the button **Open AI Assistant** if it is shown
 15. Wait 0.8 s
 16. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
-17. Press the menuitem **JSON…**
+17. Press the menuitem **Share a link…**
 18. Wait 0.5 s
 19. → the button **Revoke…** is visible
 
@@ -173,7 +190,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. Press the key `Enter`
 6. Wait 2.5 s
 7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
-8. Press the menuitem **JSON…**
+8. Press the menuitem **Share a link…**
 9. Wait 0.5 s
 10. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
 11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
@@ -183,7 +200,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 15. Press the key `Enter`
 16. Wait 2.5 s
 17. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
-18. Press the menuitem **JSON…**
+18. Press the menuitem **Share a link…**
 19. Wait 0.5 s
 20. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `changed`
 
@@ -197,7 +214,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 2. Press the button **Open AI Assistant**
 3. Wait 0.8 s
 4. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
-5. Press the menuitem **JSON…**
+5. Press the menuitem **Share a link…**
 6. Wait 0.5 s
 7. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-summary` says `No conversation yet`
 8. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
@@ -217,7 +234,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. Press the key `Enter`
 6. Wait 2.5 s
 7. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
-8. Press the menuitem **JSON…**
+8. Press the menuitem **Share a link…**
 9. Wait 0.5 s
 10. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
 11. Let the share service answer `lost`
