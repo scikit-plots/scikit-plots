@@ -68,8 +68,10 @@ ones that changed since their audit. It leaves out what an open pull request has
 free, say so and stop.
 
 **Claim** it before you look: branch `ui-audit-<area>`, and a draft pull request with the title
-`UI audit: <area>` whose body begins with `Claims: none`. GitHub needs one commit for that: an empty
-one is enough. If two open ones have the same title, the lower number stays and the other is closed.
+`UI audit: <area>` whose body begins with `Claims: none`. GitHub needs one commit for that. Never an
+empty one: "Update branch" drops it and GitHub then closes the pull request (#1311 and #1313, 2026-12-22).
+Commit the record of section 5 with one row, `| Everything | not tested: the audit has just begun |`,
+and `Controls: 1 in the code, 0 used`. It stays a draft until the real record replaces it. If two open ones have the same title, the lower number stays and the other is closed.
 
 ## 3. Look at everything, really
 
