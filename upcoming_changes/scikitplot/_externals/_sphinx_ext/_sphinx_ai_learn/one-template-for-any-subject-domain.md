@@ -50,6 +50,15 @@ code to become anything else.
   feedback; drafts record model, lenses, context IDs and base revision.
 - `site.toml` / `copier.yml` ask for name, author, site ID, repository and
   theme, nothing about the subject.
+- **Size.** Measured on 2026-12-21 with generated Topics of the full page
+  structure (31 files each): the catalog is refused between 400 and 450 Topics
+  ("catalog: encoded size exceeds limit", `_schema.MAX_BYTES`, 2 MiB). Next
+  come `MAX_JSON_FILES` 20,000 (about 620 such Topics) and `MAX_SUBJECTS` 1,000.
+  Speed is not the limit: 400 Topics load in 1.8 s and write in 4.9 s with a
+  104 MiB peak.
+- **Years of re-generation.** `MAX_SECTION_GENERATIONS` is 32 per section. A
+  section re-made monthly is full in under three years, and nothing says what
+  happens then.
 
 ## Root cause / current understanding
 
@@ -68,12 +77,13 @@ Design rules:
    feedback stay generic. Everything a reader sees is configuration: kind
    names (a "Topic" may be a Lesson, Item, Species, Chapter or Room),
    section templates per kind, the domain taxonomy, and the lens options.
-2. **Domain packs.** One versioned file, `learn-ai/site-profile.json`
-   (contract `learn.site-profile.v1`), holds that configuration and is
+2. **Domain packs.** One versioned file, `learn-ai/domain-pack.json`
+   (contract `learn.domain-pack.v1`; not "site profile", which is the
+   proxy's word for a site's capabilities), holds that configuration and is
    validated like content. The template ships packs (general, course,
    technical docs, inventory, checklist/procedure, book/reading, natural
    history, collection/catalogue for art and architecture, game design);
-   Copier asks for one, and `tools/learn_content.py profile
+   Copier asks for one, and `tools/learn_content.py pack
    {list,show,use,validate}` switches or checks it later. A pack is a
    starting point, edited freely; nothing in code assumes a pack.
 3. **Typed fields where prose is not enough.** A pack may declare
@@ -122,7 +132,7 @@ Design rules:
 
 - `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/`: `_schema.py`,
   `_registry.py`, `_materialize.py`, `_pages.py`, `_publication*.py`,
-  `_templates/learn/`, `_static/`, a new site-profile module and contract.
+  `_templates/learn/`, `_static/`, a new domain-pack module and contract.
 - scikit-plots/sphinx-ai-learn-template: `copier.yml`, `site.toml`,
   `tools/learn_content.py`, packs, guides, CI (the scheduled check).
 - scikit-plots/learn: adopts the "general" or a "machine-learning" pack
@@ -150,20 +160,33 @@ Design rules:
 - A source file that is large, private or not redistributable; a moved
   local file (same checksum, new path); a cloud pointer that expires.
 - Re-generation from a lineage whose context record was deleted.
-- A site with one record and a site with tens of thousands (pagination,
-  build time, incremental rebuilds stay bounded).
+- A site with one record and a site with tens of thousands. Today's limits
+  stop at about 400 full Topics; phase 0 removes them before any pack invites
+  an inventory or a species catalogue (pagination, build time and incremental
+  rebuilds stay bounded).
+- The 33rd generation of a section.
 - Right-to-left and non-Latin vocabularies in packs.
 
 ## Proposed direction
 
-Phases, each a set of one-root-cause pull requests, after the drafts and
-publication note's increments 1-2:
+Phases, each a set of one-root-cause pull requests. The drafts and
+publication note's increments 1-2 are done; phase 3 also needs
+`studio-drafts-are-lost.md` (a re-made section must not replace the reader's
+draft):
 
-1. **Site profile contract and packs**: `learn.site-profile.v1`
-   (vocabulary, domains, lenses, section templates), its validation, the
-   engine reading it instead of constants, the "general" and
-   "machine-learning" packs (learn keeps its pages), Copier question and
-   `learn_content.py profile`.
+0. **Room to grow.** Split the page catalog so that its size is per kind and
+   page instead of one 2 MiB document; raise the file and subject limits with
+   the measurements repeated at 10,000 records; keep the newest generations of
+   a section in place and move older ones to an archive file that pages load on
+   demand, so history is never deleted and never blocks a new version.
+1. **Domain packs**, one pull request each:
+   a. the contract `learn.domain-pack.v1` and its validator, with the
+      "machine-learning" pack holding exactly today's constants (every page
+      byte-identical);
+   b. the engine reads kind names and the domain list from the pack;
+   c. lenses from the pack instead of literal HTML;
+   d. section templates per kind from the pack;
+   e. the "general" pack, the Copier question and `learn_content.py pack`.
 2. **Typed fields** per kind, through drafts, review, pages and the
    offline path.
 3. **Lineage and re-generation**: logged operations (compare, combine,
@@ -190,7 +213,7 @@ publication note's increments 1-2:
 ## Documentation impact
 
 The template README and guides (one per domain pack), `PUBLICATION_LIFECYCLE.md`,
-the `_sphinx_ai_learn` README, a site-profile reference.
+the `_sphinx_ai_learn` README, a domain-pack reference.
 
 ## Release-note promotion
 
