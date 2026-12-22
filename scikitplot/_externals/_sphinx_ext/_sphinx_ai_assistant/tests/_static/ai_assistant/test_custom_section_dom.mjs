@@ -393,6 +393,13 @@ t('empty sheet puts model management before Effort/Thinking',
 // The summary inherited the bubble's own text colour, so a section title
 // differed from the paragraph under it only by weight and 2% of size -- not
 // enough separation against a tinted bubble for a heading meant to be scanned.
+// The word beside a field is its name for a screen reader, and a press on it
+// goes to the field.
+const named = findAll(scrollEl, '.ai-assistant-panel-custom-field').map((row) => [row.children[0].htmlFor, row.children[1].id]);
+t('the form has its eight fields', named.length, 8);
+t('every field is named by its label', named.every(([forId, id]) => id && forId === id), true);
+t('no two fields share an id', new Set(named.map(([, id]) => id)).size, 8);
+
 const sec_css = fs.readFileSync(process.argv[3], 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 t('the summary takes an explicit title colour', /summary\.ai-md-section-summary \{[^}]*color:\s*var\(--ai-section-title-color/.test(sec_css), true);
 // "Darker" is the light direction only: on a dark bubble, darker text means

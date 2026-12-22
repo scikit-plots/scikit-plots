@@ -209,7 +209,6 @@
    "id": "models.form-has-names",
    "title": "The fields of a new model have names",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/fields-of-the-model-form-have-no-names.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -218,7 +217,8 @@
     "wait | 0.6",
     "click | css: .ai-assistant-panel-custom-new-btn",
     "fill | label: Model string | demo/writer",
-    "holds | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input | demo/writer"
+    "holds | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input | demo/writer",
+    "choose | label: Thinking support | Supported"
    ],
    "windows": [
     "desktop"

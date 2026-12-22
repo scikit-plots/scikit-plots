@@ -33409,6 +33409,7 @@
             var lbl = document.createElement('label');
             lbl.className = 'ai-assistant-panel-custom-label';
             lbl.textContent = labelText;
+            inp.id = lbl.htmlFor = 'ai-assistant-model-form-' + labelText.toLowerCase().replace(/[^a-z]+/g, '-');
             fRow.appendChild(lbl);
             fRow.appendChild(inp);
             return fRow;
@@ -33704,6 +33705,8 @@
         // Inline error display (ARIA live region for screen readers).
         var errEl = document.createElement('p');
         errEl.className  = 'ai-assistant-panel-custom-err';
+        errEl.id = 'ai-assistant-model-form-error';
+        idInp.setAttribute('aria-describedby', errEl.id);
         errEl.setAttribute('role', 'alert');
         errEl.style.display = 'none';
         formWrap.appendChild(errEl);
