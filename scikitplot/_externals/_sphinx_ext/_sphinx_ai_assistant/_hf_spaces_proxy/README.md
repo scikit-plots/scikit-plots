@@ -1119,6 +1119,24 @@ question then costs the site nothing, so it also works in standby.
 
 `POST /v1/chat/completions` with both headers asks that provider for the `model` of the request.
 `GET /v1/own-key/models` lists the models the key may use.
+`POST /v1/own-key/image` makes one image:
+
+```bash
+curl -X POST https://<space>.hf.space/v1/own-key/image \
+  -H "Origin: https://<your docs site>" -H "Content-Type: application/json" \
+  -H "X-Model-Provider: gemini" -H "X-Model-Key: $MY_KEY" \
+  -d '{"model": "gemini-3.1-flash-image", "prompt": "A red fox in the snow"}' -o fox
+```
+
+The answer is the image (PNG, JPEG or WebP), or JSON with `code` and `message`. `"image":
+"data:image/png;base64,..."` in the body is an image to change. Gemini, OpenAI and OpenRouter
+make images; `"answers"` of each provider in `/health` says so. `GET
+/v1/own-key/models?answers=image` lists likely image models first.
+
+- **Google gives keys without billing no images.** The proxy says so (`OWN_KEY_NO_IMAGE_QUOTA`)
+  instead of "try again".
+- Google keeps requests by default; the proxy asks it not to.
+- A failed image is not asked for twice, because the provider may have billed it.
 
 - The key is used for the one request it came with. It is not stored, logged or returned.
 - It goes to the provider it was sent for and nowhere else. The providers are a fixed table in
@@ -1137,7 +1155,14 @@ offers it, so nothing has to be set in `conf.py`. The panel
 - sends it only to the proxy it was typed for, over HTTPS, and follows no redirect with it;
 - saves the added model with the provider's name and without the key.
 
-Text answers only: files, images, audio and video still need a model of the site.
+**Images.** For Gemini, OpenAI and OpenRouter the form asks "It answers with": text or an image.
+A model for images gets the reader's description only, never the page. **Change this image** sends
+that image along with the next description. While "Remember conversation in this tab" is on, images
+are kept in the browser (IndexedDB) so that the next page still has them. They are deleted with the
+conversation, or when the assistant is opened more than a day later. Exports and shared links hold
+the description, not the image.
+
+Files, audio and video still need a model of the site.
 
 ### What protects the bill
 

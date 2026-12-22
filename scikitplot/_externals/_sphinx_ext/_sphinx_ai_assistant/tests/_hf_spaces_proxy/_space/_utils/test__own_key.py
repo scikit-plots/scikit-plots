@@ -139,6 +139,7 @@ def test_the_owner_can_switch_it_off(proxy, monkeypatch):
     assert client.get("/health").json()["capabilities"]["own_key"] == {
         "enabled": False,
         "models_endpoint": "/v1/own-key/models",
+        "image_endpoint": "/v1/own-key/image",
         "providers": [],
     }
     assert sent == []
@@ -257,6 +258,7 @@ def test_readers_learn_who_can_be_used(proxy):
         "id": "anthropic",
         "name": "Anthropic (Claude)",
         "keys_url": "https://platform.claude.com/settings/keys",
+        "answers": ["text"],
     }
 
 

@@ -53,12 +53,15 @@ function rows({ cfg = {}, model = { id: 'm', provider: 'nebius' }, profile = 'ht
   assert.equal(own.to, 'proxy.example.com, and from there to Groq');
   assert.match(own.what, /Your own API key goes with it/);
   assert.doesNotMatch(rows().question.what, /API key/);
+  const image = rows({ model: { id: 'o', own_key: 'groq', provider: 'custom', answers: 'image' } }).question;
+  assert.match(image.what, /This page and earlier questions do not go/, 'an image is made from its description only');
+  assert.doesNotMatch(image.what, /text of this page/);
 }
 
 // Every request belongs to a row. A new address here needs a row there.
 {
   const rowOf = {
-    '/v1/chat/completions': 'question', '/v1/own-key/models': 'question', '/v1/chat': 'question',
+    '/v1/chat/completions': 'question', '/v1/own-key/models': 'question', '/v1/own-key/image': 'question', '/v1/chat': 'question',
     '/v1/feedback/review': 'review', '/v1/share': 'share', '/v1/contribute': 'contribution', '/health': 'open',
   };
   const text = js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');

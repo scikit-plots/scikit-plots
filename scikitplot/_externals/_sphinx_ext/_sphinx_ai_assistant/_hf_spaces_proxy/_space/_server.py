@@ -429,6 +429,18 @@ from ._utils._own_key import (
     own_refusal,
     public_providers,
 )
+from ._utils._own_key_image import (
+    IMAGE_PROVIDERS,
+    MAX_ANSWER_BYTES,
+    MAX_REQUEST_BYTES,
+    OwnKeyImageError,
+    image_from,
+    image_models,
+    image_models_url,
+    image_refusal,
+    image_request,
+    parse_image_request,
+)
 from ._utils._paid_access import (
     PaidAccessGate,
     PaidAccessSettings,
@@ -1398,7 +1410,10 @@ def _note_answer(endpoint: ModelEndpoint, model: str) -> None:
 
 
 async def _note_refusal(
-    upstream: httpx.Response, endpoint: ModelEndpoint, model: str
+    upstream: httpx.Response,
+    endpoint: ModelEndpoint,
+    model: str,
+    classify: Callable[[int, bytes], Refusal] | None = None,
 ) -> Refusal:
     """
     Classify a refusal, remember it when it will repeat, and tell the owner.
@@ -1411,6 +1426,8 @@ async def _note_refusal(
         Who refused.
     model : str
         The requested model id.
+    classify : callable, optional
+        What reads the refusal; by default the one for the endpoint's chat.
 
     Returns
     -------
@@ -1425,7 +1442,8 @@ async def _note_refusal(
                     break
         except httpx.HTTPError:
             head = b""
-    classify = own_refusal if endpoint.any_model else classify_refusal
+    if classify is None:
+        classify = own_refusal if endpoint.any_model else classify_refusal
     refusal = classify(upstream.status_code, head[:MAX_REFUSAL_BODY_BYTES])
     if refusal.scope is not None and refusal.reason is not None:
         key = (
@@ -2748,6 +2766,8 @@ PAID_REQUESTS_PER_DAY: int = max(
 OWN_KEY_ENABLED: bool = os.environ.get(
     "OWN_KEY_ENABLED", "true"
 ).strip().lower() not in {"0", "false", "no", "off"}
+#: How long an image may take. Large ones with much planning need minutes.
+OWN_KEY_IMAGE_TIMEOUT_SECONDS: float = 300.0
 PAID_REQUESTS_REQUIRE_ORIGIN: bool = os.environ.get(
     "PAID_REQUESTS_REQUIRE_ORIGIN", "true"
 ).strip().lower() not in ("false", "0", "no")
@@ -5087,7 +5107,16 @@ def _public_capabilities(
     caps["own_key"] = {
         "enabled": OWN_KEY_ENABLED,
         "models_endpoint": "/v1/own-key/models",
-        "providers": public_providers() if OWN_KEY_ENABLED else [],
+        "image_endpoint": "/v1/own-key/image",
+        "providers": [
+            {
+                **row,
+                "answers": (
+                    ["text", "image"] if row["id"] in IMAGE_PROVIDERS else ["text"]
+                ),
+            }
+            for row in (public_providers() if OWN_KEY_ENABLED else [])
+        ],
     }
     caps["generation_catalog"] = {
         **build_generation_catalog(caps, _generation_text_backends(endpoints)),
@@ -7520,22 +7549,8 @@ def _own_endpoint(request: Request) -> ModelEndpoint | None:
     return own
 
 
-@app.get("/v1/own-key/models")
-async def own_key_models(request: Request) -> JSONResponse:
-    """
-    List the models that the reader's own key may use.
-
-    Parameters
-    ----------
-    request : fastapi.Request
-        With the provider and the key in its headers, never in the address:
-        addresses are logged.
-
-    Returns
-    -------
-    JSONResponse
-        ``{"provider": ..., "models": [...]}``, or the provider's refusal.
-    """
+async def _own_key_request(request: Request) -> ModelEndpoint:
+    """Count a request with an own key and return whom it is for."""
     allowed, _count = await _consume_rate_limit(
         _chat_rl,
         _chat_rl_lock,
@@ -7552,12 +7567,109 @@ async def own_key_models(request: Request) -> JSONResponse:
     own = _own_endpoint(request)
     if own is None:
         raise HTTPException(status_code=400, detail="No provider and key were sent.")
-    url, headers, params = models_request(own)
+    return own
 
-    def answer(status: int, content: dict[str, Any]) -> JSONResponse:
-        return JSONResponse(
-            status_code=status, content=content, headers={"Cache-Control": "no-store"}
+
+def _own_key_answer(status: int, content: dict[str, Any]) -> JSONResponse:
+    """Answer without a trace in a cache."""
+    return JSONResponse(
+        status_code=status, content=content, headers={"Cache-Control": "no-store"}
+    )
+
+
+@app.post("/v1/own-key/image")
+async def own_key_image(request: Request) -> Response:
+    """
+    Make or change one image on the reader's account.
+
+    Parameters
+    ----------
+    request : fastapi.Request
+        The provider and the key in its headers; ``model``, ``prompt`` and
+        optionally ``image`` in its JSON body.
+
+    Returns
+    -------
+    Response
+        The image itself, or JSON with ``code`` and ``message``.
+
+    Notes
+    -----
+    **Developer note** -- A failed request is never repeated here: the provider
+    may have made, and billed, the image all the same.
+    """
+    own = await _own_key_request(request)
+    try:
+        asked = parse_image_request(
+            await _read_limited_body(request, MAX_REQUEST_BYTES, "Image request")
         )
+        url, headers, body = image_request(own, asked)
+    except OwnKeyImageError as exc:
+        return _own_key_answer(
+            400, {"code": "OWN_KEY_IMAGE_REQUEST", "message": str(exc)}
+        )
+    try:
+        async with _http_client.stream(
+            "POST",
+            url,
+            headers=headers,
+            json=body,
+            timeout=_make_timeout(OWN_KEY_IMAGE_TIMEOUT_SECONDS),
+            follow_redirects=False,
+        ) as upstream:
+            if upstream.status_code != 200:  # ruff: ignore[magic-value-comparison]
+                refusal = await _note_refusal(upstream, own, asked.model, image_refusal)
+                return _own_key_answer(
+                    502, {"code": refusal.code, "message": refusal.message}
+                )
+            raw = await _read_upstream_limited(upstream, MAX_ANSWER_BYTES)
+        made = await asyncio.to_thread(
+            lambda: image_from(own.provider, json.loads(raw))
+        )
+    except httpx.TimeoutException:
+        refusal = Refusal("OWN_KEY_IMAGE_TIMEOUT")
+        return _own_key_answer(504, {"code": refusal.code, "message": refusal.message})
+    except (httpx.HTTPError, _UpstreamResponseTooLarge, ValueError, TypeError) as exc:
+        # The type only: a message may quote the request.
+        logger.warning(
+            "AI proxy: image for an own key failed (%s).", type(exc).__name__
+        )
+        refusal = Refusal("OWN_KEY_IMAGE_UNREADABLE")
+        return _own_key_answer(502, {"code": refusal.code, "message": refusal.message})
+    if made is None:
+        refusal = Refusal("OWN_KEY_NO_IMAGE")
+        return _own_key_answer(422, {"code": refusal.code, "message": refusal.message})
+    data, kind = made
+    return Response(
+        data,
+        media_type=kind,
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@app.get("/v1/own-key/models")
+async def own_key_models(request: Request) -> JSONResponse:
+    """
+    List the models that the reader's own key may use.
+
+    Parameters
+    ----------
+    request : fastapi.Request
+        With the provider and the key in its headers, never in the address:
+        addresses are logged. ``?answers=image`` asks for models that make
+        images.
+
+    Returns
+    -------
+    JSONResponse
+        ``{"provider": ..., "models": [...]}``, or the provider's refusal.
+    """
+    own = await _own_key_request(request)
+    url, headers, params = models_request(own)
+    images = request.query_params.get("answers") == "image"
+    if images:
+        url = image_models_url(own.provider) or url
+    answer = _own_key_answer
 
     try:
         async with _http_client.stream(
@@ -7571,7 +7683,9 @@ async def own_key_models(request: Request) -> JSONResponse:
             if upstream.status_code != 200:  # ruff: ignore[magic-value-comparison]
                 refusal = await _note_refusal(upstream, own, "")
                 return answer(502, {"code": refusal.code, "message": refusal.message})
-            listed = own_models(json.loads(await _read_upstream_limited(upstream)))
+            listed = (image_models if images else own_models)(
+                json.loads(await _read_upstream_limited(upstream))
+            )
     except (httpx.HTTPError, _UpstreamResponseTooLarge, ValueError, TypeError) as exc:
         # The type only: a message may quote the request.
         logger.warning(
@@ -10353,6 +10467,7 @@ ROUTE_CAPABILITY_CLASSES: dict[tuple[str, str], str] = {
         "chat",
         ("POST", "/v1/chat/completions"),
         ("GET", "/v1/own-key/models"),
+        ("POST", "/v1/own-key/image"),
     ),
     **_classes(
         "share",

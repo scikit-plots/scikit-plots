@@ -295,7 +295,7 @@
     "fill | css: #ai-assistant-own-key-key | test-key-of-a-reader",
     "click | button: Show my models",
     "wait | 1",
-    "says | css: .ai-assistant-panel-own-key-status | 2 models",
+    "says | css: .ai-assistant-panel-own-key-status | 3 models",
     "fill | css: #ai-assistant-own-key-model | own/small",
     "click | css: .ai-assistant-panel-own-key button[type=submit]",
     "wait | 0.5",
@@ -391,6 +391,135 @@
     "desktop",
     "phone"
    ]
+  },
+  {
+   "id": "models.own-key-makes-an-image",
+   "title": "A description becomes an image, and the next one changes it",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use your own API key",
+    "choose | css: #ai-assistant-own-key-provider | Google Gemini",
+    "fill | css: #ai-assistant-own-key-key | test-key-of-a-reader",
+    "choose | css: #ai-assistant-own-key-answers | An image",
+    "fill | css: #ai-assistant-own-key-model | own/picture-image",
+    "click | css: .ai-assistant-panel-own-key button[type=submit]",
+    "wait | 0.5",
+    "not-see | css: #ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile",
+    "fill | textbox: Your question | A red fox",
+    "press | Enter",
+    "wait | 2",
+    "see | css: .ai-assistant-panel-answer-image img",
+    "see | link: Download",
+    "not-see | css: .ai-assistant-panel-user-turn-attachments",
+    "click | button: Change this image",
+    "says | css: #ai-assistant-panel-image-note | Changing your image",
+    "fill | textbox: Your question | At night",
+    "press | Enter",
+    "wait | 2",
+    "see | css: .ai-assistant-panel-answer-image >> nth=1",
+    "not-see | css: #ai-assistant-panel-image-note"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "effect": "model"
+  },
+  {
+   "id": "models.own-key-image-survives-the-next-page",
+   "title": "A paid image is still there after a reload",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use your own API key",
+    "choose | css: #ai-assistant-own-key-provider | Google Gemini",
+    "fill | css: #ai-assistant-own-key-key | test-key-of-a-reader",
+    "choose | css: #ai-assistant-own-key-answers | An image",
+    "fill | css: #ai-assistant-own-key-model | own/picture-image",
+    "click | css: .ai-assistant-panel-own-key button[type=submit]",
+    "wait | 0.5",
+    "not-see | css: #ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile",
+    "fill | textbox: Your question | A red fox",
+    "press | Enter",
+    "wait | 2",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "wait | 1",
+    "see | css: .ai-assistant-panel-answer-image img",
+    "says | css: .ai-assistant-panel-answer-image | 640 × 400"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "effect": "model"
+  },
+  {
+   "id": "models.own-key-no-image-quota",
+   "title": "A key without billing is told so, not to try again",
+   "kind": "failure",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use your own API key",
+    "choose | css: #ai-assistant-own-key-provider | Google Gemini",
+    "fill | css: #ai-assistant-own-key-key | test-key-of-a-reader",
+    "choose | css: #ai-assistant-own-key-answers | An image",
+    "fill | css: #ai-assistant-own-key-model | own/picture-image",
+    "click | css: .ai-assistant-panel-own-key button[type=submit]",
+    "wait | 0.5",
+    "not-see | css: #ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile",
+    "fill | textbox: Your question | sample:quota",
+    "press | Enter",
+    "wait | 2",
+    "says | css: .ai-assistant-panel-bubble--error | Waiting does not help"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "effect": "model"
+  },
+  {
+   "id": "models.own-key-image-is-no-script",
+   "title": "An SVG in place of the image is refused",
+   "kind": "hostile",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use your own API key",
+    "choose | css: #ai-assistant-own-key-provider | Google Gemini",
+    "fill | css: #ai-assistant-own-key-key | test-key-of-a-reader",
+    "choose | css: #ai-assistant-own-key-answers | An image",
+    "fill | css: #ai-assistant-own-key-model | own/picture-image",
+    "click | css: .ai-assistant-panel-own-key button[type=submit]",
+    "wait | 0.5",
+    "not-see | css: #ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile",
+    "fill | textbox: Your question | sample:svg",
+    "press | Enter",
+    "wait | 2",
+    "says | css: .ai-assistant-panel-bubble--error | could not be read as an image",
+    "not-see | css: .ai-assistant-panel-answer-image"
+   ],
+   "windows": [
+    "desktop"
+   ],
+   "effect": "model"
   }
  ]
 }

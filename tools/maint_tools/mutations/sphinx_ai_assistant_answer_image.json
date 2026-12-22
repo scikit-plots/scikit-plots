@@ -1,0 +1,89 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_answer_image"
+  ],
+  "mutations": [
+    {
+      "label": "an image is changed for ever",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _setImageToChange(null);\n        _appendPanelMessage(",
+      "new": "        _appendPanelMessage("
+    },
+    {
+      "label": "a lost image is paid for again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "throw _codedError('AI_IMAGE_GONE'); }",
+      "new": "}"
+    },
+    {
+      "label": "any type is shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!_ANSWER_IMAGE_TYPES[type] || blob.size",
+      "new": "if (blob.size"
+    },
+    {
+      "label": "broken bytes are shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "catch (_) { throw _codedError('OWN_KEY_IMAGE_UNREADABLE'); }",
+      "new": "catch (_) { bitmap = { width: 1, height: 1, close: function () {} }; }"
+    },
+    {
+      "label": "images outlive their conversation",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _unkeepAnswerImages(keys);\n    }",
+      "new": "    }"
+    },
+    {
+      "label": "images are kept for ever",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "> _ANSWER_IMAGE_MAX_AGE_MS) row.delete();",
+      "new": "< 0) row.delete();"
+    },
+    {
+      "label": "kept although nothing is remembered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!_persistEnabled()) return;\n        try {\n            _answerImageMark(true);",
+      "new": "        try {\n            _answerImageMark(true);"
+    },
+    {
+      "label": "a failure to keep it is silent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            showNotification('This browser cannot keep the image. Download it before you leave the page.', true);\n",
+      "new": ""
+    },
+    {
+      "label": "every page opens the store",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!_answerImageMark()) return;\n        _answerImageStore('readwrite', function (store) {\n            var left",
+      "new": "        _answerImageStore('readwrite', function (store) {\n            var left"
+    },
+    {
+      "label": "the page is named under the question",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (_makesImages()) return { text: '', sources: []",
+      "new": "        if (false) return { text: '', sources: []"
+    },
+    {
+      "label": "a redirect takes the key along",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "redirect: ownKey.redirect,\n            headers: Object.assign({ 'Content-Type': 'application/json' }, ownKey.headers),\n            body: JSON.stringify(body)",
+      "new": "headers: Object.assign({ 'Content-Type': 'application/json' }, ownKey.headers),\n            body: JSON.stringify(body)"
+    },
+    {
+      "label": "a page is shown that is not sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        return _makesImages() ? out.filter(",
+      "new": "        return false ? out.filter("
+    }
+  ]
+}
