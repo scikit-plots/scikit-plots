@@ -116,7 +116,7 @@
     {
       "label": "browser: request sent without its channel",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
-      "old": "          site_id: this.config.site_id,\n          channel: this.config.channel,\n          page_id: this.config.page_id,",
+      "old": "        site_id: this.config.site_id,\n        channel: this.config.channel,\n        page_id: this.config.page_id,",
       "new": "          site_id: this.config.site_id,\n          page_id: this.config.page_id,"
     },
     {

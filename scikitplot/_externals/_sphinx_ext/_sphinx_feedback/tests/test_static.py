@@ -59,12 +59,6 @@ def test_duplicate_mounts_share_one_controller():
     assert "current.addView" in JS
 
 
-def test_ambiguous_retry_reuses_existing_feedback_id():
-    assert "Retry will reuse the same feedback id" in JS
-    assert "this.pending && this.pending.fingerprint === fingerprint" in JS
-    assert "if (this.pending)" in JS
-
-
 def test_success_receipt_is_verified_before_acceptance():
     assert "page.feedback-receipt.v1" in JS
     assert "receipt.feedback_id !== request.feedback_id" in JS
@@ -144,11 +138,6 @@ def test_example_conf_imports_nothing():
 def test_readme_states_event_not_person_invariant():
     assert "feedback event represents a page reaction, never a person" in README
     assert "No network request occurs on page view" in README
-
-
-def test_pending_quick_retry_remains_visibly_selected_until_definitive_rejection():
-    assert "if (pending.request.mode === 'quick') this.quick = pending.request.rating" in JS
-    assert "if (pending.request.mode === 'quick') this.quick = null" in JS
 
 
 def test_browser_asset_names_are_extension_namespaced():

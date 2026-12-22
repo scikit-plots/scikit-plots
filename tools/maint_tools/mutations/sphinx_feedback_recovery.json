@@ -1,0 +1,159 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_static_runtime.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "a changed answer gets a new id",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "      if (!this.pending) {\n        const id",
+      "new": "      if (true) {\n        const id"
+    },
+    {
+      "label": "the other thumb is locked after a failure",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "          view.down.disabled = transportLocked;",
+      "new": "          view.down.disabled = transportLocked || this.unconfirmed;"
+    },
+    {
+      "label": "the details are locked after a failure",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "this.busy || Boolean(this.accepted);\n        }\n        if (view.detail)",
+      "new": "this.busy || Boolean(this.accepted) || this.unconfirmed;\n        }\n        if (view.detail)"
+    },
+    {
+      "label": "a reload loses the way out",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "        this.unconfirmed = true;\n        this.status = 'Your earlier",
+      "new": "        this.status = 'Your earlier"
+    },
+    {
+      "label": "a kept earlier answer is reported as a refusal",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "if (error?.status === 409 && mayBeStored)",
+      "new": "if (false)"
+    },
+    {
+      "label": "a first conflict pretends an earlier answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "error?.status === 409 && mayBeStored",
+      "new": "error?.status === 409"
+    },
+    {
+      "label": "the newest answer is reported as kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "            row,\n            `Your earlier",
+      "new": "            request,\n            `Your earlier"
+    },
+    {
+      "label": "an outage while looking ends the attempt",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "          if (!error?.definitive) {\n            this.leave",
+      "new": "          if (false) {\n            this.leave"
+    },
+    {
+      "label": "withdrawing keeps the text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "{...this.pending, sent: [], forgotten: true}",
+      "new": "{...this.pending, forgotten: true}"
+    },
+    {
+      "label": "withdrawing forgets the id",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "      this.pending = {...this.pending, sent: [], forgotten: true};",
+      "new": "      this.pending = null;"
+    },
+    {
+      "label": "withdrawing is not remembered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "      this.pending = {...this.pending, sent: [], forgotten: true};\n      writePending(this.config, this.pending);",
+      "new": "      this.pending = {...this.pending, sent: [], forgotten: true};"
+    },
+    {
+      "label": "dropping an old answer is not remembered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "        pending.sent.shift();\n        pending.forgotten = true;",
+      "new": "        pending.sent.shift();\n        pending.forgotten = false;"
+    },
+    {
+      "label": "the answer list grows without end",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "pending.sent.length > MAX_UNCONFIRMED_ANSWERS",
+      "new": "false"
+    },
+    {
+      "label": "trimmed storage hides that an answer was forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "        row.sent.shift();\n        row.forgotten = true;",
+      "new": "        row.sent.shift();"
+    },
+    {
+      "label": "storage grows without end",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "row.sent.length && JSON.stringify(row).length > MAX_PENDING_STATE_CHARS",
+      "new": "false"
+    },
+    {
+      "label": "a refused answer is sent again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "      this.pending.sent = this.pending.sent.filter((row) => row !== request);\n      if",
+      "new": "      if"
+    },
+    {
+      "label": "a refusal forgets an earlier answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "if (!this.pending.sent.length && !this.pending.forgotten) this.pending = null;",
+      "new": "this.pending = null;"
+    },
+    {
+      "label": "an insecure page offers a retry",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "return Object.assign(new Error(message), {definitive: true});",
+      "new": "return new Error(message);"
+    },
+    {
+      "label": "offline is not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "if (globalThis.navigator?.onLine === false)",
+      "new": "if (false)"
+    },
+    {
+      "label": "too many requests is not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "if (error?.status === 429)",
+      "new": "if (false)"
+    },
+    {
+      "label": "the focus is lost with the button",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "if (recovery.hidden) status.focus();",
+      "new": ""
+    },
+    {
+      "label": "a failed retry moves the focus",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "if (recovery.hidden) status.focus();",
+      "new": "status.focus();"
+    },
+    {
+      "label": "an unnamed kept answer is lost on reload",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "        parsed.rating !== null &&\n",
+      "new": ""
+    },
+    {
+      "label": "a stored answer with another id is trusted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": " || request.feedback_id !== parsed.feedback_id",
+      "new": ""
+    }
+  ]
+}

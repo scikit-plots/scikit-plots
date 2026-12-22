@@ -1,0 +1,5 @@
+- The page feedback widget no longer locks after a failed submission. The
+  reader can try again, choose another answer or decide not to send, also
+  after a reload, and one reader is still counted once: every answer given
+  while the outcome is unknown uses the same id. Messages are in plain words,
+  and a page without ``https``, where feedback cannot be sent, says so.
