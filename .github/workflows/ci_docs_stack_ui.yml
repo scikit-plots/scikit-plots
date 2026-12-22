@@ -25,8 +25,9 @@ on:
 
 permissions: {}
 
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
 concurrency:
-  group: docs-stack-ui
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: true
 
 jobs:

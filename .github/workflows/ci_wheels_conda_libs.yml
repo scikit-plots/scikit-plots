@@ -75,6 +75,7 @@ name: "CI 📦 Wheels Conda (libs)"
 on:
   workflow_dispatch:
   pull_request:
+    types: [opened, synchronize, reopened, closed]  # closed: stops the older run
     branches:
       - main
       - maintenance/**
@@ -95,8 +96,9 @@ on:
     # do not compete for runners.
     - cron: "12 12 * * 1"
 
+# Which runs are stopped: .github/ci/run_policy.json, written by tools/maint_tools/ci_run_policy.py.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
   cancel-in-progress: true
 
 # No job needs more than read access to the repository. The upload tokens are
@@ -109,7 +111,7 @@ jobs:
     name: "Check build trigger by commit message"
     runs-on: ubuntu-latest
     # To enable this workflow on a fork, comment out:
-    if: github.repository == 'scikit-plots/scikit-plots'
+    if: github.repository == 'scikit-plots/scikit-plots' && github.event.action != 'closed'
     outputs:
       COMMIT_MESSAGE: ${{ steps.id_commit_message.outputs.COMMIT_MESSAGE }}
     steps:

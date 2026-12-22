@@ -1,0 +1,4 @@
+- One file, ``.github/ci/run_policy.json``, decides which CI runs are stopped
+  when they are overtaken: every check stops at once when a pull request gets
+  a new commit, is merged or is closed; coverage runs always finish. The
+  maintenance tests share three jobs instead of 24.
