@@ -10,7 +10,6 @@
    "id": "panel.reopen-at-once",
    "title": "Closing and opening again at once leaves the panel open",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/reopening-at-once-hides-everything.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -27,7 +26,6 @@
    "id": "panel.minimize-reopen-at-once",
    "title": "Minimizing and opening again at once leaves the panel open",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/reopening-at-once-hides-everything.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",

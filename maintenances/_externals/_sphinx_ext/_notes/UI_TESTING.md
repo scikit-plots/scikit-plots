@@ -219,8 +219,6 @@ This part is written by the tool from the cases. Do not edit it.
 
 ### Cases
 
-128 cases: 63 normal, 33 edge, 18 failure, 14 hostile. 19 show a known defect.
-
 #### `_sphinx_ai_assistant`
 
 <details><summary><code>panel.long-question-attached</code> (normal) A long text goes along as an attached text</summary>
@@ -674,7 +672,7 @@ Sites: main, learn · windows: desktop · effect: model
 
 <details><summary><code>panel.reopen-at-once</code> (edge) Closing and opening again at once leaves the panel open</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/reopening-at-once-hides-everything.md`
+Sites: main, learn · windows: desktop, phone · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -686,7 +684,7 @@ Sites: main, learn · windows: desktop, phone · effect: none · **known defect:
 
 <details><summary><code>panel.minimize-reopen-at-once</code> (edge) Minimizing and opening again at once leaves the panel open</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/reopening-at-once-hides-everything.md`
+Sites: main, learn · windows: desktop, phone · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
