@@ -17,14 +17,29 @@
 # The order on an update day: merge here -> propose -> merge the two
 # pull requests -> deploy -> status shows every target current.
 #
-# Setup, once (only `propose` needs it; `status` and `deploy` do not):
-#   1. A GitHub App owned by scikit-plots, installed on learn and
-#      sphinx-ai-learn-template only, with the repository permission
-#      "Actions: read and write" (it starts their workflows) and nothing else.
-#   2. Settings > Environments > `docs-stack`: variable
-#      DOCS_STACK_APP_CLIENT_ID and secret DOCS_STACK_APP_PRIVATE_KEY.
-#   3. In learn and the template: Settings > Actions > General > "Allow
-#      GitHub Actions to create and approve pull requests".
+# Setup: none is needed for `status` and `deploy`, and none for updating by
+# hand: run these two, keep the values they suggest, merge what they open.
+#   https://github.com/scikit-plots/learn/actions/workflows/vendor-update.yml
+#   https://github.com/scikit-plots/sphinx-ai-learn-template/actions/workflows/vendor-upstream.yml
+# (both repositories: Settings > Actions > General > "Allow GitHub Actions to
+# create and approve pull requests")
+#
+# `propose` only saves these two clicks. It needs a key of its own, because a
+# workflow of this repository may not start workflows of another one. There is
+# no default value: both values come from a GitHub App that you create.
+#   1. github.com/organizations/scikit-plots/settings/apps > New GitHub App.
+#      Any name; homepage https://github.com/scikit-plots/scikit-plots;
+#      Webhook > Active: off; Repository permissions > Actions: Read and
+#      write, nothing else; "Only on this account"; Create.
+#   2. On the app's page: copy the "Client ID" (it starts with "Iv"), and
+#      press "Generate a private key", which saves a .pem file.
+#   3. Install App > scikit-plots > "Only select repositories": learn and
+#      sphinx-ai-learn-template.
+#   4. In this repository: Settings > Environments > docs-stack:
+#        variable DOCS_STACK_APP_CLIENT_ID    = the Client ID
+#        secret   DOCS_STACK_APP_PRIVATE_KEY  = the whole text of the .pem
+#                 file, with its first and last line
+#      Then delete the .pem file. The key goes nowhere else.
 # `deploy` uses ci_hf_space_deploy.yml and its `hf-space` environment.
 # Guide and troubleshooting:
 #   maintenances/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/README.md
@@ -107,7 +122,7 @@ jobs:
           [ "${HAS_KEY}" = "true" ] || missing+=("secret DOCS_STACK_APP_PRIVATE_KEY")
           [ "${#missing[@]}" -eq 0 ] && exit 0
           list="$(printf '%s, ' "${missing[@]}")"
-          echo "::error title=propose is not set up::Environment docs-stack lacks: ${list%, }. Start the two updates by hand (links in the summary), or follow the setup at the top of ci_docs_stack.yml."
+          echo "::error title=propose is not set up::Environment docs-stack lacks: ${list%, }. Nothing is broken: start the two updates by hand (links in the summary). To set propose up, see the top of ci_docs_stack.yml."
           {
             echo "### \`propose\` is not set up: the same update by hand"
             echo ""
