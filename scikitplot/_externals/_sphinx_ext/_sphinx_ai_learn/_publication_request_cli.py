@@ -42,6 +42,7 @@ import sys  # ruff: ignore[unused-import]
 import unicodedata
 from pathlib import Path
 
+from ._credentials import refusal
 from ._materialize import load_content_tree
 from ._publication import (
     MAX_OPERATIONS,
@@ -636,8 +637,13 @@ def plan_publication_request(content_root, request):
     Raises
     ------
     LearnValidationError
-        On an invalid request or a real conflict with the current tree.
+        On an invalid request, a real conflict with the current tree, or a
+        text that holds a key or a token.
     """
+    # Again here: a request can reach the workflow without the proxy.
+    reason = refusal(request)
+    if reason:
+        raise LearnValidationError(reason)
     review = {}
     tree, operation = _request_operation(content_root, request, review)
     operations = operation if isinstance(operation, list) else [operation]

@@ -102,7 +102,7 @@ def test_every_shipped_redactor_treats_github_tokens_as_opaque() -> None:
     """The Python, worker and browser redactors share one GitHub-token rule."""
     sources = {
         "telemetry": (PROXY / "_space" / "_utils" / "_telemetry.py").read_text(encoding="utf-8"),
-        "stub": (PROXY / "_space" / "_utils" / "_stub_model.py").read_text(encoding="utf-8"),
+        "server": (PROXY / "_space" / "_page_feedback" / "_credentials.py").read_text(encoding="utf-8"),
         "worker": WORKER.read_text(encoding="utf-8"),
         "browser": (ROOT / "_static" / "ai-assistant.js").read_text(encoding="utf-8"),
     }

@@ -164,18 +164,20 @@
   },
   {
    "id": "feedback.secret-in-comment",
-   "title": "A token in a comment must not be published",
+   "title": "A key in a comment is refused, and the text stays in the form",
    "kind": "hostile",
    "effect": "publish",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/a-secret-in-feedback-or-a-draft-becomes-public.md",
    "steps": [
     "open | guide",
     "click | button: Detailed feedback options",
     "click | button: Neutral (0)",
     "fill | label: Optional details… | token @TOKEN@",
     "click | button: Send feedback",
-    "not-says | css: .sphinx-feedback-status | Thank you"
-   ]
+    "says | css: .sphinx-feedback-status | looks like it holds a GitHub token. Nothing was published.",
+    "not-says | css: .sphinx-feedback-status | @TOKEN@",
+    "holds | label: Optional details… | token"
+   ],
+   "why": "Comments become pull requests in a public repository."
   }
  ]
 }

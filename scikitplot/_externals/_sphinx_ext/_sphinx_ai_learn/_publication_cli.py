@@ -15,6 +15,7 @@ import json
 import logging
 from pathlib import Path, PurePosixPath
 
+from ._credentials import refusal
 from ._materialize import load_content_tree
 from ._publication import (
     PUBLICATION_CONTRACT,
@@ -51,6 +52,9 @@ def _load_draft(path):
         raise LearnValidationError("draft: invalid JSON") from exc
     if not isinstance(value, dict):
         raise LearnValidationError("draft: expected object")
+    reason = refusal(value)
+    if reason:
+        raise LearnValidationError(reason)
     return value
 
 

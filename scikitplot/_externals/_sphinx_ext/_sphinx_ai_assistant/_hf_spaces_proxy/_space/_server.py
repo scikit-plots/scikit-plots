@@ -275,6 +275,7 @@ from ._page_feedback._contracts import (
 from ._page_feedback._contracts import (
     feedback_request_hash as page_feedback_request_hash,
 )
+from ._page_feedback._credentials import refusal as credential_refusal
 from ._page_feedback._routes import (
     RouteConfigError as PageFeedbackRouteConfigError,
 )
@@ -392,6 +393,7 @@ from ._utils._generation_catalog import (
 )
 from ._utils._learn_publication import (
     PUBLICATION_RECEIPT_CONTRACT,
+    LearnPublicationCredentialError,
     LearnPublicationPolicy,
     LearnPublicationTransportError,
     parse_publication_request,
@@ -6987,6 +6989,8 @@ async def learn_publication_dispatch(  # ruff: ignore[too-many-branches]
     )
     try:
         parsed = parse_publication_request(raw, policy)
+    except LearnPublicationCredentialError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except LearnPublicationTransportError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -7682,10 +7686,22 @@ def _canonicalize_contribution_payload(payload: dict[str, Any]) -> dict[str, Any
     return clean
 
 
+def _refuse_credentials(content: Any) -> None:
+    """Answer 422 when text that would be published holds a key or a token."""
+    reason = credential_refusal(content)
+    if reason:
+        raise HTTPException(status_code=422, detail=reason)
+
+
 def _strict_current_contribution_records(  # ruff: ignore[too-many-branches]
     records: list[Any],
 ) -> None:
-    """Reject schema-v4 reviewed content that normalization would truncate/drop."""
+    """Reject schema-v4 reviewed content that normalization would truncate/drop.
+
+    Content with a key or a token is refused too: the review of a contribution
+    is a pull request.
+    """
+    _refuse_credentials(records)
     for index, rec in enumerate(records):
         if not isinstance(rec, dict):
             raise HTTPException(
@@ -9283,6 +9299,7 @@ def _validate_feedback_review_payload(  # ruff: ignore[too-many-branches]
         raise HTTPException(
             status_code=403, detail="Explicit feedback training permission is required."
         )
+    _refuse_credentials(payload)
     _validate_feedback_lineage_fields(payload, label="feedbackReview")
     query = payload.get("query")
     answer = payload.get("answer")

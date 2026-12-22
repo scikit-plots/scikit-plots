@@ -9,22 +9,21 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 
 | # | Note, under `upcoming_changes/scikitplot/_externals/_sphinx_ext/` | In one line |
 |---|---|---|
-| 1 | `_sphinx_feedback/a-secret-in-feedback-or-a-draft-becomes-public.md` | a token pasted into a comment or a draft is published in a public pull request |
-| 2 | `_sphinx_ai_learn/studio-drafts-are-lost.md` | generating again, a site rebuild, a second tab or a reload loses a paid draft |
-| 3 | `_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md` | cut replies, missing fields and refusals are misreported |
-| 4 | `_sphinx_ai_learn/drafts-duplicate-subjects-and-publish-to-one-repo.md`, steps 4b-4e | "Download handoff" cannot be imported, so there is no way around a refused publication |
-| 5 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |
-| 6 | `_sphinx_ai_assistant/new-chat-deletes-at-once.md` | one press on a small icon deletes the conversation for good |
-| 7 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
-| 8 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
-| 9 | `_sphinx_ai_assistant/focus-moves-behind-the-open-panel.md` | keyboard and touch in the open panel |
-| 10 | `_sphinx_ai_learn/one-template-for-any-subject-domain.md` | room to grow, then domain packs, lineage, sources, tracking |
-| 11 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md` | dedicated feedback repositories |
-| 12 | `_sphinx_ai_learn/section-feedback-can-count-one-reader-twice.md` | a changed rating after a lost reply is counted next to the first |
-| 13 | `../../../tools/maint_tools/docs-stack-status-misses-the-main-docs.md` | the main documentation falls weeks behind and nothing says so |
-| 14 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
+| 1 | `_sphinx_ai_learn/studio-drafts-are-lost.md` | generating again, a site rebuild, a second tab or a reload loses a paid draft |
+| 2 | `_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md` | cut replies, missing fields and refusals are misreported |
+| 3 | `_sphinx_ai_learn/drafts-duplicate-subjects-and-publish-to-one-repo.md`, steps 4b-4e | "Download handoff" cannot be imported, so there is no way around a refused publication |
+| 4 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |
+| 5 | `_sphinx_ai_assistant/new-chat-deletes-at-once.md` | one press on a small icon deletes the conversation for good |
+| 6 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
+| 7 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
+| 8 | `_sphinx_ai_assistant/focus-moves-behind-the-open-panel.md` | keyboard and touch in the open panel |
+| 9 | `_sphinx_ai_learn/one-template-for-any-subject-domain.md` | room to grow, then domain packs, lineage, sources, tracking |
+| 10 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md` | dedicated feedback repositories |
+| 11 | `_sphinx_ai_learn/section-feedback-can-count-one-reader-twice.md` | a changed rating after a lost reply is counted next to the first |
+| 12 | `../../../tools/maint_tools/docs-stack-status-misses-the-main-docs.md` | the main documentation falls weeks behind and nothing says so |
+| 13 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
 
-Rows 2, 3, 4 and 5 touch the same studio scripts: one person at a time.
+Rows 1, 2, 3 and 4 touch the same studio scripts: one person at a time.
 
 Every defect here should have a case in `tools/maint_tools/docs_stack_ui_data/cases/`; see
 [`UI_TESTING.md`](UI_TESTING.md).
@@ -35,4 +34,4 @@ Every defect here should have a case in `tools/maint_tools/docs_stack_ui_data/ca
   the last one. #1276 was merged with only its first commit; its code never reached `main`.
 - Run **all** `_sphinx_ext` suites, not only the folder you changed: tests of one extension read the
   source of another (#1277, #1280).
-- Unit tests alone missed every item in rows 1-5. Use the page in a real browser before saying it works.
+- Unit tests alone missed every item in rows 1-4. Use the page in a real browser before saying it works.

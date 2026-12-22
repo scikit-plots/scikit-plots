@@ -316,3 +316,177 @@ def test_the_converter_uses_the_exact_text_and_leaves_controls_out():
     assert "return _codeBlockMarkdown(node);" in converter
     for control in (".headerlink", ".sphinx-feedback-mount", ".sk-collection-controls", ".linenos"):
         assert f"'{control}'" in converter
+
+
+# --- What must not become public --------------------------------------------
+#
+# Feedback, drafts and contributions become pull requests in public
+# repositories. Every route is asked here with the same samples.
+
+
+FEEDBACK_ID = "feedback-" + "a" * 48
+
+
+def _feedback(**change):
+    return {
+        "contract": "page.feedback-request.v2", "action": "submit", "site_id": "docs", "channel": "stable",
+        "page_id": "guide/index", "feedback_id": FEEDBACK_ID, "rating": 3, "mode": "detailed",
+        "contributor": {"display_name": ""}, "comment": "", **change,
+    }
+
+
+def _publish_feedback(text, field="comment"):
+    from ...._sphinx_feedback._contracts import FeedbackValidationError
+    from ...._sphinx_feedback._service._config import load_service_config
+    from ...._sphinx_feedback._service._core import PageFeedbackService
+
+    service = PageFeedbackService(load_service_config({}))
+    change = {"contributor": {"display_name": text}} if field == "credit" else {"comment": text}
+    try:
+        service.validate_request(_feedback(**change))
+    except FeedbackValidationError as exc:
+        return str(exc) if exc.code == "credential_in_text" else ""
+    return ""
+
+
+def _publish_draft(text, field="summary"):
+    from ..._hf_spaces_proxy._space import _server as app
+    from ..._hf_spaces_proxy._space._utils import _learn_publication as learn
+
+    policy = learn.policy_for_target(
+        app.DEFAULT_AI_LEARN_PUBLICATION_TARGETS["github-template-ai"], site_id="docs", mode="stub")
+    draft = {"contract": "learn.record-creation-draft.v1", "title": "T", "sections": [{"body": "b"}]}
+    draft.update({"summary": text} if field == "summary" else {"sections": [{"id": "a", "body": text}]})
+    request = {"contract": learn.PUBLICATION_REQUEST_CONTRACT, "action": "publish",
+               "created_at": "2026-01-01T00:00:00Z", "base_revision": "tree-" + "0" * 16, "draft": draft}
+    try:
+        learn.parse_publication_request(json.dumps(request).encode(), policy)
+    except learn.LearnPublicationCredentialError as exc:
+        return str(exc)
+    return ""
+
+
+def _publish_learn_feedback(text):
+    from ..._hf_spaces_proxy._space import _server as app
+    from ..._hf_spaces_proxy._space._utils import _learn_publication as learn
+
+    policy = learn.policy_for_target(
+        app.DEFAULT_AI_LEARN_PUBLICATION_TARGETS["github-template-ai"], site_id="docs", mode="stub")
+    request = {"contract": learn.PUBLICATION_REQUEST_CONTRACT, "action": "feedback", "comment": text,
+               "base_revision": "tree-" + "0" * 16, "subject_id": "topic-a", "section_id": "summary",
+               "generation_id": "generation-a", "feedback_id": "feedback-" + "0" * 48, "rating": 1}
+    try:
+        learn.parse_publication_request(json.dumps(request).encode(), policy)
+    except learn.LearnPublicationCredentialError as exc:
+        return str(exc)
+    return ""
+
+
+def _apply_in_the_repository(text):
+    from ...._sphinx_ai_learn import _publication_request_cli as cli
+    from ...._sphinx_ai_learn._schema import LearnValidationError
+
+    try:
+        cli.plan_publication_request("no such folder", {"draft": {"sections": [{"body": text}]}})
+    except LearnValidationError as exc:
+        return str(exc) if "looks like it holds" in str(exc) else ""
+    except OSError:
+        return ""
+    raise AssertionError("a plan without a folder")
+
+
+def _contribute(text):
+    from fastapi import HTTPException
+
+    from ..._hf_spaces_proxy._space import _server as app
+
+    try:
+        app._strict_current_contribution_records([{"recordType": "qa", "query": text, "answer": "a"}])
+    except HTTPException as exc:
+        return exc.detail if "looks like it holds" in str(exc.detail) else ""
+    return ""
+
+
+def _review_an_answer(text):
+    from fastapi import HTTPException
+
+    from ..._hf_spaces_proxy._space import _server as app
+
+    payload = {"schemaVersion": 1, "consentFlag": True, "consentVersion": app.FEEDBACK_REVIEW_CONSENT_VERSION,
+               "trainingConsentFlag": True, "trainingConsentVersion": app.FEEDBACK_TRAINING_CONSENT_VERSION,
+               "query": "q", "answer": "a", "message": text}
+    try:
+        app._validate_feedback_review_payload(payload)
+    except HTTPException as exc:
+        return exc.detail if "looks like it holds" in str(exc.detail) else ""
+    return ""
+
+
+ROUTES = {
+    "a feedback comment": _publish_feedback,
+    "a feedback credit": lambda text: _publish_feedback(text[:80], "credit"),
+    "a draft": _publish_draft,
+    "a section of a draft": lambda text: _publish_draft(text, "section"),
+    "a comment on a section": _publish_learn_feedback,
+    "the workflow in the repository": _apply_in_the_repository,
+    "a contributed conversation": _contribute,
+    "a review of an answer": _review_an_answer,
+}
+
+
+@pytest.mark.parametrize("case", CASES, ids=IDS)
+@pytest.mark.parametrize("route", ROUTES)
+def test_no_route_publishes_a_credential(route, case):
+    name, secret = case
+    if route == "a feedback credit" and (len(secret) > 60 or "\n" in secret):
+        pytest.skip("longer than a name can be, or refused for its line breaks")
+    text = secret if route == "a feedback credit" else f"My settings:\n{secret}\nThey do not work."
+    said = ROUTES[route](text)
+    assert "looks like it holds" in said and "Nothing was published" in said
+    assert _secret_part(name, secret)[:12] not in said
+
+
+@pytest.mark.parametrize("route", ROUTES)
+def test_every_route_accepts_text_about_credentials(route):
+    about = [
+        *INNOCENT,
+        f"A key file starts with -----BEGIN {_KEY}----- and ends with -----END {_KEY}-----.",
+        "AWS writes its samples like " + "AKIA" + "IOSFODNN7" + "EXAMPLE.",
+    ]
+    for text in about:
+        assert ROUTES[route](text[:80] if "credit" in route else text) == ""
+
+
+def test_a_credential_hides_neither_behind_markdown_nor_in_a_name_nor_deep_down():
+    from ...._sphinx_feedback._credentials import credential_in, refusal
+
+    token = SAMPLES["github_token"][0]
+    assert credential_in(token.replace("_", "\\_")) == ("a GitHub token", "")
+    assert credential_in({"x": [{token: 1}]})[0] == "a GitHub token"
+    assert credential_in(f"https://example.org/?access_token={token}")[0] == "a GitHub token"
+    deep = token
+    for _ in range(5000):
+        deep = [deep]
+    assert credential_in(deep)[0] == "a GitHub token"
+    assert "(display name)" in refusal({"contributor": {"display_name": token}})
+    assert "<b>" not in refusal({"<b>x</b>": token})
+    assert credential_in(None) is None and credential_in({"a": 1, "b": [None, True]}) is None
+
+
+def test_feedback_stored_before_the_rule_stays_readable():
+    """An old comment must not break every later build of the site."""
+    from ...._sphinx_feedback import _contracts as contracts
+
+    event = contracts.build_feedback_event(_feedback(comment=SAMPLES["github_token"][0]))
+    assert contracts.parse_feedback_event(event) == event
+
+
+def test_the_three_copies_of_the_rules_are_one_file():
+    from .._paths import STACK_ROOT
+
+    copies = [
+        STACK_ROOT / "_sphinx_feedback" / "_credentials.py",
+        STACK_ROOT / "_sphinx_ai_learn" / "_credentials.py",
+        RUNTIME_ROOT / "_hf_spaces_proxy" / "_space" / "_page_feedback" / "_credentials.py",
+    ]
+    assert len({path.read_bytes() for path in copies}) == 1, "run sync_page_feedback_runtime.py"

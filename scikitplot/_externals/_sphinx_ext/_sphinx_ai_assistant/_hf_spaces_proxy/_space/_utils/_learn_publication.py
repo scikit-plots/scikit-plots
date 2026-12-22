@@ -30,6 +30,8 @@ from datetime import datetime
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any
 
+from .._page_feedback._credentials import refusal
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
@@ -65,6 +67,10 @@ _SAFE_SECTION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
 
 class LearnPublicationTransportError(ValueError):
     """Raised when a browser publication envelope is unsafe or malformed."""
+
+
+class LearnPublicationCredentialError(LearnPublicationTransportError):
+    """Raised when a draft or a comment holds a key or a token."""
 
 
 @dataclass(frozen=True)
@@ -399,6 +405,10 @@ def parse_publication_request(  # ruff: ignore[too-many-branches]
         return {"contract": PUBLICATION_REQUEST_CONTRACT, "action": "test"}
     if action not in {"publish", "feedback"}:
         raise LearnPublicationTransportError("publication request: unsupported action")
+    # Before the dispatch: the pull request is public and stays public.
+    reason = refusal(value)
+    if reason:
+        raise LearnPublicationCredentialError(reason)
 
     if action == "feedback":
         allowed = {

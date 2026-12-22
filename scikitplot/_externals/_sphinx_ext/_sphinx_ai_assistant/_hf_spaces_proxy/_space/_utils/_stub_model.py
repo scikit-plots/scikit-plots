@@ -77,6 +77,8 @@ import re
 import uuid
 from typing import Any
 
+from .._page_feedback._credentials import COMPILED_SECRETS, SECRET_PATTERNS
+
 __all__ = [
     "STUB_PREFIX",
     "build_stub_reply",
@@ -111,56 +113,8 @@ _SECRET_HEADERS = frozenset(
     }
 )
 
-#: High-confidence secret shapes.  Structured formats only: these have low
-#: false-positive rates precisely because they are structured, unlike "looks
-#: like a password", which cannot be decided by pattern at all.
-_SECRET_PATTERNS: tuple[tuple[str, str], ...] = (
-    ("aws_access_key_id", r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
-    # Explicit prefixes: a looser ``sk-`` rule would fire on ``sk-learn-...`` page names.
-    (
-        "openai_key",
-        (
-            r"\bsk-(?:(?:proj|svcacct|admin|or-v1)-[A-Za-z0-9_\-]{20,}"
-            r"|[A-Za-z0-9]{20,}\b)"
-        ),
-    ),
-    ("anthropic_key", r"\bsk-ant-[A-Za-z0-9\-_]{20,}\b"),
-    # Opaque: classic 36-char tokens and stateless ``ghs_<app id>_<JWT>`` alike.
-    (
-        "github_token",
-        (
-            r"\b(?:gh[pousr]_[A-Za-z0-9][A-Za-z0-9_.\-]{19,}"
-            r"|github_pat_[A-Za-z0-9_]{20,})"
-        ),
-    ),
-    (
-        "gitlab_token",
-        r"\bgl(?:pat|dt|rt|ptt|cbt|soat|oas|ft|imt|agent)-[A-Za-z0-9_\-.]{20,}",
-    ),
-    ("huggingface_token", r"\bhf_[A-Za-z0-9]{20,}\b"),
-    ("slack_token", r"\b(?:xox[a-z]-[A-Za-z0-9\-]{10,}|xapp-[A-Za-z0-9\-]{10,})"),
-    ("google_api_key", r"\bAIza[0-9A-Za-z\-_]{35}\b"),
-    ("google_oauth_secret", r"\bGOCSPX-[A-Za-z0-9_\-]{20,}"),
-    ("stripe_key", r"\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b"),
-    ("npm_token", r"\bnpm_[A-Za-z0-9]{36}\b"),
-    ("pypi_token", r"\bpypi-AgE[A-Za-z0-9_\-]{40,}"),
-    (
-        "jwt",
-        r"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\b",
-    ),
-    # The whole key, also cut off (no END line) or with ``\n`` as text (JSON, .env).
-    (
-        "private_key_block",
-        (
-            r"-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----"
-            r"(?:(?:(?!-----BEGIN)[\s\S]){0,16384}?"
-            r"-----END (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY(?: BLOCK)?-----"
-            r"|(?:(?:\\[rn]|\s)*[A-Za-z0-9+/=]{16,})*)"
-        ),
-    ),
-)
-
-_COMPILED_SECRETS = tuple((name, re.compile(pat)) for name, pat in _SECRET_PATTERNS)
+_COMPILED_SECRETS = COMPILED_SECRETS
+_SECRET_PATTERNS = SECRET_PATTERNS
 
 #: Mirror is a diagnostic answer, not an unbounded dump endpoint. The raw HTTP
 #: body fingerprint proves which complete body was received even when a very

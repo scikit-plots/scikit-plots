@@ -215,7 +215,7 @@ This part is written by the tool from the cases. Do not edit it.
 
 ### Cases
 
-102 cases: 60 normal, 15 edge, 15 failure, 12 hostile. 4 show a known defect.
+104 cases: 60 normal, 15 edge, 15 failure, 14 hostile. 3 show a known defect.
 
 #### `_sphinx_ai_assistant`
 
@@ -1440,6 +1440,37 @@ Sites: template, learn · windows: desktop · effect: model
 
 </details>
 
+<details><summary><code>learn.secret-in-draft</code> (hostile) A key in what would be published is refused; the draft stays</summary>
+
+Sites: template, learn · windows: desktop · effect: publish
+
+Drafts become pull requests in a public repository.
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Type into `[data-publication-credit]`: `@TOKEN@`
+4. Press the button **Generate Now**
+5. → `[data-record-result]` says `Gradient descent, draft`
+6. Press the button **Open pull request**
+7. → `[data-record-publication-status]` says `looks like it holds a GitHub token`
+8. → `[data-record-result]` says `Gradient descent, draft`
+
+</details>
+
+<details><summary><code>learn.secret-in-section-feedback</code> (hostile) A key in a comment on a section is refused</summary>
+
+Sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *a topic*
+2. Press `[data-learn-feedback-expand]`
+3. Press the button **Good (+3)**
+4. Type into the field **Optional details…**: `my key @TOKEN@`
+5. Press the button **Send feedback**
+6. Wait 1 s
+7. → `[data-learn-generation-feedback]` says `looks like it holds a GitHub token`
+
+</details>
+
 #### `_sphinx_feedback`
 
 <details><summary><code>feedback.helpful</code> (normal) One press is enough</summary>
@@ -1582,16 +1613,20 @@ Sites: main, learn · windows: desktop · effect: none
 
 </details>
 
-<details><summary><code>feedback.secret-in-comment</code> (hostile) A token in a comment must not be published</summary>
+<details><summary><code>feedback.secret-in-comment</code> (hostile) A key in a comment is refused, and the text stays in the form</summary>
 
-Sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_feedback/a-secret-in-feedback-or-a-draft-becomes-public.md`
+Sites: main, learn · windows: desktop · effect: publish
+
+Comments become pull requests in a public repository.
 
 1. Open the page *guide*
 2. Press the button **Detailed feedback options**
 3. Press the button **Neutral (0)**
 4. Type into the field **Optional details…**: `token @TOKEN@`
 5. Press the button **Send feedback**
-6. → `.sphinx-feedback-status` does not say `Thank you`
+6. → `.sphinx-feedback-status` says `looks like it holds a GitHub token. Nothing was published.`
+7. → `.sphinx-feedback-status` does not say `@TOKEN@`
+8. → the field **Optional details…** holds `token`
 
 </details>
 
