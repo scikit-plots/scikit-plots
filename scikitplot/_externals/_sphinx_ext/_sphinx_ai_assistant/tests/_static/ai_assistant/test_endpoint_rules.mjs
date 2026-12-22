@@ -12,24 +12,25 @@ const src = fs.readFileSync(process.argv[2] || new URL('../../../_static/ai-assi
 const start = src.indexOf('var _EP = (function () {');
 const block = src.slice(start, src.indexOf('\n    }());', start) + 10);
 
-function boot({ tokens = false } = {}) {
-  const store = new Map();
+function boot({ tokens = false, start = {}, isFull = false } = {}) {
+  const store = new Map(Object.entries(start));
+  const sent = [];
   const context = {
     URL, decodeURIComponent, console: { warn() {}, log() {}, error() {} },
     CustomEvent: function (type, init) { this.type = type; this.detail = init && init.detail; },
     document: { dispatchEvent() {} },
-    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) },
+    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (isFull) throw new Error('full'); store.set(k, v); }, removeItem: (k) => store.delete(k) },
     window: {
       AI_ASSISTANT_CONFIG: { allowRuntimeTokens: tokens },
       AI_ASSISTANT_ENDPOINT_DEFAULT: 'site',
       AI_ASSISTANT_ENDPOINTS: { site: { label: 'Site', base: 'https://site.example.com' } },
     },
     _runtimeTokensAllowed: () => tokens,
-    _dispatchAssistantEvent() {},
+    _dispatchAssistantEvent: (event) => sent.push(event),
   };
   vm.createContext(context);
   vm.runInContext(block + '\nglobalThis.EP = _EP;', context);
-  return { EP: context.EP, store, config: context.window.AI_ASSISTANT_CONFIG };
+  return { EP: context.EP, store, sent, full: (yes) => { isFull = yes; }, config: context.window.AI_ASSISTANT_CONFIG };
 }
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const plan = (EP, entries) => Object.fromEntries(plain(EP.planImport(entries)).map((row) => [row.key, row]));
@@ -145,4 +146,67 @@ for (const tokens of [false, true]) {
   field.value = 'x'; on.blur(); on.focus();
   assert.equal(note.textContent, '', 'no blame while typing');
 }
-console.log('6 passed, 0 failed');  // the six blocks above; a wrong one ends the run
+
+// A refusal names the field, and a write the browser refused is not kept quiet.
+{
+  const { EP, store, sent, full } = boot();
+  assert.deepEqual([EP.addProfile('mine', { ...A, share: 'http://10.0.0.1' }).field, EP.isStored()], ['share', true]);
+  full(true);
+  assert.ok(EP.addProfile('mine', A).ok, 'it works for this page');
+  assert.deepEqual([EP.isStored(), store.size, EP.list().length], [false, 0, 2]);
+  full(false);
+  assert.ok(EP.setActive('mine'));
+  assert.equal(EP.isStored(), true, 'the next write that works stores everything');
+  assert.match([...store.values()].join(), /mine\.example\.com/);
+
+  // Whoever listens learns a new address of the profile in use, and only of that.
+  sent.length = 0;
+  EP.addProfile('other', A);
+  EP.addProfile('other', { ...A, label: 'Changed' });
+  assert.equal(sent.length, 0, 'not in use: nobody has to know');
+  EP.addProfile('mine', { ...A, base: 'https://second.example.com' });
+  assert.deepEqual(sent.map((event) => event.detail.activeKey), ['mine']);
+}
+
+// Storage that is full from the start is known before the first change.
+{
+  const old = boot();
+  old.EP.addProfile('mine', A);
+  const key = [...old.store.keys()][0];
+  const broken = JSON.parse(old.store.get(key));
+  broken.profiles['Bad key'] = A;  // the loader wants to write without it
+  assert.equal(boot({ start: { [key]: JSON.stringify(broken) }, isFull: true }).EP.isStored(), false);
+}
+
+// Typed text belongs to its profile until it is saved, undone or typed back.
+{
+  const { EP } = boot();
+  EP.addProfile('mine', { ...A, chat: 'https://chat.example.com/v1/chat/completions' });
+  EP.addProfile('other', A);
+  const sheet = src.slice(src.indexOf('function _buildEndpointConfigSheet'), src.indexOf('function _buildPrivacySheet'));
+  const take = (name) => {
+    const code = sheet.slice(sheet.indexOf(`function ${name}(`));
+    const line = code.slice(0, code.indexOf('\n'));
+    return line.endsWith('}') ? line : code.slice(0, code.indexOf('\n        }\n') + 10);
+  };
+  const box = vm.createContext({ _epSafe: EP, _refreshSaveRow() {} });
+  vm.runInContext(['var _drafts = Object.create(null);', ...['_tidy', '_keepDraft', '_draftOr'].map(take)].join('\n'), box);
+  const drafts = () => plain(box._drafts);
+  EP.setActive('mine');
+  box._keepDraft('base', 'https://typed.example.com');
+  EP.setActive('other');
+  box._keepDraft('datasetRepo', 'me/data');
+  assert.deepEqual(drafts(), { mine: { base: 'https://typed.example.com' }, other: { datasetRepo: 'me/data' } });
+  assert.equal(box._draftOr('mine', 'base', 'stored'), 'https://typed.example.com');
+  assert.equal(box._draftOr('mine', 'chat', 'stored'), 'stored');
+  box._keepDraft('datasetRepo', '  ');
+  EP.setActive('mine');
+  box._keepDraft('chat', '');
+  assert.equal(box._draftOr('mine', 'chat', 'stored'), '', 'an emptied field is a change too');
+  box._keepDraft('base', ' https://mine.example.com/ ');
+  assert.deepEqual(drafts(), { mine: { chat: '' } }, 'the stored address, typed again, is no change');
+  EP.setActive('site');
+  box._keepDraft('base', 'https://x.example.com');
+  assert.deepEqual(Object.keys(drafts()), ['mine'], 'a profile of the site has no draft');
+}
+console.log('9 passed, 0 failed');  // the nine blocks above; a wrong one ends the run

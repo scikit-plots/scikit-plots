@@ -96,6 +96,60 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
       "old": "(_runtimeTokensAllowed() && typeof tok === 'string')",
       "new": "(typeof tok === 'string')"
+    },
+    {
+      "label": "a write that failed is kept quiet",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "} catch (_) { _stored = false; }",
+      "new": "} catch (_) {}"
+    },
+    {
+      "label": "a write that works again is not noticed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                _stored = true;\n",
+      "new": ""
+    },
+    {
+      "label": "a new page says that nothing is stored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var _stored = true;\n",
+      "new": "        var _stored = false;\n"
+    },
+    {
+      "label": "nobody learns the new address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (checked.update && getActive() === key) { _dispatchProfileChange(key); }\n",
+      "new": ""
+    },
+    {
+      "label": "everybody is told about a profile not in use",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (checked.update && getActive() === key)",
+      "new": "if (checked.update)"
+    },
+    {
+      "label": "a refusal does not name the field",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return { ok: false, field: field, error: field + ': ' + result.error };",
+      "new": "return refuse(field + ': ' + result.error);"
+    },
+    {
+      "label": "the stored address typed again counts as a change",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (_tidy(value) === _tidy(profile[field]))",
+      "new": "if (value === profile[field])"
+    },
+    {
+      "label": "typed text belongs to no profile",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return _drafts[key] && field in _drafts[key] ? _drafts[key][field] : (stored || '');",
+      "new": "return (_drafts[_epSafe.getActive()] || {})[field] || stored || '';"
+    },
+    {
+      "label": "a profile of the site takes typed text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!profile || profile.source === 'build') { return; }\n            var draft",
+      "new": "if (!profile) { return; }\n            var draft"
     }
   ]
 }

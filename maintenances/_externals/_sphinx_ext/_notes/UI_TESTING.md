@@ -1106,7 +1106,7 @@ Sites: main, learn · windows: desktop · effect: model · **known defect:** `sc
 
 <details><summary><code>endpoints.simple-save-keeps-routes</code> (edge) Saving in the simple view keeps the addresses of single features</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/simple-save-deletes-the-routes.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1123,7 +1123,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 13. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
 14. Wait 2.5 s
 15. Type into the field **HuggingFace dataset repo id**: `me/data`
-16. Press the button **Save simple profile**
+16. Press the button **Save changes**
 17. Wait 0.6 s
 18. → `#ai-assistant-panel-ep-active-routes` says `https://chat.example.com/v1/chat/completions`
 
@@ -1163,7 +1163,7 @@ Sites: main, learn · windows: desktop · effect: none
 
 <details><summary><code>endpoints.follows-after-reopening</code> (edge) A sheet that was closed and opened again shows what was saved</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/endpoint-sheet-stops-following-after-closing.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1182,7 +1182,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 15. Press the button **Endpoint Configuration…**
 16. Wait 1 s
 17. Type into the field **Base service endpoint**: `https://second.example.com`
-18. Press the button **Save simple profile**
+18. Press the button **Save changes**
 19. Wait 0.6 s
 20. → `#ai-assistant-panel-ep-active-routes` says `https://second.example.com`
 
@@ -1190,7 +1190,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>endpoints.advanced-says-saved</code> (edge) Saving the routing says so</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/saved-routing-is-not-confirmed.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1206,15 +1206,15 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 12. Wait 2.5 s
 13. Press `#ai-assistant-panel-ep-sheet .ai-assistant-panel-ep-body .ai-assistant-panel-ep-mode-btn:text-is('Advanced') >> nth=0`
 14. Type into `.ai-assistant-panel-ep-route-input >> nth=1`: `https://new.example.com/v1/chat/completions`
-15. Press the button **Save routing**
+15. Press the button **Save changes**
 16. Wait 0.3 s
-17. → `.ai-assistant-panel-ep-adv-save-row` says `Saved`
+17. → `.ai-assistant-panel-ep-save-row` says `Saved`
 
 </details>
 
 <details><summary><code>endpoints.card-follows-saving</code> (edge) A profile card shows the address that was saved</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/profile-cards-keep-old-values.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1230,7 +1230,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 12. Wait 2.5 s
 13. Press `[data-ep-key=custom_delta] .ai-assistant-panel-ep-card-detail-toggle, [data-ep-key=custom_delta] button:has-text('Show URLs')`
 14. Type into the field **Base service endpoint**: `https://second.example.com`
-15. Press the button **Save simple profile**
+15. Press the button **Save changes**
 16. Wait 0.6 s
 17. → `[data-ep-key=custom_delta]` says `https://second.example.com`
 
@@ -1238,7 +1238,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>endpoints.publication-test-per-profile</code> (edge) Another profile does not show the publication test of the first one</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/publication-test-stays-for-another-profile.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1280,7 +1280,7 @@ Sites: main, learn · windows: desktop · effect: none
 
 <details><summary><code>endpoints.typed-address-survives</code> (edge) An address that is not saved yet survives a look at another profile</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/choosing-a-profile-drops-typed-text.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1305,7 +1305,7 @@ Sites: main, learn · windows: desktop · effect: none · **known defect:** `sci
 
 <details><summary><code>endpoints.conf-helper-agrees</code> (edge) The conf.py helper shows the form it names</summary>
 
-Sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/conf-helper-shows-another-form.md`
+Sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -1342,6 +1342,56 @@ Sites: main, learn · windows: desktop · effect: none
 9. Type into `#ep-add-name`: `Мой прокси`
 10. Wait 0.5 s
 11. → `.ai-assistant-panel-ep-key-preview-value` does not say `(enter a name)`
+
+</details>
+
+<details><summary><code>endpoints.undo</code> (edge) Undo brings back what is stored, and says what is not saved before</summary>
+
+Sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Alpha`
+10. Type into `#ep-add-base`: `https://alpha.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Type into the field **Base service endpoint**: `https://typed.example.com`
+14. → `.ai-assistant-panel-ep-save-row` says `Not saved: Base endpoint`
+15. Press the button **Undo changes**
+16. → the field **Base service endpoint** holds `https://alpha.example.com`
+17. → `.ai-assistant-panel-ep-save-row` does not say `Not saved`
+
+</details>
+
+<details><summary><code>endpoints.delete-keeps-the-keyboard</code> (edge) After deleting a profile the keyboard is on the active one, and Escape works</summary>
+
+Sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Maximize panel**
+5. Wait 0.8 s
+6. Press the button **Endpoint Configuration…**
+7. Wait 1 s
+8. Press the button **Add custom endpoint profile**
+9. Type into `#ep-add-name`: `Alpha`
+10. Type into `#ep-add-base`: `https://alpha.example.com`
+11. Press `#ai-assistant-panel-ep-add-profile-form > button:last-child`
+12. Wait 2.5 s
+13. Press the button **Delete profile: Alpha**
+14. Wait 0.3 s
+15. Press the key `Enter`
+16. Wait 0.4 s
+17. → the keyboard is in `[data-ep-key=default]`
+18. Press the key `Escape`
+19. → `#ai-assistant-panel-ep-sheet` is not visible
 
 </details>
 
