@@ -219,7 +219,7 @@ This part is written by the tool from the cases. Do not edit it.
 
 ### Cases
 
-127 cases: 63 normal, 32 edge, 18 failure, 14 hostile. 20 show a known defect.
+128 cases: 63 normal, 33 edge, 18 failure, 14 hostile. 19 show a known defect.
 
 #### `_sphinx_ai_assistant`
 
@@ -698,7 +698,7 @@ Sites: main, learn · windows: desktop, phone · effect: none · **known defect:
 
 <details><summary><code>panel.input-method</code> (edge) Enter confirms a word of an input method and sends nothing</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/enter-sends-an-unconfirmed-word.md`
+Sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -706,6 +706,18 @@ Sites: main, learn · windows: desktop, phone · effect: model · **known defect
 4. Press the key `Enter`
 5. Wait 1 s
 6. → 0 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>panel.input-method-search</code> (edge) The same in the search field of the side bar</summary>
+
+Sites: main · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Type `にほん` into the searchbox **Ask AI about these docs…** with an input method and do not confirm it yet
+3. Press the key `Enter`
+4. Wait 1 s
+5. → 0 request(s) went to the chat service since the page was opened
 
 </details>
 

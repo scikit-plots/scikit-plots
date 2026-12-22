@@ -21,8 +21,8 @@
 | ⋮ of a narrow panel, its four entries, arrow keys and Escape | ok |
 | Keyboard icon under the title | `_sphinx_ai_assistant/keyboard-icon-hides-the-panel.md` |
 | Suggested questions | ok |
-| Your question | `_sphinx_ai_assistant/enter-sends-an-unconfirmed-word.md`, `_sphinx_ai_assistant/unsent-question-is-lost-on-another-page.md`, `_sphinx_ai_assistant/text-direction-is-always-left-to-right.md` |
-| Enter | `_sphinx_ai_assistant/enter-sends-an-unconfirmed-word.md` |
+| Your question | `_sphinx_ai_assistant/unsent-question-is-lost-on-another-page.md`, `_sphinx_ai_assistant/text-direction-is-always-left-to-right.md` |
+| Enter | ok |
 | Shift+Enter | ok |
 | Slash commands: arrows, Tab, Escape | ok |
 | Alt+U | ok |

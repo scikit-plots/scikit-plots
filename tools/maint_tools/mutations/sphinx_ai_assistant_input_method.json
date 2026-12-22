@@ -1,0 +1,47 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_input_method_enter"
+  ],
+  "mutations": [
+    {
+      "label": "the question field sends during a composition",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_inComposition(e)) return;\n            if (_handleSlashCommandKeydown(e)) return;",
+      "new": "            if (_handleSlashCommandKeydown(e)) return;"
+    },
+    {
+      "label": "the search field sends during a composition",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (e.key === 'Enter' && !_inComposition(e)) { e.preventDefault(); _go(); }",
+      "new": "if (e.key === 'Enter') { e.preventDefault(); _go(); }"
+    },
+    {
+      "label": "the model form is sent during a composition",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (e.key === 'Enter' && !_inComposition(e)) {\n",
+      "new": "if (e.key === 'Enter') {\n"
+    },
+    {
+      "label": "Safari is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return e.isComposing === true || e.keyCode === 229;",
+      "new": "return e.isComposing === true;"
+    },
+    {
+      "label": "the standard field is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return e.isComposing === true || e.keyCode === 229;",
+      "new": "return e.keyCode === 229;"
+    }
+  ]
+}

@@ -45,7 +45,6 @@
    "title": "Enter confirms a word of an input method and sends nothing",
    "kind": "edge",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/enter-sends-an-unconfirmed-word.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -57,6 +56,25 @@
    "windows": [
     "desktop",
     "phone"
+   ]
+  },
+  {
+   "id": "panel.input-method-search",
+   "title": "The same in the search field of the side bar",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "compose | searchbox: Ask AI about these docs… | にほん",
+    "press | Enter",
+    "wait | 1",
+    "sent | chat | 0"
+   ],
+   "sites": [
+    "main"
+   ],
+   "windows": [
+    "desktop"
    ]
   },
   {
