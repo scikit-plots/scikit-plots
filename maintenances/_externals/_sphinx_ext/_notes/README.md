@@ -10,6 +10,8 @@ When a subsystem changes, update its corresponding file in place instead of addi
 
 ## How to test the sites
 
+[`UI_DESIGN.md`](UI_DESIGN.md) says how the parts should look and behave, with a source for each rule.
+
 [`UI_TESTING.md`](UI_TESTING.md) says how to use every site, page and button like a reader, by hand and
 automatically.
 

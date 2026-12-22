@@ -1,0 +1,154 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_stop_workflow_runs.py",
+    "tools/maint_tools/tests/test_prune_workflow_runs.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir",
+    "."
+  ],
+  "mutations": [
+    {
+      "label": "--keep is ignored",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "lambda run, kind: keep(run)",
+      "new": "lambda run, kind: False"
+    },
+    {
+      "label": "--only is ignored",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "bool(args.only.strip()) and not only(run)",
+      "new": "False"
+    },
+    {
+      "label": "--workflow is ignored",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "not _matches(run, args.workflow.strip())",
+      "new": "False"
+    },
+    {
+      "label": "--all spares the newest",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "    if args.all:\n        return spared\n",
+      "new": ""
+    },
+    {
+      "label": "the old mode stops the newest",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "(\"the newest commit\", lambda run, kind: newest(run))",
+      "new": "(\"the newest commit\", lambda run, kind: False)"
+    },
+    {
+      "label": "Codecov is stopped unasked",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "kind == \"every-run\" and not args.codecov",
+      "new": "False"
+    },
+    {
+      "label": "a dropped pull request keeps its Codecov run",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "and not (on_pull(run) and run[\"head_sha\"] in dropped)",
+      "new": ""
+    },
+    {
+      "label": "a commit merged elsewhere counts as dropped",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "if not pull.get(\"merged_at\")} - merged",
+      "new": "if not pull.get(\"merged_at\")}"
+    },
+    {
+      "label": "publishing is stopped unasked",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "kind in (\"publisher\", \"own\") and not args.publishing",
+      "new": "False"
+    },
+    {
+      "label": "a pull request's check counts as publishing",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "and not args.publishing and not on_pull(run)",
+      "new": "and not args.publishing"
+    },
+    {
+      "label": "it stops itself",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "lambda run, kind: run[\"id\"] == itself",
+      "new": "lambda run, kind: False"
+    },
+    {
+      "label": "a stubborn run is left",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "if run[\"id\"] in left:",
+      "new": "if False:"
+    },
+    {
+      "label": "a refusal is hidden",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "return 1 if problem else 0",
+      "new": "return 0"
+    },
+    {
+      "label": "the list stops runs",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "refused = [] if args.dry_run else stop(",
+      "new": "refused = stop("
+    },
+    {
+      "label": "only the first page is read",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "        page += 1\n",
+      "new": "        return\n"
+    },
+    {
+      "label": "only waiting runs are read",
+      "file": "tools/maint_tools/stop_workflow_runs.py",
+      "old": "ACTIVE = (\"in_progress\", \"queued\", \"waiting\", \"pending\", \"requested\")",
+      "new": "ACTIVE = (\"queued\",)"
+    },
+    {
+      "label": "a mistyped word is ignored",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "            raise PruneError(\n                f\"{option} {word}: GitHub does not know it (HTTP {status}); nothing was changed\"\n            )\n",
+      "new": "            return {\"sha\": \"\", \"head\": {\"sha\": \"\"}, \"name\": \"\", \"id\": 0}\n"
+    },
+    {
+      "label": "open pull requests are no newest commits",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "commits.update(pull[\"head\"][\"sha\"] for pull in pulls)",
+      "new": "pass"
+    },
+    {
+      "label": "a pull request is only its last commit",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "branches.add((head[\"repo\"][\"full_name\"], head[\"ref\"]))",
+      "new": "commits.add(head[\"sha\"])"
+    },
+    {
+      "label": "a fork's branch is ours",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "home = (run.get(\"head_repository\") or {}).get(\"full_name\") or repo",
+      "new": "home = repo"
+    },
+    {
+      "label": "deleting ignores --keep",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "wanted=lambda run: not kept_too(run) and (",
+      "new": "wanted=lambda run: ("
+    },
+    {
+      "label": "deleting ignores --only",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "(not only.strip() or listed(run))",
+      "new": "True"
+    },
+    {
+      "label": "a pull request also means its commit",
+      "file": "tools/maint_tools/prune_workflow_runs.py",
+      "old": "            if head.get(\"repo\"):\n",
+      "new": "            commits.add(head[\"sha\"])\n            if head.get(\"repo\"):\n"
+    }
+  ]
+}

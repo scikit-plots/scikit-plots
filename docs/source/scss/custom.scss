@@ -42,8 +42,15 @@ code.literal {
 /* Primary sidebar */
 
 .bd-sidebar-primary {
-  width: 22.5%;
-  min-width: 16rem;
+  /* Set the variable, never `width` or `min-width`. The theme computes the width
+     from this variable and sets it to 4rem when a reader presses "Collapse Sidebar"
+     (`.pst-squeeze`); a fixed width kept an empty column of full size.
+     Below 960px the sidebar is a drawer, whose width belongs to the theme. */
+  @media (min-width: 960px) {
+    &:not(.pst-squeeze) {
+      --pst-sidebar-primary-width: max(22.5%, 16rem);
+    }
+  }
 
   /* The version switcher button in the sidebar is ill-styled */
   button.version-switcher__button {

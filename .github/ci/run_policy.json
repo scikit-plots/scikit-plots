@@ -41,8 +41,8 @@
       "why": "It pushes to the repository scikit-plots/skills."
     },
     "ci_prune_workflow_runs.yml": {
-      "kind": "publisher",
-      "why": "It deletes old runs page by page."
+      "kind": "own",
+      "why": "Deleting goes on page by page and is not stopped half-way. Stopping must not wait behind a deletion, so each of the two has its own group."
     },
     "ci_docker_registry_cleaner.yml": {
       "kind": "own",

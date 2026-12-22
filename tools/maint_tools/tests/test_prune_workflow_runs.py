@@ -220,6 +220,46 @@ class TestCommand:
         assert prune.main(["--repo", "o/r"], request=lambda *_: (500, None)) == 1
 
 
+class TestLists:
+    """``--keep`` and ``--only`` name pull requests, branches, commits and runs."""
+
+    @pytest.fixture(autouse=True)
+    def _no_run(self, monkeypatch):
+        monkeypatch.delenv("GITHUB_RUN_ID", raising=False)
+
+    @staticmethod
+    def _delete(*args):
+        runs = [_run(number, 5.0) for number in (3, 2, 1)]
+        for row, branch in zip(runs, ("a", "b", "b")):
+            row["head_branch"], row["head_sha"] = branch, branch * 40
+        api = _Api(runs)
+
+        def request(method, url):
+            for name in "ab":
+                if url.endswith(f"/branches/{name}"):
+                    return 200, {"name": name}
+            return (404, None) if "/branches/" in url else api(method, url)
+
+        code = prune.main(
+            ["--repo", "o/r", "--keep-latest", "0", "--keep-checked-prs", "0", "--apply", *args], request=request
+        )
+        return code, sorted(api.deleted)
+
+    @pytest.mark.parametrize(
+        ("args", "deleted"),
+        [((), [1, 2, 3]), (("--keep", "b"), [3]), (("--only", "b"), [1, 2]), (("--only", "a b", "--keep", "a"), [1, 2])],
+    )
+    def test_only_what_the_lists_allow_is_deleted(self, args, deleted):
+        assert self._delete(*args) == (0, deleted)
+
+    @pytest.mark.parametrize("option", ["--keep", "--only"])
+    def test_a_word_that_names_nothing_deletes_nothing(self, option, capsys):
+        code, deleted = self._delete(option, "c")
+        assert code != 0
+        assert deleted == []
+        assert "GitHub does not know it" in capsys.readouterr().err
+
+
 def _checked(number, sha, days_old=5.0, conclusion="success", event="pull_request", path="lint.yml"):
     return {**_run(number, days_old, path=path), "head_sha": sha, "event": event, "conclusion": conclusion}
 
