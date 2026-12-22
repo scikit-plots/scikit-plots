@@ -1,0 +1,1 @@
+- AI assistant: the fields of "Add model" have names for screen readers.
