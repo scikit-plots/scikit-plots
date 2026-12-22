@@ -20702,6 +20702,17 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     line-height: 1.35;
     color: var(--pst-color-text-muted, var(--color-foreground-secondary, #6b7280));
 }
+.ai-assistant-panel-edit-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25rem .5rem;
+    padding: .35rem .5rem;
+    border-bottom: 1px solid var(--pst-color-border, var(--color-foreground-border, #d6d9dc));
+    font-size: .8125rem;
+}
+.ai-assistant-panel-edit-note[hidden] { display: none !important; }
 .ai-assistant-panel-question-limit[hidden],
 .ai-assistant-panel-question-attach[hidden] { display: none !important; }
 .ai-assistant-panel-question-limit[data-over="true"] {

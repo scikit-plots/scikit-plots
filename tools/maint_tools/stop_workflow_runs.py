@@ -43,22 +43,25 @@ stopped with GitHub's *force-cancel*.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import os
 import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ci_run_policy import load_policy  # noqa: E402
-from prune_workflow_runs import (  # noqa: E402
-    API,
-    PAGE_SIZE,
-    _REPO,
-    PruneError,
-    _matches,
-    http_request,
-    matcher,
-)
+
+def _neighbour(name):
+    """Load a helper of this folder from its file, so that ``python -I`` finds it too."""
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().with_name(f"{name}.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+load_policy = _neighbour("ci_run_policy").load_policy
+_prune = _neighbour("prune_workflow_runs")
+API, PAGE_SIZE, PruneError = _prune.API, _prune.PAGE_SIZE, _prune.PruneError
+http_request, matcher = _prune.http_request, _prune.matcher
 
 ROOT = Path(__file__).resolve().parents[2]
 ACTIVE = ("in_progress", "queued", "waiting", "pending", "requested")
@@ -123,7 +126,7 @@ def rules(request, args, itself):
     only = matcher(request, args.repo, args.only, "--only", args.branch)
     spared = [
         ("this run", lambda run, kind: run["id"] == itself),
-        ("another workflow", lambda run, kind: not _matches(run, args.workflow.strip())),
+        ("another workflow", lambda run, kind: not _prune._matches(run, args.workflow.strip())),
         ("not on your list", lambda run, kind: bool(args.only.strip()) and not only(run)),
         ("you keep it", lambda run, kind: keep(run)),
     ]
@@ -189,7 +192,7 @@ def main(argv=None, request=None, sleep=time.sleep):
     parser.add_argument("--dry-run", action="store_true", help="only list")
     args = parser.parse_args(argv)
     try:
-        if not _REPO.fullmatch(args.repo):
+        if not _prune._REPO.fullmatch(args.repo):
             raise PruneError("--repo must be OWNER/NAME")
         if request is None:
             token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")

@@ -16851,7 +16851,8 @@
     function _saveDraft() {
         var input = document.getElementById('ai-assistant-panel-input');
         if (!input) return;
-        var text = input.value;
+        // The edited question is still in the conversation; the parked one is nowhere else.
+        var text = (_parkedDraft && _parkedDraft.text) || input.value;
         if (!_persistEnabled() || !text.trim() || text.length > _DRAFT_MAX_CHARS ||
                 _redactSecrets(text).findings.length) {
             _ssDel(_DRAFT_KEY);
@@ -17295,6 +17296,8 @@
         var banner = document.getElementById('ai-assistant-panel-speak-banner');
         if (banner) { banner.style.display = ''; }
         var input = document.getElementById('ai-assistant-panel-input');
+        _parkedDraft = null;
+        _updateEditNote();
         if (input) { input.value = ''; _updateSendBtnState(); input.focus(); }
         showNotification('Conversation cleared', false);
     }
@@ -20286,13 +20289,8 @@
                 retryMenuBtn.appendChild(retryMenuLbl);
                 retryMenuBtn.addEventListener('click', function (e) {
                     e.stopPropagation();
-                    var panelInput = document.getElementById('ai-assistant-panel-input');
-                    if (!panelInput) return;
-                    var replay = _splitQuestionWithAttachments(q);
-                    panelInput.value = replay.question;
-                    _setComposerReplayAttachmentContext(replay.attachmentContext);
-                    _updateSendBtnState();
-                    handleAIPanelSubmit();
+                    _closeBubbleMoreWrapper(wrapper, true);
+                    _askAgain(q);
                 });
                 menu.appendChild(retryMenuBtn);
             }(retryOpts.question));
@@ -40471,7 +40469,10 @@
             var q = inp.value.trim();
             var panelInput = _openSearchPanelForTyping();
             if (!q) return;
-            if (panelInput) {
+            if (panelInput && panelInput.value.trim()) {
+                // Another question is being written there: it stays.
+                handleAIPanelSubmit({ text: q });
+            } else if (panelInput) {
                 panelInput.value = q;
                 _updateSendBtnState();
                 handleAIPanelSubmit();
@@ -41152,6 +41153,22 @@
         input.setAttribute('aria-controls', 'ai-assistant-panel-slash-command-menu');
 
         input.setAttribute('aria-describedby', 'ai-assistant-panel-question-limit-status');
+
+        var editNote = document.createElement('div');
+        editNote.id = 'ai-assistant-panel-edit-note';
+        editNote.className = 'ai-assistant-panel-edit-note';
+        editNote.setAttribute('role', 'status');
+        editNote.hidden = !_parkedDraft;
+        var editNoteText = document.createElement('span');
+        editNoteText.textContent = 'Editing an earlier question';
+        editNote.appendChild(editNoteText);
+        var editCancel = document.createElement('button');
+        editCancel.type = 'button';
+        editCancel.className = 'ai-assistant-panel-question-attach';
+        editCancel.textContent = 'Cancel editing';
+        editCancel.addEventListener('click', function () { _finishEditing(); input.focus(); });
+        editNote.appendChild(editCancel);
+        inputGroup.appendChild(editNote);
 
         inputGroup.appendChild(input);
 
@@ -48460,9 +48477,7 @@
             userActs.appendChild(_buildBubbleTimeEl(ts));
 
             // Retry — immediate resend of this exact question, no editing.
-            // Reuses the exact same 3-line resend mechanism as the
-            // assistant-bubble Retry menu item (_buildBubbleMore) so both
-            // "retry" actions in this panel behave identically.
+            // _askAgain is the one way to do it, here and in the menu of an answer.
             var userRetryBtn = document.createElement('button');
             userRetryBtn.type = 'button';
             userRetryBtn.className = 'ai-assistant-panel-bubble-action ai-assistant-panel-bubble-action--retry';
@@ -48471,19 +48486,8 @@
             userRetryBtn.setAttribute('aria-label', 'Ask this question again with the current context');
             userRetryBtn.title = 'Ask again with the current context \u2014 history, working files and page context as they are now';
             userRetryBtn.innerHTML = ICONS.syncRetry;   // ICONS constant — safe.
-            (function (canonicalQuestion) {
-                userRetryBtn.addEventListener('click', function () {
-                    var input = document.getElementById('ai-assistant-panel-input');
-                    if (!input) { return; }
-                    var replay = _splitQuestionWithAttachments(canonicalQuestion);
-                    input.value = replay.question;
-                    _setComposerReplayAttachmentContext(replay.attachmentContext);
-                    _updateSendBtnState();
-                    var drift = _turnContextDrift(replay.question);
-                    if (drift) showNotification(drift, false);
-                    handleAIPanelSubmit();
-                });
-            }(typeof canonicalText === 'string' ? canonicalText : text));
+            var sentQuestion = typeof canonicalText === 'string' ? canonicalText : text;
+            userRetryBtn.addEventListener('click', function () { _askAgain(sentQuestion); });
             userActs.appendChild(userRetryBtn);
 
             // Edit & resend — prefills the input with this exact question so
@@ -48495,26 +48499,7 @@
             editBtn.setAttribute('aria-label', 'Edit and resend this question');
             editBtn.title = 'Edit and resend this question';
             editBtn.innerHTML = ICONS.editAns;   // ICONS constant — safe.
-            (function (canonicalQuestion) {
-                editBtn.addEventListener('click', function () {
-                    var input = document.getElementById('ai-assistant-panel-input');
-                    if (!input) { return; }
-                    var replay = _splitQuestionWithAttachments(canonicalQuestion);
-                    input.value = replay.question;
-                    _setComposerReplayAttachmentContext(replay.attachmentContext);
-                    input.focus();
-                    // Cursor at end, not a full selection — matches native
-                    // <textarea> click-to-edit behaviour, doesn't require the
-                    // user to first deselect before typing.
-                    if (typeof input.setSelectionRange === 'function') {
-                        input.setSelectionRange(input.value.length, input.value.length);
-                    }
-                    _updateSendBtnState();
-                    if (typeof input.scrollIntoView === 'function') {
-                        input.scrollIntoView({ block: 'nearest' });
-                    }
-                });
-            }(typeof canonicalText === 'string' ? canonicalText : text));
+            editBtn.addEventListener('click', function () { _editQuestion(sentQuestion); });
             userActs.appendChild(editBtn);
 
             // Copy — copies the question text. Same icon-only/hover-expand/
@@ -51422,7 +51407,89 @@
 
     // ── Panel submit ──────────────────────────────────────────────────────────
 
-    async function handleAIPanelSubmit() {
+    // ── A question from the conversation, asked or edited again ───────────────
+    //
+    // The text field belongs to the reader. "Ask again" does not touch it, and
+    // "Edit" gives back what was in it.
+
+    /** The question that "Ask again" has sent and that is not answered yet. */
+    var _askingAgain = null;
+
+    /** What the reader was writing when they pressed "Edit", or null. */
+    var _parkedDraft = null;
+
+    /**
+     * Ask a question of the conversation again, with the context of now.
+     *
+     * A second press while the same question is on its way does nothing: it
+     * would stop an answer that is already paid for and pay for the same again.
+     *
+     * @param {string} canonicalQuestion  As it was sent, with attached text.
+     */
+    function _askAgain(canonicalQuestion) {
+        var running = _panelActiveRequestToken;
+        if (_askingAgain === canonicalQuestion ||
+                (running && !running.cancelled && running.question === canonicalQuestion)) {
+            showNotification('This question is being answered.', false);
+            return;
+        }
+        var replay = _splitQuestionWithAttachments(canonicalQuestion);
+        var drift = _turnContextDrift(replay.question);
+        if (drift) showNotification(drift, false);
+        _askingAgain = canonicalQuestion;
+        var done = function () { if (_askingAgain === canonicalQuestion) _askingAgain = null; };
+        handleAIPanelSubmit({
+            text: replay.question, attachmentContext: replay.attachmentContext,
+            onEdit: function () { _editQuestion(canonicalQuestion); }
+        }).then(done, done);
+    }
+
+    /** Put a question of the conversation into the text field, to change it. */
+    function _editQuestion(canonicalQuestion) {
+        var input = document.getElementById('ai-assistant-panel-input');
+        if (!input) return;
+        var replay = _splitQuestionWithAttachments(canonicalQuestion);
+        // A second "Edit" keeps the first text: the field now holds a question
+        // that is in the conversation anyway.
+        if (!_parkedDraft) _parkedDraft = { text: input.value, attachmentContext: _composerReplayAttachmentContext };
+        input.value = replay.question;
+        _setComposerReplayAttachmentContext(replay.attachmentContext);
+        _updateEditNote();
+        input.focus();
+        if (typeof input.setSelectionRange === 'function') {
+            input.setSelectionRange(input.value.length, input.value.length);
+        }
+        _updateSendBtnState();
+        if (typeof input.scrollIntoView === 'function') input.scrollIntoView({ block: 'nearest' });
+    }
+
+    /** End editing, sent or cancelled, and give the reader's own text back. */
+    function _finishEditing() {
+        if (!_parkedDraft) return;
+        var input = document.getElementById('ai-assistant-panel-input');
+        var parked = _parkedDraft;
+        _parkedDraft = null;
+        if (input) input.value = parked.text;
+        _setComposerReplayAttachmentContext(parked.attachmentContext);
+        _updateEditNote();
+        _updateSendBtnState();
+    }
+
+    function _updateEditNote() {
+        var note = document.getElementById('ai-assistant-panel-edit-note');
+        if (note) note.hidden = !_parkedDraft;
+    }
+
+    /**
+     * Send a question.
+     *
+     * @param {{text: string, attachmentContext: string, onEdit: function}} [request]
+     *     A question from elsewhere. It is sent as it is, and the text field
+     *     with its attachments stays as the reader left it. Without it, what is
+     *     in the text field is sent. An event of a button counts as nothing.
+     */
+    async function handleAIPanelSubmit(request) {
+        var given = request && typeof request.text === 'string' ? request : null;
         var input   = document.getElementById('ai-assistant-panel-input');
         var sendBtn = document.getElementById('ai-assistant-panel-send');
         if (!input) return;
@@ -51436,8 +51503,12 @@
             return;
         }
 
-        var rawText = input.value.trim();
-        if (!_updateQuestionLimit(input)) {
+        var rawText = (given ? given.text : input.value).trim();
+        if (given && rawText.length > _QUESTION_MAX_CHARS) {
+            showNotification('Too long to send. The limit is ' + _countLabel(_QUESTION_MAX_CHARS) + ' characters.', true);
+            return;
+        }
+        if (!given && !_updateQuestionLimit(input)) {
             input.focus();
             return;
         }
@@ -51452,7 +51523,10 @@
             // staged attachments intact so they can become explicit Skill Studio
             // sources, but remove the command from the composer and never mutate
             // transcript/request state.
-            input.value = '';
+            if (!given) {
+                input.value = '';
+                _finishEditing();
+            }
             _updateSendBtnState();
             _requestSkillGeneratorOpen({
                 source: 'slash-command',
@@ -51466,13 +51540,13 @@
             return;
         }
         var attachmentRevision = _attachmentMutationRevision;
-        var attachmentSnapshot = _composerAttachments.slice();
-        var replayAttachmentSnapshot = _composerReplayAttachmentContext;
+        var attachmentSnapshot = given ? [] : _composerAttachments.slice();
+        var replayAttachmentSnapshot = given ? String(given.attachmentContext || '') : _composerReplayAttachmentContext;
         var attachmentPlan = await _prepareComposerEffectiveAttachmentPlan(
             attachmentSnapshot,
             replayAttachmentSnapshot
         );
-        if (attachmentRevision !== _attachmentMutationRevision) {
+        if (!given && attachmentRevision !== _attachmentMutationRevision) {
             showNotification('Attachments changed while preparing this request. Review the visible batch and send again.', false);
             input.focus();
             return;
@@ -51514,6 +51588,8 @@
             });
             if (privacyDecision.action === 'cancel' ||
                     privacyConversationId !== _getConversationId()) {
+                // "Edit message" needs the message in the text field.
+                if (given && given.onEdit && privacyConversationId === _getConversationId()) given.onEdit();
                 input.focus();
                 return;
             }
@@ -51532,7 +51608,7 @@
         if (!preparedPageContext) {
             preparedPageContext = await _privacyPrepareDocumentationContext(cfg);
         }
-        if (attachmentRevision !== _attachmentMutationRevision) {
+        if (!given && attachmentRevision !== _attachmentMutationRevision) {
             showNotification('Attachments changed while preparing this request. Review the visible batch and send again.', false);
             input.focus();
             return;
@@ -51581,7 +51657,7 @@
         // Capture identity for this submit.  A later submit may replace the
         // module-level controller before this request reaches its finally block.
         var requestController = _fetchAbortController;
-        var requestToken = { id: ++_panelRequestTokenSeq, cancelled: false };
+        var requestToken = { id: ++_panelRequestTokenSeq, cancelled: false, question: requestQuestion };
         _panelActiveRequestToken = requestToken;
 
         // Stop speech if active
@@ -51601,12 +51677,16 @@
                 ? (activityModel.label || activityModel.model || activityModel.id) : 'selected model'
         });
         turnActivity.readerFiles = _readerFilesOf(attachmentPlan);
-        input.value = '';
+        if (!given) input.value = '';
         // Every selected context source is one-turn transport state. Current-page
         // defaults and saved pins only make sources easy to stage; they do not
         // authorize silent reuse on the following question.
         _consumePreparedPageContexts(preparedPageContext, false);
-        _clearComposerAttachments();
+        if (!given) {
+            _clearComposerAttachments();
+            _finishEditing();
+        }
+        _renderComposerAttachments();
         _updateSendBtnState();
         input.disabled = true;
         if (sendBtn) sendBtn.disabled = true;

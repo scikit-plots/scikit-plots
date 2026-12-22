@@ -960,7 +960,7 @@ Sites: main, learn · windows: desktop · effect: publish
 
 <details><summary><code>answer.ask-again-keeps-draft</code> (edge) Asking again leaves the question that is being written</summary>
 
-Sites: main, learn · windows: desktop, phone · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/ask-again-takes-over-the-text-field.md`
+Sites: main, learn · windows: desktop, phone · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -978,7 +978,7 @@ Sites: main, learn · windows: desktop, phone · effect: model · **known defect
 
 <details><summary><code>answer.ask-again-twice</code> (edge) Asking again with a quick second press asks once</summary>
 
-Sites: main · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/ask-again-takes-over-the-text-field.md`
+Sites: main · windows: desktop · effect: model
 
 On learn the second press comes too late to be sent; the same code runs there.
 
@@ -991,6 +991,30 @@ On learn the second press comes too late to be sent; the same code runs there.
 7. Press the button **Ask this question again…** twice, quickly
 8. Wait 2 s
 9. → 2 request(s) went to the chat service since the page was opened
+
+</details>
+
+<details><summary><code>answer.edit-gives-the-draft-back</code> (edge) Editing an earlier question gives the unsent text back</summary>
+
+Sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `What is an axis?`
+5. Press the key `Enter`
+6. Wait 2 s
+7. Type into the textbox **Your question**: `my unsent draft`
+8. Press the button **Edit and resend this question…**
+9. → the textbox **Your question** holds `What is an axis?`
+10. Press the button **Cancel editing**
+11. → the textbox **Your question** holds `my unsent draft`
+12. Press the button **Edit and resend this question…**
+13. Type into the textbox **Your question**: `What is a legend?`
+14. Press the key `Enter`
+15. Wait 2 s
+16. → 2 request(s) went to the chat service since the page was opened
+17. → the textbox **Your question** holds `my unsent draft`
 
 </details>
 
