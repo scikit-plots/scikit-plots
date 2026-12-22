@@ -64,8 +64,8 @@
     {
       "label": "a new request has no row",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "service.origin + '/v1/own-key/models', {",
-      "new": "service.origin + '/v1/telemetry', {"
+      "old": "service.origin + '/v1/own-key/models' + (",
+      "new": "service.origin + '/v1/telemetry' + ("
     },
     {
       "label": "a new service has no row",

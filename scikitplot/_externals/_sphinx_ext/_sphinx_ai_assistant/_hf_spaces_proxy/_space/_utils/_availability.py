@@ -91,6 +91,22 @@ _MESSAGES = {
         "The AI provider has no model with this name for your key. Choose one from "
         "its list."
     ),
+    "OWN_KEY_NO_IMAGE_QUOTA": (
+        "The AI provider allows your key no images. Google, for one, makes images only "
+        "with billing switched on; waiting does not help."
+    ),
+    "OWN_KEY_NO_IMAGE": (
+        "The model made no image. It may have declined the description, or it answers "
+        "in text only. Describe it differently, or choose an image model."
+    ),
+    "OWN_KEY_IMAGE_TIMEOUT": (
+        "The image took too long. The AI provider may still have made and billed it, "
+        "so look at your account before you try again."
+    ),
+    "OWN_KEY_IMAGE_UNREADABLE": (
+        "The AI provider's answer could not be read as an image. It may have been "
+        "billed, so look at your account before you try again."
+    ),
 }
 
 #: Provider error codes that mean "this model is not served here".

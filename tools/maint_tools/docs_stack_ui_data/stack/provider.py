@@ -16,7 +16,9 @@ it refuses everything. It offers ``demo/broke``, which nobody else has, and
 
 The addresses below ``/own/`` are the providers of a reader's own key. They take
 :data:`OWN_KEY` (or :data:`EMPTY_KEY`, an account without credit) and offer
-``own/small`` and ``own/large``.
+``own/small`` and ``own/large``, and ``own/picture-image``, which makes images: blue
+ones, and orange ones when it changes an image. ``sample:decline``,
+``sample:quota`` and ``sample:svg`` in a description show what else happens.
 
 A question that holds a word of :data:`SAMPLES`, such as ``sample:table``, gets
 that answer: Markdown, code or files, as real models write them.
@@ -25,9 +27,12 @@ GitHub refuses every publication with 403, as a token without the right
 permission does. Nothing here leaves this computer.
 """
 
+import base64
 import json
+import struct
 import sys
 import time
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 OWN_KEY, EMPTY_KEY = "test-key-of-a-reader", "test-key-without-credit"
@@ -51,6 +56,18 @@ SAMPLES = {
                     "```yaml file=conf/app.yaml\na: 1\n```",
 }
 COUNT = {"answers": 0}
+
+
+def png(red, green, blue, width=640, height=400):
+    """Return an image: one colour that gets darker downwards."""
+    rows = b"".join(
+        b"\0" + bytes(int(c * (1 - y / height / 2)) for c in (red, green, blue)) * width for y in range(height))
+
+    def part(name, data):
+        return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+
+    return (b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+            + part(b"IDAT", zlib.compress(rows)) + part(b"IEND", b""))
 
 
 def draft(text):
@@ -85,7 +102,7 @@ class Provider(BaseHTTPRequestHandler):
         """Refuse a wrong key of a reader, as every provider does."""
         if not self.path.startswith("/own/"):
             return False
-        key = self.headers.get("Authorization", "").removeprefix("Bearer ")
+        key = self.headers.get("x-goog-api-key") or self.headers.get("Authorization", "").removeprefix("Bearer ")
         if key == EMPTY_KEY and self.command == "POST":
             self.answer({"error": "payment required"}, 402)
         elif key not in (OWN_KEY, EMPTY_KEY):
@@ -99,17 +116,37 @@ class Provider(BaseHTTPRequestHandler):
         if self.refused_key():
             return None
         if self.path.startswith("/own/"):
-            return self.answer({"data": [{"id": "own/small"}, {"id": "own/large"}]})
+            return self.answer({"data": [{"id": "own/small"}, {"id": "own/large"}, {"id": "own/picture-image"}]})
         names = ("demo/broke", "demo/writer") if self.path.startswith("/empty/") else MODELS
         return self.answer({"data": [{"id": name} for name in names]})
 
+    def image(self, body):
+        """Make or change an image, in the two ways providers do."""
+        time.sleep(0.5)
+        google = "input" in body
+        asked = json.dumps(body["input"] if google else body["prompt"])
+        if "sample:quota" in asked:
+            return self.answer({"error": {"message": "Quota exceeded, limit: 0, model: x"}}, 429)
+        changes = "image_url" in json.dumps(body) or '"type": "image", "mime_type"' in asked
+        data = b"<svg onload='window.__canary=1'/>" if "sample:svg" in asked else png(
+            *((230, 140, 40) if changes else (60, 120, 220)))
+        data = base64.b64encode(data).decode()
+        if not google:
+            return self.answer({"data": [{"b64_json": data}]})
+        content = [{"type": "text", "text": "I would rather not."}]
+        if "sample:decline" not in asked:
+            content.append({"type": "image", "mime_type": "image/png", "data": data})
+        return self.answer({"status": "completed", "steps": [{"type": "model_output", "content": content}]})
+
     def do_POST(self):
-        """Answer a chat, or refuse a publication."""
+        """Answer a chat or an image, or refuse a publication."""
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if "dispatches" in self.path:
             return self.answer({"message": "Resource not accessible by personal access token"}, 403)
         if self.refused_key():
             return None
+        if self.path.endswith(("/interactions", "/images/generations", "/images/edits")):
+            return self.image(body)
         COUNT["answers"] += 1
         model, asked = body["model"], body["messages"][-1]["content"]
         time.sleep(0.3)
