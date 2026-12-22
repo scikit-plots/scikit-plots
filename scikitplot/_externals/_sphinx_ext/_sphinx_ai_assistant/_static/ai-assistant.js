@@ -20655,12 +20655,17 @@
      */
     function _replayTranscript(body) {
         if (_transcript.length) _ensureFirstMessagePrivacyBanner(body);
+        // An answer belongs to the question before it, not to the last one of
+        // the conversation. null: the beginning was not kept, so no question
+        // is known; "Retry" is then left out instead of asking a wrong one.
+        var askedBefore = null;
         _transcript.forEach(function (m) {
+            if (m.role === 'user') askedBefore = m.text;
             _renderBubble(
                 body,
                 (typeof m.displayText === 'string' ? m.displayText : m.text),
                 m.role,
-                undefined,
+                askedBefore,
                 m.ts,
                 m.text,
                 {
@@ -21091,8 +21096,7 @@
      * -------
      * HTMLElement | null
      *     ``.ai-assistant-fbk-float-wrapper`` ready to append to the action
-     *     row.  Returns null when ``cfg.panelFeedback === false`` or when
-     *     quick-rate has already been given for this answer index.
+     *     row.  Returns null when ``cfg.panelFeedback === false``.
      *
      * Notes
      * -----
@@ -21642,7 +21646,6 @@
     function _buildFbkFloat(answerIndex, answerText, questionText) {
         var cfg = _cfg();
         if (cfg.panelFeedback === false) return null;
-        if (_feedbackGivenSet.has(answerIndex)) return null;
 
         var popupId = 'ai-assistant-fbk-popup-' + answerIndex;
 
@@ -21668,7 +21671,10 @@
             btn.setAttribute('data-feedback-answer-index', String(answerIndex));
             btn.setAttribute('data-feedback-rating-value', String(opt.value));
             btn.setAttribute('data-feedback-mode', 'quick');
-            btn.setAttribute('aria-pressed', 'false');
+            // A rating given before a reload is shown, and can be changed.
+            var given = _feedbackStore[answerIndex];
+            btn.setAttribute('aria-pressed',
+                given && given.ratingMode === 'quick' && Number(given.ratingValue) === opt.value ? 'true' : 'false');
             var _btnLabel = opt.title + ' (' + (opt.value > 0 ? '+' : '') + String(opt.value) + ')';
             btn.setAttribute('aria-label', _btnLabel);
             btn.title = _btnLabel;
@@ -22055,7 +22061,16 @@
     function _buildFeedbackBlock(answerIndex, answerText, questionText) {
         var cfg = _cfg();
         if (cfg.panelFeedback === false) return null;     // opt-out
-        if (_feedbackGivenSet.has(answerIndex)) return null;
+        if (_feedbackGivenSet.has(answerIndex)) {
+            // Rated before a reload: the same thanks and "Edit feedback" as
+            // right after rating, closed until the reader opens it.
+            var rated = document.createElement('div');
+            rated.className = 'ai-assistant-panel-feedback ai-assistant-panel-feedback--inline';
+            rated.id = 'ai-assistant-panel-feedback-detail-' + answerIndex;
+            rated.setAttribute('data-answer-index', String(answerIndex));
+            _showFeedbackThanks(rated, answerIndex, answerText, questionText, cfg);
+            return rated;
+        }
 
         var question = (typeof cfg.panelFeedbackQuestion === 'string' &&
             cfg.panelFeedbackQuestion) || 'Was this helpful?';
@@ -48212,6 +48227,17 @@
      *                                  If omitted, Retry walks _transcript
      *                                  to find the preceding user turn.
      */
+    /**
+     * Number of answers in the panel: the index of the next one.
+     *
+     * Saved ratings, the model of an answer and contributions are found by this
+     * index. It counts answers, never the rating forms below them: a site can
+     * switch those off, and an answer has its place whether it was rated or not.
+     */
+    function _answerCount(body) {
+        return body.querySelectorAll('[data-answer-row]').length;
+    }
+
     function _renderBubble(body, text, role, question, ts, canonicalText, turnMeta) {
         var bubble = document.createElement('div');
         bubble.className = 'ai-assistant-panel-bubble ai-assistant-panel-bubble--' + role;
@@ -48474,6 +48500,8 @@
             // ── R6: action row — Copy + Share + Retry ─────────────────────────
             var actions = document.createElement('div');
             actions.className = 'ai-assistant-panel-bubble-actions';
+            var answerIndex = _answerCount(body);
+            actions.setAttribute('data-answer-row', String(answerIndex));
 
             // Timestamp — prepended before Copy so information precedes action
             // (WCAG 1.3.2).  margin-right: auto in CSS pushes buttons right.
@@ -48482,8 +48510,9 @@
             // Hoist question resolution before Copy so Share (inserted between
             // Copy and Retry) can use it without a second _transcript walk —
             // single source of truth, resolved once.
-            // Prefers the explicit `question` param, then walks _transcript back.
-            var retryQ = question || (function () {
+            // Prefers the explicit `question` param (null: not known), then, for
+            // the answer that has just arrived, walks _transcript back.
+            var retryQ = question !== undefined ? question : (function () {
                 for (var i = _transcript.length - 1; i >= 0; i--) {
                     if (_transcript[i].role === 'user') return _transcript[i].text;
                 }
@@ -48518,12 +48547,6 @@
             }
             actions.appendChild(copyBtn);
 
-            // Hoist answerIndex before the quick-rate block so its closure captures
-            // the correct value — _shareAnswer (in the More menu) and _buildFbkFloat
-            // both look up _feedbackStore[answerIndex] and _transcript model info.
-            var answerIndex = body.querySelectorAll(
-                '.ai-assistant-panel-feedback').length;
-
             // ── Quick-rate 👍 👎 (always visible — mobile-first, see CSS D4-c) ──
             // Row order: time | copy | 👍👎⌃ | more(answer utilities + Home disclosure)
             var fbkFloat = _buildFbkFloat(answerIndex, text, retryQ);
@@ -48544,9 +48567,6 @@
             body.appendChild(actions);
 
             // ── R5: per-answer inline feedback block ──────────────────────────
-            // Count how many assistant answers precede this one so each gets a
-            // unique stable index for independent feedback tracking.
-            //
             // Pass the answer text (this bubble) and the paired user question
             // (retryQ, resolved a few lines above) so the dispatched event
             // payload is a complete (q, a, rating, message) training tuple.
@@ -52470,7 +52490,8 @@
             // Hoist fbIdx2 before share button so its IIFE closure captures
             // the value and _shareAnswer can look up _feedbackStore[fbIdx2]
             // and model attribution in _transcript.
-            var fbIdx2 = panelBody.querySelectorAll('.ai-assistant-panel-feedback').length;
+            var fbIdx2 = _answerCount(panelBody);
+            acts.setAttribute('data-answer-row', String(fbIdx2));
 
             // Copy button
             var cb2 = document.createElement('button');

@@ -864,7 +864,7 @@ Sites: main, learn · windows: desktop, phone · effect: publish · **known defe
 
 <details><summary><code>answer.question-after-reload</code> (edge) After a reload an answer is shared with its own question</summary>
 
-Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/restored-answers-belong-to-the-last-question.md`
+Sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -886,7 +886,7 @@ Sites: main, learn · windows: desktop · effect: model · **known defect:** `sc
 
 <details><summary><code>answer.bookmark-after-reload</code> (edge) A bookmark is there after a reload</summary>
 
-Sites: main, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/restored-answers-belong-to-the-last-question.md`
+Sites: main, learn · windows: desktop · effect: model
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -913,7 +913,7 @@ Sites: main, learn · windows: desktop · effect: model · **known defect:** `sc
 
 <details><summary><code>answer.ratings-after-reload</code> (edge) After a reload every answer can still be rated</summary>
 
-Sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/one-rating-hides-all-ratings-after-reload.md`
+Sites: main, learn · windows: desktop · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**

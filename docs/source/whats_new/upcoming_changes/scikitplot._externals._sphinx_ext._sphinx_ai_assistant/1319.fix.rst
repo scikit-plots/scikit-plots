@@ -1,0 +1,3 @@
+- AI assistant: after a reload every answer keeps its own question. **Retry**,
+  **Share**, ratings and bookmarks used the last question of the conversation.
+  One rated answer no longer hides the ratings of all others.

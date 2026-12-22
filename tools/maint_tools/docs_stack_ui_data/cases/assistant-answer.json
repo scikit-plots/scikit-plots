@@ -33,7 +33,6 @@
    "title": "After a reload an answer is shared with its own question",
    "kind": "edge",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/restored-answers-belong-to-the-last-question.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -57,7 +56,6 @@
    "title": "A bookmark is there after a reload",
    "kind": "edge",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/restored-answers-belong-to-the-last-question.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -86,7 +84,6 @@
    "title": "After a reload every answer can still be rated",
    "kind": "edge",
    "effect": "publish",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/one-rating-hides-all-ratings-after-reload.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",

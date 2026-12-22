@@ -1,0 +1,53 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_answers_after_reload"
+  ],
+  "mutations": [
+    {
+      "label": "the last question again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                askedBefore,",
+      "new": "                undefined,"
+    },
+    {
+      "label": "the shown text instead of the sent one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "askedBefore = m.text;",
+      "new": "askedBefore = m.displayText;"
+    },
+    {
+      "label": "answers without a question borrow one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "var askedBefore = null;",
+      "new": "var askedBefore;"
+    },
+    {
+      "label": "answers are counted by their forms",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "body.querySelectorAll('[data-answer-row]').length",
+      "new": "body.querySelectorAll('.ai-assistant-panel-feedback').length"
+    },
+    {
+      "label": "the streamed answer has no number",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            acts.setAttribute('data-answer-row', String(fbIdx2));\n",
+      "new": ""
+    },
+    {
+      "label": "the rating is not shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "Number(given.ratingValue) === opt.value ? 'true' : 'false'",
+      "new": "Number(given.ratingValue) === opt.value ? 'false' : 'false'"
+    }
+  ]
+}
