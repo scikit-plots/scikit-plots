@@ -90,6 +90,10 @@ def test_the_table_is_fixed_https_and_complete():
     assert {"anthropic", "gemini", "openai", "mistral", "deepseek", "moonshot"} <= set(
         ok.PROVIDERS
     )
+    # One entry is one company: no key can reach another one by a typing error.
+    hosts = [urlsplit(provider.url).hostname for provider in ok.PROVIDERS.values()]
+    names = [provider.name for provider in ok.PROVIDERS.values()]
+    assert len(set(hosts)) == len(hosts) and len(set(names)) == len(names)
 
 
 @pytest.mark.parametrize("provider", list(ok.PROVIDERS))

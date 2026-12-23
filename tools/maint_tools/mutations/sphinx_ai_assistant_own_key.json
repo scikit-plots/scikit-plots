@@ -62,8 +62,8 @@
     {
       "label": "OpenAI gets the old field",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_own_key.py",
-      "old": "            limit_field=\"max_completion_tokens\",\n",
-      "new": ""
+      "old": "            # \"max_tokens\" is deprecated, and reasoning models reject it.\n            limit_field=\"max_completion_tokens\",\n",
+      "new": "            # \"max_tokens\" is deprecated, and reasoning models reject it.\n"
     },
     {
       "label": "no room for reasoning",
