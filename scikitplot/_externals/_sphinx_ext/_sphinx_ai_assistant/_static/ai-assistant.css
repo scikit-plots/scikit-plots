@@ -4044,6 +4044,7 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 .ai-assistant-panel-model-text {
     flex: 1 1 auto;
     min-width: 0;
+    overflow-wrap: anywhere;   /* names of quantized models have no space */
 }
 .ai-assistant-panel-model-title {
     font-weight: 600;
