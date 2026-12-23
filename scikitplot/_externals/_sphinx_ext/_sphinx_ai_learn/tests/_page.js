@@ -148,6 +148,7 @@ class Element extends withPlace(Parent) {
     if (deep) copy.append(...this.childNodes.map(node => node.cloneNode(true)));
     return copy;
   }
+  get isConnected() { return this.ownerDocument.contains(this); }
   get nextElementSibling() { const all = this.parentNode.children; return all[all.indexOf(this) + 1] || null; }
   get previousElementSibling() { const all = this.parentNode.children; return all[all.indexOf(this) - 1] || null; }
   get type() { return this.attributes.type || (this.tagName === 'BUTTON' ? 'submit' : this.tagName === 'INPUT' ? 'text' : ''); }

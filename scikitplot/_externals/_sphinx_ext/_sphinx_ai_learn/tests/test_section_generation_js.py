@@ -27,6 +27,7 @@ SUBJECT = {
         {"id": "summary", "title": "Summary", "body": "The published text.", "citations": [], "instructions": "Be brief."},
         {"id": "pitfalls", "title": "Pitfalls", "body": "", "citations": []},
         {"id": "video", "title": "Video", "body": "", "citations": []},
+        {"id": "glossary", "title": "Glossary", "body": "Step: one move.", "citations": []},
     ],
 }
 CHAT = {"mode": "chat", "workflow_id": "learn.section-generation.v2", "skill": "topic-synthesis", "agent": "learning-section-agent"}
@@ -37,18 +38,35 @@ SPECS = [
 ]
 
 
+#: A group of the page, in the order of its prompts: one text is written, two are names.
+GROUP = [
+    {"id": "simple", "title": "Simple words", "description": "The topic for everybody.", "generation": CHAT},
+    {"id": "glossary", "title": "Glossary", "description": "The terms.", "generation": CHAT},
+    {"id": "teach", "title": "Teach it", "description": "How to explain it.", "generation": CHAT},
+]
+
+
 def page(revision="r1"):
     """The part of a topic page that holds its sections, written by the real templates."""
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
-    html = ['<nav><a data-toc-section="summary">Summary</a></nav><div class="learn-page" data-learn-page>']
-    for spec, content in zip(SPECS, SUBJECT["sections"]):
-        body = content["body"]
+    texts = {content["id"]: content["body"] for content in SUBJECT["sections"]}
+
+    def section(spec, head):
+        body = texts[spec["id"]]
         context = {"subject": SUBJECT, "spec": spec, "filled": bool(body), "byline": {}, "can_send": False}
-        html += [f"<section><h2>{spec['title']}<a class=\"headerlink\" href=\"#x\">#</a></h2>",
-                 env.get_template("learn/section-start.html").render(**context),
-                 f'<div class="learn-prose">{f"<p>{body}</p>" if body else ""}</div>' + ("" if body else '<p class="learn-empty">Nobody wrote it yet.</p>'),
-                 env.get_template("learn/section-end.html").render(**context), "</section>"]
-    payload = {"site_id": "site", "revision": revision, "subject": SUBJECT, "sections": SPECS, "search": [], "evidence_sources": []}
+        return [f"<section><{head}>{spec['title']}<a class=\"headerlink\" href=\"#x\">#</a></{head}>",
+                env.get_template("learn/section-start.html").render(**context),
+                f'<div class="learn-prose">{f"<p>{body}</p>" if body else ""}</div>' + ("" if body else '<p class="learn-empty">Nobody wrote it yet.</p>'),
+                env.get_template("learn/section-end.html").render(**context), "</section>"]
+
+    html = ['<nav><a data-toc-section="summary">Summary</a></nav><div class="learn-page" data-learn-page>']
+    for spec in SPECS:
+        html += section(spec, "h2")
+    names = [{**spec, "medium": False, "off": False} for spec in GROUP if spec["id"] not in texts]
+    # A link to a text that nobody has written leads to its group.
+    html += ['<section class="learn-group"><span id="learn-topic-step-teach"></span><h2>Topic Prompts</h2>', env.get_template("learn/missing-start.html").render(), "<p>Not written yet.</p>",
+             env.get_template("learn/missing-end.html").render(parts=names), *section(GROUP[1], "h3"), "</section>"]
+    payload = {"site_id": "site", "revision": revision, "subject": SUBJECT, "sections": [*SPECS, *GROUP], "search": [], "evidence_sources": []}
     html += ['<p class="learn-message"></p>', env.get_template("learn/page-data.html").render(payload=json.dumps(payload), has_desk=True), "</div>"]
     return "".join(html)
 
@@ -62,14 +80,14 @@ const reply = (body, status = 200) => new Response(JSON.stringify(body), {status
 const answer = (text, reason = 'stop') => reply({id: 'answer-1', choices: [{message: {content: text}, finish_reason: reason}]});
 // The AI service. A test changes what it answers.
 let service = async () => answer(`Text ${number += 1}`);
-async function tab({revision = 'r1', confirm = () => true} = {}) {
+async function tab({revision = 'r1', confirm = () => true, hash = ''} = {}) {
   const page = new Page(pages[revision]), {document} = page, heard = {};
   const localStorage = {getItem: k => stored[k] ?? null, setItem: (k, v) => { stored[k] = v; }, removeItem: k => { delete stored[k]; }};
   const window = {
     AI_ASSISTANT_MODEL_API: {getState: () => ({active: {id: 'lab/small', model: 'lab/small', label: 'Small'}}), listModels: () => [], onChange() {}},
     AI_ASSISTANT_ENDPOINT_API: {resolveEndpoint: () => 'https://ai.example/v1/chat/completions'},
     addEventListener(type, f) { (heard[type] ||= []).push(f); }, removeEventListener() {}, dispatchEvent() {},
-    confirm: text => { asked.push(text); return confirm(text); }, setTimeout, clearTimeout, location: {href: 'https://site.example/topic.html'},
+    confirm: text => { asked.push(text); return confirm(text); }, setTimeout, clearTimeout, location: {href: 'https://site.example/topic.html', hash},
   };
   const ctx = {window, document, localStorage, navigator: {}, console, crypto: globalThis.crypto, location: window.location, Event: page.Event, CustomEvent: page.CustomEvent, HTMLImageElement: class {},
     URL, Blob, Response, AbortController, DOMException, TextDecoder, TypeError, Date: Clock, BroadcastChannel, setTimeout, clearTimeout,
@@ -77,6 +95,9 @@ async function tab({revision = 'r1', confirm = () => true} = {}) {
     fetch: async (url, init) => { const body = JSON.parse(init.body); sent.push({url: String(url), body}); calls += 1; try { return await service(body, String(url)); } finally { calls -= 1; } }};
   ctx.globalThis = ctx; vm.createContext(ctx); for (const code of scripts) vm.runInContext(code, ctx);
   await tick();
+  // The browser goes to the address itself and takes the focus away; then the page is loaded.
+  document.activeElement = document.body;
+  for (const act of heard.load || []) act();
   const inside = (id, part) => `[data-section="${id}"] ${part}`;
   return {
     page, document,
@@ -85,6 +106,9 @@ async function tab({revision = 'r1', confirm = () => true} = {}) {
     shown: id => ({text: page.words(inside(id, '.learn-prose')), state: page.words(inside(id, '[data-state-label]')), button: document.querySelector(inside(id, '[data-generate]')).textContent}),
     says: (id, part = '[data-section-ai-status]') => page.words(inside(id, part)), message: () => page.words('.learn-message'),
     type: (id, part, value) => { document.querySelector(inside(id, part)).value = value; },
+    // The group of the prompts: the texts that stand there, the names of what is missing, and where the keyboard is.
+    group: () => ({texts: document.querySelectorAll('.learn-group h3').map(node => node.textContent.replace('#', '')), names: document.querySelectorAll('[data-write]').map(node => node.textContent)}),
+    name: async id => { page.press(`[data-missing-parts] [data-part="${id}"] button`); await tick(); }, focus: () => `${document.activeElement.tagName} ${document.activeElement.textContent}`,
   };
 }
 const drafts = () => Object.values(disk.rows || {}).sort((a, b) => a.order - b.order);
@@ -134,6 +158,50 @@ def test_a_draft_stands_in_the_place_of_the_published_text_until_it_is_deleted()
     # The keyboard is on the button that opens the desk, and the menu that holds it is open.
     assert out["gone"] == [out["published"], out["published"], 0, True, True]
     assert out["request"] == ["lab/small", 2400, True, True, True]
+
+
+def test_a_part_that_nobody_has_written_is_a_name_until_a_reader_writes_it():
+    out = run("""
+      const t = await tab(), first = t.group(); await t.name('simple'); const opened = [t.group(), t.focus(), t.says('simple', 'h4'), t.find('simple', '.learn-empty').textContent];
+      await t.press('simple', '[data-section-ai-close]'); const closed = [t.group(), t.focus()]; await t.name('teach'); const last = t.group().texts; await t.press('teach', '[data-section-ai-close]');
+      await t.name('simple'); await t.press('simple', RUN); const made = [t.group(), t.shown('simple')];
+      // It is there after a reload, also after a new build of the site. Its name leads to it and opens no form.
+      const later = await tab({revision: 'r2'}), again = [later.group(), later.shown('simple')]; await later.name('simple'); const leads = [later.focus(), later.count('[data-section-ai-panel]')];
+      await later.press('simple', '[data-discard-ai]'); return {first, opened, closed, last, made, again, leads, gone: [later.group(), later.focus(), later.message(), asked[0], drafts().length]};
+    """)
+    names, draft = ["Simple words", "Teach it"], ["Simple words · your draft", "Teach it"]
+    assert out["first"] == {"texts": ["Glossary"], "names": names}
+    # It stands where its text will stand, in the order of the prompts, and says what it will be.
+    assert out["opened"] == [{"texts": ["Simple words", "Glossary"], "names": names}, "H3 Simple words", "Generate Simple words", "The topic for everybody."]
+    assert out["closed"] == [out["first"], "BUTTON Simple words"]
+    assert out["last"] == ["Glossary", "Teach it"]
+    assert out["made"] == out["again"] == [{"texts": ["Simple words", "Glossary"], "names": draft}, {"text": "Text 1", "state": "Your AI draft", "button": "Write a new version"}]
+    assert out["leads"] == ["H3 Simple words", 0]
+    assert out["gone"] == [out["first"], "BUTTON Simple words", "AI draft deleted.", "Delete this AI draft from this browser? It cannot be brought back.", 0]
+
+
+def test_a_link_to_a_missing_part_leads_to_its_name():
+    out = run("""
+      const t = await tab({hash: '#learn-topic-step-teach'}), plain = await tab(), gone = await tab({hash: '#%E0%A4%A'});
+      return [t.focus(), plain.document.activeElement.tagName, gone.document.activeElement.tagName];
+    """)
+    assert out == ["BUTTON Teach it", "BODY", "BODY"]
+
+
+def test_a_missing_part_stands_while_the_reader_has_any_draft_of_it():
+    out = run("""
+      const t = await tab(); await t.name('simple'); await t.press('simple', RUN); const other = await tab(); t.type('simple', '[data-section-ai-instructions]', 'Another way.'); await t.press('simple', RUN); await t.press('simple', '[data-section-ai-close]');
+      const two = t.group().names[0]; await t.press('simple', '[data-discard-ai]'); const one = [t.group(), t.shown('simple').text, t.focus(), t.says('simple', '.learn-drafts-shown')];
+      const menu = t.find('simple', '.learn-drafts-shown select'); menu.value = drafts()[0].id; menu.dispatchEvent(new t.page.Event('change')); const shown = [t.shown('simple').text, t.message()];
+      await other.press('simple', '[data-discard-ai]'); return {two, one, shown, none: [t.group(), other.group(), drafts().length]};
+    """)
+    assert out["two"] == "Simple words · your draft"
+    assert out["one"][0] == {"texts": ["Simple words", "Glossary"], "names": ["Simple words · your draft", "Teach it"]}
+    assert out["one"][1:3] == ["", "BUTTON Generate Now"]
+    assert out["one"][3].startswith("Text shown Nothing published yet Draft 1")
+    assert out["shown"] == ["Text 1", "Your draft is shown. Nothing is published here yet."]
+    # The other tab deleted the last one: the part is a name in both.
+    assert out["none"] == [{"texts": ["Glossary"], "names": ["Simple words", "Teach it"]}] * 2 + [0]
 
 
 def test_two_sections_can_be_written_at_the_same_time():

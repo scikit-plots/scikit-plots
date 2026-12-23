@@ -372,7 +372,13 @@ def test_default_include_mode_uses_orphan_fragments_and_nested_prompt_paths(tmp_
 
     assert record["add_toctree"] is False
     assert ".. include:: summary.rst" in parent
-    assert ".. include:: topic-prompts/eli14.rst" in parent
+    # A text stands on the page of its topic. What nobody has written is a name there.
+    written = {row["id"] for row in record["subject"]["sections"] if row["body"].strip()}
+    named = {name for line in parent.splitlines() if line.startswith("   :parts:") for name in line.split()[1:]}
+    for name in ("eli14", "glossary", "skill-check-reference"):
+        folder_name = "skills" if name.startswith("skill-") else "topic-prompts"
+        assert (f".. include:: {folder_name}/{name}.rst" in parent) is (name in written)
+        assert (name in named) is (name not in written)
     assert ".. toctree::" not in parent
     assert summary.startswith(":orphan:\n:no-search:\n")
     assert GENERATED_MARKER in summary.splitlines()[:12]

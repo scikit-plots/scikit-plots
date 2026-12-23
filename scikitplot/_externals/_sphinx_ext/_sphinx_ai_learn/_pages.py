@@ -34,7 +34,7 @@ from ._generation import (
     count_votes,
     section_generation_id,
 )
-from ._materialize import page_size
+from ._materialize import GROUP_WORDS, page_size
 from ._media import (
     FILE_LIST,
     addresses,
@@ -50,6 +50,7 @@ from ._registry import (
     SOURCE_SECTIONS,
     canonical_detail_section_id,
     detail_sections,
+    page_order,
     topic_sections,
 )
 
@@ -315,14 +316,16 @@ def find(directive, identity):
 
 
 def sections(subject, app=None):
-    return (
+    """Return all parts of a record, written or not, in the order of its page."""
+    return page_order(
+        subject,
         topic_sections(
             subject,
             prompts=_prompts(app) if app is not None else None,
             skills=_skills(app) if app is not None else None,
         )
         if subject["kind"] == "topic"
-        else detail_sections(subject)
+        else detail_sections(subject),
     )
 
 
@@ -824,14 +827,71 @@ class SectionDirective(SphinxDirective):
             if remaining:
                 add_cards(self, root, remaining)
         if not filled:
-            # In the group "Not written yet" a reader wants to know what it would be.
-            alone = not self.env.docname.endswith("/index")
+            # A group of the page names what is missing. This is for a page of its own, and
+            # for a summary or questions to go on with, which stand in no group.
             root += nodes.paragraph(
-                text=(alone and spec.get("empty_message")) or spec["description"],
+                text=spec.get("empty_message") or spec["description"],
                 classes=["learn-empty"],
             )
         add_sources(root, citations)
         return [root]
+
+
+class MissingDirective(SphinxDirective):
+    """
+    Name what nobody has made yet, each name as the way to make it.
+
+    Notes
+    -----
+    **Developer note** -- ``section-generation.js`` makes the section of such a part
+    from ``section-desk.html`` once a reader writes it, at the place where its text
+    will stand. So the page, its search words and its Markdown hold what is there.
+    """
+
+    required_arguments = 1
+    has_content = True
+    option_spec: ClassVar = {"parts": directives.unchanged_required}
+
+    def run(self):
+        subject = find(self, self.arguments[0])
+        known = {spec["id"]: spec for spec in sections(subject, self.env.app)}
+        names = self.options.get("parts", "").split()
+        unknown = [name for name in names if name not in known]
+        if unknown or not names:
+            raise self.error(f"ai-topic-missing: unknown parts: {unknown or 'none'}")
+        # What is switched off until a reader wants it is not named to everybody.
+        off = {
+            row["id"]
+            for row in (*_prompts(self.env.app), *_skills(self.env.app))
+            if not row["default_enabled"]
+        }
+        root = component(
+            "missing-start.html",
+            {
+                "subject": subject,
+                "parts": [
+                    {
+                        "id": name,
+                        "title": known[name]["title"],
+                        "description": known[name]["description"],
+                        "medium": known[name]["kind"] == "media",
+                        "off": name in off,
+                        "href": "#",
+                    }
+                    for name in names
+                ],
+            },
+            "missing-end.html",
+        )
+        root["missing_component"] = True
+        self.state.nested_parse(self.content, self.content_offset, root)
+        return [root]
+
+
+def _with_state(subject, rows):
+    """Say of each prompt or skill whether this record has its text."""
+    texts = {row["id"] for row in subject["sections"] if row["body"].strip()}
+    return [{**row, "href": "#", "written": row["id"] in texts} for row in rows]
 
 
 class PromptGroupDirective(SphinxDirective):
@@ -847,9 +907,7 @@ class PromptGroupDirective(SphinxDirective):
             "prompt-group.html",
             {
                 "subject": subject,
-                "prompts": [
-                    {**prompt, "href": "#"} for prompt in _prompts(self.env.app)
-                ],
+                "prompts": _with_state(subject, _prompts(self.env.app)),
                 "site_id": self.config.ai_learn_site_id,
                 "prompts_href": "",
             },
@@ -933,7 +991,7 @@ class SkillGroupDirective(SphinxDirective):
             "skill-group.html",
             {
                 "subject": subject,
-                "skills": [{**skill, "href": "#"} for skill in _skills(self.env.app)],
+                "skills": _with_state(subject, _skills(self.env.app)),
                 "site_id": self.config.ai_learn_site_id,
                 "skills_href": "",
             },
@@ -1257,12 +1315,25 @@ def _source_creation_href(app, docname, **params):
     return _generation_href(app, docname, "source", **params)
 
 
+def _for_paper(doctree):
+    """Leave out what does nothing on paper: switches, names of what is missing, and groups without a text."""
+    for group in list(doctree.findall(nodes.section)):
+        if "learn-group" not in group["classes"]:
+            continue
+        for node in list(group.children):
+            if isinstance(node, Component) or "learn-about" in node.get("classes", ()):
+                group.remove(node)
+        if not any(isinstance(node, nodes.section) for node in group.children):
+            group.parent.remove(group)
+
+
 def resolve(  # ruff: ignore[too-many-branches]
     app,
     doctree,
     docname,
 ):
     if app.builder.format != "html":
+        _for_paper(doctree)
         return
     catalog = {s["id"]: s for s in app._ai_learn_catalog["subjects"]}
     for marker in doctree.findall(PageMarker):
@@ -1310,9 +1381,10 @@ def resolve(  # ruff: ignore[too-many-branches]
                     if target in app.env.found_docs
                     else "#"
                 )
-            if item.get("overview_component") and ctx.get("subject", {}).get(
-                "kind"
-            ) in {"topic", "source"}:
+            if (
+                item.get("overview_component")
+                and ctx.get("subject", {}).get("kind") == "source"
+            ):
                 subject = ctx["subject"]
                 ctx["video_generation_href"] = _video_generation_href(
                     app, docname, mode=subject["kind"], id=subject["id"]
@@ -1426,6 +1498,12 @@ def resolve(  # ruff: ignore[too-many-branches]
             )
         if "item" in ctx:
             ctx["item"]["href"] = record_href(app, docname, ctx["item"])
+        if item.get("missing_component"):
+            for part in ctx["parts"]:
+                if part["medium"]:
+                    part["href"] = _generation_href(
+                        app, docname, part["id"], mode="topic", id=ctx["subject"]["id"]
+                    )
         if item.get("section_component"):
             ctx["source_creation_href"] = _source_creation_href(
                 app,
@@ -1559,29 +1637,21 @@ def resolve(  # ruff: ignore[too-many-branches]
 
 
 def _contents(subject, specs, doctree):
-    """List what is on the page of a record, in the order of the page.
-
-    What nobody has written yet is one entry, and so are the switches.
-    """
+    """List what is on the page of a record, in the order of the page: its groups and its texts."""
     place = {
         identity: number
         for number, node in enumerate(doctree.findall(nodes.Element))
         for identity in node.get("ids", [])
     }
-    empty = {
+    written = {
         node["context"]["spec"]["id"]
         for node in doctree.findall(Component)
-        if node.get("section_component") and not node["context"]["filled"]
+        if node.get("section_component") and node["context"]["filled"]
     }
-    groups = (
-        {"id": "missing", "title": "Not written yet"},
-        {"id": "choices", "title": "Prompts and skills"},
-    )
-    rows = [
-        spec
-        for spec in specs
-        if spec["id"] not in empty
-        and spec["kind"] not in {"overview", "prompt-group", "skill-group"}
+    rows = [spec for spec in specs if spec["id"] in written]
+    groups = [
+        {"id": label, "title": title, "level": 2}
+        for label, title, *_words in GROUP_WORDS.values()
     ]
     found = [
         {**row, "anchor": f"learn-{subject['id']}-{row['id']}"}
@@ -1694,6 +1764,7 @@ def setup_pages(app):
     app.add_directive("ai-video-player", VideoPlayerDirective)
     app.add_directive("ai-document-viewer", DocumentViewerDirective)
     app.add_directive("ai-topic-section", SectionDirective)
+    app.add_directive("ai-topic-missing", MissingDirective)
     app.add_directive("ai-topic-prompts", PromptGroupDirective)
     app.add_directive("ai-topic-prompt-library", PromptLibraryDirective)
     app.add_directive("ai-topic-prompt-detail", PromptDetailDirective)

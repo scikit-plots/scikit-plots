@@ -255,18 +255,27 @@ record kind + ID. A title edit therefore does not move the public route.
 
 ### The order of a record page
 
-`reading_order()` in `_registry.py` decides it for every kind of record:
+`reading_order()` in `_registry.py` decides it. Every topic has the same order, whatever its `index.json` says:
 
-1. **The article**: the head, the summary, the texts written for this record, its media, the texts
-   from prompts and skills, the questions to go on with.
-2. **Not written yet**: one line for each part that a reader can make, with its description. A draft stands
-   there in full.
-3. **Prompts and skills**: the switches, closed.
+1. **The topic**: the head, the summary, and the texts written for this topic, in the order of `index.json`.
+2. **Media**: whiteboard, video, audio, document.
+3. **Topic Prompts**: the switches, closed, and below them the texts of the prompts. Both have the order of the
+   prompts (`order` in their JSON), so the list and the texts agree.
+4. **Skills**: the same for the skills.
+5. **Going on**: open problems, the questions under *Continue Learning*, and posts.
 
-A part that is empty and that a reader cannot make (posts, open problems, transcripts) is not on the page
-of the record. Every part keeps its label, and a link to a closed or switched-off part opens it. The
-order of `index.json` counts inside each group. The contents list is read from the finished page
-(`_contents()`), so it cannot disagree with it.
+What nobody has written yet is a name in its group, and the name is the way to make it: a medium has a page of
+its own, and a text is written on this page, where it will stand. A draft of the reader stands there, too, also
+after the next build. A topic without a summary or without questions says so where they belong. Any other kind
+of record keeps the order of its own parts and names what is missing at its end.
+
+- **A new prompt or skill** is on every topic page at once. No `index.json` has to list it.
+- **What is switched off** until a reader wants it (`default_enabled`) is not named before.
+- **What a reader cannot make here** is not promised: posts, open problems, and a medium without a page for making
+  it (`media-create`).
+- **A link** to a part that is switched off shows it, and a link to a missing part leads to its name.
+- **The contents** are read from the finished page (`_contents()`), so they cannot disagree with it.
+- **Paper and plain text** have the texts only (`_for_paper()`).
 
 ### Below a text
 
@@ -279,9 +288,8 @@ The text comes first, then only what helps to trust it and to go on:
 3. **Was this text helpful?**, one press.
 4. **More**: write a new version, make another medium, look at the sources, add one, and read the earlier versions.
 
-What nobody has written yet has its description and one button. A draft of the reader stands in the place of
-the text, with a bar that says so; the sources, the line and the question of the published text go until it is put
-away. No state is shown for what is as it should be.
+A draft of the reader stands in the place of the text, with a bar that says so; the sources, the line and the
+question of the published text go until it is put away. No state is shown for what is as it should be.
 
 ### Default: include composition
 
@@ -660,7 +668,10 @@ one subscription per section.
 The desk of a section (`section-desk.html`: the request, the form to edit a draft, the
 way to a pull request) is in a page once, as a `<template>`. `section-generation.js`
 gives a section a copy when somebody opens it, with names that are unique in the page.
-Do not put a form into `section-end.html`: a topic has more than 20 sections.
+Do not put a form into `section-end.html`: a topic has more than 20 sections. The desk begins
+with the text box and **Generate Now**, which is all that a draft needs; what a reader may
+choose comes after them. A part that nobody has written has no section in the page: the script
+makes it from the second template of that file when the reader presses its name.
 
 Page-level AI Overview and in-place section generation use the same embedded
 Generation authority, lens helpers, and **text-generation workflow kernel**.
@@ -697,7 +708,7 @@ replaces or drops an entry; only the reader deletes one.
 | the same settings again | "You already made this on ...", before anything is sent, with **Open it** and **Make another version** |
 | the site was rebuilt | the draft is still there and says that it was made for an earlier build |
 | two tabs | both add their drafts and show each other's |
-| a section or an overview has drafts | **Text shown** offers each draft and the published text; a draft of a section for an earlier build is offered, but not put over the published text |
+| a section or an overview has drafts | **Text shown** offers each draft and the published text; a draft of a section for an earlier build is offered, but not put over the published text. Where nothing is published it is shown |
 | an edit, while another tab changes or deletes the draft | the edit becomes a draft of its own |
 | audio or a video takes minutes | the job is an entry from its start; after a reload, or in another tab, the page goes on asking for it |
 | the answer to a request gets lost | the next press asks for the same job, not for a second one |

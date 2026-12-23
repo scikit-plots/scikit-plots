@@ -56,16 +56,15 @@
       for (const input of rows) input.checked=state[input.getAttribute(toggleAttr)]!==false;
       for (const host of all(document,'['+controlsAttr+']')) {
         const own=rows.filter(input=>host.contains(input)), count=one(host,'[data-shown-count]');
-        if (count) count.textContent=own.filter(input=>input.checked).length+' of '+own.length+' shown';
+        if (count) count.textContent=own.filter(input=>input.checked).length+' of '+own.length+' on';
       }
       all(document,'[data-learn-page]').filter(page=>page.dataset.site===site).forEach(page=>{
         for (const [id,enabled] of Object.entries(state)) {
           const section=all(page,'.learn-section').find(item=>item.dataset.section===id);
           const container=section?.closest('section');
           if (container) container.hidden=!enabled;
-          all(document,'[data-toc-section]').filter(link=>link.dataset.tocSection===id).forEach(link=>{
-            const row=link.closest('li'); if(row) row.hidden=!enabled;
-          });
+          // Its names: in the contents, and among what nobody has written yet.
+          all(document,'[data-part]').filter(row=>row.dataset.part===id).forEach(row=>{row.hidden=!enabled;});
         }
       });
     }
@@ -118,18 +117,25 @@
     bookmark?.addEventListener('click',()=>{try{const saved=bookmark.getAttribute('aria-pressed')!=='true';localStorage.setItem(bookmarkKey,String(saved));bookmark.setAttribute('aria-pressed',String(saved));bookmark.textContent=saved?'Bookmarked':'Bookmark';}catch{announce('Browser storage is unavailable.');}});
     reading?.addEventListener('change',()=>{try{localStorage.setItem(readingKey,reading.value);}catch{announce('Browser storage is unavailable.');}});
     one(page,'[data-copy-url]')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);announce('Page URL copied.');}catch{announce('Copy the URL from your browser address bar.');}});
-    /** A link to a part of the page shows it, also when it is closed or switched off. */
+    /** A link to a part of the page shows it, also when it is closed or switched off. What nobody has written yet is a name in its group. */
+    let named=null;
     function revealHash() {
-      let target=null;
-      try { target=document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return; }
+      let name='';
+      named=null;
+      try { name=decodeURIComponent(location.hash.slice(1)); } catch { return; }
+      const target=name && document.getElementById(name);
       if (!target || !page.contains(target)) return;
       const place=target.closest('section'), next=target.nextElementSibling;
       const closed=target.closest('details') || (next?.matches('details') ? next : null);
       if (closed) closed.open=true;
       if (place) place.hidden=false;
       target.scrollIntoView();
+      const row=all(page,'[data-missing-parts] [data-part]').find(item=>name==='learn-'+subject.id+'-'+item.dataset.part);
+      if (row) { row.hidden=false; named=one(row,'a,button'); named?.focus(); }
     }
     window.addEventListener('hashchange',revealHash);revealHash();
+    // At the end of loading a browser goes to the address itself, and takes the focus away.
+    window.addEventListener('load',()=>{if(document.activeElement===document.body)named?.focus({preventScroll:true});},{once:true});
     const search=one(page,'[data-topic-search]'), results=one(search,'[data-search-results]');
     search?.addEventListener('submit',event=>{
       event.preventDefault();const query=search.elements.q.value.trim().toLowerCase();results?.replaceChildren();

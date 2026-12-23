@@ -439,7 +439,7 @@ def test_media_actions_and_gallery_viewer_contract_are_progressive_and_contextua
     assert "const whiteboardSelector=" in js
     assert "event.stopPropagation();" in js
     assert "},true);" in js
-    assert "all(document,'[data-toc-section]')" in js
+    assert "all(document,'[data-part]')" in js
     assert 'app.add_css_file("topic.css")' in pages
     assert 'app.add_js_file("topic.js", defer="defer", priority=611)' in pages
     assert 'media_index' not in pages

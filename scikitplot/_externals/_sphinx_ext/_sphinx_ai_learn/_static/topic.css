@@ -52,16 +52,17 @@
 .learn-draft-bar strong { color:var(--learn-accent); }
 .learn-draft-bar .learn-meta { display:inline; }
 .learn-empty { color:var(--pst-color-text-muted,#596573); margin:1rem 0 1.5rem; }
-/* What nobody has written yet: one line each, until a draft stands there. */
-.learn-missing>section { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 1rem; align-items:center; padding:.75rem 0; border-top:1px solid var(--learn-line); }
-.learn-missing>section>span { position:absolute; top:0; }
-.learn-missing>section[hidden] { display:none; }
-.learn-missing>section>h3 { grid-column:1; margin:0; font-size:1rem; }
-.learn-missing>section>.learn-section { grid-column:1 / -1; }
-.learn-missing .learn-section[data-state=empty] { display:contents; }
-.learn-missing .learn-section[data-state=empty]>* { grid-column:1 / -1; }
-.learn-missing .learn-section[data-state=empty]>.learn-empty { grid-column:1; grid-row:2; margin:0; font-size:.9rem; line-height:1.5; }
-.learn-missing .learn-section[data-state=empty]>.learn-write { grid-column:2; grid-row:1 / span 2; }
+/* An open desk has its own button. */
+.learn-section:has(>[data-section-ai-panel]:not([hidden]))>.learn-write { display:none; }
+/* A group of a topic (media, prompts, skills): what a reader can do there, short, and then its texts. */
+.learn-group>.learn-about,.learn-missing>p { margin:0 0 .7rem; font-size:.9rem; line-height:1.5; color:var(--pst-color-text-muted,#596573); }
+.learn-group>.learn-prompt-group { margin:0 0 1rem; padding:.7rem 1rem; }
+.learn-missing:not(:has(li:not([hidden]))) { display:none; }
+.learn-page .learn-parts { display:flex; flex-wrap:wrap; gap:.5rem; margin:0 0 1.5rem; padding:0; list-style:none; }
+.learn-parts li { margin:0; }
+.learn-parts li[hidden] { display:none; }
+.learn-page .learn-parts :is(a,button) { border-color:var(--learn-accent); }
+.learn-page .learn-parts button:disabled { border-color:var(--learn-line); color:inherit; opacity:1; cursor:default; }
 .learn-prose:empty { display:none; }
 .learn-page details { margin:.8rem 0; }
 .learn-page summary,.learn-create summary { cursor:pointer; font-size:.9rem; font-weight:600; }
@@ -99,7 +100,7 @@
 .learn-next { display:block; padding:1rem; text-align:center; }
 @media(max-width:1199px) { .learn-related-mobile { display:block; } }
 @media(max-width:600px) { .learn-overview,.learn-section[data-state=ai-draft] { padding:.9rem; } .learn-page h1 { font-size:1.9rem; } .learn-search { padding:.8rem; } .learn-actions button { min-height:40px; } }
-@media print { .learn-search,.learn-actions,.learn-foot,.learn-draft-bar,.learn-generation-actions,.learn-edit,.learn-message { display:none!important; } }
+@media print { .learn-search,.learn-about,.learn-prompt-group,.learn-missing,.learn-group:not(:has(section)),.learn-actions,.learn-foot,.learn-draft-bar,.learn-generation-actions,.learn-edit,.learn-message { display:none!important; } }
 
 .learn-items { display:block; }
 .learn-explorer[data-kind=whiteboard] .learn-items,.learn-explorer[data-kind=video] .learn-items { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
@@ -123,6 +124,7 @@
 .learn-prompt-toggle-list { display:grid; gap:.2rem; margin:.5rem 0 1rem; }
 .learn-prompt-toggle-row { display:flex; gap:1rem; justify-content:space-between; align-items:center; padding:.45rem 0; border-bottom:1px solid var(--learn-line); }
 .learn-prompt-toggle-row:last-child { border-bottom:0; }
+.learn-prompt-toggle-row .learn-meta { display:inline-block; margin:0; }
 label.learn-switch { position:relative; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; width:76px; min-width:76px; max-width:76px; margin:0; padding:0; border:0; background:transparent; cursor:pointer; flex:0 0 76px; white-space:nowrap; }
 label.learn-switch>input { position:absolute; width:1px; height:1px; margin:0; opacity:0; pointer-events:none; }
 label.learn-switch>span[aria-hidden] { display:grid; grid-template-columns:1fr 1fr; align-items:center; box-sizing:border-box; width:76px; min-width:76px; max-width:76px; border:1px solid var(--learn-line); border-radius:999px; overflow:hidden; background:var(--pst-color-background,#fff); }

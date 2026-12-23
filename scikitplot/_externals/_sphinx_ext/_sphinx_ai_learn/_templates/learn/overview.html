@@ -2,7 +2,7 @@
 <div class="learn-meta"><span>{{ subject.kind|capitalize|e }}</span>{% for tag in subject.domains %}<span class="learn-tag">#{{ tag|e }}</span>{% endfor %}</div>
 <p>{{ subject.summary|e }}</p>
 <div class="learn-meta"><span>{{ sources|length }} sources</span><span>Revision {{ revision|e }}</span><span>Review source evidence per section</span></div>
-{% if contents|default([])|length > 2 %}<nav class="learn-contents" aria-label="On this page"><ul>{% for row in contents %}<li><a href="#{{ row.anchor|e }}" data-toc-section="{{ row.id|e }}">{{ row.title|e }}</a></li>{% endfor %}</ul></nav>{% endif %}
+{% if contents|default([])|length > 2 %}<nav class="learn-contents" aria-label="On this page"><ul>{% for row in contents %}<li data-part="{{ row.id|e }}"><a href="#{{ row.anchor|e }}" data-toc-section="{{ row.id|e }}">{{ row.title|e }}</a></li>{% endfor %}</ul></nav>{% endif %}
 {% include "learn/overview-actions.html" %}
 {% if subject.url|default('') %}<p><a href="{{ subject.url|default('')|e }}" rel="noopener noreferrer" target="_blank">{{ 'Open original source' if subject.kind == 'source' else 'Open resource' }} ↗</a></p>{% endif %}
 {% if subject.kind == 'video' %}<div class="learn-actions" data-enhanced hidden><button type="button" data-copy-url>Copy URL</button></div>{% endif %}

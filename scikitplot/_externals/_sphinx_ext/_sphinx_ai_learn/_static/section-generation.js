@@ -5,6 +5,9 @@
  * edit a draft and the way to a pull request) is in the page once, as a template. A
  * section gets a copy of it when somebody opens it, so a page stays small and two
  * sections can be written at the same time.
+ *
+ * What nobody has written yet is a name in its group (missing-end.html). Its section is made here,
+ * where its text will stand, while the reader writes it or has a draft of it.
  */
 (() => {
   'use strict';
@@ -97,8 +100,8 @@
 
   function maxTokens(depth){return depth==='concise'?700:depth==='deep'?2400:1400;}
 
-  /** One section of a page: its text, the reader's drafts of it and, once opened, its desk. */
-  function bindSection(section, spec, {page, data, template, announce}) {
+  /** One section of a page: its text, the reader's drafts of it and, once opened, its desk. `entry` is its name in the list, if nobody has written it. */
+  function bindSection(section, spec, {page, data, template, announce, entry}) {
     const id = String(spec.id), subject = data.subject || {}, revision = String(data.revision || '');
     const prose = one(section, '.learn-prose'), empty = one(section, '.learn-empty'), bar = one(section, '[data-draft-bar]');
     const titleNode = one(section.closest('section'), ':scope > h2, :scope > h3, :scope > h4');
@@ -109,13 +112,14 @@
     const built = {title: String(spec.title || id), body: text.plainText(prose), nodes: [...prose.childNodes], state: section.dataset.state};
     const site = String(data.site_id || 'default'), record = String(subject.id || 'record');
     const store = kept.open(`${site}:${record}:section:${id}`);
-    let draft = null, openId = '', desk = null;
+    let draft = null, openId = '', desk = null, writing = false;
     const shown = kept.bindShown(bar, {
       store, revision, published: built.body ? 'Published text' : 'Nothing published yet',
       show(value) {
         if (!mayLeaveEdit()) return;
         show(value);
-        announce(value ? 'Your draft is shown. The published text is unchanged.' : 'The published text is shown.');
+        const published = built.body ? `The published text is ${value ? 'unchanged' : 'shown'}.` : 'Nothing is published here yet.';
+        announce(value ? `Your draft is shown. ${published}` : published);
       },
     });
 
@@ -148,6 +152,14 @@
       generateButton.textContent = draft || built.body ? 'Write a new version' : 'Generate Now';
       if (desk) desk.run.textContent = draft ? 'Regenerate Now' : 'Generate Now';
       desk?.workflow.sync();
+      settle();
+    }
+    /** A part that nobody has written stands on the page while the reader writes it or has a draft of it. */
+    function settle() {
+      if (!entry) return;
+      const own = store.rows().length > 0;
+      entry.stand(writing || own);
+      entry.button.textContent = own ? `${(draft || built).title} · your draft` : built.title;
     }
     function show(value) {
       const row = store.rows().find(item => item.id === value), next = row ? safeRecord(row.draft) : null, another = (next ? row.id : '') !== openId;
@@ -166,6 +178,7 @@
     }
     /** The keyboard goes back to the button that opens the desk. Below a text it is under *More*. */
     function toWriting() {
+      if (entry && !section.isConnected) { entry.button.focus(); return; }
       const more = generateButton.closest('details');
       if (more) more.open = true;
       generateButton.focus();
@@ -270,7 +283,7 @@
       field('cancel').addEventListener('click', () => workflow.cancel());
       field('copy').addEventListener('click', () => workflow.copyRequest());
       field('publish').addEventListener('click', () => workflow.publish());
-      field('close').addEventListener('click', () => { panel.hidden = true; toWriting(); });
+      field('close').addEventListener('click', () => { panel.hidden = true; writing = false; settle(); toWriting(); });
       // The form was opened on `edited`. When that text changed or went away in another tab, this one becomes a draft of its own.
       let edited = null;
       function startEdit() {
@@ -312,43 +325,89 @@
       return desk;
     }
 
-    generateButton.addEventListener('click', () => {
-      if (!mayLeaveEdit()) return;
+    function write() {
+      if (!mayLeaveEdit()) return false;
+      writing = true;
+      settle();
       const {panel, flow} = openDesk();
       panel.hidden = false;
       flow(draft ? 'review' : 'context');
-      one(panel, '[data-section-ai-instructions]').focus();
+      return true;
+    }
+    generateButton.addEventListener('click', () => {
+      if (!write()) return;
+      one(desk.panel, '[data-section-ai-instructions]').focus();
+      // The text box and the button below it are all that a draft needs.
+      desk.run.scrollIntoView({block: 'nearest'});
+    });
+    // A name in the list leads to its part, which stands further down: the reader sees where that is.
+    entry?.button.addEventListener('click', () => {
+      if (!draft && !write()) return;
+      titleNode.focus({preventScroll: true});
+      titleNode.scrollIntoView();
     });
     editButton.addEventListener('click', () => { if (draft) openDesk().startEdit(); });
     discardButton.addEventListener('click', async () => {
-      if (!draft || !window.confirm('Delete this AI draft from this browser? It cannot be brought back. The published text is shown again.')) return;
+      if (!draft || !window.confirm(`Delete this AI draft from this browser? It cannot be brought back.${built.body ? ' The published text is shown again.' : ''}`)) return;
       if (!await store.remove(openId)) { announce('This browser did not delete the draft. Try again.'); return; }
+      writing = false;
       show('');
       if (desk) { desk.panel.hidden = true; desk.status('Ready to create a private AI draft.'); }
-      announce('AI draft deleted. The published text is shown.');
+      announce(built.body ? 'AI draft deleted. The published text is shown.' : 'AI draft deleted.');
       toWriting();
     });
     shown('');
     // Another tab may add, edit or delete: follow it, but never touch an edit in progress.
     store.onChange(() => {
       const row = store.rows().find(item => item.id === openId);
-      if ((desk && !desk.edit.hidden) || !openId || (row && JSON.stringify(row.draft) === JSON.stringify(draft))) shown(openId);
+      if ((desk && !desk.edit.hidden) || !openId || (row && JSON.stringify(row.draft) === JSON.stringify(draft))) { shown(openId); settle(); }
       else show(openId);
     });
     // A draft for this build is shown again. One for an earlier build is offered only: the published text may be newer.
+    // Where nothing is published, a draft covers nothing.
     store.ready.then(() => store.takeOver(`learn-ai-section:v2:${site}:${record}:`, `:${id}`, value => {
       const old = safeRecord(value);
       return old ? {title: old.title, draft: old, model: old.provenance.model} : null;
-    })).then(() => { if (!openId && !desk?.workflow.isRunning()) show(store.rows().find(row => row.base_revision === revision)?.id || ''); });
+    })).then(() => { if (!openId && !desk?.workflow.isRunning()) show(store.rows().find(row => row.base_revision === revision || !built.body)?.id || ''); });
+  }
+
+  /** A part that nobody has written yet: its name in its group, and its section where its text will stand. */
+  function bindMissing(row, spec, tools) {
+    const {frame, order} = tools, button = one(row, '[data-write]'), group = row.closest('section');
+    if (!button || !frame) return;
+    const part = document.createElement('section'), heading = document.createElement('h3');
+    heading.textContent = spec.title;
+    heading.tabIndex = -1;
+    part.dataset.part = spec.id;
+    part.append(heading, frame.content.cloneNode(true));
+    const section = one(part, '.learn-section');
+    section.dataset.section = spec.id;
+    one(section, '.learn-empty').textContent = spec.description;
+    for (const node of all(part, '[data-enhanced]')) node.hidden = false;
+    /** The texts of a group have the order of the page. */
+    function stand(on) {
+      if (on === part.isConnected) return;
+      if (!on) { part.remove(); return; }
+      part.hidden = row.hidden;
+      const texts = all(group, '.learn-section'), next = order.slice(order.indexOf(spec.id) + 1).map(id => texts.find(text => text.dataset.section === id)).find(Boolean);
+      if (next) next.closest('section').before(part); else group.append(part);
+    }
+    bindSection(section, spec, {...tools, entry: {button, stand}});
+    button.disabled = false;
   }
 
   function bindPage(page, data) {
-    const message = one(page, '.learn-message'), template = one(page, 'template[data-section-desk]');
+    const message = one(page, '.learn-message'), template = one(page, 'template[data-section-desk]'), frame = one(page, 'template[data-section-frame]');
     const announce = value => { if (message) message.textContent = String(value || ''); };
     const specs = new Map((Array.isArray(data.sections) ? data.sections : []).map(spec => [spec.id, spec]));
+    const tools = {page, data, template, frame, announce, order: [...specs.keys()]};
     for (const section of all(page, '.learn-section')) {
       const spec = specs.get(section.dataset.section);
-      if (spec) bindSection(section, spec, {page, data, template, announce});
+      if (spec) bindSection(section, spec, tools);
+    }
+    for (const row of all(page, '[data-missing-parts] [data-part]')) {
+      const spec = specs.get(row.dataset.part);
+      if (spec) bindMissing(row, spec, tools);
     }
   }
 

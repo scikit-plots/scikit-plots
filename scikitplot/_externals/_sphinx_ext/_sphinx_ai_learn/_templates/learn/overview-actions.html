@@ -11,7 +11,8 @@
     <button type="button" class="learn-primary" data-overview-generate>Generate AI Overview</button>
     <span class="learn-meta">Private AI draft for this {{ subject.kind|replace('-', ' ')|e }} record.</span>
   </div>
-  {% if subject.kind in ['topic', 'source'] %}
+  {# A topic names each medium itself: in the list of what is missing, or with the medium that is there. #}
+  {% if subject.kind == 'source' %}
   <div class="learn-overview-action-group learn-generation-entry" data-action-group="media-generation">
     {% if video_generation_href|default('#') != '#' %}<a class="learn-button learn-primary" href="{{ video_generation_href|e }}">Generate Video</a>{% endif %}
     {% if audio_generation_href|default('#') != '#' %}<a class="learn-button" href="{{ audio_generation_href|e }}">Generate Audio</a>{% endif %}

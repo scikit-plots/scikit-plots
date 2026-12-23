@@ -2069,27 +2069,98 @@ def _section_rst_source(ref):
     return PurePosixPath(ref["source"]).with_suffix(".rst").as_posix()
 
 
-#: What stands above the parts that nobody has written yet.
-MISSING_ABOUT = (
-    "Nobody has made these parts yet. What you make stays in your browser until you "
-    "propose it for review."
-)
+def _label(subject, part):
+    """Write the label of one part of a record page."""
+    return f".. _learn-{subject['id']}-{part}:"
 
 
-def _included(subject, spec, source, adornment=None):
-    """Write one section of a record page: its label, its heading, and its text.
+def _content(subject, spec, sources):
+    """Write what stands in a part: its own file, when the record lists one."""
+    source = sources.get(spec["id"])
+    if source is None:
+        return [_section_directive(subject["id"], spec["id"], spec["kind"])]
+    return [f".. include:: {source}", "   :start-after: .. ai-learn-fragment-start", ""]
 
-    A section without a heading of its own (``adornment`` is None) keeps its label.
+
+def _part(subject, spec, sources, adornment="-"):
+    """Write one part of a record page: its label, its heading, and its text.
+
+    The overview is the head of the page, below its title, so it has no heading.
     """
-    heading = [_heading(spec["title"], adornment).rstrip()] if adornment else []
+    title = [] if spec["kind"] == "overview" else [_heading(spec["title"], adornment)]
     return [
-        f".. _learn-{subject['id']}-{spec['id']}:",
+        _label(subject, spec["id"]),
         "",
-        *heading,
-        f".. include:: {source}",
-        "   :start-after: .. ai-learn-fragment-start",
-        "",
+        *(line.rstrip() for line in title),
+        *_content(subject, spec, sources),
     ]
+
+
+#: What a block of :func:`~._registry.reading_order` holds, in the order of the page.
+PARTS = ("switches", "missing", "texts")
+
+#: The groups of a record page: the label, the heading, what the group is for, and what
+#: stands above the names of its missing parts.
+GROUP_WORDS = {
+    "media": (
+        "media",
+        "Media",
+        "",
+        "Nobody has made these yet. Press one to make it. It stays in your browser "
+        "until you propose it for review.",
+    ),
+    "prompts": (
+        "topic-prompts",
+        "Topic Prompts",
+        "Each prompt adds one text to a topic.",
+        "Not written yet. Press one to write it:",
+    ),
+    "skills": (
+        "skills",
+        "Skills",
+        "Each skill checks a topic step by step and writes down the result.",
+        "Not written yet. Press one to write it:",
+    ),
+    "missing": (
+        "missing",
+        "Not written yet",
+        "",
+        "Nobody has written these yet. Press one to write it. It stays in your "
+        "browser until you propose it for review.",
+    ),
+}
+
+
+def _render_block(subject, block, sources):
+    """Write one block of :func:`~._registry.reading_order`."""
+    if not block["group"]:
+        return [
+            line for spec in block["texts"] for line in _part(subject, spec, sources)
+        ]
+    label, title, about, names = GROUP_WORDS[block["group"]]
+    missing = [spec["id"] for spec in block["missing"]]
+    lines = [
+        # A link to a part that is missing leads to its group.
+        *(_label(subject, part) for part in (label, *missing)),
+        "",
+        ".. rst-class:: learn-group",
+        "",
+        _heading(title, "-"),
+    ]
+    for spec in block["switches"]:
+        lines += [".. rst-class:: learn-about", "", about, ""]
+        lines += _content(subject, spec, sources)
+    if missing:
+        lines += [
+            f".. ai-topic-missing:: {subject['id']}",
+            f"   :parts: {' '.join(missing)}",
+            "",
+            f"   {names}",
+            "",
+        ]
+    for spec in block["texts"]:
+        lines += _part(subject, spec, sources, "~")
+    return lines
 
 
 def _render_record(
@@ -2097,23 +2168,26 @@ def _render_record(
     section_refs,
     *,
     linked,
+    makes,
     add_toctree,
     hide_secondary_sidebar,
     prompts,
     skills,
 ):
     """
-    Write the page of one record.
+    Write the page of one record, in the order of :func:`~._registry.reading_order`.
 
-    The article comes first, in the order of :func:`~._registry.reading_order`. What
-    nobody has written yet is one group after it, and the switches for prompts and
-    skills are the last part. What is not there and what a reader cannot make is on
-    its own page only.
+    What is not there and what a reader cannot make is on its own page only.
+
+    Notes
+    -----
+    **User note** -- A new prompt or skill is on every topic page at once, as the name
+    of a text that nobody has written yet. No ``index.json`` has to list it.
     """
     sources = {ref["id"]: _section_rst_source(ref) for ref in section_refs}
-    known = {spec["id"]: spec for spec in _record_specs(subject, prompts, skills)}
-    specs = [known[identity] for identity in sources]
-    article, missing, controls, hidden = reading_order(subject, specs, linked)
+    blocks, hidden = reading_order(
+        subject, _record_specs(subject, prompts, skills), linked, makes
+    )
     lines = [
         _heading(subject["title"]),
         f".. ai-topic-page:: {subject['id']}",
@@ -2126,29 +2200,16 @@ def _render_record(
     if add_toctree:
         children = [
             PurePosixPath(sources[spec["id"]]).with_suffix("").as_posix()
-            for spec in (*article, *missing, *controls, *hidden)
+            for spec in (
+                *(spec for block in blocks for part in PARTS for spec in block[part]),
+                *hidden,
+            )
+            if spec["id"] in sources
         ]
         lines.append(_toctree(children, maxdepth=2).rstrip())
     else:
-        for spec in article:
-            # The overview is the head of the page, below its title.
-            adornment = None if spec["kind"] == "overview" else "-"
-            lines += _included(subject, spec, sources[spec["id"]], adornment)
-        for group, title, about, rows, adornment in (
-            ("missing", "Not written yet", MISSING_ABOUT, missing, "~"),
-            ("choices", "Prompts and skills", "", controls, None),
-        ):
-            if rows:
-                lines += [
-                    f".. _learn-{subject['id']}-{group}:",
-                    "",
-                    f".. rst-class:: learn-{group}",
-                    "",
-                    _heading(title, "-"),
-                    *([about, ""] if about else []),
-                ]
-                for spec in rows:
-                    lines += _included(subject, spec, sources[spec["id"]], adornment)
+        for block in blocks:
+            lines += _render_block(subject, block, sources)
     rendered = "\n".join(lines).rstrip()
     return _secondary_sidebar_metadata(hide_secondary_sidebar) + rendered + "\n"
 
@@ -2231,6 +2292,7 @@ def render_materialized(  # ruff: ignore[too-many-branches]
     owned_kinds = {
         kind for view, kind in views if view in {"explorer", "media-gallery"}
     }
+    makes = {kind for view, kind in views if view == "media-create"}
     prompts_owned = any(view == "prompt-library" for view, _kind in views)
     skills_owned = any(view == "skill-library" for view, _kind in views)
     prompt_paths = {
@@ -2269,6 +2331,7 @@ def render_materialized(  # ruff: ignore[too-many-branches]
             wrapper["subject"],
             wrapper["section_refs"],
             linked=linked[wrapper["subject"]["id"]],
+            makes=makes,
             add_toctree=wrapper["add_toctree"],
             hide_secondary_sidebar=wrapper["hide_secondary_sidebar"],
             prompts=tree.prompts,

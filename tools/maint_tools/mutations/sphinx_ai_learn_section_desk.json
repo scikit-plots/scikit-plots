@@ -22,8 +22,8 @@
     {
       "label": "every section gets a desk at once",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "    let draft = null, openId = '', desk = null;",
-      "new": "    let draft = null, openId = '', desk = null; setTimeout(() => openDesk());"
+      "old": "    let draft = null, openId = '', desk = null, writing = false;",
+      "new": "    let draft = null, openId = '', desk = null, writing = false; setTimeout(() => openDesk());"
     },
     {
       "label": "each press makes another desk",
@@ -34,7 +34,7 @@
     {
       "label": "a draft of an earlier build covers the published text",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "store.rows().find(row => row.base_revision === revision)?.id",
+      "old": "store.rows().find(row => row.base_revision === revision || !built.body)?.id",
       "new": "store.rows()[0]?.id"
     },
     {
@@ -106,8 +106,8 @@
     {
       "label": "the keyboard is lost after a deletion",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "      announce('AI draft deleted. The published text is shown.');\n      toWriting();",
-      "new": "      announce('AI draft deleted. The published text is shown.');"
+      "old": "      announce(built.body ? 'AI draft deleted. The published text is shown.' : 'AI draft deleted.');\n      toWriting();",
+      "new": "      announce(built.body ? 'AI draft deleted. The published text is shown.' : 'AI draft deleted.');"
     },
     {
       "label": "the keyboard goes to a button inside a closed menu",
@@ -120,6 +120,78 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
       "old": "      bar.hidden = !draft;",
       "new": "      bar.hidden = false;"
+    },
+    {
+      "label": "a draft of a missing part is gone after the next build",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": " || !built.body)?.id",
+      "new": ")?.id"
+    },
+    {
+      "label": "a missing part stands at the end of its group",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "if (next) next.closest('section').before(part); else group.append(part);",
+      "new": "group.append(part);"
+    },
+    {
+      "label": "a missing part stays after its desk is closed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "panel.hidden = true; writing = false; settle(); toWriting();",
+      "new": "panel.hidden = true; toWriting();"
+    },
+    {
+      "label": "a draft of a missing part is not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "      entry.button.textContent = own ? `${(draft || built).title} · your draft` : built.title;\n",
+      "new": ""
+    },
+    {
+      "label": "a name opens a form over the draft",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "if (!draft && !write()) return;",
+      "new": "if (!write()) return;"
+    },
+    {
+      "label": "a name does not lead to its part",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "      titleNode.focus({preventScroll: true});\n",
+      "new": ""
+    },
+    {
+      "label": "a second draft is out of reach when the first is deleted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "const own = store.rows().length > 0;",
+      "new": "const own = Boolean(draft);"
+    },
+    {
+      "label": "the keyboard is lost with the part",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "      if (entry && !section.isConnected) { entry.button.focus(); return; }\n",
+      "new": ""
+    },
+    {
+      "label": "a question promises a text that is not there",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "${built.body ? ' The published text is shown again.' : ''}",
+      "new": " The published text is shown again."
+    },
+    {
+      "label": "a missing part does not say what it will be",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "    one(section, '.learn-empty').textContent = spec.description;\n",
+      "new": ""
+    },
+    {
+      "label": "a link does not lead to the name of a missing part",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+      "old": "named=one(row,'a,button'); ",
+      "new": ""
+    },
+    {
+      "label": "the end of loading takes the keyboard away from a name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/topic.js",
+      "old": "if(document.activeElement===document.body)named?.focus({preventScroll:true});",
+      "new": ""
     }
   ]
 }

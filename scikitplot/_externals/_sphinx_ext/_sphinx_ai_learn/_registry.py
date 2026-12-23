@@ -42,28 +42,28 @@ TOPIC_SECTIONS_BEFORE_PROMPTS = (
     (
         "video",
         "Video",
-        2,
+        3,
         "media",
         "A short film that explains the topic.",
     ),
     (
         "audio",
         "Audio",
-        2,
+        3,
         "media",
         "A spoken explanation to listen to.",
     ),
     (
         "document",
         "Document",
-        2,
+        3,
         "media",
         "A longer text to read, keep or hand out.",
     ),
     (
         "whiteboard",
         "Whiteboard",
-        2,
+        3,
         "media",
         "A picture that shows how the parts belong together.",
     ),
@@ -291,6 +291,7 @@ def topic_sections(subject=None, *, prompts=(), skills=()):
         {
             "id": prompt["id"],
             "title": prompt["title"],
+            "group": "prompts",
             "level": 3,
             "kind": "text",
             "description": prompt["description"],
@@ -312,6 +313,7 @@ def topic_sections(subject=None, *, prompts=(), skills=()):
         {
             "id": skill["id"],
             "title": skill["title"],
+            "group": "skills",
             "level": 3,
             "kind": "text",
             "description": skill["description"],
@@ -479,59 +481,130 @@ def linked_kinds(subjects):
     return kinds
 
 
-def reading_order(subject, specs, linked):
+#: The media of a topic, in its order: what is taken in at a glance comes first.
+MEDIA = ("whiteboard", "video", "audio", "document")
+
+#: The groups of a topic page, between its own texts and the way to go on.
+GROUPS = ("media", "prompts", "skills")
+
+#: The group of the switches is the group of the texts that they show.
+_SWITCHES = {"prompt-group": "prompts", "skill-group": "skills"}
+
+
+def _place(spec):
+    """Return the group of a part of a topic (``""`` for none), and its place on the page."""
+    kind, identity = spec["kind"], spec["id"]
+    if kind == "media":
+        return "media", (2 + GROUPS.index("media"), MEDIA.index(identity))
+    group = _SWITCHES.get(kind) or spec.get("group")
+    if group:
+        return group, (2 + GROUPS.index(group), 0)
+    if kind == "overview" or identity == "summary":
+        return "", (0, int(kind != "overview"))
+    return "", (1 if spec.get("own") else 2 + len(GROUPS), 0)
+
+
+def page_order(subject, specs):
     """
-    Put the sections of a record into the order in which a reader needs them.
+    Put all parts of a record, written or not, into the one order of its page.
 
     Parameters
     ----------
     subject : dict
         The record.
-    specs : list of dict
-        Its sections, from :func:`topic_sections` or :func:`detail_sections`, in the
-        order of its JSON. Within each part of the result they keep that order.
-    linked : set of str
-        The kinds of the records it is linked with (:func:`linked_kinds`).
+    specs : iterable of dict
+        Its parts, from :func:`topic_sections` or :func:`detail_sections`.
 
     Returns
     -------
-    article : list of dict
-        What is there: the summary, the texts written for this record, its media, the
-        texts from prompts and skills, and the questions to go on with.
-    missing : list of dict
-        What nobody has made yet and a reader can make.
-    controls : list of dict
-        The switches for prompts and skills.
+    list of dict
+        A topic has its head, its summary and the texts written for it, then its
+        media, the topic prompts and the skills, each with their texts, and then its
+        open problems and the questions to go on with. Any other record keeps the
+        order of ``specs``.
+
+    Notes
+    -----
+    **User note** -- Every topic has the same order, whatever the order in its
+    ``index.json``. That one counts only for the texts written for the topic. The
+    texts of prompts and skills have the order of the prompts and skills (``order``
+    in their JSON), so the list of prompts and the texts below it agree.
+    """
+    specs = list(specs)
+    if subject["kind"] != "topic":
+        return specs
+    return sorted(specs, key=lambda spec: _place(spec)[1])
+
+
+def reading_order(subject, specs, linked, makes):
+    """
+    Say what a reader finds on the page of a record, from its top to its end.
+
+    Parameters
+    ----------
+    subject : dict
+        The record.
+    specs : iterable of dict
+        Its parts, as for :func:`page_order`.
+    linked : set of str
+        The kinds of the records it is linked with (:func:`linked_kinds`).
+    makes : set of str
+        The media that the site has a page for making.
+
+    Returns
+    -------
+    blocks : list of dict
+        The page. A block has a ``group``: one of :data:`GROUPS`, ``"missing"``, or
+        ``""`` for parts that stand alone. ``switches`` are the parts that show and
+        hide its texts, ``missing`` is what nobody has made yet and a reader can make,
+        by name, and ``texts`` is what stands there.
     hidden : list of dict
-        What is not there and what a reader cannot make, such as posts of a social
-        network. It is not on the page of the record.
+        What is not there and what a reader cannot make here, such as posts of a social
+        network, and the switches of a site that has no prompt or no skill. It is not
+        on the page.
+
+    Notes
+    -----
+    **Developer note** -- What is missing is named at its own place. A topic without
+    a summary, or without questions to go on with, says so where they belong: these
+    parts are among ``texts``, and their section offers to write them. Any other
+    record names what is missing at its end, in the group ``"missing"``.
     """
     content = {section["id"]: section for section in subject["sections"]}
     cited = "source" in linked or any(row["citations"] for row in content.values())
-    fixed = {row[0] for row in TOPIC_SECTIONS_BEFORE_PROMPTS}
-    article, missing, controls, hidden = [], [], [], []
-    for spec in specs:
+    topic = subject["kind"] == "topic"
+    parts = page_order(subject, specs)
+    # The groups that this site has a prompt or a skill for.
+    offered = {spec.get("group") for spec in parts}
+    blocks, hidden = [], []
+
+    def block(name):
+        if not blocks or blocks[-1]["group"] != name:
+            blocks.append({"group": name, "switches": [], "missing": [], "texts": []})
+        return blocks[-1]
+
+    away = []
+    for spec in parts:
         identity, kind = spec["id"], spec["kind"]
         row = content.get(identity, {})
-        if kind in {"prompt-group", "skill-group"}:
-            controls.append(spec)
-        elif (
+        group = _place(spec)[0] if topic else ""
+        there = (
             kind == "overview"
             or row.get("body", "").strip()
             or row.get("links")
             or RELATED_KINDS.get(identity) in linked
             or (identity in SOURCE_SECTIONS and cited)
-        ):
-            article.append(spec)
-        elif kind == "media" or spec["generation"]["mode"] == "chat":
-            missing.append(spec)
-        else:
+        )
+        if kind in _SWITCHES:
+            (block(group)["switches"] if group in offered else hidden).append(spec)
+        elif there:
+            block(group)["texts"].append(spec)
+        elif identity not in makes and spec["generation"]["mode"] != "chat":
             hidden.append(spec)
-    # The texts written for this record are the last ones of a topic. They are what a
-    # reader came for, so they follow the summary.
-    if subject["kind"] == "topic":
-        own = [spec for spec in article if spec.get("own")]
-        start = [s for s in article if s["id"] in fixed and s["kind"] != "media"]
-        rest = [s for s in article if s not in own and s not in start]
-        article = [*start, *own, *rest]
-    return article, missing, controls, hidden
+        elif not topic:
+            away.append(spec)
+        else:
+            block(group)["missing" if group else "texts"].append(spec)
+    if away:
+        block("missing")["missing"] = away
+    return blocks, hidden

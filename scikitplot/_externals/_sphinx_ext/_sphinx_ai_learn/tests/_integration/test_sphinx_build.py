@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from _sphinx_ext._sphinx_ai_learn._materialize import canonical_record_json_files
+from _sphinx_ext._sphinx_ai_learn._materialize import canonical_prompt_json_files, canonical_record_json_files
 
 EXT = Path(__file__).resolve().parents[4]
 
@@ -48,13 +48,13 @@ def _topic(title="Custom topic"):
     }
 
 
-def build(tmp_path, theme="pydata_sphinx_theme", namespace="_sphinx_ext", extra="", subjects=(), files=(), builder="html"):
+def build(tmp_path, theme="pydata_sphinx_theme", namespace="_sphinx_ext", extra="", subjects=(), prompts=(), files=(), builder="html"):
     source = tmp_path / "source"
     source.mkdir()
     for name, content in dict(files).items():
         (source / name).parent.mkdir(parents=True, exist_ok=True)
         (source / name).write_bytes(content)
-    _write_record_tree(source / "learn-ai", [_topic(), *subjects])
+    _write_record_tree(source / "learn-ai", [_topic(), *subjects], prompts)
     root = str(EXT)
     config = "import sys\nsys.path.insert(0, " + repr(root) + ")\n"
     if namespace.startswith("scikitplot"):
@@ -280,31 +280,66 @@ def test_a_file_that_nobody_can_find_stops_the_build(tmp_path, extra, message):
     assert message in result.stderr
 
 
-def test_a_topic_is_an_article_and_says_what_is_missing(tmp_path):
+def _prompt(identity, order, **more):
+    return {"id": identity, "title": identity.title(), "author": "Ada", "authors": ["Ada"], "description": f"What {identity} adds.", "instruction": "Write it.",
+            "empty_message": f"No {identity} yet.", "default_enabled": True, "order": order, **more}
+
+
+@pytest.mark.parametrize("builder", ["html", "text"])
+def test_a_topic_page_has_one_order_and_names_what_is_missing(tmp_path, builder):
     def text(identity, title):
         return {"id": identity, "title": title, "body": f"About {title}.", "citations": [], "links": []}
 
     topic = {**_topic("Step size"), "id": "topic-b", "sections": [
-        text("summary", "Summary"), text("continue-learning", "Continue Learning"), text("what-it-is", "What it is")]}
+        text("glossary", "Glossary"), text("simple", "Simple"), text("continue-learning", "Continue Learning"), text("what-it-is", "What it is"),
+        text("summary", "Summary")]}
     problem = {"id": "problem-a", "kind": "problem", "title": "An open question", "summary": "Unknown.", "created_at": "2026-09-20T12:10:00Z",
                "domains": [], "related": ["topic-b"], "sections": []}
-    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[topic, problem])
+    old = [_prompt("simple", 10), _prompt("glossary", 20)]
+    # The author added these when the topic was written already: its JSON does not list them.
+    new = [_prompt("later", 30), _prompt("rare", 40, default_enabled=False)]
+    files = {f"learn-ai/{name}": raw for name, raw in canonical_prompt_json_files([*old, *new]).items()}
+    files["learn-ai/whiteboards/new.json"] = json.dumps({
+        "contract": "learn.page.v1", "view": "media-create", "kind": "whiteboard", "title": "Create a Whiteboard", "hide_secondary_sidebar": True}).encode()
+    files["whiteboards.rst"] = b":orphan:\n\nMake\n====\n\n.. toctree::\n\n   learn-ai/whiteboards/new\n"
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[topic, problem], prompts=old, files=files, builder=builder)
     assert result.returncode == 0, result.stderr
-    (page,) = [path for path in (out / "learn-ai" / "topics").glob("*/index.html") if 'data-subject="topic-b"' in path.read_text(encoding="utf-8")]
+    (page,) = [path for path in (out / "learn-ai" / "topics").glob(f"*/index.{'html' if builder == 'html' else 'txt'}")
+               if "About What it is." in path.read_text(encoding="utf-8")]
     html = page.read_text(encoding="utf-8")
+    if builder == "text":
+        # Paper has the texts and their groups, and nothing to press.
+        heads = re.findall(r"^(.+)\n[*=~-]{4,}$", html, re.MULTILINE)
+        assert heads == ["Step size", "Summary", "What it is", "Topic Prompts", "Simple", "Glossary", "Open Problems", "Continue Learning"]
+        assert not re.search("Whiteboard|Later|Rare|Not written|Each prompt", html)
+        return
     # The headings of its parts; a card inside a part has one too.
-    heads = re.findall(r"<section[^>]*>(?:\s*<span[^>]*></span>)*\s*<h[123][^>]*>(.*?)<", html)
-    assert heads == [
-        "Step size", "Summary", "What it is", "Open Problems", "Continue Learning",
-        "Not written yet", "Video", "Audio", "Document", "Whiteboard", "Prompts and skills"]
-    # Each part has an address, also one without a heading and one that is not written.
-    for part in ("topic", "summary", "what-it-is", "missing", "video", "choices", "topic-prompts", "skills"):
+    heads = re.findall(r"<section[^>]*>(?:\s*<span[^>]*></span>)*\s*<(h[123])[^>]*>(.*?)<", html)
+    assert heads == [("h1", "Step size"), ("h2", "Summary"), ("h2", "What it is"), ("h2", "Media"), ("h2", "Topic Prompts"), ("h3", "Simple"),
+                     ("h3", "Glossary"), ("h2", "Open Problems"), ("h2", "Continue Learning")]
+    # Each part has an address, also one that nobody has written: its group is there.
+    for part in ("topic", "summary", "what-it-is", "media", "whiteboard", "topic-prompts", "simple", "later", "rare"):
         assert html.count(f'id="learn-topic-b-{part}"') == 1, part
     contents = html.split('class="learn-contents"', 1)[1].split("</nav>", 1)[0]
-    assert re.findall(r'data-toc-section="([^"]+)"', contents) == ["summary", "what-it-is", "open-problems", "continue-learning", "missing", "choices"]
-    # A part that nobody has written says what it would be, not that it is missing.
-    assert "A short film that explains the topic." in html
-    assert "No one has generated" not in html
+    assert re.findall(r'data-toc-section="([^"]+)"', contents) == [
+        "summary", "what-it-is", "media", "topic-prompts", "simple", "glossary", "open-problems", "continue-learning"]
+    media, prompts = re.findall(r'<div class="learn-missing">(.*?)</div>', html, re.DOTALL)
+    # A medium is made on a page of its own, and this site has only one of these pages.
+    assert re.findall(r'<li data-part="([a-z-]+)">\s*<(\w+)', media) == [("whiteboard", "a")]
+    (address,) = re.findall(r'href="([^"]+)"', media)
+    assert address.replace("&amp;", "&") == "../../whiteboards/new.html?mode=topic&id=topic-b"
+    # A text is written on this page. What is off until a reader wants it is not named before.
+    assert re.findall(r'<li data-part="([a-z-]+)"( hidden)?>\s*<(\w+)', prompts) == [("later", "", "button"), ("rare", " hidden", "button")]
+    assert 'title="What later adds."' in prompts
+    # The list of switches says which texts this topic has.
+    rows = re.findall(r'<div class="learn-prompt-toggle-row">(.*?)</label>', html, re.DOTALL)
+    assert [(re.search(r'data-prompt-toggle="([a-z-]+)"', row)[1], "not written yet" in row) for row in rows] == [
+        ("simple", False), ("glossary", False), ("later", True), ("rare", True)]
+    # The other topic has only a summary. Where its questions belong it says that there are none; its contents list what is there.
+    (other,) = [text for text in (path.read_text(encoding="utf-8") for path in page.parent.parent.glob("*/index.html")) if 'data-subject="topic-a"' in text]
+    contents = other.split('class="learn-contents"', 1)[1].split("</nav>", 1)[0]
+    assert re.findall(r'data-toc-section="([^"]+)"', contents) == ["summary", "media", "topic-prompts"]
+    assert re.search(r'<p class="learn-empty">\s*We haven.t generated follow-up questions', other)
 
 
 @pytest.mark.parametrize("builder", ["html", "text"])

@@ -1,10 +1,10 @@
 <details class="learn-prompt-group" data-prompt-controls data-site="{{ site_id|e }}">
-<summary>Topic prompts <span class="learn-meta" data-shown-count></span></summary>
-<p>Each prompt writes one text about a topic. Switch on what you want to see on topic pages. Your choice stays in this browser.</p>
+<summary>Choose what you see <span class="learn-meta" data-shown-count></span></summary>
+<p>What you switch on is shown on every topic page. Your choice stays in this browser.</p>
 <div class="learn-prompt-toggle-list">
 {% for prompt in prompts %}
 <div class="learn-prompt-toggle-row">
-<a class="learn-prompt-link" target="_blank" rel="noopener" href="{{ prompt.href|e }}">{{ prompt.title|e }} <span aria-hidden="true">↗</span></a>
+<span><a class="learn-prompt-link" target="_blank" rel="noopener" href="{{ prompt.href|e }}">{{ prompt.title|e }} <span aria-hidden="true">↗</span></a>{% if not prompt.written %} <span class="learn-meta">not written yet</span>{% endif %}</span>
 <label class="learn-switch" title="Show on topic pages">
 <input type="checkbox" data-prompt-toggle="{{ prompt.id|e }}" data-default="{{ 'true' if prompt.default_enabled else 'false' }}" aria-label="Show {{ prompt.title|e }} on topic pages">
 <span aria-hidden="true"><span>off</span><span>on</span></span>

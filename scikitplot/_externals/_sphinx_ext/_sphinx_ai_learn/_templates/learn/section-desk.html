@@ -1,5 +1,12 @@
+{# The frame of a part that nobody has written: section-generation.js gives a copy of it to a part that a
+   reader writes. It is made by the templates of every section, so it is one like the others. #}
+<template data-section-frame>
+{% set spec = {'id': '', 'title': '', 'generation': {'mode': 'chat'}} %}{% set filled = false %}
+{% include "learn/section-start.html" %}<div class="learn-prose"></div><p class="learn-empty"></p>{% include "learn/section-end.html" %}
+</template>
 {# The desk of a section: edit a draft, ask for a new one, hand it over. It is in a page once;
-   section-generation.js gives a section a copy when somebody opens it. #}
+   section-generation.js gives a section a copy when somebody opens it. Its text box and its button come
+   first: that is all a draft needs. #}
 <template data-section-desk>
 <form class="learn-edit" data-ai-edit hidden>
 <label>Draft heading<input aria-label="Draft heading" name="title" maxlength="200" required></label>
@@ -10,13 +17,21 @@
 </form>
 <div class="learn-section-ai" data-section-ai-panel hidden>
   <div class="learn-section-ai-heading">
-    <div>
-      <p class="learn-kicker">AI draft workflow</p>
-      <h4 data-section-ai-title></h4>
-    </div>
-    <span class="learn-section-ai-badge">Private draft</span>
+    <h4 data-section-ai-title></h4>
   </div>
-  <p class="learn-section-ai-intro">Create a source-grounded AI draft without changing published catalog text. Review the result before export or any separate publication workflow.</p>
+  <p class="learn-section-ai-intro">An AI writes a draft from this page and its sources. The draft stays in this browser until you propose it for review.</p>
+  <label class="learn-section-ai-instructions">Additional guidance (optional)
+    <textarea name="generation-instructions" data-section-ai-instructions maxlength="4000" rows="4"></textarea>
+  </label>
+  <p class="learn-meta">What you add here, this page and the notes about its sources go to the AI service of this site. It does not open the addresses of the sources.</p>
+  {% set generation_action_scope = 'section-ai' %}
+  {% set generation_action_run_label = 'Generate Now' %}
+  {% set generation_action_copy_suffix = '' %}
+  {% include "learn/text-generation-actions.html" %}
+  <p class="learn-section-ai-status" data-section-ai-status role="status" aria-live="polite" aria-atomic="true">Ready to create a private AI draft.</p>
+  <p class="learn-meta" data-section-ai-publication-status role="status" aria-live="polite">Local only · publication not requested.</p>
+  <p class="learn-meta" data-section-ai-publication-link hidden></p>
+  {# What a reader may choose, and need not. #}
   {% set flow_scope = 'section-ai' %}
   {% set flow_aria_label = 'AI section draft lifecycle' %}
   {% set flow_context_detail = 'Catalog + Sources' %}
@@ -49,17 +64,6 @@
   <label class="learn-generation-field">Depth
     <select name="ai-depth" data-section-ai-depth><option value="concise">Concise</option><option value="balanced" selected>Balanced</option><option value="deep">Deep</option></select>
   </label>
-  <label class="learn-section-ai-instructions">Additional guidance
-    <textarea name="generation-instructions" data-section-ai-instructions maxlength="4000" rows="4"></textarea>
-  </label>
-  <p class="learn-meta">Catalog context and attached Source metadata are sent only to the configured Assistant endpoint. URLs are references; this browser does not fetch them for the model.</p>
   {% include "learn/publication-credit.html" %}
-  {% set generation_action_scope = 'section-ai' %}
-  {% set generation_action_run_label = 'Generate Now' %}
-  {% set generation_action_copy_suffix = '' %}
-  {% include "learn/text-generation-actions.html" %}
-  <p class="learn-section-ai-status" data-section-ai-status role="status" aria-live="polite" aria-atomic="true">Ready to create a private AI draft.</p>
-  <p class="learn-meta" data-section-ai-publication-status role="status" aria-live="polite">Local only · publication not requested.</p>
-  <p class="learn-meta" data-section-ai-publication-link hidden></p>
 </div>
 </template>

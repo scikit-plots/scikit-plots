@@ -1,0 +1,10 @@
+{# The names of what nobody has made yet, each as the way to make it. A medium has a studio of its own;
+   a text is written on this page (section-generation.js), so its button waits for the script. What is
+   switched off until a reader wants it is hidden here already, so the page does not move when it opens. #}
+<ul class="learn-parts" data-missing-parts>
+{% for part in parts %}<li data-part="{{ part.id|e }}"{% if part.off %} hidden{% endif %}>
+{% if part.medium %}<a class="learn-button" href="{{ part.href|e }}" title="{{ part.description|e }}">{{ part.title|e }}</a>
+{% else %}<button type="button" data-write disabled title="{{ part.description|e }}">{{ part.title|e }}</button>{% endif %}
+</li>{% endfor %}
+</ul>
+</div>
