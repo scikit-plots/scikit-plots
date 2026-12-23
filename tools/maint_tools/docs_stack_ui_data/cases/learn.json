@@ -878,8 +878,8 @@
    ]
   },
   {
-   "id": "learn.topic-article-first",
-   "title": "A topic is an article: its texts first, one list of what is missing last",
+   "id": "learn.topic-order",
+   "title": "Every topic has one order: its texts, its media, the prompts with their texts, and how to go on",
    "kind": "normal",
    "windows": [
     "desktop",
@@ -889,15 +889,21 @@
     "open | a topic",
     "says | css: :nth-match(article h2, 1) | Summary",
     "says | css: :nth-match(article h2, 2) | What is Bayesian regression?",
+    "says | css: :nth-match(article h2, 7) | Media",
+    "says | css: :nth-match(article h2, 8) | Topic Prompts",
+    "says | css: :nth-match(article h2, 9) | Skills",
+    "says | css: :nth-match(article h2, 10) | Continue Learning",
+    "says | css: :nth-match(.learn-group h3, 1) | Explain it Like I'm 14",
+    "says | css: :nth-match(.learn-group h3, 4) | Glossary",
     "not-see | heading: Tweets…",
-    "not-see | heading: HackerNews…",
-    "says | css: .learn-missing | A short film that explains the topic.",
-    "not-says | css: .learn-missing | No one has generated",
+    "not-see | heading: Open Problems…",
+    "not-see | button: Feynman Explanation",
+    "click | css: .learn-contents a:has-text('Topic Prompts')",
+    "address | topic-prompts",
+    "reachable | css: details[data-prompt-controls] summary",
     "click | css: .learn-contents a:has-text('Glossary')",
     "address | glossary",
-    "reachable | heading: Glossary…",
-    "click | link: Not written yet",
-    "reachable | heading: Not written yet…"
+    "reachable | heading: Glossary…"
    ]
   },
   {
@@ -935,7 +941,7 @@
   },
   {
    "id": "learn.topic-missing-written",
-   "title": "Write a part that is missing: the draft stands in its place",
+   "title": "Press the name of a text that nobody has written: it is written where it will stand",
    "kind": "normal",
    "effect": "model",
    "windows": [
@@ -944,15 +950,56 @@
    ],
    "steps": [
     "open | a topic",
-    "click | css: [data-section=conceptual-simplification] [data-generate]",
+    "count | css: [data-section=conceptual-simplification] | 0",
+    "click | button: Conceptual Simplification",
+    "focus-in | heading: Conceptual Simplification…",
+    "reachable | css: [data-section=conceptual-simplification] [data-section-ai-run]",
     "click | css: [data-section=conceptual-simplification] [data-section-ai-run]",
     "says | css: [data-section=conceptual-simplification] .learn-prose | of the test model.",
     "says | css: [data-section=conceptual-simplification] [data-state-label] | AI draft",
+    "says | css: :nth-match(.learn-group h3, 5) | Conceptual Simplification",
     "reload",
     "says | css: [data-section=conceptual-simplification] .learn-prose | of the test model.",
+    "click | css: .learn-parts button:has-text('your draft')",
+    "focus-in | heading: Conceptual Simplification…",
     "click | button: Delete AI draft…",
-    "says | css: [data-section=conceptual-simplification] .learn-empty | Rewrite the core ideas",
-    "focus-in | css: [data-section=conceptual-simplification] [data-generate]"
+    "count | css: [data-section=conceptual-simplification] | 0",
+    "focus-in | button: Conceptual Simplification"
+   ]
+  },
+  {
+   "id": "learn.topic-missing-given-up",
+   "title": "Open the form of a missing text and close it again: the page is as before",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "click | button: Conceptual Simplification",
+    "see | css: [data-section=conceptual-simplification] [data-section-ai-panel]",
+    "click | css: [data-section=conceptual-simplification] [data-section-ai-close]",
+    "count | css: [data-section=conceptual-simplification] | 0",
+    "focus-in | button: Conceptual Simplification",
+    "reachable | button: Conceptual Simplification"
+   ]
+  },
+  {
+   "id": "learn.topic-missing-medium",
+   "title": "Press the name of a medium that nobody has made: its studio opens with this topic",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "click | css: .learn-parts a:has-text('Whiteboard')",
+    "address | whiteboards/new.html?mode=topic",
+    "says | css: main | Bayesian Regression",
+    "back",
+    "see | css: .learn-parts a:has-text('Document')"
    ]
   },
   {
@@ -961,25 +1008,28 @@
    "kind": "normal",
    "steps": [
     "open | a topic",
-    "not-see | heading: Feynman Explanation…",
+    "not-see | button: Feynman Explanation",
     "not-see | css: [data-prompt-toggle=feynman-explanation]",
     "click | css: details[data-prompt-controls] summary",
-    "says | css: details[data-prompt-controls] summary | 5 of 13 shown",
+    "says | css: details[data-prompt-controls] summary | 5 of 13 on",
     "see | heading: Explain it Like I'm 14…",
     "click | css: label:has([data-prompt-toggle=eli14])",
-    "says | css: details[data-prompt-controls] summary | 4 of 13 shown",
+    "says | css: details[data-prompt-controls] summary | 4 of 13 on",
     "not-see | heading: Explain it Like I'm 14…",
     "click | css: label:has([data-prompt-toggle=feynman-explanation])",
-    "says | css: details[data-prompt-controls] summary | 5 of 13 shown",
-    "see | heading: Feynman Explanation…",
+    "says | css: details[data-prompt-controls] summary | 5 of 13 on",
+    "says | css: .learn-prompt-toggle-row:has([data-prompt-toggle=feynman-explanation]) | not written yet",
+    "not-says | css: .learn-prompt-toggle-row:has([data-prompt-toggle=glossary]) | not written yet",
+    "see | button: Feynman Explanation",
     "reload",
-    "see | heading: Feynman Explanation…",
-    "not-see | heading: Explain it Like I'm 14…"
+    "see | button: Feynman Explanation",
+    "not-see | heading: Explain it Like I'm 14…",
+    "not-see | css: .learn-contents a:has-text(\"Explain it Like I'm 14\")"
    ]
   },
   {
    "id": "learn.topic-link-to-hidden",
-   "title": "A link to a part that the reader has switched off still shows it",
+   "title": "A link leads to a part that is switched off, or to its name when nobody has written it",
    "kind": "edge",
    "windows": [
     "desktop",
@@ -987,9 +1037,64 @@
    ],
    "steps": [
     "open | a part that is switched off",
-    "reachable | heading: Feynman Explanation…",
+    "focus-in | button: Feynman Explanation",
+    "reachable | button: Feynman Explanation",
     "reload",
-    "reachable | heading: Feynman Explanation…"
+    "focus-in | button: Feynman Explanation",
+    "click | css: details[data-prompt-controls] summary",
+    "click | css: label:has([data-prompt-toggle=glossary])",
+    "not-see | heading: Glossary…",
+    "open | topics",
+    "open | the glossary of a topic",
+    "reachable | heading: Glossary…"
+   ]
+  },
+  {
+   "id": "learn.topic-with-media",
+   "title": "A topic with a video but no text: each part has its place, and a prompt that came later is there",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "sites": [
+    "many"
+   ],
+   "why": "The records of this site were written before its prompts.",
+   "steps": [
+    "open | a topic with videos",
+    "says | css: :nth-match(article h2, 1) | Summary",
+    "see | css: [data-section=summary] [data-generate]",
+    "says | css: :nth-match(article h2, 2) | Media",
+    "says | css: :nth-match(.learn-group h3, 1) | Video",
+    "not-see | css: .learn-parts a:has-text('Video')",
+    "see | css: .learn-parts a:has-text('Audio')",
+    "says | css: :nth-match(article h2, 3) | Topic Prompts",
+    "see | button: Glossary",
+    "not-see | button: Feynman Explanation",
+    "says | css: :nth-match(article h2, 5) | Continue Learning",
+    "see | css: [data-section=continue-learning] [data-generate]"
+   ]
+  },
+  {
+   "id": "learn.source-missing",
+   "title": "A source names at its end what nobody has written about it",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "sites": [
+    "template",
+    "learn"
+   ],
+   "steps": [
+    "open | a source",
+    "says | css: :nth-match(article h2, 1) | Overview",
+    "says | css: :nth-match(article h2, 3) | Not written yet",
+    "click | button: Key Points",
+    "focus-in | heading: Key Points…",
+    "reachable | css: [data-section=key-points] [data-section-ai-run]"
    ]
   },
   {
@@ -1060,6 +1165,23 @@
     "count | css: [data-section-ai-panel] | 0",
     "says | css: [data-section=summary] [data-state-label] | AI draft",
     "says | css: [data-section=glossary] [data-state-label] | AI draft"
+   ]
+  },
+  {
+   "id": "learn.section-desk-first",
+   "title": "The form for a text starts with what a draft needs: the text box and the button are in one window",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=glossary] .learn-more > summary",
+    "click | css: [data-section=glossary] [data-generate]",
+    "focus-in | css: [data-section=glossary] [data-section-ai-instructions]",
+    "reachable | css: [data-section=glossary] [data-section-ai-instructions]",
+    "reachable | css: [data-section=glossary] [data-section-ai-run]"
    ]
   },
   {

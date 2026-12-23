@@ -402,22 +402,28 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>learn.topic-article-first</code> (normal) A topic is an article: its texts first, one list of what is missing last</summary>
+<details><summary><code>learn.topic-order</code> (normal) Every topic has one order: its texts, its media, the prompts with their texts, and how to go on</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *a topic*
 2. → `:nth-match(article h2, 1)` says `Summary`
 3. → `:nth-match(article h2, 2)` says `What is Bayesian regression?`
-4. → the heading **Tweets…** is not visible
-5. → the heading **HackerNews…** is not visible
-6. → `.learn-missing` says `A short film that explains the topic.`
-7. → `.learn-missing` does not say `No one has generated`
-8. Press `.learn-contents a:has-text('Glossary')`
-9. → the address contains `glossary`
-10. → the heading **Glossary…** is inside the window and nothing covers it
-11. Press the link **Not written yet**
-12. → the heading **Not written yet…** is inside the window and nothing covers it
+4. → `:nth-match(article h2, 7)` says `Media`
+5. → `:nth-match(article h2, 8)` says `Topic Prompts`
+6. → `:nth-match(article h2, 9)` says `Skills`
+7. → `:nth-match(article h2, 10)` says `Continue Learning`
+8. → `:nth-match(.learn-group h3, 1)` says `Explain it Like I'm 14`
+9. → `:nth-match(.learn-group h3, 4)` says `Glossary`
+10. → the heading **Tweets…** is not visible
+11. → the heading **Open Problems…** is not visible
+12. → the button **Feynman Explanation** is not visible
+13. Press `.learn-contents a:has-text('Topic Prompts')`
+14. → the address contains `topic-prompts`
+15. → `details[data-prompt-controls] summary` is inside the window and nothing covers it
+16. Press `.learn-contents a:has-text('Glossary')`
+17. → the address contains `glossary`
+18. → the heading **Glossary…** is inside the window and nothing covers it
 
 </details>
 
@@ -450,20 +456,53 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>learn.topic-missing-written</code> (normal) Write a part that is missing: the draft stands in its place</summary>
+<details><summary><code>learn.topic-missing-written</code> (normal) Press the name of a text that nobody has written: it is written where it will stand</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *a topic*
-2. Press `[data-section=conceptual-simplification] [data-generate]`
-3. Press `[data-section=conceptual-simplification] [data-section-ai-run]`
-4. → `[data-section=conceptual-simplification] .learn-prose` says `of the test model.`
-5. → `[data-section=conceptual-simplification] [data-state-label]` says `AI draft`
-6. Reload the page
+2. → there are 0 of `[data-section=conceptual-simplification]`
+3. Press the button **Conceptual Simplification**
+4. → the keyboard is in the heading **Conceptual Simplification…**
+5. → `[data-section=conceptual-simplification] [data-section-ai-run]` is inside the window and nothing covers it
+6. Press `[data-section=conceptual-simplification] [data-section-ai-run]`
 7. → `[data-section=conceptual-simplification] .learn-prose` says `of the test model.`
-8. Press the button **Delete AI draft…**
-9. → `[data-section=conceptual-simplification] .learn-empty` says `Rewrite the core ideas`
-10. → the keyboard is in `[data-section=conceptual-simplification] [data-generate]`
+8. → `[data-section=conceptual-simplification] [data-state-label]` says `AI draft`
+9. → `:nth-match(.learn-group h3, 5)` says `Conceptual Simplification`
+10. Reload the page
+11. → `[data-section=conceptual-simplification] .learn-prose` says `of the test model.`
+12. Press `.learn-parts button:has-text('your draft')`
+13. → the keyboard is in the heading **Conceptual Simplification…**
+14. Press the button **Delete AI draft…**
+15. → there are 0 of `[data-section=conceptual-simplification]`
+16. → the keyboard is in the button **Conceptual Simplification**
+
+</details>
+
+<details><summary><code>learn.topic-missing-given-up</code> (normal) Open the form of a missing text and close it again: the page is as before</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a topic*
+2. Press the button **Conceptual Simplification**
+3. → `[data-section=conceptual-simplification] [data-section-ai-panel]` is visible
+4. Press `[data-section=conceptual-simplification] [data-section-ai-close]`
+5. → there are 0 of `[data-section=conceptual-simplification]`
+6. → the keyboard is in the button **Conceptual Simplification**
+7. → the button **Conceptual Simplification** is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>learn.topic-missing-medium</code> (normal) Press the name of a medium that nobody has made: its studio opens with this topic</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a topic*
+2. Press `.learn-parts a:has-text('Whiteboard')`
+3. → the address contains `whiteboards/new.html?mode=topic`
+4. → `main` says `Bayesian Regression`
+5. Go back in the browser
+6. → `.learn-parts a:has-text('Document')` is visible
 
 </details>
 
@@ -472,20 +511,57 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *a topic*
-2. → the heading **Feynman Explanation…** is not visible
+2. → the button **Feynman Explanation** is not visible
 3. → `[data-prompt-toggle=feynman-explanation]` is not visible
 4. Press `details[data-prompt-controls] summary`
-5. → `details[data-prompt-controls] summary` says `5 of 13 shown`
+5. → `details[data-prompt-controls] summary` says `5 of 13 on`
 6. → the heading **Explain it Like I'm 14…** is visible
 7. Press `label:has([data-prompt-toggle=eli14])`
-8. → `details[data-prompt-controls] summary` says `4 of 13 shown`
+8. → `details[data-prompt-controls] summary` says `4 of 13 on`
 9. → the heading **Explain it Like I'm 14…** is not visible
 10. Press `label:has([data-prompt-toggle=feynman-explanation])`
-11. → `details[data-prompt-controls] summary` says `5 of 13 shown`
-12. → the heading **Feynman Explanation…** is visible
-13. Reload the page
-14. → the heading **Feynman Explanation…** is visible
-15. → the heading **Explain it Like I'm 14…** is not visible
+11. → `details[data-prompt-controls] summary` says `5 of 13 on`
+12. → `.learn-prompt-toggle-row:has([data-prompt-toggle=feynman-explanation])` says `not written yet`
+13. → `.learn-prompt-toggle-row:has([data-prompt-toggle=glossary])` does not say `not written yet`
+14. → the button **Feynman Explanation** is visible
+15. Reload the page
+16. → the button **Feynman Explanation** is visible
+17. → the heading **Explain it Like I'm 14…** is not visible
+18. → `.learn-contents a:has-text("Explain it Like I'm 14")` is not visible
+
+</details>
+
+<details><summary><code>learn.topic-with-media</code> (normal) A topic with a video but no text: each part has its place, and a prompt that came later is there</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+The records of this site were written before its prompts.
+
+1. Open the page *a topic with videos*
+2. → `:nth-match(article h2, 1)` says `Summary`
+3. → `[data-section=summary] [data-generate]` is visible
+4. → `:nth-match(article h2, 2)` says `Media`
+5. → `:nth-match(.learn-group h3, 1)` says `Video`
+6. → `.learn-parts a:has-text('Video')` is not visible
+7. → `.learn-parts a:has-text('Audio')` is visible
+8. → `:nth-match(article h2, 3)` says `Topic Prompts`
+9. → the button **Glossary** is visible
+10. → the button **Feynman Explanation** is not visible
+11. → `:nth-match(article h2, 5)` says `Continue Learning`
+12. → `[data-section=continue-learning] [data-generate]` is visible
+
+</details>
+
+<details><summary><code>learn.source-missing</code> (normal) A source names at its end what nobody has written about it</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a source*
+2. → `:nth-match(article h2, 1)` says `Overview`
+3. → `:nth-match(article h2, 3)` says `Not written yet`
+4. Press the button **Key Points**
+5. → the keyboard is in the heading **Key Points…**
+6. → `[data-section=key-points] [data-section-ai-run]` is inside the window and nothing covers it
 
 </details>
 
@@ -540,6 +616,19 @@ YouTube keeps the videos; the catalog holds their numbers.
 15. → there are 0 of `[data-section-ai-panel]`
 16. → `[data-section=summary] [data-state-label]` says `AI draft`
 17. → `[data-section=glossary] [data-state-label]` says `AI draft`
+
+</details>
+
+<details><summary><code>learn.section-desk-first</code> (normal) The form for a text starts with what a draft needs: the text box and the button are in one window</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a topic*
+2. Press `[data-section=glossary] .learn-more > summary`
+3. Press `[data-section=glossary] [data-generate]`
+4. → the keyboard is in `[data-section=glossary] [data-section-ai-instructions]`
+5. → `[data-section=glossary] [data-section-ai-instructions]` is inside the window and nothing covers it
+6. → `[data-section=glossary] [data-section-ai-run]` is inside the window and nothing covers it
 
 </details>
 
@@ -747,14 +836,21 @@ End`
 
 </details>
 
-<details><summary><code>learn.topic-link-to-hidden</code> (edge) A link to a part that the reader has switched off still shows it</summary>
+<details><summary><code>learn.topic-link-to-hidden</code> (edge) A link leads to a part that is switched off, or to its name when nobody has written it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *a part that is switched off*
-2. → the heading **Feynman Explanation…** is inside the window and nothing covers it
-3. Reload the page
-4. → the heading **Feynman Explanation…** is inside the window and nothing covers it
+2. → the keyboard is in the button **Feynman Explanation**
+3. → the button **Feynman Explanation** is inside the window and nothing covers it
+4. Reload the page
+5. → the keyboard is in the button **Feynman Explanation**
+6. Press `details[data-prompt-controls] summary`
+7. Press `label:has([data-prompt-toggle=glossary])`
+8. → the heading **Glossary…** is not visible
+9. Open the page *topics*
+10. Open the page *the glossary of a topic*
+11. → the heading **Glossary…** is inside the window and nothing covers it
 
 </details>
 

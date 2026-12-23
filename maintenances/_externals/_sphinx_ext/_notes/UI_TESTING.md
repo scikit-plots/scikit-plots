@@ -210,6 +210,7 @@ Only on this computer: `many`, the template with forty-two topics; `empty`, the 
 |---|---|---|---|
 | a page | [devel/index.html](https://scikit-plots.github.io/dev/devel/index.html) |  |  |
 | a part that is switched off |  | local build only | local build only |
+| a source |  | local build only | local build only |
 | a topic |  | local build only | local build only |
 | audios |  | [learn-ai/audios/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/audios/index.html) | [learn-ai/audios/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/audios/index.html) |
 | bookmarks |  | [learn-ai/bookmarks/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/bookmarks/index.html) | [learn-ai/bookmarks/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/bookmarks/index.html) |
@@ -235,6 +236,7 @@ Only on this computer: `many`, the template with forty-two topics; `empty`, the 
 | new video |  | [learn-ai/videos/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/videos/new.html) | [learn-ai/videos/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/videos/new.html) |
 | new whiteboard |  | [learn-ai/whiteboards/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/whiteboards/new.html) | [learn-ai/whiteboards/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/whiteboards/new.html) |
 | sources |  | [learn-ai/sources/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/sources/index.html) | [learn-ai/sources/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/sources/index.html) |
+| the glossary of a topic |  | local build only | local build only |
 | topic prompts |  | [learn-ai/topic-prompts/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/topic-prompts/index.html) | [learn-ai/topic-prompts/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/topic-prompts/index.html) |
 | topics |  | [learn-ai/topics/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/topics/index.html) | [learn-ai/topics/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/topics/index.html) |
 | videos | local build only |  |  |
