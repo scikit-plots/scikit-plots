@@ -1,0 +1,2 @@
+- A long name of a model without spaces stays inside its row in the model
+  settings of the AI assistant.
