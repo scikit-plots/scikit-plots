@@ -50,16 +50,32 @@ The media studios keep their files in the reader's browser, up to 72 MB each
 1. A record names a file by its content: `path`, `sha256`, `bytes`, `mime_type`. The path is
    `<kind>/<first two letters>/<sha256>.<ending>`. The same file has the same path everywhere, so
    storing it twice changes nothing, and it can be checked.
-2. The site says **where** its files are, with one setting:
+2. The site says **where** its files are, for each kind. One repository for each kind, named after
+   the site, is the rule:
 
-   | Site | `ai_learn_media_store` |
-   |---|---|
-   | public, any bucket or web server | `https://media.example.org/learn/` |
-   | public, Hugging Face | the address of a dataset |
-   | at home, in a class, without a network | `../media/`, a folder beside the built site |
-   | small files only, as today | empty; `/_static/…` goes on working |
+   | What | Where | Name |
+   |---|---|---|
+   | pages and records | GitHub | `scikit-plots/sphinx-ai-learn-template`, folder `docs/` |
+   | feedback | in the same repository or its own | `…-template-feedback`, see `feedback-stored-per-site-and-channel.md` |
+   | documents | GitHub or Hugging Face | `…-template-document` |
+   | pictures | GitHub or Hugging Face | `…-template-image` |
+   | audio | GitHub or Hugging Face | `…-template-audio` |
+   | video | YouTube, Hugging Face or GitHub | `…-template-video` |
 
-   Moving to another store is one line in `conf.py`. No record changes.
+   ```python
+   ai_learn_media_store = {
+       "document": "github",
+       "image": "github",
+       "audio": "huggingface",
+       "video": "youtube",
+   }
+   ```
+
+   `github` and `huggingface` follow the rule for the name; `github:<owner>/<name>` names another
+   one. An address (`https://media.example.org/learn/`) is any bucket or web server, and a folder
+   (`../media/`) is a disk at home or a site without a network. A kind that is not named stays in
+   `/_static/`, as today, and needs no repository. Moving to another store is one line in
+   `conf.py`. No record changes.
 3. A video may also be on YouTube. It has a button that opens it there. Nothing from YouTube is
    loaded before the reader presses play.
 4. **Send for review** in a media studio stores the file and proposes the record. Without a store
@@ -84,9 +100,16 @@ Read on 2026-12-23:
   has a mark of its own, `status.containsSyntheticMedia`.
 - **YouTube takes no sound files** ([formats](https://support.google.com/youtube/troubleshooter/2888402)).
   An audio needs another store, or a picture to become a video.
+- **GitHub** serves a file of a repository as it is. Measured at `raw.githubusercontent.com`: `.mp3`
+  comes as `audio/mpeg`, and a player can jump in it; `.mp4` comes as `application/octet-stream`, a
+  type that a player may refuse. With 100 MB for a file and 1 GB for a repository it is a good place
+  for documents and pictures, a place for some audio, and none for videos.
 - **Hugging Face** gives public repositories of free accounts storage on a "best effort" basis and
-  asks for content of use to others ([limits](https://huggingface.co/docs/hub/storage-limits)). The
-  Space has a key for it already.
+  asks for content of use to others ([limits](https://huggingface.co/docs/hub/storage-limits)). One
+  address may ask for 3,000 files in five minutes
+  ([rates](https://huggingface.co/docs/hub/rate-limits)). Safari could not play its videos until
+  August 2026 ([report](https://discuss.huggingface.co/t/safari-cannot-play-xet-hosted-embedded-mp4s-cdn-returns-403-auth-failed-invalid-range-for-valid-byte-range/178503)):
+  try it there before a site relies on it. The Space has a key for it already.
 - **Any S3 address** (a cloud, or MinIO on a computer at home) needs a key and a bucket.
 
 ## Proposed direction
@@ -99,7 +122,7 @@ One pull request each, in this order. Each is of use alone.
 2. **By hand** (4): the studio checks the address (it plays, its size and checksum fit) and makes
    the record. An address of YouTube works, too.
 3. **The proxy stores**: one small interface, `put(path, file)` and `has(path)`, for Hugging Face,
-   S3 and a folder. Which one, and how much a day, stands in the profile of the site.
+   GitHub, S3 and a folder. Which one, and how much a day, stands in the profile of the site.
 4. **The proxy uploads to YouTube**: unlisted, marked as made with AI, with a link to the topic. The
    maintainer makes it public in YouTube Studio, or leaves it unlisted: a page can show both.
 5. **A command that looks after the store**: files that a record names and the store lacks, a wrong
@@ -107,7 +130,8 @@ One pull request each, in this order. Each is of use alone.
 
 ## What only the maintainer can do
 
-- Choose the store of each site.
+- Choose the store for each kind of each site, and create a repository when a kind is first used.
+- Give the proxy a key that can write to these repositories only, not to the one of the pages.
 - For step 4: a Google Cloud project with the YouTube Data API, an OAuth client, one consent with
   the account of the channel, and its key as a secret of the Space. Never in a chat or a file.
 
