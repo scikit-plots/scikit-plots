@@ -49,10 +49,8 @@ All paths are under `_hf_spaces_proxy/_space/` on main `d3000196`.
   already names storage targets by `id` and `authority` (`hf-primary`,
   `github-mirror` for records; `github-learn-ai` for learn publication), each
   with its own `token_env`, and the loader requires exactly one
-  `learn-ai-publication` primary. `github-learn-ai` falls back to the records
-  mirror token (`AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR`) when
-  `AI_LEARN_GITHUB_TOKEN` is unset, so one credential can serve two
-  authorities.
+  `learn-ai-publication` primary. One key may serve both authorities; see the
+  maintainer decision of 2026-12-24 below.
 - `_utils/_rate_limit.py` keys counters by `scope` and client identity only.
 - `/v1/resource-capabilities` describes one model, not the calling site; no
   endpoint tells a page which features its site has, and only one front-end
@@ -143,6 +141,11 @@ each other.
 - Origin is an abuse boundary, never authentication. A scripted caller can
   send any Origin; per-site budgets make such abuse count against one site's
   limits, they do not prevent it.
+- One GitHub key may serve every repository of a Space (maintainer decision
+  2026-12-24): `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR` publishes AI Learn when
+  `AI_LEARN_GITHUB_TOKEN` is unset. The Scikit-plots Space runs this way. Do
+  not refuse it, and do not add variables to separate it; the log names the
+  key in use.
 - Provider keys stay on the proxy. A profile names a token environment
   variable; it never holds the value.
 - `_sphinx_llm` is frozen and out of scope.
@@ -163,8 +166,6 @@ each other.
 - A publication reference to a target `id` that does not exist, or whose
   `authority` is not `learn-ai-publication`; a referenced target whose
   `token_env` is unset (log the variable name only).
-- Two authorities resolving to one credential (the current
-  `github-learn-ai` fallback): refuse at startup instead of sharing it.
 - An empty registry; one profile; hundreds of profiles (lookup stays a
   single dictionary access).
 - A preflight `OPTIONS` from an unknown origin; `HEAD` versus `GET` on
@@ -310,9 +311,8 @@ Increments (one root cause each, each claimed first):
    `ALLOWED_ORIGINS_MODE`, `LOCAL_DEV_ORIGINS`.
 5. Bind feedback `site_id` to the principal; remove
    `FEEDBACK_ALLOWED_SITE_IDS`.
-6. Per-site learn publication: **routing done (#1268, #1269, #1270).** Left:
-   refuse the fallback to the records mirror token, so one credential never
-   serves two authorities.
+6. **Done (#1268, #1269, #1270).** Per-site learn publication. Its last part,
+   refusing a shared key, was dropped by the maintainer (2026-12-24).
 7. Per-site rate-limit scopes and per-site policy limits.
 8. Front ends read `GET /v1/site` and handle `capability_disabled`; update
    runbooks and example configs; then the same-day cutover. The AI Learn
