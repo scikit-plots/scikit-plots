@@ -45,15 +45,14 @@ ok(h.extract({text:'text'},false)==='text','shared extractor reads flat text sha
 
 const nonstream=extract('_panelApiCall');
 const streaming=extract('_panelApiCallStreaming');
-ok(nonstream.includes('_extractPanelReply(data, isAnthropic)'),'non-streaming path uses shared response extractor');
-ok(nonstream.includes('_requireStubReplyCompatibility(reply, data, activeModel)'),'non-streaming path validates stub identity before display');
-ok(streaming.includes("_extractPanelReply(data2, provider === 'anthropic')"),'JSON streaming fallback uses shared extractor');
-ok(streaming.includes('_requireStubReplyCompatibility(reply2, data2, activeModel)'),'JSON streaming fallback validates stub identity');
-ok(streaming.includes("_extractPanelReply(fbData, provider === 'anthropic')"),'getReader compatibility fallback parses OpenAI/Anthropic/flat consistently');
-ok(streaming.includes('_requireStubReplyCompatibility(fbReply, fbData, activeModel)'),'getReader fallback validates stub identity');
+const whole=extract('_takeWholeAnswer');
+ok(whole.includes('_requireStubReplyCompatibility(_extractPanelReply(data, anthropic), data, activeModel)'),'an answer that comes at once: shared extractor, stub identity checked');
+ok(whole.indexOf('_requireStubReplyCompatibility')<whole.indexOf('_appendPanelMessage'),'and that before it is shown');
+ok(nonstream.includes('await _takeWholeAnswer(response, isAnthropic,'),'non-streaming path uses it');
+ok(streaming.includes("await _takeWholeAnswer(response, provider === 'anthropic',"),'JSON streaming fallback uses it');
 ok(streaming.includes('var streamStubMeta = null'),'SSE path captures structured stub report');
 ok(streaming.includes('var validatingStub = _isBuiltInStubModel(activeModel)'),'SSE recognizes diagnostic stubs');
-ok(streaming.includes('if (!validatingStub)'),'SSE diagnostic text is buffered before validation');
+ok(streaming.includes('if (!validatingStub && ')&&streaming.includes('if (kept || validatingStub || !accumulated) return kept;'),'SSE diagnostic text is buffered before validation');
 ok(streaming.includes('_requireStubReplyCompatibility(accumulated, streamStubMeta || {}, activeModel)'),'SSE validates final identity before rendering/recording');
 ok((streaming.match(/var sseBuf = '';/g)||[]).length===1,'SSE buffer has one declaration');
 ok(src.includes("message === 'AI_STUB_MODE_MISMATCH'"),'safe diagnostic explicitly owns stub mismatch code');

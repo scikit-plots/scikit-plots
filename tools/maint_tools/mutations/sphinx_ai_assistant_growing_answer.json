@@ -70,8 +70,8 @@
     {
       "label": "the answer is recorded before its activity is complete",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        _activityResponseCompleted(activity);\n        _appendPanelMessage(accumulated,",
-      "new": "        _appendPanelMessage(accumulated,"
+      "old": "        _activityResponseCompleted(activity);\n        validatingStub = false;",
+      "new": "        validatingStub = false;"
     },
     {
       "label": "the fence that ends code is taken for one that begins it",

@@ -1,0 +1,3 @@
+- AI assistant: an answer that ends early keeps its text and says why: the length
+  limit, "Stop", a lost connection, or a page that was left. "Continue" writes the
+  rest into the same answer.

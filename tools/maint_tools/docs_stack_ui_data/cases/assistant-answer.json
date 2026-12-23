@@ -216,6 +216,208 @@
    ]
   },
   {
+   "id": "answer.long-answer-is-known",
+   "title": "The next question can be about a long answer",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:fast",
+    "press | Enter",
+    "wait | 9",
+    "says | css: .ai-assistant-panel-bubble--assistant | The end of the long answer.",
+    "fill | textbox: Your question | sample:recall",
+    "press | Enter",
+    "wait | 3",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=-1 | I know how the long answer ends."
+   ]
+  },
+  {
+   "id": "answer.cut-and-continued",
+   "title": "An answer that was cut in the middle of a file goes on, and is one file",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Try a different model",
+    "click | menuitem: demo/short…",
+    "fill | textbox: Your question | sample:script",
+    "press | Enter",
+    "wait | 2",
+    "says | css: .ai-assistant-panel-answer-end | This answer reached the length limit.",
+    "not-see | css: .ai-assistant-panel-bubble--assistant button[aria-label^='Download']",
+    "click | button: Continue",
+    "wait | 3",
+    "not-see | css: .ai-assistant-panel-answer-end",
+    "count | css: .ai-assistant-panel-bubble--assistant | 1",
+    "says | css: .ai-assistant-panel-bubble--assistant | Run it with",
+    "click | css: .ai-assistant-panel-bubble--assistant button[aria-label='Copy code']",
+    "copied | import csv\nimport sys\n\n\ndef fit(points):\n    \"\"\"Return the slope",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "wait | 1",
+    "says | css: .ai-assistant-panel-bubble--assistant | Run it with",
+    "not-see | css: .ai-assistant-panel-answer-end"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "answer.stopped-keeps-the-text",
+   "title": "Stop keeps what is written, and Continue writes the rest",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:long",
+    "press | Enter",
+    "wait | 2.5",
+    "click | button: Stop current assistant response",
+    "wait | 0.5",
+    "says | css: .ai-assistant-panel-answer-end | You stopped this answer.",
+    "says | css: .ai-assistant-panel-bubble--assistant | Step 1",
+    "not-see | css: .ai-assistant-panel-bubble--streaming",
+    "click | button: Continue",
+    "wait | 5",
+    "not-see | css: .ai-assistant-panel-answer-end",
+    "count | css: .ai-assistant-panel-bubble--assistant | 1",
+    "says | css: .ai-assistant-panel-bubble--assistant | The end of the long answer."
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "answer.breaks-off",
+   "title": "An answer that breaks off says so and can go on",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:lost",
+    "press | Enter",
+    "wait | 2",
+    "says | css: .ai-assistant-panel-answer-end | The connection was lost before this answer was complete.",
+    "says | css: .ai-assistant-panel-bubble--assistant | Step 1",
+    "click | button: Continue",
+    "wait | 5",
+    "not-see | css: .ai-assistant-panel-answer-end",
+    "says | css: .ai-assistant-panel-bubble--assistant | The end of the long answer."
+   ]
+  },
+  {
+   "id": "answer.continue-fails-once",
+   "title": "The rest cannot be had: the line says why, and the answer stays",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Try a different model",
+    "click | menuitem: demo/short…",
+    "fill | textbox: Your question | sample:script",
+    "press | Enter",
+    "wait | 2",
+    "answer | chat | 503",
+    "click | button: Continue",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-answer-end | 503",
+    "says | css: .ai-assistant-panel-bubble--assistant | Save this as a file",
+    "count | css: .ai-assistant-panel-bubble--error | 0",
+    "answer-normally",
+    "click | button: Continue",
+    "wait | 3",
+    "not-see | css: .ai-assistant-panel-answer-end",
+    "says | css: .ai-assistant-panel-bubble--assistant | Run it with"
+   ]
+  },
+  {
+   "id": "answer.continue-brings-nothing",
+   "title": "A model that only repeats itself: the line says that nothing new came",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Try a different model",
+    "click | menuitem: demo/short…",
+    "fill | textbox: Your question | sample:stuck",
+    "press | Enter",
+    "wait | 2",
+    "says | css: .ai-assistant-panel-answer-end | This answer reached the length limit.",
+    "click | button: Continue",
+    "wait | 3",
+    "says | css: .ai-assistant-panel-answer-end | The model wrote nothing new.",
+    "see | button: Continue",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "wait | 1",
+    "says | css: .ai-assistant-panel-answer-end | This answer reached the length limit."
+   ]
+  },
+  {
+   "id": "answer.left-in-the-middle",
+   "title": "Leaving the page keeps the answer so far, and it can go on",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:long",
+    "press | Enter",
+    "wait | 2.5",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "wait | 1",
+    "says | css: .ai-assistant-panel-answer-end | The page was left before this answer was complete.",
+    "says | css: .ai-assistant-panel-bubble--assistant | Step 1",
+    "click | button: Continue",
+    "wait | 5",
+    "not-see | css: .ai-assistant-panel-answer-end",
+    "says | css: .ai-assistant-panel-bubble--assistant | The end of the long answer."
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "answer.only-the-last-goes-on",
+   "title": "After the next question, only the last answer can go on",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Try a different model",
+    "click | menuitem: demo/short…",
+    "fill | textbox: Your question | sample:script",
+    "press | Enter",
+    "wait | 2",
+    "see | button: Continue",
+    "fill | textbox: Your question | And now?",
+    "press | Enter",
+    "wait | 2",
+    "count | css: .ai-assistant-panel-answer-end | 2",
+    "count | css: .ai-assistant-panel-answer-more | 1"
+   ]
+  },
+  {
    "id": "answer.message-is-visible",
    "title": "A message of the panel is on top of the panel",
    "kind": "normal",

@@ -29,7 +29,13 @@ seconds of reasoning and says how many messages came.
 A question that holds a word of :data:`SAMPLES`, such as ``sample:table``, gets
 that answer: Markdown, code or files, as real models write them. ``sample:long``
 is a page of steps with code, written over some seconds; ``sample:fast`` is five
-times as much, as fast as this computer can.
+times as much, as fast as this computer can. ``sample:recall`` says whether the end
+of such an answer came with the question. ``sample:script`` is a file, and
+``sample:lost`` breaks off in the middle without a word why. Asked for the rest,
+``sample:stuck`` only says its last line again.
+
+Asked for the rest of an answer, every model repeats its last line and goes on to
+the end, as real ones do.
 
 An answer that is asked for as a stream comes in small pieces, as from every real
 provider.
@@ -71,6 +77,31 @@ SAMPLES = {
     "sample:files": "Two files.\n\n```python file=src/app.py\na = 1\nb = 2\n```\n\n"
                     "```yaml file=conf/app.yaml\na: 1\n```",
 }
+SAMPLES["sample:script"] = '''Save this as a file:
+
+```python file=tools/fit.py
+"""Fit a line to the points of a table."""
+
+import csv
+import sys
+
+
+def fit(points):
+    """Return the slope and the shift of the line."""
+    n = len(points)
+    mean_x = sum(x for x, _ in points) / n
+    mean_y = sum(y for _, y in points) / n
+    above = sum((x - mean_x) * (y - mean_y) for x, y in points)
+    slope = above / sum((x - mean_x) ** 2 for x, _ in points)
+    return slope, mean_y - slope * mean_x
+
+
+if __name__ == "__main__":
+    with open(sys.argv[1], newline="") as table:
+        print(fit([(float(x), float(y)) for x, y in csv.reader(table)]))
+```
+
+Run it with `python tools/fit.py points.csv`.'''
 STEP = """## Step {n}
 
 Set the *step size* and compare:
@@ -91,6 +122,8 @@ print(rate)
 """
 for word, steps in (("sample:long", 30), ("sample:fast", 150)):
     SAMPLES[word] = "".join(STEP.format(n=n) for n in range(1, steps + 1)) + "The end of the long answer."
+SAMPLES["sample:lost"] = SAMPLES["sample:long"]
+SAMPLES["sample:stuck"] = SAMPLES["sample:script"]
 COUNT = {"answers": 0}
 #: Videos: name of the job -> (what was asked, when).
 JOBS = {}
@@ -131,6 +164,15 @@ def draft(text):
         "evidence_gaps": ["No source yet"], "related_questions": ["What is momentum?"],
         "metadata_questions": ["Who wrote it?"],
     }
+
+
+def rest_of(asked):
+    """Return the rest of the last answer in *asked*, from the start of its last line."""
+    written = asked.rpartition("[assistant] ")[2].partition("\n</conversation-history")[0].rstrip()
+    whole = next(sample for sample in SAMPLES.values() if written[-40:] in sample)
+    end = whole.index(written[-40:]) + 40
+    start = whole.rfind("\n", 0, end) + 1
+    return whole[start:end if "sample:stuck" in asked else None]
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -228,8 +270,8 @@ class Provider(BaseHTTPRequestHandler):
         Parameters
         ----------
         text : str
-        end : str, default "stop"
-            Why the answer ends, the ``finish_reason``.
+        end : str or None, default "stop"
+            Why the answer ends, the ``finish_reason``. With ``None`` it breaks off.
         thinks, pause : float, default 0.0
             Seconds of reasoning before the answer, and between two pieces.
         """
@@ -250,8 +292,9 @@ class Provider(BaseHTTPRequestHandler):
                 send({"content": piece})
                 if pause:
                     time.sleep(pause)
-            send({}, end)
-            self.wfile.write(b"data: [DONE]\n\n")
+            if end:
+                send({}, end)
+                self.wfile.write(b"data: [DONE]\n\n")
         except OSError:
             pass                                 # the reader pressed Stop
 
@@ -321,6 +364,8 @@ class Provider(BaseHTTPRequestHandler):
             return self.answer({"choices": [{"message": message, "finish_reason": "length"}]})
         if self.path.startswith("/v1/") and self.headers.get("Origin"):
             return self.stream(f"Answer of {model} on this computer to {len(body['messages'])} messages.", thinks=2)
+        # The proxy puts the earlier conversation before the question.
+        question = asked.rpartition("User question:")[2]
         title = f"Gradient descent, draft {COUNT['answers']}"
         if "JSON" in asked:
             text = json.dumps(draft(HOSTILE if model == "demo/hostile" else title))
@@ -328,11 +373,18 @@ class Provider(BaseHTTPRequestHandler):
             text = HOSTILE if model == "demo/hostile" else f"Answer {COUNT['answers']} of the test model."
             if self.path.startswith("/own/"):
                 text = f"Answer of {model} for {self.path.split('/')[2]}."
-            text = next((sample for word, sample in SAMPLES.items() if word in asked), text)
+            if "sample:recall" in question:
+                known = SAMPLES["sample:long"][-27:] in asked
+                text = "I know how the long answer ends." if known else "I know no long answer."
+            text = next((sample for word, sample in SAMPLES.items() if word in question), text)
         end = "length" if model == "demo/short" else "stop"
         text = text[:120] if end == "length" else text
+        if "was cut off before its end" in question:
+            text, end = rest_of(asked), "stop"
+        if "sample:lost" in question:
+            text, end = text[:900], None
         if body.get("stream"):
-            return self.stream(text, end, pause=0.01 if "sample:long" in asked else 0)
+            return self.stream(text, end, pause=0.01 if "sample:long" in question else 0)
         return self.answer({"choices": [{
             "message": {"role": "assistant", "content": text}, "finish_reason": end}]})
 

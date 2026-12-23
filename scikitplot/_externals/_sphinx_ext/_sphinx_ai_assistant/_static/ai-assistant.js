@@ -533,6 +533,9 @@
         if (d.code === 'AI_LOCAL_DENIED') {
             return 'Your browser does not let this site reach programs on this computer. Allow it in the site settings, next to the address of this page, and try again.';
         }
+        if (d.code === 'AI_CONTINUE_NO_HISTORY') {
+            return 'The AI service of this site does not get the conversation, so it cannot go on with an answer. Ask for the rest in your own words.';
+        }
         if (d.code === 'AI_LOCAL_KEY') {
             return 'The server on this computer wants its API key, or the key is wrong.';
         }
@@ -1539,6 +1542,188 @@
         if (input && typeof input.focus === 'function') input.focus();
     }
 
+    // ── How an answer ended ──────────────────────────────────────────────────
+    //
+    // A complete answer has no mark. The others keep what was written, say why
+    // there is no more, and can go on. The mark is stored with the answer
+    // (``end``), so it is there after a reload, in a saved file and in a shared
+    // copy, too.
+
+    /** ``text``: under a part of an answer. ``none``: when not a word was written. */
+    var _ANSWER_ENDS = {
+        length: { text: 'This answer reached the length limit.', more: true,
+            none: 'The model reached the length limit before it wrote an answer. It may have used it for thinking.' },
+        stopped: { text: 'You stopped this answer.', more: true, none: 'You stopped this before the answer began.' },
+        lost: { text: 'The connection was lost before this answer was complete.', more: true,
+            none: 'The connection was lost before the answer began.' },
+        left: { text: 'The page was left before this answer was complete.', more: true,
+            none: 'The page was left before the answer began.' },
+        filtered: { text: 'The provider\u2019s content filter ended this answer.', none: 'The provider\u2019s content filter allowed no answer.' },
+        size: { text: 'This answer is longer than this page can show.', none: 'This answer is longer than this page can show.' },
+        empty: { more: true, none: 'The model sent no answer.' }
+    };
+
+    /** The mark for what a provider calls ``finish_reason``; '' for a complete answer. */
+    function _answerEnd(reason) {
+        reason = String(reason || '').toLowerCase();
+        if (/^(?:length|max_tokens|max_output_tokens|model_length)$/.test(reason)) return 'length';
+        return reason === 'content_filter' || reason === 'safety' ? 'filtered' : '';
+    }
+
+    /** A mark as it was stored, or undefined. */
+    function _answerEndMark(value) {
+        return Object.prototype.hasOwnProperty.call(_ANSWER_ENDS, value) ? value : undefined;
+    }
+
+    /**
+     * An answer as it leaves the panel, in a file or a shared copy: one that is
+     * not complete says so.
+     */
+    function _answerTextToKeep(entry) {
+        var end = entry.role === 'assistant' && _ANSWER_ENDS[_answerEndMark(entry.end)];
+        if (!end) return entry.text;
+        if (!entry.text) return '[' + end.none + ']';
+        var open = _mdOpenCode(_mdPlain(entry.text));
+        return entry.text + (open ? (/\n$/.test(entry.text) ? '' : '\n') + open.prefix + open.run : '') + '\n\n[' + end.text + ']';
+    }
+
+    /**
+     * End the running answer. What it has written so far stays.
+     *
+     * @param {string} reason  ``reader``, ``superseded``, ``left``, or
+     *     ``conversation-cleared``, which keeps nothing.
+     * @param {string} label  For the list of what was done.
+     * @returns {boolean} Whether something was running.
+     */
+    function _endRunningAnswer(reason, label) {
+        var controller = _panelActiveRequestController || _fetchAbortController;
+        var activity = _activeTurnActivity;
+        var token = _panelActiveRequestToken;
+        var owner = _panelActiveStreamOwner;
+        var working = !!activity && activity.state === 'running';
+        if (!token && !controller && !working) return false;
+        // The first call has done it; a second press of Escape finds nothing to end.
+        if (token && token.cancelled) return true;
+        if (token) token.cancelled = true;
+        _panelActiveStreamOwner = null;
+        if (working) {
+            activity.cancelReason = reason;
+            _activityAddStep(activity, { id: reason, kind: 'warning', state: 'done', label: label });
+            _activityFinish(activity, 'cancelled');
+        }
+        if (token && reason !== 'conversation-cleared') {
+            if (activity) activity.end = reason === 'left' ? 'left' : 'stopped';
+            if (!owner || !owner.keep()) _keepUnanswered(activity);
+        }
+        if (owner) {
+            try {
+                var cancelled = owner.reader.cancel('AI_REQUEST_CANCELLED');
+                if (cancelled && typeof cancelled.catch === 'function') cancelled.catch(function () {});
+            } catch (_) {}
+        }
+        if (controller) { try { controller.abort(); } catch (_) {} }
+        return true;
+    }
+
+    /**
+     * Put a question that got no word of an answer into the conversation: why,
+     * and a button to ask again. Its page then goes with the question again.
+     */
+    function _keepUnanswered(activity) {
+        // With "Continue", the part that was there stays as it was.
+        if (!activity || activity.continues) return;
+        (activity.pages || []).forEach(function (url) { _stagePageContextForNextTurn(url); });
+        activity.end = activity.end || 'empty';
+        _appendPanelMessage('', 'assistant', undefined, { activity: activity });
+    }
+
+    // ── The rest of an answer ────────────────────────────────────────────────
+
+    /** What is repeated shows where the rest belongs, also after half a word. */
+    var _CONTINUE_REQUEST = 'Your last answer in this conversation was cut off before its end. Write the rest of it. ' +
+        'First repeat its last line from the beginning, or only the last sentence of a long line, then go on until the answer is complete. ' +
+        'If it ends inside a code block, go on with the code and do not open a new block. ' +
+        'Add no introduction and no remark about this request.';
+
+    /**
+     * Get the rest of the last answer. It is written into the same bubble, so that
+     * a file that was cut in the middle is one file in the end.
+     */
+    function _continueAnswer(bubble, button) {
+        var entry = _transcript[_transcript.length - 1];
+        var asked = _questionOf(_transcript.length - 1);
+        if (!asked || !entry.end || !entry.text) return;
+        button.disabled = true;
+        var free = function () { button.disabled = false; };
+        // The same files and pages as for the question.
+        handleAIPanelSubmit({
+            text: _CONTINUE_REQUEST, continues: entry, bubble: bubble,
+            attachmentContext: _splitQuestionWithAttachments(asked.text).attachmentContext,
+            pages: ((asked.resources && asked.resources.items) || []).map(function (item) { return item.sourceUrl; }).filter(Boolean)
+        }).then(free, free);
+    }
+
+    /**
+     * Put the rest of an answer behind the part that is there.
+     *
+     * What the model repeats is found by comparing letters, and is not shown
+     * twice. Of the part, nothing goes but its last line, where the model has
+     * written that line anew.
+     *
+     * @param {string} part
+     * @returns {function(string, boolean): string}  Gives the whole answer for what
+     *     has come of the rest, and whether that is all of it.
+     */
+    function _answerJoiner(part) {
+        var code = !!_mdOpenCode(_mdPlain(part));
+        var end = part.replace(/\s+$/, '');
+        var last = end.slice(end.lastIndexOf('\n') + 1).trim();
+        var before = null, from = 0;
+
+        /** How much of the beginning of *text* is the end of the part. */
+        function repeated(text) {
+            if (last && text.indexOf(last) === 0) return last.length;
+            for (var n = Math.min(text.length, end.length); n >= 12; n--) if (end.endsWith(text.slice(0, n))) return n;
+            return 0;
+        }
+
+        return function (rest, all) {
+            if (before !== null) return before + rest.slice(from);
+            // Code that is still open goes on as code: a new fence, and a line
+            // that announces it, do not belong to it.
+            var fence = code && /^(?:[^\n]*[:.!\u2026][ \t]*\n)?\s*(?:`{3,}|~{3,})([^\n]*)\n/.exec(rest);
+            from = fence ? fence[0].length : 0;
+            from += rest.slice(from).search(/\S|$/);
+            // Until it is clear where the rest begins, the part stays alone.
+            if (!all && (rest.length < 400 || end.indexOf(rest.slice(from).trim()) >= 0)) return part;
+            var again = repeated(rest.slice(from));
+            if (fence && !fence[1].trim() && !again) {
+                // This fence is the end of the code.
+                from = rest.search(/\S/);
+                again = repeated(rest.slice(from));
+            }
+            if (again) {
+                from += again;
+                before = end;
+                return before + rest.slice(from);
+            }
+            var text = rest.slice(from), open = part.slice(end.length).indexOf('\n') < 0, same = 0;
+            while (same < last.length && last.charAt(same) === text.charAt(same)) same++;
+            if (open && same >= 12) {
+                before = end.slice(0, end.length - last.length);
+            } else if (open && end === part && !/^\s/.test(rest)) {
+                // Providers drop the space or the line break before the rest.
+                before = part + (/^(?:`{3}|~{3})/.test(text) ? '\n'
+                    : !code && /^(?:#{1,6} |[-*+] |\d{1,9}[.)] |[|>])/.test(text) ? '\n\n'
+                        : /[a-z\u00c0-\u052f]$/i.test(part) && /^[a-z\u00c0-\u052f]/i.test(text) ? ' ' : '');
+            } else {
+                before = part;
+                if (!fence || !fence[1].trim()) from = 0;
+            }
+            return before + rest.slice(from);
+        };
+    }
+
     /**
      * Stop the current live model response without closing the panel UI.
      * Returns true while cancellation is pending as well, so repeated Escape
@@ -1547,37 +1732,15 @@
      * @returns {boolean}
      */
     function _stopActivePanelResponse() {
-        var controller = _panelActiveRequestController;
-        var activity = _activeTurnActivity;
-        var token = _panelActiveRequestToken;
-        var hadActive = !!token || !!controller || !!(activity && activity.state === 'running');
-        if (!hadActive) return false;
-        if (token) token.cancelled = true;
-        if (activity && activity.state === 'running') {
-            activity.cancelReason = 'reader';
-            _activityAddStep(activity, {
-                id: 'reader-stop', kind: 'warning', state: 'done', label: 'Stopped by reader'
-            });
-            _activityFinish(activity, 'cancelled');
-        }
-        var streamOwner = _panelActiveStreamOwner;
-        if (streamOwner && (!activity || streamOwner.activity === activity)) {
-            try {
-                var cancelled = streamOwner.reader && streamOwner.reader.cancel
-                    ? streamOwner.reader.cancel('AI_REQUEST_CANCELLED') : null;
-                if (cancelled && typeof cancelled.catch === 'function') cancelled.catch(function () {});
-            } catch (_) {}
-        }
+        if (!_endRunningAnswer('reader', 'Stopped by reader')) return false;
         _panelUnlockComposerAfterCancel();
-        if (!controller) return true;
-        try {
-            if (controller.signal && controller.signal.aborted) return true;
-            controller.abort();
-            return true;
-        } catch (_) {
-            return true;
-        }
+        return true;
     }
+
+    // Leaving is no failure of the network, and what is there is paid for.
+    window.addEventListener('pagehide', function () {
+        if (_endRunningAnswer('left', 'Stopped because the page was left')) _panelUnlockComposerAfterCancel();
+    });
 
     /**
      * Maximum number of turns stored in `_transcript` (and persisted to
@@ -2427,7 +2590,7 @@
             var lang = _escapeHtml(parsed.lang || '');
             // A file that is still being written is not offered as a file.
             var path = open ? '' : _escapeHtml(parsed.path || '');
-            pieces.push('<pre class="ai-md-pre"' + (lang ? ' data-lang="' + lang + '"' : '') +
+            pieces.push('<pre class="ai-md-pre"' + (open ? ' data-open="true"' : '') + (lang ? ' data-lang="' + lang + '"' : '') +
                 (path ? ' data-artifact-path="' + path + '"' : '') + '>' +
                 (lang ? '<span class="ai-md-code-lang">' + lang + '</span>' : '') +
                 '<code>' + _escapeHtml(code) + '</code></pre>');
@@ -2763,15 +2926,15 @@
      * of code looks like one that begins another.
      *
      * @param {string} text  As _mdPlain gives it.
-     * @returns {{at: number, prefix: string}|null}  Where the code begins, and what
-     *     stands before the fence in its line.
+     * @returns {{run: string, at: number, prefix: string}|null}  The fence, where the
+     *     code begins, and what stands before the fence in its line.
      */
     function _mdOpenCode(text) {
         var open = null;
         text.replace(_MD_FENCE_RE, function (all, tPre, turn, tInfo, tCode, oPre, oRun, oInfo, oCode, before, run, info, code, at) {
             var end = at + all.length;
-            if (oRun) open = { at: end - oCode.length, prefix: oPre };
-            else if (turn && (tPre + turn + tInfo + tCode).length + 1 === all.length) open = { at: end - tCode.length, prefix: tPre };
+            if (oRun) open = { run: oRun, at: end - oCode.length, prefix: oPre };
+            else if (turn && (tPre + turn + tInfo + tCode).length + 1 === all.length) open = { run: turn, at: end - tCode.length, prefix: tPre };
         });
         return open;
     }
@@ -3104,9 +3267,10 @@
         // ever counts, the unnamed remainder. Counting the full list here
         // would number a lone snippet "-2" because a named file preceded it.
         var unnamedTotal = 0;
+        function unfinished(pre) { return root.hasAttribute('data-end') && pre.hasAttribute('data-open'); }
         wraps.forEach(function (wrap) {
             var namedPre = wrap.querySelector('pre.ai-md-pre');
-            if (!namedPre || !namedPre.querySelector('code')) return;
+            if (!namedPre || !namedPre.querySelector('code') || unfinished(namedPre)) return;
             if (_generatedArtifactSafePath(namedPre.getAttribute('data-artifact-path') || '')) return;
             unnamedTotal += 1;
         });
@@ -3115,7 +3279,7 @@
         wraps.forEach(function (wrap, i) {
             var pre = wrap.querySelector('pre.ai-md-pre');
             var codeEl = pre && pre.querySelector('code');
-            if (!codeEl) { return; }
+            if (!codeEl || unfinished(pre)) { return; }
             var artifactPath = _generatedArtifactSafePath(pre.getAttribute('data-artifact-path') || '');
             if (artifactPath) { return; }
 
@@ -9855,7 +10019,7 @@
             }
             if (m.role === 'assistant' || m.role === 'error') {
                 if (answerIndex === idx) {
-                    if (m.role !== 'assistant') return null;
+                    if (m.role !== 'assistant' || !m.text) return null;
                     return {
                         answerIndex: idx,
                         query: latestUser,
@@ -10989,7 +11153,15 @@
         return parts.join('\n\n').slice(0, limit);
     }
 
-    async function _privacyPrepareDocumentationContext(cfg) {
+    /**
+     * The text of the pages that go with a question, cleaned.
+     *
+     * @param {object} cfg
+     * @param {string[]} [pages]  The addresses to take, for the rest of an answer.
+     *     Without it, those that the reader has chosen for the next question.
+     */
+    async function _privacyPrepareDocumentationContext(cfg, pages) {
+        function wanted(url) { return pages ? pages.indexOf(url) >= 0 : !_pageContextConsumed(url); }
         // A model that makes files gets the reader's text only. No page is taken,
         // so none is named under the question, and it stays for the next one.
         if (_answerKind()) return { text: '', sources: [], redactionFindings: [], invisibleRemoved: 0, hiddenRemoved: 0 };
@@ -10999,8 +11171,8 @@
         var invisibleRemoved = 0;
         var hiddenRemoved = 0;
         var currentUrl = _currentContextPageUrl();
-        var currentActive = _currentPageContextActive();
-        if (currentActive && !_pageContextConsumed(currentUrl)) {
+        var currentActive = pages ? wanted(currentUrl) : _currentPageContextActive();
+        if (currentActive && wanted(currentUrl)) {
             try {
                 var current = await _prepareCurrentPageContextItem(false);
                 if (current && current.text) {
@@ -11016,7 +11188,7 @@
         _pinnedPageContexts.forEach(function (item) {
             if (!item || !item.text) return;
             var sourceUrl = _normalizeContextPageUrl(item.sourceUrl);
-            if (!sourceUrl || _pageContextConsumed(sourceUrl)) return;
+            if (!sourceUrl || !wanted(sourceUrl)) return;
             if (currentActive && sourceUrl === currentUrl) return;
             sources.push(item);
         });
@@ -17503,6 +17675,7 @@
                     ts: Number.isFinite(Number(e.ts)) ? Number(e.ts) : null,
                     model: model,
                     activity: restoredActivity || undefined,
+                    end: e.role === 'assistant' ? _answerEndMark(e.end) : undefined,
                     file: e.role === 'assistant' ? _answerFileMeta(e.file) : undefined
                 });
             }
@@ -17579,6 +17752,14 @@
             if (activitySummary) entry.activity = activitySummary;
         }
         if (role === 'assistant' && turnMeta && turnMeta.file) entry.file = _answerFileMeta(turnMeta.file);
+        if (role === 'assistant' && turnMeta && turnMeta.activity) entry.end = _answerEndMark(turnMeta.activity.end);
+        var continued = role === 'assistant' && turnMeta && turnMeta.activity && turnMeta.activity.continues;
+        if (continued && _transcript.indexOf(continued) >= 0) {
+            // The same answer, longer. It stays where and when it was.
+            Object.assign(continued, entry, { ts: continued.ts });
+            _saveTranscript();
+            return;
+        }
         if (role === 'user' && turnMeta) {
             var resourceSource = turnMeta.resources || turnMeta.attachments;
             var resourceManifest = _sanitizeTurnResourceManifest(
@@ -17625,29 +17806,8 @@
      *   reappears every time the user starts a new chat session.
      */
     function clearConversation() {
-        var clearingController = _fetchAbortController;
-        if (_panelActiveRequestToken) _panelActiveRequestToken.cancelled = true;
-        _panelActiveRequestToken = null;
-        if (_activeTurnActivity && _activeTurnActivity.state === 'running') {
-            _activeTurnActivity.cancelReason = 'conversation-cleared';
-            _activityAddStep(_activeTurnActivity, {
-                id: 'conversation-cleared', kind: 'warning', state: 'done', label: 'Stopped because the conversation was cleared'
-            });
-            _activityFinish(_activeTurnActivity, 'cancelled');
-        }
-        if (_panelActiveStreamOwner) {
-            try {
-                var clearCancel = _panelActiveStreamOwner.reader && _panelActiveStreamOwner.reader.cancel
-                    ? _panelActiveStreamOwner.reader.cancel('AI_CONVERSATION_CLEARED') : null;
-                if (clearCancel && typeof clearCancel.catch === 'function') clearCancel.catch(function () {});
-            } catch (_) {}
-            _panelActiveStreamOwner = null;
-        }
-        if (clearingController) {
-            try { clearingController.abort(); } catch (_) {}
-        }
-        if (_panelActiveRequestController === clearingController) _panelActiveRequestController = null;
-        if (_fetchAbortController === clearingController) _fetchAbortController = null;
+        _endRunningAnswer('conversation-cleared', 'Stopped because the conversation was cleared');
+        _panelActiveRequestToken = _panelActiveRequestController = _fetchAbortController = null;
         _generatedArtifactLedger = Object.create(null);
         _generatedArtifactRefs = Object.create(null);
         _pageContextConversationGeneration += 1;
@@ -17759,7 +17919,7 @@
                 turn_index:            turnIndex,
                 message_index:         messageIndex,
                 role:                  m.role,
-                text:                  m.text,
+                text:                  _answerTextToKeep(m),
                 ts:                    m.ts   || null,
                 ts_iso:                m.ts   ? new Date(m.ts).toISOString() : null,
                 model_id:              model  ? model.id       : null,
@@ -20640,6 +20800,7 @@
                     resources: m.resources || m.attachments,
                     resourceRuntime: m.resourceRuntime || null,
                     restoredActivity: m.activity || null,
+                    end: m.end,
                     file: m.file
                 }
             );
@@ -26754,7 +26915,7 @@
     }
 
     /**
-     * Offer the models that can answer, under an answer that failed.
+     * Offer the models that can answer, under an answer that failed or stayed empty.
      *
      * Another model is never tried by itself: the reader would not know who
      * answered, and may have to pay for it.
@@ -48934,10 +49095,57 @@
         return body.querySelectorAll('[data-answer-row]').length;
     }
 
+    /**
+     * Say under an answer why there is no more of it, and offer the rest.
+     *
+     * @param {HTMLElement} bubble
+     * @param {string} text  What was written; '' for nothing.
+     * @param {string} [mark]  A key of ``_ANSWER_ENDS``; none for a complete answer.
+     * @param {string} [failure]  Why the rest could not be had.
+     */
+    function _showAnswerEnd(bubble, text, mark, failure) {
+        var line = bubble.querySelector('.ai-assistant-panel-answer-end');
+        if (line) line.remove();
+        if (!mark) { bubble.removeAttribute('data-end'); return; }
+        var end = _ANSWER_ENDS[mark];
+        bubble.setAttribute('data-end', mark);
+        // Half a file is no file: it can be read and copied, not saved.
+        bubble.querySelectorAll('pre[data-open]').forEach(function (pre) {
+            var save = pre.parentNode.querySelector('.ai-md-code-download-btn');
+            if (save) save.remove();
+        });
+        line = document.createElement('p');
+        line.className = 'ai-assistant-panel-answer-end';
+        line.setAttribute('role', 'status');
+        line.appendChild(document.createElement('span')).textContent = failure || (text ? end.text : end.none);
+        if (end.more) {
+            var more = document.createElement('button');
+            more.type = 'button';
+            more.className = 'ai-assistant-panel-answer-more';
+            more.textContent = text ? 'Continue' : 'Ask again';
+            more.addEventListener('click', function () {
+                if (text) { _continueAnswer(bubble, more); return; }
+                var asked = _questionOf(_transcript.length - 1);
+                if (asked) _askAgain(asked.text);
+            });
+            line.appendChild(more);
+        }
+        bubble.appendChild(line);
+    }
+
+    /** The question of the answer at *index* of the conversation, or null. */
+    function _questionOf(index) {
+        while (index >= 0 && _transcript[index].role !== 'user') index--;
+        return index >= 0 ? _transcript[index] : null;
+    }
+
     function _renderBubble(body, text, role, question, ts, canonicalText, turnMeta) {
         // An answer that was shown while it was written is in the page already.
         var grown = role === 'assistant' && turnMeta && turnMeta.bubble;
-        var bubble = grown || document.createElement('div');
+        var going = role === 'assistant' && turnMeta && turnMeta.activity && turnMeta.activity.continues && turnMeta.activity.bubble;
+        var bubble = grown || going || document.createElement('div');
+        // The rows of an answer that goes on are made anew, for the whole of it.
+        while (going && going.nextSibling) going.nextSibling.remove();
         bubble.className = 'ai-assistant-panel-bubble ai-assistant-panel-bubble--' + role;
 
         if (role === 'assistant' && turnMeta && turnMeta.restoredActivity) {
@@ -48959,9 +49167,12 @@
             _makeSectionsCollapsible(bubble);
             _typesetMath(bubble);
             var bubbleActivity = turnMeta && turnMeta.activity ? turnMeta.activity : null;
+            _showAnswerEnd(bubble, text, _answerEndMark(turnMeta && (turnMeta.end || (bubbleActivity && bubbleActivity.end))));
             var bubbleChangedFiles = _appendArtifactCards(bubble, bubbleActivity);
             _appendChangedFileSummary(bubble, bubbleChangedFiles, bubbleActivity);
         } else if (role === 'user') {
+            // Only the last answer can go on.
+            body.querySelectorAll('.ai-assistant-panel-answer-more').forEach(function (button) { button.remove(); });
             // A user turn owns the one-shot file provenance that was consumed by
             // this question. File contents are never reconstructed here; only
             // bounded metadata is rendered above the question text.
@@ -49175,6 +49386,12 @@
             // Timestamp — prepended before Copy so information precedes action
             // (WCAG 1.3.2).  margin-right: auto in CSS pushes buttons right.
             actions.appendChild(_buildBubbleTimeEl(ts));
+            if (role === 'assistant' && !text) {
+                // Where this model gave nothing, another one may do better.
+                if (/^(?:length|empty|filtered)$/.test(bubble.getAttribute('data-end'))) _appendModelChoice(actions);
+                body.appendChild(actions);
+                return;
+            }
 
             // Hoist question resolution before Copy so Share (inserted between
             // Copy and Retry) can use it without a second _transcript walk —
@@ -51357,6 +51574,7 @@
 
     function _activityIngestResponseMetadata(st, data) {
         if (!st || !data || typeof data !== 'object') return;
+        st.end = _answerEnd((Array.isArray(data.choices) && data.choices[0] && data.choices[0].finish_reason) || data.stop_reason);
         var steps = Array.isArray(data.activity) ? data.activity.slice(0, _TURN_ACTIVITY_MAX_STEPS) : [];
         steps.forEach(function (row) { _activityIngestWireEvent(st, row); });
         var files = Array.isArray(data.artifacts) ? data.artifacts.slice(0, _TURN_ACTIVITY_FILE_MAX_COUNT) : [];
@@ -51998,6 +52216,7 @@
         var modelInfo = (role === 'assistant')
             ? _getActiveModel(_cfg())
             : null;
+        var continued = role === 'assistant' && turnMeta && turnMeta.activity && turnMeta.activity.continues;
 
         _recordMessage(
             role,
@@ -52008,7 +52227,7 @@
         );
         // _recordMessage always pushes before returning and JS is
         // single-threaded, so the last entry is ours.
-        var entry = _transcript[_transcript.length - 1];
+        var entry = continued || _transcript[_transcript.length - 1];
         function show() {
             // Appends: bubble → action row → feedback block.
             _renderBubble(body, text, role, undefined, entry.ts, (typeof recordText === 'string' ? recordText : text),
@@ -52224,9 +52443,13 @@
      *     A question from elsewhere. It is sent as it is, and the text field
      *     with its attachments stays as the reader left it. Without it, what is
      *     in the text field is sent. An event of a button counts as nothing.
+     *     With ``continues``, the last answer goes on in its ``bubble``, see
+     *     _continueAnswer.
      */
     async function handleAIPanelSubmit(request) {
         var given = request && typeof request.text === 'string' ? request : null;
+        var continues = given && given.continues, failure;
+        var before = continues && { text: continues.text, end: continues.end };
         var input   = document.getElementById('ai-assistant-panel-input');
         var sendBtn = document.getElementById('ai-assistant-panel-send');
         if (!input) return;
@@ -52311,7 +52534,7 @@
             // removed automatically because the reader did not author them;
             // possible personal data remains advisory and can be redacted by
             // the reader before any network request is started.
-            preparedPageContext = await _privacyPrepareDocumentationContext(cfg);
+            preparedPageContext = await _privacyPrepareDocumentationContext(cfg, given && given.pages);
             var outboundCandidate = {
                 user_message: questionText,
                 attachment_context: attachmentText,
@@ -52343,7 +52566,7 @@
         // provenance and Mirror diagnostics describe the exact context selected
         // for this send. Network privacy review remains network-only above.
         if (!preparedPageContext) {
-            preparedPageContext = await _privacyPrepareDocumentationContext(cfg);
+            preparedPageContext = await _privacyPrepareDocumentationContext(cfg, given && given.pages);
         }
         if (!given && attachmentRevision !== _attachmentMutationRevision) {
             showNotification('Attachments changed while preparing this request. Review the visible batch and send again.', false);
@@ -52368,26 +52591,7 @@
         // the pending fetch() to reject with AbortError — caught in the
         // catch block below and silently ignored (no error bubble shown for
         // intentional cancellations).
-        if (_panelActiveRequestToken) _panelActiveRequestToken.cancelled = true;
-        if (_panelActiveStreamOwner) {
-            try {
-                var supersedeCancel = _panelActiveStreamOwner.reader && _panelActiveStreamOwner.reader.cancel
-                    ? _panelActiveStreamOwner.reader.cancel('AI_REQUEST_SUPERSEDED') : null;
-                if (supersedeCancel && typeof supersedeCancel.catch === 'function') supersedeCancel.catch(function () {});
-            } catch (_) {}
-            _panelActiveStreamOwner = null;
-        }
-        if (_fetchAbortController || (_activeTurnActivity && _activeTurnActivity.state === 'running')) {
-            if (_activeTurnActivity && _activeTurnActivity.state === 'running') {
-                _activeTurnActivity.cancelReason = 'superseded';
-                _activityAddStep(_activeTurnActivity, {
-                    id: 'superseded', kind: 'warning', state: 'done',
-                    label: 'Stopped because a newer request started'
-                });
-                _activityFinish(_activeTurnActivity, 'cancelled');
-            }
-            if (_fetchAbortController) { try { _fetchAbortController.abort(); } catch (_) {} }
-        }
+        _endRunningAnswer('superseded', 'Stopped because a newer request started');
         _fetchAbortController = (window.AI_COMPAT && typeof window.AI_COMPAT.createAbortController === 'function')
             ? window.AI_COMPAT.createAbortController()
             : (typeof AbortController !== 'undefined' ? new AbortController() : null);
@@ -52402,9 +52606,11 @@
         _bannerStop(false);
         _dismissSpeakBanner();
 
-        _appendPanelMessage(questionText, 'user', requestQuestion, {
-            attachments: turnAttachments
-        });
+        if (!continues) {
+            _appendPanelMessage(questionText, 'user', requestQuestion, {
+                attachments: turnAttachments
+            });
+        }
         var body = document.getElementById('ai-assistant-panel-body');
         var activityModel = _getActiveModel(cfg);
         var turnActivity = _startTurnActivity(body, {
@@ -52414,6 +52620,14 @@
                 ? (activityModel.label || activityModel.model || activityModel.id) : 'selected model'
         });
         turnActivity.readerFiles = _readerFilesOf(attachmentPlan);
+        turnActivity.pages = preparedPageContext.sources.map(function (item) { return item.sourceUrl; }).filter(Boolean);
+        if (continues) {
+            turnActivity.continues = continues;
+            turnActivity.bubble = given.bubble;
+            if (turnActivity.root) body.insertBefore(turnActivity.root, given.bubble);
+            given.bubble.querySelector('.ai-assistant-panel-answer-end').textContent = 'Writing the rest\u2026';
+            _showEnd(body);
+        }
         if (!given) input.value = '';
         // Every selected context source is one-turn transport state. Current-page
         // defaults and saved pins only make sources easy to stage; they do not
@@ -52471,6 +52685,12 @@
             }
             _activityResponseCompleted(turnActivity);
             _activityFinish(turnActivity, 'done');
+            if (continues && continues.text === before.text) {
+                // Nothing new came, so the answer still ends where it did, and why.
+                failure = 'The model wrote nothing new.';
+                continues.end = before.end;
+                _saveTranscript();
+            }
         } catch (err) {
             // AbortError is thrown when _fetchAbortController.abort() is
             // called (i.e. the user submitted a new question before this
@@ -52483,16 +52703,18 @@
             } else {
                 _activityFinish(turnActivity, 'error');
                 _log('error', '[ai-assistant][request] AI request failed.', err);
-                _appendPanelMessage(
-                    _requestFailureDisplayText(err),
-                    'error'
-                );
-                // No answer was given, so the page goes with the next question again.
-                ((preparedPageContext && preparedPageContext.sources) || []).forEach(function (item) {
-                    if (item && item.sourceUrl) _stagePageContextForNextTurn(item.sourceUrl);
-                });
+                failure = _requestFailureDisplayText(err);
+                if (!continues) {
+                    _appendPanelMessage(failure, 'error');
+                    // No answer was given, so the page goes with the next question again.
+                    turnActivity.pages.forEach(function (url) { _stagePageContextForNextTurn(url); });
+                }
             }
         } finally {
+            // Whatever has come of the rest: the line under the answer is about now.
+            if (continues && _transcript[_transcript.length - 1] === continues) {
+                _showAnswerEnd(given.bubble, continues.text, continues.end, failure);
+            }
             var stillOwnsPanelRequest = _panelActiveRequestToken === requestToken;
             if (_panelActiveRequestController === requestController) {
                 _panelActiveRequestController = null;
@@ -52781,6 +53003,9 @@
         _lastWorkingFileCaps = (proxyCaps && proxyCaps.workingFiles) || null;
         var useStructuredProxy = (proxyContract === _CHAT_CONTRACT_V1 ||
                                   proxyContract === _CHAT_CONTRACT_V2);
+        // The rest can only be written by a model that sees the beginning.
+        var continues = !!(activity && activity.continues);
+        if (continues && proxyContract === _CHAT_CONTRACT_V1) throw new Error('AI_CONTINUE_NO_HISTORY');
         if (requestResources.length && !useStructuredProxy) {
             throw new Error('AI_RESOURCE_PROXY_REQUIRED');
         }
@@ -52878,7 +53103,7 @@
             // promotes it to native role turns; this side's job is simply to
             // stay inside the declared limits and to say what it sent.
             if (proxyContract === _CHAT_CONTRACT_V2) {
-                historyPlan = _chatHistoryForRequest(proxyCaps && proxyCaps.history, true);
+                historyPlan = _chatHistoryForRequest(proxyCaps && proxyCaps.history, !continues);
                 if (historyPlan.turns.length) bodyObj.history = historyPlan.turns;
                 // The context step was written before negotiation finished, so
                 // it is rewritten here with what is actually being sent. The
@@ -52981,7 +53206,7 @@
                 model:      modelName,
                 max_tokens: maxTokens,
                 system:     systemPrompt,
-                messages:   [{ role: 'user', content: question }],
+                messages:   (continues ? _chatHistoryForRequest(null, false).turns : []).concat([{ role: 'user', content: question }]),
             };
         } else {
             bodyObj = {
@@ -52993,12 +53218,13 @@
                     { role: 'user',   content: question },
                 ],
             };
-            if (local) {
-                // Nobody checks the turns on the way, and nobody has to: they
-                // stay with the reader. No limit is sent: a server may refuse
-                // one that does not fit, and reasoning would count towards it.
-                delete bodyObj.max_tokens;
-                bodyObj.messages.splice.apply(bodyObj.messages, [1, 0].concat(_chatHistoryForRequest(null, true).turns));
+            // No limit is sent to a local server: it may refuse one that does not
+            // fit, and reasoning would count towards it.
+            if (local) delete bodyObj.max_tokens;
+            // Nobody checks the turns on the way, and nobody has to: they stay
+            // with the reader.
+            if (local || continues) {
+                bodyObj.messages.splice.apply(bodyObj.messages, [1, 0].concat(_chatHistoryForRequest(null, !continues).turns));
             }
         }
 
@@ -53111,13 +53337,20 @@
         }
 
         _activityResponseStarted(activity, response);
+        await _takeWholeAnswer(response, isAnthropic, activeModel, activity, requestController, requestToken);
+    }
+
+    /** Put an answer that comes at once into the conversation. */
+    async function _takeWholeAnswer(response, anthropic, activeModel, activity, requestController, requestToken) {
         var data = await _readResponseJsonBounded(response, _CHAT_RESPONSE_MAX_BYTES);
         _panelTurnEnsureActive(activity, requestController, requestToken);
         _activityIngestResponseMetadata(activity, data);
-        var reply = _extractPanelReply(data, isAnthropic);
-        reply = _requireStubReplyCompatibility(reply, data, activeModel);
-        _appendPanelMessage(reply || '(no response)', 'assistant', undefined, { activity: activity });
+        var reply = _requireStubReplyCompatibility(_extractPanelReply(data, anthropic), data, activeModel);
+        // Before it is recorded: the record keeps the finished activity.
         _activityResponseCompleted(activity);
+        if (!reply) { _keepUnanswered(activity); return; }
+        if (activity && activity.continues) reply = _answerJoiner(activity.continues.text)(reply, true);
+        _appendPanelMessage(reply, 'assistant', undefined, { activity: activity });
     }
 
     async function _panelApiCallStreaming(
@@ -53146,64 +53379,52 @@
         // ── Graceful fallback: proxy returned JSON instead of SSE ─────────
         // Some hosting platforms (certain PaaS providers, ZeroGPU cold-start
         // responses) buffer the stream and return a single JSON blob even when
-        // stream:true was requested.  Parse it with the same triple-shape
-        // parser used by the non-streaming path so the panel always shows a
-        // reply rather than "(no response)".
+        // stream:true was requested.
         var contentType = response.headers.get('content-type') || '';
         if (contentType.indexOf('text/event-stream') === -1 || !response.body) {
-            var data2 = await _readResponseJsonBounded(response, _CHAT_RESPONSE_MAX_BYTES);
-            _panelTurnEnsureActive(activity, requestController, requestToken);
-            _activityIngestResponseMetadata(activity, data2);
-            var reply2 = _extractPanelReply(data2, provider === 'anthropic');
-            reply2 = _requireStubReplyCompatibility(reply2, data2, activeModel);
-            _appendPanelMessage(reply2 || '(no response)', 'assistant', undefined, { activity: activity });
-            _activityResponseCompleted(activity);
+            await _takeWholeAnswer(response, provider === 'anthropic', activeModel, activity, requestController, requestToken);
             return;
         }
 
+        var reader = response.body.getReader();
         var panelBody = document.getElementById('ai-assistant-panel-body');
+        var validatingStub = _isBuiltInStubModel(activeModel);
         _hideTypingIndicator(panelBody);
 
-        var streamBubble = document.createElement('div');
+        // The rest of an answer is written into the same bubble.
+        var continued = activity && activity.continues;
+        var streamBubble = (continued && activity.bubble) || document.createElement('div');
         streamBubble.className = 'ai-assistant-panel-bubble ai-assistant-panel-bubble--assistant ai-assistant-panel-bubble--streaming';
-        panelBody.appendChild(streamBubble);
+        if (!continued) panelBody.appendChild(streamBubble);
+        var join = continued ? _answerJoiner(continued.text) : null;
         // As soon as a complete fenced file appears, publish its bounded
         // preview into the latest-revision ledger, so a reader can inspect
         // it while the rest of the answer is still arriving.
         var growing = _growingAnswer(panelBody, streamBubble, function () { _syncExplicitCodeArtifacts(streamBubble, activity); });
 
-        var accumulated = '';
-        var reader;
-        try {
-            reader = response.body.getReader();
-            _panelActiveStreamOwner = { reader: reader, activity: activity };
-        } catch (readerErr) {
-            // Some browsers (iOS Safari 14.0, partial ReadableStream) report a
-            // non-null body but throw on getReader(). Fall back to JSON parsing.
-            // The provisional streaming bubble must be removed first so the
-            // fallback cannot leave an empty/orphan assistant row behind.
-            if (streamBubble && streamBubble.parentNode) streamBubble.parentNode.removeChild(streamBubble);
-            _panelTurnEnsureActive(activity, requestController, requestToken);
-            _log('warn', '[ai-assistant] ReadableStream.getReader() failed; JSON fallback', readerErr);
-            try {
-                var fbData = await _readResponseJsonBounded(response.clone(), _CHAT_RESPONSE_MAX_BYTES).catch(function () { return {}; });
-                _panelTurnEnsureActive(activity, requestController, requestToken);
-                _activityIngestResponseMetadata(activity, fbData);
-                var fbReply = _extractPanelReply(fbData, provider === 'anthropic');
-                fbReply = _requireStubReplyCompatibility(fbReply, fbData, activeModel);
-                _appendPanelMessage(fbReply || '(no response)', 'assistant', undefined, { activity: activity });
-                _activityResponseCompleted(activity);
-            } catch (_fbErr) {
-                _panelTurnEnsureActive(activity, requestController, requestToken);
-                _appendPanelMessage('(streaming unavailable in this browser)', 'assistant', undefined, { activity: activity });
-            }
-            return;
+        var accumulated = '', kept = false;
+        /** Put what was written into the conversation. Its end is in ``activity.end``. */
+        function keep() {
+            if (kept || validatingStub || !accumulated) return kept;
+            kept = true;
+            var whole = join ? join(accumulated, true) : accumulated;
+            growing.finish(whole);
+            _appendPanelMessage(whole, 'assistant', undefined, { activity: activity, bubble: streamBubble });
+            return true;
         }
+        /** Take an answer without a word out again; one that goes on stays as it was. */
+        function dropBubble() {
+            growing.stop();
+            if (!kept && !continued && streamBubble.parentNode) streamBubble.parentNode.removeChild(streamBubble);
+        }
+        _panelActiveStreamOwner = { reader: reader, activity: activity, keep: keep };
         var decoder = new TextDecoder();
         var sseBuf = '';
         var streamBytes = 0;
         var streamStubMeta = null;
-        var validatingStub = _isBuiltInStubModel(activeModel);
+        // Why the answer is over. A server that has this field (null at first)
+        // fills it at the end, so a stream that just stops was cut on its way.
+        var why = null, awaited = false, end = '';
         // Track the current SSE event type (RFC 6455 §10.1):
         // Lines beginning with "event:" set the event type for the NEXT
         // "data:" line.  Reset to "message" after each dispatch.
@@ -53240,6 +53461,7 @@
                         continue;
                     }
                     if (ln === 'data: [DONE]') {
+                        awaited = false;
                         sseEventType = 'message';
                         continue;
                     }
@@ -53271,9 +53493,7 @@
                         if (sseEventType === 'error') {
                             if (!accumulated && fallbackBodyStr) {
                                 try { await reader.cancel(); } catch (_) {}
-                                if (streamBubble && streamBubble.parentNode) {
-                                    streamBubble.parentNode.removeChild(streamBubble);
-                                }
+                                dropBubble();
                                 await _panelApiCallStreaming(
                                     endpoint, fallbackBodyStr, provider, null, activeModel, activity, requestController, requestToken);
                                 _openReasoningCircuit(activeModel, 'reasoning-sse-fallback');
@@ -53281,9 +53501,6 @@
                             }
                             _log('error',
                                 '[ai-assistant][stream] The AI server reported a streaming error.');
-                            if (streamBubble && streamBubble.parentNode) {
-                                streamBubble.parentNode.removeChild(streamBubble);
-                            }
                             throw new Error('AI_STREAM_SERVER_ERROR');
                         }
                         try {
@@ -53294,16 +53511,18 @@
                                     model: parsed.model || (streamStubMeta && streamStubMeta.model) || ''
                                 };
                             }
-                            var delta = parsed.choices && parsed.choices[0] && parsed.choices[0].delta;
+                            var choice = (parsed.choices && parsed.choices[0]) || {}, delta = choice.delta;
+                            if ('finish_reason' in choice) { awaited = true; why = why || choice.finish_reason; }
                             if (delta && !delta.content && !accumulated && (delta.reasoning || delta.reasoning_content)) {
                                 // It may think for a minute; an empty bubble looks broken.
-                                growing.wait('Thinking\u2026');
+                                if (!join) growing.wait('Thinking\u2026');
                             } else if (delta && typeof delta.content === 'string') {
                                 accumulated += delta.content;
                                 // Stub diagnostics are small and security-sensitive. Buffer
                                 // them until identity validation so a stale mirror→echo reply
                                 // never flashes as trusted diagnostic output.
-                                if (!validatingStub) growing.show(accumulated);
+                                var soFar = join ? join(accumulated, false) : accumulated;
+                                if (!validatingStub && !(join && soFar === continued.text)) growing.show(soFar);
                             }
                         } catch (_pe) {}
                         sseEventType = 'message';
@@ -53318,9 +53537,9 @@
             }
             if (streamErr && streamErr.name === 'AbortError') {
                 try { await reader.cancel('AI_REQUEST_CANCELLED'); } catch (_) {}
-                // Intentional stop/supersede/clear must never leave a half-open
-                // streaming bubble or later record an out-of-order partial turn.
-                if (streamBubble && streamBubble.parentNode) streamBubble.parentNode.removeChild(streamBubble);
+                // _endRunningAnswer has kept what was written, in its place in
+                // the conversation. Nothing is recorded here, after it.
+                dropBubble();
                 throw streamErr;
             }
             if (streamErr && (streamErr.message === 'AI_RESPONSE_TOO_LARGE' ||
@@ -53328,7 +53547,7 @@
                 try { await reader.cancel(); } catch (_) {}
                 _log('warn', '[ai-assistant][stream] Response stopped at the browser safety limit.');
                 if (!accumulated) {
-                    if (streamBubble && streamBubble.parentNode) streamBubble.parentNode.removeChild(streamBubble);
+                    dropBubble();
                     throw streamErr;
                 }
                 _activityAddStep(activity, {
@@ -53337,7 +53556,7 @@
                     detail: 'The visible partial answer was preserved; no automatic retry was attempted.'
                 });
                 _activityFinish(activity, 'error');
-                _appendPanelMessage('The AI response was stopped at the browser safety limit; the partial answer above was preserved.', 'error');
+                end = 'size';
                 // Preserve visible partial output, but never retry a response-limit failure.
             } else {
 
@@ -53348,9 +53567,7 @@
             // could duplicate an answer or side effect.
             if (!accumulated && fallbackBodyStr) {
                 try { await reader.cancel(); } catch (_) {}
-                if (streamBubble && streamBubble.parentNode) {
-                    streamBubble.parentNode.removeChild(streamBubble);
-                }
+                dropBubble();
                 await _panelApiCallStreaming(
                     endpoint, fallbackBodyStr, provider, null, activeModel, activity, requestController, requestToken);
                 _openReasoningCircuit(activeModel, 'reasoning-stream-fallback');
@@ -53360,10 +53577,8 @@
             _log('warn',
                 '[ai-assistant][stream] Streaming connection closed unexpectedly.');
             if (!accumulated) {
-                if (streamBubble && streamBubble.parentNode) {
-                    streamBubble.parentNode.removeChild(streamBubble);
-                }
-                throw new Error('AI_STREAM_BROKEN_PIPE');
+                dropBubble();
+                throw streamErr.message === 'AI_STREAM_SERVER_ERROR' ? streamErr : new Error('AI_STREAM_BROKEN_PIPE');
             }
             _activityAddStep(activity, {
                 id: 'stream-broken-pipe', kind: 'warning', state: 'error',
@@ -53371,6 +53586,7 @@
                 detail: 'The visible partial answer was preserved; no automatic retry was attempted.'
             });
             _activityFinish(activity, 'error');
+            end = 'lost';
             // Preserve already-visible partial output instead of replacing it
             // with provider/error text. The normal finalization below records
             // exactly what the reader already saw.
@@ -53387,20 +53603,21 @@
             try {
                 accumulated = _requireStubReplyCompatibility(accumulated, streamStubMeta || {}, activeModel);
             } catch (stubCompatibilityErr) {
-                if (streamBubble && streamBubble.parentNode) {
-                    streamBubble.parentNode.removeChild(streamBubble);
-                }
+                dropBubble();
                 _appendPanelMessage(_requestFailureDisplayText(stubCompatibilityErr), 'error');
                 return;
             }
         }
 
         _panelTurnEnsureActive(activity, requestController, requestToken);
-        accumulated = accumulated || '(no response)';
-        growing.finish(accumulated);
+        if (activity) activity.end = end || (awaited && !why ? 'lost' : _answerEnd(why));
         // Before it is recorded: the record keeps the finished activity.
         _activityResponseCompleted(activity);
-        _appendPanelMessage(accumulated, 'assistant', undefined, { activity: activity, bubble: streamBubble });
+        validatingStub = false;                   // it is what it says it is
+        if (!keep()) {
+            dropBubble();
+            _keepUnanswered(activity);
+        }
     }
 
     /**

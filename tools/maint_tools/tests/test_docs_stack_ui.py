@@ -9,8 +9,10 @@ by ``docs_stack_ui.py run`` (workflow ``ci_docs_stack_ui.yml``).
 
 from __future__ import annotations
 
+import argparse
 import ast
 import importlib.util
+import io
 import json
 import shutil
 import socket
@@ -18,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -77,8 +80,9 @@ class Records(unittest.TestCase):
             ({"id": "Bad id"}, "id is lower-case"),
             ({"id": "feedback.helpful"}, "is also in feedback.json"),
             ({"known": "gone.md"}, "no ledger note"),
-            ({"hosts": ["huggingface.co"]}, "'huggingface.co' is not a name under example.com"),
-            ({"hosts": ["a.example.com.evil.test"]}, "is not a name under example.com"),
+            ({"hosts": ["huggingface.co"]}, "'huggingface.co' is not localhost or a name under example.com"),
+            ({"hosts": ["a.example.com.evil.test"]}, "is not localhost or a name under example.com"),
+            ({"hosts": ["localhost.evil.test"]}, "is not localhost or a name under example.com"),
             ({"title": ""}, "title is missing"),
         ):
             with self.subTest(words):
@@ -275,6 +279,78 @@ class NoRoom(unittest.TestCase):
             self.skipTest("node is not installed")
         out = subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout
         self.assertEqual(json.loads(out), [{"mode": "dark"}, "QuotaExceededError"])
+
+
+class Parts(unittest.TestCase):
+    """The work of one computer among several, and the reports of all."""
+
+    @staticmethod
+    def planned(number, count, **change):
+        """What one part does: site, case and window."""
+        sites, cases = UI.load()
+        args = argparse.Namespace(**{"case": [], "kind": [], "live": "", "allow": [], "part": (number, count), **change})
+        return [(site, case["id"], window) for site, case, window in UI.plan(sites, cases, list(sites["sites"]), args)]
+
+    def test_the_parts_together_are_everything_once(self):
+        everything = self.planned(1, 1)
+        self.assertEqual(len(set(everything)), len(everything))
+        for count in (2, 6):
+            parts = [self.planned(number, count) for number in range(1, count + 1)]
+            self.assertEqual(sorted(sum(parts, [])), sorted(everything))
+            self.assertLessEqual(max(map(len, parts)) - min(map(len, parts)), 1)
+
+    def test_a_public_site_gets_no_case_that_costs_money_or_publishes(self):
+        effects = {case["id"]: case["effect"] for case in UI.load()[1]}
+        planned = self.planned(1, 1, live="main")
+        self.assertTrue(planned)
+        self.assertLessEqual({effects[name] for _site, name, _window in planned}, {"none", "browser"})
+        allowed = self.planned(1, 1, live="main", allow=["model"])
+        self.assertIn("model", {effects[name] for _site, name, _window in allowed})
+        self.assertNotIn("publish", {effects[name] for _site, name, _window in allowed})
+
+    def test_a_part_that_is_none_is_refused(self):
+        self.assertEqual(UI.part("2/6"), (2, 6))
+        for text in ("0/6", "7/6", "2", "2/", "a/b", "-1/6", "2/6/7"):
+            with self.assertRaises(argparse.ArgumentTypeError, msg=text):
+                UI.part(text)
+
+    def test_reports_are_joined_and_a_missing_part_is_named(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+
+        def report(name, number, count, *cases):
+            rows = [{"site": "main", "window": "phone", "id": case, "result": result, "problem": "P", "known": "k.md",
+                     "controls": ["button x"], "used": []} for case, result in cases]
+            (folder / name).write_text(json.dumps({"contract": UI.REPORT, "part": [number, count], "rows": rows}),
+                                       encoding="utf-8")
+            return folder / name
+
+        def told(*files):
+            with redirect_stdout(io.StringIO()) as said:
+                code = UI.main(["report", *map(str, files)])
+            return code, said.getvalue()
+
+        two, one = report("2.json", 2, 2, ("a.c", "failed"), ("a.d", "known")), report("1.json", 1, 2, ("a.b", "passed"))
+        self.assertEqual([row["id"] for row in UI.joined([two, one])[0]], ["a.b", "a.c", "a.d"])
+        code, said = told(two, one)
+        self.assertEqual(code, 1)
+        self.assertEqual(said.splitlines()[:4], ["FAIL  main     phone   a.c", "        P", "known main     phone   a.d",
+                                                 "1 passed, 1 failed, 1 known, 0 fixed"])
+        self.assertEqual(told(report("whole.json", 1, 1, ("a.b", "passed")))[0], 0)
+        # What is known is shown, and what is missing is named.
+        (folder / "stopped.json").write_text("", encoding="utf-8")
+        (folder / "other.json").write_text(json.dumps({"contract": "x", "part": [2, 2], "rows": []}), encoding="utf-8")
+        for files, words in (([two], "part 1 is missing"),
+                             ([two, folder / "stopped.json"], "stopped.json is no complete report\n  part 1 is missing"),
+                             ([one, folder / "none.json"], "none.json is no complete report"),
+                             ([one, folder / "other.json"], "other.json is no complete report"),
+                             ([one, two, report("again.json", 2, 2)], "again.json is part 2 again"),
+                             ([one, report("3.json", 3, 3)], "parts of different runs: of 2 and of 3")):
+            with self.subTest(words):
+                code, said = told(*files)
+                self.assertEqual(code, 2)
+                self.assertIn(words, said)
+                self.assertRegex(said, r"\d+ passed, \d+ failed")
 
 
 class Report(unittest.TestCase):

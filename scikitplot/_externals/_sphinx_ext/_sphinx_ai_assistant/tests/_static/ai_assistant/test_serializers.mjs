@@ -19,6 +19,7 @@ function extract(name) {
 let pass=0, fail=0;
 function t(name, got, want=true) { if (got===want) pass++; else { fail++; console.log(`FAIL ${name}\n got ${JSON.stringify(got)}\n want ${JSON.stringify(want)}`); } }
 
+globalThis._answerTextToKeep = (entry) => entry.text;    // see test_answer_ends.mjs
 globalThis._TURN_RESOURCE_LIVE_MAX_ITEMS = 512;
 globalThis._CONVERSATION_SCHEMA_VERSION = '2.1';
 globalThis._SHARE_ACCEPTED_CONVERSATION_SCHEMA_VERSIONS = {'2.0':true,'2.1':true};

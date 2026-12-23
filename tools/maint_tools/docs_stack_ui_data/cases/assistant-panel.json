@@ -223,7 +223,6 @@
    "title": "Leaving the page during an answer is not reported as a network failure",
    "kind": "failure",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/leaving-during-an-answer-is-called-a-failure.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -235,7 +234,9 @@
     "reload",
     "click-if | button: Open AI Assistant",
     "says | css: #ai-assistant-panel-body | Take your time",
-    "not-says | css: #ai-assistant-panel-body | could not reach the AI endpoint"
+    "not-says | css: #ai-assistant-panel-body | could not reach the AI endpoint",
+    "says | css: .ai-assistant-panel-answer-end | The page was left before the answer began.",
+    "see | button: Ask again"
    ],
    "windows": [
     "desktop",

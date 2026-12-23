@@ -67,8 +67,8 @@ t('formulas stay as they are', /<span class="ai-md-math ai-md-math--inline">\\\(
 t('no empty line between two blocks', !md('# a\n\nb\n\n- c\n  - d\n\n> e\n\n|f|\n|-|\n|g|').includes('\n'));
 
 // What is still being written.
-is('an open fence is code to the end', 'a\n```py\nx = 1\n\n# y', '<p>a</p><pre><code>x = 1\n\n# y</code></pre>');
-is('an open fence of four with one of three in it', '````md\n```\naaa\n```\n', '<pre><code>```\naaa\n```\n</code></pre>');
+is('an open fence is code to the end', 'a\n```py\nx = 1\n\n# y', '<p>a</p><pre data-open="true"><code>x = 1\n\n# y</code></pre>');
+is('an open fence of four with one of three in it', '````md\n```\naaa\n```\n', '<pre data-open="true"><code>```\naaa\n```\n</code></pre>');
 t('an open file is not offered as a file', !md('```py file=a.py\nx = 1\n').includes('data-artifact-path') && md('```py file=a.py\nx = 1\n```').includes('data-artifact-path="a.py"'));
 is('a file keeps its bytes', '- a\n  ```py file=a.py\n  x\n  ```', '<ul><li>a<pre data-artifact-path="a.py"><code>  x\n  </code></pre></li></ul>');
 const long = '# T\n\n1. a `x`\n   - **b**\n\n|a|b|\n|-|-|\n|1|`c|d`|\n\n> q\n\n```py\nz\n```\n[l](https://x.y) \\(m\\)';
@@ -77,7 +77,7 @@ for (let i = 1; i <= long.length; i++) { const html = md(long.slice(0, i)); if (
 t('every beginning of an answer can be shown', broken === 0, broken);
 
 // Nothing of the text becomes a tag or an attribute.
-const allowed = /^<\/?(?:p|br|hr|h[1-6]|ul|ol|li|blockquote|pre|code|span|a|em|strong|del|div|table|thead|tbody|tr|th|td|input)(?: (?:class|start|href|target|rel|type|aria-label|role|tabindex|scope|data-lang|data-artifact-path)="[^"<>]*"| disabled| checked)*>$/;
+const allowed = /^<\/?(?:p|br|hr|h[1-6]|ul|ol|li|blockquote|pre|code|span|a|em|strong|del|div|table|thead|tbody|tr|th|td|input)(?: (?:class|start|href|target|rel|type|aria-label|role|tabindex|scope|data-lang|data-open|data-artifact-path)="[^"<>]*"| disabled| checked)*>$/;
 const bits = ['<img src=x onerror=a>', '"', "'", '`', '``', '```', '~~~', '\n', '\n\n', '*', '**', '_', '~~', '[', ']', '(', ')', '](', 'https://x.y/', 'javascript:', '|', '|-|-|', '- ', '1. ', '> ', '# ', '\\', '\\(', '\\)', '\\[', '\\]', '\x00', '\x00P0\x00', '\x00E60\x00', '&', '&lt;', '<br>', ' ', 'a', '    ', '[x] ', 'file="a.py" ', '!'];
 let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
 let bad = null;

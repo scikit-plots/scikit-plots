@@ -20897,6 +20897,33 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
 }
 .ai-assistant-panel-activity-stop:focus { outline: none; }
 .ai-assistant-panel-activity[data-state]:not([data-state="running"]) .ai-assistant-panel-activity-stop { display: none; }
+/* Why there is no more of an answer, and the button for the rest. */
+.ai-assistant-panel-answer-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem .6rem;
+    margin: .6rem 0 0;
+    font-size: .8125rem;
+    color: var(--pst-color-text-muted, var(--color-foreground-secondary, #6b7280));
+}
+.ai-assistant-panel-answer-end:first-child { margin-top: 0; }
+.ai-assistant-panel-answer-more {
+    min-height: 1.75rem;
+    padding: .15rem .7rem;
+    border: 1px solid currentColor;
+    border-radius: .4rem;
+    background: transparent;
+    color: var(--pst-color-text-base, var(--color-foreground-primary, #1f2937));
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.ai-assistant-panel-answer-more:hover { text-decoration: underline; }
+.ai-assistant-panel-answer-more:disabled { cursor: progress; opacity: .6; }
+@media (pointer: coarse) {
+    .ai-assistant-panel-answer-more { min-height: 2.75rem; padding-inline: 1rem; }
+}
 .ai-assistant-panel-activity-panel {
     margin: .15rem 0 0 .42rem;
     overflow: hidden;

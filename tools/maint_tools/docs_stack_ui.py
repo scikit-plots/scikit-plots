@@ -27,7 +27,8 @@ Usage
     python tools/maint_tools/docs_stack_ui.py run --html OUT   # everything, on this computer
     python tools/maint_tools/docs_stack_ui.py run --html OUT --case feedback --show
     python tools/maint_tools/docs_stack_ui.py run --live main  # the public site, safely
-    python tools/maint_tools/docs_stack_ui.py run --html OUT --json
+    python tools/maint_tools/docs_stack_ui.py run --html OUT --part 2/6 --json > 2.json
+    python tools/maint_tools/docs_stack_ui.py report 1.json 2.json --gaps
 
 Exit status: 0 when every case behaved as recorded, 1 otherwise, 2 for a
 wrong call.
@@ -44,9 +45,10 @@ opens a public site and stops every request that would cost money or publish;
 (:data:`VERBS`). A case that shows a known defect names its ledger note in
 ``known``: it must fail, and when it starts to pass the run says so, so that
 the note is closed. A case in which the reader types a server of their own names
-it in ``hosts``; only the reserved ``example.*`` names are allowed there. Besides its own expectations every case checks what must
-always hold (:func:`_always`): no script error, no dialog nobody asked for, no
-request to an unknown host, and no script planted by hostile content.
+it in ``hosts``; only ``localhost`` and the reserved ``example.*`` names are
+allowed there. Besides its own expectations every case checks what must always
+hold (:meth:`Reader.always`): no script error, no request to an unknown host,
+no script planted by hostile content, and no page wider than the window.
 Playwright is imported only by ``run``; ``check`` and ``guide`` need the
 standard library alone.
 """
@@ -79,8 +81,9 @@ GUIDE = Path("maintenances/_externals/_sphinx_ext/_notes/UI_TESTING.md")
 #: areas never change the same file.
 CASE_GUIDES = GUIDE.parent / "ui_cases"
 CONTRACT = "docs-stack.ui-cases.v1"
-#: Names that belong to nobody (RFC 2606): what a reader types as a server of their own.
-_RESERVED = re.compile(r"[a-z0-9-]+\.example\.(com|net|org)")
+REPORT = "docs-stack.ui-report.v1"
+#: What a reader types as a server of their own: this computer, or a name that belongs to nobody (RFC 2606).
+_TYPED = re.compile(r"localhost|[a-z0-9-]+\.example\.(com|net|org)")
 KINDS = ("normal", "edge", "failure", "hostile")
 EFFECTS = ("none", "browser", "model", "publish")
 SITE_PORT, PROXY_PORT, PROVIDER_PORT = 8900, 8901, 9201
@@ -304,8 +307,8 @@ def _case_problems(case, sites, root):
         if window not in WINDOWS:
             yield f"unknown window {window!r}"
     for host in case["hosts"]:
-        if not _RESERVED.fullmatch(host):
-            yield f"hosts: {host!r} is not a name under example.com, example.net or example.org"
+        if not _TYPED.fullmatch(host):
+            yield f"hosts: {host!r} is not localhost or a name under example.com, example.net or example.org"
     if case["known"] and not (root / "upcoming_changes" / case["known"]).is_file():
         yield f"known: no ledger note upcoming_changes/{case['known']} (closed? then drop 'known')"
     pages, expects = set(), False
@@ -1137,6 +1140,54 @@ def perform(browser, case, base, site, *, window, allow, live, shots=None):
             "seconds": round(time.monotonic() - started, 1)}
 
 
+def part(text):
+    """Read ``2/6``, the second of six parts, for the command line."""
+    found = re.fullmatch(r"(\d+)/(\d+)", text)
+    if not found or not 1 <= int(found[1]) <= int(found[2]):
+        raise argparse.ArgumentTypeError(f"{text!r} is not like 2/6, the second of six parts")
+    return int(found[1]), int(found[2])
+
+
+def plan(sites, cases, names, args):
+    """
+    Return what a run has to do.
+
+    Parameters
+    ----------
+    sites : dict
+    cases : list of dict
+    names : list of str
+        The sites that are there.
+    args : argparse.Namespace
+        ``case``, ``kind``, ``live``, ``allow`` and ``part``.
+
+    Returns
+    -------
+    list of (str, dict, str)
+        Site, case and window. The second of six parts holds the second of
+        every six, so all parts take about as long, and together they hold
+        everything once.
+    """
+    out = []
+    for name in names:
+        pages = sites["sites"][name]["pages"]
+        for case in select(cases, site=name, words=args.case, kinds=args.kind):
+            opened = {split_step(s)[1][0] for s in case["steps"] if s.startswith("open | ")}
+            if args.live and (case["effect"] not in ("none", "browser", *args.allow)
+                              or any(pages[page].startswith("!") for page in opened)):
+                continue
+            out += [(name, case, window) for window in case["windows"]]
+    number, count = args.part
+    return out[number - 1::count]
+
+
+def as_text(row):
+    """Return one row of a report as a line for people, and what went wrong below it."""
+    mark = {"passed": "ok   ", "failed": "FAIL ", "known": "known", "fixed": "FIXED"}[row["result"]]
+    return (f"{mark} {row['site']:8} {row['window']:7} {row['id']}"
+            + (f"\n        {row['problem']}" if row["result"] == "failed" else ""))
+
+
 def run(sites, cases, args):
     """Perform the selected cases; returns the rows of the report."""
     from playwright.sync_api import sync_playwright  # noqa: PLC0415 - only here needed
@@ -1148,24 +1199,15 @@ def run(sites, cases, args):
         raise UIError(f"{args.html} holds no built site; run 'build' first")
     if args.shots:
         Path(args.shots).mkdir(parents=True, exist_ok=True)
-    rows = []
+    rows, todo = [], plan(sites, cases, names, args)
 
     def visit(name, base, before=lambda: None):
-        site = sites["sites"][name]
-        for case in select(cases, site=name, words=args.case, kinds=args.kind):
-            opened = {split_step(s)[1][0] for s in case["steps"] if s.startswith("open | ")}
-            if args.live and (case["effect"] not in ("none", "browser", *allow)
-                              or any(site["pages"][page].startswith("!") for page in opened)):
-                continue
-            for window in case["windows"]:
-                before()
-                row = {"site": name, **perform(browser, case, base, site, window=window, allow=allow,
-                                               live=bool(args.live), shots=args.shots)}
-                rows.append(row)
-                if not args.json:
-                    mark = {"passed": "ok   ", "failed": "FAIL ", "known": "known", "fixed": "FIXED"}[row["result"]]
-                    print(f"{mark} {name:8} {window:7} {row['id']}"  # noqa: T201
-                          + (f"\n        {row['problem']}" if row["result"] == "failed" else ""), flush=True)
+        for case, window in [(case, window) for site, case, window in todo if site == name]:
+            before()
+            row = {"site": name, **perform(browser, case, base, sites["sites"][name], window=window, allow=allow,
+                                           live=bool(args.live), shots=args.shots)}
+            rows.append(row)
+            print(as_text(row), file=sys.stderr if args.json else sys.stdout, flush=True)  # noqa: T201
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=args.browser or None, headless=not args.show,
@@ -1173,19 +1215,53 @@ def run(sites, cases, args):
         if args.live:
             visit(args.live, sites["sites"][args.live]["url"])
         else:
-            for name in names:
-                chosen = select(cases, site=name, words=args.case, kinds=args.kind)
-                server = serve(Path(args.html) / name) if chosen else None
+            for name in dict.fromkeys(site for site, _case, _window in todo):
+                server = serve(Path(args.html) / name)
                 try:
-                    if chosen:
-                        with Stack(args.python) as stack:
-                            visit(name, f"http://127.0.0.1:{SITE_PORT}/", stack.forget)
+                    with Stack(args.python) as stack:
+                        visit(name, f"http://127.0.0.1:{SITE_PORT}/", stack.forget)
                 finally:
-                    if server:
-                        server.shutdown()
-                        server.server_close()
+                    server.shutdown()
+                    server.server_close()
         browser.close()
     return rows
+
+
+def joined(files):
+    """
+    Join the JSON reports of the parts of one run.
+
+    Parameters
+    ----------
+    files : list of pathlib.Path
+
+    Returns
+    -------
+    rows : list of dict
+        The rows of every part that is there.
+    problems : list of str
+        Why these are not everything: a part that did not finish, is missing,
+        is there twice, or belongs to another run.
+    """
+    parts, problems, counts = {}, [], set()
+    for path in files:
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+            number, count = doc["part"]
+            rows = doc["rows"] if doc["contract"] == REPORT else None
+        except (OSError, ValueError, KeyError, TypeError):
+            rows = None
+        if rows is None:
+            problems.append(f"{path.name} is no complete report")
+        elif number in parts:
+            problems.append(f"{path.name} is part {number} again")
+        else:
+            parts[number] = rows
+            counts.add(count)
+    if len(counts) > 1:
+        problems.append(f"the reports are parts of different runs: of {' and of '.join(map(str, sorted(counts)))}")
+    problems += [f"part {number} is missing" for number in range(1, max(counts, default=0) + 1) if number not in parts]
+    return [row for number in sorted(parts) for row in parts[number]], problems
 
 
 def gaps(rows):
@@ -1232,9 +1308,15 @@ def main(argv=None):
     go.add_argument("--shots", default="", help="save a picture of every failure here")
     go.add_argument("--browser", default="chrome", help="chrome, msedge or '' for Playwright's own")
     go.add_argument("--python", default=sys.executable, help="interpreter with the proxy's requirements")
+    go.add_argument("--part", type=part, default=(1, 1), metavar="K/N",
+                    help="only the K-th of N parts, for N computers at once")
     go.add_argument("--gaps", action="store_true", help="list the controls no case uses; run all cases for this")
-    go.add_argument("--json", action="store_true")
+    go.add_argument("--json", action="store_true", help="print the report as JSON, and the progress on standard error")
+    told = commands.add_parser("report", help="join the JSON reports of several parts")
+    told.add_argument("files", nargs="+", type=Path)
+    told.add_argument("--gaps", action="store_true", help="list the controls no case uses")
     args = parser.parse_args(argv)
+    problems = []
     try:
         sites, cases = load()
         if args.command == "build":
@@ -1255,15 +1337,21 @@ def main(argv=None):
                               + "\nrun: python tools/maint_tools/docs_stack_ui.py guide")
             print(f"docs stack UI cases: PASS ({len(cases)} cases, {len(sites['sites'])} sites)")  # noqa: T201
             return 0
-        public = [name for name, row in sites["sites"].items() if row["url"]]
-        if args.live and args.live not in public:
-            raise UIError(f"no public site {args.live!r}; one of {', '.join(public)}")
-        rows = run(sites, cases, args)
+        if args.command == "run":
+            public = [name for name, row in sites["sites"].items() if row["url"]]
+            if args.live and args.live not in public:
+                raise UIError(f"no public site {args.live!r}; one of {', '.join(public)}")
+            rows = run(sites, cases, args)
+        else:
+            rows, problems = joined(args.files)
+            for row in rows:
+                if row["result"] != "passed":
+                    print(as_text(row))  # noqa: T201
     except UIError as exc:
         print(f"docs_stack_ui: {exc}", file=sys.stderr)  # noqa: T201
         return 1 if args.command == "check" else 2
-    if args.json:
-        print(json.dumps({"contract": "docs-stack.ui-report.v1", "rows": rows,
+    if args.command == "run" and args.json:
+        print(json.dumps({"contract": REPORT, "part": args.part, "rows": rows,
                           "gaps": [name for name, _case in gaps(rows)]}, indent=1))  # noqa: T201
     else:
         count = {name: sum(row["result"] == name for row in rows) for name in ("passed", "failed", "known", "fixed")}
@@ -1276,6 +1364,9 @@ def main(argv=None):
             print(f"\n{len(missing)} control(s) that no case uses (control, a case that shows it):")  # noqa: T201
             for name, case in missing:
                 print(f"  {name}  ({case})")  # noqa: T201
+    if problems:
+        print("\nNot everything was done:\n  " + "\n  ".join(problems))  # noqa: T201
+        return 2
     return int(any(row["result"] in ("failed", "fixed") for row in rows))
 
 
