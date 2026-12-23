@@ -83,7 +83,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
 9. Press the button **Show my models**
 10. Wait 1 s
-11. → `.ai-assistant-panel-own-key-status` says `4 models`
+11. → `.ai-assistant-panel-own-key-status` says `models. Choose one`
 12. Type into `#ai-assistant-own-key-model`: `own/small`
 13. Press `.ai-assistant-panel-own-key button[type=submit]`
 14. Wait 0.5 s
@@ -117,7 +117,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 17. → `.ai-assistant-panel-answer-file img` is visible
 18. → the link **Download** is visible
 19. → `.ai-assistant-panel-user-turn-attachments` is not visible
-20. Press the button **Change this image**
+20. Press the button **Use this image**
 21. → `#ai-assistant-panel-image-note` says `Changing your image`
 22. Type into the textbox **Your question**: `At night`
 23. Press the key `Enter`
@@ -151,8 +151,39 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 18. → `.ai-assistant-panel-answer-file audio` is visible
 19. → `.ai-assistant-panel-answer-file` says `AI voice Puck`
 20. → the link **Download** is visible
-21. → the button **Change this image** is not visible
+21. → the button **Use this image** is not visible
 22. → `.ai-assistant-panel-user-turn-attachments` is not visible
+
+</details>
+
+<details><summary><code>models.own-key-makes-a-video</code> (normal) A description becomes a video, and the reader can go on meanwhile</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Google Gemini` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Choose `A video` in `#ai-assistant-own-key-answers`
+10. Type into `#ai-assistant-own-key-model`: `own/film-video`
+11. Press `.ai-assistant-panel-own-key-keep input`
+12. Press `.ai-assistant-panel-own-key button[type=submit]`
+13. Wait 0.5 s
+14. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+15. Type into the textbox **Your question**: `A red fox runs`
+16. Press the key `Enter`
+17. Wait 1 s
+18. → `.ai-assistant-panel-answer-file` says `is making the video`
+19. → the textbox **Your question** can be used
+20. Wait 11 s
+21. → `.ai-assistant-panel-answer-file video` is visible
+22. → `.ai-assistant-panel-answer-file` says `AI video`
+23. → the link **Download** is visible
+24. → `.ai-assistant-panel-answer-file progress` is not visible
 
 </details>
 
@@ -408,6 +439,64 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>models.own-key-video-follows-to-the-next-page</code> (edge) A paid video arrives on another page, where the panel is closed</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `OpenRouter` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Choose `A video` in `#ai-assistant-own-key-answers`
+10. Type into `#ai-assistant-own-key-model`: `own/film-video`
+11. Press `.ai-assistant-panel-own-key-keep input`
+12. Press `.ai-assistant-panel-own-key button[type=submit]`
+13. Wait 0.5 s
+14. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+15. Type into the textbox **Your question**: `A red fox runs`
+16. Press the key `Enter`
+17. Wait 4 s
+18. Open the page *home*
+19. Wait 2 s
+20. → `.ai-assistant-notification` says `Your video is ready`
+21. Press the button **Open AI Assistant** if it is shown
+22. Wait 1 s
+23. → `.ai-assistant-panel-answer-file video` is visible
+
+</details>
+
+<details><summary><code>models.own-key-video-can-be-stopped</code> (edge) Stop ends the job, or says that the provider cannot</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `OpenRouter` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Choose `A video` in `#ai-assistant-own-key-answers`
+10. Type into `#ai-assistant-own-key-model`: `own/film-video`
+11. Press `.ai-assistant-panel-own-key-keep input`
+12. Press `.ai-assistant-panel-own-key button[type=submit]`
+13. Wait 0.5 s
+14. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+15. Type into the textbox **Your question**: `sample:slow`
+16. Press the key `Enter`
+17. Wait 1 s
+18. Press the button **Stop**
+19. Wait 0.5 s
+20. → `.ai-assistant-notification.is-error, .ai-assistant-notification >> nth=-1` says `It goes on, and is billed`
+21. → the button **Stop** is not visible
+
+</details>
+
 <details><summary><code>models.own-key-refused</code> (failure) A wrong key is said at the form, before a question is asked</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
@@ -498,6 +587,40 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>models.own-key-video-waits-for-its-key</code> (failure) Without the key the video waits, and is not made twice</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Google Gemini` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Choose `A video` in `#ai-assistant-own-key-answers`
+10. Type into `#ai-assistant-own-key-model`: `own/film-video`
+11. Press `.ai-assistant-panel-own-key button[type=submit]`
+12. Wait 0.5 s
+13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+14. Type into the textbox **Your question**: `A red fox runs`
+15. Press the key `Enter`
+16. Wait 4 s
+17. Reload the page
+18. Press the button **Open AI Assistant** if it is shown
+19. Wait 1 s
+20. → `.ai-assistant-panel-answer-file` says `Enter it again to get the video`
+21. Press the button **Enter the key**
+22. Wait 0.6 s
+23. → `#ai-assistant-own-key-model` holds `own/film-video`
+24. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+25. Press `.ai-assistant-panel-own-key button[type=submit]`
+26. Wait 2 s
+27. → `.ai-assistant-panel-answer-file video` is visible
+
+</details>
+
 <details><summary><code>models.own-key-image-is-no-script</code> (hostile) An SVG in place of the image is refused</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -545,5 +668,32 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 16. Wait 2 s
 17. → `.ai-assistant-panel-bubble--error` says `could not be read`
 18. → `.ai-assistant-panel-answer-file` is not visible
+
+</details>
+
+<details><summary><code>models.own-key-video-is-no-script</code> (hostile) A script in place of the video is refused, and the job is kept</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Use your own API key**
+7. Choose `Google Gemini` in `#ai-assistant-own-key-provider`
+8. Type into `#ai-assistant-own-key-key`: `test-key-of-a-reader`
+9. Choose `A video` in `#ai-assistant-own-key-answers`
+10. Type into `#ai-assistant-own-key-model`: `own/film-video`
+11. Press `.ai-assistant-panel-own-key-keep input`
+12. Press `.ai-assistant-panel-own-key button[type=submit]`
+13. Wait 0.5 s
+14. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+15. Type into the textbox **Your question**: `sample:svg`
+16. Press the key `Enter`
+17. Wait 12 s
+18. → `.ai-assistant-panel-answer-file` says `could not be read`
+19. → `.ai-assistant-panel-answer-file video` is not visible
+20. → the button **Check again** is visible
 
 </details>

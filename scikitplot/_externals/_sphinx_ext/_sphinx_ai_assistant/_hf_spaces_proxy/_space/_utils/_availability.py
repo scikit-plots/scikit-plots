@@ -103,6 +103,10 @@ _MESSAGES = {
         "It took too long. The AI provider may still have made and billed it, so look "
         "at your account before you try again."
     ),
+    "OWN_KEY_JOB_GONE": (
+        "The AI provider does not have this video any more, or it was made with another "
+        "key."
+    ),
     "OWN_KEY_MEDIA_UNREADABLE": (
         "The AI provider's answer could not be read. It may have been billed, so look "
         "at your account before you try again."

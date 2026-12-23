@@ -1,0 +1,3 @@
+- AI assistant: with their own key for Google Gemini or OpenRouter, readers can
+  make videos, also from an image. They can go on reading and change the page
+  meanwhile; the video arrives there and is never made twice.

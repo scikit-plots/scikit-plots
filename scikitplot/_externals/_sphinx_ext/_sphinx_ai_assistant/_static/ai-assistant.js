@@ -354,7 +354,7 @@
     var _DIAGNOSTIC_MAX_CHARS = 320;
     var _DIAGNOSTIC_MAX_ARRAY = 32;
     var _DIAGNOSTIC_MAX_KEYS = 64;
-    var _SAFE_PROXY_ERROR_CODE_RE = /^(?:PROXY_(?:ORIGIN_NOT_ALLOWED|CHAT_CONTRACT_INVALID|MODEL_NOT_ALLOWED|USER_MESSAGE_INVALID|CONTEXT_INVALID|REASONING_INVALID)|UPSTREAM_(?:AUTH_OR_ACCESS_REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|RATE_LIMITED|SERVICE_ERROR|REQUEST_REJECTED)|OWN_KEY_(?:REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|LIST_FAILED|NO_MEDIA|NO_MEDIA_QUOTA|MEDIA_TIMEOUT|MEDIA_UNREADABLE|MEDIA_REQUEST))$/;
+    var _SAFE_PROXY_ERROR_CODE_RE = /^(?:PROXY_(?:ORIGIN_NOT_ALLOWED|CHAT_CONTRACT_INVALID|MODEL_NOT_ALLOWED|USER_MESSAGE_INVALID|CONTEXT_INVALID|REASONING_INVALID)|UPSTREAM_(?:AUTH_OR_ACCESS_REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|RATE_LIMITED|SERVICE_ERROR|REQUEST_REJECTED)|OWN_KEY_(?:REJECTED|OUT_OF_CREDIT|MODEL_NOT_AVAILABLE|LIST_FAILED|NO_MEDIA|NO_MEDIA_QUOTA|MEDIA_TIMEOUT|MEDIA_UNREADABLE|MEDIA_REQUEST|JOB_GONE))$/;
 
     /**
      * Sanitize diagnostic text before it reaches DevTools.
@@ -525,19 +525,19 @@
             return 'Files cannot be sent with your own key yet. Remove them, or choose a model of this site.';
         }
         if (d.code === 'AI_IMAGE_TEXT_TOO_LONG') {
-            return 'This description is too long for an image. The limit is 12,000 characters.';
+            return 'This description is too long. The limit is 12,000 characters.';
         }
         if (d.code === 'AI_SPEECH_TEXT_TOO_LONG') {
             return 'This text takes too long to say. The limit is 4,000 letters, about five minutes, or 1,333 Chinese, Japanese or Korean characters.';
         }
         if (d.code === 'AI_IMAGE_GONE') {
-            return 'The image you wanted to change is not kept any more. Nothing was sent. Send the description again to make a new image.';
+            return 'The image you wanted to use is not kept any more. Nothing was sent. Send the description again to go on without it.';
         }
         if (d.code === 'OWN_KEY_NO_MEDIA') {
             return 'The model made nothing. It may have declined, or it answers in text only. Say it differently, or choose a model made for this.';
         }
         if (d.code === 'OWN_KEY_NO_MEDIA_QUOTA') {
-            return 'The provider allows your key none of these. Google, for one, makes images and speech only with billing switched on. Waiting does not help.';
+            return 'The provider allows your key none of these. Google, for one, makes images, speech and video only with billing switched on. Waiting does not help.';
         }
         if (d.code === 'OWN_KEY_MEDIA_TIMEOUT') {
             return 'It took too long. The provider may still have made and billed it, so look at your account before you try again.';
@@ -545,8 +545,11 @@
         if (d.code === 'OWN_KEY_MEDIA_UNREADABLE') {
             return 'The provider\u2019s answer could not be read. It may have been billed, so look at your account before you try again.';
         }
+        if (d.code === 'OWN_KEY_JOB_GONE') {
+            return 'The provider does not have this video any more, or it was made with another key.';
+        }
         if (d.code === 'OWN_KEY_MEDIA_REQUEST') {
-            return 'This cannot be made here. The text may take too long to say, the image to change may be too large, or the provider does not make this.';
+            return 'This cannot be made here. The text may take too long to say, the image may be too large, or the provider does not make this.';
         }
         if (d.code === 'OWN_KEY_REJECTED') {
             return 'The provider did not accept your key for this. Check that the key is complete, still valid and may use this model.';
@@ -3238,6 +3241,7 @@
             // DOM at all — the pill is built lazily by createAIPanel() if the
             // reader later opens and minimizes the panel.
             _applyPanelTriggerVisibility('idle');
+            _followStoredJobs();
         }
     }
 
@@ -6416,7 +6420,15 @@
         return Math.min(10000, Math.max(3000, String(message).length * 70));
     }
 
-    function showNotification(message, isError) {
+    /**
+     * Show a short message.
+     *
+     * @param {string} message
+     * @param {boolean} [isError]
+     * @param {number} [duration]  Milliseconds, for news that the reader does
+     *     not expect; by default as long as the text needs.
+     */
+    function showNotification(message, isError, duration) {
         var region = _notificationRegion(isError);
         _placeNotifications(region.parentNode);
         var el = document.createElement('div');
@@ -6427,7 +6439,7 @@
         setTimeout(function () {
             el.classList.remove('show');
             setTimeout(function () { el.remove(); }, 300);
-        }, _notificationDuration(message));
+        }, duration || _notificationDuration(message));
     }
 
     /**
@@ -7533,7 +7545,7 @@
      */
     var _ANSWER_KINDS = {
         image: {
-            path: '/v1/own-key/image', field: 'prompt', limit: 12000, tooLong: 'AI_IMAGE_TEXT_TOO_LONG',
+            path: '/v1/own-key/image', field: 'prompt', limit: 12000, takesImage: true, tooLong: 'AI_IMAGE_TEXT_TOO_LONG',
             types: { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' },
             choice: 'An image', by: 'Images made by ', next: ' makes an image of your next description.',
             about: 'The model gets your description only, not the page. Each image is billed.',
@@ -7547,6 +7559,16 @@
             about: 'The model says your text word for word. It gets that text only, not the page, and answers no questions. Each one is billed.',
             placeholder: 'Text to speak\u2026', name: 'Audio', doing: 'Speaking the text', done: 'Spoke the text',
             wait: 'This can take a minute. Only your text is sent, not the page.'
+        },
+        video: {
+            // A job: the proxy answers with its name, and the file comes later.
+            path: '/v1/own-key/video', field: 'prompt', limit: 12000, tooLong: 'AI_IMAGE_TEXT_TOO_LONG', takesImage: true, job: true,
+            types: { 'video/mp4': 'mp4', 'video/webm': 'webm' }, maxBytes: 68 * 1024 * 1024,
+            choice: 'A video', by: 'Videos made by ', next: ' makes a video of your next description.',
+            about: 'The model gets your description only, not the page. Each video is billed, often much more than an image. It takes minutes; ' +
+                'with \u201cKeep it until this tab closes\u201d it also arrives after you changed the page.',
+            placeholder: 'Describe a video\u2026', name: 'Video', doing: 'Starting the video', done: 'Started the video',
+            wait: 'Only your description is sent, not the page.'
         }
     };
     /** Names of voices, as the proxy takes them. */
@@ -26380,12 +26402,13 @@
                 'The assistant asks the service what it offers now. Nothing you typed is part of that.', service);
         }
         if (chat && model && model.own_key && _isAnswerKind(model.answers)) {
-            var speech = model.answers === 'speech';
-            row('question', speech ? 'Sending a text to be spoken' : 'Sending a description of an image',
-                (speech ? 'The text' : 'The description, and the image it should change if you chose one') +
+            var speech = model.answers === 'speech', video = model.answers === 'video';
+            row('question', speech ? 'Sending a text to be spoken' : 'Sending a description of ' + (video ? 'a video' : 'an image'),
+                (speech ? 'The text' : 'The description, and an image if you chose one') +
                 '. This page and earlier questions do not go. Your own API key goes with it.',
                 chat + ', and from there to ' + provider,
-                'The service asks Google to keep nothing; Google does otherwise. The rules of the provider apply.');
+                (video ? 'Google has to store the request until the video is done; it is asked to delete it when the video is here.'
+                    : 'The service asks Google to keep nothing; Google does otherwise.') + ' The rules of the provider apply.');
         } else if (chat) {
             row('question', 'Sending a question',
                 'The question, the earlier questions and answers of this conversation, the files you added, and the text of ' +
@@ -26458,7 +26481,7 @@
             ? 'Until this tab closes: the conversation and a question you have not sent. \u201cStart a new chat\u201d deletes both.'
             : 'The conversation, until you reload or leave the page.');
         if (_persistEnabled() && _answerFileMark()) {
-            add(list, 'li', 'Images and audio you made: until \u201cStart a new chat\u201d, or until the assistant is opened more than a day later.');
+            add(list, 'li', 'Images, audio and videos you made: until \u201cStart a new chat\u201d, or until the assistant is opened more than a day later.');
         }
         add(list, 'li', 'Until you remove it: bookmarks, endpoint profiles, models you added, and your choices in the menus.');
         if (rows.some(function (one) { return one.id === 'share'; })) {
@@ -26665,7 +26688,7 @@
     //   * without an answer the configured list is used as it is.
 
     var _MODEL_CATALOG_CONTRACT = 'scikitplot-generation-catalog-v1';
-    var _MODEL_CATALOG_KEY = 'ai-assistant-model-catalog:v5:';
+    var _MODEL_CATALOG_KEY = 'ai-assistant-model-catalog:v6:';
     var _MODEL_CATALOG_TTL_MS = 5 * 60 * 1000;
     /** Added models of one provider; the list has a search, pages and a provider filter. */
     var _MODEL_CATALOG_MAX_ADDED = 64;
@@ -27145,6 +27168,8 @@
         });
         if (Object.keys(kept).length) _ssSet(_OWN_KEY_STORE, JSON.stringify(kept));
         else _ssDel(_OWN_KEY_STORE);
+        // A video may have waited for the key.
+        if (key) Object.keys(_answerJobs).forEach(function (id) { _checkJob(_answerJobs[id]); });
     }
 
     function _ownKeyFor(provider, origin) {
@@ -27487,7 +27512,7 @@
 
     // ── Answers that are files ──────────────────────────────────────────────
     //
-    // A model of the reader's own key may answer with an image or with speech.
+    // A model of the reader's own key may answer with an image, speech or a video.
     // Making one costs the reader money, so it must not be lost to a click on
     // the next page: while the conversation is remembered, its files are kept
     // in this browser (IndexedDB), under a random name that only this
@@ -27501,16 +27526,26 @@
     // files that readers have now without anybody who removes them.
     var _ANSWER_FILE_DB = 'ai-assistant-images';
     var _ANSWER_FILE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-    var _ANSWER_FILE_MAX_BYTES = 17 * 1024 * 1024;
+    var _ANSWER_FILE_MAX_BYTES = 17 * 1024 * 1024;   // or ``maxBytes`` of the kind
     /** key -> {blob, url}: the files this page has open. */
     var _answerFiles = Object.create(null);
-    /** The image the next description changes, or null: {key}. */
+    /** The image the next description changes or a video begins with, or null: {key}. */
     var _imageToChange = null;
+    /** Videos that are on their way, by the name of their file: see _followJob. */
+    var _answerJobs = Object.create(null);
+    /** After this time a job is asked for only when the reader says so. */
+    var _JOB_PATIENCE_MS = 60 * 60 * 1000;
 
     /** What the next text becomes: a key of ``_ANSWER_KINDS``, or '' for an answer in text. */
     function _answerKind() {
         var active = _getActiveModel(_cfg());
         return active && active.own_key && _isAnswerKind(active.answers) ? active.answers : '';
+    }
+
+    /** Whether the next description may have an image with it. */
+    function _imageKindChosen() {
+        var kind = _answerKind();
+        return !!(kind && _ANSWER_KINDS[kind].takesImage);
     }
 
     function _questionPlaceholder() {
@@ -27522,7 +27557,7 @@
     function _syncComposerToModel() {
         var input = document.getElementById('ai-assistant-panel-input');
         if (input) input.placeholder = _questionPlaceholder();
-        if (_answerKind() !== 'image') _setImageToChange(null);
+        _setImageToChange(_imageKindChosen() ? _imageToChange : null);
         _renderComposerAttachments();
     }
 
@@ -27537,7 +27572,16 @@
     function _answerFileMeta(value) {
         var kind = value && /^[a-f0-9]{32}$/.test(value.key) ? _kindOfType(value.type) : '';
         if (!kind) return undefined;
-        var meta = { key: value.key, type: value.type, size: _safeInt(value.size, 1, _ANSWER_FILE_MAX_BYTES, 1) };
+        var meta = { key: value.key, type: value.type, size: _safeInt(value.size, 1, _ANSWER_KINDS[kind].maxBytes || _ANSWER_FILE_MAX_BYTES, 1) };
+        var job = kind === 'video' && value.job;
+        if (job && typeof job.id === 'string' && /^[A-Za-z0-9_-][A-Za-z0-9_.:=~-]{0,511}$/.test(job.id) &&
+                /^[a-z0-9_-]{1,40}$/.test(job.provider) && typeof job.origin === 'string' && _capsOrigin(job.origin) === job.origin) {
+            meta.job = {
+                id: job.id, provider: job.provider, origin: job.origin, model: typeof job.model === 'string' ? job.model.slice(0, 200) : '',
+                since: _safeInt(job.since, 0, 1e14, 0)
+            };
+            if (Object.prototype.hasOwnProperty.call(_JOB_ENDS, job.ended)) meta.job.ended = job.ended;
+        }
         if (kind === 'image') {
             meta.width = _safeInt(value.width, 1, 65535, 1);
             meta.height = _safeInt(value.height, 1, 65535, 1);
@@ -27621,6 +27665,10 @@
     /** Forget the files of *entries*, messages that leave the conversation. */
     function _forgetAnswerFiles(entries) {
         var keys = _answerFileKeys(entries);
+        entries.forEach(function (entry) {
+            // Nobody will see it, so the provider need not go on with it.
+            if (entry && entry.file && entry.file.job && !entry.file.job.ended) { _dropJob(entry.file.key); _removeJob(entry.file.job); }
+        });
         keys.forEach(function (key) {
             if (_answerFiles[key]) URL.revokeObjectURL(_answerFiles[key].url);
             delete _answerFiles[key];
@@ -27639,7 +27687,14 @@
     function _setImageToChange(choice) {
         _imageToChange = choice;
         var note = document.getElementById('ai-assistant-panel-image-note');
-        if (note) note.hidden = !choice;
+        if (!note) return;
+        note.hidden = !choice;
+        note.firstChild.textContent = _imageNoteText();
+    }
+
+    function _imageNoteText() {
+        return _answerKind() === 'video' ? 'The video begins with your image: describe what happens'
+            : 'Changing your image: describe what should be different';
     }
 
     /**
@@ -27650,20 +27705,29 @@
      * @param {object} meta  From :js:func:`_answerFileMeta`.
      */
     function _renderAnswerFile(bubble, text, meta) {
-        var kind = _kindOfType(meta.type), image = kind === 'image';
         var figure = document.createElement('figure');
         figure.className = 'ai-assistant-panel-answer-file';
-        var view = document.createElement(image ? 'img' : 'audio');
+        bubble.appendChild(figure);
+        if (meta.job) _drawJob(figure, text, meta);
+        else _drawAnswerFile(figure, text, meta);
+    }
+
+    /** Fill *figure* with the file and what can be done with it. */
+    function _drawAnswerFile(figure, text, meta) {
+        var kind = _kindOfType(meta.type), image = kind === 'image';
+        var view = document.createElement(image ? 'img' : kind === 'video' ? 'video' : 'audio');
         if (image) {
             view.alt = text;
             view.width = meta.width;       // the place is there before the image is
             view.height = meta.height;
         } else {
             view.controls = true;
+            view.preload = 'metadata';
+            view.playsInline = true;
             view.setAttribute('aria-label', text);
             view.addEventListener('play', function () {
                 // One voice at a time, the browser's own included.
-                document.querySelectorAll('.ai-assistant-panel-answer-file audio').forEach(function (other) {
+                document.querySelectorAll('.ai-assistant-panel-answer-file audio, .ai-assistant-panel-answer-file video').forEach(function (other) {
                     if (other !== view) other.pause();
                 });
                 if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -27672,11 +27736,10 @@
         var row = document.createElement('figcaption');
         row.className = 'ai-assistant-panel-answer-file-row';
         var about = document.createElement('span');
-        about.textContent = (image ? meta.width + ' \u00d7 ' + meta.height : 'AI voice' + (meta.voice ? ' ' + meta.voice : '')) +
+        about.textContent = (image ? meta.width + ' \u00d7 ' + meta.height : kind === 'video' ? 'AI video' : 'AI voice' + (meta.voice ? ' ' + meta.voice : '')) +
             ' \u00b7 ' + _formatByteSize(meta.size);
         row.appendChild(about);
         figure.append(view, row);
-        bubble.appendChild(figure);
 
         _answerFile(meta.key).then(function (file) {
             if (!file) {
@@ -27705,10 +27768,10 @@
             var change = document.createElement('button');
             change.type = 'button';
             change.className = 'ai-assistant-panel-ep-io-btn ai-assistant-panel-change-image';
-            change.textContent = 'Change this image';
+            change.textContent = 'Use this image';
             change.addEventListener('click', function () {
-                if (_answerKind() !== 'image') {
-                    showNotification('Choose an image model first. It makes the change.', true);
+                if (!_imageKindChosen()) {
+                    showNotification('Choose a model for images or videos first. It changes the image, or begins a video with it.', true);
                     return;
                 }
                 _setImageToChange({ key: meta.key });
@@ -27717,6 +27780,215 @@
             });
             row.appendChild(change);
         });
+    }
+
+    // ── Videos on their way ─────────────────────────────────────────────────
+    //
+    // A video takes minutes and is paid for when it starts. So its message is
+    // there at once, with the name of the job; the job is asked for until the
+    // file is here, also after a reload and on the next page. Nothing starts a
+    // video again: a check that fails is only another check.
+
+    /** How a job can end without a file. */
+    var _JOB_ENDS = {
+        stopped: 'Stopped. The provider may bill what it had made.',
+        OWN_KEY_NO_MEDIA: 'The provider made no video. It may have declined the description, or something went wrong there.',
+        OWN_KEY_JOB_GONE: 'The provider does not have this video any more, or it was made with another key.'
+    };
+
+    function _jobAddress(job) { return job.origin + _ANSWER_KINDS.video.path + '/' + encodeURIComponent(job.id); }
+
+    /** Ask the proxy about a job of the reader's own key; null without the key. */
+    function _jobRequest(job, method) {
+        var key = _ownKeyFor(job.provider, job.origin);
+        return key ? _fetch(_jobAddress(job), {
+            method: method, cache: 'no-store', credentials: 'omit', redirect: 'error',
+            headers: { 'X-Model-Provider': job.provider, 'X-Model-Key': key }
+        }) : null;
+    }
+
+    /** Have the provider stop a job and delete what it keeps of it. Resolves to whether it did. */
+    async function _removeJob(job) {
+        try {
+            var response = await _jobRequest(job, 'DELETE');
+            return !!(response && response.ok && (await response.json()).removed === true);
+        } catch (_) { return false; }
+    }
+
+    function _dropJob(key) {
+        if (_answerJobs[key]) clearTimeout(_answerJobs[key].timer);
+        delete _answerJobs[key];
+    }
+
+    /**
+     * Follow a job until its file is here. One at a time asks, however many
+     * views show it.
+     *
+     * @param {object} meta  From :js:func:`_answerFileMeta`, with ``job``.
+     * @param {boolean} [begun]  It began a moment ago, so it is not done.
+     * @returns {{state: string, say: string, views: Function[]}}
+     *     *state* is ``running``, ``key`` (it needs the key) or ``paused``.
+     */
+    function _followJob(meta, begun) {
+        var one = _answerJobs[meta.key];
+        if (!one) {
+            one = _answerJobs[meta.key] = { meta: meta, state: 'running', say: '', views: [], timer: 0, busy: false };
+            if (begun) _checkJobLater(one);
+            else _checkJob(one);
+        }
+        return one;
+    }
+
+    function _checkJobLater(one, wait) {
+        var age = Date.now() - one.meta.job.since;
+        clearTimeout(one.timer);
+        one.timer = setTimeout(function () { _checkJob(one); }, wait || (age < 2 * 60 * 1000 ? 10000 : age < 10 * 60 * 1000 ? 20000 : 60000));
+    }
+
+    /** Bring every view of a job to its state, or to *meta* when it is over. */
+    function _tellJob(one, state, say, meta) {
+        one.state = state;
+        one.say = say || '';
+        one.views = one.views.filter(function (view) { return view(meta); });
+    }
+
+    /** A job is over: the message holds *meta* from now on. */
+    function _endJob(one, meta) {
+        _dropJob(one.meta.key);
+        var mine = _transcript.filter(function (entry) { return entry.file && entry.file.key === meta.key; });
+        mine.forEach(function (entry) { entry.file = meta; });
+        // Before the panel is opened, the conversation is only in the store: it
+        // must not be replaced, and learns of the file when it is read.
+        if (mine.length) _saveTranscript();
+        _tellJob(one, 'over', '', meta);
+    }
+
+    function _endJobWithout(one, why) {
+        _endJob(one, Object.assign({}, one.meta, { job: Object.assign({}, one.meta.job, { ended: why }) }));
+    }
+
+    async function _checkJob(one, asked) {
+        var key = one.meta.key, job = one.meta.job, response, file;
+        if (one.busy || _answerJobs[key] !== one) return;
+        one.busy = true;
+        clearTimeout(one.timer);
+        try {
+            // Another tab of this conversation may have it.
+            file = await _answerFile(key);
+            if (!file) {
+                response = _jobRequest(job, 'GET');
+                if (!response) { _tellJob(one, 'key'); return; }
+                if (one.state !== 'running') _tellJob(one, 'running');
+                response = await response;
+                if (_answerJobs[key] !== one) return;
+                if (response.status === 202) {
+                    if (!asked && Date.now() - job.since > _JOB_PATIENCE_MS) _tellJob(one, 'paused', 'It is still not done after an hour.');
+                    else _checkJobLater(one);
+                    return;
+                }
+                if (!response.ok) throw await _responseFailureError(response);
+                var type = (response.headers.get('Content-Type') || '').split(';')[0].trim(), blob = await response.blob();
+                if (_kindOfType(type) !== 'video' || blob.size > _ANSWER_KINDS.video.maxBytes) throw _codedError('OWN_KEY_MEDIA_UNREADABLE');
+                if (_answerJobs[key] !== one) return;
+                await _keepAnswerFile(key, new Blob([blob], { type: type }));
+                file = _answerFiles[key];
+                _removeJob(job);
+            }
+            if (_answerJobs[key] !== one) return;
+            _endJob(one, { key: key, type: file.blob.type, size: file.blob.size });
+            if (response) {
+                var body = document.getElementById('ai-assistant-panel-body');
+                if (body && body.getClientRects().length) showNotification('Your video is ready.');
+                else showNotification('Your video is ready. Open the AI Assistant to see it.', false, 10000);
+            }
+        } catch (error) {
+            if (_answerJobs[key] !== one) return;
+            var code = error && error.code;
+            if (code === 'OWN_KEY_NO_MEDIA' || code === 'OWN_KEY_JOB_GONE') _endJobWithout(one, code);
+            // What may pass: no network, too many requests, a provider that is down.
+            else if (!asked && (!code || code === 'UPSTREAM_RATE_LIMITED' || code === 'UPSTREAM_SERVICE_ERROR' || code === 'OWN_KEY_MEDIA_TIMEOUT') &&
+                    Date.now() - job.since < _JOB_PATIENCE_MS) _checkJobLater(one, 60000);
+            else _tellJob(one, 'paused', _requestFailureDisplayText(error));
+        } finally {
+            one.busy = false;
+        }
+    }
+
+    /**
+     * Follow the jobs of the stored conversation on a page where the panel is
+     * not open: providers do not keep a video for long.
+     */
+    function _followStoredJobs() {
+        if (!_persistEnabled()) return;
+        try {
+            var stored = _ssGet(_TRANSCRIPT_KEY) || '';
+            if (stored.indexOf('"job":{') < 0) return;
+            JSON.parse(stored).forEach(function (entry) {
+                var meta = entry && entry.role === 'assistant' ? _answerFileMeta(entry.file) : null;
+                if (meta && meta.job && !meta.job.ended) _followJob(meta);
+            });
+        } catch (_) {}
+    }
+
+    /** Fill *figure* with how a job goes, and with its file when that is here. */
+    function _drawJob(figure, text, meta) {
+        var say = document.createElement('p'), bar = document.createElement('progress'), row = document.createElement('div');
+        say.setAttribute('role', 'status');
+        bar.setAttribute('aria-label', text);
+        row.className = 'ai-assistant-panel-answer-file-row';
+        figure.append(say, bar, row);
+        function button(label, press) {
+            var made = document.createElement('button');
+            made.type = 'button';
+            made.className = 'ai-assistant-panel-ep-io-btn';
+            made.textContent = label;
+            made.addEventListener('click', press);
+            row.appendChild(made);
+            return made;
+        }
+        if (meta.job.ended) {
+            bar.remove();
+            say.textContent = _JOB_ENDS[meta.job.ended];
+            return;
+        }
+        var one = _followJob(meta), who = _providerNameOf(meta.job.provider);
+        /** Returns whether this view is still needed. */
+        function view(over) {
+            if (over) {
+                figure.textContent = '';
+                if (over.job) _drawJob(figure, text, over);
+                else _drawAnswerFile(figure, text, over);
+                return false;
+            }
+            row.textContent = '';
+            bar.hidden = one.state !== 'running';
+            if (one.state === 'key') {
+                say.textContent = 'The page does not have your key for ' + who + ' any more. Enter it again to get the video. It is not lost, and not made twice.';
+                button('Enter the key', function () {
+                    _openOwnKeyForm({ own_key: meta.job.provider, model: meta.job.model, answers: 'video' });
+                });
+            } else if (one.state === 'paused') {
+                say.textContent = one.say + ' The video is not made again when you check.';
+                button('Check again', function () { _checkJob(one, true); });
+            } else {
+                say.textContent = who + ' is making the video. This takes a minute or more. ' + (_persistEnabled()
+                    ? 'You can go on asking and reading; it appears here.' : 'You can go on asking, but stay on this page: this conversation is not kept.');
+            }
+            if (one.goesOn) return figure.isConnected;
+            var stop = button('Stop', async function () {
+                stop.disabled = true;
+                var removed = await _removeJob(meta.job);
+                if (_answerJobs[meta.key] !== one) return;
+                if (removed) { _endJobWithout(one, 'stopped'); return; }
+                // A second press would not help: the button goes.
+                one.goesOn = true;
+                _tellJob(one, one.state, one.say);
+                showNotification(who + ' cannot stop it. It goes on, and is billed.', true);
+            });
+            return figure.isConnected;
+        }
+        one.views.push(view);
+        view();
     }
 
     /** Return a blob as a ``data:`` address. */
@@ -27757,7 +28029,7 @@
         if (speech && model.voice) body.voice = model.voice;
         _panelTurnEnsureActive(activity, controller, token);
         _activityAddStep(activity, {
-            id: 'model', kind: 'network', state: 'running', label: source ? 'Changing the image' : kind.doing,
+            id: 'model', kind: 'network', state: 'running', label: source && !kind.job ? 'Changing the image' : kind.doing,
             detail: kind.wait + ' Stopping does not stop the provider\u2019s bill.'
         });
         var response = await _fetch(_capsOrigin(endpoint) + kind.path, {
@@ -27766,25 +28038,39 @@
             body: JSON.stringify(body), signal: controller ? controller.signal : undefined
         });
         if (!response.ok) throw await _responseFailureError(response);
-        var type = (response.headers.get('Content-Type') || '').split(';')[0].trim();
-        var blob = await response.blob(), bitmap;
-        if (_kindOfType(type) !== model.answers || blob.size > _ANSWER_FILE_MAX_BYTES) throw _codedError('OWN_KEY_MEDIA_UNREADABLE');
-        var meta = { type: type, size: blob.size };
-        if (speech) {
-            meta.voice = model.voice;
+        var meta, type, blob, bitmap;
+        if (kind.job) {
+            // From here on it is paid for, so the job is kept, or stopped with the turn.
+            var started = await _readResponseJsonBounded(response, _CONTROL_RESPONSE_MAX_BYTES);
+            meta = { type: Object.keys(kind.types)[0], job: {
+                id: started && started.job, provider: model.own_key, origin: _capsOrigin(endpoint), model: model.model, since: Date.now()
+            } };
         } else {
-            try { bitmap = await createImageBitmap(blob); } catch (_) { throw _codedError('OWN_KEY_MEDIA_UNREADABLE'); }
-            meta.width = bitmap.width;
-            meta.height = bitmap.height;
-            bitmap.close();
+            type = (response.headers.get('Content-Type') || '').split(';')[0].trim();
+            blob = await response.blob();
+            if (_kindOfType(type) !== model.answers || blob.size > _ANSWER_FILE_MAX_BYTES) throw _codedError('OWN_KEY_MEDIA_UNREADABLE');
+            meta = { type: type, size: blob.size };
+            if (speech) {
+                meta.voice = model.voice;
+            } else {
+                try { bitmap = await createImageBitmap(blob); } catch (_) { throw _codedError('OWN_KEY_MEDIA_UNREADABLE'); }
+                meta.width = bitmap.width;
+                meta.height = bitmap.height;
+                bitmap.close();
+            }
         }
+        if (kind.job && token && token.cancelled) _removeJob(meta.job);
         _panelTurnEnsureActive(activity, controller, token);
         meta.key = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function (b) {
             return ('0' + b.toString(16)).slice(-2);
         }).join('');
-        await _keepAnswerFile(meta.key, blob);
-        _activityAddStep(activity, { id: 'model', kind: 'network', state: 'done', label: source ? 'Changed the image' : kind.done });
+        if (kind.job) {
+            meta = _answerFileMeta(meta);
+            if (!meta || !meta.job) throw _codedError('OWN_KEY_MEDIA_UNREADABLE');
+        } else await _keepAnswerFile(meta.key, blob);
+        _activityAddStep(activity, { id: 'model', kind: 'network', state: 'done', label: source && !kind.job ? 'Changed the image' : kind.done });
         _setImageToChange(null);
+        if (kind.job) _followJob(meta, true);
         _appendPanelMessage(kind.name + ': ' + question.slice(0, 300), 'assistant', undefined, { activity: activity, file: meta });
     }
 
@@ -41323,11 +41609,11 @@
         imageNote.setAttribute('role', 'status');
         imageNote.hidden = !_imageToChange;
         var imageNoteText = document.createElement('span');
-        imageNoteText.textContent = 'Changing your image: describe what should be different';
+        imageNoteText.textContent = _imageNoteText();
         var imageNoteCancel = document.createElement('button');
         imageNoteCancel.type = 'button';
         imageNoteCancel.className = 'ai-assistant-panel-question-attach';
-        imageNoteCancel.textContent = 'Make a new one instead';
+        imageNoteCancel.textContent = 'Go on without it';
         imageNoteCancel.addEventListener('click', function () { _setImageToChange(null); input.focus(); });
         imageNote.append(imageNoteText, imageNoteCancel);
         inputGroup.appendChild(imageNote);

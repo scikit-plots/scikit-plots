@@ -1,11 +1,12 @@
 # Authors: The scikit-plots developers
 # SPDX-License-Identifier: BSD-3-Clause
 """
-Images and speech with a reader's own key: what the two have in common.
+Images, speech and video with a reader's own key: what they have in common.
 
 One request makes one file, on the reader's account. A :class:`MediaMaker` says
 which providers make a kind of file, how each is asked, and what in its answer
-is the file. :mod:`._own_key_image` and :mod:`._own_key_speech` have one each.
+is the file. :mod:`._own_key_image`, :mod:`._own_key_speech` and :mod:`._own_key_video` have
+one each.
 
 Notes
 -----
@@ -15,8 +16,8 @@ either (it does by default).
 **Developer note** -- What a file is, is read from its first bytes. The
 provider's word for it is not used, and an address in an answer is never opened.
 
-**Developer note** -- A new kind (video, for one) is a module with a
-:class:`MediaMaker`, one route and one row in the panel's ``_ANSWER_KINDS``.
+**Developer note** -- A new kind is a module with a :class:`MediaMaker`, one
+route and one row in the panel's ``_ANSWER_KINDS``.
 """
 
 from __future__ import annotations
@@ -108,6 +109,8 @@ class MediaMaker:
         Words that names of such models have. They only put likely names first.
     max_request_bytes : int
         Largest request of the browser.
+    max_file_bytes : int, optional
+        Largest file passed on.
     voices : callable, optional
         ``(provider, list) -> {model: voices}`` for a kind that has voices.
     """
@@ -118,6 +121,7 @@ class MediaMaker:
     type_of: Callable[[bytes], str | None]
     likely: re.Pattern[str] = field(repr=False)
     max_request_bytes: int
+    max_file_bytes: int = MAX_FILE_BYTES
     voices: Callable[[str, Any], Mapping[str, list[str]]] | None = None
 
     def request(
@@ -182,11 +186,11 @@ class MediaMaker:
         if data is None:
             return None
         if isinstance(data, str):
-            if len(data) > MAX_FILE_BYTES * 4 // 3 + 4:
+            if len(data) > self.max_file_bytes * 4 // 3 + 4:
                 raise ValueError("the file is too large")
             data = decoded(data)
         kind = self.type_of(data) if isinstance(data, bytes) else None
-        if kind is None or len(data) > MAX_FILE_BYTES:
+        if kind is None or len(data) > self.max_file_bytes:
             raise ValueError("not a file of this kind, or too large")
         return data, kind
 
@@ -323,7 +327,7 @@ def interactions_request(
     content : str or list
         What the model gets.
     kind : str
-        ``"image"`` or ``"audio"``.
+        ``"image"``, ``"audio"`` or ``"video"``.
     **more
         Further fields of the body.
 
@@ -351,7 +355,7 @@ def interactions_file(answer: bytes, kind: str) -> str | None:
     answer : bytes
         The JSON.
     kind : str
-        ``"image"`` or ``"audio"``.
+        ``"image"``, ``"audio"`` or ``"video"``.
 
     Returns
     -------

@@ -437,6 +437,15 @@ from ._utils._own_key_media import (
     media_refusal,
 )
 from ._utils._own_key_speech import SPEECH
+from ._utils._own_key_video import (
+    JOB_ID,
+    MAX_VIDEO_ANSWER_BYTES,
+    VIDEOS,
+    JobInterface,
+    job_name,
+    job_state,
+    storage_url,
+)
 from ._utils._paid_access import (
     PaidAccessGate,
     PaidAccessSettings,
@@ -2763,9 +2772,20 @@ OWN_KEY_ENABLED: bool = os.environ.get(
     "OWN_KEY_ENABLED", "true"
 ).strip().lower() not in {"0", "false", "no", "off"}
 #: What an own key can make besides text: the panel's word for it, and how.
-OWN_KEY_MEDIA: dict[str, MediaMaker] = {"image": IMAGES, "speech": SPEECH}
+OWN_KEY_MEDIA: dict[str, MediaMaker] = {
+    "image": IMAGES,
+    "speech": SPEECH,
+    "video": VIDEOS,
+}
 #: How long that may take. Large images with much planning need minutes.
 OWN_KEY_MEDIA_TIMEOUT_SECONDS: float = 300.0
+#: How often an address may ask per hour whether its videos are done. Asking
+#: costs nothing at the providers, and a chat limit would end after one video.
+OWN_KEY_JOB_CHECKS_PER_HOUR: int = 600
+#: Finished videos are held in memory while they pass; this many at a time.
+_OWN_KEY_JOB_READS = asyncio.Semaphore(3)
+_own_key_job_rl: dict[str, tuple[int, float]] = {}
+_own_key_job_rl_lock = asyncio.Lock()
 PAID_REQUESTS_REQUIRE_ORIGIN: bool = os.environ.get(
     "PAID_REQUESTS_REQUIRE_ORIGIN", "true"
 ).strip().lower() not in ("false", "0", "no")
@@ -5107,6 +5127,7 @@ def _public_capabilities(
         "models_endpoint": "/v1/own-key/models",
         "image_endpoint": "/v1/own-key/image",
         "speech_endpoint": "/v1/own-key/speech",
+        "video_endpoint": "/v1/own-key/video",
         "providers": [
             {
                 **row,
@@ -7553,14 +7574,14 @@ def _own_endpoint(request: Request) -> ModelEndpoint | None:
     return own
 
 
-async def _own_key_request(request: Request) -> ModelEndpoint:
+async def _own_key_request(request: Request, *, job: bool = False) -> ModelEndpoint:
     """Count a request with an own key and return whom it is for."""
     allowed, _count = await _consume_rate_limit(
-        _chat_rl,
-        _chat_rl_lock,
+        _own_key_job_rl if job else _chat_rl,
+        _own_key_job_rl_lock if job else _chat_rl_lock,
         _client_ip(request),
-        limit=CHAT_RATE_LIMIT_PER_HOUR,
-        scope="chat",
+        limit=OWN_KEY_JOB_CHECKS_PER_HOUR if job else CHAT_RATE_LIMIT_PER_HOUR,
+        scope="own-key-job" if job else "chat",
     )
     if not allowed:
         raise HTTPException(
@@ -7581,9 +7602,33 @@ def _own_key_answer(status: int, content: dict[str, Any]) -> JSONResponse:
     )
 
 
-async def _own_key_media(request: Request, maker: MediaMaker) -> Response:
+def _own_key_refused(status: int, refusal: Refusal) -> JSONResponse:
+    """Answer with a refusal in the reader's terms."""
+    return _own_key_answer(status, {"code": refusal.code, "message": refusal.message})
+
+
+def _own_key_unreadable(exc: Exception) -> JSONResponse:
+    """Answer for something a provider sent that is not what was asked for."""
+    if isinstance(exc, httpx.TimeoutException):
+        return _own_key_refused(504, Refusal("OWN_KEY_MEDIA_TIMEOUT"))
+    # The type only: a message may quote the request.
+    logger.warning("AI proxy: a file for an own key failed (%s).", type(exc).__name__)
+    return _own_key_refused(502, Refusal("OWN_KEY_MEDIA_UNREADABLE"))
+
+
+_OWN_KEY_UNREADABLE = (
+    httpx.HTTPError,
+    _UpstreamResponseTooLarge,
+    ValueError,
+    TypeError,
+)
+
+
+async def _own_key_ask(
+    request: Request, maker: MediaMaker, max_answer_bytes: int
+) -> tuple[ModelEndpoint, bytes] | JSONResponse:
     """
-    Make one file on the reader's account.
+    Send a reader's wish to the provider.
 
     Parameters
     ----------
@@ -7591,11 +7636,13 @@ async def _own_key_media(request: Request, maker: MediaMaker) -> Response:
         The provider and the key in its headers, the wish in its JSON body.
     maker : MediaMaker
         What is made.
+    max_answer_bytes : int
+        Largest answer that is read.
 
     Returns
     -------
-    Response
-        The file itself, or JSON with ``code`` and ``message``.
+    tuple of (ModelEndpoint, bytes) or JSONResponse
+        The provider and its answer, or a refusal.
 
     Notes
     -----
@@ -7612,12 +7659,6 @@ async def _own_key_media(request: Request, maker: MediaMaker) -> Response:
         return _own_key_answer(
             400, {"code": "OWN_KEY_MEDIA_REQUEST", "message": str(exc)}
         )
-
-    def refused(status: int, refusal: Refusal) -> JSONResponse:
-        return _own_key_answer(
-            status, {"code": refusal.code, "message": refusal.message}
-        )
-
     try:
         async with _http_client.stream(
             "POST",
@@ -7627,27 +7668,38 @@ async def _own_key_media(request: Request, maker: MediaMaker) -> Response:
             timeout=_make_timeout(OWN_KEY_MEDIA_TIMEOUT_SECONDS),
             follow_redirects=False,
         ) as upstream:
-            if upstream.status_code != 200:  # ruff: ignore[magic-value-comparison]
-                return refused(
+            if upstream.status_code not in {200, 201, 202}:
+                return _own_key_refused(
                     502, await _note_refusal(upstream, own, asked.model, media_refusal)
                 )
-            raw = await _read_upstream_limited(upstream, MAX_ANSWER_BYTES)
+            return own, await _read_upstream_limited(upstream, max_answer_bytes)
+    except _OWN_KEY_UNREADABLE as exc:
+        return _own_key_unreadable(exc)
+
+
+async def _own_key_file(own: ModelEndpoint, maker: MediaMaker, raw: bytes) -> Response:
+    """Answer with the file in *raw*, or say that there is none."""
+    try:
         made = await asyncio.to_thread(maker.file, own.provider, raw)
-    except httpx.TimeoutException:
-        return refused(504, Refusal("OWN_KEY_MEDIA_TIMEOUT"))
-    except (httpx.HTTPError, _UpstreamResponseTooLarge, ValueError, TypeError) as exc:
-        # The type only: a message may quote the request.
-        logger.warning(
-            "AI proxy: a file for an own key failed (%s).", type(exc).__name__
-        )
-        return refused(502, Refusal("OWN_KEY_MEDIA_UNREADABLE"))
+    except (ValueError, TypeError) as exc:
+        return _own_key_unreadable(exc)
     if made is None:
-        return refused(422, Refusal("OWN_KEY_NO_MEDIA"))
+        return _own_key_refused(422, Refusal("OWN_KEY_NO_MEDIA"))
     data, kind = made
     return Response(
         data,
         media_type=kind,
         headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+async def _own_key_media(request: Request, maker: MediaMaker) -> Response:
+    """Make one file on the reader's account and answer with it."""
+    got = await _own_key_ask(request, maker, MAX_ANSWER_BYTES)
+    return (
+        got
+        if isinstance(got, JSONResponse)
+        else await _own_key_file(got[0], maker, got[1])
     )
 
 
@@ -7687,6 +7739,160 @@ async def own_key_speech(request: Request) -> Response:
     return await _own_key_media(request, SPEECH)
 
 
+@app.post("/v1/own-key/video")
+async def own_key_video(request: Request) -> JSONResponse:
+    """
+    Start one video: ``model``, ``prompt`` and optionally ``image``.
+
+    Parameters
+    ----------
+    request : fastapi.Request
+        See :func:`_own_key_ask`.
+
+    Returns
+    -------
+    JSONResponse
+        202 with ``{"job": name}``, or a refusal.
+    """
+    got = await _own_key_ask(request, VIDEOS, MAX_REFUSAL_BODY_BYTES * 16)
+    if isinstance(got, JSONResponse):
+        return got
+    try:
+        return _own_key_answer(202, {"job": job_name(got[1])})
+    except ValueError as exc:
+        return _own_key_unreadable(exc)
+
+
+async def _own_key_job(
+    request: Request, job: str
+) -> tuple[ModelEndpoint, JobInterface, str, dict[str, str]]:
+    """Return whose job this is, how it is asked for, its address and the key."""
+    own = await _own_key_request(request, job=True)
+    interface = VIDEOS.providers.get(own.provider)
+    if not isinstance(interface, JobInterface) or not JOB_ID.fullmatch(job):
+        raise HTTPException(status_code=404, detail="There is no such job.")
+    headers = (
+        {"x-goog-api-key": own.token}
+        if own.provider == "gemini"
+        else {"Authorization": f"Bearer {own.token}"}
+    )
+    return own, interface, f"{interface.url}/{job}", headers
+
+
+async def _own_key_job_read(
+    own: ModelEndpoint, url: str, headers: dict[str, str]
+) -> bytes | JSONResponse:
+    """
+    Read one address of a job.
+
+    Notes
+    -----
+    **Developer note** -- A provider may send on to its storage. That is followed
+    once, and without the key.
+    """
+    for _hop in range(2):
+        async with _http_client.stream(
+            "GET",
+            url,
+            headers=headers,
+            timeout=_make_timeout(OWN_KEY_MEDIA_TIMEOUT_SECONDS),
+            follow_redirects=False,
+        ) as upstream:
+            if upstream.status_code == 200:  # ruff: ignore[magic-value-comparison]
+                return await _read_upstream_limited(upstream, MAX_VIDEO_ANSWER_BYTES)
+            target = (
+                storage_url(upstream.headers.get("location"))
+                if upstream.is_redirect and headers
+                else None
+            )
+            if target is None:
+                if upstream.status_code in {404, 410}:
+                    return _own_key_refused(410, Refusal("OWN_KEY_JOB_GONE"))
+                return _own_key_refused(
+                    502, await _note_refusal(upstream, own, "", media_refusal)
+                )
+            url, headers = target, {}
+    raise ValueError("sent on twice")
+
+
+@app.get("/v1/own-key/video/{job}")
+async def own_key_video_get(request: Request, job: str) -> Response:
+    """
+    Fetch a video, or learn that it is not done.
+
+    Parameters
+    ----------
+    request : fastapi.Request
+        The provider and the key in its headers.
+    job : str
+        From :func:`own_key_video`.
+
+    Returns
+    -------
+    Response
+        202 while it is made, then MP4 or WebM, or a refusal. A video can be
+        fetched again as long as the provider has it.
+    """
+    own, interface, url, headers = await _own_key_job(request, job)
+    async with _OWN_KEY_JOB_READS:
+        try:
+            raw = await _own_key_job_read(own, url, headers)
+            if isinstance(raw, JSONResponse):
+                return raw
+            state = await asyncio.to_thread(job_state, raw)
+            if state == "running":
+                return _own_key_answer(202, {"state": state})
+            if state == "failed":
+                return _own_key_refused(422, Refusal("OWN_KEY_NO_MEDIA"))
+            if interface.content_path:
+                raw = await _own_key_job_read(
+                    own, url + interface.content_path, headers
+                )
+                if isinstance(raw, JSONResponse):
+                    return raw
+        except _OWN_KEY_UNREADABLE as exc:
+            return _own_key_unreadable(exc)
+        return await _own_key_file(own, VIDEOS, raw)
+
+
+@app.delete("/v1/own-key/video/{job}")
+async def own_key_video_delete(request: Request, job: str) -> JSONResponse:
+    """
+    Stop a job and have the provider delete what it keeps of it.
+
+    Parameters
+    ----------
+    request : fastapi.Request
+        The provider and the key in its headers.
+    job : str
+        From :func:`own_key_video`.
+
+    Returns
+    -------
+    JSONResponse
+        ``{"removed": ...}``: False where the provider cannot do that, or did
+        not.
+    """
+    _own, interface, url, headers = await _own_key_job(request, job)
+    removed = False
+    if interface.removable:
+        try:
+            # A job that is done cannot be stopped; that is no failure.
+            for method, address in (("POST", f"{url}/cancel"), ("DELETE", url)):
+                answer = await _http_client.request(
+                    method,
+                    address,
+                    headers=headers,
+                    timeout=_make_timeout(30.0),
+                    follow_redirects=False,
+                )
+                removed = answer.status_code in {200, 202, 204, 404}
+        except httpx.HTTPError as exc:
+            logger.warning("AI proxy: a job was not removed (%s).", type(exc).__name__)
+            removed = False
+    return _own_key_answer(200, {"removed": removed})
+
+
 @app.get("/v1/own-key/models")
 async def own_key_models(request: Request) -> JSONResponse:
     """
@@ -7696,7 +7902,7 @@ async def own_key_models(request: Request) -> JSONResponse:
     ----------
     request : fastapi.Request
         With the provider and the key in its headers, never in the address:
-        addresses are logged. ``?answers=image`` and ``?answers=speech`` ask
+        addresses are logged. ``?answers=image``, ``speech`` or ``video`` asks
         for models that make those.
 
     Returns
@@ -10511,6 +10717,9 @@ ROUTE_CAPABILITY_CLASSES: dict[tuple[str, str], str] = {
         ("GET", "/v1/own-key/models"),
         ("POST", "/v1/own-key/image"),
         ("POST", "/v1/own-key/speech"),
+        ("POST", "/v1/own-key/video"),
+        ("GET", "/v1/own-key/video/{job}"),
+        ("DELETE", "/v1/own-key/video/{job}"),
     ),
     **_classes(
         "share",

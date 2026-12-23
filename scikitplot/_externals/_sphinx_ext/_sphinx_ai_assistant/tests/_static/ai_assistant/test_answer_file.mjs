@@ -33,11 +33,14 @@ function page(disk, options = {}) {
     localStorage: { getItem: (k) => local[k] ?? null, setItem: (k, v) => { local[k] = v; }, removeItem: (k) => { delete local[k]; } },
     document: { getElementById: () => null }, crypto: globalThis.crypto, _persistEnabled: () => options.remember !== false,
     _safeInt: (v, min, max, other) => (Number.isInteger(v) && v >= min && v <= max ? v : other), showNotification: (m) => said.push(m),
-    _panelTurnEnsureActive() {}, _activityAddStep() {}, _capsOrigin: (u) => new URL(u).origin, _responseFailureError: async () => new Error('refused'),
+    _panelTurnEnsureActive() {}, _activityAddStep() {}, _capsOrigin: (u) => new URL(u).origin, _responseFailureError: async (r) => Object.assign(new Error('refused'), { code: r.code }),
     FileReader: class { readAsDataURL(b) { this.result = 'data:' + b.name; later(() => this.onload()); } },
     createImageBitmap: async (b) => { if (b.bad) throw new Error('bad'); return { width: 4, height: 3, close() {} }; },
     _appendPanelMessage: (text, role, record, meta) => shown.push([text, role, meta]),
-    _fetch: async (url, o) => { sent.push([url, o]); const b = options.blob || { size: 9, name: 'new' }; return { ok: true, headers: { get: () => options.type || 'image/png; charset=x' }, blob: async () => b }; },
+    _fetch: async (url, o) => { sent.push([url, o]); if (options.replies) { const r = options.replies.shift(); if (!r) throw new Error('no network'); return r; } const b = options.blob || { size: 9, name: 'new' }; return { ok: true, headers: { get: () => options.type || 'image/png; charset=x' }, blob: async () => b }; },
+    clearTimeout, Blob: class { constructor(parts, o) { Object.assign(this, parts[0], { type: o.type }); } }, _transcript: [], _saveTranscript: () => { c.saved = JSON.stringify(c._transcript); },
+    _ownKeyFor: (provider, origin) => (c.key !== '' && origin === HERE ? c.key ?? 'k' : ''), _providerNameOf: (id) => id, _CONTROL_RESPONSE_MAX_BYTES: 9,
+    _requestFailureDisplayText: (e) => e.code || 'down', _readResponseJsonBounded: async (r) => r.json(),
     _getActiveModel: () => c.active, _cfg: () => ({}), active: { own_key: 'gemini', answers: 'image' }, _renderComposerAttachments() {},
   });
   vm.runInContext(js.slice(TABLE, js.indexOf('\n    // ', TABLE)) + js.slice(from, to), c);
@@ -45,7 +48,7 @@ function page(disk, options = {}) {
 }
 const key = (n) => n.repeat(32), settle = () => new Promise((r) => setTimeout(r, 30));
 const code = async (p) => { try { await p; return 'nothing'; } catch (e) { return e.code || e.message; } };
-const make = (p, text, more) => p._ownKeyFile(text, { model: 'm', answers: 'image', ...more }, HERE + '/v1/chat/completions', { headers: { 'X-Model-Key': 'k' }, redirect: 'error' }, {}, null, {});
+const make = (p, text, more) => p._ownKeyFile(text, { model: 'm', own_key: 'gemini', answers: 'image', ...more }, HERE + '/v1/chat/completions', { headers: { 'X-Model-Key': 'k' }, redirect: 'error' }, {}, null, {});
 
 let disk = {}, p = page(disk);
 await make(p, 'A fox');
@@ -124,6 +127,77 @@ t('and may fill the time', await code(speak(p, '\u8a9e'.repeat(1333))), 'nothing
 t('a voice that is no name is dropped', p._answerFileMeta({ key: key('a'), type: 'audio/mpeg', size: 5, voice: '<b>' }).voice, undefined);
 t('so is a number', p._answerFileMeta({ key: key('a'), type: 'audio/mpeg', size: 5, voice: 7 }).voice, undefined);
 for (const kind of ['image', 'speech']) { p.active = { own_key: 'gemini', answers: kind }; t('the field asks for what the model needs: ' + kind, /image/.test(p._questionPlaceholder()), kind === 'image'); }
+
+// Video: started once, then asked for until it is here.
+const reply = (status, body, type) => ({ status, ok: status < 300, code: body && body.code, headers: { get: () => type || 'application/json' }, json: async () => body, blob: async () => body });
+const film = { size: 7, name: 'film' }, busy = () => reply(202, { state: 'running' }), done = () => reply(200, film, 'video/mp4'), gone = () => reply(200, { removed: true });
+const order = (q, more) => make(q, 'A fox runs', { answers: 'video', ...more });
+/** A page with a job that began *ago* ms ago and is in its transcript. */
+function waiting(replies, ago = 60000, more = {}, store = {}) {
+  const q = page(store, { replies, ...more }), file = q._answerFileMeta({ key: key('a'), type: 'video/mp4', job: { id: 'j1', provider: 'gemini', origin: HERE, model: 'm', since: Date.now() - ago } });
+  q._transcript = [{ role: 'assistant', file }]; q.store = store;
+  q.follow = async () => { const one = q._followJob(q._transcript[0].file); one.views.push((over) => { q.over = over; return true; }); await settle(); return one; };
+  return q;
+}
+const methods = (q) => q.sent.map((row) => row[1].method).join();
+p = page({}, { replies: [reply(202, { job: 'v1_abc' })] });
+await order(p); const job = p.shown[0][2].file;
+t('a video is started at its address', p.sent[0][0] + p.sent[0][1].body, HERE + '/v1/own-key/video{"model":"m","prompt":"A fox runs"}');
+t('its message is there at once, with the job', [p.shown[0][0], job.job.id, job.job.provider, job.job.origin, job.type].join(), 'Video: A fox runs,v1_abc,gemini,' + HERE + ',video/mp4');
+t('the key is not in it', JSON.stringify(job).includes('"k"'), false);
+t('a job survives the store', JSON.stringify(p._answerFileMeta(JSON.parse(JSON.stringify(job)))), JSON.stringify(job));
+for (const [what, change] of [['id', '../x'], ['id', '..'], ['origin', 'https://proxy.example/x'], ['origin', 'javascript:1'], ['provider', '<b>']]) t('a strange ' + what + ' is no job: ' + change, p._answerFileMeta({ ...job, job: { ...job.job, [what]: change } }).job, undefined);
+t('nor is a strange end one', p._answerFileMeta({ ...job, job: { ...job.job, ended: 'constructor' } }).job.ended, undefined);
+t('a start without a name is said', await code(order(page({}, { replies: [reply(202, {})] }))), 'OWN_KEY_MEDIA_UNREADABLE');
+p = page({}, { replies: [reply(202, { job: 'v1_abc' }), gone()] });
+p._panelTurnEnsureActive = () => { if (p.sent.length) throw new Error('cancelled'); };
+t('a turn that ended meanwhile shows nothing', (await code(p._ownKeyFile('x', { model: 'm', own_key: 'gemini', answers: 'video' }, HERE + '/v1/chat/completions', { headers: {} }, {}, null, { cancelled: true }))) + p.shown.length, 'cancelled0');
+t('and its job is stopped', methods(p), 'POST,DELETE');
+
+p = waiting([done(), gone()]); await p.follow();
+t('the video is fetched, kept, and deleted at the provider', methods(p) + Object.keys(p.store), 'GET,DELETE' + key('a'));
+t('the message has the file instead of the job', JSON.stringify(p._transcript[0].file), JSON.stringify({ key: key('a'), type: 'video/mp4', size: 7 }));
+t('also after a reload', p.saved.includes('"job"'), false);
+t('the reader is told', p.said.join(), 'Your video is ready. Open the AI Assistant to see it.');
+p = waiting([busy()]); let one = await p.follow();
+t('one that is not done is asked for later', [methods(p), one.state, !!one.timer].join(), 'GET,running,true'); p._dropJob(key('a'));
+p = waiting([busy()], 100); p._followJob(p._transcript[0].file, true); await p.follow();
+t('one that has just begun is not asked for at once', p.sent.length, 0); p._dropJob(key('a'));
+p = waiting([busy()], 100); await p.follow(); await p.follow();
+t('on another page it is, and by one view only', p.sent.length, 1); p._dropJob(key('a'));
+p = waiting([]); one = await p.follow();
+t('without a network it waits', [one.state, !!one.timer, !!p._transcript[0].file.job].join(), 'running,true,true'); p._dropJob(key('a'));
+p = waiting([reply(502, { code: 'OWN_KEY_REJECTED' })]); one = await p.follow();
+t('a refused key is said, and nothing is lost', [one.state, one.say, !!p._transcript[0].file.job].join(), 'paused,OWN_KEY_REJECTED,true');
+p = waiting([reply(200, film, 'text/html')]); one = await p.follow();
+t('a page is no video, and is not deleted at the provider', [one.state, one.say, methods(p)].join(), 'paused,OWN_KEY_MEDIA_UNREADABLE,GET');
+p = waiting([reply(422, { code: 'OWN_KEY_NO_MEDIA' })]); await p.follow();
+t('a declined one is over', p.over.job.ended, 'OWN_KEY_NO_MEDIA');
+p = waiting([done(), gone()]); p.key = ''; one = await p.follow();
+t('without the key nothing is sent', one.state + p.sent.length, 'key0');
+p.key = 'k'; await p._checkJob(one); await settle();
+t('with it the video comes', !!p._transcript[0].file.job, false);
+p = waiting([], 60000, {}, { [key('a')]: { key: key('a'), blob: { ...film, type: 'video/mp4' }, ts: Date.now() } }); await p.follow();
+t('another tab had fetched it: nothing is asked', p.sent.length + ' ' + !!p._transcript[0].file.job, '0 false');
+p = waiting([busy()], 2 * 3600 * 1000); one = await p.follow();
+t('after an hour the reader decides', one.state, 'paused');
+/** The next page, whose panel is closed: the conversation is only in the store. */
+const closed = (replies, file) => { const q = page({}, { replies }); q.stored = JSON.stringify([{ role: 'user', text: 'x' }, { role: 'assistant', file }]); q._ssGet = () => q.stored; q._TRANSCRIPT_KEY = 't'; return q; };
+const old = { key: key('a'), type: 'video/mp4', job: { id: 'j1', provider: 'gemini', origin: HERE, model: 'm', since: Date.now() - 60000 } };
+p = closed([done(), gone()], old); p._followStoredJobs(); await settle();
+t('a page with a closed panel fetches it too', methods(p) + p.said, 'GET,DELETEYour video is ready. Open the AI Assistant to see it.');
+t('and leaves the stored conversation alone', p.saved, undefined);
+p = closed([], { ...old, job: { ...old.job, ended: 'stopped' } }); p._followStoredJobs(); await settle();
+t('but not one that is over', p.sent.length, 0);
+p = closed([], old); p._persistEnabled = () => false; p._followStoredJobs(); t('nor one of a conversation that is not remembered', p.sent.length, 0);
+p = closed([], old); p.stored = '{"job":{'; p._followStoredJobs(); t('a damaged store does no harm', p.sent.length, 0);
+p = waiting([busy(), gone()]); await p.follow(); p._forgetAnswerFiles(p._transcript); await settle();
+t('a new chat stops the job', methods(p) + Object.keys(p._answerJobs).length, 'GET,DELETE0');
+p = waiting([done(), gone()]); const late = p.follow(); p._dropJob(key('a')); await late;
+t('and an answer that comes later is not kept', Object.keys(p.store).length + p.said.length, 0);
+const slow = done(); p = waiting([slow, gone()]); slow.blob = async () => { p._dropJob(key('a')); return film; }; await p.follow();
+t('nor one that was still coming in', Object.keys(p.store).length + p.said.length, 0);
+for (const [kind, want] of [['image', true], ['video', true], ['speech', false], ['', false]]) { p.active = { own_key: 'gemini', answers: kind }; t('an image goes along: ' + (kind || 'text'), p._imageKindChosen(), want); }
 
 // Where the page would be taken along.
 const cut = (name) => { const i = js.indexOf('function ' + name + '('); return js.slice(i, js.indexOf('\n    }\n', i) + 6); };

@@ -143,6 +143,7 @@ def test_the_owner_can_switch_it_off(proxy, monkeypatch):
         "models_endpoint": "/v1/own-key/models",
         "image_endpoint": "/v1/own-key/image",
         "speech_endpoint": "/v1/own-key/speech",
+        "video_endpoint": "/v1/own-key/video",
         "providers": [],
     }
     assert sent == []

@@ -53,7 +53,7 @@ from _space._utils import _own_key  # noqa: E402
 _own_key.PROVIDERS.update({
     name: replace(row, url=f"{provider}/own/{name}/v1/chat/completions") for name, row in _own_key.PROVIDERS.items()})
 for kind, maker in _server.OWN_KEY_MEDIA.items():
-    path = {"image": "images/generations", "speech": "audio/speech"}[kind]
+    path = {"image": "images/generations", "speech": "audio/speech", "video": "videos"}[kind]
     maker.providers.update({
         name: replace(row, models_url=None, url=f"{provider}/own/{name}/v1/" + (
             "interactions" if name == "gemini" else path))
