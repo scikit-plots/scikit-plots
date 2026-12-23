@@ -42,7 +42,7 @@ Main commit `add5799f`, Chrome, template and learn, and the two public sites. Ea
 
 ## Proposed direction
 
-The contract gets an optional `text` for a card and a `title` for an external entry; the number comes from the catalogue. Then one content pull request for `learn` and one for the template.
+Every list already has a name and a sentence in its own `index.json`, and the catalogue knows the number. So the home page writes itself: a search field, the newest topics, then the lists with sentence and number. `design_grid`, 150 lines of columns and paddings in both sites and 200 lines of checks here, is not needed any more. An entry on another site is written as Sphinx writes it, `Name <https://…>`. Then one content pull request for `learn` and one for the template.
 
 ## Verification / acceptance criteria
 
