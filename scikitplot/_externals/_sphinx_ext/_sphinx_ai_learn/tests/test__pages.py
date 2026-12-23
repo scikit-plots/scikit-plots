@@ -327,7 +327,7 @@ def test_a_section_names_its_state_and_its_request_sets_limits():
     start = (learn/'_templates/learn/section-start.html').read_text(encoding="utf-8")
     end = (learn/'_templates/learn/section-end.html').read_text(encoding="utf-8")
     script = (learn/'_static/section-generation.js').read_text(encoding="utf-8")
-    assert 'publication_state = "published" if filled else "unpublished"' in pages and 'AI draft not generated' in pages
+    assert 'publication_state = "published" if filled else "unpublished"' in pages
     assert 'section_generation_id(subject, content)' in pages
     assert 'if content.get("body", "").strip()' in pages
     assert 'data-publication-state' in start and 'data-evidence-review-state' in start
@@ -375,7 +375,7 @@ def test_section_action_visibility_follows_ai_provenance_not_published_body():
             'instruction': 'Explain the record.',
         }},
     )
-    assert 'data-generate>Generate Now</button>' in generated
+    assert 'data-generate data-enhanced hidden>Generate Now</button>' in generated
     start_template = env.get_template('learn/section-start.html')
     start_generated = start_template.render(subject={'id': 'topic-one'}, spec={
         'id': 'summary', 'generation': {'mode': 'chat'},
@@ -394,7 +394,7 @@ def test_section_action_visibility_follows_ai_provenance_not_published_body():
     )
     assert 'data-generate' not in source_owned
     assert 'data-edit' not in source_owned
-    assert 'must not be hallucinated' in source_owned
+    assert 'Generate Now' not in source_owned
 
 
 def test_prompts_share_idempotent_source_grounded_generation_contract():
@@ -1062,7 +1062,7 @@ def test_evidence_review_controls_are_local_non_verifying_and_feed_ai_context():
     assert '"id": source["id"]' in pages and '"title": source["title"]' in pages
     assert "const verify=one(section,'[data-verify]')" not in section_js
     assert "verify?.addEventListener" not in section_js
-    assert "spec.generation.mode|default('none') == 'chat' or spec.id in ['evidence', 'references']" in end
+    assert "filled and source_creation_href|default('#') != '#' and (writable or spec.id in ['evidence', 'references'])" in end
 
 
 

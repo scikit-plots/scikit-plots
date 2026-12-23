@@ -117,7 +117,7 @@
     // The section as it was published. It is shown whenever no draft is.
     const built = {
       title: String(spec.title || id), body: text.plainText(prose), nodes: [...prose.childNodes],
-      state: section.dataset.state, label: stateLabel.textContent, review: review?.textContent,
+      state: section.dataset.state, label: stateLabel.textContent, review: review.textContent, reviewed: !review.hidden,
     };
     const site = String(data.site_id || 'default'), record = String(subject.id || 'record');
     const store = kept.open(`${site}:${record}:section:${id}`);
@@ -150,14 +150,15 @@
         text.renderText(prose, draft.body);
         section.dataset.state = 'ai-draft';
         stateLabel.textContent = draft.provenance.authorship === 'ai-assisted' ? 'AI-assisted draft · review pending' : 'AI draft · review pending';
-        if (review) review.textContent = `${origin()} · Published catalog text is unchanged.`;
+        review.textContent = `${origin()} · Published catalog text is unchanged.`;
       } else {
         setTitle(built.title);
         prose.replaceChildren(...built.nodes);
         section.dataset.state = built.state;
         stateLabel.textContent = built.label;
-        if (review) review.textContent = built.review;
+        review.textContent = built.review;
       }
+      review.hidden = !draft && !built.reviewed;
       if (empty) empty.hidden = Boolean(draft || built.body);
       for (const button of [generateButton, desk?.run]) if (button) button.textContent = draft ? 'Regenerate Now' : 'Generate Now';
       editButton.hidden = discardButton.hidden = !draft;

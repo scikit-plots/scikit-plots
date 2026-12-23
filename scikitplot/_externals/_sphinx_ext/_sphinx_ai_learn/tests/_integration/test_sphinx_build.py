@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import subprocess
 import sys
 from html.parser import HTMLParser
@@ -179,6 +180,33 @@ def test_a_topic_shows_its_media_and_every_address_works(tmp_path, kind, builder
         files = [page.parent / address for page, found in pages.items() for address in found.all if "learn/one." in address]
         assert files
         assert all(file.is_file() for file in files)
+
+
+def test_a_topic_is_an_article_and_says_what_is_missing(tmp_path):
+    def text(identity, title):
+        return {"id": identity, "title": title, "body": f"About {title}.", "citations": [], "links": []}
+
+    topic = {**_topic("Step size"), "id": "topic-b", "sections": [
+        text("summary", "Summary"), text("continue-learning", "Continue Learning"), text("what-it-is", "What it is")]}
+    problem = {"id": "problem-a", "kind": "problem", "title": "An open question", "summary": "Unknown.", "created_at": "2026-09-20T12:10:00Z",
+               "domains": [], "related": ["topic-b"], "sections": []}
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[topic, problem])
+    assert result.returncode == 0, result.stderr
+    (page,) = [path for path in (out / "learn-ai" / "topics").glob("*/index.html") if 'data-subject="topic-b"' in path.read_text(encoding="utf-8")]
+    html = page.read_text(encoding="utf-8")
+    # The headings of its parts; a card inside a part has one too.
+    heads = re.findall(r"<section[^>]*>(?:\s*<span[^>]*></span>)*\s*<h[123][^>]*>(.*?)<", html)
+    assert heads == [
+        "Step size", "Summary", "What it is", "Open Problems", "Continue Learning",
+        "Not written yet", "Video", "Audio", "Document", "Whiteboard", "Prompts and skills"]
+    # Each part has an address, also one without a heading and one that is not written.
+    for part in ("topic", "summary", "what-it-is", "missing", "video", "choices", "topic-prompts", "skills"):
+        assert html.count(f'id="learn-topic-b-{part}"') == 1, part
+    contents = html.split('class="learn-contents"', 1)[1].split("</nav>", 1)[0]
+    assert re.findall(r'data-toc-section="([^"]+)"', contents) == ["summary", "what-it-is", "open-problems", "continue-learning", "missing", "choices"]
+    # A part that nobody has written says what it would be, not that it is missing.
+    assert "A short film that explains the topic." in html
+    assert "No one has generated" not in html
 
 
 class _Addresses(HTMLParser):

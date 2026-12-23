@@ -60,6 +60,10 @@
     function apply(site,state) {
       const rows=sites.get(site)||[];
       for (const input of rows) input.checked=state[input.getAttribute(toggleAttr)]!==false;
+      for (const host of all(document,'['+controlsAttr+']')) {
+        const own=rows.filter(input=>host.contains(input)), count=one(host,'[data-shown-count]');
+        if (count) count.textContent=own.filter(input=>input.checked).length+' of '+own.length+' shown';
+      }
       all(document,'[data-learn-page]').filter(page=>page.dataset.site===site).forEach(page=>{
         for (const [id,enabled] of Object.entries(state)) {
           const section=all(page,'.learn-section').find(item=>item.dataset.section===id);
@@ -147,7 +151,18 @@
     bookmark?.addEventListener('click',()=>{try{const saved=bookmark.getAttribute('aria-pressed')!=='true';localStorage.setItem(bookmarkKey,String(saved));bookmark.setAttribute('aria-pressed',String(saved));bookmark.textContent=saved?'Bookmarked':'Bookmark';}catch{announce('Browser storage is unavailable.');}});
     reading?.addEventListener('change',()=>{try{localStorage.setItem(readingKey,reading.value);}catch{announce('Browser storage is unavailable.');}});
     one(page,'[data-copy-url]')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);announce('Page URL copied.');}catch{announce('Copy the URL from your browser address bar.');}});
-    function revealHash(){let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}const target=document.getElementById(id);if(!target)return;const section=one(target,'.learn-section')||target.closest('.learn-section')||(target.closest('section')&&one(target.closest('section'),'.learn-section'));if(section){one(section,'.learn-section-content').hidden=false;const button=one(section,'[data-collapse]');button.textContent='Hide content';button.setAttribute('aria-expanded','true');}}
+    /** A link to a part of the page shows it, also when it is closed or switched off. */
+    function revealHash() {
+      let target=null;
+      try { target=document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return; }
+      if (!target || !page.contains(target)) return;
+      const place=target.closest('section'), next=target.nextElementSibling;
+      const closed=target.closest('details') || (next?.matches('details') ? next : null);
+      if (closed) closed.open=true;
+      if (place) place.hidden=false;
+      if (one(place,':scope > .learn-section > .learn-section-content')?.hidden) one(place,':scope > .learn-section [data-collapse]')?.click();
+      target.scrollIntoView();
+    }
     window.addEventListener('hashchange',revealHash);revealHash();
     const search=one(page,'[data-topic-search]'), results=one(search,'[data-search-results]');
     search?.addEventListener('submit',event=>{

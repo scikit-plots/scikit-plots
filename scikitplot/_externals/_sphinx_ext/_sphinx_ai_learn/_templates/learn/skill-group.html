@@ -1,7 +1,6 @@
-<div class="learn-prompt-group" data-skill-controls data-site="{{ site_id|e }}">
-<p>Apply reusable community skills to this topic.</p>
-<p>Enabled skills appear in their own generated-result sections below this one.</p>
-<h4>Reusable Skills</h4>
+<details class="learn-prompt-group" data-skill-controls data-site="{{ site_id|e }}">
+<summary>Skills <span class="learn-meta" data-shown-count></span></summary>
+<p>Each skill checks a topic step by step and writes down the result. Switch on what you want to see on topic pages. Your choice stays in this browser.</p>
 <div class="learn-prompt-toggle-list">
 {% for skill in skills %}
 <div class="learn-prompt-toggle-row">
@@ -19,4 +18,4 @@
 <span class="message-action-button-text">View All Skills</span>
 </a>
 </div>
-</div>
+</details>

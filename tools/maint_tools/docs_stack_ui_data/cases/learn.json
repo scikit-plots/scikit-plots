@@ -815,6 +815,88 @@
    ]
   },
   {
+   "id": "learn.topic-article-first",
+   "title": "A topic is an article: its texts first, one list of what is missing last",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "says | css: :nth-match(article h2, 1) | Summary",
+    "says | css: :nth-match(article h2, 2) | What is Bayesian regression?",
+    "not-see | heading: Tweets…",
+    "not-see | heading: HackerNews…",
+    "says | css: .learn-missing | A short film that explains the topic.",
+    "not-says | css: .learn-missing | No one has generated",
+    "click | css: .learn-contents a:has-text('Glossary')",
+    "address | glossary",
+    "reachable | heading: Glossary…",
+    "click | link: Not written yet",
+    "reachable | heading: Not written yet…"
+   ]
+  },
+  {
+   "id": "learn.topic-missing-written",
+   "title": "Write a part that is missing: the draft stands in its place",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=conceptual-simplification] [data-generate]",
+    "click | css: [data-section=conceptual-simplification] [data-section-ai-run]",
+    "says | css: [data-section=conceptual-simplification] .learn-prose | of the test model.",
+    "says | css: [data-section=conceptual-simplification] [data-state-label] | AI draft",
+    "reload",
+    "says | css: [data-section=conceptual-simplification] .learn-prose | of the test model.",
+    "click | button: Delete AI draft…",
+    "says | css: [data-section=conceptual-simplification] .learn-empty | Rewrite the core ideas",
+    "focus-in | css: [data-section=conceptual-simplification] [data-generate]"
+   ]
+  },
+  {
+   "id": "learn.topic-switches",
+   "title": "Switch a prompt off and another on: the topic page follows, also the next time",
+   "kind": "normal",
+   "steps": [
+    "open | a topic",
+    "not-see | heading: Feynman Explanation…",
+    "not-see | css: [data-prompt-toggle=feynman-explanation]",
+    "click | css: details[data-prompt-controls] summary",
+    "says | css: details[data-prompt-controls] summary | 5 of 13 shown",
+    "see | heading: Explain it Like I'm 14…",
+    "click | css: label:has([data-prompt-toggle=eli14])",
+    "says | css: details[data-prompt-controls] summary | 4 of 13 shown",
+    "not-see | heading: Explain it Like I'm 14…",
+    "click | css: label:has([data-prompt-toggle=feynman-explanation])",
+    "says | css: details[data-prompt-controls] summary | 5 of 13 shown",
+    "see | heading: Feynman Explanation…",
+    "reload",
+    "see | heading: Feynman Explanation…",
+    "not-see | heading: Explain it Like I'm 14…"
+   ]
+  },
+  {
+   "id": "learn.topic-link-to-hidden",
+   "title": "A link to a part that the reader has switched off still shows it",
+   "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a part that is switched off",
+    "reachable | heading: Feynman Explanation…",
+    "reload",
+    "reachable | heading: Feynman Explanation…"
+   ]
+  },
+  {
    "id": "learn.section-draft",
    "title": "Write a new version of one section",
    "kind": "normal",
@@ -998,17 +1080,6 @@
     "wait | 1.5",
     "sent | publication | 1",
     "sent-text | publication | Clear."
-   ]
-  },
-  {
-   "id": "learn.prompt-toggle",
-   "title": "Switch a community prompt off",
-   "kind": "normal",
-   "steps": [
-    "open | a topic",
-    "see | heading: Explain it Like I'm 14…",
-    "click | css: label:has([data-prompt-toggle])",
-    "not-see | heading: Explain it Like I'm 14…"
    ]
   },
   {

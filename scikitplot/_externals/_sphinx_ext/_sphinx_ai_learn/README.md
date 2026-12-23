@@ -250,6 +250,21 @@ record kind + ID. A title edit therefore does not move the public route.
 
 `learn.record.v2` has `add_toctree`, default `false`.
 
+### The order of a record page
+
+`reading_order()` in `_registry.py` decides it for every kind of record:
+
+1. **The article**: the head, the summary, the texts written for this record, its media, the texts
+   from prompts and skills, the questions to go on with.
+2. **Not written yet**: one line for each part that a reader can make, with its description. A draft stands
+   there in full.
+3. **Prompts and skills**: the switches, closed.
+
+A part that is empty and that a reader cannot make (posts, open problems, transcripts) is not on the page
+of the record. Every part keeps its label, and a link to a closed or switched-off part opens it. The
+order of `index.json` counts inside each group. The contents list is read from the finished page
+(`_contents()`), so it cannot disagree with it.
+
 ### Default: include composition
 
 The record `index.rst` is the navigable page. It owns public headings/labels and

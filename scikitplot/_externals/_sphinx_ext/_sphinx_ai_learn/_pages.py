@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+from html import escape
 from pathlib import Path
 from typing import ClassVar
 from urllib.parse import quote_plus, urlencode
@@ -34,7 +35,6 @@ from ._generation import (
 )
 from ._materialize import DIRECTORIES, LABELS, page_size
 from ._registry import (
-    TOPIC_EMPTY_MESSAGES,
     canonical_detail_section_id,
     detail_sections,
     topic_sections,
@@ -59,6 +59,9 @@ STUDIO_DEFINITIONS = (
 )
 _STUDIO_LEAF_BY_KIND = {kind: leaf for kind, _label, leaf in STUDIO_DEFINITIONS}
 
+
+#: What the scripts of a page know of each section.
+_SECTION_FIELDS = ("id", "title", "description", "generation")
 
 #: What a media studio knows of each record: what its requests and its links need.
 _MEDIA_STUDIO_FIELDS = {
@@ -128,6 +131,10 @@ def visit_marker(translator, node):
 
 
 def visit_component(translator, node):
+    # A label in front of a component without a heading: links lead here.
+    translator.body.extend(
+        f'<span id="{escape(identity)}"></span>' for identity in node.get("ids", [])
+    )
     translator.body.append(render(translator, node["start"], node["context"]))
     if node.get("replace", False):
         raise nodes.SkipNode
@@ -425,12 +432,13 @@ class PageDirective(SphinxDirective):
         ]
         node["payload"] = {
             "subject": subject,
-            "sections": sections(subject, self.env.app),
+            "sections": [
+                {key: spec[key] for key in _SECTION_FIELDS}
+                for spec in sections(subject, self.env.app)
+            ],
             "evidence_sources": evidence_sources,
             "site_id": self.config.ai_learn_site_id,
             "revision": self.env.app._ai_learn_catalog["revision"],
-            "display_sizes": DISPLAY_SIZES,
-            "page_chunk_size": page_size("library"),
         }
         return [node]
 
@@ -741,16 +749,7 @@ class SectionDirective(SphinxDirective):
             reverse=True,
         )
         generation_history.sort(key=lambda row: not row["active"])
-        generation_mode = spec.get("generation", {}).get("mode", "none")
-        state_label = (
-            "Published"
-            if filled
-            else (
-                "AI draft not generated"
-                if generation_mode == "chat"
-                else "Not available"
-            )
-        )
+        state_label = "Published" if filled else ""
         root = component(
             "section-start.html",
             {
@@ -779,14 +778,6 @@ class SectionDirective(SphinxDirective):
                 ),
                 "generation_history": generation_history,
                 "state_label": state_label,
-                "empty_message": (
-                    spec.get("empty_message")
-                    or TOPIC_EMPTY_MESSAGES.get(
-                        spec["id"],
-                        spec["description"]
-                        + " This section has not been generated yet.",
-                    )
-                ),
                 "videos_href": "#",
                 "video_generation_href": "#",
                 "audio_href": "#",
@@ -828,12 +819,10 @@ class SectionDirective(SphinxDirective):
             if remaining:
                 add_cards(self, root, remaining)
         if not filled:
+            # In the group "Not written yet" a reader wants to know what it would be.
+            alone = not self.env.docname.endswith("/index")
             root += nodes.paragraph(
-                text=spec.get("empty_message")
-                or TOPIC_EMPTY_MESSAGES.get(
-                    spec["id"],
-                    spec["description"] + " This section has not been generated yet.",
-                ),
+                text=(alone and spec.get("empty_message")) or spec["description"],
                 classes=["learn-empty"],
             )
         # Non-HTML builders retain evidence links as semantic children.
@@ -1544,6 +1533,9 @@ def resolve(  # ruff: ignore[too-many-branches]
                     app.builder.get_target_uri(docname), ctx["media"]["src"].lstrip("/")
                 ),
             }
+        if item.get("overview_component"):
+            subject = ctx["subject"]
+            ctx["contents"] = _contents(subject, sections(subject, app), doctree)
         if item.get("overview_component") or item.get("index_explorer_header"):
             for key, leaf in (
                 ("bookmarks_href", "bookmarks/index"),
@@ -1806,6 +1798,41 @@ def resolve(  # ruff: ignore[too-many-branches]
                     )
 
 
+def _contents(subject, specs, doctree):
+    """List what is on the page of a record, in the order of the page.
+
+    What nobody has written yet is one entry, and so are the switches.
+    """
+    place = {
+        identity: number
+        for number, node in enumerate(doctree.findall(nodes.Element))
+        for identity in node.get("ids", [])
+    }
+    empty = {
+        node["context"]["spec"]["id"]
+        for node in doctree.findall(Component)
+        if node.get("section_component") and not node["context"]["filled"]
+    }
+    groups = (
+        {"id": "missing", "title": "Not written yet"},
+        {"id": "choices", "title": "Prompts and skills"},
+    )
+    rows = [
+        spec
+        for spec in specs
+        if spec["id"] not in empty
+        and spec["kind"] not in {"overview", "prompt-group", "skill-group"}
+    ]
+    found = [
+        {**row, "anchor": f"learn-{subject['id']}-{row['id']}"}
+        for row in (*rows, *groups)
+    ]
+    return sorted(
+        (row for row in found if row["anchor"] in place),
+        key=lambda row: place[row["anchor"]],
+    )
+
+
 def page_context(app, pagename, templatename, context, doctree):
     if doctree is None:
         return None
@@ -1816,16 +1843,7 @@ def page_context(app, pagename, templatename, context, doctree):
     if not markers:
         return None
     subject = markers[0]["subject"]
-    specs = sections(subject, app)
-    for spec in specs:
-        spec["anchor"] = "learn-" + subject["id"] + "-" + spec["id"]
-    # Only include real RST targets, allowing authors to use a subset manually.
-    ids = {
-        identity
-        for node in doctree.findall(nodes.Element)
-        for identity in node.get("ids", [])
-    }
-    specs = [s for s in specs if s["anchor"] in ids]
+    contents = _contents(subject, sections(subject, app), doctree)
     catalog = {s["id"]: s for s in app._ai_learn_catalog["subjects"]}
     related_kind = "topic"
     related = [
@@ -1833,7 +1851,7 @@ def page_context(app, pagename, templatename, context, doctree):
     ][:6]
     context.update(
         learn_subject=subject,
-        learn_sections=specs,
+        learn_sections=contents,
         learn_revision=app._ai_learn_catalog["revision"],
         learn_site=app.config.ai_learn_site_id,
         learn_related=[{**s, "href": record_href(app, pagename, s)} for s in related],

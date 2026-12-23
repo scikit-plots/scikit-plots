@@ -48,7 +48,8 @@
     "sources": "learn-ai/sources/index.html",
     "audios": "learn-ai/audios/index.html",
     "topic prompts": "learn-ai/topic-prompts/index.html",
-    "completed": "learn-ai/collections/completed/index.html"
+    "completed": "learn-ai/collections/completed/index.html",
+    "a part that is switched off": "!learn-ai/topics/20260919T121000Z-3034d9c9e8aa7e29/index.html#learn-topic-bayesian-regression-feynman-explanation"
    }
   },
   "learn": {
@@ -80,6 +81,7 @@
     "new document": "learn-ai/documents/new.html",
     "bookmarks": "learn-ai/bookmarks/index.html",
     "a topic": "!learn-ai/topics/20260919T121000Z-3034d9c9e8aa7e29/index.html",
+    "a part that is switched off": "!learn-ai/topics/20260919T121000Z-3034d9c9e8aa7e29/index.html#learn-topic-bayesian-regression-feynman-explanation",
     "guide": "!guide.html",
     "hostile": "!hostile.html",
     "sources": "learn-ai/sources/index.html",
