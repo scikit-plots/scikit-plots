@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import subprocess
 import sys
@@ -45,10 +46,13 @@ def _topic(title="Custom topic"):
     }
 
 
-def build(tmp_path, theme="pydata_sphinx_theme", namespace="_sphinx_ext", extra=""):
+def build(tmp_path, theme="pydata_sphinx_theme", namespace="_sphinx_ext", extra="", subjects=(), files=(), builder="html"):
     source = tmp_path / "source"
     source.mkdir()
-    _write_record_tree(source / "learn-ai", [_topic()])
+    for name, content in dict(files).items():
+        (source / name).parent.mkdir(parents=True, exist_ok=True)
+        (source / name).write_bytes(content)
+    _write_record_tree(source / "learn-ai", [_topic(), *subjects])
     root = str(EXT)
     config = "import sys\nsys.path.insert(0, " + repr(root) + ")\n"
     if namespace.startswith("scikitplot"):
@@ -76,7 +80,7 @@ def build(tmp_path, theme="pydata_sphinx_theme", namespace="_sphinx_ext", extra=
             "-m",
             "sphinx",
             "-b",
-            "html",
+            builder,
             "-j",
             "2",
             "-W",
@@ -138,6 +142,68 @@ def test_theme_build_static_fallback_and_page_scoped_assets(tmp_path, theme):
     assert "Custom topic" in hub and "raw:: html" in hub
     assert (out / "_static" / "ai-learn.css").is_file()
     assert list((source / "learn-ai").rglob("*.rst"))
+
+
+#: The smallest PNG.
+PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+#: One published record of every medium, all about the topic of :func:`_topic`.
+MEDIA = {
+    "audio": {"media": {"type": "audio", "src": "/_static/learn/one.mp3", "mime_type": "audio/mpeg"}},
+    "document": {"media": {"type": "document", "src": "/_static/learn/one.md", "mime_type": "text/markdown"}},
+    "whiteboard": {"url": "https://example.org/board", "media": {"image": "/_static/learn/one.png", "alt": "A board"}},
+    "video": {"url": "https://example.org/film", "media": {"youtube_id": "abcdefghijk"}},
+}
+
+
+@pytest.mark.parametrize("builder", ["html", "dirhtml"])
+@pytest.mark.parametrize("kind", sorted(MEDIA))
+def test_a_topic_shows_its_media_and_every_address_works(tmp_path, kind, builder):
+    record = {"id": f"{kind}-a", "kind": kind, "title": f"First {kind}", "created_at": "2026-09-20T12:10:00Z",
+              "related": ["topic-a"], "sections": [], **MEDIA[kind]}
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[record], builder=builder,
+                           files={f"_static/learn/one.{end}": PIXEL for end in ("mp3", "md", "png")},
+                           extra="extensions.append('_sphinx_ext._sphinxcontrib_youtube')\nhtml_static_path = ['_static']\n")
+    assert result.returncode == 0, result.stderr
+    (topic,) = (out / "learn-ai" / "topics").glob("*/index.html")
+    (detail,) = (out / "learn-ai" / f"{kind}s").glob("*/index.html")
+    pages = {page: _Addresses(page) for page in (topic, detail)}
+    named = [href for href, text in pages[topic].links if text == f"First {kind}"]
+    assert named, "the topic does not name it"
+    for href in named:
+        target = topic.parent / href.split("#")[0]
+        assert (target / "index.html" if target.is_dir() else target).read_text(encoding="utf-8").count(f"First {kind}") > 1, href
+    # A site can be below any path, so an address of its own never starts with "/".
+    own = [address for page in pages.values() for address in page.all if "learn/one." in address]
+    assert not [address for address in own if address.startswith("/")]
+    if kind in ("audio", "document"):
+        files = [page.parent / address for page, found in pages.items() for address in found.all if "learn/one." in address]
+        assert files
+        assert all(file.is_file() for file in files)
+
+
+class _Addresses(HTMLParser):
+    """The addresses of a page (``all``) and its links with their text (``links``)."""
+
+    def __init__(self, page):
+        super().__init__()
+        self.all, self.links = [], []
+        self._link = None
+        self.feed(page.read_text(encoding="utf-8"))
+
+    def handle_starttag(self, tag, attrs):
+        found = [value for name, value in attrs if name in ("href", "src") and value]
+        self.all += found
+        if tag == "a" and found:
+            self._link = [found[0], ""]
+
+    def handle_data(self, data):
+        if self._link:
+            self._link[1] += data
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._link:
+            self.links.append((self._link[0], self._link[1].strip()))
+            self._link = None
 
 
 def test_vendored_namespace_fixture(tmp_path):

@@ -24,6 +24,7 @@ from docutils import nodes
 from docutils.parsers.rst import directives
 from docutils.statemachine import StringList
 from sphinx.util.docutils import SphinxDirective
+from sphinx.util.osutil import relative_uri
 
 from .._search_variant import resolve_search_variant, search_variant_option
 from ._generation import (
@@ -1185,7 +1186,7 @@ def add_inline_audio(directive, root, records):
         block = nodes.container(classes=["learn-topic-audio"])
         header = component(
             "inline-media-header.html",
-            {"record": record, "kind_label": "Audio"},
+            {"item": {**record, "href": "#"}, "label": "Audio details"},
             replace=True,
         )
         header["inline_media_header"] = True
@@ -1613,6 +1614,15 @@ def resolve(  # ruff: ignore[too-many-branches]
             ctx["related"] = [
                 {**s, "href": record_href(app, docname, s)} for s in ctx["related"]
             ]
+        if item.get("audio_player") or item.get("document_viewer"):
+            # "/_static/…" is right only for a site at the root of its host, and most
+            # are below a path, such as "/en/latest/".
+            ctx["media"] = {
+                **ctx["media"],
+                "src": relative_uri(
+                    app.builder.get_target_uri(docname), ctx["media"]["src"].lstrip("/")
+                ),
+            }
         if item.get("overview_component") or item.get("index_explorer_header"):
             for key, leaf in (
                 ("bookmarks_href", "bookmarks/index"),

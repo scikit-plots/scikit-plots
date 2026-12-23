@@ -1,0 +1,2 @@
+- The first published audio about a topic no longer stops the build of the whole site. A published audio or document can
+  now be played and opened on a site below a path, such as ``/en/latest/``. Its address was right only at the root of a host.
