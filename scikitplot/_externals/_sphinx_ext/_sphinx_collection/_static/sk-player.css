@@ -1,0 +1,26 @@
+/* The link that stands in the place of a video (sk-player.js). Where it stands and how large it is comes with the
+ * link, as inline style, because the player takes the same place. */
+.sk-player {
+  display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:.35rem;
+  box-sizing:border-box; padding:.75rem; overflow:hidden; vertical-align:top; text-align:center; text-decoration:none;
+  color:var(--pst-color-text-base,CanvasText); background:var(--pst-color-surface,Canvas);
+  outline:1px solid var(--pst-color-border,#888); outline-offset:-1px;
+}
+.sk-player:is(:link,:visited,:hover,:active) { color:var(--pst-color-text-base,CanvasText); text-decoration:none; }
+.sk-player:focus-visible { outline:3px solid var(--pst-color-accent,Highlight); outline-offset:-3px; }
+.sk-player-sign { flex:none; inline-size:clamp(2rem,22%,3.5rem); fill:currentColor; }
+.sk-player:hover .sk-player-sign { color:var(--pst-color-primary,LinkText); }
+.sk-player-title {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; max-inline-size:100%;
+  font-weight:600; line-height:1.35; overflow-wrap:anywhere;
+}
+.sk-player-source { font-size:.85rem; line-height:1.35; color:var(--pst-color-text-muted,CanvasText); }
+.sk-player-frame { vertical-align:top; border:0; }
+/* The card shows the name above the link already. Whoever listens still hears it with the link. */
+.sk-player-told { position:absolute; inline-size:1px; block-size:1px; clip-path:inset(50%); white-space:nowrap; }
+@media print {
+  .video_wrapper:has(.sk-player) { inline-size:auto !important; aspect-ratio:auto !important; }
+  .sk-player { position:static !important; inline-size:auto !important; block-size:auto !important; color:#000; background:none; }
+  .sk-player .sk-player-sign { display:none; }
+  .sk-player::after { content:attr(href); overflow-wrap:anywhere; }
+}

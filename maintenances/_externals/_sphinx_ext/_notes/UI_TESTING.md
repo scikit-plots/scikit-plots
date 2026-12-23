@@ -190,11 +190,11 @@ from the cases, and the two tables below from `sites.json`. Do not edit them.
 | `_sphinx_ai_assistant` | yes |  | yes | Ask AI button and search field, the chat panel with its menus, Copy page and its menu |
 | `_sphinx_ai_learn` |  | yes | yes | catalogue filters, nine studios, sections of a record, bookmarks, prompts and skills |
 | `_sphinx_feedback` | yes |  | yes | Helpful, Not helpful and the detailed form |
-| `_sphinx_collection` | yes |  | yes | nothing: library behind the gallery controls; tested through `_sphinx_youtube_gallery` |
+| `_sphinx_collection` | yes |  | yes | nothing: library behind the gallery controls and the link of a video; tested through `_sphinx_youtube_gallery` and `_sphinxcontrib_youtube` |
 | `_sphinx_youtube_gallery` | yes |  | yes | search, filters, sorting and cards of a video gallery |
 | `_sphinx_gallery_grid` | yes |  | yes | nothing: plain cards; its interactive mode is the one of `_sphinx_collection` |
 | `_sphinx_youtube_core` | yes |  | yes | nothing: library that reads YouTube addresses |
-| `_sphinxcontrib_youtube` | yes |  | yes | nothing: embeds a player; its buttons belong to YouTube |
+| `_sphinxcontrib_youtube` | yes |  | yes | a link for each video; a press loads its player |
 | `_pydata_component_list` | yes |  | yes | nothing: a list of links written at build time |
 | `_sphinx_jinja_render` | yes |  |  | nothing: renders templates at build time |
 | `_sphinx_gallery_jupyterlite` | yes |  |  | nothing: build helper; the notebooks belong to JupyterLite |
@@ -223,6 +223,7 @@ Only on this computer: `many`, the template with forty-two topics; `empty`, the 
 | hostile | local build only |  | local build only |
 | learn home |  | [learn-ai/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/index.html) | [learn-ai/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/index.html) |
 | long gallery | local build only |  |  |
+| many videos | local build only |  |  |
 | media | local build only |  |  |
 | new audio |  | [learn-ai/audios/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/audios/new.html) | [learn-ai/audios/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/audios/new.html) |
 | new document |  | [learn-ai/documents/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/documents/new.html) | [learn-ai/documents/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/documents/new.html) |
@@ -236,5 +237,6 @@ Only on this computer: `many`, the template with forty-two topics; `empty`, the 
 | sources |  | [learn-ai/sources/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/sources/index.html) | [learn-ai/sources/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/sources/index.html) |
 | topic prompts |  | [learn-ai/topic-prompts/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/topic-prompts/index.html) | [learn-ai/topic-prompts/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/topic-prompts/index.html) |
 | topics |  | [learn-ai/topics/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/topics/index.html) | [learn-ai/topics/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/topics/index.html) |
+| videos | local build only |  |  |
 
 <!-- generated: end -->

@@ -338,13 +338,9 @@ const reset = () => { store = {}; globalThis._overrides = Object.create(null); }
   // The custom-model form describes MODEL capabilities only. Provider/proxy
   // field names and payload shapes live in the dedicated Effort/Thinking
   // editors, so model identity does not become a transport configuration form.
-  t('effort and thinking are boolean capability selects',
-    /function _boolCapabilitySelect\(\)/.test(section) &&
-    /var effortSel\s*=\s*_boolCapabilitySelect\(\);/.test(section) &&
-    /var thinkingSel\s*=\s*_boolCapabilitySelect\(\);/.test(section), true);
-  t('capability selects expose only supported/not supported',
-    /\['false', 'Not supported'\]/.test(section) &&
-    /\['true',\s+'Supported'\]/.test(section), true);
+  const selects = section.slice(section.indexOf('var effortSel'), section.indexOf('var _editingReasoningBase'));
+  t('Effort is supported or not, Thinking has a kind',
+    JSON.stringify([...selects.matchAll(/\['(\w+)', 'Supported/g)].map((m) => m[1])), '["true","adaptive","budget","boolean"]');
   t('custom form labels capability intent clearly',
     /_frow\('Effort support', effortSel\)/.test(section) &&
     /_frow\('Thinking support', thinkingSel\)/.test(section), true);
@@ -365,8 +361,7 @@ const reset = () => { store = {}; globalThis._overrides = Object.create(null); }
     'function _reasoningSupport(){ return { effort:true, thinking:true }; } ' +
     'function _cfg(){ return {}; } ' +
     'var _editingReasoningBase = undefined; ' +
-    extract('_boolCapabilitySelect') + ' ' +
-    'var effortSel = _boolCapabilitySelect(); var thinkingSel = _boolCapabilitySelect(); ' +
+    extract('_capabilitySelect') + ' ' + selects +
     extract('_reasonValue') + ' ' + extract('_setReason') + ' ' +
     'return { effortSel, thinkingSel, _reasonValue, _setReason }; })'
   )(fakeDocument);
@@ -375,16 +370,16 @@ const reset = () => { store = {}; globalThis._overrides = Object.create(null); }
     _reasonValue: reasonValue, _setReason: setReason,
   } = reasonFns;
 
-  eSel.value = 'true'; tSel.value = 'true';
+  eSel.value = 'true'; tSel.value = 'budget';
   let rv = reasonValue();
-  t('both supported writes two booleans', rv.effort + '/' + rv.thinking, 'true/true');
+  t('the kind of Thinking goes along', JSON.stringify(rv), '{"effort":true,"thinking":true,"thinkingMode":"budget","thinkingParam":"thinking"}');
 
   eSel.value = 'true'; tSel.value = 'false';
   rv = reasonValue();
-  t('effort and thinking are independent', rv.effort + '/' + rv.thinking, 'true/false');
+  t('effort and thinking are independent', rv.effort + '/' + rv.thinking + '/' + rv.thinkingMode, 'true/false/undefined');
 
   setReason(true);
-  t('legacy true maps to both supported', eSel.value + '/' + tSel.value, 'true/true');
+  t('legacy true maps to both supported', eSel.value + '/' + tSel.value, 'true/boolean');
   setReason(false);
   t('legacy false maps to both unsupported', eSel.value + '/' + tSel.value, 'false/false');
   setReason(undefined);
@@ -392,13 +387,13 @@ const reset = () => { store = {}; globalThis._overrides = Object.create(null); }
 
   setReason({
     effort: false, thinking: true,
-    thinkingParam: 'thinking', thinkingMode: 'adaptive',
+    thinkingParam: 'reasoning', thinkingMode: 'adaptive',
   });
   t('explicit object capability booleans populate the form',
-    eSel.value + '/' + tSel.value, 'false/true');
+    eSel.value + '/' + tSel.value, 'false/adaptive');
   eSel.value = 'true';
   rv = reasonValue();
-  t('editing capability preserves Thinking field', rv.thinkingParam, 'thinking');
+  t('editing capability preserves Thinking field', rv.thinkingParam, 'reasoning');
   t('editing capability preserves Thinking mode', rv.thinkingMode, 'adaptive');
 
   // One form for add and edit: a separate dialog is a second place for the

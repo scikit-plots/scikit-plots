@@ -312,6 +312,25 @@ def test_submodule_fixtures_convert_to_watch_links(fixture, expected):
     assert expected in out
 
 
+@pytest.mark.parametrize(
+    ("player", "link", "expected"),
+    [
+        ("https://www.youtube.com/embed/ID?start=42&rel=0", "https://youtu.be/ID?t=42",
+         "[Trees (YouTube video)](https://youtu.be/ID?t=42)"),
+        ("https://player.vimeo.com/video/1", "https://player.vimeo.com/video/1",
+         "[Trees (Vimeo video)](https://player.vimeo.com/video/1)"),
+        ("https://video.example.org/videos/embed/1", "https://video.example.org/w/1",
+         "[Trees (PeerTube video)](https://video.example.org/w/1)"),
+    ],
+)
+def test_a_video_that_loads_after_a_press_is_a_link_with_its_name(player, link, expected):
+    """End-to-end against the link that the build writes in the place of a player."""
+    from ....._sphinx_collection.player import player_link  # noqa: PLC0415
+
+    html = f"<p>Before</p><div>{player_link(player, link, 'Trees')}</div><p>After</p>"
+    assert aia.html_to_markdown(html).split() == ["Before", *expected.split(), "After"]
+
+
 def test_video_prefix_map_is_shipped_to_the_browser():
     """The browser must resolve a video link identically, from the same data."""
     js = _JS.read_text(encoding="utf-8")

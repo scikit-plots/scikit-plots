@@ -106,6 +106,42 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>gallery.player-after-a-press</code> (normal) Forty videos, and the page asks YouTube for the one that is pressed</summary>
+
+`_sphinx_youtube_gallery` · sites: main · windows: desktop, phone · effect: none
+
+1. Open the page *many videos*
+2. → there are 12 of `.sd-card`
+3. Press the button **Show 12 more**
+4. Press the key `End`
+5. Wait 0.5 s
+6. Press the key `End`
+7. → there are 40 of `.sd-card`
+8. → the page fetched 0 address(es) with `youtu` since it was opened
+9. → the page fetched 0 address(es) with `ytimg` since it was opened
+10. Press the link **Play Lesson 40 Plays from YouTube**
+11. → the page fetched 1 address(es) with `/embed/video-00040` since it was opened
+12. → there are 1 of `iframe`
+
+</details>
+
+<details><summary><code>gallery.added-video-waits</code> (normal) A video that a reader adds waits for a press too</summary>
+
+`_sphinx_youtube_gallery` · sites: main · windows: desktop · effect: none
+
+1. Open the page *media*
+2. Press the button **More gallery options**
+3. Press “Add video, channel section, playlist, or post”
+4. Type into the field **YouTube source**: `https://www.youtube.com/watch?v=M7lc1UVf-VE`
+5. Type into the field **Title (optional)**: `My own`
+6. Press the button **Add card**
+7. → the link **Play My own Plays from YouTube** is visible
+8. → the page fetched 0 address(es) with `youtu` since it was opened
+9. Press the link **Play My own Plays from YouTube**
+10. → the page fetched 1 address(es) with `https://www.youtube.com/embed/M7lc1UVf-VE?autoplay=1` since it was opened
+
+</details>
+
 <details><summary><code>gallery.nothing</code> (edge) A filter without a result says so</summary>
 
 `_sphinx_youtube_gallery` · sites: main · windows: desktop · effect: none
@@ -131,6 +167,34 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 7. Type into the searchbox **Filter this gallery**: `needles`
 8. → there are 8 of `.sd-card`
 9. → `.sk-collection-load-more` is not visible
+
+</details>
+
+<details><summary><code>gallery.hidden-video-ends</code> (edge) A video whose card is filtered away does not play on</summary>
+
+`_sphinx_youtube_gallery` · sites: main · windows: desktop · effect: none
+
+1. Open the page *many videos*
+2. Press the link **Play Lesson 02 Plays from YouTube**
+3. → `iframe` is visible
+4. Type into the searchbox **Filter this gallery**: `Lesson 03`
+5. → there are 1 of `.sd-card`
+6. Type into the searchbox **Filter this gallery**: `Lesson 0`
+7. → the link **Play Lesson 02 Plays from YouTube** is visible
+8. → `iframe` is not visible
+
+</details>
+
+<details><summary><code>gallery.sorted-video-plays-on</code> (edge) Sorting moves a card and its video plays on</summary>
+
+`_sphinx_youtube_gallery` · sites: main · windows: desktop · effect: none
+
+1. Open the page *media*
+2. Press the link **Play A second video Plays from YouTube**
+3. Press the button **Sort: Title A–Z**
+4. → `.sk-collection .sd-card-title` says `A second video Principal Component Analysis in Python`
+5. → `iframe` is visible
+6. → the page fetched 1 address(es) with `/embed/` since it was opened
 
 </details>
 

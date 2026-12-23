@@ -76,6 +76,7 @@ from .._sphinx_collection._yaml import (
     load_bounded_yaml,
     read_bounded_utf8,
 )
+from .._sphinx_collection.player import setup_player
 from .._sphinx_collection.show_more import (
     USUAL,
     check_show_more,
@@ -1192,6 +1193,7 @@ def setup(app: Sphinx) -> dict[str, Any]:  # ruff: ignore[undocumented-param]
     app.add_config_value("collection_show_more", USUAL, "env", types=[str])
     register_collection_asset_revision(app)
     setup_show_more(app)
+    setup_player(app)
     app.connect("config-inited", _validate_collection_search_variant)
     app.connect("config-inited", _validate_collection_show_more)
     app.connect("env-before-read-docs", _record_confdir)

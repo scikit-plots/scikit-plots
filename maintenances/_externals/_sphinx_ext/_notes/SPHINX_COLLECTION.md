@@ -33,6 +33,7 @@ Owns:
 - browser metadata serialization;
 - search/disclosure/filter/sort/add/export controls;
 - how a long list goes on, for galleries and for AI Learn;
+- the link in the place of a video, for every extension that shows one;
 - collection CSS/JS asset lifecycle;
 - the live result-status contract.
 
@@ -109,6 +110,22 @@ the cases `gallery.*` and `catalogue.*`; mutations `sphinx_collection_show_more.
 
 `_sphinx_youtube_core` stays free of UI. `youtube-gallery` only hands the option on. Build-time `:limit:` and `:offset:`
 decide which records are in the page; this decides how many of them are shown.
+
+## A video loads after a press
+
+What it does, and the rules, stand in `_sphinx_collection/README.md`, "A video loads after a press".
+
+| What | Where |
+|---|---|
+| the behavior in the browser, and the link of a card that a script makes | `_sphinx_collection/_static/sk-player.js` (`SK_PLAYER`) |
+| the link that the build writes, `video_load`, which pages get the script | `_sphinx_collection/player.py` |
+| `:load:` on `youtube`, `vimeo`, `peertube`; `:video-load:` on `youtube-gallery` | `_sphinx_youtube_core/video_options.py` |
+| where the link of a platform leads | `youtube.py` (`watch_link`), `peertube.py` |
+| AI Learn: the lists | `list_context` in `_explorer.py`, `explorer-card.html`, `explorer.js` |
+| the Markdown of a page | the rule `video-embed` in `_sphinx_ai_assistant/__init__.py`, and its driver in `ai-assistant.js` |
+
+Tests: `test_player.py` and `test_player_js.py` in `_sphinx_collection`, `test_player.py` in `_sphinxcontrib_youtube`; in a
+browser the cases `video.*`, `gallery.*video*` and `catalogue.video*`; mutations `sphinx_collection_player.json`.
 
 ## Asset and incremental-build lifecycle
 

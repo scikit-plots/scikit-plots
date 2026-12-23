@@ -57,6 +57,12 @@ is copied.
   row that was left.
 - What was found stands above the list. How much of it is shown stands at the end, where one can ask for more.
 
+### A video
+
+- A link with its name, a sign for play and who sends it: "Plays from YouTube". The player comes after the press, in the same
+  place (rule 8). One function for all (`sk-player.js`).
+- One at a time, and none where nobody can see it. The keyboard goes into the player with the press.
+
 ### A menu, a sheet, a message
 
 - One function for each kind, used everywhere. A new menu is a list of entries, not new code.

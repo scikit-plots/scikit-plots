@@ -132,6 +132,35 @@ The search of Sphinx empties each field named q when a page opens, and runs when
 
 </details>
 
+<details><summary><code>catalogue.video-after-a-press</code> (normal) A list of videos asks YouTube only for the one that is pressed, and a search lets it play on</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+1. Open the page *videos*
+2. → the page fetched 0 address(es) with `youtube` since it was opened
+3. Press the link **Play Planting a tree Plays from YouTube**
+4. → the page fetched 1 address(es) with `/embed/` since it was opened
+5. → the keyboard is in `iframe`
+6. Type into the searchbox **Search**: `t`
+7. Type into the searchbox **Search**: `tree`
+8. → `[data-learn-explorer]` says `Planting a tree`
+9. → `iframe` is visible
+10. → the page fetched 1 address(es) with `/embed/` since it was opened
+
+</details>
+
+<details><summary><code>catalogue.videos-of-a-topic</code> (normal) The videos on the page of a topic have their names and wait for a press</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
+
+1. Open the page *a topic with videos*
+2. → the page fetched 0 address(es) with `youtube` since it was opened
+3. Press the link **Play Planting a tree Plays from YouTube**
+4. → the page fetched 1 address(es) with `https://www.youtube-nocookie.com/embed/` since it was opened
+5. → there are 1 of `iframe`
+
+</details>
+
 <details><summary><code>catalogue.light-page</code> (normal) A list loads no studio and asks no AI proxy</summary>
 
 `_sphinx_ai_learn` · sites: template · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/pages-carry-what-they-do-not-use.md`
@@ -277,19 +306,6 @@ The search of Sphinx empties each field named q when a page opens, and runs when
 4. Press the button **Hide search options**
 5. → `select[name=category]` is not visible
 6. → `[data-explorer-status]` says `Machine Learning`
-
-</details>
-
-<details><summary><code>catalogue.players-stay</code> (edge) Typing in the video search loads no player again</summary>
-
-`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
-
-1. Open the page *videos*
-2. Press the key `Tab`
-3. Type into the searchbox **Search**: `t`
-4. Type into the searchbox **Search**: `tree`
-5. → `[data-learn-explorer]` says `Planting a tree`
-6. → the page fetched 2 address(es) with `/embed/` since it was opened
 
 </details>
 

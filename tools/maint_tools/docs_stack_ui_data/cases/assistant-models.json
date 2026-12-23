@@ -304,7 +304,7 @@
     "click | css: .ai-assistant-panel-custom-new-btn",
     "fill | label: Model string | demo/writer",
     "holds | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input | demo/writer",
-    "choose | label: Thinking support | Supported"
+    "choose | label: Thinking support | Supported: on or off"
    ],
    "windows": [
     "desktop"
@@ -347,7 +347,6 @@
    "id": "models.thinking-supported-can-be-used",
    "title": "Thinking can be switched on for a model that supports it",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/effort-and-thinking-are-shown-where-they-do-nothing.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -357,7 +356,7 @@
     "click | css: .ai-assistant-panel-custom-new-btn",
     "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
     "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input | demo/writer",
-    "choose | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(8) select | Supported",
+    "choose | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(8) select | Supported: the model decides how much",
     "click | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn",
     "wait | 0.4",
     "fill | searchbox: Search models | mine",
@@ -366,11 +365,20 @@
     "wait | 0.5",
     "click | button: Model Configuration…",
     "wait | 0.5",
-    "enabled | css: .ai-assistant-panel-thinking-toggle"
+    "enabled | css: .ai-assistant-panel-thinking-toggle",
+    "click | css: .ai-assistant-panel-thinking-toggle",
+    "click | button: Close model picker",
+    "wait | 0.4",
+    "fill | textbox: Your question | Hello?",
+    "press | Enter",
+    "wait | 2",
+    "sent-text | chat | \"thinking\":true"
    ],
    "windows": [
     "desktop"
-   ]
+   ],
+   "effect": "model",
+   "why": "“Supported” had no effect, and nothing said why (until 23 December 2026)."
   },
   {
    "id": "models.own-key-answers",
@@ -1030,6 +1038,29 @@
    ],
    "windows": [
     "desktop"
+   ]
+  },
+  {
+   "id": "models.settings-only-where-they-work",
+   "title": "A model without Effort and Thinking has one line instead of dead buttons",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "Most of the sheet below the list could not be used, and four lines said “Soon” (until 23 December 2026).",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "says | css: .ai-assistant-panel-reasoning-missing | Effort and Thinking are not set up for this model.",
+    "not-see | css: .ai-assistant-panel-effort-btn >> nth=0",
+    "not-see | css: .ai-assistant-panel-thinking-toggle",
+    "click-if | css: .ai-assistant-panel-model-menu-btn >> nth=0",
+    "click | button: Edit configuration for…",
+    "enabled | label: Effort support"
    ]
   }
  ]

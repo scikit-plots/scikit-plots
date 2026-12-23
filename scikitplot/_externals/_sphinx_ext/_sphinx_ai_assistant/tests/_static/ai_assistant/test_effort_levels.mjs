@@ -279,7 +279,7 @@ reset();
   const append = extract('_appendModelSheetSections');
   t('effort section exposes Customize toggle', /Customize effort buttons/.test(append), true);
   t('editor section is appended directly after effort',
-    /sheet\.appendChild\(effortSection\);\s*sheet\.appendChild\(effortEditor\.section\);/.test(append), true);
+    /effortBlock\.appendChild\(effortSection\);\s*effortBlock\.appendChild\(effortEditor\.section\);/.test(append), true);
   t('sheet refresh preserves dirty editor drafts', /syncFromRegistry\(false\)/.test(append), true);
 
   const publicApi = src.slice(src.indexOf('ns.setEffortLevels = function'),

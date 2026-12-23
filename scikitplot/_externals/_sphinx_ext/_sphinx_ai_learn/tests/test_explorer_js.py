@@ -46,13 +46,13 @@ function visit(name, {address = '', network = {answer: 'here'}, history = null} 
   function Option(text, value) { const node = document.createElement('option'); node.textContent = text; node.setAttribute('value', value); return node; }
   const ctx = {
     window, document, location, URL, URLSearchParams, Option, CustomEvent: page.CustomEvent, setTimeout, clearTimeout, console, Intl, Date, WeakMap, Map, Set,
-    IntersectionObserver: page.IntersectionObserver, innerHeight: 10, addEventListener: page.addEventListener, localStorage: {getItem: () => null, setItem() {}}, HTMLImageElement: {[Symbol.hasInstance]: node => node?.tagName === 'IMG'},
+    IntersectionObserver: page.IntersectionObserver, ResizeObserver: class { observe() {} disconnect() {} }, innerHeight: 10, addEventListener: page.addEventListener, localStorage: {getItem: () => null, setItem() {}}, HTMLImageElement: {[Symbol.hasInstance]: node => node?.tagName === 'IMG'},
     history: history || {state: null, replaceState(state, _title, url) { this.state = state; if (url) location.href = String(url); }},
   };
   vm.createContext(ctx);
   const host = document.querySelector('[data-explorer-items]');
   const insert = host.insertBefore; host.insertBefore = function (...all) { moves.push(all[0].dataset.id); return insert.apply(this, all); };
-  for (const name of ['../../_sphinx_collection/_static/sk-show-more', 'topic', 'explorer']) vm.runInContext(fs.readFileSync(`${process.argv[2]}/${name}.js`, 'utf8'), ctx);
+  for (const name of ['../../_sphinx_collection/_static/sk-show-more', '../../_sphinx_collection/_static/sk-player', 'topic', 'explorer']) vm.runInContext(fs.readFileSync(`${process.argv[2]}/${name}.js`, 'utf8'), ctx);
   const one = selector => document.querySelector(selector);
   const list = {
     page, one, host, moves, opened, network, location, history: ctx.history, lists: window.AI_LEARN_LISTS,
@@ -298,6 +298,38 @@ def test_a_row_that_stays_is_not_moved():
       await list.choose('order', 'created:asc'); out.push(list.rows());
       return out;
     """, films, "video") == [["Tree bark", "Tree rings"], 0, ["Oak", "Tree bark", "Tree rings"], 0, ["Tree rings", "Tree bark", "Oak"]]
+
+
+FILMS = [record("video", name, day + 1, media={"youtube_id": name.lower().ljust(11, "-")}) for day, name in enumerate(["Fig", "Alder", "Oak"])]
+
+
+def test_a_video_waits_for_a_press_also_in_a_row_that_the_browser_made():
+    more = [record("video", f"Tree {number:02d}", number + 4, media={"youtube_id": f"tree{number:07d}"}) for number in range(20)]
+    assert tell("""
+      const list = visit(0), frames = () => list.host.querySelectorAll('iframe').map(frame => [frame.title, frame.src]);
+      list.host.moveBefore = moveBefore;
+      await list.press('[data-display-load-more]');
+      const link = list.host.querySelectorAll('a.sk-player').find(node => node.textContent.includes('Fig')), out = [frames(), new URL(link.href, list.location).pathname];
+      link.click();
+      return [...out, frames(), list.host.querySelectorAll('a.sk-player').length];
+    """, [*FILMS, *more], "video") == [
+        [], "/en/latest/learn-ai/videos/video-fig/index.html",
+        [["Fig", "https://www.youtube-nocookie.com/embed/fig--------?autoplay=1"]], 22,
+    ]
+
+
+@pytest.mark.parametrize(("moves", "after"), [("true", ["Fig"]), ("false", [])])
+def test_a_video_runs_on_where_the_browser_can_move_its_row(moves, after):
+    """Any other move would load it again, so there it ends."""
+    assert tell("""
+      const list = visit(0), playing = () => list.host.querySelectorAll('iframe').map(frame => frame.title);
+      if (MOVES) list.host.moveBefore = moveBefore;
+      const start = list.rows();
+      list.host.querySelectorAll('a.sk-player').find(node => node.textContent.includes('Fig')).click();
+      await list.type('i'); const found = [list.rows(), playing()];
+      await list.type(''); await list.choose('order', 'created:asc');
+      return [start, found, list.rows(), playing()];
+    """.replace("MOVES", moves), FILMS, "video") == [["Oak", "Alder", "Fig"], [["Fig"], ["Fig"]], ["Fig", "Alder", "Oak"], after]
 
 
 def test_a_whiteboard_that_came_later_opens_the_viewer_too():

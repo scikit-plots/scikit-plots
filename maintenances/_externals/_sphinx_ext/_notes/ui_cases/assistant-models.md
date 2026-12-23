@@ -218,6 +218,26 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>models.settings-only-where-they-work</code> (normal) A model without Effort and Thinking has one line instead of dead buttons</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+Most of the sheet below the list could not be used, and four lines said “Soon” (until 23 December 2026).
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. → `.ai-assistant-panel-reasoning-missing` says `Effort and Thinking are not set up for this model.`
+7. → `.ai-assistant-panel-effort-btn >> nth=0` is not visible
+8. → `.ai-assistant-panel-thinking-toggle` is not visible
+9. Press `.ai-assistant-panel-model-menu-btn >> nth=0` if it is shown
+10. Press the button **Edit configuration for…**
+11. → the field **Effort support** can be used
+
+</details>
+
 <details><summary><code>models.delete-can-be-undone</code> (edge) A deleted model can be brought back with its place, by keyboard too</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
@@ -410,7 +430,7 @@ The name ran out of the sheet and over the buttons of its row (until 23 December
 6. Press `.ai-assistant-panel-custom-new-btn`
 7. Type into the field **Model string**: `demo/writer`
 8. → `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input` holds `demo/writer`
-9. Choose `Supported` in the field **Thinking support**
+9. Choose `Supported: on or off` in the field **Thinking support**
 
 </details>
 
@@ -446,7 +466,9 @@ A second press on Add model, or Edit at another model, emptied up to eight field
 
 <details><summary><code>models.thinking-supported-can-be-used</code> (edge) Thinking can be switched on for a model that supports it</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/effort-and-thinking-are-shown-where-they-do-nothing.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+“Supported” had no effect, and nothing said why (until 23 December 2026).
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -456,7 +478,7 @@ A second press on Add model, or Edit at another model, emptied up to eight field
 6. Press `.ai-assistant-panel-custom-new-btn`
 7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
 8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
-9. Choose `Supported` in `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(8) select`
+9. Choose `Supported: the model decides how much` in `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(8) select`
 10. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn`
 11. Wait 0.4 s
 12. Type into the searchbox **Search models**: `mine`
@@ -466,6 +488,13 @@ A second press on Add model, or Edit at another model, emptied up to eight field
 16. Press the button **Model Configuration…**
 17. Wait 0.5 s
 18. → `.ai-assistant-panel-thinking-toggle` can be used
+19. Press `.ai-assistant-panel-thinking-toggle`
+20. Press the button **Close model picker**
+21. Wait 0.4 s
+22. Type into the textbox **Your question**: `Hello?`
+23. Press the key `Enter`
+24. Wait 2 s
+25. → what went to the chat service contains `"thinking":true`
 
 </details>
 

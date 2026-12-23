@@ -161,7 +161,9 @@ def test_every_address_is_right_from_the_page_it_stands_on(builder):
     board = Words(rendered(site, "whiteboard"))
     assert board.links == [f"whiteboard-board/{end}", "../../_images/a b1.svg"]
     assert 'alt="A &lt;drawing&gt;"' in rendered(site, "whiteboard")
-    assert "https://www.youtube-nocookie.com/embed/abcdefghijk" in Words(rendered(site, "video")).links
+    film = rendered(site, "video")
+    assert Words(film).links == [f"video-film/{end}"] * 2
+    assert 'data-frame="https://www.youtube-nocookie.com/embed/abcdefghijk"' in film
     context = E.list_context(site, "learn-ai/videos/index", "video")
     assert context["catalog"] == f"../../_static/learn-catalog.js?v={E.catalog(site).version}"
     # Without a copy among the pictures of the site, the file in _static is named.
@@ -172,6 +174,19 @@ def test_a_player_of_another_site_needs_the_consent_of_the_site():
     film = record("video", "Film", media={"youtube_id": "abcdefghijk"})
     assert "embed" not in E.describe(app([film], media=False), film)
     assert "youtube" not in " ".join(Words(rendered(app([film], media=False), "video")).links)
+
+
+def test_a_video_loads_after_a_press_or_with_the_page():
+    film = record("video", "A <film>", media={"youtube_id": "abcdefghijk"})
+    waits, loads = rendered(app([film]), "video"), rendered(app([film], video_load="page"), "video")
+    assert "<iframe" not in waits
+    assert '<span class="sk-player-title sk-player-told" dir="auto">A &lt;film&gt;</span>' in waits
+    assert waits.count('class="sk-player"') == waits.count('data-embed="embed"') == 1
+    assert Words(loads).links == ["video-a <film>/index.html", "https://www.youtube-nocookie.com/embed/abcdefghijk"]
+    assert loads.count("<iframe") == 2  # noqa: PLR2004 - one is in the empty row
+    assert "sk-player" not in loads
+    # The lists of other kinds have no place for a player.
+    assert "sk-player" not in rendered(app([record("audio", "Talk")]), "audio")
 
 
 def test_text_of_a_record_stays_text():
