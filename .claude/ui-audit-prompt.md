@@ -49,7 +49,8 @@ One area is one unit of work. Several people can work at once, because areas do 
 | `learn-library` | bookmarks page, private library, drafts after a reload | `_sphinx_ai_learn` |
 | `learn-publication` | Open pull request, Download handoff, same subject, refusals | `_sphinx_ai_learn` |
 | `feedback-widget` | Helpful, Not helpful, detailed form, limits, offline | `_sphinx_feedback` |
-| `gallery-video` | search, filters, sorting, cards, player | `_sphinx_youtube_gallery` |
+| `gallery-video` | search, filters, sorting, cards | `_sphinx_youtube_gallery` |
+| `video-player` | the link in the place of a video, its player, one at a time | `_sphinxcontrib_youtube` |
 | `proxy-answers` | front page and `/health` of the Space, words of every error, limits | `_sphinx_ai_assistant` |
 | `site-frame` | header, sidebar, search, dark mode, print, scripts off, slow network | the site's repository |
 | `same-everywhere` | the same thing has the same name, icon, place, color and state on all sites | the submodule that differs |
