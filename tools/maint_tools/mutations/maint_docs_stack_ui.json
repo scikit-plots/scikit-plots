@@ -1,0 +1,56 @@
+{
+  "tests": [
+    "tools/maint_tools/tests/test_docs_stack_ui.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-c",
+    "/dev/null",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "a site of this computer can be opened live",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "public = [name for name, row in sites[\"sites\"].items() if row[\"url\"]]",
+      "new": "public = list(sites[\"sites\"])"
+    },
+    {
+      "label": "a site of this computer gets a column",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "public = [row for row in sites[\"sites\"].values() if row[\"url\"]]",
+      "new": "public = list(sites[\"sites\"].values())"
+    },
+    {
+      "label": "any state of the connection is accepted",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "rest[0] not in (\"on\", \"off\")",
+      "new": "False"
+    },
+    {
+      "label": "fetched counts nothing",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "found = sum(text in url for url in self.asked)",
+      "new": "found = int(number)"
+    },
+    {
+      "label": "a full browser refuses every entry",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "if (String(name).startsWith({json.dumps(start)}))",
+      "new": "if (true)"
+    },
+    {
+      "label": "the newest topic is on the first page",
+      "file": "tools/maint_tools/docs_stack_ui_data/stack/records.py",
+      "old": "f\"2026-10-{day:02d}T08:00:00Z\"",
+      "new": "f\"2026-10-{15 - day:02d}T08:00:00Z\""
+    },
+    {
+      "label": "empty also removes the pages",
+      "file": "tools/maint_tools/docs_stack_ui_data/stack/records.py",
+      "old": ".glob(\"*/2*Z-*/index.json\")",
+      "new": ".glob(\"*/index.json\")"
+    }
+  ]
+}

@@ -1,0 +1,331 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_ai_learn",
+ "sites": [
+  "template",
+  "learn"
+ ],
+ "cases": [
+  {
+   "id": "catalogue.the-rest",
+   "title": "Load the rest of a list that has two pages",
+   "kind": "edge",
+   "sites": ["many"],
+   "windows": ["desktop", "phone"],
+   "steps": [
+    "open | topics",
+    "count | css: .learn-topic-row | 12",
+    "click | css: [data-display-load-more]",
+    "count | css: .learn-topic-row | 16",
+    "says | css: section#topics | Yew",
+    "not-see | css: [data-display-load-more]"
+   ]
+  },
+  {
+   "id": "catalogue.viewer-by-keyboard",
+   "title": "Look at whiteboards with the keyboard alone",
+   "kind": "normal",
+   "sites": ["many"],
+   "why": "The viewer takes the keyboard, and gives it back to the picture it came from.",
+   "steps": [
+    "open | whiteboards",
+    "click | button: Open whiteboard image viewer: Tree rings",
+    "focus-in | css: .learn-lightbox",
+    "says | css: .learn-lightbox-counter | 2 / 2",
+    "press | ArrowLeft",
+    "says | css: .learn-lightbox-counter | 1 / 2",
+    "press | ArrowRight",
+    "says | css: .learn-lightbox-caption | Tree rings",
+    "press | Escape",
+    "not-see | css: .learn-lightbox",
+    "focus-in | button: Open whiteboard image viewer: Tree rings"
+   ]
+  },
+  {
+   "id": "catalogue.search-all",
+   "title": "Find a topic that is on the second page of the list",
+   "kind": "edge",
+   "sites": ["many"],
+   "windows": ["desktop", "phone"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md",
+   "steps": [
+    "open | topics",
+    "fill | searchbox: Search | yew",
+    "press | Enter",
+    "count | css: .learn-topic-row | 1",
+    "says | css: .learn-topic-row | Yew"
+   ]
+  },
+  {
+   "id": "catalogue.newest-first",
+   "title": "The newest topic of all stands first",
+   "kind": "edge",
+   "sites": ["many"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md",
+   "steps": [
+    "open | topics",
+    "says | css: .learn-topic-row:first-child | Yew"
+   ]
+  },
+  {
+   "id": "catalogue.shared-category",
+   "title": "An address with a category that only one topic of the second page has",
+   "kind": "edge",
+   "sites": ["many"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md",
+   "steps": [
+    "open | poisonous topics",
+    "count | css: .learn-topic-row | 1"
+   ]
+  },
+  {
+   "id": "catalogue.words-in-any-order",
+   "title": "Search with the words in another order",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md",
+   "steps": [
+    "open | topics",
+    "fill | searchbox: Search | regression  bayesian",
+    "press | Enter",
+    "says | css: .learn-topic-row | Bayesian Regression"
+   ]
+  },
+  {
+   "id": "catalogue.labels-are-no-text",
+   "title": "A search does not find the labels of a row",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md",
+   "steps": [
+    "open | topics",
+    "fill | searchbox: Search | linked source",
+    "press | Enter",
+    "count | css: .learn-topic-row | 0"
+   ]
+  },
+  {
+   "id": "catalogue.no-match",
+   "title": "Nothing matches: the list says so and offers a way back",
+   "kind": "edge",
+   "windows": ["desktop", "phone"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-list-does-not-say-what-it-found.md",
+   "steps": [
+    "open | topics",
+    "fill | searchbox: Search | zzzzzz",
+    "press | Enter",
+    "says | css: section#topics | No topic matches “zzzzzz”.",
+    "click | button: Clear search and filters",
+    "count | css: .learn-topic-row | 2"
+   ]
+  },
+  {
+   "id": "catalogue.nothing-yet",
+   "title": "A site without a record says that nothing is there yet",
+   "kind": "edge",
+   "sites": ["empty"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-list-does-not-say-what-it-found.md",
+   "steps": [
+    "open | topics",
+    "says | css: section#topics | No topics yet."
+   ]
+  },
+  {
+   "id": "catalogue.chosen-filter-is-named",
+   "title": "A chosen category is named after the options are closed",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-list-does-not-say-what-it-found.md",
+   "steps": [
+    "open | topics",
+    "click | button: More search options",
+    "choose | css: select[name=category] | Machine Learning",
+    "click | button: Hide search options",
+    "not-see | css: select[name=category]",
+    "says | css: [data-explorer-status] | Machine Learning"
+   ]
+  },
+  {
+   "id": "catalogue.plain-words",
+   "title": "A list uses the reader's words, not those of its storage",
+   "kind": "normal",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-list-does-not-say-what-it-found.md",
+   "steps": [
+    "open | audios",
+    "not-says | css: article | No audio have been added",
+    "not-says | css: article | catalog snapshot",
+    "open | topics",
+    "not-says | css: article | loaded records",
+    "not-says | css: article | signal values"
+   ]
+  },
+  {
+   "id": "catalogue.offline",
+   "title": "Load the rest without a connection, then with one",
+   "kind": "failure",
+   "sites": ["many"],
+   "windows": ["desktop", "phone"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/messages-are-overwritten-by-the-count.md",
+   "steps": [
+    "open | topics",
+    "connection | off",
+    "click | css: [data-display-load-more]",
+    "wait | 1",
+    "count | css: .learn-topic-row | 12",
+    "says | css: [data-learn-explorer] | Try again",
+    "connection | on",
+    "click | button: Try again",
+    "count | css: .learn-topic-row | 16"
+   ]
+  },
+  {
+   "id": "catalogue.reading-status-is-confirmed",
+   "title": "Change the reading status inside a collection",
+   "kind": "normal",
+   "sites": ["template"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/messages-are-overwritten-by-the-count.md",
+   "steps": [
+    "open | completed",
+    "store | learn-user:v1:learn-hub:reading:topic-bayesian-regression | Completed",
+    "reload",
+    "see | link: Bayesian Regression",
+    "choose | label: Reading status for Bayesian Regression | Want to Read",
+    "says | css: [data-user-library] | Bayesian Regression is now in Want to Read."
+   ]
+  },
+  {
+   "id": "catalogue.keyboard-after-load-more",
+   "title": "The keyboard stays in the list after loading the rest",
+   "kind": "normal",
+   "sites": ["many"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/list-controls-lose-the-keyboard.md",
+   "steps": [
+    "open | topics",
+    "click | css: [data-display-load-more]",
+    "count | css: .learn-topic-row | 16",
+    "focus-in | css: [data-learn-explorer]"
+   ]
+  },
+  {
+   "id": "catalogue.keyboard-after-reset",
+   "title": "The keyboard stays in the list after Reset",
+   "kind": "normal",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/list-controls-lose-the-keyboard.md",
+   "steps": [
+    "open | topics",
+    "click | button: More search options",
+    "click | button: Reset",
+    "focus-in | css: [data-learn-explorer]"
+   ]
+  },
+  {
+   "id": "catalogue.players-stay",
+   "title": "Typing in the video search loads no player again",
+   "kind": "edge",
+   "sites": ["many"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/videos-load-again-at-every-letter.md",
+   "steps": [
+    "open | videos",
+    "press | Tab",
+    "fill | searchbox: Search | t",
+    "fill | searchbox: Search | tree",
+    "says | css: [data-learn-explorer] | Planting a tree",
+    "fetched | /embed/ | 0"
+   ]
+  },
+  {
+   "id": "catalogue.light-page",
+   "title": "A list loads no studio and asks no AI proxy",
+   "kind": "normal",
+   "sites": ["template"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/pages-carry-what-they-do-not-use.md",
+   "steps": [
+    "open | topics",
+    "fetched | /_static/topic.js | 1",
+    "fetched | -generation.js | 0",
+    "fetched | :8901/ | 0"
+   ]
+  },
+  {
+   "id": "catalogue.no-empty-signals",
+   "title": "A topic without signals shows no empty boxes",
+   "kind": "normal",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/topics-show-signals-that-no-topic-has.md",
+   "steps": [
+    "open | topics",
+    "see | link: Bayesian Regression",
+    "not-see | css: [data-signal]"
+   ]
+  },
+  {
+   "id": "catalogue.a-cited-source-is-used",
+   "title": "A source that a topic cites is not called unrelated",
+   "kind": "normal",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-cited-source-says-related-0.md",
+   "steps": [
+    "open | sources",
+    "says | css: .learn-topic-row | scikit-learn: Linear Models",
+    "says | css: .learn-topic-row | Used by 1 topic"
+   ]
+  },
+  {
+   "id": "catalogue.switch-not-kept",
+   "title": "The browser is full: the switch of a prompt does not claim what it did not keep",
+   "kind": "failure",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-switch-says-done-when-nothing-was-stored.md",
+   "steps": [
+    "open | learn home",
+    "no-room | learn",
+    "open | topic prompts",
+    "click | css: .learn-prompt-card label.learn-switch",
+    "says | css: article | This browser does not store settings"
+   ]
+  },
+  {
+   "id": "catalogue.no-grid-buttons",
+   "title": "The number of columns of a collection follows the window, not a button",
+   "kind": "normal",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/grid-buttons-do-nothing.md",
+   "steps": [
+    "open | completed",
+    "see | link: ← Back to Collections",
+    "not-see | css: [data-library-grid]"
+   ]
+  },
+  {
+   "id": "catalogue.right-to-left",
+   "title": "A title from right to left is set from right to left",
+   "kind": "edge",
+   "sites": ["many"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/right-to-left-titles-are-set-left-to-right.md",
+   "steps": [
+    "open | topics",
+    "click | css: [data-display-load-more]",
+    "says | css: section#topics | شجرة الزيتون",
+    "see | css: .learn-topic-row p:dir(rtl)"
+   ]
+  },
+  {
+   "id": "catalogue.home-names",
+   "title": "The AI Learn home page names each list once",
+   "kind": "normal",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/home-cards-say-the-name-twice.md",
+   "steps": [
+    "open | learn home",
+    "see | css: article a:has-text('Open Problems')",
+    "not-says | css: article | open-problems"
+   ]
+  },
+  {
+   "id": "catalogue.viewer-long-word",
+   "title": "A title with a word wider than the phone",
+   "kind": "edge",
+   "sites": ["many"],
+   "windows": ["phone"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-long-word-pushes-the-viewer-controls-out.md",
+   "steps": [
+    "open | whiteboards",
+    "click | button: Open whiteboard image viewer: Donaudampfschifffahrt…",
+    "says | css: .learn-lightbox-counter | 1 / 2",
+    "reachable | button: Next image"
+   ]
+  }
+ ]
+}

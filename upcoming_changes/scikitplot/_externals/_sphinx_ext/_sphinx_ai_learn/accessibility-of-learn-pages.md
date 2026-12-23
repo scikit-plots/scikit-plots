@@ -31,6 +31,14 @@ axe-core and layout checks, 2026-12-22:
 | Sideways scrolling at 390 px | `audios/new.html` and two others |
 | Reason for a disabled button only in `title` | all nine studios, YouTube button |
 
+UI audit `learn-catalogue`, 2026-12-23, axe-core 4.14, all lists in light and dark, computer and phone:
+
+| Finding | Where |
+|---|---|
+| The spoken name is not the visible one (WCAG 2.5.3): "Display up to" is "Maximum items displayed", "↓ Desc" is "Descending order; activate to reverse" | the options of every list; prompts, skills and collections |
+| The head of a column is spoken as "Sort by topic title", without `aria-sort` | Topics, Open Problems, Sources |
+| "Added2026-10-01" is read as one word | rows of a list on a phone |
+
 ## Expected behavior
 
 No axe violation (WCAG 2.2 A and AA, best practice) on any page in light or dark, and no
