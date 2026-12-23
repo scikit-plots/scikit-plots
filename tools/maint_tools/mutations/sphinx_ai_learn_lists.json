@@ -203,8 +203,8 @@
     {
       "label": "players stand without consent",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
-      "old": "video = app.config.ai_learn_media and record",
-      "new": "video = record"
+      "old": "film(app._ai_learn_stores, record, app.config.ai_learn_media)",
+      "new": "film(app._ai_learn_stores, record, True)"
     },
     {
       "label": "the catalog is written after a failure",
@@ -221,8 +221,8 @@
     {
       "label": "the build does not use the address of the page",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
-      "old": "field: relative_uri(here, row[field])",
-      "new": "field: row[field]"
+      "old": "return address if \"://\" in address else relative_uri(here, address)",
+      "new": "return address"
     },
     {
       "label": "a title is not escaped",

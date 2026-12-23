@@ -480,7 +480,6 @@ def test_media_actions_and_gallery_viewer_contract_are_progressive_and_contextua
     assert 'app.add_css_file("topic.css")' in pages
     assert 'app.add_js_file("topic.js", defer="defer", priority=611)' in pages
     assert 'media_index' not in pages
-    assert 'add_inline_videos' in pages and '.. youtube:: {youtube_id}' in pages
     assert '.learn-media-index-gallery' not in css
     assert '.learn-explorer[data-kind=whiteboard] .learn-items' in css
     assert '.learn-whiteboard-openable{position:relative;z-index:3;pointer-events:auto}' in css
@@ -695,7 +694,7 @@ def test_audio_topic_and_detail_contracts_are_materialized_without_autoplay():
         "kind": "audio",
         "title": "Audio One",
         "created_at": "2026-09-22T00:00:00Z",
-        "media": {"type": "audio", "src": "/_static/learn/audio/one.mp3", "mime_type": "audio/mpeg"},
+        "media": {"src": "/_static/learn/audio/one.mp3"},
         "related": [],
         "sections": [],
     }
@@ -704,7 +703,8 @@ def test_audio_topic_and_detail_contracts_are_materialized_without_autoplay():
     topic_rel, _ = next((rel, row) for rel, row in _learn_site.content_tree().records.items() if row["subject"]["kind"] == "topic")
     assert "Audio Explanation" in (_learn_site.content_root() / topic_rel.with_suffix(".rst")).read_text(encoding="utf-8")
     template = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/audio-player.html').read_text(encoding="utf-8")
-    assert '<audio controls preload="metadata"' in template
+    # Nothing is fetched, also not from another server, before the reader presses play.
+    assert '<audio controls preload="none"' in template
     assert 'autoplay' not in template
 
 

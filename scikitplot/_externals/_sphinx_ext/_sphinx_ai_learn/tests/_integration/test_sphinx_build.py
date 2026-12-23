@@ -150,8 +150,8 @@ def test_theme_build_static_fallback_and_page_scoped_assets(tmp_path, theme):
 PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 #: One published record of every medium, all about the topic of :func:`_topic`.
 MEDIA = {
-    "audio": {"media": {"type": "audio", "src": "/_static/learn/one.mp3", "mime_type": "audio/mpeg"}},
-    "document": {"media": {"type": "document", "src": "/_static/learn/one.md", "mime_type": "text/markdown"}},
+    "audio": {"media": {"src": "/_static/learn/one.mp3"}},
+    "document": {"media": {"src": "/_static/learn/one.md"}},
     "whiteboard": {"url": "https://example.org/board", "media": {"image": "/_static/learn/one.png", "alt": "A board"}},
     "video": {"url": "https://example.org/film", "media": {"youtube_id": "abcdefghijk"}},
 }
@@ -181,6 +181,103 @@ def test_a_topic_shows_its_media_and_every_address_works(tmp_path, kind, builder
         files = [page.parent / address for page, found in pages.items() for address in found.all if "learn/one." in address]
         assert files
         assert all(file.is_file() for file in files)
+
+
+SHA = "ab" * 32
+#: One record of every medium whose file is in a store.
+STORED = {
+    "audio": {"media": {"path": f"audio/ab/{SHA}.mp3", "bytes": 73421, "duration_seconds": 72.6}},
+    "document": {"media": {"path": f"document/ab/{SHA}.pdf", "bytes": 1_200_000}},
+    "whiteboard": {"media": {"path": f"image/ab/{SHA}.png", "bytes": len(PIXEL), "alt": "A board"}},
+    "video": {"media": {"youtube_id": "abcdefghijk", "path": f"video/ab/{SHA}.mp4", "bytes": len(PIXEL)}},
+}
+STORES = {
+    "site": "https://github.com/lab/course",
+    "audio": ["github", "huggingface"],
+    "image": ["../media", "/_static/media"],
+    "video": ["/_static/media", "youtube"],
+}
+RAW = "https://raw.githubusercontent.com/lab"
+
+
+def stored(**more):
+    return [{"id": f"{kind}-a", "kind": kind, "title": f"First {kind}", "created_at": "2026-09-20T12:10:00Z",
+             "related": ["topic-a"], "sections": [], **STORED[kind], **more} for kind in STORED]
+
+
+@pytest.mark.parametrize("builder", ["html", "dirhtml"])
+def test_a_file_in_a_store_is_shown_from_every_page_that_names_it(tmp_path, builder):
+    files = {f"_static/media/{row['media']['path']}": PIXEL for row in stored() if row["kind"] in ("whiteboard", "video")}
+    lists = {f"learn-ai/{kind}s/index.json": json.dumps({
+        "contract": "learn.page.v1", "view": "media-gallery", "kind": kind, "title": f"All {kind}s"}).encode() for kind in ("video", "whiteboard")}
+    files["all.rst"] = b":orphan:\n\nAll\n===\n\n.. toctree::\n\n   learn-ai/videos/index\n   learn-ai/whiteboards/index\n"
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=stored(), builder=builder, files={**files, **lists},
+                           extra=f"html_static_path = ['_static']\nai_learn_media_store = {STORES!r}\nsuppress_warnings = ['toc']\n")
+    assert result.returncode == 0, result.stderr
+    (topic,) = (out / "learn-ai" / "topics").glob("*/index.html")
+    pages = {kind: next((out / "learn-ai" / f"{kind}s").glob("*/index.html")) for kind in STORED}
+    root = "../../.."  # From learn-ai/audios/<record>/index.html to the root of the site.
+
+    # A recording: every place, the main one first, and nothing is fetched before it is played.
+    sound = STORED["audio"]["media"]["path"]
+    sources = [f"{RAW}/course-audio/main/{sound}", f"https://huggingface.co/datasets/lab/course-audio-backup/resolve/main/{sound}"]
+    for page in (topic, pages["audio"]):
+        html = page.read_text(encoding="utf-8")
+        assert re.findall(r'<source src="([^"]+)" type="audio/mpeg">', html) == sources
+        assert '<audio controls preload="none"' in html and "MP3 · 1 min 13 s · 73 KB" in html
+
+    # A film: the first place of the setting shows it, here a folder of the site itself.
+    film = f"{root}/_static/media/{STORED['video']['media']['path']}"
+    for page in (topic, pages["video"]):
+        html = page.read_text(encoding="utf-8")
+        assert re.findall(r'<source src="([^"]+)" type="video/mp4">', html) == [film]
+        assert (page.parent / film).is_file()
+        assert "youtube-nocookie" not in html
+
+    # A document of another server is opened; a browser would not save it.
+    html = pages["document"].read_text(encoding="utf-8")
+    assert f'href="{RAW}/course-document/main/{STORED["document"]["media"]["path"]}"' in html
+    assert "PDF · 1.2 MB" in html and ">Download<" not in html
+
+    # A picture: its other places are beside it, seen from the page.
+    picture = STORED["whiteboard"]["media"]["path"]
+    copy = f"{root}/_static/media/{picture}"
+    for page in (topic, pages["whiteboard"]):
+        html = page.read_text(encoding="utf-8")
+        assert re.findall(r'data-copies="([^"]+)">\s*(?:<a [^>]*>)?\s*<img[^>]*src="([^"]+)"', html) == [(copy, f"{root}/../media/{picture}")]
+        assert (page.parent / copy).is_file()
+
+    # The lists show them too, and so does what a browser adds to a list.
+    html = (out / "learn-ai" / "videos" / "index.html").read_text(encoding="utf-8")
+    assert f'<source src="../../_static/media/{STORED["video"]["media"]["path"]}">' in html
+    html = (out / "learn-ai" / "whiteboards" / "index.html").read_text(encoding="utf-8")
+    assert f'data-copies="../../_static/media/{picture}"' in html and f'src="../../../media/{picture}"' in html
+    rows = json.loads((out / "_static" / "learn-catalog.js").read_text(encoding="utf-8").split("=", 1)[1].rstrip(";\n"))
+    by_kind = {row["kind"]: row for row in rows}
+    assert by_kind["video"]["film"] == [f"_static/media/{STORED['video']['media']['path']}"]
+    assert (by_kind["whiteboard"]["image"], by_kind["whiteboard"]["copies"]) == (f"../media/{picture}", [f"_static/media/{picture}"])
+
+    # The script that takes a copy is on these pages, and on no other.
+    named = {page for page in out.rglob("*.html") if "media-player.js" in page.read_text(encoding="utf-8")}
+    assert named >= {topic, *pages.values()} and out / "index.html" not in named
+
+    # What anybody can check from outside.
+    found = json.loads((out / "_static" / "learn-media.json").read_text(encoding="utf-8"))
+    assert [row["path"].split("/")[0] for row in found["files"]] == ["audio", "document", "image", "video"]
+    assert [place["address"] for place in found["files"][0]["places"]] == sources
+
+
+@pytest.mark.parametrize(("extra", "message"), [
+    ("", "does not say where these files are kept: audio-a (audio): audio/ab/"),
+    ("ai_learn_media_store = {'audio': 'githup'}\n", "ai_learn_media_store: audio: 'githup' is not a place"),
+    ("ai_learn_media_store = {'site': 'https://github.com/lab/course', 'audio': '/_static/media'}\n", "there is no file /_static/media/audio/ab/"),
+])
+def test_a_file_that_nobody_can_find_stops_the_build(tmp_path, extra, message):
+    record = next(row for row in stored() if row["kind"] == "audio")
+    result, _, _ = build(tmp_path, theme=_BUNDLED_THEME, subjects=[record], extra="html_static_path = ['_static']\n" + extra,
+                         files={"_static/a.txt": b"x"})
+    assert result.returncode != 0
+    assert message in result.stderr
 
 
 def test_a_topic_is_an_article_and_says_what_is_missing(tmp_path):
@@ -239,8 +336,9 @@ def test_one_studio_serves_every_medium(tmp_path):
     record = {"id": "audio-a", "kind": "audio", "title": "Older audio", "created_at": "2026-09-20T12:10:00Z",
               "related": ["topic-a"], "sections": [], **MEDIA["audio"]}
     kinds = ("document", "audio", "whiteboard", "video")
-    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[record], files={
-        f"{kind}.rst": f":orphan:\n\n{kind}\n{'=' * len(kind)}\n\n.. AI-{kind}-generation::\n".encode() for kind in kinds})
+    pages = {f"{kind}.rst": f":orphan:\n\n{kind}\n{'=' * len(kind)}\n\n.. AI-{kind}-generation::\n".encode() for kind in kinds}
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[record], extra="html_static_path = ['_static']\n",
+                           files={**pages, "_static/learn/one.mp3": PIXEL})
     assert result.returncode == 0, result.stderr
     for kind in kinds:
         html = (out / f"{kind}.html").read_text(encoding="utf-8")
@@ -447,17 +545,9 @@ def test_materialized_record_routes_and_generic_resources(tmp_path, builder):
         if kind in ("source", "whiteboard", "video"):
             record["url"] = "https://example.org/" + kind
         if kind == "audio":
-            record["media"] = {
-                "type": "audio",
-                "src": "/_static/integration-audio.mp3",
-                "mime_type": "audio/mpeg",
-            }
+            record["media"] = {"src": "/_static/integration-audio.mp3"}
         elif kind == "document":
-            record["media"] = {
-                "type": "document",
-                "src": "/_static/integration-document.txt",
-                "mime_type": "text/plain",
-            }
+            record["media"] = {"src": "/_static/integration-document.txt"}
         elif kind == "whiteboard":
             record["media"] = {
                 "image": "/_static/integration-whiteboard.svg",
@@ -517,6 +607,7 @@ def test_materialized_record_routes_and_generic_resources(tmp_path, builder):
         + repr(str(EXT))
         + ")\nextensions = ['_sphinx_ext._sphinx_ai_learn']\n"
         + "ai_learn_content_root = 'learn-ai'\n"
+        + "html_static_path = ['_static']\n"
         + "ai_learn_domains = ['astronomy']\n", encoding="utf-8"
     )
     out = tmp_path / builder

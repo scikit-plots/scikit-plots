@@ -1,0 +1,4 @@
+- Recordings, films, pictures and documents of AI Learn can be kept outside the repository of the site, with copies:
+  ``ai_learn_media_store`` names a platform for each kind of file, and the repositories are named after the site. When a
+  place does not answer, the page plays the copy. ``_media_cli`` brings files in, asks every place for every file, and
+  fills copies.

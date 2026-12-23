@@ -44,10 +44,11 @@ look at which commit it runs: `python tools/maint_tools/docs_stack_status.py`.
 
 4. The tool uses the Chrome that is installed. Without one: `playwright install chromium`, and add
    `--browser ""` to `run`.
-5. `build` makes five small sites in less than a minute. The main site gets test pages and the
+5. `build` makes six small sites in about a minute. The main site gets test pages and the
    real settings of `docs/source/conf.py`; a full build of it takes an hour and is not needed here.
-   Two are the template once more, with sixteen topics (`many`: a list is written in pages of
-   twelve) and without a record (`empty`: what an author has who begins).
+   Three are the template once more: with sixteen topics (`many`: a list is written in pages of
+   twelve), without a record (`empty`: what an author has who begins), and with its files in stores,
+   of which one is away (`stores`: a page has to go on to the copy).
 
 If the proxy needs another Python than the pages, name it with `--python`.
 
@@ -201,7 +202,7 @@ from the cases, and the two tables below from `sites.json`. Do not edit them.
 | `_ansi_sanitizer` |  |  |  | nothing: cleans console output at build time |
 | `_sphinx_llm` |  |  |  | nothing: frozen copy of a vendor's extension; no site loads it |
 
-Only on this computer: `many`, the template with sixteen topics; `empty`, the template without a record.
+Only on this computer: `many`, the template with sixteen topics; `empty`, the template without a record; `stores`, the template with files in stores.
 
 ### Pages used by the cases
 

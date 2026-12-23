@@ -122,6 +122,16 @@ Increments, one pull request each:
    and build-time counting. `docs/source/conf.py` and the READMEs were
    updated with increments 3 and 4.
 
+7. Open: **names and defaults** (`maintenances/_externals/_sphinx_ext/_notes/STORAGE.md`). A target is ten
+   lines of JSON today, for a service and for a route. With the rule of `_sphinx_ai_learn/_stores.py` one
+   word is enough: `FEEDBACK_SITE=https://github.com/lab/course` and `FEEDBACK_STORAGE=github,huggingface`
+   mean `lab/course-feedback` and its copy `lab/course-feedback-backup`; a folder in the repository of the
+   site stays possible. The maintainer wants a repository of its own as an option, not as the only way.
+8. Open: **a copy that failed stays missing.** `_service/_core.py` writes each mirror once, within
+   `FEEDBACK_MIRROR_TIMEOUT_SECONDS`, and only logs "degraded". An event is a file with a name of its own, so a
+   job can compare the lists of names and copy what is missing. Also seen in `_git.py`: when the server has
+   `GIT_AUTHOR_NAME` set, its value and not `sphinx-feedback` becomes the author of every stored answer.
+
 Remaining (operator, then the final check below): upload the HF Space
 `_space/` from `main` (live `/health` on 2026-12-20 still has no
 `route_count`, so the Space predates increment 3), give its feedback token

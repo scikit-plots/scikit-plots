@@ -1,4 +1,5 @@
 <div class="learn-media-actions" data-kind="{{ subject.kind|e }}">
+  {% with made = subject %}{% include "learn/made-with.html" %}{% endwith %}
   <div class="learn-media-action-row" data-enhanced hidden>
     {% set studios = {'video': video_generation_href, 'audio': audio_generation_href, 'document': document_generation_href, 'whiteboard': whiteboard_generation_href} %}
     <a class="learn-button learn-primary" href="{{ studios[subject.kind]|e }}">Generate Variant</a>
@@ -8,7 +9,6 @@
   <div class="learn-media-overview-actions" data-overview>
     {% include "learn/overview-actions.html" %}
   </div>
-  {# A video is kept on YouTube: its page there is the original. #}
   {% set youtube_id = subject.get('media', {}).get('youtube_id') %}
-  {% if youtube_id or subject.url|default('') %}<div class="learn-media-utility-row">{% if youtube_id %}{% include "learn/youtube-link.html" %}{% else %}<a class="learn-button" href="{{ subject.url|e }}" rel="noopener noreferrer" target="_blank">Open resource ↗</a>{% endif %}</div>{% endif %}
+  {% if youtube_id or subject.url|default('') %}<div class="learn-media-utility-row">{% if youtube_id %}{% include "learn/youtube-link.html" %}{% if file_href|default('') %}<a class="learn-button" href="{{ file_href|e }}" target="_blank" rel="noopener noreferrer">Video file ↗</a>{% endif %}{% else %}<a class="learn-button" href="{{ subject.url|e }}" rel="noopener noreferrer" target="_blank">Open resource ↗</a>{% endif %}</div>{% endif %}
 </div>

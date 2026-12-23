@@ -1,0 +1,154 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__stores.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__media.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__media_cli.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_media_player_js.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__schema.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+  ],
+  "mutations": [
+    {
+      "label": "a copy has the name of the main place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_stores.py",
+      "old": "name += \"-backup\" if number == 1 else f\"-backup-{number}\"",
+      "new": "name += \"\""
+    },
+    {
+      "label": "a copy may be in the main place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_stores.py",
+      "old": "if (store.platform, store.template) in same:",
+      "new": "if False:"
+    },
+    {
+      "label": "a store is open to anybody on the way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_stores.py",
+      "old": "parts.scheme == \"http\" and _is_near(parts.hostname or \"\")",
+      "new": "parts.scheme == \"http\""
+    },
+    {
+      "label": "a key can stand in an address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_stores.py",
+      "old": "or parts.username is not None",
+      "new": "or False"
+    },
+    {
+      "label": "recordings go where they have no room",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_stores.py",
+      "old": "if kind == \"audio\" and platform and platform not in _ROOM_FOR_AUDIO:",
+      "new": "if False:"
+    },
+    {
+      "label": "a path can lead out of the store",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_stores.py",
+      "old": "if not match or match.group(4) not in KINDS.get(match.group(1), {}):",
+      "new": "if not match:"
+    },
+    {
+      "label": "YouTube counts as a place that keeps files",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_media.py",
+      "old": "        for store in stores.get(FILE_KIND[record[\"kind\"]], ())\n        if store.role != \"player\"\n    )",
+      "new": "        for store in stores.get(FILE_KIND[record[\"kind\"]], ())\n    )"
+    },
+    {
+      "label": "the order of the places of a film does not count",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_media.py",
+      "old": "if youtube and places and order and order[0].platform != PLAYER:",
+      "new": "if False:"
+    },
+    {
+      "label": "a file of another size is not noticed at the build",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_media.py",
+      "old": "row.get(\"bytes\", found[0].stat().st_size) != found[0].stat().st_size",
+      "new": "False"
+    },
+    {
+      "label": "the build goes on without a store",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_sphinx.py",
+      "old": "    if lost:\n        raise ConfigError(",
+      "new": "    if False:\n        raise ConfigError("
+    },
+    {
+      "label": "a file may have any size in a record",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "or not 0 < size <= MAX_FILE_BYTES",
+      "new": "or False"
+    },
+    {
+      "label": "a record of a recording may name a film",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_schema.py",
+      "old": "    if found != kind:\n        raise LearnValidationError(f\"{path}.path: expected",
+      "new": "    if False:\n        raise LearnValidationError(f\"{path}.path: expected"
+    },
+    {
+      "label": "a wrong file becomes a copy",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_media_cli.py",
+      "old": "if _pour(source, out, size)[0] != split_path(path)[1]:",
+      "new": "if False:"
+    },
+    {
+      "label": "a server that never stops is read for ever",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_media_cli.py",
+      "old": "source.read(min(_CHUNK, most + 1 - size))",
+      "new": "source.read(_CHUNK)"
+    },
+    {
+      "label": "a picture may hold a script",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_media_cli.py",
+      "old": "if _ACTIVE.search(text):",
+      "new": "if False:"
+    },
+    {
+      "label": "the receipt comes after the file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_media_cli.py",
+      "old": "        _compare(source, path, size, out)\n        # Before the file has its name: a run that was stopped does both again.\n        _put_receipt(target, receipt())\n",
+      "new": "        _compare(source, path, size, out)\n    _put_receipt(target, receipt())\n"
+    },
+    {
+      "label": "a tired server counts as a missing file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_media_cli.py",
+      "old": "    if again:\n        time.sleep(2)",
+      "new": "    if False:\n        time.sleep(2)"
+    },
+    {
+      "label": "a page fetches a whole film to learn its size",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_media_cli.py",
+      "old": "if first_byte_only:",
+      "new": "if False:"
+    },
+    {
+      "label": "a reader hears of a problem before the last place was tried",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-player.js",
+      "old": "if (!player || source !== source.parentElement.lastElementChild) return;",
+      "new": "if (!player) return;"
+    },
+    {
+      "label": "a picture tries one copy only",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-player.js",
+      "old": "holder.dataset.copies = others.join(' ');",
+      "new": "holder.dataset.copies = '';"
+    },
+    {
+      "label": "Try again does not look for the file",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-player.js",
+      "old": "if (again) media.load();",
+      "new": ""
+    },
+    {
+      "label": "a picture that failed early stays broken",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-player.js",
+      "old": "if (image.complete && !image.naturalWidth) takeCopy(image);",
+      "new": ""
+    }
+  ]
+}

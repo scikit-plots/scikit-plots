@@ -1,0 +1,124 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_ai_learn",
+ "sites": [
+  "stores"
+ ],
+ "cases": [
+  {
+   "id": "media.recording-from-a-copy",
+   "title": "A recording plays from its copy when the main place is away, and nothing is fetched before",
+   "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic with files",
+    "says | css: .learn-section[data-section=audio] | WAV · 3 s · 24 KB",
+    "says | css: .learn-section[data-section=audio] | Made with AI: lab/model-1",
+    "fetched | /audio/ | 0",
+    "play | css: .learn-topic-media audio",
+    "comes-from | css: .learn-topic-media audio | /_static/media/audio/",
+    "not-says | css: .learn-section[data-section=audio] | could not be loaded"
+   ]
+  },
+  {
+   "id": "media.film-as-file",
+   "title": "A film that is a file plays on the page",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic with files",
+    "fetched | /media/video/ | 0",
+    "play | css: .learn-topic-media video",
+    "comes-from | css: .learn-topic-media video | /_static/media/video/"
+   ]
+  },
+  {
+   "id": "media.lost-file",
+   "title": "A recording that no place has says so",
+   "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a lost recording",
+    "says | css: h1 | A lost recording",
+    "play | css: .learn-audio-player audio",
+    "says | css: .learn-audio-player | This file could not be loaded. Check your connection.",
+    "see | button: Try again"
+   ]
+  },
+  {
+   "id": "media.offline",
+   "title": "A reader without a network is told why nothing plays, and can try again",
+   "kind": "edge",
+   "steps": [
+    "open | a topic with files",
+    "connection | off",
+    "play | css: .learn-topic-media video",
+    "says | css: .learn-section[data-section=video] | You are offline, and this file is not on this device.",
+    "connection | on",
+    "click | button: Try again",
+    "comes-from | css: .learn-topic-media video | /_static/media/video/",
+    "not-says | css: .learn-section[data-section=video] | You are offline"
+   ]
+  },
+  {
+   "id": "media.picture-from-a-copy",
+   "title": "A picture comes from its copy, also in the viewer",
+   "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic with files",
+    "comes-from | css: .learn-section[data-section=whiteboard] img | /_static/media/image/",
+    "click | css: .learn-section[data-section=whiteboard] img",
+    "comes-from | css: .learn-lightbox-stage img | /_static/media/image/",
+    "press | Escape",
+    "not-see | css: .learn-lightbox"
+   ]
+  },
+  {
+   "id": "media.lists",
+   "title": "The lists show films and pictures of stores, also in rows that the browser makes",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | videos",
+    "count | css: .learn-explorer video | 1",
+    "fill | searchbox: Search | saw",
+    "says | css: [data-learn-explorer] | 1 video matches “saw”",
+    "play | css: .learn-explorer video",
+    "comes-from | css: .learn-explorer video | /_static/media/video/",
+    "open | whiteboards",
+    "comes-from | css: .learn-explorer img | /_static/media/image/"
+   ]
+  },
+  {
+   "id": "media.document",
+   "title": "A document of a store opens in a new tab",
+   "kind": "normal",
+   "steps": [
+    "open | a topic with files",
+    "says | css: .learn-section[data-section=document] | MD · 37 bytes",
+    "click | link: Open document",
+    "new-tab | /media/document/"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  }
+ ]
+}

@@ -1,7 +1,5 @@
-<div class="learn-audio-player" data-audio-player data-audio-id="{{ subject.id|e }}">
-  <audio controls preload="metadata" aria-label="{{ subject.title|e }}">
-    <source src="{{ media.src|e }}" type="{{ media.mime_type|e }}">
-    Your browser does not support audio playback.
-  </audio>
-  {% if media.duration_seconds|default(0) %}<span class="learn-meta">{{ media.duration_seconds|round|int }} s</span>{% endif %}
+{# The recording of a record. The browser goes on to the next place when one does not answer. #}
+<div class="learn-audio-player" data-player data-audio-id="{{ subject.id|e }}">
+  <audio controls preload="none" aria-label="{{ subject.title|e }}">{% for place in places %}<source src="{{ place|e }}" type="{{ type|e }}">{% endfor %}</audio>
+  {% include "learn/file-facts.html" %}
 </div>

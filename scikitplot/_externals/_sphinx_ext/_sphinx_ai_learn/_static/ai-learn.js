@@ -272,16 +272,17 @@
                     content.append(play, node("p", "Loading contacts YouTube. Playback availability depends on the source.", "la-note"));
                 }
             }
-            const audioSrc = subject.media && subject.media.type === "audio" ? safeHref(subject.media.src) : "";
-            if (subject.kind === "audio" && audioSrc) {
-                const audio = document.createElement("audio");
-                audio.controls = true; audio.preload = "metadata"; audio.src = audioSrc;
-                content.append(audio);
+            const file = safeHref((config.files && config.files[id]) || "");
+            if (file && (subject.kind === "audio" || subject.kind === "video")) {
+                // A word of the page never becomes the name of an element.
+                const player = document.createElement(subject.kind === "video" ? "video" : "audio");
+                player.controls = true; player.preload = "none"; player.src = file;
+                player.setAttribute("aria-label", subject.title);
+                content.append(player);
             }
-            if (subject.kind === "document" && subject.media && subject.media.type === "document") {
+            if (file && subject.kind === "document") {
                 const open = node("a", "Open document");
-                const href = safeHref(subject.media.src);
-                if (href) { open.href = href; open.target = "_blank"; open.rel = "noopener"; }
+                open.href = file; open.target = "_blank"; open.rel = "noopener noreferrer";
                 content.append(open);
             }
             if (subject.sections.length) {
