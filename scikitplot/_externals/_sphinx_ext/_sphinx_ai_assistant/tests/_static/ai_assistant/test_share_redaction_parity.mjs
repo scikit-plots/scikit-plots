@@ -77,13 +77,13 @@ BUILDERS.forEach(function (name) {
     // Dependency closure of the format builders, resolved from the source
     // rather than listed by hand: a builder that grows a new helper must not
     // silently drop out of this gate.
-    const deps = ['_attachmentExtension', '_attachmentItemBadge', '_attachmentSafeName', '_attachmentSafeRelativePath', '_buildConversationSnapshot', '_buildExportHtmlDoc', '_buildExportRecords', '_buildTurnResourceManifest', '_buildTurnsFromExportRecords', '_cfg', '_escapeHtml', '_exportCss', '_generatedArtifactSafePath', '_htmlTimeFmt', '_jsStubEndpoint', '_jsonForHtmlRawText', '_log', '_mdToHtml', '_normalizeContextPageUrl', '_normalizeConversationContentOptions', '_pageTitle', '_pageUrl', '_parseCodeFenceInfo', '_providerColor', '_ratingDisplay', '_resourceManifestHtml', '_resourceManifestSummaryText', '_resourceManifestTextLines', '_safeErrorDiagnostic', '_safeTurnResourceTotal', '_sanitizeDiagnosticText', '_sanitizePage', '_sanitizeShareResourceManifest', '_sanitizeTurnAttachmentSummaries', '_sanitizeTurnResourceManifest', '_scrubArg', '_serializeYamlValue', '_stubModelsEnabled', '_syncJsStubModels', '_tomlScalar', '_tomlString', '_tomlWriteFields', '_tomlWriteResourceManifest', '_turnResourceAggregates', '_typesetMath', '_yamlKey', '_yamlScalar']
+    const deps = ['_attachmentExtension', '_attachmentItemBadge', '_attachmentSafeName', '_attachmentSafeRelativePath', '_buildConversationSnapshot', '_buildExportHtmlDoc', '_buildExportRecords', '_buildTurnResourceManifest', '_buildTurnsFromExportRecords', '_cfg', '_escapeHtml', '_exportCss', '_generatedArtifactSafePath', '_htmlTimeFmt', '_jsStubEndpoint', '_jsonForHtmlRawText', '_log', '_mdPlain', '_mdToHtml', '_normalizeContextPageUrl', '_normalizeConversationContentOptions', '_pageTitle', '_pageUrl', '_parseCodeFenceInfo', '_providerColor', '_ratingDisplay', '_resourceManifestHtml', '_resourceManifestSummaryText', '_resourceManifestTextLines', '_safeErrorDiagnostic', '_safeTurnResourceTotal', '_sanitizeDiagnosticText', '_sanitizePage', '_sanitizeShareResourceManifest', '_sanitizeTurnAttachmentSummaries', '_sanitizeTurnResourceManifest', '_scrubArg', '_serializeYamlValue', '_stubModelsEnabled', '_syncJsStubModels', '_tomlScalar', '_tomlString', '_tomlWriteFields', '_tomlWriteResourceManifest', '_turnResourceAggregates', '_typesetMath', '_yamlKey', '_yamlScalar']
       .map(function (d) { try { return extract(d); } catch (_) { return ''; } })
       .filter(Boolean).join('\n');
     // Module constants the closure reads. Values come from the source so the
     // gate cannot drift from the bounds the product actually enforces.
     const consts = ['_TURN_RESOURCE_LIVE_MAX_ITEMS','_TURN_RESOURCE_PERSIST_MAX_ITEMS',
-                    '_CONVERSATION_SCHEMA_VERSION']
+                    '_CONVERSATION_SCHEMA_VERSION','_MD_FENCE_RE']
       .map(function (c) {
         const m = new RegExp('var ' + c + "\\s*=\\s*([^;]+);").exec(src);
         return m ? ('var ' + c + ' = ' + m[1] + ';') : '';

@@ -97,6 +97,7 @@ VERBS = {
     "press-as": (2, 2, "Press the keys `{0}` on a keyboard that types `{1}` with them"),
     "compose": (2, 2, "Type `{1}` into {0} with an input method and do not confirm it yet"),
     "window": (2, 2, "Make the window {0} px wide and {1} px high"),
+    "scroll": (2, 2, "Turn the wheel over {0} by {1} px (less than 0: up)"),
     "fill": (2, 2, "Type into {0}: `{1}`"),
     "choose": (2, 2, "Choose `{1}` in {0}"),
     "wait": (1, 1, "Wait {0} s"),
@@ -125,7 +126,7 @@ VERBS = {
 #: Verbs whose first argument is a target.
 AIMED = (
     "see", "not-see", "click", "double-click", "click-if", "click-then", "enabled", "disabled", "focus-in",
-    "reachable", "whole", "compose", "fill", "choose", "says", "not-says", "holds", "count",
+    "reachable", "whole", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
 )
 ROLES = (
     "button", "link", "textbox", "searchbox", "tab", "menuitem", "menuitemradio",
@@ -892,6 +893,13 @@ class Reader:
     def do_window(self, width, height):
         self.page.set_viewport_size({"width": int(width), "height": int(height)})
         self.page.wait_for_timeout(500)
+
+    def do_scroll(self, target, distance):
+        # Not hover(): it would move the target into view first.
+        box = self._use(target).bounding_box()
+        self.page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        self.page.mouse.wheel(0, int(distance))
+        self.page.wait_for_timeout(300)
 
     def do_press(self, key):
         self.page.keyboard.press(key)

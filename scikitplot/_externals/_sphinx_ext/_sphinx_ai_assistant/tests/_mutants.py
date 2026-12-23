@@ -1568,8 +1568,8 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "assistant-turn-records-no-activity",
         "why": "The persistence, the validation and the renderer are all inert unless a caller supplies the activity object. Shipped once already: every source-level assertion passed while the feature stored nothing.",
-        "find": "        _recordMessage('assistant', accumulated || '(no response)', _streamModelInfo,\n            null, { activity: activity });",
-        "replace": "        _recordMessage('assistant', accumulated || '(no response)', _streamModelInfo);",
+        "find": "'assistant', undefined, { activity: activity, bubble: streamBubble });",
+        "replace": "'assistant', undefined, { bubble: streamBubble });",
         "harness": "_static/ai_assistant/test_activity_persistence.mjs",
     },
     {

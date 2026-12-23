@@ -125,7 +125,7 @@ ok(src.includes('copyToClipboard(_bubbleRawText(bubbleEl, text), false, onSucces
 ok(src.includes('var raw    = _bubbleRawText(bubbleEl, answerText);'),'share rehydrates');
 ok((src.match(/getAttribute\('data-raw'\)/g) || []).length === 1,'exactly one place reads data-raw directly, and it is the accessor');
 ok(src.includes("bubble.setAttribute('data-raw', _elideFileBodiesForRaw(text));"),'the rendered bubble stores elided raw');
-ok((src.match(/setAttribute\('data-raw', _elideFileBodiesForRaw/g) || []).length === 3,'every data-raw writer elides, including both streaming paths');
+ok((src.match(/setAttribute\('data-raw', _elideFileBodiesForRaw/g) || []).length === 1,'one place writes data-raw of an answer, and it elides');
 
 // A body with no trailing newline must round-trip too: the marker stands
 // exactly where the body stood, so neither shape may gain or lose a line.

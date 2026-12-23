@@ -92,7 +92,7 @@ ok(restored.includes("step.kind === 'command'")&&restored.includes("activity-ste
 
 // The wiring that R173T15 shipped without: a caller must actually supply the
 // activity object, or the persistence stores nothing at all.
-ok(src.includes("_recordMessage('assistant', accumulated || '(no response)', _streamModelInfo,\n            null, { activity: activity });"),'the streamed assistant turn passes its activity to _recordMessage');
+ok(/_activityResponseCompleted\(activity\);\n\s*_appendPanelMessage\(accumulated, 'assistant', undefined, \{ activity: activity, bubble: streamBubble \}\);/.test(src),'a streamed answer is recorded with its activity, once that is complete');
 
 // ── Wiring ────────────────────────────────────────────────────────────────
 ok(src.includes('if (activitySummary) entry.activity = activitySummary;'),'the summary is recorded with the assistant turn');

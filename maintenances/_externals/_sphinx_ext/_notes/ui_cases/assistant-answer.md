@@ -47,6 +47,29 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>answer.used-while-written</code> (normal) Read and copy the beginning while the rest is still written</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:long`
+5. Press the key `Enter`
+6. Wait 3 s
+7. Turn the wheel over `#ai-assistant-panel-body` by -9000 px (less than 0: up)
+8. Press `.ai-assistant-panel-bubble--streaming button[aria-label='Copy code'] >> nth=0`
+9. → the clipboard holds `rate = 1`
+10. Wait 1 s
+11. → `.ai-assistant-panel-bubble--streaming button[aria-label='Copy code'] >> nth=0` is inside the window and nothing covers it
+12. → `.ai-assistant-panel-bubble--streaming` is visible
+13. Turn the wheel over `#ai-assistant-panel-body` by 90000 px (less than 0: up)
+14. Wait 14 s
+15. → `.ai-assistant-panel-bubble--streaming` is not visible
+16. → `.ai-assistant-panel-bubble--assistant` says `The end of the long answer.`
+
+</details>
+
 <details><summary><code>answer.message-is-visible</code> (normal) A message of the panel is on top of the panel</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
@@ -252,6 +275,24 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 13. Press the button **Open AI Assistant** if it is shown
 14. Wait 0.8 s
 15. → there are 2 of `.ai-assistant-fbk-quick`
+
+</details>
+
+<details><summary><code>answer.fast-and-long</code> (edge) A very long answer from a very fast model does not freeze the page</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:fast`
+5. Press the key `Enter`
+6. Wait 1 s
+7. Type into the textbox **Your question**: `Already typing the next one`
+8. Wait 9 s
+9. → `.ai-assistant-panel-bubble--streaming` is not visible
+10. → `.ai-assistant-panel-bubble--assistant` says `The end of the long answer.`
+11. → the textbox **Your question** holds `Already typing the next one`
 
 </details>
 

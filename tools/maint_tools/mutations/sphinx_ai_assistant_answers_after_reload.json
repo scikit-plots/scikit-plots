@@ -38,12 +38,6 @@
       "new": "body.querySelectorAll('.ai-assistant-panel-feedback').length"
     },
     {
-      "label": "the streamed answer has no number",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "            acts.setAttribute('data-answer-row', String(fbIdx2));\n",
-      "new": ""
-    },
-    {
       "label": "the rating is not shown",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
       "old": "Number(given.ratingValue) === opt.value ? 'true' : 'false'",

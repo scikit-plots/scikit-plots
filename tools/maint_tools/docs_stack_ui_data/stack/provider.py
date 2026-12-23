@@ -23,11 +23,16 @@ seconds (``sample:slow``: one that never ends). ``sample:decline``, ``sample:quo
 script in place of the file) in a text show what else happens.
 
 The addresses below ``/v1/`` also stand for a server on the reader's computer, such
-as Ollama: a page of this computer may ask them. To a page they stream: some
-reasoning, then the answer, which says how many messages came.
+as Ollama: a page of this computer may ask them. Their answer begins with two
+seconds of reasoning and says how many messages came.
 
 A question that holds a word of :data:`SAMPLES`, such as ``sample:table``, gets
-that answer: Markdown, code or files, as real models write them.
+that answer: Markdown, code or files, as real models write them. ``sample:long``
+is a page of steps with code, written over some seconds; ``sample:fast`` is five
+times as much, as fast as this computer can.
+
+An answer that is asked for as a stream comes in small pieces, as from every real
+provider.
 
 GitHub refuses every publication with 403, as a token without the right
 permission does. Nothing here leaves this computer.
@@ -37,6 +42,7 @@ import base64
 import io
 import json
 import math
+import re
 import struct
 import sys
 import time
@@ -65,6 +71,26 @@ SAMPLES = {
     "sample:files": "Two files.\n\n```python file=src/app.py\na = 1\nb = 2\n```\n\n"
                     "```yaml file=conf/app.yaml\na: 1\n```",
 }
+STEP = """## Step {n}
+
+Set the *step size* and compare:
+
+| rate | loss |
+|---|---|
+| 0.{n} | 1.{n} |
+
+```python
+rate = {n}
+
+print(rate)
+```
+
+1. Run it.
+2. Keep the best one.
+
+"""
+for word, steps in (("sample:long", 30), ("sample:fast", 150)):
+    SAMPLES[word] = "".join(STEP.format(n=n) for n in range(1, steps + 1)) + "The end of the long answer."
 COUNT = {"answers": 0}
 #: Videos: name of the job -> (what was asked, when).
 JOBS = {}
@@ -196,17 +222,38 @@ class Provider(BaseHTTPRequestHandler):
         JOBS.pop(self.path.rsplit("/", 1)[1], None)
         return self.answer({})
 
-    def stream(self, text):
-        """Think for a second, then answer, as a local server does."""
+    def stream(self, text, end="stop", thinks=0.0, pause=0.0):
+        """Send an answer in pieces of a word or less.
+
+        Parameters
+        ----------
+        text : str
+        end : str, default "stop"
+            Why the answer ends, the ``finish_reason``.
+        thinks, pause : float, default 0.0
+            Seconds of reasoning before the answer, and between two pieces.
+        """
         self.send_response(200)
         self.allow()
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
-        for delta in ({"reasoning": "Let me see."}, {"content": text}):
-            self.wfile.write(f"data: {json.dumps({'choices': [{'delta': delta}]})}\n\n".encode())
-            self.wfile.flush()
-            time.sleep(1)
-        self.wfile.write(b"data: [DONE]\n\n")
+
+        def send(delta, why=None):
+            chunk = {"choices": [{"index": 0, "delta": delta, "finish_reason": why}]}
+            self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
+
+        try:
+            if thinks:
+                send({"reasoning": "Let me see."})
+                time.sleep(thinks)
+            for piece in re.findall(r"\s?\S{1,5}|\s", text):
+                send({"content": piece})
+                if pause:
+                    time.sleep(pause)
+            send({}, end)
+            self.wfile.write(b"data: [DONE]\n\n")
+        except OSError:
+            pass                                 # the reader pressed Stop
 
     def raw(self, data, kind):
         """Send a file."""
@@ -273,7 +320,7 @@ class Provider(BaseHTTPRequestHandler):
             message = {"role": "assistant", "content": None, "reasoning_content": "thinking"}
             return self.answer({"choices": [{"message": message, "finish_reason": "length"}]})
         if self.path.startswith("/v1/") and self.headers.get("Origin"):
-            return self.stream(f"Answer of {model} on this computer to {len(body['messages'])} messages.")
+            return self.stream(f"Answer of {model} on this computer to {len(body['messages'])} messages.", thinks=2)
         title = f"Gradient descent, draft {COUNT['answers']}"
         if "JSON" in asked:
             text = json.dumps(draft(HOSTILE if model == "demo/hostile" else title))
@@ -282,10 +329,12 @@ class Provider(BaseHTTPRequestHandler):
             if self.path.startswith("/own/"):
                 text = f"Answer of {model} for {self.path.split('/')[2]}."
             text = next((sample for word, sample in SAMPLES.items() if word in asked), text)
-        cut = model == "demo/short"
+        end = "length" if model == "demo/short" else "stop"
+        text = text[:120] if end == "length" else text
+        if body.get("stream"):
+            return self.stream(text, end, pause=0.01 if "sample:long" in asked else 0)
         return self.answer({"choices": [{
-            "message": {"role": "assistant", "content": text[:120] if cut else text},
-            "finish_reason": "length" if cut else "stop"}]})
+            "message": {"role": "assistant", "content": text}, "finish_reason": end}]})
 
 
 if __name__ == "__main__":
