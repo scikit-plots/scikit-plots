@@ -197,27 +197,37 @@ def _cmd_export(args: argparse.Namespace) -> int:
     return 0
 
 
-_MODE_ENV = {
-    "sqlite": [
-        "FEEDBACK_REVIEW_MODE=sqlite",
-        "FEEDBACK_SQLITE_PATH=/srv/feedback/feedback.sqlite3",
-    ],
-    "local": [
-        "FEEDBACK_REVIEW_MODE=local",
-        "FEEDBACK_GIT_REPOSITORY_PATH=/srv/feedback/repo",
-    ],
-    "provider-pr": [
-        "FEEDBACK_REVIEW_MODE=provider-pr",
-        "FEEDBACK_GITHUB_REPOSITORY=org/repo",
-        "# FEEDBACK_GITHUB_API_URL=https://ghe.example/api/v3   # GitHub Enterprise",
-        "# FEEDBACK_GITHUB_TOKEN=...   (secret store, never conf.py)",
-    ],
-    "custom": [
-        "FEEDBACK_REVIEW_MODE=custom",
-        "FEEDBACK_WEBHOOK_URL=https://feedback-ingest.example.workers.dev/v1/events",
-        "# FEEDBACK_WEBHOOK_TOKEN=...  (signing secret, secret store)",
-    ],
+#: Which variable holds the key of a provider, for the generated settings.
+_KEY_ENV = {
+    "github": "FEEDBACK_GITHUB_TOKEN",
+    "gitlab": "FEEDBACK_GITLAB_TOKEN",
+    "bitbucket": "FEEDBACK_BITBUCKET_TOKEN",
+    "webhook": "FEEDBACK_WEBHOOK_TOKEN",
 }
+
+
+def _place_settings(args: argparse.Namespace) -> list[str]:
+    """Return the settings that say where answers are kept, after a check of them."""
+    from ._service._config import (  # noqa: PLC0415
+        FeedbackServiceConfigError,
+        load_service_config,
+    )
+
+    env = {"FEEDBACK_SITE": args.site, "FEEDBACK_STORAGE": args.storage}
+    if not args.site and not args.storage:
+        env["FEEDBACK_STORAGE"] = "sqlite:/srv/feedback/feedback.sqlite3"
+    try:
+        config = load_service_config(env)
+    except FeedbackServiceConfigError as exc:
+        raise ValueError(str(exc)) from exc
+    lines = [f"{name}={value}" for name, value in env.items() if value]
+    lines += [f"# {target.label}" for target in config.all_targets if target.repo]
+    for route in config.routes.routes:
+        lines += [f"# copy: {store.label}" for store in route.repositories[1:]]
+    keys = {_KEY_ENV[t.provider] for t in config.all_targets if t.provider in _KEY_ENV}
+    return lines + [
+        f"# {name}=...   (secret store, never conf.py)" for name in sorted(keys)
+    ]
 
 
 def _cmd_init(args: argparse.Namespace) -> int:
@@ -242,14 +252,14 @@ def _cmd_init(args: argparse.Namespace) -> int:
         conf.append(f'feedback_endpoint_policy = "{args.policy}"')
     conf.extend(
         [
-            "# The folder your storage writes event files to, relative to this",
-            '# file; a route per channel writes "_feedback/{channel}". "" = no counters.',
-            'feedback_events_dir = "_feedback"',
+            "# The folder with the merged answers, relative to this file: a clone of the",
+            "# feedback repository, or a folder of this one. Blank: no counters.",
+            'feedback_events_dir = "_feedback/{channel}"',
         ]
     )
     env = [
         "# --- feedback service environment (generated) ---",
-        *_MODE_ENV[args.mode],
+        *_place_settings(args),
         f"FEEDBACK_ALLOWED_SITE_IDS={site_id}",
     ]
     if args.site_origin:
@@ -277,7 +287,7 @@ def _cmd_init(args: argparse.Namespace) -> int:
 _PROBE_BRANCH = "feedback/" + "0" * 48
 
 
-def _local_target_check(target) -> tuple[str, str, str]:
+def _local_target_check(target) -> tuple[str, str]:
     """Check a ``git`` working tree or a ``sqlite`` directory (no writes)."""
     if target.provider == "git":
         top = subprocess.run(  # noqa: S603 - fixed argv
@@ -297,22 +307,44 @@ def _local_target_check(target) -> tuple[str, str, str]:
             and Path(top.stdout.strip()).resolve()
             == Path(target.repository_path).resolve()
         )
-        return (
-            target.id,
-            "ok" if same else "fail",
-            f"git working tree {target.repository_path}",
-        )
+        return "ok" if same else "fail", f"git working tree {target.repository_path}"
     parent = Path(target.database).resolve().parent
+    return "ok" if parent.is_dir() else "fail", f"sqlite directory {parent}"
+
+
+async def _forge_check(target, env, *, client) -> tuple[str, str]:
+    """Ask a Git platform what a submission asks it, without writing anything."""
+    from ._service._bitbucket import bitbucket_ops  # noqa: PLC0415
+    from ._service._forge import ProviderWriteError  # noqa: PLC0415
+    from ._service._github import GitHubOps  # noqa: PLC0415
+    from ._service._gitlab import GitLabOps  # noqa: PLC0415
+
+    token, name = target.resolve_token(env)
+    if not token:
+        return "fail", "no credential in " + ", ".join(target.token_env)
+    forge_ops = {"github": GitHubOps, "gitlab": GitLabOps, "bitbucket": bitbucket_ops}
+    ops = forge_ops[target.provider](client=client, target=target, token=token)
+    try:
+        base = await ops.resolve_base()
+        absent = not await ops.branch_exists(_PROBE_BRANCH)
+        no_review = await ops.find_review(_PROBE_BRANCH, target.branch) is None
+        shapes = getattr(ops, "check_read_shapes", None)
+        shape_note = f"; {await shapes(base)}" if shapes is not None else ""
+    except ProviderWriteError as exc:
+        return "fail", f"{exc.code}: {exc}"
+    ok = absent and no_review
     return (
-        target.id,
-        "ok" if parent.is_dir() else "fail",
-        f"sqlite directory {parent}",
+        "ok" if ok else "fail",
+        f"{target.provider} {target.repo}@{target.branch} head {base[:12]} "
+        f"(credential {name}); lookups "
+        + ("work" if ok else "returned unexpected data")
+        + shape_note,
     )
 
 
 async def check_targets(config, env, *, client) -> list[tuple[str, str, str]]:
     """
-    Run read-only checks against every storage target of *config*.
+    Run read-only checks against every place of *config*.
 
     Parameters
     ----------
@@ -326,7 +358,8 @@ async def check_targets(config, env, *, client) -> list[tuple[str, str, str]]:
     Returns
     -------
     list of (str, str, str)
-        ``(target id, "ok" | "fail" | "skip", detail)`` per target.
+        ``(target id, "ok" | "fail" | "skip", detail)`` per target. With several
+        routes, the id of the route comes before the one of the target.
 
     Notes
     -----
@@ -338,54 +371,25 @@ async def check_targets(config, env, *, client) -> list[tuple[str, str, str]]:
     also reads the changes of the base head and checks their shape.
     ``git``: the path is the top of a working tree. ``sqlite``: the
     database's directory exists. ``webhook``/``custom``: skipped, since any
-    call would deliver or store.
+    call would deliver or store. Copies: skipped, since the service has no key for
+    them; the main repository fills them and says when it could not.
     """
-    from ._service._bitbucket import bitbucket_ops  # noqa: PLC0415
-    from ._service._forge import ProviderWriteError  # noqa: PLC0415
-    from ._service._github import GitHubOps  # noqa: PLC0415
-    from ._service._gitlab import GitLabOps  # noqa: PLC0415
-
-    forge_ops = {"github": GitHubOps, "gitlab": GitLabOps, "bitbucket": bitbucket_ops}
     results: list[tuple[str, str, str]] = []
-    for target in config.all_targets:
-        if target.provider in forge_ops:
-            token, name = target.resolve_token(env)
-            if not token:
-                results.append(
-                    (
-                        target.id,
-                        "fail",
-                        "no credential in " + ", ".join(target.token_env),
-                    )
-                )
-                continue
-            ops = forge_ops[target.provider](client=client, target=target, token=token)
-            try:
-                base = await ops.resolve_base()
-                absent = not await ops.branch_exists(_PROBE_BRANCH)
-                no_review = await ops.find_review(_PROBE_BRANCH, target.branch) is None
-                shapes = getattr(ops, "check_read_shapes", None)
-                shape_note = f"; {await shapes(base)}" if shapes is not None else ""
-            except ProviderWriteError as exc:
-                results.append((target.id, "fail", f"{exc.code}: {exc}"))
-                continue
-            ok = absent and no_review
-            results.append(
-                (
-                    target.id,
-                    "ok" if ok else "fail",
-                    f"{target.provider} {target.repo}@{target.branch} head {base[:12]} "
-                    f"(credential {name}); lookups "
-                    + ("work" if ok else "returned unexpected data")
-                    + shape_note,
-                )
-            )
-        elif target.provider in {"git", "sqlite"}:
-            results.append(await asyncio.to_thread(_local_target_check, target))
-        else:
-            results.append(
-                (target.id, "skip", f"{target.provider}: no read-only check exists")
-            )
+    routes = config.routes.routes if config.routes else ()
+    for route, (route_id, targets) in zip(routes, config.route_probes):
+        before = f"{route_id}/" if len(routes) > 1 else ""
+        for target in targets:
+            if target.provider in {"github", "gitlab", "bitbucket"}:
+                found = await _forge_check(target, env, client=client)
+            elif target.provider in {"git", "sqlite"}:
+                found = await asyncio.to_thread(_local_target_check, target)
+            else:
+                found = "skip", f"{target.provider}: no read-only check exists"
+            results.append((before + target.id, *found))
+        results += [
+            (f"{before}copy", "skip", f"{store.label}: filled by the main repository")
+            for store in route.repositories[1:]
+        ]
     return results
 
 
@@ -458,7 +462,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="https URL, intranet URL, or same-origin path such as /v1/feedback",
     )
     init.add_argument("--policy", choices=NETWORK_POLICIES, default="strict")
-    init.add_argument("--mode", choices=sorted(_MODE_ENV), default="sqlite")
+    init.add_argument(
+        "--site",
+        default="",
+        metavar="ADDRESS",
+        help="the repository of the site, such as https://github.com/lab/course",
+    )
+    init.add_argument(
+        "--storage",
+        default="",
+        metavar="PLACES",
+        help="where answers are kept: github, sqlite:FILE, a folder, an address; "
+        "more after a comma are copies (default: the platform of --site, else sqlite)",
+    )
     init.add_argument(
         "--site-origin",
         default="",

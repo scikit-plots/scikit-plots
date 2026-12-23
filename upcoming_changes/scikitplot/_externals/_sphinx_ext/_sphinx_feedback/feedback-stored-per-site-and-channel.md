@@ -122,15 +122,20 @@ Increments, one pull request each:
    and build-time counting. `docs/source/conf.py` and the READMEs were
    updated with increments 3 and 4.
 
-7. Open: **names and defaults** (`maintenances/_externals/_sphinx_ext/_notes/STORAGE.md`). A target is ten
-   lines of JSON today, for a service and for a route. With the rule of `_sphinx_ai_learn/_stores.py` one
-   word is enough: `FEEDBACK_SITE=https://github.com/lab/course` and `FEEDBACK_STORAGE=github,huggingface`
-   mean `lab/course-feedback` and its copy `lab/course-feedback-backup`; a folder in the repository of the
-   site stays possible. The maintainer wants a repository of its own as an option, not as the only way.
-8. Open: **a copy that failed stays missing.** `_service/_core.py` writes each mirror once, within
-   `FEEDBACK_MIRROR_TIMEOUT_SECONDS`, and only logs "degraded". An event is a file with a name of its own, so a
-   job can compare the lists of names and copy what is missing. Also seen in `_git.py`: when the server has
-   `GIT_AUTHOR_NAME` set, its value and not `sphinx-feedback` becomes the author of every stored answer.
+7. Done (PR 1397): **names, defaults and copies** by the rule of the docs stack
+   (`maintenances/_externals/_sphinx_ext/_notes/STORAGE.md`). `FEEDBACK_SITE` is enough for a usual site;
+   `FEEDBACK_STORAGE` names another place in one word. They replace a mode and nine settings that each knew
+   one provider. A copy on a Git platform is filled by the main repository; a mirror there, which opened a
+   second review for every answer, is refused.
+8. Open: **the form does not say that an answer becomes public.** `sphinx-feedback.js` calls its text field
+   "Optional details" and its button "Send feedback"; the text then stands in a public pull request, and Git
+   keeps it for good. The thumbs send at the first press. AI Learn asks first and says "(public)" since #1387.
+9. Open: **a command that prepares a store**: the files of a new repository (what it is, the job of
+   `STORAGE.md` that fills its copy), for feedback and for media.
+10. Decision of the maintainer: move the answers of the two sites into `scikit-plots/scikit-plots-feedback` and
+   `scikit-plots/learn-feedback`, so that they do not stand among the pull requests of the code. It needs two
+   repositories, a key for them, one line for each route (`"site"` instead of `"storage"`), and
+   `git clone` before each build.
 
 Remaining (operator, then the final check below): upload the HF Space
 `_space/` from `main` (live `/health` on 2026-12-20 still has no

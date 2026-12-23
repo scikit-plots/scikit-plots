@@ -1,0 +1,3 @@
+- A second place on GitHub, GitLab or Bitbucket opened a second review for every answer. It is a copy now, which the main
+  repository fills by itself. The commits of the Git provider never carry the name of whoever started the server, and never
+  go to the repository that its environment names.

@@ -2,11 +2,11 @@
 Route table: where the feedback of one site and one docs channel is stored.
 
 A route table is public, declarative data (contract ``page.feedback-routes.v1``).
-It maps ``(site_id, channel)`` to an ordered list of storage targets, one
-primary and up to four mirrors. Target fields may hold the placeholders
-``{site_id}`` and ``{channel}``, so one route can serve every channel of a
-site: a folder per channel, a branch per channel, or a repository per site
-are the same mechanism with different templates.
+It maps ``(site_id, channel)`` to the places where answers are kept. A place is a
+word, such as ``github`` (:mod:`._places`), or a storage target that is written out:
+one primary and up to four mirrors. A folder of a word and the fields of a target may
+hold the placeholders ``{site_id}`` and ``{channel}``, so one route can serve every
+channel of a site.
 
 Notes
 -----
@@ -33,22 +33,14 @@ Examples
 ...                 "id": "docs",
 ...                 "site_id": "my-docs",
 ...                 "channels": ["*"],
-...                 "storage": [
-...                     {
-...                         "id": "review",
-...                         "provider": "github",
-...                         "role": "primary",
-...                         "repo": "org/my-docs-feedback",
-...                         "paths": {"feedback": "sites/{site_id}/{channel}"},
-...                     }
-...                 ],
+...                 "site": "https://github.com/org/docs",
 ...             }
 ...         ],
 ...     }
 ... )
 >>> resolved = table.resolve("my-docs", "0.5")
->>> resolved.route_id, resolved.targets[0]["paths"]["feedback"]
-('docs', 'sites/my-docs/0.5')
+>>> resolved.targets[0]["repo"], resolved.targets[0]["paths"]["feedback"]
+('org/docs-feedback', '0.5')
 """
 
 from __future__ import annotations
@@ -64,10 +56,14 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from ._contracts import FeedbackValidationError, normalize_channel, normalize_site_id
+from ._places import read_places
+from ._stores import StoreError
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from typing import Any
+
+    from ._stores import Store
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +92,10 @@ _ROUTE_ID_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?\Z")
 _PATTERN_RE = re.compile(r"[a-z0-9._*-]{1,64}\Z")
 _TEMPLATE_TOKEN_RE = re.compile(r"\{\{|\}\}|\{([^{}]*)\}|[{}]")
 _ALLOWED_TOP = frozenset({"contract", "routes"})
-_ALLOWED_ROUTE = frozenset({"id", "site_id", "channels", "storage"})
+_REQUIRED_ROUTE = frozenset({"id", "site_id", "channels"})
+_ALLOWED_ROUTE = _REQUIRED_ROUTE | {"site", "storage"}
+#: Stands for every site, in a table that serves whoever may write to it.
+ANY_SITE = "*"
 #: Key names that would carry a secret value; ``token_env`` names a variable.
 _SECRET_KEY_WORDS = ("token", "secret", "password", "authorization", "credential")
 
@@ -118,11 +117,16 @@ def _reject_nonfinite_json(value: str) -> None:
     raise RouteConfigError(f"non-finite JSON number in route table: {value}")
 
 
-def _check_keys(value: Mapping[str, Any], allowed: frozenset[str], where: str) -> None:
+def _check_keys(
+    value: Mapping[str, Any],
+    allowed: frozenset[str],
+    where: str,
+    required: frozenset[str] | None = None,
+) -> None:
     extras = sorted(str(key) for key in value if key not in allowed)
     if extras:
         raise RouteConfigError(f"{where}: unsupported field(s): {', '.join(extras)}")
-    missing = sorted(key for key in allowed if key not in value)
+    missing = sorted(key for key in required or allowed if key not in value)
     if missing:
         raise RouteConfigError(f"{where}: missing field(s): {', '.join(missing)}")
 
@@ -277,11 +281,17 @@ def _compile_target(raw: Any, *, where: str) -> _CompiledTarget:
 
 @dataclass(frozen=True)
 class Route:
-    """One validated route: a site, its channel patterns and storage targets."""
+    """
+    One validated route: a site, its channel patterns and storage targets.
+
+    ``repositories`` are the main repository and its copies, when the places are
+    words for Git platforms. The service writes to the first of them only.
+    """
 
     id: str
     site_id: str
     channels: tuple[str, ...]
+    repositories: tuple[Store, ...]
     _exact: frozenset[str]
     _wildcards: tuple[re.Pattern[str], ...]
     _targets: tuple[_CompiledTarget, ...]
@@ -292,7 +302,9 @@ class Route:
             pattern.fullmatch(channel) for pattern in self._wildcards
         )
 
-    def render(self, channel: str) -> tuple[dict[str, Any], ...]:
+    def render(
+        self, channel: str, site_id: str | None = None
+    ) -> tuple[dict[str, Any], ...]:
         """
         Render this route's storage targets for *channel*.
 
@@ -301,14 +313,17 @@ class Route:
         channel : str
             A valid channel; this method does not check that the route
             serves it (:meth:`RouteTable.resolve` does).
+        site_id : str, optional
+            The site, for a route that serves every site.
 
         Returns
         -------
         tuple of dict
             New dictionaries, one per target, in file order.
         """
+        site = site_id or ("any-site" if self.site_id == ANY_SITE else self.site_id)
         return tuple(
-            _render_target(target, site_id=self.site_id, channel=channel)
+            _render_target(target, site_id=site, channel=channel)
             for target in self._targets
         )
 
@@ -369,13 +384,21 @@ class RouteTable:
 
     @property
     def site_ids(self) -> tuple[str, ...]:
-        """Site IDs that at least one route serves, in first-seen order."""
-        return tuple(dict.fromkeys(route.site_id for route in self.routes))
+        """Site IDs that the routes name, in first-seen order."""
+        return tuple(
+            dict.fromkeys(
+                route.site_id for route in self.routes if route.site_id != ANY_SITE
+            )
+        )
+
+    def serves(self, site_id: str) -> bool:
+        """Return whether at least one route takes answers of *site_id*."""
+        return any(route.site_id in {site_id, ANY_SITE} for route in self.routes)
 
     def find(self, site_id: str, channel: str) -> Route | None:
         """Return the first route serving *site_id* and *channel*, or ``None``."""
         for route in self.routes:
-            if route.site_id == site_id and route.matches(channel):
+            if route.site_id in {site_id, ANY_SITE} and route.matches(channel):
                 return route
         return None
 
@@ -414,22 +437,56 @@ class RouteTable:
             route_id=route.id,
             site_id=site,
             channel=lane,
-            targets=route.render(lane),
+            targets=route.render(lane, site),
         )
+
+
+def _places_of(
+    raw: dict[str, Any], where: str
+) -> tuple[tuple[_CompiledTarget, ...], tuple[Store, ...]]:
+    """Read where one route keeps answers: its targets, its repository and copies."""
+    try:
+        storage, repositories = read_places(
+            raw.get("storage"), site=raw.get("site", "")
+        )
+    except StoreError as exc:
+        raise RouteConfigError(f"{where}.storage: {exc}") from exc
+    if len(storage) > MAX_TARGETS:
+        raise RouteConfigError(
+            f"{where}.storage: list 1 to {MAX_TARGETS} storage targets"
+        )
+    targets = tuple(
+        _compile_target(item, where=f"{where}.storage[{position}]")
+        for position, item in enumerate(storage)
+    )
+    roles = [target.raw.get("role") for target in targets]
+    if roles.count("primary") != 1 or any(
+        r not in {"primary", "mirror"} for r in roles
+    ):
+        raise RouteConfigError(
+            f"{where}.storage: exactly one target has role 'primary'; "
+            "every other target has role 'mirror'"
+        )
+    target_ids = [target.raw.get("id") for target in targets]
+    if len(set(target_ids)) != len(target_ids):
+        raise RouteConfigError(f"{where}.storage: target ids must be unique")
+    return targets, repositories
 
 
 def _parse_route(raw: Any, *, index: int) -> Route:
     where = f"routes[{index}]"
     if not isinstance(raw, dict):
         raise RouteConfigError(f"{where}: a route must be an object")
-    _check_keys(raw, _ALLOWED_ROUTE, where)
+    _check_keys(raw, _ALLOWED_ROUTE, where, _REQUIRED_ROUTE)
     route_id = raw["id"]
     if not isinstance(route_id, str) or not _ROUTE_ID_RE.fullmatch(route_id):
         raise RouteConfigError(
             f"{where}.id: use 1-64 lower-case letters, digits or '-'"
         )
     try:
-        site_id = normalize_site_id(raw["site_id"])
+        site_id = raw["site_id"]
+        if site_id != ANY_SITE:
+            site_id = normalize_site_id(site_id)
     except FeedbackValidationError as exc:
         raise RouteConfigError(f"{where}.site_id: {exc}") from exc
     channels = raw["channels"]
@@ -451,30 +508,12 @@ def _parse_route(raw: Any, *, index: int) -> Route:
             exact.add(pattern)
         else:
             wildcards.append(compiled)
-    storage = raw["storage"]
-    if not isinstance(storage, list) or not 1 <= len(storage) <= MAX_TARGETS:
-        raise RouteConfigError(
-            f"{where}.storage: list 1 to {MAX_TARGETS} storage targets"
-        )
-    targets = tuple(
-        _compile_target(item, where=f"{where}.storage[{position}]")
-        for position, item in enumerate(storage)
-    )
-    roles = [target.raw.get("role") for target in targets]
-    if roles.count("primary") != 1 or any(
-        r not in {"primary", "mirror"} for r in roles
-    ):
-        raise RouteConfigError(
-            f"{where}.storage: exactly one target has role 'primary'; "
-            "every other target has role 'mirror'"
-        )
-    target_ids = [target.raw.get("id") for target in targets]
-    if len(set(target_ids)) != len(target_ids):
-        raise RouteConfigError(f"{where}.storage: target ids must be unique")
+    targets, repositories = _places_of(raw, where)
     return Route(
         id=route_id,
         site_id=site_id,
         channels=tuple(names),
+        repositories=repositories,
         _exact=frozenset(exact),
         _wildcards=tuple(wildcards),
         _targets=targets,
@@ -483,7 +522,7 @@ def _parse_route(raw: Any, *, index: int) -> Route:
 
 def _check_reachable(routes: list[Route]) -> None:
     """
-    Refuse a route pattern that an earlier route of the same site always wins.
+    Refuse a pattern that an earlier route of this site, or of all, always wins.
 
     Detected exactly: an exact channel matched by an earlier route, a repeated
     pattern, and any pattern after a site's catch-all ``"*"``. Wildcard
@@ -492,8 +531,9 @@ def _check_reachable(routes: list[Route]) -> None:
     seen: dict[str, list[tuple[Route, str]]] = {}
     for route in routes:
         earlier = seen.setdefault(route.site_id, [])
+        for_all = seen.get(ANY_SITE, []) if route.site_id != ANY_SITE else []
         for pattern in route.channels:
-            for prior, prior_pattern in earlier:
+            for prior, prior_pattern in [*for_all, *earlier]:
                 shadowed = prior_pattern in {"*", pattern} or (
                     "*" not in pattern and prior.matches(pattern)
                 )

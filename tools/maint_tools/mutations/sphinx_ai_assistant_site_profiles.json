@@ -99,8 +99,8 @@
     {
       "label": "disabled feedback skips the reference check",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "        if routes is None:\n            routes = load_page_feedback_routes(PAGE_FEEDBACK_ROUTES_FILE)\n",
-      "new": "        if routes is None:\n            return registry\n"
+      "old": "        if routes is None or not file:\n            routes = load_page_feedback_routes(PAGE_FEEDBACK_ROUTES_FILE)\n",
+      "new": "        if routes is None or not file:\n            return registry\n"
     },
     {
       "label": "chat route filed as public",

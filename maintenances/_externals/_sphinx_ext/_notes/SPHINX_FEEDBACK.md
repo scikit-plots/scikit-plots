@@ -12,6 +12,8 @@ The extension provides privacy-minimal page feedback for Sphinx/static HTML. Its
 ## Core modules
 
 - `_contracts.py` — request/event contracts (v2, with `channel`), canonical event bytes, request hashes, `tally_pages`, `is_contained_relative_path`, conflict/validation errors.
+- `_places.py` — words for places (`github`, `sqlite:…`) to storage targets.
+- `_stores.py` — names of repositories and copies ([`STORAGE.md`](STORAGE.md)); AI Learn and the proxy carry equal copies.
 - `_routes.py` — the route table (`page.feedback-routes.v1`): `(site_id, channel)` to storage targets.
 - `_config.py` — Sphinx configuration, docs channel (`channel_for_release`), `resolve_events_dir`.
 - `_aggregate.py` — counts the stored event files a build shows (`count_event_files`).
@@ -75,13 +77,17 @@ Server code should distinguish:
 
 ## Where feedback is stored
 
-Every request and event carries `site_id` and `channel` (`dev`, `0.5`, `latest`). A
-service with `FEEDBACK_ROUTES_FILE` resolves each event's storage from the route table:
-the first route whose `site_id` matches and whose channel pattern matches. Targets may
-use `{site_id}` and `{channel}` in repository, branch, database, path and URL. An
-unrouted pair is refused (`422 route_not_found`) before rate admission and is never
-stored somewhere by default. Routes are the only topology when set: a static topology
-setting beside them stops the service at start.
+Every request and event carries `site_id` and `channel` (`dev`, `0.5`, `latest`). A route
+table says where each pair goes: the first route whose `site_id` matches and whose channel
+pattern matches. `FEEDBACK_ROUTES_FILE` names one; `FEEDBACK_SITE` and `FEEDBACK_STORAGE`
+make one with a single route for every site, so the service has one way from a request to its
+place. Both beside each other stop the service at start. A place is a word (`_places.py`) or a
+target that is written out. An unrouted pair is refused (`422 route_not_found`) before rate
+admission and is never stored somewhere by default.
+
+The service writes to the main place. A copy on a Git platform is filled by the main
+repository ([`STORAGE.md`](STORAGE.md)); a mirror there is refused, because it would open a
+second review for every answer.
 
 The proxy ships `_space/page_feedback_routes.json`: `scikit-plots` to
 `scikit-plots/scikit-plots`, `scikit-plots-learn` to `scikit-plots/learn`, each under
@@ -94,8 +100,8 @@ A build counts the reviewed event files under `feedback_events_dir` (relative to
 folder is the complete reviewed set: a page without an event is a known zero, a channel
 without a folder is all zeros, and blank `feedback_events_dir` hides counters (unknown).
 An invalid, misfiled, duplicated or oversized event, or a symbolic link, stops the
-build. There is no counter snapshot to regenerate; a store outside the docs repository
-is exported into the layout with `export`.
+build. There is no counter snapshot to regenerate; a repository of its own is cloned into the
+folder before the build, and a database is exported into it with `export`.
 
 ## Service/provider boundary
 

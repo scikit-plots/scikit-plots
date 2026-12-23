@@ -1,0 +1,4 @@
+- One word says where the answers of readers are kept. ``FEEDBACK_SITE``, the address of the repository of the site, is
+  enough: answers go to ``<owner>/<site>-feedback``. ``FEEDBACK_STORAGE`` names another platform, a folder, a database or a
+  service, and copies. They replace ``FEEDBACK_REVIEW_MODE`` for page feedback, ``FEEDBACK_STORAGE_TARGETS`` and nine
+  settings for single providers.

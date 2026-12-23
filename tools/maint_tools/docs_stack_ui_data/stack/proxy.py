@@ -33,13 +33,12 @@ origin = os.environ["DOCS_STACK_ORIGIN"]
 }), encoding="utf-8")
 (work / "routes.json").write_text(json.dumps({
     "contract": "page.feedback-routes.v1",
-    "routes": [{"id": "local", "site_id": "scikit-plots", "channels": ["*"], "storage": [{
-        "id": "local", "label": "Local test", "authority": "feedback", "provider": "sqlite",
-        "role": "primary", "database": str(work / "feedback.sqlite3")}]}],
+    "routes": [{"id": "local", "site_id": "scikit-plots", "channels": ["*"],
+                "storage": f"sqlite:{work / 'feedback.sqlite3'}"}],
 }), encoding="utf-8")
 os.environ.update({
     "SITE_PROFILES_FILE": str(work / "profiles.json"), "FEEDBACK_ROUTES_FILE": str(work / "routes.json"),
-    "FEEDBACK_REVIEW_MODE": "sqlite", "LOCAL_DEV_ORIGINS": origin, "PAID_ACCESS_MODE": "open", "PAID_REQUESTS_PER_DAY": "5000",
+    "LOCAL_DEV_ORIGINS": origin, "PAID_ACCESS_MODE": "open", "PAID_REQUESTS_PER_DAY": "5000",
     "CHAT_RATE_LIMIT_PER_HOUR": "5000", "DOCUMENT_GENERATION_RATE_LIMIT_PER_HOUR": "5000",
     "AI_LEARN_PUBLICATION_MODE": "github", "AI_LEARN_GITHUB_TOKEN": "github" + "_pat_local_test",
     "AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR": "500",

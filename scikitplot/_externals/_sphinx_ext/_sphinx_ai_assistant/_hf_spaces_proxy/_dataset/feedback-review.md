@@ -46,12 +46,12 @@ is not part of the feedback event or provider review.
 
 ## Storage and provider review
 
-Generic page feedback uses `FEEDBACK_REVIEW_MODE` and a route table
-(`_space/page_feedback_routes.json` by default, or `FEEDBACK_ROUTES_FILE`) that sends
-each site's and docs channel's events to its own repository folder; a Space may instead
-set one static topology with `FEEDBACK_STORAGE_TARGETS`.
-Assistant Q&A review and dataset contribution use the record-storage/review authorities
-owned by the HF Space proxy. Provider credentials are server-only; static Sphinx pages
+Generic page feedback uses a route table (`_space/page_feedback_routes.json` by default, or
+`FEEDBACK_ROUTES_FILE`) that sends each site's and docs channel's events to its own
+repository folder; a Space may instead name one place with `FEEDBACK_SITE` and
+`FEEDBACK_STORAGE`, or take none with `FEEDBACK_STORAGE=off`.
+Assistant Q&A review (`FEEDBACK_REVIEW_MODE`) and dataset contribution use the
+record-storage/review authorities owned by the HF Space proxy. Provider credentials are server-only; static Sphinx pages
 never receive GitHub/Hugging Face/GitLab/Bitbucket write tokens.
 
 Exactly one Primary determines accepted state. Optional Mirrors are durability copies;

@@ -67,43 +67,30 @@ class PageFeedbackService:
             }
         )
         # Custom adapters are imported once, at start, so a typo in a factory
-        # path stops the service instead of failing the first submission.
+        # path stops the service instead of failing the first submission. Neither a
+        # factory nor its options may hold a placeholder, so a probe stands for all.
         self._custom_adapters = {
-            target.id: load_custom_adapter(target, self._credential_env)
-            for target in config.targets
+            (route_id, target.id): load_custom_adapter(target, self._credential_env)
+            for route_id, targets in config.route_probes
+            for target in targets
             if target.provider == "custom"
         }
-        primary = config.primary
-        routes = config.routes
+        routes = [
+            {
+                "id": route_id,
+                "targets": [
+                    {"id": t.id, "provider": t.provider, "role": t.role}
+                    for t in targets
+                ],
+            }
+            for route_id, targets in config.route_probes
+        ]
         logger.info(
-            "page feedback service ready: mode=%s primary=%s mirrors=%d "
-            "routes=%s allowed_sites=%s page_authority=%s",
-            config.review_mode,
-            f"{primary.id}({primary.provider})" if primary else "none",
-            len(config.mirrors),
-            len(routes.routes) if routes is not None else "none",
+            "page feedback service ready: routes=%s allowed_sites=%s page_authority=%s",
+            len(routes) or "off",
             ",".join(config.allowed_site_ids) or "any",
             "on" if config.page_authority is not None else "off",
-            extra={
-                "feedback": {
-                    "event": "service_ready",
-                    "mode": config.review_mode,
-                    "targets": [
-                        {"id": t.id, "provider": t.provider, "role": t.role}
-                        for t in config.targets
-                    ],
-                    "routes": [
-                        {
-                            "id": route_id,
-                            "targets": [
-                                {"id": t.id, "provider": t.provider, "role": t.role}
-                                for t in targets
-                            ],
-                        }
-                        for route_id, targets in config.route_probes
-                    ],
-                }
-            },
+            extra={"feedback": {"event": "service_ready", "routes": routes}},
         )
 
     @classmethod
@@ -115,7 +102,7 @@ class PageFeedbackService:
         self,
         target: StorageTarget,
         *,
-        request: dict[str, Any],
+        route_id: str,
         event: dict[str, Any],
         request_hash: str,
         http_client=None,
@@ -146,7 +133,9 @@ class PageFeedbackService:
                 ) from exc
         if target.provider == "custom":
             return await self._write_custom(
-                target, event=event, request_hash=request_hash
+                self._custom_adapters[route_id, target.id].put,
+                event=event,
+                request_hash=request_hash,
             )
         if target.provider in _NETWORK_SUBMITTERS:
             label, submit = _NETWORK_SUBMITTERS[target.provider]
@@ -264,28 +253,27 @@ class PageFeedbackService:
                 "route_target_invalid",
                 "The feedback route renders an invalid storage target",
             ) from exc
-        if route_id:
-            logger.debug(
-                "feedback routed: route=%s site=%s channel=%s",
-                route_id,
-                request["site_id"],
-                request["channel"],
-                extra={
-                    "feedback": {
-                        "event": "routed",
-                        "route": route_id,
-                        "site_id": request["site_id"],
-                        "channel": request["channel"],
-                    }
-                },
-            )
+        logger.debug(
+            "feedback routed: route=%s site=%s channel=%s",
+            route_id,
+            request["site_id"],
+            request["channel"],
+            extra={
+                "feedback": {
+                    "event": "routed",
+                    "route": route_id,
+                    "site_id": request["site_id"],
+                    "channel": request["channel"],
+                }
+            },
+        )
         return route_id, targets
 
+    @staticmethod
     async def _write_custom(
-        self, target: StorageTarget, *, event: dict[str, Any], request_hash: str
+        put, *, event: dict[str, Any], request_hash: str
     ) -> dict[str, Any]:
         """Call an operator adapter; never surface its exception text."""
-        put = self._custom_adapters[target.id].put
         try:
             if inspect.iscoroutinefunction(put):
                 return await put(event=event, request_hash=request_hash)
@@ -413,7 +401,7 @@ class PageFeedbackService:
         *,
         http_client=None,
     ) -> dict[str, Any]:
-        if self.config.review_mode == "disabled":
+        if self.config.routes is None:
             raise FeedbackServiceUnavailable(
                 "feedback_disabled",
                 "Generic page feedback is disabled on this service",
@@ -421,18 +409,14 @@ class PageFeedbackService:
         request = self.validate_request(payload)
         request_hash = feedback_request_hash(request)
         event = build_feedback_event(request)
-        _route_id, targets = self._targets_for(request)
-        primary = next((t for t in targets if t.role == "primary"), None)
-        mirrors = tuple(t for t in targets if t.role == "mirror")
-        if primary is None:
-            raise FeedbackServiceUnavailable(
-                "primary_missing",
-                "No primary feedback storage target is configured",
-            )
+        route_id, targets = self._targets_for(request)
+        # The settings have exactly one.
+        primary = next(target for target in targets if target.role == "primary")
+        mirrors = tuple(target for target in targets if target.role == "mirror")
         try:
             primary_receipt = await self._write_target(
                 primary,
-                request=request,
+                route_id=route_id,
                 event=event,
                 request_hash=request_hash,
                 http_client=http_client,
@@ -458,7 +442,7 @@ class PageFeedbackService:
             try:
                 mirror_receipt = await self._write_target(
                     mirror,
-                    request=request,
+                    route_id=route_id,
                     event=event,
                     request_hash=request_hash,
                     http_client=http_client,

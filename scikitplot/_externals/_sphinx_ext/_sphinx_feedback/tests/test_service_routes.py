@@ -12,12 +12,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
+import types
 
 import pytest
 
 from .._contracts import FeedbackValidationError
 from .._service._config import (
-    STATIC_TOPOLOGY_ENVS,
     FeedbackServiceConfigError,
     load_service_config,
 )
@@ -106,7 +107,6 @@ def sqlite_routes(tmp_path):
 
 def sqlite_env(tmp_path, **extra):
     return {
-        "FEEDBACK_REVIEW_MODE": "sqlite",
         "FEEDBACK_ROUTES_FILE": sqlite_routes(tmp_path),
         **extra,
     }
@@ -125,7 +125,6 @@ class _NoNetwork:
 def test_routes_decide_the_allowed_sites_and_are_checked_at_start(tmp_path):
     config = load_service_config(sqlite_env(tmp_path))
     assert config.routes is not None
-    assert config.targets == ()
     assert config.allowed_site_ids == ("docs", "learn")
     # One sample rendering per route, in file order.
     probes = {route_id: targets for route_id, targets in config.route_probes}
@@ -145,16 +144,11 @@ def test_targets_for_renders_the_matching_route(tmp_path):
     assert route_id == "docs-releases"
 
 
-@pytest.mark.parametrize("name", STATIC_TOPOLOGY_ENVS)
-def test_a_static_topology_setting_beside_routes_stops_start(tmp_path, name):
-    with pytest.raises(FeedbackServiceConfigError, match=name):
-        load_service_config(sqlite_env(tmp_path, **{name: "x"}))
-
-
-def test_routes_with_feedback_disabled_stop_start(tmp_path):
-    env = sqlite_env(tmp_path, FEEDBACK_REVIEW_MODE="disabled")
-    with pytest.raises(FeedbackServiceConfigError, match="disabled"):
-        load_service_config(env)
+@pytest.mark.parametrize("name", ["FEEDBACK_STORAGE", "FEEDBACK_SITE"])
+def test_a_second_way_to_say_the_place_stops_start(tmp_path, name):
+    """One of them would be ignored, and nobody would know which."""
+    with pytest.raises(FeedbackServiceConfigError, match="leave FEEDBACK_STORAGE and FEEDBACK_SITE blank"):
+        load_service_config(sqlite_env(tmp_path, **{name: "https://github.com/org/docs"}))
 
 
 def test_an_allowlisted_site_without_a_route_stops_start(tmp_path):
@@ -171,44 +165,89 @@ def test_an_allowlist_may_narrow_the_routed_sites(tmp_path):
 def test_an_invalid_route_table_stops_start(tmp_path):
     path = tmp_path / "routes.json"
     path.write_text('{"contract": "page.feedback-routes.v1", "routes": []}', encoding="utf-8")
-    env = {"FEEDBACK_REVIEW_MODE": "sqlite", "FEEDBACK_ROUTES_FILE": str(path)}
+    env = {"FEEDBACK_ROUTES_FILE": str(path)}
     with pytest.raises(FeedbackServiceConfigError, match="FEEDBACK_ROUTES_FILE"):
         load_service_config(env)
 
 
 def test_a_missing_route_table_stops_start(tmp_path):
-    env = {
-        "FEEDBACK_REVIEW_MODE": "sqlite",
-        "FEEDBACK_ROUTES_FILE": str(tmp_path / "absent.json"),
-    }
+    env = {"FEEDBACK_ROUTES_FILE": str(tmp_path / "absent.json")}
     with pytest.raises(FeedbackServiceConfigError, match="cannot read"):
         load_service_config(env)
 
 
-def test_a_route_target_the_mode_forbids_stops_start(tmp_path):
+def test_a_route_names_its_place_in_one_word(tmp_path):
     routes = write_routes(
         tmp_path,
-        [{"id": "a", "site_id": "docs", "channels": ["*"], "storage": [github_target()]}],
+        [
+            {"id": "own", "site_id": "docs", "channels": ["dev"], "site": "https://github.com/lab/course",
+             "storage": "site@main:docs/_feedback/{channel}"},
+            {"id": "usual", "site_id": "docs", "channels": ["*"], "site": "https://github.com/lab/course"},
+            {"id": "copied", "site_id": "other", "channels": ["*"], "site": "https://gitlab.com/lab/group/other",
+             "storage": ["gitlab", "github:lab"]},
+        ],
     )
-    env = {"FEEDBACK_REVIEW_MODE": "sqlite", "FEEDBACK_ROUTES_FILE": routes}
-    with pytest.raises(FeedbackServiceConfigError, match="route 'a'.*sqlite"):
-        load_service_config(env)
+    config = load_service_config({"FEEDBACK_ROUTES_FILE": routes})
+
+    def place(site_id, channel):
+        route_id, (target,) = config.targets_for(site_id, channel)
+        return route_id, target.provider, target.repo, target.branch, target.feedback_path
+
+    assert place("docs", "dev") == ("own", "github", "lab/course", "main", "docs/_feedback/dev")
+    assert place("docs", "0.5") == ("usual", "github", "lab/course-feedback", "main", "0.5")
+    # The service writes to the main place only; the main repository fills its copy.
+    assert place("other", "latest") == ("copied", "gitlab", "lab/group/other-feedback", "main", "latest")
+    assert [store.label for store in config.routes.routes[2].repositories] == [
+        "GitLab: lab/group/other-feedback", "GitHub: lab/other-feedback-backup"]
 
 
-def test_a_custom_target_cannot_be_routed(tmp_path):
-    custom = {
-        "id": "own",
-        "label": "Own",
-        "provider": "custom",
-        "role": "primary",
-        "factory": "mypkg.feedback:make",
-    }
+def test_a_route_for_every_site_comes_last(tmp_path):
+    """First, it would take the answers of all others, and nobody would see it."""
+    every = {"id": "every", "site_id": "*", "channels": ["*"], "storage": f"sqlite:{tmp_path}/every"}
+    own = {"id": "own", "site_id": "docs", "channels": ["*"], "storage": f"sqlite:{tmp_path}/own"}
+    config = load_service_config({"FEEDBACK_ROUTES_FILE": write_routes(tmp_path, [own, every])})
+    assert [config.targets_for(site, "dev")[0] for site in ("docs", "other")] == ["own", "every"]
+    with pytest.raises(FeedbackServiceConfigError, match="route 'own'.* can never match; route 'every'"):
+        load_service_config({"FEEDBACK_ROUTES_FILE": write_routes(tmp_path, [every, own])})
+
+
+def test_a_route_with_a_wrong_word_says_where_it_stands(tmp_path):
     routes = write_routes(
-        tmp_path, [{"id": "a", "site_id": "docs", "channels": ["*"], "storage": [custom]}]
+        tmp_path, [{"id": "a", "site_id": "docs", "channels": ["*"], "storage": "githup"}]
     )
-    env = {"FEEDBACK_REVIEW_MODE": "custom", "FEEDBACK_ROUTES_FILE": routes}
-    with pytest.raises(FeedbackServiceConfigError, match="custom provider cannot be routed"):
-        load_service_config(env)
+    with pytest.raises(FeedbackServiceConfigError, match=r"routes\[0\]\.storage: 'githup' is not a place"):
+        load_service_config({"FEEDBACK_ROUTES_FILE": routes})
+
+
+def test_a_custom_adapter_belongs_to_its_route(tmp_path, monkeypatch):
+    """Two routes may use the same name for two adapters."""
+    stored = []
+
+    class Adapter:
+        def __init__(self, table):
+            self.table = table
+
+        def put(self, *, event, request_hash):
+            stored.append((self.table, event["site_id"]))
+            return {"status": "accepted", "provider": "custom", "feedback_id": event["feedback"]["id"],
+                    "request_hash": request_hash}
+
+    module = types.ModuleType("own_adapter")
+    module.make = lambda *, target, env: Adapter(target.options["table"])
+    monkeypatch.setitem(sys.modules, "own_adapter", module)
+    routes = write_routes(
+        tmp_path,
+        [
+            {"id": site_id, "site_id": site_id, "channels": ["*"],
+             "storage": [{"id": "own", "provider": "custom", "role": "primary", "factory": "own_adapter:make",
+                          "options": {"table": table}}]}
+            for site_id, table in (("docs", "first"), ("learn", "second"))
+        ],
+    )
+    service = PageFeedbackService(load_service_config({"FEEDBACK_ROUTES_FILE": routes}))
+    for site_id, digit in (("learn", "1"), ("docs", "2")):
+        asyncio.run(service.submit(request(site_id=site_id, feedback_id="feedback-" + digit * 48)))
+    assert stored == [("second", "learn"), ("first", "docs")]
 
 
 def test_a_route_that_serves_no_valid_channel_stops_start(tmp_path):
@@ -217,7 +256,7 @@ def test_a_route_that_serves_no_valid_channel_stops_start(tmp_path):
         tmp_path,
         [{"id": "a", "site_id": "docs", "channels": ["*."], "storage": [sqlite_target(database)]}],
     )
-    env = {"FEEDBACK_REVIEW_MODE": "sqlite", "FEEDBACK_ROUTES_FILE": routes}
+    env = {"FEEDBACK_ROUTES_FILE": routes}
     with pytest.raises(FeedbackServiceConfigError, match="no channel pattern"):
         load_service_config(env)
 
@@ -235,17 +274,18 @@ def test_a_rendered_feedback_folder_outside_the_repository_stops_start(tmp_path,
             }
         ],
     )
-    env = {"FEEDBACK_REVIEW_MODE": "provider-pr", "FEEDBACK_ROUTES_FILE": routes}
+    env = {"FEEDBACK_ROUTES_FILE": routes}
     with pytest.raises(FeedbackServiceConfigError, match="route 'a'.*feedback path"):
         load_service_config(env)
 
 
-def test_the_static_topology_is_unchanged_without_routes(tmp_path):
-    config = load_service_config(
-        {"FEEDBACK_REVIEW_MODE": "sqlite", "FEEDBACK_SQLITE_PATH": str(tmp_path / "f.db")}
-    )
-    assert config.routes is None
-    assert config.targets_for("any-site", "dev") == ("", config.targets)
+def test_one_setting_serves_every_site_until_an_allowlist_binds_it(tmp_path):
+    env = {"FEEDBACK_STORAGE": f"sqlite:{tmp_path}/f.db"}
+    config = load_service_config(env)
+    assert config.allowed_site_ids == ()
+    assert config.targets_for("any-site", "dev") == ("storage", config.all_targets)
+    config = load_service_config({**env, "FEEDBACK_ALLOWED_SITE_IDS": "docs"})
+    assert config.allowed_site_ids == ("docs",)
 
 
 # -- submissions --------------------------------------------------------------
@@ -307,7 +347,7 @@ def test_a_target_that_breaks_a_rule_for_one_channel_stores_nothing(tmp_path):
             }
         ],
     )
-    config = load_service_config({"FEEDBACK_REVIEW_MODE": "provider-pr", "FEEDBACK_ROUTES_FILE": routes})
+    config = load_service_config({"FEEDBACK_ROUTES_FILE": routes})
     service = PageFeedbackService(config, credential_env={"FEEDBACK_GITHUB_TOKEN": "t"})
     with pytest.raises(FeedbackServiceUnavailable) as caught:
         asyncio.run(service.submit(request(channel="c" * 64), http_client=_NoNetwork()))
@@ -332,7 +372,7 @@ def test_a_routes_mirror_receives_the_event_and_is_reported(tmp_path):
         ],
     )
     service = PageFeedbackService(
-        load_service_config({"FEEDBACK_REVIEW_MODE": "sqlite", "FEEDBACK_ROUTES_FILE": routes})
+        load_service_config({"FEEDBACK_ROUTES_FILE": routes})
     )
     receipt = asyncio.run(service.submit(request(channel="0.5")))
     assert receipt["mirrors"] == {"copy": "ok"}

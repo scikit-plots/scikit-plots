@@ -19,7 +19,14 @@ from .._contracts import (
     normalize_site_id,
 )
 from .._network import is_loopback_host, is_private_host
-from .._routes import RouteConfigError, RouteTable, load_routes
+from .._routes import (
+    ANY_SITE,
+    ROUTES_CONTRACT,
+    RouteConfigError,
+    RouteTable,
+    load_routes,
+    parse_routes,
+)
 
 if TYPE_CHECKING:
     from .._routes import Route
@@ -58,7 +65,6 @@ UNSUPPORTED_PROVIDER_REASONS = MappingProxyType(
     }
 )
 IMPLEMENTED_PROVIDERS = PROVIDERS - frozenset(UNSUPPORTED_PROVIDER_REASONS)
-DEFAULT_FEEDBACK_STORAGE_TARGETS: tuple = ()
 DEFAULT_GITHUB_API_URL = "https://api.github.com"
 DEFAULT_GITLAB_API_URL = "https://gitlab.com/api/v4"
 #: Bitbucket Cloud's API; the ``bitbucket`` default.
@@ -74,12 +80,10 @@ DEFAULT_API_URLS = {
     "bitbucket": BITBUCKET_CLOUD_API_URL,
 }
 ROLES = frozenset({"primary", "mirror"})
-#: ``disabled``: refuse every submission (default).
-#: ``sqlite``: every target is SQLite (one-line local setup).
-#: ``local``: every target is local (SQLite or git); no network egress.
-#: ``provider-pr``: the primary opens a reviewed pull/merge request.
-#: ``custom``: any implemented providers, for webhook/custom primaries.
-REVIEW_MODES = frozenset({"disabled", "sqlite", "local", "provider-pr", "custom"})
+#: What ``FEEDBACK_STORAGE`` says to refuse every answer, whatever else is set.
+OFF = "off"
+#: The settings that say where answers are kept. All blank: feedback is off.
+PLACE_ENVS = ("FEEDBACK_ROUTES_FILE", "FEEDBACK_STORAGE", "FEEDBACK_SITE")
 PAGE_AUTHORITY_CONTRACT = "page.feedback-authority.v1"
 _MAX_PAGE_AUTHORITY_BYTES = 4 * 1024 * 1024
 _MAX_PAGE_AUTHORITY_SITES = 32
@@ -206,56 +210,30 @@ class FeedbackServiceConfig:
 
     Attributes
     ----------
-    review_mode : str
-        One of :data:`REVIEW_MODES`.
-    targets : tuple of StorageTarget
-        The one topology every site and channel uses; empty when *routes* is
-        set.
+    routes : RouteTable or None
+        Where each ``(site_id, channel)`` is stored; ``None`` when feedback is off.
+    route_probes : tuple of (str, tuple of StorageTarget)
+        Each route's targets rendered for one sample channel at start, so
+        ``check-provider`` and the status report can name them.
     allowed_site_ids : tuple of str
-        Sites the service accepts; empty means any site (static topology
-        only: with *routes*, the routed sites).
+        Sites the service accepts; empty means every site that has a route.
     page_authority : tuple or None
         Optional ``(site_id, page_id, revision)`` rows.
     max_body_bytes, rate_limit_per_hour, mirror_timeout_seconds
         Request limits.
-    routes : RouteTable or None
-        Where each ``(site_id, channel)`` is stored (``FEEDBACK_ROUTES_FILE``).
-    route_probes : tuple of (str, tuple of StorageTarget)
-        Each route's targets rendered for one sample channel at start, so
-        ``feedback check`` and the status report can name them.
-
-    Notes
-    -----
-    **Developer notes.** Use :meth:`targets_for`; *targets*, :attr:`primary`
-    and :attr:`mirrors` describe the static topology only.
     """
 
-    review_mode: str
-    targets: tuple[StorageTarget, ...]
+    routes: RouteTable | None
+    route_probes: tuple[tuple[str, tuple[StorageTarget, ...]], ...]
     allowed_site_ids: tuple[str, ...]
     page_authority: tuple[tuple[str, str, str], ...] | None
     max_body_bytes: int
     rate_limit_per_hour: int
     mirror_timeout_seconds: float
-    routes: RouteTable | None = None
-    route_probes: tuple[tuple[str, tuple[StorageTarget, ...]], ...] = ()
-
-    @property
-    def primary(self) -> StorageTarget | None:
-        return next(
-            (target for target in self.targets if target.role == "primary"),
-            None,
-        )
-
-    @property
-    def mirrors(self) -> tuple[StorageTarget, ...]:
-        return tuple(target for target in self.targets if target.role == "mirror")
 
     @property
     def all_targets(self) -> tuple[StorageTarget, ...]:
-        """Static targets, or every route's probe targets, in order."""
-        if self.routes is None:
-            return self.targets
+        """Every route's probe targets, in order."""
         return tuple(t for _route_id, targets in self.route_probes for t in targets)
 
     def targets_for(
@@ -272,9 +250,7 @@ class FeedbackServiceConfig:
         Returns
         -------
         tuple of (str, tuple of StorageTarget)
-            ``("", targets)`` for the static topology; the matching route's
-            id and its rendered targets otherwise, primary first in file
-            order.
+            The matching route's id and its rendered targets, in file order.
 
         Raises
         ------
@@ -284,12 +260,9 @@ class FeedbackServiceConfig:
             When a rendered target breaks a target rule (for example a
             channel that makes a branch name too long). Nothing is stored.
         """
-        if self.routes is None:
-            return "", self.targets
         resolved = self.routes.resolve(site_id, channel)
-        # The review mode was checked per route at start: ``provider`` is not
-        # a template field, so a route's providers are the same for every
-        # channel. Only the rendered values can differ, and they are parsed.
+        # ``provider`` is not a template field, so what a route may write to was
+        # checked at start. Only the rendered values differ, and they are parsed.
         return resolved.route_id, parse_storage_targets(list(resolved.targets))
 
 
@@ -798,39 +771,25 @@ def _provider_extras(  # ruff: ignore[too-many-branches]
     return extras
 
 
-def parse_storage_targets(raw: Any) -> tuple[StorageTarget, ...]:
-    if raw in (None, "", []):
-        return ()
-    if isinstance(raw, str):
-        try:
-            raw_size = len(raw.encode("utf-8", "strict"))
-        except UnicodeError as exc:
-            raise FeedbackServiceConfigError(
-                "FEEDBACK_STORAGE_TARGETS contains invalid Unicode"
-            ) from exc
-        if raw_size > 64 * 1024:
-            raise FeedbackServiceConfigError(
-                "FEEDBACK_STORAGE_TARGETS exceeds the 64 KiB safety limit"
-            )
-        try:
-            raw = json.loads(
-                raw,
-                object_pairs_hook=_reject_duplicate_json_keys,
-                parse_constant=_reject_nonfinite_json,
-            )
-        except FeedbackServiceConfigError:
-            raise
-        except (json.JSONDecodeError, ValueError, RecursionError) as exc:
-            raise FeedbackServiceConfigError(
-                "FEEDBACK_STORAGE_TARGETS is not valid JSON",
-            ) from exc
-    if raw == []:
-        return ()
-    _len = len(raw) > 5  # ruff: ignore[magic-value-comparison]
-    if not isinstance(raw, list) or _len:
-        raise FeedbackServiceConfigError(
-            "feedback storage targets must be a list with at most five entries",
-        )
+def parse_storage_targets(raw: list) -> tuple[StorageTarget, ...]:
+    """
+    Validate the storage targets of one route.
+
+    Parameters
+    ----------
+    raw : list of dict
+        Rendered targets, see :data:`_ALLOWED_TARGET_KEYS`.
+
+    Returns
+    -------
+    tuple of StorageTarget
+
+    Raises
+    ------
+    FeedbackServiceConfigError
+        When a target breaks a rule, an id is there twice, there is not exactly one
+        primary, a provider has no adapter, or a mirror is a Git platform.
+    """
     targets = tuple(_parse_target(item) for item in raw)
     if len({target.id for target in targets}) != len(targets):
         raise FeedbackServiceConfigError(
@@ -839,8 +798,20 @@ def parse_storage_targets(raw: Any) -> tuple[StorageTarget, ...]:
     primaries = [target for target in targets if target.role == "primary"]
     if len(primaries) != 1:
         raise FeedbackServiceConfigError(
-            "feedback storage topology requires exactly one primary target",
+            "feedback storage needs exactly one primary target",
         )
+    for target in targets:
+        if target.provider in UNSUPPORTED_PROVIDER_REASONS:
+            raise FeedbackServiceConfigError(
+                f"feedback provider {target.provider} is not supported: "
+                + UNSUPPORTED_PROVIDER_REASONS[target.provider]
+            )
+        if target.role == "mirror" and target.provider in REVIEW_PROVIDERS:
+            raise FeedbackServiceConfigError(
+                f"{target.id}: a mirror on {target.provider} would open a second "
+                "review for every answer. Write its platform as a second word, "
+                "FEEDBACK_STORAGE=github,gitlab, and let the main repository fill it"
+            )
     return targets
 
 
@@ -1032,285 +1003,126 @@ def _allowed_site_ids(value: Any) -> tuple[str, ...]:
     return tuple(result)
 
 
-def _configured_targets(  # ruff: ignore[too-many-return-statements]
-    mode: str, env: Mapping[str, str]
-) -> tuple[StorageTarget, ...]:
-    """
-    Return ``FEEDBACK_STORAGE_TARGETS``, or the one-target shorthand for *mode*.
-
-    Shorthands, used only when ``FEEDBACK_STORAGE_TARGETS`` is blank:
-
-    * ``sqlite``: ``FEEDBACK_SQLITE_PATH`` (default ``feedback.sqlite3``);
-    * ``provider-pr``: ``FEEDBACK_GITHUB_REPOSITORY`` (+ ``_DEFAULT_BRANCH``,
-      ``_PATH``, ``_API_URL`` for GitHub Enterprise);
-    * ``local``: ``FEEDBACK_GIT_REPOSITORY_PATH`` (+ ``FEEDBACK_GIT_PATH``);
-    * ``custom``: ``FEEDBACK_WEBHOOK_URL`` (+ ``FEEDBACK_WEBHOOK_ALLOW_HTTP``).
-    """
-    raw_targets = env.get("FEEDBACK_STORAGE_TARGETS", "")
-    if raw_targets:
-        return parse_storage_targets(raw_targets)
-    if mode == "sqlite":
-        return parse_storage_targets(
-            [
-                {
-                    "id": "sqlite-primary",
-                    "label": "SQLite Feedback",
-                    "authority": "feedback",
-                    "provider": "sqlite",
-                    "role": "primary",
-                    "database": (
-                        str(
-                            env.get("FEEDBACK_SQLITE_PATH", "feedback.sqlite3")
-                            or "feedback.sqlite3"
-                        ).strip()
-                    ),
-                }
-            ]
+def _decode_storage(text: str) -> Any:
+    """Return ``FEEDBACK_STORAGE``: words, or the JSON list that it holds."""
+    if not text.startswith("["):
+        return text
+    if len(text.encode("utf-8", "surrogatepass")) > 64 * 1024:
+        raise FeedbackServiceConfigError(
+            "FEEDBACK_STORAGE exceeds the 64 KiB safety limit"
         )
-    if (
-        mode == "provider-pr"
-        and str(env.get("FEEDBACK_GITHUB_REPOSITORY", "") or "").strip()
-    ):
-        return parse_storage_targets(
-            [
-                {
-                    "id": "github-primary",
-                    "label": "GitHub Feedback Review",
-                    "authority": "feedback",
-                    "provider": "github",
-                    "role": "primary",
-                    "repo": str(env["FEEDBACK_GITHUB_REPOSITORY"]).strip(),
-                    "branch": (
-                        str(
-                            env.get("FEEDBACK_GITHUB_DEFAULT_BRANCH", "main") or "main",
-                        ).strip()
-                    ),
-                    "paths": {
-                        "feedback": env.get("FEEDBACK_GITHUB_PATH", "feedback"),
-                    },
-                    "token_env": None,
-                    "expose_links": False,
-                    "api_url": (
-                        str(
-                            env.get("FEEDBACK_GITHUB_API_URL", "")
-                            or DEFAULT_GITHUB_API_URL
-                        ).strip()
-                    ),
-                }
-            ]
+    try:
+        return json.loads(
+            text,
+            object_pairs_hook=_reject_duplicate_json_keys,
+            parse_constant=_reject_nonfinite_json,
         )
-    if (
-        mode == "local"
-        and str(env.get("FEEDBACK_GIT_REPOSITORY_PATH", "") or "").strip()
-    ):
-        return parse_storage_targets(
-            [
-                {
-                    "id": "git-primary",
-                    "label": "Local Git Feedback",
-                    "provider": "git",
-                    "role": "primary",
-                    "repository_path": str(env["FEEDBACK_GIT_REPOSITORY_PATH"]).strip(),
-                    "paths": {"feedback": env.get("FEEDBACK_GIT_PATH", "feedback")},
-                }
-            ]
-        )
-    if mode == "custom" and str(env.get("FEEDBACK_WEBHOOK_URL", "") or "").strip():
-        return parse_storage_targets(
-            [
-                {
-                    "id": "webhook-primary",
-                    "label": "Feedback Webhook",
-                    "provider": "webhook",
-                    "role": "primary",
-                    "url": str(env["FEEDBACK_WEBHOOK_URL"]).strip(),
-                    "allow_http": _env_bool(
-                        env.get("FEEDBACK_WEBHOOK_ALLOW_HTTP"),
-                        name="FEEDBACK_WEBHOOK_ALLOW_HTTP",
-                    ),
-                }
-            ]
-        )
-    return DEFAULT_FEEDBACK_STORAGE_TARGETS
-
-
-def _env_bool(value: Any, *, name: str) -> bool:
-    """Parse ``true``/``false``/``1``/``0``/blank strictly; blank is ``False``."""
-    text = str(value or "").strip().lower()
-    if text in {"", "0", "false", "no"}:
-        return False
-    if text in {"1", "true", "yes"}:
-        return True
-    raise FeedbackServiceConfigError(f"{name} must be true or false")
-
-
-#: Settings that define a static topology; each conflicts with routes.
-STATIC_TOPOLOGY_ENVS = (
-    "FEEDBACK_STORAGE_TARGETS",
-    "FEEDBACK_SQLITE_PATH",
-    "FEEDBACK_GITHUB_REPOSITORY",
-    "FEEDBACK_GITHUB_DEFAULT_BRANCH",
-    "FEEDBACK_GITHUB_PATH",
-    "FEEDBACK_GITHUB_API_URL",
-    "FEEDBACK_GIT_REPOSITORY_PATH",
-    "FEEDBACK_GIT_PATH",
-    "FEEDBACK_WEBHOOK_URL",
-    "FEEDBACK_WEBHOOK_ALLOW_HTTP",
-)
+    except FeedbackServiceConfigError:
+        raise
+    except (json.JSONDecodeError, ValueError, RecursionError) as exc:
+        raise FeedbackServiceConfigError("FEEDBACK_STORAGE is not valid JSON") from exc
 
 
 def _configured_routes(
-    mode: str, env: Mapping[str, str]
+    env: Mapping[str, str],
 ) -> tuple[RouteTable | None, tuple[tuple[str, tuple[StorageTarget, ...]], ...]]:
     """
-    Load ``FEEDBACK_ROUTES_FILE`` and check every route's targets once.
+    Read where answers are kept, and check every place once.
 
     Parameters
     ----------
-    mode : str
-        The validated review mode.
     env : mapping
         Service settings.
 
     Returns
     -------
     tuple
-        ``(None, ())`` when the setting is blank; otherwise the table and,
-        per route, its targets rendered for :meth:`Route.sample_channel`.
+        The table and, per route, its targets rendered for
+        :meth:`Route.sample_channel`; ``(None, ())`` when feedback is off.
 
     Raises
     ------
     FeedbackServiceConfigError
-        If routes are set while the mode is ``disabled`` or a static
-        topology setting is also set; if the file is invalid; if a route
-        serves no valid channel, names the ``custom`` provider, or renders a
-        target that breaks a target rule or the mode.
+        If a file and ``FEEDBACK_STORAGE`` or ``FEEDBACK_SITE`` are both set; if a
+        place cannot be read; if a route serves no valid channel or renders a target
+        that breaks a rule.
 
     Notes
     -----
-    **User notes.** A route table is the one source of where feedback goes,
-    so every static setting (``FEEDBACK_STORAGE_TARGETS`` and the one-target
-    shorthands) must be blank beside it: a setting that would be ignored is
-    an error, not a silent no-op.
+    **User notes.** ``FEEDBACK_STORAGE`` and ``FEEDBACK_SITE`` are for one site, or
+    for a few that share a place. A file is for sites and channels with places of
+    their own. A setting that would be ignored is an error, not a silent no-op.
 
-    **Developer notes.** Each route is rendered for one sample channel, so a
-    template that can never produce a valid target fails at start. A channel
-    can still make a rendered value too long; :meth:`FeedbackServiceConfig.targets_for`
-    checks every event's targets again. ``custom`` is refused because its
-    adapter is imported once per target at start and could not follow a
-    template.
+    **Developer notes.** The first two make a table with one route for every site, so
+    there is one way from a request to its places. Each route is rendered for one
+    sample channel: what can never work fails at start. A channel can still make a
+    value too long; :meth:`FeedbackServiceConfig.targets_for` checks each event.
     """
-    raw = str(env.get("FEEDBACK_ROUTES_FILE", "") or "").strip()
-    if not raw:
+    file, storage, site = (str(env.get(name) or "").strip() for name in PLACE_ENVS)
+    if storage.lower() == OFF or not (file or storage or site):
         return None, ()
-    if mode == "disabled":
-        raise FeedbackServiceConfigError(
-            "FEEDBACK_ROUTES_FILE must be blank when FEEDBACK_REVIEW_MODE=disabled"
-        )
-    conflicting = [
-        name for name in STATIC_TOPOLOGY_ENVS if str(env.get(name, "") or "").strip()
-    ]
-    if conflicting:
+    if file and (storage or site):
         raise FeedbackServiceConfigError(
             "FEEDBACK_ROUTES_FILE decides where feedback is stored; leave "
-            + ", ".join(conflicting)
-            + " blank"
+            "FEEDBACK_STORAGE and FEEDBACK_SITE blank"
         )
+    route = {"id": "storage", "site_id": ANY_SITE, "channels": ["*"], "site": site}
+    if storage:
+        route["storage"] = _decode_storage(storage)
     try:
-        table = load_routes(raw)
+        table = (
+            load_routes(file)
+            if file
+            else parse_routes({"contract": ROUTES_CONTRACT, "routes": [route]})
+        )
     except RouteConfigError as exc:
-        raise FeedbackServiceConfigError(f"FEEDBACK_ROUTES_FILE: {exc}") from exc
-    probes = tuple((route.id, _probe_targets(mode, route)) for route in table.routes)
-    return table, probes
+        name = PLACE_ENVS[0] if file else PLACE_ENVS[1]
+        raise FeedbackServiceConfigError(
+            f"{name}: {str(exc).replace('routes[0].storage: ', '', not file)}"
+        ) from exc
+    return table, tuple((route.id, _probe_targets(route)) for route in table.routes)
 
 
-def _probe_targets(mode: str, route: Route) -> tuple[StorageTarget, ...]:
+def _probe_targets(route: Route) -> tuple[StorageTarget, ...]:
     """Render *route* for its sample channel and validate the targets."""
     channel = route.sample_channel()
     if channel is None:
         raise FeedbackServiceConfigError(
             f"route {route.id!r}: no channel pattern names a valid channel"
         )
-    rendered = route.render(channel)
-    if any(target.get("provider") == "custom" for target in rendered):
-        raise FeedbackServiceConfigError(
-            f"route {route.id!r}: the custom provider cannot be routed; use it "
-            "in FEEDBACK_STORAGE_TARGETS"
-        )
     try:
-        targets = parse_storage_targets(list(rendered))
-        _check_mode_targets(mode, targets)
+        return parse_storage_targets(list(route.render(channel)))
     except FeedbackServiceConfigError as exc:
         raise FeedbackServiceConfigError(
             f"route {route.id!r} (channel {channel!r}): {exc}"
         ) from exc
-    return targets
-
-
-def _check_mode_targets(mode: str, targets: tuple[StorageTarget, ...]) -> None:
-    """Refuse *targets* that the review *mode* does not allow."""
-    primary = next((target for target in targets if target.role == "primary"), None)
-    if mode == "sqlite" and primary and primary.provider != "sqlite":
-        raise FeedbackServiceConfigError(
-            "FEEDBACK_REVIEW_MODE=sqlite requires a sqlite primary target"
-        )
-    if mode == "sqlite" and any(target.provider != "sqlite" for target in targets):
-        raise FeedbackServiceConfigError(
-            "FEEDBACK_REVIEW_MODE=sqlite is local-only and requires every storage target to use sqlite"
-        )
-    if mode == "local" and any(
-        target.provider not in LOCAL_PROVIDERS for target in targets
-    ):
-        raise FeedbackServiceConfigError(
-            "FEEDBACK_REVIEW_MODE=local makes no network requests and requires "
-            "every storage target to be sqlite or git"
-        )
-    if mode == "provider-pr" and primary and primary.provider not in REVIEW_PROVIDERS:
-        raise FeedbackServiceConfigError(
-            "FEEDBACK_REVIEW_MODE=provider-pr requires a provider primary target"
-        )
-    if mode != "disabled":
-        unavailable = sorted(
-            {target.provider for target in targets} - IMPLEMENTED_PROVIDERS
-        )
-        if unavailable:
-            raise FeedbackServiceConfigError(
-                "; ".join(
-                    f"feedback provider {name} is not supported: "
-                    + UNSUPPORTED_PROVIDER_REASONS[name]
-                    for name in unavailable
-                )
-            )
 
 
 def load_service_config(
     env: Mapping[str, str] = os.environ,
 ) -> FeedbackServiceConfig:
-    mode = (
-        str(
-            env.get("FEEDBACK_REVIEW_MODE", "disabled") or "disabled",
-        )
-        .strip()
-        .lower()
-    )
-    if mode not in REVIEW_MODES:
-        raise FeedbackServiceConfigError(
-            f"FEEDBACK_REVIEW_MODE must be one of {sorted(REVIEW_MODES)}",
-        )
-    routes, route_probes = _configured_routes(mode, env)
-    targets = () if routes is not None else _configured_targets(mode, env)
-    if mode == "disabled" and targets:
-        raise FeedbackServiceConfigError(
-            "feedback storage targets must be empty when FEEDBACK_REVIEW_MODE=disabled"
-        )
-    if mode != "disabled" and routes is None and not targets:
-        raise FeedbackServiceConfigError(
-            "enabled feedback review mode requires one primary storage target"
-        )
-    _check_mode_targets(mode, targets)
+    """
+    Read the settings of the service from its environment.
+
+    Parameters
+    ----------
+    env : mapping, default=os.environ
+        ``FEEDBACK_STORAGE``, ``FEEDBACK_SITE`` or ``FEEDBACK_ROUTES_FILE`` say where
+        answers are kept; without one of them the service refuses every answer.
+
+    Returns
+    -------
+    FeedbackServiceConfig
+
+    Raises
+    ------
+    FeedbackServiceConfigError
+        When a setting cannot be used. The service does not start with it.
+    """
+    routes, route_probes = _configured_routes(env)
     allowed = _allowed_site_ids(env.get("FEEDBACK_ALLOWED_SITE_IDS"))
     if routes is not None:
-        unrouted = [site_id for site_id in allowed if site_id not in routes.site_ids]
+        unrouted = [site_id for site_id in allowed if not routes.serves(site_id)]
         if unrouted:
             raise FeedbackServiceConfigError(
                 "FEEDBACK_ALLOWED_SITE_IDS lists site(s) with no route: "
@@ -1318,8 +1130,6 @@ def load_service_config(
             )
         allowed = allowed or routes.site_ids
     return FeedbackServiceConfig(
-        review_mode=mode,
-        targets=targets,
         routes=routes,
         route_probes=route_probes,
         allowed_site_ids=allowed,

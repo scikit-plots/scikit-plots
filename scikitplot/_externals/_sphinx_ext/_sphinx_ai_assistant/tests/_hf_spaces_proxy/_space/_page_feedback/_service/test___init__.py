@@ -6,7 +6,7 @@ from __future__ import annotations
 from ......_hf_spaces_proxy._space._page_feedback import _service as package
 
 EXPECTED_PUBLIC = [
-    "STATIC_TOPOLOGY_ENVS",
+    "PLACE_ENVS",
     "FeedbackServiceConfig",
     "FeedbackServiceConfigError",
     "FeedbackServiceUnavailable",

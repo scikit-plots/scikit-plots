@@ -6,10 +6,13 @@ from a browser with ``GET /health``; custom site IDs are counted, never listed.
 """
 from __future__ import annotations
 
-import importlib
+import json
+import os
+import subprocess
 import sys
 from dataclasses import replace
 
+import pytest
 from fastapi.testclient import TestClient
 
 from ....._paths import RUNTIME_ROOT
@@ -27,7 +30,7 @@ def test_health_reports_both_default_sites_allowed_by_default():
         "scikit-plots": True,
     }
     assert status["any_site_id"] is False
-    assert status["review_mode"] == proxy.PAGE_FEEDBACK_SERVICE_CONFIG.review_mode
+    assert status["enabled"] is True
 
 
 def test_health_counts_but_never_lists_custom_site_ids(monkeypatch):
@@ -77,3 +80,27 @@ def test_health_reports_the_shipped_routes_without_naming_their_storage():
     text = str(status)
     assert "scikit-plots/" not in text
     assert "_feedback" not in text
+
+
+@pytest.mark.parametrize(("settings", "expected"), [
+    ({"FEEDBACK_STORAGE": "off"},
+     {"enabled": False, "route_count": 0, "primary_provider": None}),
+    # One place for both sites; another site is refused.
+    ({"FEEDBACK_SITE": "https://gitlab.com/lab/course"},
+     {"enabled": True, "route_count": 1, "primary_provider": "gitlab", "allowed_site_id_count": 2}),
+    # The switch of the assistant's own review is not the one of page feedback.
+    ({"FEEDBACK_REVIEW_MODE": "disabled"},
+     {"enabled": True, "route_count": 2, "primary_provider": "github", "allowed_site_id_count": 2}),
+])
+def test_a_space_can_name_another_place_or_none(settings, expected):
+    script = (
+        "import json\n"
+        "from _space import _server as s\n"
+        "print(json.dumps(s._page_feedback_public_status()))\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", script], cwd=PROXY, env={**os.environ, **settings},
+        text=True, capture_output=True, check=True,
+    )
+    status = json.loads(done.stdout.strip().splitlines()[-1])
+    assert {name: status[name] for name in expected} == expected

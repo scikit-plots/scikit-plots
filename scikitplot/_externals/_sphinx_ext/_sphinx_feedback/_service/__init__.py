@@ -1,7 +1,7 @@
 """Server-only generic page-feedback service API."""
 
 from ._config import (
-    STATIC_TOPOLOGY_ENVS,
+    PLACE_ENVS,
     FeedbackServiceConfig,
     FeedbackServiceConfigError,
     StorageTarget,
@@ -11,7 +11,7 @@ from ._config import (
 from ._core import FeedbackServiceUnavailable, PageFeedbackService
 
 __all__ = [
-    "STATIC_TOPOLOGY_ENVS",
+    "PLACE_ENVS",
     "FeedbackServiceConfig",
     "FeedbackServiceConfigError",
     "FeedbackServiceUnavailable",
