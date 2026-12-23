@@ -187,9 +187,9 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>models.delete-can-be-undone</code> (edge) A deleted model can be brought back, or the press asks</summary>
+<details><summary><code>models.delete-can-be-undone</code> (edge) A deleted model can be brought back with its place, by keyboard too</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/deleting-a-model-cannot-be-undone.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -205,7 +205,56 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 12. Wait 0.4 s
 13. Press `.ai-assistant-panel-model-row[data-id='mine'] .ai-assistant-panel-model-remove-btn`
 14. Wait 0.4 s
-15. → `.ai-assistant-panel-model-row[data-id='mine'], button:text-is('Undo')` is visible
+15. → `.ai-assistant-panel-undo` says `mine is deleted`
+16. → `.ai-assistant-panel-model-row[data-id='mine']` is not visible
+17. Press the key `Enter`
+18. Wait 0.3 s
+19. → `.ai-assistant-panel-model-row[data-id='mine']` is visible
+20. → `.ai-assistant-panel-undo` is not visible
+
+</details>
+
+<details><summary><code>models.hidden-site-model-can-be-shown</code> (edge) A model of the site is hidden, not deleted, and comes back without Revert</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press the button **Hide demo/writer**
+7. Wait 0.4 s
+8. → `.ai-assistant-panel-undo` says `is hidden in this browser`
+9. Press the button **Show the hidden model**
+10. Wait 0.4 s
+11. → `.ai-assistant-panel-model-row[data-id='demo--writer']` is visible
+12. → `.ai-assistant-panel-undo` is not visible
+
+</details>
+
+<details><summary><code>models.revert-can-be-undone</code> (edge) Revert says what it deleted, and Undo brings it back</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
+8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
+9. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn`
+10. Wait 0.4 s
+11. Press `.ai-assistant-panel-custom-revert-btn`
+12. Wait 0.4 s
+13. → `.ai-assistant-panel-undo` says `Gone: your own model`
+14. Press the button **Undo**
+15. Wait 0.4 s
+16. Type into the searchbox **Search models**: `mine`
+17. Wait 0.4 s
+18. → `.ai-assistant-panel-model-row[data-id='mine']` is visible
 
 </details>
 
@@ -221,7 +270,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 6. Press `.ai-assistant-panel-model-row[data-id='demo--writer'] .ai-assistant-panel-model-remove-btn`
 7. Wait 0.4 s
 8. → `.ai-assistant-panel-inline-model-picker` does not say `Stub`
-9. Press the button **Revert all local model changes**
+9. Press `.ai-assistant-panel-custom-revert-btn`
 10. Wait 0.4 s
 11. → `.ai-assistant-panel-inline-model-picker` says `demo/writer`
 

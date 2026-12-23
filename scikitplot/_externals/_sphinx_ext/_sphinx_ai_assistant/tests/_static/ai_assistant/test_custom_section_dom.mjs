@@ -60,6 +60,9 @@ function makeNode(tag) {
       node.children.push(c);
       return c;
     },
+    append(...cs) { cs.forEach((c) => node.appendChild(c)); },
+    remove() { if (node.parentNode) node.parentNode.removeChild(node); node.parentNode = null; },
+    get nextSibling() { const all = node.parentNode.children; return all[all.indexOf(node) + 1] || null; },
     removeChild(c) {
       const i = node.children.indexOf(c);
       if (i >= 0) node.children.splice(i, 1);
@@ -77,6 +80,7 @@ function makeNode(tag) {
     },
     insertBefore(c, ref) {
       if (!c || !c.tagName) throw new TypeError('insertBefore got a non-node');
+      c.parentNode = node;
       const i = ref ? node.children.indexOf(ref) : -1;
       if (i >= 0) node.children.splice(i, 0, c); else node.children.push(c);
       return c;
@@ -180,7 +184,10 @@ globalThis._forgetActiveModel = () => {};
 globalThis._syncInlinePickers = () => {};
 globalThis._setActiveModelId = () => {};
 globalThis._clearReasoningCircuit = () => {};
-globalThis._ownKeyMap = () => ({});
+const ownKeys = { mistral: { key: 'k', origin: 'o', kept: true } };
+globalThis._ownKeyMap = () => ownKeys;
+globalThis._setOwnKey = (id, key, origin, kept) => { if (key) ownKeys[id] = { key, origin, kept }; else delete ownKeys[id]; };
+globalThis._getActiveModel = () => null;
 
 // A store stand-in with the surface the section actually touches. Real enough
 // to exercise every branch, small enough that a change in the store's API
@@ -216,8 +223,13 @@ globalThis._MODEL_STORE = {
     return { custom: 0, overrides: 1, hiddenBuiltins: 0 };
   },
   applyOverrides: (a) => a,
+  isHiddenBuiltin: (id) => hiddenIds.includes(id),
+  unhideBuiltins: (ids) => { hiddenIds = hiddenIds.filter((id) => !ids.includes(id)); },
+  snapshot: () => ({ custom: Object.fromEntries(customModels.map((m) => [m.id, m])), overrides: Object.fromEntries(overrideIds.map((id) => [id, {}])), hidden: hiddenIds.slice() }),
+  restore: (before) => { customModels.push(...Object.values(before.custom)); overrideIds = Object.keys(before.overrides); hiddenIds = before.hidden; },
 };
 
+globalThis._offerUndo = (0, eval)('(' + extract('_offerUndo') + ')');
 const _appendModelCustomSection =
   (0, eval)('(' + extract('_appendModelCustomSection') + ')');
 
@@ -338,9 +350,23 @@ if (scrollEl) {
 
   if (revert) {
     t('Revert is enabled when local model changes exist', revert.disabled, false);
+    hiddenIds = ['site-model'];
+    t('it says beforehand what it deletes', revert.title, 'Back to the models of this site. Deletes your own model, your changes to a model, your API key');
     revert.click();
     t('Revert calls the store reset exactly once', resetCalls, 1);
     t('Revert disables itself after returning to compiled state', revert.disabled, true);
+    t('the key is gone with it', Object.keys(ownKeys).length, 0);
+    const line = findOne(scrollEl, '.ai-assistant-panel-undo');
+    t('what is gone is said', line ? line.children[0].textContent : null,
+      'The models are as this site has them. Gone: your own model, your changes to a model, your API key.');
+    if (line) line.children[1].click();
+    t('Undo brings all of it back', [customModels.length, overrideIds.length, hiddenIds.length, JSON.stringify(ownKeys)].join(' '),
+      '1 1 1 {"mistral":{"key":"k","origin":"o","kept":true}}');
+    t('and goes', findOne(scrollEl, '.ai-assistant-panel-undo'), null);
+    const show = findAll(scrollEl, '.ai-assistant-panel-custom-cancel-btn')[0];
+    t('hidden models can be shown without Revert', show.textContent + ' ' + show.hidden, 'Show the hidden model false');
+    show.click();
+    t('and then nothing is hidden', hiddenIds.length + ' ' + show.hidden + ' ' + customModels.length, '0 true 1');
   }
 
   // The exact crash: these three must exist and be in the button row.

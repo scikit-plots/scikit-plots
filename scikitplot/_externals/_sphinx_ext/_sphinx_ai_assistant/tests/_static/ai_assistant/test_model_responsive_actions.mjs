@@ -69,7 +69,7 @@ t('menu button is labelled as a popup', /aria-haspopup/.test(row), true);
 t('edit action uses shared icon+label renderer',
   /_setActionContent\(editBtn,\s*'\\u270e',\s*'Edit'\)/.test(row), true);
 t('delete action uses shared icon+label renderer',
-  /_setActionContent\(removeBtn,\s*'\\ud83d\\udd25',\s*'Delete'\)/.test(row), true);
+  /_setActionContent\(removeBtn,[^\n]*'Delete' : 'Hide'\)/.test(row), true);
 t('reset action uses shared icon+label renderer',
   /_setActionContent\(rowResetBtn,\s*'\\u27f2',\s*'Reset'\)/.test(row), true);
 t('edited state is a real clickable DOM action',

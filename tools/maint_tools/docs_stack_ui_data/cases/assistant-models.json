@@ -86,9 +86,8 @@
   },
   {
    "id": "models.delete-can-be-undone",
-   "title": "A deleted model can be brought back, or the press asks",
+   "title": "A deleted model can be brought back with its place, by keyboard too",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/deleting-a-model-cannot-be-undone.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -104,7 +103,62 @@
     "wait | 0.4",
     "click | css: .ai-assistant-panel-model-row[data-id='mine'] .ai-assistant-panel-model-remove-btn",
     "wait | 0.4",
-    "see | css: .ai-assistant-panel-model-row[data-id='mine'], button:text-is('Undo')"
+    "says | css: .ai-assistant-panel-undo | mine is deleted",
+    "not-see | css: .ai-assistant-panel-model-row[data-id='mine']",
+    "press | Enter",
+    "wait | 0.3",
+    "see | css: .ai-assistant-panel-model-row[data-id='mine']",
+    "not-see | css: .ai-assistant-panel-undo"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "models.hidden-site-model-can-be-shown",
+   "title": "A model of the site is hidden, not deleted, and comes back without Revert",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Hide demo/writer",
+    "wait | 0.4",
+    "says | css: .ai-assistant-panel-undo | is hidden in this browser",
+    "click | button: Show the hidden model",
+    "wait | 0.4",
+    "see | css: .ai-assistant-panel-model-row[data-id='demo--writer']",
+    "not-see | css: .ai-assistant-panel-undo"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
+   "id": "models.revert-can-be-undone",
+   "title": "Revert says what it deleted, and Undo brings it back",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | css: .ai-assistant-panel-custom-new-btn",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input | demo/writer",
+    "click | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn",
+    "wait | 0.4",
+    "click | css: .ai-assistant-panel-custom-revert-btn",
+    "wait | 0.4",
+    "says | css: .ai-assistant-panel-undo | Gone: your own model",
+    "click | button: Undo",
+    "wait | 0.4",
+    "fill | searchbox: Search models | mine",
+    "wait | 0.4",
+    "see | css: .ai-assistant-panel-model-row[data-id='mine']"
    ],
    "windows": [
     "desktop"
@@ -123,7 +177,7 @@
     "click | css: .ai-assistant-panel-model-row[data-id='demo--writer'] .ai-assistant-panel-model-remove-btn",
     "wait | 0.4",
     "not-says | css: .ai-assistant-panel-inline-model-picker | Stub",
-    "click | button: Revert all local model changes",
+    "click | css: .ai-assistant-panel-custom-revert-btn",
     "wait | 0.4",
     "says | css: .ai-assistant-panel-inline-model-picker | demo/writer"
    ],
