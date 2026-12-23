@@ -257,6 +257,35 @@ class Asked(unittest.TestCase):
             reader.do_fetched("/embed/", "0")
 
 
+class Elsewhere(unittest.TestCase):
+    """A change in another tab: a browser tells every tab of a site but the one that made it."""
+
+    def test_the_change_is_made_in_a_tab_of_its_own(self):
+        done = []
+
+        class Tab:
+            url = "http://a/topic/"
+
+            def __init__(self, name):
+                self.name = name
+
+            def goto(self, url, **_options):
+                done.append((self.name, "goto", url))
+
+            def evaluate(self, _script, values):
+                done.append((self.name, "put", *values))
+
+            def close(self):
+                done.append((self.name, "close"))
+
+        reader = UI.Reader.__new__(UI.Reader)
+        reader.page = Tab("reader")
+        reader.context = type("Context", (), {"new_page": lambda self: Tab("other")})()
+        reader.do_elsewhere("mark", "false")
+        self.assertEqual(
+            done, [("other", "goto", "http://a/topic/"), ("other", "put", "mark", "false"), ("other", "close")])
+
+
 class NoRoom(unittest.TestCase):
     """A browser that is full."""
 

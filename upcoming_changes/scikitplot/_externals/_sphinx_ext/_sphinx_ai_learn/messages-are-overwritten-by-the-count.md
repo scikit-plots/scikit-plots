@@ -41,6 +41,11 @@ The count and the message have a place each, as in a list (`explorer.html`). The
 
 Remove `known` from `catalogue.reading-status-is-confirmed`.
 
+## Seen in the library
+
+Main commit `59d8da66`, Chrome, template and learn, seen twice: after **Remove bookmark** by mistake the record is gone from the page. No
+line names it and nothing takes the press back.
+
 ## Release-note promotion
 
 Required: readers see it.

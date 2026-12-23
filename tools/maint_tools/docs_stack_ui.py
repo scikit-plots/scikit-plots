@@ -109,6 +109,7 @@ VERBS = {
     "answer-normally": (0, 0, "Let every service answer normally again"),
     "connection": (1, 1, "Switch the internet connection {0}"),
     "store": (2, 2, "Put `{1}` into the browser storage entry `{0}` (`name…`: into every entry that begins so; there must be one)"),
+    "elsewhere": (2, 2, "In another tab, put `{1}` into the browser storage entry `{0}`"),
     "refuse-storage": (0, 0, "Let the browser refuse its database from now on, as some private windows do"),
     "no-room": (1, 1, "Let the browser refuse to store entries that begin with `{0}` from the next page on, as when it is full"),
     "see": (1, 1, "→ {0} is visible"),
@@ -973,6 +974,13 @@ class Reader:
             "if (k.startsWith(n)) { s.setItem(k, t); c += 1; } return c; }", [name[:-1], text])
         if not changed:
             raise Failed(f"no browser storage entry begins with {name[:-1]!r}, so this proves nothing")
+
+    def do_elsewhere(self, name, text):
+        # The browser tells the other tabs of a site about a change, never the one that made it.
+        tab = self.context.new_page()
+        tab.goto(self.page.url, wait_until="load")
+        tab.evaluate("([n, t]) => localStorage.setItem(n, t)", [name, text])
+        tab.close()
 
     def do_refuse_storage(self):
         self.context.add_init_script(

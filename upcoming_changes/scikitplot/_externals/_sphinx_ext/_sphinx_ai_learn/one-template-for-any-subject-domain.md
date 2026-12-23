@@ -62,6 +62,8 @@ code to become anything else.
   697 pages, 74 MiB. Every record page holds a search index of the whole
   catalog, 149 of its 271 KiB with 402 Sources, so a site grows with the square
   of its records.
+- **The library holds the catalog too.** Bookmarks, Collections and the three collections each contain the whole catalog, about 270 bytes a
+  record: 7.6 of 37 KiB with 28 records, 2.7 MiB with 10,000.
 - **Years of re-generation.** `MAX_SECTION_GENERATIONS` is 32 per section. A
   section re-made monthly is full in under three years, and nothing says what
   happens then.
