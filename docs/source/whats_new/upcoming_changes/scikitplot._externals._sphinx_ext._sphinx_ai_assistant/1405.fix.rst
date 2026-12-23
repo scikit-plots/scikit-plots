@@ -1,0 +1,2 @@
+- The model settings of the AI assistant say when the browser did not store an
+  own model, so nobody is surprised that it is gone after a reload.
