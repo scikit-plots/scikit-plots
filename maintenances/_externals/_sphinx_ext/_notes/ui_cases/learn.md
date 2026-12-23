@@ -162,40 +162,92 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>learn.whiteboard</code> (normal) Draw a whiteboard from a topic</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *new whiteboard*
 2. Press the radio **Bayesian Regression…**
 3. Press the button **Generate Now**
-4. → `[data-generation-status-message]` says `Whiteboard is ready for review.`
-5. → `[data-whiteboard-result]` is visible
-6. Press the link **Download PNG**
-7. → a file named `.*png` was saved
+4. → `[data-generation-status-message]` says `The whiteboard is ready. It is saved in this browser.`
+5. → `[data-media-view] img` is visible
+6. → `[data-media-result]` says `This is a sample picture, not a whiteboard.`
+7. Press the button **Download**
+8. → a file named `bayesian-regression.png` was saved
 
 </details>
 
-<details><summary><code>learn.audio</code> (normal) Speak a topic</summary>
+<details><summary><code>learn.audio</code> (normal) Speak a topic, and leave the page while the service works</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *new audio*
 2. Press the radio **Bayesian Regression…**
 3. Press the button **Generate Now**
-4. Wait 3 s
-5. → `audio` is visible
+4. → `[data-generation-status-message]` says `You can leave this page and come back within an hour.`
+5. Open the page *new document*
+6. Open the page *new audio*
+7. → `[data-media-result]` says `Bayesian Regression`
+8. → `[data-media-view] audio` is visible
+9. → `[data-generation-library-status]` says `1 audio shown`
+10. Press the button **Download**
+11. → a file named `bayesian-regression.wav` was saved
 
 </details>
 
-<details><summary><code>learn.document</code> (normal) Write a document from a topic</summary>
+<details><summary><code>learn.document</code> (normal) Write a document, and find it again after a reload</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *new document*
+2. Press the radio **Bayesian Regression…**
+3. Type into the field **Title**: `Notes for my class`
+4. Press the button **Generate Now**
+5. → `[data-generation-status-message]` says `The document is ready. It is saved in this browser.`
+6. Reload the page
+7. → `[data-media-result]` says `Notes for my class`
+8. → `[data-media-view]` says `of the test model.`
+9. → the field **Title** holds `Notes for my class`
+10. Press the button **Copy text**
+11. → the clipboard holds `of the test model.`
+12. Press the button **Download**
+13. → a file named `notes-for-my-class.md` was saved
+
+</details>
+
+<details><summary><code>learn.media-settings</code> (normal) Make a new one from the settings of an older one</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new document*
+2. Press the radio **Bayesian Regression…**
+3. Type into the field **Title**: `First`
+4. Choose `Plain text (.txt)` in `[name=format]`
+5. Press the button **Generate Now**
+6. → `[data-media-result]` says `Plain text`
+7. Type into the field **Title**: `Second`
+8. Press the button **Generate Now**
+9. → `[data-media-result]` says `Second`
+10. Press the button **Open First**
+11. → `[data-media-result]` says `First`
+12. Press the button **Use these settings**
+13. → the field **Title** holds `First`
+14. → `[data-generation-status-message]` says `The form holds the settings of`
+
+</details>
+
+<details><summary><code>learn.media-delete</code> (normal) Delete a result: it is gone, also after a reload</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new document*
 2. Press the radio **Bayesian Regression…**
 3. Press the button **Generate Now**
-4. Wait 3 s
-5. → the button **Copy…** is visible
-6. → the button **Download…** is visible
+4. → `[data-generation-library-status]` says `1 document shown`
+5. Press `[data-media-delete]`
+6. → `[data-media-result]` is not visible
+7. → `[data-generation-library-status]` says `0 documents`
+8. → the keyboard is in `[data-generation-library-filter]`
+9. Reload the page
+10. → `[data-generation-library-status]` says `0 documents`
 
 </details>
 
@@ -227,8 +279,8 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 1. Open the page *new topic*
 2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press `[data-generation-save-draft]`
-4. → `[data-generation-status-message]` says `Draft saved in this browser only.`
+3. Press the button **Save form**
+4. → `[data-generation-status-message]` says `The form is saved in this browser only.`
 5. Reload the page
 6. → the field **Creation brief…** holds `Explain gradient descent`
 
@@ -482,15 +534,20 @@ End`
 
 </details>
 
-<details><summary><code>learn.whiteboard-needs-topic</code> (edge) The whiteboard studio says what it needs</summary>
+<details><summary><code>learn.whiteboard-needs-topic</code> (edge) The whiteboard studio says what is missing and goes there</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *new whiteboard*
-2. → `[data-studio-status]` says `Test renderer`
+2. → `[data-studio-status-line]` says `you get a sample picture, not a whiteboard`
 3. Press the button **Generate Now**
-4. Wait 1 s
-5. → `[data-generation-status-message]` says `Choose context`
+4. → `[data-generation-status-message]` says `Choose a topic.`
+5. → the keyboard is in `[data-generation-context-filter=topic]`
+6. Press the tab **Prompt**
+7. Press the button **Generate Now**
+8. → `[data-generation-status-message]` says `Write a prompt.`
+9. → the keyboard is in `[data-generation-context-prompt]`
+10. → 0 request(s) went to the pictures service since the page was opened
 
 </details>
 
@@ -499,8 +556,66 @@ End`
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *new video*
-2. → `[data-studio-status]` says `Disabled`
+2. → `[data-studio-status-line]` says `This site does not make videos yet.`
+3. Press the radio **Bayesian Regression…**
+4. Press the button **Generate Now**
+5. → `[data-generation-status-message]` says `Nothing was sent. You can save the form or copy the request.`
+6. → 0 request(s) went to the videos service since the page was opened
+7. Press the button **Copy request**
+8. → the clipboard holds `learn.video-generation-request.v1`
+
+</details>
+
+<details><summary><code>learn.media-again</code> (edge) The same settings again: open the one that is there, or pay for another</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new whiteboard*
+2. Press the radio **Bayesian Regression…**
+3. Press the button **Generate Now**
+4. → `[data-media-view] img` is visible
+5. Press the button **Generate Now**
+6. → `[data-generation-status-message]` says `You already made this with the same settings.`
+7. → 1 request(s) went to the pictures service since the page was opened
+8. Press the button **Open it**
+9. → the keyboard is in `[data-media-title]`
+10. Press the button **Generate Now**
+11. Press the button **Make another version**
+12. → `[data-media-result]` says `Version 2 with these settings`
+13. → 2 request(s) went to the pictures service since the page was opened
+14. → `[data-generation-library-status]` says `2 whiteboards`
+
+</details>
+
+<details><summary><code>learn.media-cancel</code> (edge) Stop waiting for a picture</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *new whiteboard*
+2. Press the radio **Bayesian Regression…**
+3. Let the pictures service answer `silent`
+4. Press the button **Generate Now**
+5. → `[data-media-result]` says `Working`
+6. Press the button **Cancel**
+7. → `[data-generation-status-message]` says `It was cancelled. The form is unchanged.`
+8. → `[data-media-result]` is not visible
+9. → the keyboard is in the button **Generate Now**
+10. Let every service answer normally again
+11. Press the button **Generate Now**
+12. → `[data-media-view] img` is visible
+
+</details>
+
+<details><summary><code>learn.media-menu</code> (edge) The studios stay inside a phone</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: phone · effect: none
+
+1. Open the page *new audio*
+2. → the link **Documents** is inside the window and nothing covers it
 3. → the button **Copy request** is visible
+4. → the text of `.learn-generation-action-bar button` is not cut off
+5. Open the page *new whiteboard*
+6. → the text of `.learn-generation-action-bar button` is not cut off
 
 </details>
 
@@ -656,6 +771,58 @@ End`
 5. Wait 1.5 s
 6. → `[data-record-result]` is not visible
 7. → the field **Creation brief…** holds `Explain gradient descent`
+
+</details>
+
+<details><summary><code>learn.media-refused</code> (failure) The service refuses: the reader hears why and keeps the form and the last result</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new document*
+2. Press the radio **Bayesian Regression…**
+3. Press the button **Generate Now**
+4. → `[data-media-result]` says `Bayesian Regression`
+5. Type into the field **Title**: `Second try`
+6. Let the documents service answer `503`
+7. Press the button **Generate Now**
+8. → `[data-generation-status-message]` says `The document was not made: HTTP 503 from the test.`
+9. → `[data-media-result]` says `Bayesian Regression`
+10. → the field **Title** holds `Second try`
+11. Let every service answer normally again
+12. Press the button **Generate Now**
+13. → `[data-media-result]` says `Second try`
+
+</details>
+
+<details><summary><code>learn.audio-lost-answer</code> (failure) The answer to an accepted request gets lost: the second press finds the same job</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new audio*
+2. Press the radio **Bayesian Regression…**
+3. Let the speech service answer `lost`
+4. Press the button **Generate Now**
+5. → `[data-generation-status-message]` says `The audio was not made`
+6. Let every service answer normally again
+7. Press the button **Generate Now**
+8. → `[data-media-view] audio` is visible
+9. → `[data-generation-library-status]` says `1 audio shown`
+
+</details>
+
+<details><summary><code>learn.media-not-saved</code> (failure) The browser stores nothing: the reader is told while the result is still there</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new document*
+2. Let the browser refuse its database from now on, as some private windows do
+3. Reload the page
+4. Press the radio **Bayesian Regression…**
+5. Press the button **Generate Now**
+6. → `[data-generation-status-message]` says `This browser did not save it. Copy or download it before you leave the page.`
+7. → `[data-media-result]` says `Not saved: gone when you leave this page`
+8. Press the button **Download**
+9. → a file named `bayesian-regression.md` was saved
 
 </details>
 

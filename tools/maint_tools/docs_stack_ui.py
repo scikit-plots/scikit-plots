@@ -66,6 +66,7 @@ import tempfile
 import threading
 import time
 import urllib.request
+from contextlib import suppress
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -104,6 +105,7 @@ VERBS = {
     "answer": (2, 2, "Let {0} answer `{1}`"),
     "answer-normally": (0, 0, "Let every service answer normally again"),
     "store": (2, 2, "Put `{1}` into the browser storage entry `{0}` (`name…`: into every entry that begins so; there must be one)"),
+    "refuse-storage": (0, 0, "Let the browser refuse its database from now on, as some private windows do"),
     "see": (1, 1, "→ {0} is visible"),
     "not-see": (1, 1, "→ {0} is not visible"),
     "says": (2, 2, "→ {0} says `{1}`"),
@@ -135,13 +137,20 @@ ROLES = (
 #: Services a request can go to; the value is matched against the address.
 SERVICES = {
     "chat": "/v1/chat/completions",
+    "documents": "/v1/document",
+    "pictures": "/v1/image",
+    "speech": "/v1/audio",
+    "videos": "/v1/video",
     "publication": "/v1/learn",
     "feedback": "/v1/feedback",
     "share": "/v1/share",
     "any": "",
 }
-#: What ``answer`` can make a service do without touching the real one.
-ANSWERS = ("offline", "lost")
+#: What ``answer`` can make a service do: no connection, an answer that gets lost
+#: on the way back, or no answer at all.
+ANSWERS = ("offline", "lost", "silent")
+#: Services whose use costs the site a request to a model.
+_MODEL_SERVICES = ("chat", "documents", "pictures", "speech", "videos")
 #: Hosts a page may talk to besides the site and its proxy.
 KNOWN_HOSTS = (
     "cdn.jsdelivr.net", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com",
@@ -756,7 +765,7 @@ class Reader:
         self.context, self.base, self.pages, self.allow, self.live = context, base, pages, allow, live
         self.host = re.sub(r"^https?://|[:/].*$", "", base)
         self.errors, self.dialogs, self.requests, self.blocked, self.files = [], [], [], [], []
-        self.controls, self.used, self.answers = set(), set(), {}
+        self.controls, self.used, self.answers, self.unanswered = set(), set(), {}, []
         context.route("**/*", self._route)
         self.page = context.new_page()
         self.page.set_default_timeout(6000)
@@ -788,11 +797,14 @@ class Reader:
         if answer == "lost":
             route.fetch()
             return route.abort("connectionreset")
+        if answer == "silent":
+            self.unanswered.append(route)
+            return None
         if answer:
             return route.fulfill(status=int(answer), content_type="application/json",
                                  headers={"access-control-allow-origin": "*"},
                                  body=json.dumps({"detail": f"HTTP {answer} from the test"}))
-        effect = {"chat": "model", "publication": "publish", "feedback": "publish"}.get(service, "publish")
+        effect = "model" if service in _MODEL_SERVICES else "publish"
         if writes and self.live and effect not in self.allow:
             self.blocked.append(request.url)
             return route.abort("blockedbyclient")
@@ -918,6 +930,13 @@ class Reader:
 
     def do_answer_normally(self):
         self.answers.clear()
+        self.let_go()
+
+    def let_go(self):
+        """End the requests that were left without an answer."""
+        while self.unanswered:
+            with suppress(Exception):  # The page may have given up on it already.
+                self.unanswered.pop().abort("connectionreset")
 
     def do_store(self, name, text):
         if not name.endswith("…"):
@@ -928,6 +947,10 @@ class Reader:
             "if (k.startsWith(n)) { s.setItem(k, t); c += 1; } return c; }", [name[:-1], text])
         if not changed:
             raise Failed(f"no browser storage entry begins with {name[:-1]!r}, so this proves nothing")
+
+    def do_refuse_storage(self):
+        self.context.add_init_script(
+            "Object.defineProperty(window, 'indexedDB', {get() { throw new DOMException('refused', 'SecurityError'); }})")
 
     def do_see(self, target):
         found = self._find(target)
@@ -1067,6 +1090,7 @@ def perform(browser, case, base, site, *, window, allow, live, shots=None):
         if shots and problems:
             reader.page.screenshot(path=str(Path(shots) / f"{case['id']}-{window}.png"))
     finally:
+        reader.let_go()
         context.close()
     if case["known"]:
         result = "known" if problems else "fixed"

@@ -416,14 +416,23 @@
   },
   {
    "id": "learn.whiteboard-needs-topic",
-   "title": "The whiteboard studio says what it needs",
+   "title": "The whiteboard studio says what is missing and goes there",
    "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
    "steps": [
     "open | new whiteboard",
-    "says | css: [data-studio-status] | Test renderer",
+    "says | css: [data-studio-status-line] | you get a sample picture, not a whiteboard",
     "click | button: Generate Now",
-    "wait | 1",
-    "says | css: [data-generation-status-message] | Choose context"
+    "says | css: [data-generation-status-message] | Choose a topic.",
+    "focus-in | css: [data-generation-context-filter=topic]",
+    "click | tab: Prompt",
+    "click | button: Generate Now",
+    "says | css: [data-generation-status-message] | Write a prompt.",
+    "focus-in | css: [data-generation-context-prompt]",
+    "sent | pictures | 0"
    ]
   },
   {
@@ -431,41 +440,67 @@
    "title": "Draw a whiteboard from a topic",
    "kind": "normal",
    "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
    "steps": [
     "open | new whiteboard",
     "click | radio: Bayesian Regression…",
     "click | button: Generate Now",
-    "says | css: [data-generation-status-message] | Whiteboard is ready for review.",
-    "see | css: [data-whiteboard-result]",
-    "click | link: Download PNG",
-    "downloaded | .*png"
+    "says | css: [data-generation-status-message] | The whiteboard is ready. It is saved in this browser.",
+    "see | css: [data-media-view] img",
+    "says | css: [data-media-result] | This is a sample picture, not a whiteboard.",
+    "click | button: Download",
+    "downloaded | bayesian-regression.png"
    ]
   },
   {
    "id": "learn.audio",
-   "title": "Speak a topic",
+   "title": "Speak a topic, and leave the page while the service works",
    "kind": "normal",
    "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
    "steps": [
     "open | new audio",
     "click | radio: Bayesian Regression…",
     "click | button: Generate Now",
-    "wait | 3",
-    "see | css: audio"
+    "says | css: [data-generation-status-message] | You can leave this page and come back within an hour.",
+    "open | new document",
+    "open | new audio",
+    "says | css: [data-media-result] | Bayesian Regression",
+    "see | css: [data-media-view] audio",
+    "says | css: [data-generation-library-status] | 1 audio shown",
+    "click | button: Download",
+    "downloaded | bayesian-regression.wav"
    ]
   },
   {
    "id": "learn.document",
-   "title": "Write a document from a topic",
+   "title": "Write a document, and find it again after a reload",
    "kind": "normal",
    "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
    "steps": [
     "open | new document",
     "click | radio: Bayesian Regression…",
+    "fill | label: Title | Notes for my class",
     "click | button: Generate Now",
-    "wait | 3",
-    "see | button: Copy…",
-    "see | button: Download…"
+    "says | css: [data-generation-status-message] | The document is ready. It is saved in this browser.",
+    "reload",
+    "says | css: [data-media-result] | Notes for my class",
+    "says | css: [data-media-view] | of the test model.",
+    "holds | label: Title | Notes for my class",
+    "click | button: Copy text",
+    "copied | of the test model.",
+    "click | button: Download",
+    "downloaded | notes-for-my-class.md"
    ]
   },
   {
@@ -474,8 +509,170 @@
    "kind": "edge",
    "steps": [
     "open | new video",
-    "says | css: [data-studio-status] | Disabled",
-    "see | button: Copy request"
+    "says | css: [data-studio-status-line] | This site does not make videos yet.",
+    "click | radio: Bayesian Regression…",
+    "click | button: Generate Now",
+    "says | css: [data-generation-status-message] | Nothing was sent. You can save the form or copy the request.",
+    "sent | videos | 0",
+    "click | button: Copy request",
+    "copied | learn.video-generation-request.v1"
+   ]
+  },
+  {
+   "id": "learn.media-again",
+   "title": "The same settings again: open the one that is there, or pay for another",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | new whiteboard",
+    "click | radio: Bayesian Regression…",
+    "click | button: Generate Now",
+    "see | css: [data-media-view] img",
+    "click | button: Generate Now",
+    "says | css: [data-generation-status-message] | You already made this with the same settings.",
+    "sent | pictures | 1",
+    "click | button: Open it",
+    "focus-in | css: [data-media-title]",
+    "click | button: Generate Now",
+    "click | button: Make another version",
+    "says | css: [data-media-result] | Version 2 with these settings",
+    "sent | pictures | 2",
+    "says | css: [data-generation-library-status] | 2 whiteboards"
+   ]
+  },
+  {
+   "id": "learn.media-settings",
+   "title": "Make a new one from the settings of an older one",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | new document",
+    "click | radio: Bayesian Regression…",
+    "fill | label: Title | First",
+    "choose | css: [name=format] | Plain text (.txt)",
+    "click | button: Generate Now",
+    "says | css: [data-media-result] | Plain text",
+    "fill | label: Title | Second",
+    "click | button: Generate Now",
+    "says | css: [data-media-result] | Second",
+    "click | button: Open First",
+    "says | css: [data-media-result] | First",
+    "click | button: Use these settings",
+    "holds | label: Title | First",
+    "says | css: [data-generation-status-message] | The form holds the settings of"
+   ]
+  },
+  {
+   "id": "learn.media-delete",
+   "title": "Delete a result: it is gone, also after a reload",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | new document",
+    "click | radio: Bayesian Regression…",
+    "click | button: Generate Now",
+    "says | css: [data-generation-library-status] | 1 document shown",
+    "click | css: [data-media-delete]",
+    "not-see | css: [data-media-result]",
+    "says | css: [data-generation-library-status] | 0 documents",
+    "focus-in | css: [data-generation-library-filter]",
+    "reload",
+    "says | css: [data-generation-library-status] | 0 documents"
+   ]
+  },
+  {
+   "id": "learn.media-cancel",
+   "title": "Stop waiting for a picture",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new whiteboard",
+    "click | radio: Bayesian Regression…",
+    "answer | pictures | silent",
+    "click | button: Generate Now",
+    "says | css: [data-media-result] | Working",
+    "click | button: Cancel",
+    "says | css: [data-generation-status-message] | It was cancelled. The form is unchanged.",
+    "not-see | css: [data-media-result]",
+    "focus-in | button: Generate Now",
+    "answer-normally",
+    "click | button: Generate Now",
+    "see | css: [data-media-view] img"
+   ]
+  },
+  {
+   "id": "learn.media-refused",
+   "title": "The service refuses: the reader hears why and keeps the form and the last result",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | new document",
+    "click | radio: Bayesian Regression…",
+    "click | button: Generate Now",
+    "says | css: [data-media-result] | Bayesian Regression",
+    "fill | label: Title | Second try",
+    "answer | documents | 503",
+    "click | button: Generate Now",
+    "says | css: [data-generation-status-message] | The document was not made: HTTP 503 from the test.",
+    "says | css: [data-media-result] | Bayesian Regression",
+    "holds | label: Title | Second try",
+    "answer-normally",
+    "click | button: Generate Now",
+    "says | css: [data-media-result] | Second try"
+   ]
+  },
+  {
+   "id": "learn.audio-lost-answer",
+   "title": "The answer to an accepted request gets lost: the second press finds the same job",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | new audio",
+    "click | radio: Bayesian Regression…",
+    "answer | speech | lost",
+    "click | button: Generate Now",
+    "says | css: [data-generation-status-message] | The audio was not made",
+    "answer-normally",
+    "click | button: Generate Now",
+    "see | css: [data-media-view] audio",
+    "says | css: [data-generation-library-status] | 1 audio shown"
+   ]
+  },
+  {
+   "id": "learn.media-not-saved",
+   "title": "The browser stores nothing: the reader is told while the result is still there",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | new document",
+    "refuse-storage",
+    "reload",
+    "click | radio: Bayesian Regression…",
+    "click | button: Generate Now",
+    "says | css: [data-generation-status-message] | This browser did not save it. Copy or download it before you leave the page.",
+    "says | css: [data-media-result] | Not saved: gone when you leave this page",
+    "click | button: Download",
+    "downloaded | bayesian-regression.md"
+   ]
+  },
+  {
+   "id": "learn.media-menu",
+   "title": "The studios stay inside a phone",
+   "kind": "edge",
+   "windows": [
+    "phone"
+   ],
+   "steps": [
+    "open | new audio",
+    "reachable | link: Documents",
+    "see | button: Copy request",
+    "whole | css: .learn-generation-action-bar button",
+    "open | new whiteboard",
+    "whole | css: .learn-generation-action-bar button"
    ]
   },
   {
@@ -508,8 +705,8 @@
    "steps": [
     "open | new topic",
     "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | css: [data-generation-save-draft]",
-    "says | css: [data-generation-status-message] | Draft saved in this browser only.",
+    "click | button: Save form",
+    "says | css: [data-generation-status-message] | The form is saved in this browser only.",
     "reload",
     "holds | label: Creation brief… | Explain gradient descent"
    ]

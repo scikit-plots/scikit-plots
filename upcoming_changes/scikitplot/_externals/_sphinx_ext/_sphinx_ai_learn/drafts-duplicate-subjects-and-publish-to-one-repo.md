@@ -228,7 +228,15 @@ Increments, one root cause each:
       `learn.publication-request.v1` the online route sends;
    c. outcome tracking after dispatch;
    d. "How this works";
-   e. draft-library grouping by settings.
+   e. draft-library grouping by settings. Done: every studio, section and overview
+      keeps each result with its settings, numbers the versions, and asks before the
+      same settings are sent again (`_static/draft-store.js`);
+   f. "already published": the number of a generation is made from its time too
+      (`_generation.py`), so a text that is published already becomes another
+      generation and another pull request. A text equal to a published generation,
+      compared without provenance, time or credit, opens nothing: the reader gets
+      its link. When another review of the same subject is open, the receipt links
+      to it.
 5. Cutover: resync learn and the template, deploy the Space, and run the
    live matrix (each studio, each site, duplicate and concurrent
    publications).

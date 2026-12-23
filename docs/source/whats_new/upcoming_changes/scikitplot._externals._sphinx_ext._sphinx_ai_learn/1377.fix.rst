@@ -1,0 +1,3 @@
+- The studios for documents, audio, whiteboards and videos keep every result in the browser, with the settings that
+  made it. A reload lost it. Audio and videos go on after the page is closed and opened again, running work can be
+  cancelled, the same settings are not paid for twice without a question, and the page says what is missing.

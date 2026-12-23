@@ -1,0 +1,251 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_media_generation_js.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+  ],
+  "mutations": [
+    {
+      "label": "a job is not stored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "await drafts.add({...entry, state: 'running'",
+      "new": "await drafts.add({...entry, state: 'draft'"
+    },
+    {
+      "label": "the key of a finished job is kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "draft: {settings: set, result: {...about, ...rest}}, keep: true",
+      "new": "draft: {...row.draft, settings: set, result: {...about, ...rest}}, keep: true"
+    },
+    {
+      "label": "the key goes to any address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "return (url.protocol === 'https:' || isLocal(url)) && !url.username && !url.password ? url.href : '';",
+      "new": "return url.href;"
+    },
+    {
+      "label": "a plain http address gets the key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "(url.protocol === 'https:' || isLocal(url))",
+      "new": "/^https?:$/.test(url.protocol)"
+    },
+    {
+      "label": "a lost answer is paid twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "{headers: {'Idempotency-Key': sent.id}}",
+      "new": "{headers: {'Idempotency-Key': hex(16)}}"
+    },
+    {
+      "label": "another request gets the job of the first one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "unanswered.get(wanted.key) || {id",
+      "new": "[...unanswered.values()][0] || {id"
+    },
+    {
+      "label": "a new version is the old job again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "      unanswered.delete(wanted.key);\n",
+      "new": ""
+    },
+    {
+      "label": "no answer ends a job",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "else if (!passing(error)) await fail(id, error.message);",
+      "new": "else await fail(id, error.message);"
+    },
+    {
+      "label": "a job that is gone is asked for ever",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "if (error.status === 404 || error.status === 410) await fail(",
+      "new": "if (false) await fail("
+    },
+    {
+      "label": "a refused job is asked for ever",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "else if (!passing(error)) await fail(id, error.message);",
+      "new": ""
+    },
+    {
+      "label": "the same is paid twice without a question",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "same = another ? null : drafts.same(wanted.key)",
+      "new": "same = null"
+    },
+    {
+      "label": "\"Make another version\" asks again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "same = another ? null : drafts.same(wanted.key)",
+      "new": "same = drafts.same(wanted.key)"
+    },
+    {
+      "label": "two pictures share a name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "dedupe_key: hex(16)",
+      "new": "dedupe_key: 'x'.repeat(32)"
+    },
+    {
+      "label": "cancelling a picture does not tell the service",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "controller.abort(); kind.stop?.(order).catch(() => { /* It ends by itself. */ });",
+      "new": "controller.abort();"
+    },
+    {
+      "label": "cancelling a picture goes on waiting",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "controller.abort(); kind.stop",
+      "new": "kind.stop"
+    },
+    {
+      "label": "a cancelled job stays in the list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "        await drafts.remove(id);\n        say('It was cancelled.",
+      "new": "        say('It was cancelled."
+    },
+    {
+      "label": "deleting a job lets it run on",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "      if (running) await cancel(id);\n",
+      "new": ""
+    },
+    {
+      "label": "the reader is not asked before a deletion",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "!row || !window.confirm(",
+      "new": "!row || !(() => true)("
+    },
+    {
+      "label": "leaving loses a picture without a word",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "      window.addEventListener('beforeunload', leaving);\n",
+      "new": ""
+    },
+    {
+      "label": "the page asks for ever when it is left",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "window.removeEventListener('beforeunload', leaving);",
+      "new": ""
+    },
+    {
+      "label": "what the browser did not store is called saved",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "row.stored ? 'It is saved in this browser.' : store.notStored(row)",
+      "new": "'It is saved in this browser.'"
+    },
+    {
+      "label": "a test tone is called speech",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "const about = {sample: now.state === 'test'}",
+      "new": "const about = {sample: false}"
+    },
+    {
+      "label": "nobody hears why nothing was sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "if (gap) { say(gap[0], 'warning');",
+      "new": "if (gap) {"
+    },
+    {
+      "label": "the keyboard stays at the button",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "one(root, gap[1])?.focus(); return; }",
+      "new": "return; }"
+    },
+    {
+      "label": "a text that is too long is sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "return over > 0 ? [",
+      "new": "return false ? ["
+    },
+    {
+      "label": "the service is not asked again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "now = await service.refresh(root); }",
+      "new": "}"
+    },
+    {
+      "label": "a request is sent although nothing can answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "if (!now?.can) { say(`${now?.detail",
+      "new": "if (false) { say(`${now?.detail"
+    },
+    {
+      "label": "control characters are sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": ".replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/g, ' ')",
+      "new": ""
+    },
+    {
+      "label": "a choice that is gone empties the field",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "(!field.options || [...field.options].some(option => option.value === value))",
+      "new": "true"
+    },
+    {
+      "label": "any type of link is shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "address = finished ? safeLink(result(row).link) : ''",
+      "new": "address = finished ? result(row).link : ''"
+    },
+    {
+      "label": "file names lose other alphabets",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "/[^\\p{L}\\p{N}]+/gu",
+      "new": "/[^a-z0-9]+/g"
+    },
+    {
+      "label": "a video request holds the private part of the address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "source_page: location.origin + location.pathname",
+      "new": "source_page: location.href"
+    },
+    {
+      "label": "a video request names every source of the site",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "data.sources.filter(row => (subject.row.related || []).includes(row.id))",
+      "new": "data.sources"
+    },
+    {
+      "label": "a text in the place of a picture is taken",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "        if (!packet.response.ok) throw await refusal(packet);\n        return {file: packet.body, by: madeBy(now)};",
+      "new": "        return {file: packet.body, by: madeBy(now)};"
+    },
+    {
+      "label": "an answer without a job number is stored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "if (!/^[A-Za-z0-9._:-]{1,160}$/.test(made.id || '')) throw",
+      "new": "if (false) throw"
+    },
+    {
+      "label": "two clicks are two requests",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "      if (busy) return;\n",
+      "new": ""
+    },
+    {
+      "label": "the player starts again with each word",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "      if (now === shown) return;\n",
+      "new": ""
+    },
+    {
+      "label": "a job of another tab is not followed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "for (const row of rows()) if (row.state === 'running' && !waiting.has(row.id)) ask(row.id, 1500);",
+      "new": ""
+    },
+    {
+      "label": "a new version forgets where it comes from",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js",
+      "old": "derived = earlier.id; ",
+      "new": ""
+    }
+  ]
+}

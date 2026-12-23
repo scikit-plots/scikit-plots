@@ -8,7 +8,6 @@ cover the shared request, the texts a reader sees and the button's state.
 from __future__ import annotations
 
 import json
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -41,7 +40,7 @@ const root = node({dataset: {recordKind: 'topic'}});
 const list = node({bubblesTo: root,
   dataset: {studioPublishes: String(scenario.publishes !== false), studioFeature: scenario.feature || 'chat',
             studioRuntime: scenario.runtime || 'endpoint'},
-  parentElement: {querySelector: s => s === '[data-studio-status-line]' && scenario.publishes !== false ? line : null},
+  parentElement: {querySelector: s => s === '[data-studio-status-line]' ? line : null},
   querySelector: s => { const m = /data-studio-(\w+)\]/.exec(s); return (m && chips[m[1]]) || null; }});
 const data = node({textContent: JSON.stringify({site_id: 's', revision: 'tree-0123456789abcdef', topics: [], sources: []})});
 root.querySelector = s => ({'[data-studio-status]': list, '[data-record-publish]': button,
@@ -49,6 +48,7 @@ root.querySelector = s => ({'[data-studio-status]': list, '[data-record-publish]
   '.learn-record-generation-data': data})[s] || null;
 const models = []; let model = scenario.model === undefined ? 'openai/gpt-x' : scenario.model;
 const endpointApi = {resolveEndpoint: f => scenario.base ? scenario.base + ({publication: '/v1/learn', chat: '/v1/chat/completions'}[f] || '/v1/' + f) : '',
+  getActiveProfile: () => 'site', getProfile: () => scenario.profile || {base: scenario.base},
   onProfileChange: f => { endpointApi.changed = f; return () => {}; }};
 const modelApi = {getState: () => ({active: model ? {id: model, model} : null}), onChange: f => { models.push(f); return () => {}; }};
 const window = {setTimeout: (f, ms) => { timers.push({f, ms}); return timers.length; }, clearTimeout() {},
@@ -80,7 +80,8 @@ ctx.globalThis = ctx; window.localStorage = store;
 vm.createContext(ctx);
 const load = name => vm.runInContext(fs.readFileSync(dir + '/' + name, 'utf8'), ctx);
 const settle = () => new Promise(r => setTimeout(r, 15));
-const snap = () => Object.assign({line: line.textContent, button: button.disabled, target: target.textContent},
+const now = () => window.AI_LEARN_STUDIO_STATUS.generation(root) || {};
+const snap = () => Object.assign({line: line.textContent, button: button.disabled, target: target.textContent, can: now().can, renderer: now().renderer?.id || ''},
   ...Object.entries(chips).map(([k, c]) => ({[k]: [c.strong.textContent, c.dataset.state || '']})));
 (async () => {
   load('generation-ui.js'); load('studio-status.js'); if (scenario.record) {
@@ -289,12 +290,68 @@ def test_the_assistant_panel_may_arrive_later_or_never(late, mode):
     assert out["late"]["mode"] == mode
 
 
+def media(state="live", modality="audio", backend="maker"):
+    """What the proxy says about one kind of media."""
+    return {"body": {"capabilities": {"generation_catalog": {
+        "contract": "scikitplot-generation-catalog-v1",
+        "modalities": [{"modality": modality, "state": state, "preferred": backend,
+                        "backends": [{"id": "other", "execution": "live"}, {"id": backend, "model": "voice-x", "execution": "live"}]}],
+    }}}}
+
+
 @needs_node
-def test_a_media_studio_gets_the_mode_only():
-    out = run(base=BASE, caps=caps(), learn=learn(), publishes=False, feature="image")
-    assert out["settled"]["mode"] == ["Online", "ready"]
-    assert out["settled"]["publication"] == ["", ""]
+@pytest.mark.parametrize(
+    ("feature", "answer", "chip", "can", "text"),
+    [
+        ("audio", media(), ["Ready", "ready"], True, "Audio is spoken by voice-x."),
+        ("image", media(modality="image"), ["Ready", "ready"], True, "Whiteboards are drawn by voice-x."),
+        ("video", media(modality="video"), ["Ready", "ready"], True, "Videos are made by voice-x."),
+        ("audio", media("test"), ["Test only", "test"], True, "a short test tone, not speech"),
+        ("image", media("test", "image"), ["Test only", "test"], True, "a sample picture, not a whiteboard"),
+        ("video", media("test", "video"), ["Test only", "test"], True, "no video is made"),
+        ("audio", media("unavailable"), ["Not available", "off"], False, "no voice service yet"),
+        ("image", media(modality="audio"), ["Not available", "off"], False, "no picture service yet"),
+        ("video", {"body": {}}, ["Not available", "off"], False, "does not make videos yet"),
+        ("video", "offline", ["Unavailable", "off"], False, "No answer from proxy.example"),
+        # A document is written by the text model; when that one refuses, another one is asked.
+        ("document", caps(), ["Ready", "ready"], True, "written by openai/gpt-x"),
+        ("document", caps("unavailable"), ["Unavailable", "off"], True, "no text model"),
+        ("document", "offline", ["Unavailable", "off"], False, "No answer from proxy.example"),
+    ],
+)
+def test_a_media_studio_says_what_it_can_make(feature, answer, chip, can, text):
+    out = run(base=BASE, caps=answer, learn=learn(), publishes=False, feature=feature)
+    assert out["settled"]["generation"] == chip
+    assert out["settled"]["can"] is can
+    assert text in out["settled"]["line"]
+    assert "publish" not in out["settled"]["line"].lower()
     assert out["requests"] == [f"GET {BASE}/"]  # never asks where to publish
+
+
+@needs_node
+def test_a_media_studio_can_make_nothing_before_the_service_answered():
+    out = run(base=BASE, caps=media(), publishes=False, feature="audio")
+    assert out["first"]["can"] is False
+    assert out["settled"]["renderer"] == "maker"
+
+
+@needs_node
+@pytest.mark.parametrize("feature", ["audio", "video", "document"])
+def test_an_address_that_the_owner_chose_is_used_as_it_is(feature):
+    out = run(base=BASE, caps="offline", publishes=False, feature=feature, profile={"base": BASE, feature: "https://other.example/make"})
+    assert out["settled"]["generation"] == ["Ready", "ready"]
+    assert "a service that this site's owner chose" in out["settled"]["line"]
+    assert out["requests"] == []
+    # The address that belongs to the service anyway is no choice of the owner.
+    out = run(base=BASE, caps="offline", publishes=False, feature=feature, profile={"base": f"{BASE}/", feature: f"{BASE}/v1/{feature}/"})
+    assert out["settled"]["generation"] == ["Unavailable", "off"]
+
+
+@needs_node
+def test_a_picture_needs_the_name_of_its_renderer_which_only_the_service_tells():
+    out = run(base=BASE, caps="offline", publishes=False, feature="image", profile={"base": BASE, "image": "https://other.example/make"})
+    assert out["settled"]["can"] is False
+    assert out["requests"] == [f"GET {BASE}/"]
 
 
 # --- the publish button ---------------------------------------------------------
@@ -360,119 +417,13 @@ def test_declining_the_question_sends_nothing():
     assert not [r for r in out["requests"] if r.startswith("POST")]
 
 
-# --- the media studios' own scripts ----------------------------------------------
-
-MEDIA = r"""
-const fs = require('node:fs'), vm = require('node:vm');
-const [dir, kind, raw] = process.argv.slice(1), scenario = JSON.parse(raw), requests = [];
-// Any element a studio asks for exists and is always the same one.
-function node(sel) {
-  const kids = new Map();
-  const n = {sel, dataset: {}, textContent: '', value: '', style: {}, hidden: false, disabled: false, options: [], files: [],
-    classList: {add() {}, remove() {}, toggle() {}, contains: () => false},
-    querySelector(s) { if (!kids.has(s)) kids.set(s, node(s)); return kids.get(s); }, querySelectorAll: () => [],
-    addEventListener() {}, removeEventListener() {}, setAttribute() {}, removeAttribute() {}, getAttribute: () => null,
-    append() {}, appendChild() {}, prepend() {}, replaceChildren() {}, remove() {}, matches: () => false, closest: () => null, focus() {}};
-  return n;
-}
-const root = node('root');
-root.dataset = {siteId: 's', revision: 'tree-0123456789abcdef', runtime: scenario.runtime};
-const page = JSON.stringify({contract: 'learn.' + kind + '-generation-page.v1', site_id: 's', runtime: scenario.runtime, revision: 'tree-0123456789abcdef', topics: [], sources: [], videos: []});
-const make = root.querySelector.bind(root);
-root.querySelector = s => { const n = make(s); if (/-(?:data|payload)\b/.test(s) && !n.textContent) n.textContent = page; return n; };
-const base = 'https://proxy.example', R = {image: '/v1/image', audio: '/v1/audio', video: '/v1/video', document: '/v1/document', chat: '/v1/chat/completions'};
-const profile = {label: 'Site', base}; Object.keys(R).forEach(k => { profile[k] = (scenario.routes || base) + R[k]; });
-const api = scenario.runtime === 'none' ? undefined : {resolveEndpoint: f => base + R[f], getActiveProfile: () => 'site', getProfile: () => profile, onProfileChange: () => () => {}};
-const window = {addEventListener() {}, removeEventListener() {}, setTimeout, clearTimeout, AI_ASSISTANT_ENDPOINT_API: api,
-  location: {href: 'https://site.example/', origin: 'https://site.example', search: ''}};
-const document = {visibilityState: 'visible', querySelectorAll: s => new RegExp('data-' + kind + '-gener').test(s) ? [root] : [], querySelector: () => null,
-  addEventListener() {}, removeEventListener() {}, createElement: s => node(s), createTextNode: () => node('t'), getElementById: () => null};
-const fetch = async url => { requests.push(url); if (scenario.body === 'offline') throw new TypeError('Failed to fetch'); return new Response(JSON.stringify(scenario.body), {headers: {'Content-Type': 'application/json'}}); };
-const store = {getItem: () => null, setItem() {}, removeItem() {}};
-const ctx = {window, document, console, URL, URLSearchParams, Response, Blob, AbortController, TextDecoder, setTimeout, clearTimeout,
-  setInterval: () => 0, clearInterval() {}, fetch, localStorage: store, sessionStorage: store, location: window.location, navigator: {}, CustomEvent: class {}, crypto};
-ctx.globalThis = ctx; window.localStorage = store; window.crypto = crypto;
-const errors = []; process.on('unhandledRejection', e => errors.push(String(e.message || e)));
-vm.createContext(ctx);
-for (const f of ['generation-ui.js', kind + '-generation.js']) vm.runInContext(fs.readFileSync(dir + '/' + f, 'utf8'), ctx);
-setTimeout(() => { const c = make('[data-' + kind + '-ready-generation]');
-  process.stdout.write(JSON.stringify({errors, requests, label: c.querySelector('strong').textContent, state: c.dataset.state})); process.exit(0); }, 60);
-"""
-
-
-def media(kind, runtime, body, routes=None):
-    scenario = {"runtime": runtime, "body": body, "routes": routes}
-    done = subprocess.run([NODE, "-e", MEDIA, str(STATIC), kind, json.dumps(scenario)],
-                          capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
-    assert done.returncode == 0, done.stderr
-    return json.loads(done.stdout)
-
-
-def media_capabilities(*, video_enabled=True):
-    return {"capabilities": {
-        "provider_artifact_output": {"contract": "scikitplot-provider-artifact-output-v1", "generators": [
-            {"id": "img", "kind": "image", "label": "Img"}]},
-        "video_generation": {"enabled": video_enabled, "contract": "learn.video-generation-request.v1",
-                             "job_contract": "learn.video-generation-job.v1", "mode": "upstream"},
-    }}
-
-
-@needs_node
-@pytest.mark.parametrize("runtime", ["endpoint", "assistant"])
-def test_the_whiteboard_studio_reads_the_proxys_answer(runtime):
-    # A second `var ui` inside the discovery hid the outer one and threw here.
-    out = media("whiteboard", runtime, media_capabilities())
-    assert out["errors"] == []
-    assert (out["label"], out["state"]) == ("Ready", "ready")
-
-
-@needs_node
-@pytest.mark.parametrize("runtime", ["endpoint", "assistant"])
-@pytest.mark.parametrize(("enabled", "chip"), [(True, ("Ready", "ready")), (False, ("Disabled", "off"))])
-def test_the_video_studio_asks_the_proxy_on_every_runtime(runtime, enabled, chip):
-    out = media("video", runtime, media_capabilities(video_enabled=enabled))
-    assert out["errors"] == []
-    assert out["requests"] == [f"{BASE}/"]
-    assert (out["label"], out["state"]) == chip
-
-
-@needs_node
-@pytest.mark.parametrize("kind", ["audio", "document", "whiteboard", "video"])
-def test_no_media_studio_is_ready_when_the_service_does_not_answer(kind):
-    out = media(kind, "endpoint", "offline")
-    assert (out["label"], out["state"]) == ("Unverified", "pending")
-
-
-@needs_node
-@pytest.mark.parametrize("kind", ["audio", "document", "video"])
-def test_a_route_the_operator_set_apart_still_works_without_discovery(kind):
-    out = media(kind, "endpoint", "offline", routes="https://other.example")
-    assert (out["label"], out["state"]) == ("Explicit route", "ready")
-
-
-@needs_node
-def test_the_video_studio_sends_nothing_without_a_runtime():
-    out = media("video", "none", {})
-    assert (out["label"], out["state"], out["requests"]) == ("Disabled", "off", [])
-
-
 # --- the pages ------------------------------------------------------------------
 
 
 def test_all_nine_studios_share_the_status_header():
     header = (TEMPLATES / "generation-studio-header.html").read_text(encoding="utf-8")
-    assert header.count("data-studio-status ") == 2  # text and media variants
-    assert header.count("data-studio-mode ") == 2
-    assert header.count('data-studio-publishes="true"') == 1
-    assert header.count("data-studio-publication ") == 1
-    studios = ("record", "audio", "video", "document", "whiteboard")  # record serves five kinds
-    for name in studios:
+    for mark in ("status ", "mode ", "generation ", "publication "):
+        assert header.count(f"data-studio-{mark}") == 1, mark
+    for name in ("record", "media"):  # record serves five kinds, media four
         text = (TEMPLATES / f"{name}-generation.html").read_text(encoding="utf-8")
         assert '{% include "learn/generation-studio-header.html" %}' in text, name
-
-
-def test_media_pages_do_not_claim_a_publish_step_they_do_not_have():
-    for name in ("audio", "document", "whiteboard"):
-        text = (STATIC / f"{name}-generation.js").read_text(encoding="utf-8")
-        assert not re.search(r"ready-publishing\]', '[^']*', 'ready'", text), name
-        assert "submitPublication" not in text

@@ -37,11 +37,12 @@
          aria-label="{{ authority_more_label|e }}"
          hidden></div>
   </div>
+  {% if authority_runtime_label|default('') %}
   <div class="learn-generation-model-readout" aria-live="polite">
     <span>{{ authority_runtime_label|e }}</span>
-    <strong data-generation-runtime-authority
-            {% if generation_kind == 'video' %}data-video-runtime-authority{% elif generation_kind == 'audio' %}data-audio-generator-label{% elif generation_kind == 'document' %}data-document-runtime-authority{% elif generation_kind == 'whiteboard' %}data-whiteboard-runtime-authority{% endif %}>{{ authority_runtime_initial|e }}</strong>
+    <strong data-generation-runtime-authority>{{ authority_runtime_initial|e }}</strong>
   </div>
+  {% endif %}
   <p class="learn-meta learn-generation-authority-status"
      data-generation-authority-status
      data-generation-authority-context="{{ authority_context|default('')|e }}">{{ authority_status|e }}</p>

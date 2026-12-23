@@ -70,7 +70,7 @@
     {
       "label": "a media studio asks where it publishes",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
-      "old": "      if (!publishes) return;\n",
+      "old": "      if (!publishes) return known;\n",
       "new": ""
     },
     {
@@ -114,42 +114,6 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
       "old": "(target?.canPublish?target.detail:",
       "new": "(false?target.detail:"
-    },
-    {
-      "label": "whiteboard: the shadowing bug returns",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/whiteboard-generation.js",
-      "old": "        generator = contractOk && typeof",
-      "new": "        var ui = window.AI_LEARN_GENERATION_UI || {};\n        generator = contractOk && typeof"
-    },
-    {
-      "label": "video: endpoint pages are disabled again",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/video-generation.js",
-      "old": "if(data.runtime==='none'){",
-      "new": "if(data.runtime!=='assistant'){"
-    },
-    {
-      "label": "video: the service's own route skips discovery",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/video-generation.js",
-      "old": "&&String(profile.video).replace(/\\/+$/,'')!==base+'/v1/video'",
-      "new": ""
-    },
-    {
-      "label": "the media header loses the mode",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/generation-studio-header.html",
-      "old": "    <span role=\"listitem\" data-studio-mode data-state=\"pending\"><span>Mode</span><strong>Checking</strong></span>\n    <span role=\"listitem\" data-{{ generation_kind|e }}-ready-endpoint",
-      "new": "    <span role=\"listitem\" data-{{ generation_kind|e }}-ready-endpoint"
-    },
-    {
-      "label": "audio: the service's own route counts as explicit",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/audio-generation.js",
-      "old": "var explicit = !!explicitRoute && explicitRoute !== ",
-      "new": "var explicit = !!explicitRoute || explicitRoute !== "
-    },
-    {
-      "label": "document: the service's own route counts as explicit",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/document-generation.js",
-      "old": "var explicit = !!explicitRoute && explicitRoute !== ",
-      "new": "var explicit = !!explicitRoute || explicitRoute !== "
     },
     {
       "label": "a refused destination looks unconfigured",
@@ -204,6 +168,48 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
       "old": "facts.providers = choice && Array.isArray(choice.providers) ? choice.providers : [];",
       "new": "facts.providers = [];"
+    },
+    {
+      "label": "the renderer is the first one in the list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "facts.entry.backends.filter(function (b) { return b.id === facts.entry.preferred; })[0]",
+      "new": "facts.entry.backends[0]"
+    },
+    {
+      "label": "a test service is called ready",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "if (entry.state === 'test') return describe('test', 'Test only', words.test);",
+      "new": ""
+    },
+    {
+      "label": "a missing renderer counts as ready",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "if (!renderer) return describe('off', 'Not available', words.off);",
+      "new": "if (!renderer) return describe('ready', 'Ready', words.ready);"
+    },
+    {
+      "label": "the address of the owner is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "facts.own = ownRoute(feature);",
+      "new": "facts.own = false;"
+    },
+    {
+      "label": "the service's own route counts as the owner's",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": " && route !== String(profile.base || '').replace(/\\/+$/, '') + '/v1/' + feature",
+      "new": ""
+    },
+    {
+      "label": "a picture is asked from a service without a renderer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "if (['audio', 'video', 'document'].indexOf(feature) === -1) return false;\n",
+      "new": ""
+    },
+    {
+      "label": "a studio can make before the service answered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "can: mode.state === 'ready' && (",
+      "new": "can: ("
     }
   ]
 }

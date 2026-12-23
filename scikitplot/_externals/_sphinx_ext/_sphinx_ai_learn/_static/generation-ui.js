@@ -126,16 +126,8 @@
     ].join('\n');
   }
 
-  function withLensGuidance(text, profile, limit) {
-    var base = String(text || '').trim();
-    var guidance = lensGuidance(profile);
-    var max = Number(limit || 0);
-    if (max > 0) {
-      if (guidance.length >= max) return guidance.slice(0, max);
-      var room = Math.max(0, max - guidance.length - (base ? 2 : 0));
-      if (base.length > room) base = base.slice(0, room).trimEnd();
-    }
-    return [base, guidance].filter(Boolean).join('\n\n');
+  function withLensGuidance(text, profile) {
+    return [String(text || '').trim(), lensGuidance(profile)].filter(Boolean).join('\n\n');
   }
 
   function setFlowStage(root, scope, order, active) {
@@ -147,14 +139,6 @@
       var at = order.indexOf(String(node.getAttribute(attr) || ''));
       node.dataset.state = at < index ? 'complete' : at === index ? 'current' : 'pending';
     });
-  }
-
-  function setReadiness(root, selector, label, state) {
-    var node = root && root.querySelector(selector);
-    if (!node) return;
-    node.dataset.state = String(state || 'pending');
-    var strong = node.querySelector('strong');
-    if (strong) strong.textContent = String(label || 'Unknown');
   }
 
   function bindGenerationStatus(root, options) {
@@ -209,6 +193,10 @@
     return navigator.clipboard.writeText(String(text || ''));
   }
 
+  // The longest text of a studio has 48,000 characters, and each may need several as JSON.
+  var MAX_FORM = 384 * 1024;
+
+  /** "Save form" and "Copy request" of a studio. What a studio made is not in the form (draft-store.js). */
   function bindRequestActions(root, options) {
     options = options || {};
     if (!root || root.dataset.generationActionsBound === 'true') return null;
@@ -224,25 +212,23 @@
     var validateRequest = typeof options.validateRequest === 'function' ? options.validateRequest : function () { return ''; };
 
     function saveDraft(silent) {
-      if (!storageKey) { if (!silent) announce('Draft storage is unavailable for this page.', 'warning'); return false; }
       try {
         var payload = JSON.stringify({version:1,saved_at:new Date().toISOString(),state:snapshot()});
-        if (payload.length > 60000) throw new Error('Draft is too large for browser storage.');
+        if (payload.length > MAX_FORM) throw new Error('large');
         localStorage.setItem(storageKey, payload);
         pulseAction(save);
-        if (!silent) announce('Draft saved in this browser only.', 'success');
+        if (!silent) announce('The form is saved in this browser only.', 'success');
         return true;
       } catch (_) {
-        if (!silent) announce('Browser storage is unavailable; the draft was not saved.', 'warning');
+        if (!silent) announce('This browser did not save the form.', 'warning');
         return false;
       }
     }
 
     function loadDraft() {
-      if (!storageKey) return false;
       try {
         var raw = localStorage.getItem(storageKey);
-        if (!raw || raw.length > 60000) return false;
+        if (!raw || raw.length > MAX_FORM) return false;
         var parsed = JSON.parse(raw);
         if (!parsed || parsed.version !== 1 || !parsed.state || typeof parsed.state !== 'object') return false;
         restore(parsed.state);
@@ -258,10 +244,10 @@
         if (error) { announce(error, 'warning'); return false; }
         await clipboardWrite(JSON.stringify(request, null, 2));
         pulseAction(copy);
-        announce('Generation request copied. No network request was sent.', 'success');
+        announce('The request is copied. Nothing was sent.', 'success');
         return true;
       } catch (_) {
-        announce('Clipboard unavailable. Save the draft or inspect the form values instead.', 'warning');
+        announce('This browser does not let the page copy.', 'warning');
         return false;
       }
     }
@@ -292,290 +278,139 @@
     };
   }
 
+  /**
+   * The list of what the reader made in one studio: a card for each entry.
+   *
+   * ``options.entries`` holds the entries and what the buttons do: ``rows()`` gives
+   * them, newest first, as {id, title, status, state_label, preview_label, meta, note,
+   * created_at, picture (a Blob), progress (0 to 1)}; ``open(id)``; ``archive(id, on)``,
+   * a promise of true when the change is kept; ``remove(id)``. ``singular`` and
+   * ``plural`` name an entry.
+   */
   function bindPrivateLibrary(root, options) {
-    options = options || {};
-    if (!root) return null;
-    var section = root.querySelector('[data-generation-library]');
+    var section = root && root.querySelector('[data-generation-library]');
     if (!section) return null;
-    if (section._learnPrivateLibrary) return section._learnPrivateLibrary;
     var filter = section.querySelector('[data-generation-library-filter]');
-    var refresh = section.querySelector('[data-generation-library-refresh]');
     var grid = section.querySelector('[data-generation-library-grid]');
     var empty = section.querySelector('[data-generation-library-empty]');
     var status = section.querySelector('[data-generation-library-status]');
-    if (!filter || !refresh || !grid || !empty || !status) return null;
-    var storageKey = String(options.storageKey || '').trim();
-    var singular = String(options.singular || section.dataset.generationLibrarySingular || 'generation');
-    var plural = String(options.plural || section.dataset.generationLibraryPlural || singular + 's');
-    var renderCard = typeof options.renderCard === 'function' ? options.renderCard : null;
-    // Entries that can be opened and deleted: {rows, open, archive, remove}. Without
-    // it the library is a list of receipts that it stores itself.
-    var entries = options.entries || null;
-    var refreshHandler = typeof options.refresh === 'function' ? options.refresh : null;
-    var maxRows = boundedInteger(options.maxRows, 50, 1, 100);
-    var maxStorage = boundedInteger(options.maxStorage, 250000, 10000, 1000000);
-    var volatileRows = [];
+    if (!filter || !grid || !empty || !status) return null;
+    var entries = options.entries, singular = options.singular, plural = options.plural, cards = new Map();
 
-    function announce(message) { status.textContent = String(message || ''); }
-    function libraryText(value, limit) {
-      return String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, limit);
+    function announce(message) { status.textContent = message; }
+    function make(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text) node.textContent = text;
+      return node;
     }
-    function safeLibraryRow(row) {
-      if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
-      var id = libraryText(row.id, 256);
-      var title = libraryText(row.title, 300);
-      if (!id || !title) return null;
-      // Persist display metadata only. Bearer capabilities, endpoint authority,
-      // request bodies and any future unknown fields are intentionally dropped.
-      return {
-        id:id, title:title,
-        status:libraryText(row.status || 'ready', 40) || 'ready',
-        state_label:libraryText(row.state_label, 120),
-        preview_label:libraryText(row.preview_label, 40),
-        meta:libraryText(row.meta, 600),
-        note:libraryText(row.note, 1200),
-        created_at:libraryText(row.created_at, 64),
-        updated_at:libraryText(row.updated_at, 64),
-        previous_status:libraryText(row.previous_status, 40)
-      };
+    function button(label, handler, className) {
+      var node = make('button', className, label);
+      node.type = 'button';
+      node.addEventListener('click', handler);
+      return node;
     }
-    function safeRows(value) {
-      return Array.isArray(value) ? value.map(safeLibraryRow).filter(Boolean).slice(0, maxRows) : [];
-    }
-    function read() {
-      if (entries) return entries.rows().map(safeLibraryRow).filter(Boolean);
-      if (!storageKey) return volatileRows.slice();
-      try {
-        var raw = localStorage.getItem(storageKey);
-        if (!raw || raw.length > maxStorage) return volatileRows.slice();
-        var parsed = safeRows(JSON.parse(raw));
-        volatileRows = parsed;
-        return parsed.slice();
-      } catch (_) { return volatileRows.slice(); }
-    }
-    function write(rows) {
-      var normalized = safeRows(rows);
-      volatileRows = normalized;
-      if (!storageKey) return false;
-      try {
-        var text = JSON.stringify(normalized);
-        if (text.length > maxStorage) {
-          var trimmed = normalized.slice(0, Math.max(1, Math.floor(maxRows / 2)));
-          text = JSON.stringify(trimmed);
-          if (text.length > maxStorage) return false;
-          volatileRows = trimmed;
-        }
-        localStorage.setItem(storageKey, text);
-        return true;
-      } catch (_) { return false; }
-    }
-    function nowIso() { return new Date().toISOString(); }
     function dateLabel(value) {
       try { return new Date(value).toLocaleString([], {dateStyle:'medium', timeStyle:'short'}); } catch (_) { return ''; }
     }
     function visibleRows() {
       var mode = String(filter.value || 'active');
-      return read().filter(function (row) {
+      return entries.rows().filter(function (row) {
         return mode === 'all' || (mode === 'archived' ? row.status === 'archived' : row.status !== 'archived');
       });
     }
-    function button(label, handler, className) {
-      var node = document.createElement('button');
-      node.type = 'button';
-      node.textContent = label;
-      if (className) node.className = className;
-      node.addEventListener('click', handler);
-      return node;
-    }
-    function updateStatus(count) {
-      var noun = count === 1 ? singular : plural;
-      announce(count + ' ' + noun + ' shown from this browser.');
-    }
     function archive(id, archived) {
-      if (entries) {
-        return entries.archive(id, archived).then(function (ok) {
-          render();
-          announce(ok ? (archived ? 'Archived ' : 'Restored ') + singular + '.' : 'This browser did not store the change.');
-          return ok;
-        });
-      }
-      var rows = read();
-      var changed = false;
-      rows = rows.map(function (row) {
-        if (row.id !== id) return row;
-        changed = true;
-        return Object.assign({}, row, {
-          status: archived ? 'archived' : String(row.previous_status || 'ready'),
-          previous_status: archived ? String(row.status || 'ready') : '',
-          updated_at: nowIso()
-        });
-      });
-      if (!changed) {
+      return Promise.resolve(entries.archive(id, archived)).then(function (ok) {
         render();
-        announce('That ' + singular + ' is no longer available in this browser. Refresh the library and try again.');
-        return false;
-      }
-      var persisted = write(rows);
-      render();
-      if (!persisted) {
-        announce((archived ? 'Archived ' : 'Restored ') + singular + ' for this tab. Browser storage is unavailable, so the change will not survive reload.');
-        return false;
-      }
-      announce((archived ? 'Archived ' : 'Restored ') + singular + '.');
-      return true;
+        announce(ok ? (archived ? 'Archived ' : 'Restored ') + singular + '.' : 'This browser did not store the change.');
+      });
     }
-    function defaultCard(row) {
-      var card = document.createElement('article');
-      card.className = 'learn-generation-library-card';
-      card.dataset.status = String(row.status || 'ready');
+    /** What decides which buttons and which picture a card has; words and progress change in place. */
+    function shapeOf(row) { return JSON.stringify([row.title, row.status, !!row.picture]); }
+    function newCard(row) {
+      var card = make('article', 'learn-generation-library-card'), preview = make('div', 'learn-generation-library-preview');
+      var body = make('div', 'learn-generation-library-body'), address = '';
+      card.dataset.status = row.status;
       card.dataset.generationLibraryId = row.id;
-      var preview = document.createElement('div');
-      preview.className = 'learn-generation-library-preview';
-      var mark = document.createElement('span');
-      mark.className = 'learn-generation-library-preview-mark';
-      mark.setAttribute('aria-hidden', 'true');
-      mark.textContent = String(row.preview_label || section.dataset.generationLibraryKind || 'AI').slice(0, 14).toUpperCase();
-      preview.append(mark);
-      var body = document.createElement('div');
-      body.className = 'learn-generation-library-body';
-      var heading = document.createElement('h3');
-      heading.textContent = row.title;
-      var state = document.createElement('p');
-      state.className = 'learn-generation-library-state learn-meta';
-      state.textContent = String(row.state_label || row.status || 'Ready');
-      body.append(heading, state);
-      if (row.meta) {
-        var meta = document.createElement('p');
-        meta.className = 'learn-meta';
-        meta.textContent = String(row.meta);
-        body.append(meta);
+      if (row.picture) {
+        var picture = make('img');
+        address = URL.createObjectURL(row.picture);
+        picture.src = address;
+        picture.alt = '';
+        preview.append(picture);
+      } else {
+        var mark = make('span', 'learn-generation-library-preview-mark', String(row.preview_label || 'AI').slice(0, 14).toUpperCase());
+        mark.setAttribute('aria-hidden', 'true');
+        preview.append(mark);
       }
-      if (row.note) {
-        var note = document.createElement('p');
-        note.className = 'learn-generation-library-note';
-        note.textContent = String(row.note);
-        body.append(note);
-      }
-      var date = dateLabel(row.updated_at || row.created_at);
-      if (date) {
-        var time = document.createElement('p');
-        time.className = 'learn-generation-library-time learn-meta';
-        time.textContent = date;
-        body.append(time);
-      }
-      if (entries) {
-        var openButton = button('Open', function () { entries.open(row.id); }, 'learn-generation-secondary');
-        openButton.setAttribute('aria-label', 'Open ' + row.title);
-        body.append(openButton);
-      }
-      var menu = document.createElement('details');
-      menu.className = 'learn-generation-library-menu';
-      var summary = document.createElement('summary');
-      summary.textContent = '⋯';
+      var state = make('p', 'learn-generation-library-state learn-meta'), bar = make('progress'), meta = make('p', 'learn-meta');
+      var note = make('p', 'learn-generation-library-note'), time = make('p', 'learn-generation-library-time learn-meta', dateLabel(row.created_at));
+      bar.max = 1;
+      bar.hidden = row.status !== 'running';
+      bar.setAttribute('aria-label', 'Progress of ' + row.title);
+      var open = button('Open', function () { entries.open(row.id); }, 'learn-generation-secondary');
+      open.setAttribute('aria-label', 'Open ' + row.title);
+      body.append(make('h3', '', row.title), state, bar, meta, note, time, open);
+
+      var menu = make('details', 'learn-generation-library-menu'), summary = make('summary', '', '⋯');
+      var menuBody = make('div', 'learn-generation-library-menu-body');
       summary.setAttribute('aria-label', 'More options for ' + row.title);
       summary.title = 'More options';
-      var menuBody = document.createElement('div');
-      menuBody.className = 'learn-generation-library-menu-body';
-      var confirm = null;
+      menu.append(summary, menuBody);
+      card.append(preview, body, menu);
       if (row.status === 'archived') {
         menuBody.append(button('Restore', function () { archive(row.id, false); }));
-      } else if (['submitted','queued','running','synthesizing'].indexOf(String(row.status || '')) === -1) {
-        confirm = document.createElement('div');
-        confirm.className = 'learn-generation-library-archive-confirmation';
+      } else if (row.status !== 'running') {
+        var confirm = make('div', 'learn-generation-library-archive-confirmation'), actions = make('div', 'learn-actions');
         confirm.hidden = true;
         confirm.setAttribute('role', 'group');
         confirm.setAttribute('aria-label', 'Archive this ' + singular + '?');
-        var question = document.createElement('p');
-        question.textContent = 'Archive this ' + singular + '?';
-        var confirmActions = document.createElement('div');
-        confirmActions.className = 'learn-actions';
-        confirmActions.append(
+        actions.append(
           button('Archive', function () { archive(row.id, true); }, 'learn-destructive'),
           button('Cancel', function () { confirm.hidden = true; menu.open = true; summary.focus(); })
         );
-        confirm.append(question, confirmActions);
+        confirm.append(make('p', '', 'Archive this ' + singular + '?'), actions);
         menuBody.append(button('Archive', function () { menu.open = false; confirm.hidden = false; }));
-      } else {
-        var pending = document.createElement('span');
-        pending.className = 'learn-meta';
-        pending.textContent = 'Archive is available when generation finishes.';
-        menuBody.append(pending);
+        card.append(confirm);
       }
-      if (entries) menuBody.append(button('Delete…', function () { menu.open = false; entries.remove(row.id); }, 'learn-destructive'));
-      menu.append(summary, menuBody);
-      card.append(preview, body, menu);
-      if (confirm) card.append(confirm);
-      return card;
+      menuBody.append(button('Delete…', function () { menu.open = false; entries.remove(row.id); }, 'learn-destructive'));
+      return {
+        node:card, shape:shapeOf(row),
+        fill:function (now) {
+          state.textContent = String(now.state_label || 'Ready');
+          meta.textContent = String(now.meta || '');
+          note.textContent = String(now.note || '');
+          meta.hidden = !now.meta;
+          note.hidden = !now.note;
+          if (now.progress > 0) bar.value = Math.min(1, now.progress); else bar.removeAttribute('value');
+        },
+        forget:function () { if (address) URL.revokeObjectURL(address); }
+      };
     }
+    /** A card stays the same element while its entry changes: an open menu, the keyboard and a picture stay too. */
     function render() {
-      var rows = visibleRows();
-      var cards = rows.map(function (row) { return renderCard ? renderCard(row, api) : defaultCard(row); }).filter(Boolean);
-      grid.replaceChildren.apply(grid, cards);
-      empty.hidden = cards.length > 0;
-      updateStatus(cards.length);
-    }
-    function upsert(row) {
-      row = row && typeof row === 'object' ? row : {};
-      var id = String(row.id || '').trim();
-      var title = String(row.title || '').trim();
-      if (!id || !title) return false;
-      var rows = read();
-      var existing = rows.find(function (item) { return item.id === id; }) || null;
-      var next = Object.assign({}, existing || {}, row, {
-        id:id,
-        title:title,
-        status:String(row.status || (existing && existing.status) || 'ready'),
-        created_at:String((existing && existing.created_at) || row.created_at || nowIso()),
-        updated_at:String(row.updated_at || nowIso())
+      var rows = visibleRows(), kept = new Map();
+      rows.forEach(function (row) {
+        var card = cards.get(row.id);
+        if (!card || card.shape !== shapeOf(row)) card = newCard(row);
+        card.fill(row);
+        kept.set(row.id, card);
       });
-      rows = rows.filter(function (item) { return item.id !== id; });
-      rows.unshift(next);
-      var ok = write(rows);
-      render();
-      if (!ok) announce('Browser storage is unavailable. This ' + singular + ' receipt is kept only in this tab and will not survive reload.');
-      return ok;
+      cards.forEach(function (card, id) { if (kept.get(id) !== card) { card.node.remove(); card.forget(); } });
+      cards = kept;
+      var at = grid.firstElementChild;
+      kept.forEach(function (card) {
+        if (card.node === at) at = at.nextElementSibling; else grid.insertBefore(card.node, at);
+      });
+      empty.hidden = rows.length > 0;
+      announce(rows.length + ' ' + (rows.length === 1 ? singular : plural) + ' shown from this browser.');
     }
-    async function runRefresh() {
-      if (!refreshHandler || refresh.disabled) return;
-      refresh.disabled = true;
-      refresh.dataset.loading = 'true';
-      announce('Refreshing ' + plural + '…');
-      try { await refreshHandler(api); render(); }
-      catch (_) { announce('Unable to refresh ' + plural + ' right now.'); }
-      finally { delete refresh.dataset.loading; refresh.disabled = false; }
-    }
-    function setRefreshEnabled(enabled, title) {
-      refresh.disabled = !enabled;
-      if (title) refresh.title = String(title);
-      refresh.setAttribute('aria-disabled', enabled ? 'false' : 'true');
-    }
-    var api = {
-      read:read,
-      write:write,
-      render:render,
-      upsert:upsert,
-      archive:function (id) { return archive(id, true); },
-      restore:function (id) { return archive(id, false); },
-      announce:announce,
-      setRefreshEnabled:setRefreshEnabled,
-      section:section
-    };
-    section._learnPrivateLibrary = api;
-    function onStorage(event) {
-      if (!storageKey || event.key !== storageKey) return;
-      volatileRows = [];
-      render();
-    }
-    window.addEventListener('storage', onStorage);
-    onPageDispose(function () { window.removeEventListener('storage', onStorage); });
+    onPageDispose(function () { cards.forEach(function (card) { card.forget(); }); });
     filter.addEventListener('change', render);
-    refresh.addEventListener('click', runRefresh);
-    setRefreshEnabled(!!refreshHandler, refresh.title);
-    // Entries of a store are always current: a button that can never work is not shown.
-    refresh.hidden = !!entries;
     render();
-    return api;
+    return {render:render, announce:announce};
   }
+
 
   function normalizePublicationCredit(value) {
     value = String(value || '');
@@ -750,7 +585,8 @@
   /** An error that keeps what the proxy said: ``code``, ``status`` and words for the reader. */
   function runtimeError(packet) {
     var body = packet.body || {}, detail = body.error && typeof body.error === 'object' ? body.error : {};
-    var error = new Error(String(detail.message || body.detail || ('HTTP ' + packet.response.status)));
+    var said = [detail.message, body.detail, body.error].filter(function (text) { return typeof text === 'string' && text; })[0];
+    var error = new Error(said || 'The AI service answered with an error (HTTP ' + packet.response.status + ').');
     error.code = String(detail.code || body.code || '');
     error.status = packet.response.status;
     return error;
@@ -873,22 +709,6 @@
     };
   }
 
-  /**
-   * Pick a generator of one kind: the catalog's preferred backend when the
-   * proxy publishes a catalog, else the first non-diagnostic one, else the
-   * first one (the rule of proxies that predate the catalog).
-   */
-  function preferredGenerator(body, kind, modality) {
-    var cap = body && body.capabilities && body.capabilities.provider_artifact_output;
-    var rows = cap && Array.isArray(cap.generators) ? cap.generators.filter(function (g) { return g && g.kind === kind && g.id; }) : [];
-    var entry = catalogEntry(body, modality || kind);
-    if (entry) {
-      if (!entry.preferred) return null;
-      return rows.find(function (g) { return String(g.id) === entry.preferred; }) || null;
-    }
-    return rows.find(function (g) { return g.diagnostic !== true; }) || rows[0] || null;
-  }
-
   function safeWorkflowUrl(value) {
     try {
       var url = new URL(String(value || '').trim());
@@ -956,7 +776,6 @@
   window.AI_LEARN_GENERATION_UI = Object.assign({}, window.AI_LEARN_GENERATION_UI || {}, {
     cleanPublicReferenceUrl: cleanPublicReferenceUrl,
     runtimeBase: runtimeBase,
-    setReadiness: setReadiness,
     setFlowStage: setFlowStage,
     bindGenerationStatus: bindGenerationStatus,
     bindRequestActions: bindRequestActions,
@@ -970,10 +789,10 @@
     assistantModelSnapshot: assistantModelSnapshot,
     publicationEndpoint: publicationEndpoint,
     fetchJson: fetchJson,
+    runtimeError: runtimeError,
     askModel: askModel,
     discoverCapabilities: discoverCapabilities,
     catalogEntry: catalogEntry,
-    preferredGenerator: preferredGenerator,
     fetchBlob: fetchBlob,
     onPageDispose: onPageDispose,
     safeWorkflowUrl: safeWorkflowUrl,

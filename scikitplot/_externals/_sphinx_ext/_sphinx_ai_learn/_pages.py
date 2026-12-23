@@ -60,6 +60,14 @@ STUDIO_DEFINITIONS = (
 _STUDIO_LEAF_BY_KIND = {kind: leaf for kind, _label, leaf in STUDIO_DEFINITIONS}
 
 
+#: What a media studio knows of each record: what its requests and its links need.
+_MEDIA_STUDIO_FIELDS = {
+    "topics": ("id", "title", "summary", "domains", "related"),
+    "sources": ("id", "title", "summary", "publisher", "format", "url"),
+    "made": ("id", "title", "related", "href"),
+}
+
+
 def _studio_navigation():
     """Return the safe relative navigation model used by every new.html studio."""
     return tuple(
@@ -475,18 +483,11 @@ class MediaActionsDirective(SphinxDirective):
             "skill": "View Skill",
             "problem": "View Open Problem",
         }.get(context_target["kind"] if context_target else "", "")
-        create_label = {
-            "video": "Create a Video",
-            "audio": "Create an Audio",
-            "whiteboard": "Create a Whiteboard",
-            "document": "Create a Document",
-        }[subject["kind"]]
         root = component(
             "media-actions.html",
             {
                 "subject": subject,
                 "sources": source_records(subject, catalog),
-                "create_label": create_label,
                 "context_target": context_target,
                 "context_label": label,
                 "bookmarks_href": "#",
@@ -505,127 +506,36 @@ class MediaActionsDirective(SphinxDirective):
         return [root]
 
 
-class VideoGenerationDirective(SphinxDirective):
-    """Render the video-generation shell without running providers at build time."""
+class MediaGenerationDirective(SphinxDirective):
+    """
+    Render the studio of one medium; nothing is generated while the site is built.
+
+    The directives ``ai-document-generation``, ``ai-audio-generation``,
+    ``ai-whiteboard-generation`` and ``ai-video-generation`` share it.
+    """
 
     has_content = False
 
     def run(self):
-        catalog = lookup(self)
-        records = list(catalog.values())
+        kind = self.name.lower().split("-")[1]
+        records = [
+            dict(row)
+            for row in sorted(
+                lookup(self).values(), key=lambda row: row["title"].casefold()
+            )
+        ]
         context = {
+            "generation_kind": kind,
             "site_id": self.config.ai_learn_site_id,
             "revision": self.env.app._ai_learn_catalog["revision"],
             "runtime": self.config.ai_learn_runtime,
-            "topics": sorted(
-                (dict(row) for row in records if row["kind"] == "topic"),
-                key=lambda row: row["title"].casefold(),
-            ),
-            "sources": sorted(
-                (dict(row) for row in records if row["kind"] == "source"),
-                key=lambda row: row["title"].casefold(),
-            ),
-            "videos": sorted(
-                (dict(row) for row in records if row["kind"] == "video"),
-                key=lambda row: row["title"].casefold(),
-            ),
+            "topics": [row for row in records if row["kind"] == "topic"],
+            "sources": [row for row in records if row["kind"] == "source"],
+            "made": [row for row in records if row["kind"] == kind],
             "payload": "{}",
         }
-        root = component("video-generation.html", context, replace=True)
-        root["video_generator"] = True
-        return [root]
-
-
-class AudioGenerationDirective(SphinxDirective):
-    """Render the Audio-generation shell without calling providers at build time."""
-
-    has_content = False
-
-    def run(self):
-        catalog = lookup(self)
-        records = list(catalog.values())
-        context = {
-            "site_id": self.config.ai_learn_site_id,
-            "revision": self.env.app._ai_learn_catalog["revision"],
-            "runtime": self.config.ai_learn_runtime,
-            "topics": sorted(
-                (dict(row) for row in records if row["kind"] == "topic"),
-                key=lambda row: row["title"].casefold(),
-            ),
-            "sources": sorted(
-                (dict(row) for row in records if row["kind"] == "source"),
-                key=lambda row: row["title"].casefold(),
-            ),
-            "audio": sorted(
-                (dict(row) for row in records if row["kind"] == "audio"),
-                key=lambda row: row["title"].casefold(),
-            ),
-            "payload": "{}",
-        }
-        root = component("audio-generation.html", context, replace=True)
-        root["audio_generator"] = True
-        return [root]
-
-
-class DocumentGenerationDirective(SphinxDirective):
-    """Render the Document-generation shell without provider work at build time."""
-
-    has_content = False
-
-    def run(self):
-        catalog = lookup(self)
-        records = list(catalog.values())
-        context = {
-            "site_id": self.config.ai_learn_site_id,
-            "revision": self.env.app._ai_learn_catalog["revision"],
-            "runtime": self.config.ai_learn_runtime,
-            "topics": sorted(
-                (dict(row) for row in records if row["kind"] == "topic"),
-                key=lambda row: row["title"].casefold(),
-            ),
-            "sources": sorted(
-                (dict(row) for row in records if row["kind"] == "source"),
-                key=lambda row: row["title"].casefold(),
-            ),
-            "documents": sorted(
-                (dict(row) for row in records if row["kind"] == "document"),
-                key=lambda row: row["title"].casefold(),
-            ),
-            "payload": "{}",
-        }
-        root = component("document-generation.html", context, replace=True)
-        root["document_generator"] = True
-        return [root]
-
-
-class WhiteboardGenerationDirective(SphinxDirective):
-    """Render the Whiteboard-generation shell using the image artifact runtime."""
-
-    has_content = False
-
-    def run(self):
-        catalog = lookup(self)
-        records = list(catalog.values())
-        context = {
-            "site_id": self.config.ai_learn_site_id,
-            "revision": self.env.app._ai_learn_catalog["revision"],
-            "runtime": self.config.ai_learn_runtime,
-            "topics": sorted(
-                (dict(row) for row in records if row["kind"] == "topic"),
-                key=lambda row: row["title"].casefold(),
-            ),
-            "sources": sorted(
-                (dict(row) for row in records if row["kind"] == "source"),
-                key=lambda row: row["title"].casefold(),
-            ),
-            "whiteboards": sorted(
-                (dict(row) for row in records if row["kind"] == "whiteboard"),
-                key=lambda row: row["title"].casefold(),
-            ),
-            "payload": "{}",
-        }
-        root = component("whiteboard-generation.html", context, replace=True)
-        root["whiteboard_generator"] = True
+        root = component("media-generation.html", context, replace=True)
+        root["media_generator"] = True
         return [root]
 
 
@@ -1688,150 +1598,24 @@ def resolve(  # ruff: ignore[too-many-branches]
                 if collections_target in app.env.found_docs
                 else "#"
             )
-        if item.get("video_generator"):
-            for group in ("topics", "sources", "videos"):
+        if item.get("media_generator"):
+            for group in ("topics", "sources", "made"):
                 ctx[group] = [
                     {**record, "href": record_href(app, docname, catalog[record["id"]])}
-                    for record in ctx.get(group, [])
+                    for record in ctx[group]
                 ]
             ctx["payload"] = safe_json(
                 {
-                    "contract": "learn.video-generation-page.v1",
+                    "contract": "learn.media-generation-page.v1",
                     "site_id": ctx["site_id"],
                     "revision": ctx["revision"],
-                    "runtime": ctx["runtime"],
-                    "topics": [
-                        {
-                            "id": row["id"],
-                            "title": row["title"],
-                            "summary": row.get("summary", ""),
-                            "domains": row.get("domains", []),
-                            "related": row.get("related", []),
-                            "href": row["href"],
-                        }
-                        for row in ctx["topics"]
-                    ],
-                    "sources": [
-                        {
-                            "id": row["id"],
-                            "title": row["title"],
-                            "summary": row.get("summary", ""),
-                            "publisher": row.get("publisher", ""),
-                            "format": row.get("format", ""),
-                            "url": row.get("url", ""),
-                            "href": row["href"],
-                        }
-                        for row in ctx["sources"]
-                    ],
-                    "videos": [
-                        {
-                            "id": row["id"],
-                            "title": row["title"],
-                            "summary": row.get("summary", ""),
-                            "related": row.get("related", []),
-                            "href": row["href"],
-                        }
-                        for row in ctx["videos"]
-                    ],
-                }
-            )
-        if item.get("audio_generator"):
-            for group in ("topics", "sources", "audio"):
-                ctx[group] = [
-                    {**record, "href": record_href(app, docname, catalog[record["id"]])}
-                    for record in ctx.get(group, [])
-                ]
-            ctx["payload"] = safe_json(
-                {
-                    "contract": "learn.audio-generation-page.v1",
-                    "site_id": ctx["site_id"],
-                    "revision": ctx["revision"],
-                    "runtime": ctx["runtime"],
-                    "topics": [
-                        {
-                            "id": row["id"],
-                            "title": row["title"],
-                            "summary": row.get("summary", ""),
-                            "href": row["href"],
-                        }
-                        for row in ctx["topics"]
-                    ],
-                    "sources": [
-                        {
-                            "id": row["id"],
-                            "title": row["title"],
-                            "summary": row.get("summary", ""),
-                            "href": row["href"],
-                        }
-                        for row in ctx["sources"]
-                    ],
-                    "audio": [
-                        {
-                            "id": row["id"],
-                            "title": row["title"],
-                            "summary": row.get("summary", ""),
-                            "href": row["href"],
-                        }
-                        for row in ctx["audio"]
-                    ],
-                }
-            )
-        if item.get("document_generator"):
-            for group in ("topics", "sources", "documents"):
-                ctx[group] = [
-                    {**record, "href": record_href(app, docname, catalog[record["id"]])}
-                    for record in ctx.get(group, [])
-                ]
-            ctx["payload"] = safe_json(
-                {
-                    "contract": "learn.document-generation-page.v1",
-                    "site_id": ctx["site_id"],
-                    "revision": ctx["revision"],
-                    "runtime": ctx["runtime"],
-                    "topics": [
-                        {k: row.get(k, "") for k in ("id", "title", "summary", "href")}
-                        for row in ctx["topics"]
-                    ],
-                    "sources": [
-                        {
-                            k: row.get(k, "")
-                            for k in ("id", "title", "summary", "url", "href")
-                        }
-                        for row in ctx["sources"]
-                    ],
-                    "documents": [
-                        {k: row.get(k, "") for k in ("id", "title", "summary", "href")}
-                        for row in ctx["documents"]
-                    ],
-                }
-            )
-        if item.get("whiteboard_generator"):
-            for group in ("topics", "sources", "whiteboards"):
-                ctx[group] = [
-                    {**record, "href": record_href(app, docname, catalog[record["id"]])}
-                    for record in ctx.get(group, [])
-                ]
-            ctx["payload"] = safe_json(
-                {
-                    "contract": "learn.whiteboard-generation-page.v1",
-                    "site_id": ctx["site_id"],
-                    "revision": ctx["revision"],
-                    "runtime": ctx["runtime"],
-                    "topics": [
-                        {k: row.get(k, "") for k in ("id", "title", "summary", "href")}
-                        for row in ctx["topics"]
-                    ],
-                    "sources": [
-                        {
-                            k: row.get(k, "")
-                            for k in ("id", "title", "summary", "url", "href")
-                        }
-                        for row in ctx["sources"]
-                    ],
-                    "whiteboards": [
-                        {k: row.get(k, "") for k in ("id", "title", "summary", "href")}
-                        for row in ctx["whiteboards"]
-                    ],
+                    **{
+                        group: [
+                            {name: row[name] for name in names if row.get(name)}
+                            for row in ctx[group]
+                        ]
+                        for group, names in _MEDIA_STUDIO_FIELDS.items()
+                    },
                 }
             )
         if item.get("user_library"):
@@ -2066,12 +1850,9 @@ def setup_pages(app):
     app.add_js_file("generation-feedback.js", defer="defer", priority=612)
     app.add_js_file("generation-context.js", defer="defer", priority=613)
     # After generation-ui.js (606), whose discovery it shares; before the
-    # studios (615-619), which read the publication answer.
+    # studios (615-619), which read its answers.
     app.add_js_file("studio-status.js", defer="defer", priority=614)
-    app.add_js_file("video-generation.js", defer="defer", priority=615)
-    app.add_js_file("audio-generation.js", defer="defer", priority=616)
-    app.add_js_file("document-generation.js", defer="defer", priority=617)
-    app.add_js_file("whiteboard-generation.js", defer="defer", priority=618)
+    app.add_js_file("media-generation.js", defer="defer", priority=615)
     app.add_js_file("record-generation.js", defer="defer", priority=619)
     app.add_js_file("lens-selection.js", defer="defer", priority=620)
     app.add_js_file("models-page.js", defer="defer", priority=621)
@@ -2094,10 +1875,8 @@ def setup_pages(app):
     app.add_directive("ai-topic-page", PageDirective)
     app.add_directive("ai-topic-overview", OverviewDirective)
     app.add_directive("ai-media-actions", MediaActionsDirective)
-    app.add_directive("ai-video-generation", VideoGenerationDirective)
-    app.add_directive("ai-audio-generation", AudioGenerationDirective)
-    app.add_directive("ai-document-generation", DocumentGenerationDirective)
-    app.add_directive("ai-whiteboard-generation", WhiteboardGenerationDirective)
+    for kind in ("document", "audio", "whiteboard", "video"):
+        app.add_directive(f"ai-{kind}-generation", MediaGenerationDirective)
     app.add_directive("ai-record-generation", RecordGenerationDirective)
     app.add_directive("ai-audio-player", AudioPlayerDirective)
     app.add_directive("ai-document-viewer", DocumentViewerDirective)

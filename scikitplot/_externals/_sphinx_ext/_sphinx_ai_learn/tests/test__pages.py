@@ -11,6 +11,7 @@ import importlib.util
 import re
 import subprocess
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
@@ -153,13 +154,11 @@ def test_publication_credit_is_explicit_public_metadata_not_generation_context()
     section = (templates / 'section-ai-generation.html').read_text(encoding='utf-8')
     record = (templates / 'record-generation.html').read_text(encoding='utf-8')
     overview = (templates / 'overview-actions.html').read_text(encoding='utf-8')
-    media = {kind: (templates / f'{kind}-generation.html').read_text(encoding='utf-8') for kind in ('video', 'audio', 'document', 'whiteboard')}
     shared = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js').read_text(encoding='utf-8')
     text_workflow = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js').read_text(encoding='utf-8')
     section_js = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js').read_text(encoding='utf-8')
     overview_js = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/overview-generation.js').read_text(encoding='utf-8')
     record_js = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js').read_text(encoding='utf-8')
-    media_js = {kind: (EXT / f'_sphinx_ext/_sphinx_ai_learn/_static/{kind}-generation.js').read_text(encoding='utf-8') for kind in ('video', 'audio', 'document', 'whiteboard')}
     assert 'data-publication-credit' in credit and 'maxlength="80"' in credit
     assert 'autocomplete="off"' in credit
     assert 'do not enter email addresses or other private contact details' in credit
@@ -167,11 +166,11 @@ def test_publication_credit_is_explicit_public_metadata_not_generation_context()
     assert 'learn/publication-credit.html' in section
     assert 'learn/publication-credit.html' in record
     assert 'learn/publication-credit.html' in overview
-    assert all('learn/publication-credit.html' in template for template in media.values())
+    # Nothing is published from a media studio, so it does not ask for a name.
+    assert 'publication-credit' not in (templates / 'media-generation.html').read_text(encoding='utf-8')
     assert overview.index('learn/publication-credit.html') < overview.index('learn/text-generation-actions.html')
     assert 'data-overview-run' in _render_text_generation_actions('overview', 'Generate AI Overview', '-request')
     assert record.index('learn/publication-credit.html') < record.index('learn/generation-actions.html')
-    assert all(template.index('learn/publication-credit.html') < template.index('learn/generation-actions.html') for template in media.values())
     assert 'normalizePublicationCredit' in shared and 'bindPublicationCredit' in shared and 'publicationContributor' in shared
     assert shared.index('/[\\u0000-\\u001f\\u007f]/.test(value)') < shared.index("value = value.replace(/\\s+/g, ' ').trim()")
     assert 'localStorage.setItem(storageKey, value)' in shared
@@ -181,8 +180,6 @@ def test_publication_credit_is_explicit_public_metadata_not_generation_context()
     assert 'bindPublicationCredit?.(panel' in overview_js
     assert "buildRequest:(current,contributor)" in overview_js
     assert 'publicationContributor' not in section_js and 'publicationContributor' not in overview_js
-    assert all('bindPublicationCredit' in script for script in media_js.values())
-    assert all('publicationContributor' not in script for script in media_js.values())
     assert "contextFor(data,spec,section,originalBody)" in section_js
     assert 'Contributor credit above is used only if you open a reviewed pull request.' in overview
     assert 'credit stays outside the AI generation request' in record
@@ -702,11 +699,9 @@ def test_media_actions_and_gallery_viewer_contract_are_progressive_and_contextua
     assert 'Generate Variant' in template and 'video_generation_href' in template
     assert 'audio_generation_href' in template and 'document_generation_href' in template
     assert 'whiteboard_generation_href' in template
-    assert "subject.kind == 'whiteboard'" in template
     shared = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview-actions.html').read_text(encoding="utf-8")
     assert 'context_target' in template and 'learn/overview-actions.html' in template
     assert 'data-bookmark' in shared and 'data-reading' in shared
-    assert "contract:'learn.media-request.v1'" in js
     assert '.learn-explorer[data-kind=\"whiteboard\"] .learn-items img' in js
     assert '.learn-whiteboard-index-gallery' not in js
     assert "const whiteboardSelector=" in js
@@ -722,293 +717,90 @@ def test_media_actions_and_gallery_viewer_contract_are_progressive_and_contextua
     assert '.learn-whiteboard-openable{position:relative;z-index:3;pointer-events:auto}' in css
 
 
-def test_video_generation_lifecycle_is_contextual_capability_gated_and_provider_neutral():
-    pages = (EXT/'_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding="utf-8")
-    generated_new = (_learn_site.content_root()/'videos/new.rst').read_text(encoding="utf-8")
-    template_root = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates'
-    template = (template_root/'learn/video-generation.html').read_text(encoding="utf-8")
-    rendered_template = Environment(loader=FileSystemLoader(str(template_root)), autoescape=False).get_template('learn/video-generation.html').render(
-        payload='{}', topics=[], sources=[], videos=[], audio=[], documents=[], whiteboards=[], studio_nav=STUDIO_NAV
-    )
-    overview = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview-actions.html').read_text(encoding="utf-8")
-    media = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/media-actions.html').read_text(encoding="utf-8")
-    section = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html').read_text(encoding="utf-8")
-    js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/video-generation.js').read_text(encoding="utf-8")
-    assert '.. ai-video-generation::' in generated_new
-    assert 'app.add_directive("ai-video-generation", VideoGenerationDirective)' in pages
-    assert 'app.add_js_file("video-generation.js", defer="defer", priority=615)' in pages
-    assert '"related": row.get("related", [])' in pages
-    assert 'Generate Video' in overview and 'video_generation_href' in overview
-    assert 'Generate Variant' in media
-    assert "spec.id == 'video'" in section and 'video_generation_href' in section
-    assert 'data-video-generator' in template
-    assert 'data-video-ready-endpoint' in rendered_template
-    assert 'data-video-ready-generation' in rendered_template
-    assert 'data-video-ready-publishing' in rendered_template
-    context_template = (template_root/'learn/generation-context.html').read_text(encoding="utf-8")
-    assert 'learn/generation-context.html' in template
-    for mode in ('topic', 'source', 'url', 'prompt'):
-        assert f'data-generation-context-tab="{{{{ key }}}}"' in context_template or f"('\"{mode}\"')" not in context_template
-    assert 'data-generation-context-policy="{{ context_policy|e }}"' in context_template
-    assert "const REQUEST_CONTRACT='learn.video-generation-request.v1'" in js
-    assert "const JOB_CONTRACT='learn.video-generation-job.v1'" in js
-    assert "profile?.video" in js
-    assert "cap?.enabled===true" in js
-    assert "String(cap?.contract||'')===REQUEST_CONTRACT" in js
-    assert "String(cap?.job_contract||'')===JOB_CONTRACT" in js
-    assert "runtimeActions=new Set" in js
-    # Test mode comes from the shared generation catalog, else the capability.
-    assert "runtimeTestMode=entry?entry.state==='test':cap.test_mode===true" in js
-    assert "submit.textContent='Generate Now'" in js
-    assert 'Run Test Generation' not in js
-    assert "result.test_mode" in js
-    assert "runtimeJson(endpoint" in js
-    assert "fetch(" not in js
-    assert "'Idempotency-Key':idempotencyKey" in js
-    assert "provider:String(raw.result.provider||'')" in js
-    assert 'Archive this video?' in js
-    assert 'onProfileChange' in js
-    assert 'learn/generation-authority.html' in template
-    assert 'data-generation-authority-picker' in rendered_template
-    assert 'data-generation-authority-open' in rendered_template and 'data-generation-authority-more' in rendered_template
-    assert 'data-video-model-' not in rendered_template
-    assert 'AI_ASSISTANT_MODEL_API' not in js
-    assert 'model_selection:modelSnapshot()' in js
-    assert 'assistantModelSnapshot' in js
-    assert "function signature(){return JSON.stringify({form:formState(),model:modelSnapshot()});}" in js
+def test_every_medium_can_be_made_from_the_pages_about_it():
+    templates = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn'
+    for name in ('overview-actions.html', 'section-end.html', 'media-actions.html'):
+        source = (templates/name).read_text(encoding="utf-8")
+        for kind in MEDIA_KINDS:
+            assert f'{kind}_generation_href' in source, (name, kind)
 
 
-def test_multimodal_generation_surfaces_share_one_accessible_studio_ux():
-    pages = (EXT/'_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding="utf-8")
+MEDIA_KINDS = ('document', 'audio', 'whiteboard', 'video')
+
+
+def media_studio(kind):
+    env = Environment(loader=FileSystemLoader(str(EXT / '_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
+    return env.get_template('learn/media-generation.html').render(
+        generation_kind=kind, runtime='endpoint', payload='{}', topics=[], sources=[], studio_nav=STUDIO_NAV)
+
+
+class Controls(HTMLParser):
+    """The controls of a page: (tag, attributes)."""
+
+    def __init__(self, html):
+        super().__init__()
+        self.found = []
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ('input', 'select', 'textarea', 'button', 'a', 'progress'):
+            self.found.append((tag, dict(attrs)))
+
+
+@pytest.mark.parametrize('kind', MEDIA_KINDS)
+def test_a_media_studio_offers_only_what_it_uses(kind):
+    html = media_studio(kind)
+    script = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js').read_text(encoding="utf-8")
+    block = re.search(rf"\n    {kind}: \{{\n.*?\n    \}},\n", script, re.S).group(0)
+    # Each setting of the form changes the request, and the request asks for no other.
+    settings = [attrs['name'] for _tag, attrs in Controls(html).found if 'data-media-setting' in attrs]
+    assert len(settings) == len(set(settings))
+    assert set(settings) == {'instructions', *re.findall(r"\bset\.(\w+)", block)}
+    # A choice with one answer is no choice.
+    assert all(choice.count('<option') > 1 for choice in html.split('<select')[1:])
+    # The text model is offered where it does something.
+    assert ('data-generation-authority-picker' in html) is (kind != 'whiteboard')
+    assert 'Publish' not in html.split('<form', 1)[1]
+
+
+@pytest.mark.parametrize('kind', MEDIA_KINDS)
+def test_a_media_studio_has_every_part_its_script_looks_for(kind):
+    html = media_studio(kind)
+    script = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js').read_text(encoding="utf-8")
+    assert f'data-media-generation="{kind}"' in html
+    for mark in set(re.findall(r"\[(data-[a-z-]+)\]", script)) - {'data-generation-authority-open'}:
+        assert mark in html, mark
+    for name in ('cancel', 'download', 'copy', 'reuse', 'delete'):
+        assert f'data-media-{name}' in html
+    for group in ('audience', 'purpose'):  # the first of them gets the keyboard when none is chosen
+        assert f'data-{kind}-{group}=' in html
+    # One of each, in the order in which a reader uses them.
+    order = ['learn-generation-step-index">1', 'data-generation-shaping=', 'data-generation-lenses=', 'data-generation-advanced=',
+             'data-generation-submit', 'data-generation-status\n', 'data-media-result', 'data-generation-library-grid']
+    assert [html.count(mark) for mark in order] == [1] * len(order)
+    assert sorted(order, key=html.index) == order
+    # Every control has a name.
+    assert all(attrs.get('type') != 'submit' or 'disabled' not in attrs for _tag, attrs in Controls(html).found)
+    for preset in ('Beginner-friendly', 'Technical', 'Examples', 'Intuition', 'Compare', 'Limitations'):
+        assert f'>{preset}</button>' in html
+
+
+def test_the_steps_of_a_studio_are_numbered_without_a_gap():
+    for kind in MEDIA_KINDS:
+        steps = re.findall(r'learn-generation-step-index">(\d)', media_studio(kind))
+        assert steps == [str(n + 1) for n in range(len(steps))], kind
+
+
+def test_nine_studios_share_one_style_that_follows_the_theme():
     css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
-    ui_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js').read_text(encoding="utf-8")
-    template_root = EXT / '_sphinx_ext/_sphinx_ai_learn/_templates'
-    env = Environment(loader=FileSystemLoader(str(template_root)), autoescape=False)
-    kinds = ('video', 'audio', 'document', 'whiteboard')
-    for kind in kinds:
-        source = (template_root/f'learn/{kind}-generation.html').read_text(encoding="utf-8")
-        assert 'learn-generation-shell' in source
-        assert f'data-generation-kind="{kind}"' in source
-        assert 'learn/generation-studio-header.html' in source
-        assert 'learn/generation-shaping.html' in source
-        assert 'learn/generation-advanced.html' in source
-        assert 'learn/generation-context.html' in source
-        assert "context_policy = 'exclusive'" in source
-        assert 'learn-generation-options' in source
-        assert 'learn/generation-actions.html' in source
-        assert 'learn/generation-status.html' in source
-        assert 'learn/generation-library.html' in source
-        rendered = env.get_template(f'learn/{kind}-generation.html').render(
-            payload='{}', topics=[], sources=[], videos=[], audio=[], documents=[], whiteboards=[], studio_nav=STUDIO_NAV
-        )
-        assert rendered.count('aria-current="page"') == 1
-        assert f'data-{kind}-runtime-status' in rendered
-        assert f'data-{kind}-ready-endpoint' in rendered
-        assert f'data-{kind}-ready-generation' in rendered
-        assert f'data-{kind}-ready-publishing' in rendered
-        for target in kinds:
-            plural = 'audios' if target == 'audio' else target + 's'
-            assert f'../{plural}/new.html' in rendered
-    assert 'app.add_js_file("generation-context.js", defer="defer", priority=613)' in pages
-    assert 'app.add_js_file("generation-ui.js", defer="defer", priority=606)' in pages
-    assert '--learn-gen-bg:var(--pst-color-background,#fff)' in css
+    shell = re.search(r'\n\.learn-generation-shell \{(.*?)\n\}', css, re.S).group(1)
+    assert '--learn-gen-bg:var(--pst-color-background,#fff)' in shell
+    # Without a type a container answers no question about its width: the phone layout would never apply.
+    assert 'container-type:inline-size' in shell
+    assert 'container-name:learn-generation-studio' in shell
     assert 'html[data-theme="dark"] .learn-generation-shell' in css
-    assert 'grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))' in css
-    assert '.learn-generation-context-tabs>button[aria-selected="true"]' in css
-    assert '.learn-generation-studio-nav a[aria-current="page"]' in css
-    assert '.learn-generation-runtime-readiness>span[data-state="ready"]' in css
-    assert "root.querySelectorAll('[data-generation-chip]')" in ui_js
-    assert "root.querySelectorAll('[data-generation-countable]')" in ui_js
-    assert "field.dispatchEvent(new Event('input', {bubbles:true}))" in ui_js
-    assert "bindAssistantAuthorities(document)" in ui_js
-    assert 'cleanPublicReferenceUrl' in ui_js
-    assert 'readLensProfile' in ui_js and 'restoreLensProfile' in ui_js
-    assert 'validateLensProfile' in ui_js and 'withLensGuidance' in ui_js
-    assert 'setReadiness' in ui_js
-    assert "current.openPicker(open)" in ui_js
-    assert "current.selectModel(id)" in ui_js
-    assert "learn-generation-authority-menu-item" in ui_js
-    assert 'bindGenerationStatus' in ui_js
-    assert "root.querySelector('[data-generation-status]')" in ui_js
-    assert "idle:'Ready', working:'Working', success:'Complete', warning:'Attention', error:'Error'" in ui_js
-    assert 'bindRequestActions' in ui_js
-    assert 'bindPrivateLibrary' in ui_js
-    assert "root.querySelector('[data-generation-library]')" in ui_js
-    assert "section.querySelector('[data-generation-library-filter]')" in ui_js
-    assert "section.querySelector('[data-generation-library-refresh]')" in ui_js
-    assert 'learn-generation-library-card' in ui_js
-    assert 'Archive is available when generation finishes.' in ui_js
-    assert "root.querySelector('[data-generation-save-draft]')" in ui_js
-    assert "root.querySelector('[data-generation-copy-request]')" in ui_js
-    assert "Draft saved in this browser only." in ui_js
-    assert "Generation request copied. No network request was sent." in ui_js
-    actions = (template_root/'learn/generation-actions.html').read_text(encoding="utf-8")
-    assert 'learn-generation-action-bar' in actions
-    assert '>Generate Now</button>' in actions
-    assert '>Save draft</button>' in actions
-    assert '>Copy request</button>' in actions
-    assert 'data-generation-save-draft' in actions and 'data-generation-copy-request' in actions
-    assert 'data-generation-submit data-{{ generation_kind|e }}-submit disabled' not in actions
-    status_template = (template_root/'learn/generation-status.html').read_text(encoding="utf-8")
-    assert 'learn-generation-activity' in status_template
-    assert 'data-generation-status-label' in status_template
-    assert 'data-generation-status-message' in status_template
-    assert 'aria-atomic="true"' in status_template
-    shaping_template = (template_root/'learn/generation-shaping.html').read_text(encoding="utf-8")
-    assert 'learn-generation-shaping' in shaping_template
-    assert 'data-generation-chip' in shaping_template
-    assert "('Compare'," in shaping_template and "('Limitations'," in shaping_template
-    advanced_template = (template_root/'learn/generation-advanced.html').read_text(encoding="utf-8")
-    assert 'learn-generation-advanced-body' in advanced_template
-    assert 'learn-generation-check' in advanced_template
-    assert 'data-audio-pacing' in advanced_template
-    assert 'data-document-structure' in advanced_template
-    assert 'data-whiteboard-quality' in advanced_template
-    library_template = (template_root/'learn/generation-library.html').read_text(encoding="utf-8")
-    assert 'Private runtime library' in library_template
-    assert 'data-generation-library-filter' in library_template
-    assert 'data-generation-library-refresh' in library_template
-    assert 'data-generation-library-grid' in library_template
-    assert 'data-generation-library-empty' in library_template
-    assert 'data-generation-library-status' in library_template
-    assert '>Active</option>' in library_template and '>Archived</option>' in library_template and '>All</option>' in library_template
-    assert '.learn-generation-shaping textarea' in css
-    assert '.learn-generation-advanced-body' in css
-    assert '.learn-generation-advanced-grid' in css
-    assert '.learn-generation-check' in css
-    assert '.learn-video-check' not in css
-    assert '.learn-video-advanced' not in css
-    assert '.learn-generation-action-bar' in css
-    assert '.learn-generation-activity' in css
-    assert '.learn-generation-activity[data-state="working"]' in css
-    assert '.learn-generation-activity[data-state="success"]' in css
-    assert '.learn-generation-activity[data-state="warning"]' in css
-    assert '.learn-generation-activity[data-state="error"]' in css
-    assert '@media (prefers-reduced-motion:reduce)' in css
-    assert '.learn-generation-library' in css
-    assert '.learn-generation-library-grid' in css
-    assert '.learn-generation-library-card' in css
-    assert '.learn-generation-library-menu' in css
-    assert '.learn-generation-secondary' in css
-    assert 'background:var(--learn-gen-surface)' in css
-    authority = (template_root/'learn/generation-authority.html').read_text(encoding="utf-8")
-    assert 'learn-generation-authority-picker' in authority
-    assert 'learn-generation-authority-main' in authority
-    assert 'learn-generation-authority-more' in authority
-    assert 'learn-generation-authority-menu' in authority
-    assert 'data-generation-runtime-authority' in authority
-    assert 'data-generation-authority-context' in authority
-    assert 'authorityContext' in ui_js
-    assert '.learn-generation-authority-picker' in css
-    assert '.learn-generation-authority-main' in css
-    assert '.learn-generation-authority-menu-item' in css
-    rendered_by_kind = {}
-    for kind in kinds:
-        source = (template_root/f'learn/{kind}-generation.html').read_text(encoding="utf-8")
-        assert 'learn/generation-authority.html' in source
-        rendered = env.get_template(f'learn/{kind}-generation.html').render(
-            payload='{}', topics=[], sources=[], videos=[], audio=[], documents=[], whiteboards=[], studio_nav=STUDIO_NAV
-        )
-        rendered_by_kind[kind] = rendered
-        assert rendered.count('learn-generation-step-index') == 4
-        assert rendered.count('data-generation-shaping=') == 1
-        assert rendered.count('data-generation-advanced=') == 1
-        advanced_html = rendered.split('data-generation-advanced=', 1)[1].split('</details>', 1)[0]
-        assert advanced_html.count('<select') == 1
-        assert advanced_html.count('type="checkbox"') == 2
-        assert rendered.count('learn-generation-prompt-chips') == 1
-        assert rendered.count('Shape the explanation') == 1
-        assert rendered.count('Choose AI lenses') == 1
-        assert rendered.count('data-ai-lens-group=') == 4
-        assert rendered.count('data-ai-lens-required="true"') == 2
-        assert 'learn-generation-step-index">4</span><span>Output settings' in rendered
-        for label in ('Beginner-friendly', 'Technical', 'Examples', 'Intuition', 'Compare', 'Limitations'):
-            assert f'>{label}</button>' in rendered
-        assert rendered.count('data-generation-counter') == 1
-        assert rendered.count('learn-generation-action-bar') == 1
-        assert rendered.count('>Generate Now</button>') == 1
-        assert rendered.count('>Save draft</button>') == 1
-        assert rendered.count('>Copy request</button>') == 1
-        assert rendered.count('     data-generation-status\n') == 1
-        assert rendered.count('data-generation-status-label') == 1
-        assert rendered.count('data-generation-status-message') == 1
-        assert f'data-{kind}-status' in rendered
-        assert 'data-state="idle"' in rendered
-        assert f'data-{kind}-submit' in rendered
-        assert f'data-{kind}-save-draft' in rendered
-        assert f'data-{kind}-copy-request' in rendered
-        assert rendered.count('learn-generation-authority-picker') == 1
-        order_tokens = ['learn-generation-step-index">1', 'data-generation-shaping=', 'data-generation-lenses=', 'learn-generation-step-index">4', 'data-generation-advanced=', 'learn-generation-authority-picker', 'learn-generation-action-bar']
-        positions = [rendered.index(token) for token in order_tokens]
-        assert positions == sorted(positions)
-        action_html = rendered.split('learn-generation-action-bar', 1)[1].split('</div>', 1)[0]
-        assert 'Generate Now</button>' in action_html and 'disabled' not in action_html
-        assert rendered.count('learn-generation-library"') == 1
-        assert rendered.count('data-generation-library-filter') == 1
-        assert rendered.count('data-generation-library-refresh') == 1
-        assert rendered.count('data-generation-library-grid') == 1
-        assert rendered.count('data-generation-library-empty') == 1
-        assert rendered.count('data-generation-library-status') == 1
-        assert '>Active</option>' in rendered and '>Archived</option>' in rendered and '>All</option>' in rendered
-        assert rendered.count('learn-generation-authority-main') == 1
-        assert rendered.count('learn-generation-authority-more') == 1
-        assert rendered.count('learn-generation-authority-menu') == 1
-        assert rendered.count('learn-generation-model-readout') == 1
-        assert rendered.count('Generation authority') == 1
-        assert 'data-generation-authority-open' in rendered
-        assert 'data-generation-authority-more' in rendered
-        assert 'data-generation-authority-menu' in rendered
-        assert 'data-generation-runtime-authority' in rendered
-    assert 'data-generation-authority-label' in rendered_by_kind['video'] and 'data-video-runtime-authority' in rendered_by_kind['video']
-    assert 'data-generation-authority-label' in rendered_by_kind['audio'] and 'data-audio-generator-label' in rendered_by_kind['audio']
-    assert 'data-generation-authority-label' in rendered_by_kind['document'] and 'data-document-runtime-authority' in rendered_by_kind['document']
-    assert 'data-generation-authority-label' in rendered_by_kind['whiteboard'] and 'data-whiteboard-runtime-authority' in rendered_by_kind['whiteboard']
-    assert 'data-generation-authority-kind="assistant"' in rendered_by_kind['whiteboard']
-    assert 'data-generation-authority-managed="shared"' in rendered_by_kind['whiteboard']
-    assert 'data-whiteboard-generator-menu' not in rendered_by_kind['whiteboard']
-    for kind in ('audio', 'document', 'whiteboard'):
-        source = (template_root/f'learn/{kind}-generation.html').read_text(encoding="utf-8")
-        assert 'learn/generation-context.html' in source
-        assert "context_policy = 'exclusive'" in source
-        assert 'context_prompt_placeholder' in source
-    for kind in kinds:
-        js = (EXT/f'_sphinx_ext/_sphinx_ai_learn/_static/{kind}-generation.js').read_text(encoding="utf-8")
-        assert 'discoverySerial' in js
-        assert 'bindGenerationStatus' in js
-        assert 'bindRequestActions' in js
-        assert 'requestActions' in js
-        assert 'submit.disabled = !runtimeEnabled' not in js
-        assert 'submit.disabled=!runtimeEnabled' not in js
-        assert 'readLensProfile' in js
-        assert 'restoreLensProfile' in js
-        assert 'validateLensProfile' in js
-        assert 'lenses:' in js
-        if kind == 'video':
-            assert '[data-generation-library-refresh]' in js
-            assert '[data-generation-library-grid]' in js
-            assert '[data-generation-library-filter]' in js
-        else:
-            assert 'bindPrivateLibrary' in js
-            assert 'library.upsert' in js
-    video_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/video-generation.js').read_text(encoding="utf-8")
-    assert 'withLensGuidance?.(state.instructions,state.lenses,4000)' in video_js
-    assert '[data-video-chip]' not in video_js
-    audio_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/audio-generation.js').read_text(encoding="utf-8")
-    assert 'function advancedGuidance()' in audio_js
-    assert 'data-audio-pacing' in audio_js and 'expand_acronyms' in audio_js and 'verbalize_uncertainty' in audio_js
-    whiteboard_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/whiteboard-generation.js').read_text(encoding="utf-8")
-    assert 'selectedGeneratorId' not in whiteboard_js
-    assert 'data-whiteboard-generator-menu' not in whiteboard_js
-    assert "generator_id:generator ? String(generator.id || '') : ''" in whiteboard_js
-    # The renderer comes from the shared reader (the catalog's preferred backend).
-    assert "ui.preferredGenerator(body, 'image')" in whiteboard_js
-    assert 'server-owned Image renderer' in whiteboard_js
-    assert "quality:String(quality && quality.value || 'auto')" in whiteboard_js
-    assert 'include_legend' in whiteboard_js and 'number_flow' in whiteboard_js
-    document_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/document-generation.js').read_text(encoding="utf-8")
-    assert 'function advancedGuidance()' in document_js
-    assert 'include_glossary' in document_js and 'include_applications' in document_js
-    assert "authority('Chat-backed · Ready')" in document_js
+    for state in ('working', 'success', 'warning', 'error'):
+        assert f'.learn-generation-activity[data-state="{state}"]' in css
 
 
 def test_shared_detail_actions_and_collections_are_kind_agnostic():
@@ -1033,7 +825,6 @@ def test_optional_detail_roots_cannot_abort_shared_actions_or_whiteboard_viewer(
     assert "const one = (root, selector) => root?.querySelector?.(selector) || null;" in js
     assert "const all = (root, selector) => root?.querySelectorAll ? [...root.querySelectorAll(selector)] : [];" in js
     assert "AI Learn: detail-page interaction initialization failed." in js
-    assert "const mediaActions=one(page,'[data-media-actions]')" in js
     assert "const overview=one(page,'[data-overview]')" not in js
 
 
@@ -1213,38 +1004,6 @@ def test_audio_topic_and_detail_contracts_are_materialized_without_autoplay():
     template = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/audio-player.html').read_text(encoding="utf-8")
     assert '<audio controls preload="metadata"' in template
     assert 'autoplay' not in template
-    generation = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/audio-generation.js').read_text(encoding="utf-8")
-    assert 'X-Artifact-Capability' in generation
-    assert 'X-Generation-Capability' in generation
-    assert 'URL.createObjectURL' in generation
-
-def test_document_and_whiteboard_generation_surfaces_are_first_class_and_fail_closed():
-    pages = (EXT/'_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding="utf-8")
-    document_new = (_learn_site.content_root()/'documents/new.rst').read_text(encoding="utf-8")
-    whiteboard_new = (_learn_site.content_root()/'whiteboards/new.rst').read_text(encoding="utf-8")
-    overview = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/overview-actions.html').read_text(encoding="utf-8")
-    section = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html').read_text(encoding="utf-8")
-    document_template = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/document-generation.html').read_text(encoding="utf-8")
-    whiteboard_template = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/whiteboard-generation.html').read_text(encoding="utf-8")
-    document_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/document-generation.js').read_text(encoding="utf-8")
-    whiteboard_js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/whiteboard-generation.js').read_text(encoding="utf-8")
-    assert '.. ai-document-generation::' in document_new
-    assert '.. ai-whiteboard-generation::' in whiteboard_new
-    assert 'app.add_directive("ai-document-generation", DocumentGenerationDirective)' in pages
-    assert 'app.add_directive("ai-whiteboard-generation", WhiteboardGenerationDirective)' in pages
-    assert 'app.add_directive("ai-document-viewer", DocumentViewerDirective)' in pages
-    assert 'Generate Document' in overview and 'Generate Whiteboard' in overview
-    assert "spec.id == 'document'" in section and 'document_generation_href' in section
-    assert "spec.id == 'whiteboard'" in section and 'whiteboard_generation_href' in section
-    assert 'data-document-generation' in document_template
-    assert 'assistant.document-generation-request.v1' in document_js
-    assert "base + '/v1/document'" in document_js
-    assert 'data-whiteboard-generation' in whiteboard_template
-    assert 'provider_artifact_output' in whiteboard_js
-    # The renderer is chosen by the shared capability reader, image kind only.
-    assert "ui.preferredGenerator(body, 'image')" in whiteboard_js
-    assert "base + '/v1/image'" in whiteboard_js
-    assert 'generator_id' in whiteboard_js
 
 
 def test_page_ai_overview_is_record_aware_chat_backed_and_not_topic_ambiguous():
@@ -1431,7 +1190,6 @@ def test_record_creation_studios_are_shared_private_and_source_safe():
         assert 'class="learn-generation-form learn-record-generation-form"' in rendered
         assert rendered.count('data-generation-library ') == 1
         assert rendered.count('data-generation-library-filter') == 1
-        assert rendered.count('data-generation-library-refresh') == 1
         assert rendered.count('data-generation-library-grid') == 1
         assert rendered.count('data-generation-library-empty') == 1
         assert rendered.count('data-generation-library-status') == 1
@@ -1443,7 +1201,7 @@ def test_record_creation_studios_are_shared_private_and_source_safe():
             'skill': 'Your Skills',
         }[creation_kind]
         assert f'>{expected_title}</h2>' in rendered
-        assert 'Private AI draft library' in rendered
+        assert 'Only in this browser' in rendered
         assert rendered.index('learn-generation-action-bar') < rendered.index('data-generation-library')
     assert 'learn/generation-library.html' in template
     assert "bindPrivateLibrary?.(root" in js
@@ -1563,13 +1321,7 @@ def test_all_nine_creation_studios_share_one_registry_header_and_responsive_navi
     assert 'for studio in studio_nav' in nav_source
     assert 'learn/generation-studio-nav.html' in header_source
     assert 'learn/generation-studio-header.html' in record_source
-    for kind in (
-        'video',
-        'audio',
-        'document',
-        'whiteboard',
-    ):
-        assert 'learn/generation-studio-header.html' in (template_root/f'learn/{kind}-generation.html').read_text(encoding="utf-8")
+    assert 'learn/generation-studio-header.html' in (template_root/'learn/media-generation.html').read_text(encoding="utf-8")
 
     expected_labels = [row['label'] for row in STUDIO_NAV]
     expected_hrefs = [row['href'] for row in STUDIO_NAV]
@@ -1623,19 +1375,14 @@ def test_nested_and_studio_generation_share_authority_lenses_and_private_flow_pr
     assert '@container learn-user-library (max-width:24rem) { .learn-section-ai-flow { grid-template-columns:1fr; } }' in css
 
     for filename in (
-        'video-generation.js',
-        'audio-generation.js',
-        'document-generation.js',
-        'whiteboard-generation.js',
+        'media-generation.js',
         'record-generation.js',
         'overview-generation.js',
         'section-generation.js',
     ):
         controller = (EXT/f'_sphinx_ext/_sphinx_ai_learn/_static/{filename}').read_text(encoding="utf-8")
         assert 'AI_ASSISTANT_MODEL_API' not in controller
-    assert 'assistantModelSnapshot' in (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/video-generation.js').read_text(encoding="utf-8")
-    assert 'assistantModelSnapshot' in (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/audio-generation.js').read_text(encoding="utf-8")
-    assert 'assistantModelSnapshot' in (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/document-generation.js').read_text(encoding="utf-8")
+    assert 'assistantModelSnapshot' in (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/media-generation.js').read_text(encoding="utf-8")
 
 
 def test_reviewed_publication_ui_is_explicit_and_shared_across_private_drafts():
@@ -1673,14 +1420,9 @@ def test_reviewed_publication_ui_is_explicit_and_shared_across_private_drafts():
 
 
 
-def test_multimodal_generation_uses_one_bounded_redirect_safe_transport_and_retry_identity():
+def test_every_studio_uses_one_bounded_redirect_safe_transport():
     static = EXT/'_sphinx_ext/_sphinx_ai_learn/_static'
     shared = (static/'generation-ui.js').read_text(encoding="utf-8")
-    media = {
-        name: (static/name).read_text(encoding="utf-8")
-        for name in ('video-generation.js','audio-generation.js','document-generation.js','whiteboard-generation.js')
-    }
-
     # Raw browser transport is centralized. Modality controllers retain only
     # contract-specific request/job logic.
     assert shared.count('fetch(requestUrl.href, requestInit)') == 1
@@ -1694,67 +1436,10 @@ def test_multimodal_generation_uses_one_bounded_redirect_safe_transport_and_retr
     assert 'function mimeMatches(expected, actual)' in shared
     assert "response.ok && expectedMime && !mimeMatches(expectedMime, actualMime)" in shared
     assert "returned an unexpected content type" in shared
-    for source in media.values():
-        assert 'fetch(' not in source
-        assert 'Shared AI Learn runtime transport is unavailable.' in source
-
-    # Discovery, job/status, artifacts and synchronous outputs all declare
-    # bounded waits and byte ceilings rather than inheriting an unbounded read.
-    # Capability discovery is bounded once, in the shared reader every studio uses.
-    assert "discoverCapabilities(base,'Video capability discovery')" in media['video-generation.js']
-    shared_ui = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js').read_text(encoding="utf-8")
-    assert "timeoutMs:12000, maxBytes:512 * 1024" in shared_ui
-    assert "label:'Video generation'" in media['video-generation.js']
-    assert "label:'Audio artifact'" in media['audio-generation.js']
-    assert '64*1024*1024' in media['audio-generation.js']
-    assert "label:'Document generation'" in media['document-generation.js']
-    assert '8*1024*1024' in media['document-generation.js']
-    assert "label:'Whiteboard image'" in media['whiteboard-generation.js']
-    assert '64*1024*1024' in media['whiteboard-generation.js']
-
-    # Ambiguous audio retries now reuse one key for the exact same request,
-    # matching the video/server idempotency contract.
-    audio = media['audio-generation.js']
-    assert 'function ensureIdempotency(request)' in audio
-    assert 'idempotencySignature !== signature' in audio
-    assert "'Idempotency-Key':ensureIdempotency(request)" in audio
-    assert "'Idempotency-Key':randomKey()" not in audio
-    assert "['localhost','127.0.0.1','::1'].includes(url.hostname)" in audio
-    assert "url.protocol === 'https:' && (!url.port || url.port === '443')" in audio
-
-    # Public runtime video links are HTTPS; loopback HTTP remains available for
-    # local development without permitting arbitrary insecure artifact links.
-    video = media['video-generation.js']
-    assert "u.protocol==='https:'" in video
-    assert "['localhost','127.0.0.1','::1'].includes(u.hostname)" in video
-
-
-def test_private_generation_library_fails_closed_on_storage_errors_and_tracks_other_tabs():
-    shared = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js').read_text(encoding="utf-8")
-    assert 'That \' + singular + \' is no longer available in this browser.' in shared
-    assert "for this tab. Browser storage is unavailable, so the change will not survive reload." in shared
-    assert "receipt is kept only in this tab and will not survive reload." in shared
-    assert "window.addEventListener('storage', onStorage)" in shared
-    assert "window.removeEventListener('storage', onStorage)" in shared
-    assert "var persisted = write(rows);" in shared
-    assert 'boundedInteger(options.maxRows, 50, 1, 100)' in shared
-    assert 'boundedInteger(options.maxStorage, 250000, 10000, 1000000)' in shared
-
-
-
-def test_video_receipts_survive_storage_failure_in_the_current_tab_and_sync_other_tabs():
-    video = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/video-generation.js').read_text(encoding="utf-8")
-    assert 'let volatileJobs=[]' in video
-    assert 'function boundedJobs(rows)' in video
-    assert 'rows.map(row=>normalizeJob(row)).filter(Boolean).slice(0,50)' in video
-    assert 'catch{return volatileJobs.slice();}' in video
-    assert 'volatileJobs=normalized' in video
-    assert 'return true;}catch{return false;}' in video
-    assert 'const persisted=mergeJob(job)' in video
-    assert 'receipt is kept only in this tab because browser storage is unavailable' in video
-    assert "window.addEventListener('storage',handleJobsStorage)" in video
-    assert "window.removeEventListener('storage',handleJobsStorage)" in video
-    assert 'if(changed&&!writeJobs(jobs))' in video
+    for name in ('media-generation.js', 'record-generation.js', 'section-generation.js', 'overview-generation.js', 'studio-status.js'):
+        assert not re.search(r'(?<![\w.])fetch\(', (static/name).read_text(encoding="utf-8")), name
+    # The capability document is asked for once, in the reader that every studio shares.
+    assert "timeoutMs:12000, maxBytes:512 * 1024" in shared
 
 
 def test_record_generation_freezes_request_provenance_and_requires_durable_local_result():
@@ -1769,33 +1454,15 @@ def test_record_generation_freezes_request_provenance_and_requires_durable_local
     assert 'publishing=false;syncPublication();syncAuthority()' in js
 
 
-def test_generation_cleanup_is_bfcache_safe_and_private_libraries_keep_volatile_receipts():
+def test_a_page_that_the_browser_keeps_for_the_way_back_is_not_taken_apart():
     static = EXT/'_sphinx_ext/_sphinx_ai_learn/_static'
     shared = (static/'generation-ui.js').read_text(encoding="utf-8")
     assert 'function onPageDispose(callback)' in shared
     assert 'event && event.persisted === true' in shared
-    assert 'onPageDispose: onPageDispose' in shared
-    assert 'var volatileRows = [];' in shared
-    assert 'function safeLibraryRow(row)' in shared
-    assert 'Persist display metadata only.' in shared
-    assert 'request bodies and any future unknown fields are intentionally dropped.' in shared
-    assert 'return volatileRows.slice();' in shared
-    assert 'volatileRows = normalized;' in shared
-    assert 'receipt is kept only in this tab and will not survive reload.' in shared
-    assert 'volatileRows = [];' in shared
-
-    files = (
-        'generation-ui.js', 'video-generation.js', 'audio-generation.js',
-        'document-generation.js', 'whiteboard-generation.js', 'record-generation.js'
-    )
-    for name in files:
+    for name in ('generation-ui.js', 'media-generation.js', 'record-generation.js'):
         source = (static/name).read_text(encoding="utf-8")
-        assert "pagehide'," in source
-        import re
-        assert not re.search(r"pagehide[^\n]{0,160}once\s*:\s*true", source)
-    for name in ('video-generation.js','audio-generation.js','document-generation.js','whiteboard-generation.js','record-generation.js'):
-        source = (static/name).read_text(encoding="utf-8")
-        assert 'onPageDispose' in source or 'event?.persisted===true' in source or 'event.persisted === true' in source
+        assert 'onPageDispose' in source, name
+        assert not re.search(r"pagehide[^\n]{0,160}once\s*:\s*true", source), name
 
 
 def test_index_explorer_header_is_shared_semantic_and_link_safe():

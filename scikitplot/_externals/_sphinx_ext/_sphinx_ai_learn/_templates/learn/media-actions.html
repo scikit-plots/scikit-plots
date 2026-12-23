@@ -1,16 +1,7 @@
-<div class="learn-media-actions" data-media-actions data-kind="{{ subject.kind|e }}">
+<div class="learn-media-actions" data-kind="{{ subject.kind|e }}">
   <div class="learn-media-action-row" data-enhanced hidden>
-    {% if subject.kind == 'video' %}
-    <a class="learn-button learn-primary" href="{{ video_generation_href|default('#')|e }}">Generate Variant</a>
-    {% elif subject.kind == 'audio' %}
-    <a class="learn-button learn-primary" href="{{ audio_generation_href|default('#')|e }}">Generate Variant</a>
-    {% elif subject.kind == 'document' %}
-    <a class="learn-button learn-primary" href="{{ document_generation_href|default('#')|e }}">Generate Variant</a>
-    {% elif subject.kind == 'whiteboard' %}
-    <a class="learn-button learn-primary" href="{{ whiteboard_generation_href|default('#')|e }}">Generate Variant</a>
-    {% else %}
-    <button type="button" class="learn-primary" data-media-create>{{ create_label|e }}</button>
-    {% endif %}
+    {% set studios = {'video': video_generation_href, 'audio': audio_generation_href, 'document': document_generation_href, 'whiteboard': whiteboard_generation_href} %}
+    <a class="learn-button learn-primary" href="{{ studios[subject.kind]|e }}">Generate Variant</a>
     {% if context_target %}<a class="learn-button learn-media-context" href="{{ context_target.href|default('#')|e }}">{{ context_label|e }}</a>{% endif %}
     <button type="button" data-copy-url>Copy URL</button>
   </div>

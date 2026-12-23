@@ -1,0 +1,144 @@
+{# The studio of one medium: document, audio, whiteboard or video. Its script is media-generation.js. #}
+{% set medium = {
+  'document': {
+    'title': 'Create a Document', 'name': 'document', 'names': 'documents',
+    'about': 'Get a text to read, keep or hand out. It is made from a topic, a source, a web address or your own words.',
+    'url': 'The AI gets the address as text. It does not open the page.', 'prompt': 'What should the document be about?',
+    'model': 'This model writes the document.',
+  },
+  'audio': {
+    'title': 'Create an Audio Explanation', 'name': 'audio', 'names': 'audio files',
+    'about': 'Get an explanation to listen to. It is made from a topic, a source, a web address or your own words.',
+    'url': 'The AI gets the address as text. It does not open the page.', 'prompt': 'What should be explained?',
+    'model': 'The model is sent along with your request. The voice belongs to the voice service of this site.',
+  },
+  'whiteboard': {
+    'title': 'Create a Whiteboard', 'name': 'whiteboard', 'names': 'whiteboards',
+    'about': 'Get a picture that explains. It is made from a topic, a source, a web address or your own words.',
+    'url': 'The AI gets the address as text. It does not open the page.', 'prompt': 'What should the whiteboard show?',
+  },
+  'video': {
+    'title': 'Create a Video', 'name': 'video', 'names': 'videos',
+    'about': 'Get a short video that explains. It is made from a topic, a source, a web address or your own words.',
+    'url': 'The video service decides whether it opens the page.', 'prompt': 'What should the video explain?',
+    'model': 'The video service may use this model to plan the video.',
+  },
+}[generation_kind] %}
+{% set media_kind = generation_kind %}
+<section class="learn-generation-shell" data-generation-kind="{{ media_kind|e }}" data-media-generation="{{ media_kind|e }}">
+  <script type="application/json" data-media-payload>{{ payload|safe }}</script>
+
+  {% set studio_title = medium.title %}
+  {% set studio_description = medium.about %}
+  {% set studio_keeps = true %}
+  {% set studio_feature = 'image' if media_kind == 'whiteboard' else media_kind %}
+  {% include "learn/generation-studio-header.html" %}
+
+  <form class="learn-generation-form" novalidate>
+    <p class="learn-media-variant" data-media-variant hidden></p>
+    <fieldset class="learn-generation-card">
+      <legend class="learn-generation-legend"><span class="learn-generation-step-index">1</span><span>Choose context<small>What the {{ medium.name }} is about.</small></span></legend>
+      {% set context_scope = media_kind %}
+      {% set context_policy = 'exclusive' %}
+      {% set context_topics = topics %}
+      {% set context_sources = sources %}
+      {% set context_topic_help = 'The AI gets the title and the summary of the topic.' %}
+      {% set context_source_help = 'The AI gets the title, the summary and the address of the source.' %}
+      {% set context_url_help = medium.url %}
+      {% set context_prompt_placeholder = medium.prompt %}
+      {% set context_prompt_help = 'Your own words in place of a topic or a source.' %}
+      {% include "learn/generation-context.html" %}
+    </fieldset>
+
+    {% include "learn/generation-shaping.html" %}
+    {% include "learn/generation-lenses.html" %}
+
+    {% if media_kind != 'audio' %}
+    <fieldset class="learn-generation-card">
+      <legend class="learn-generation-legend"><span class="learn-generation-step-index">4</span><span>Output settings</span></legend>
+      <div class="learn-generation-options">
+        {% if media_kind == 'document' %}
+        <label class="learn-generation-field">Title
+          <input type="text" name="document_title" data-media-setting maxlength="200" placeholder="Same as the topic" autocomplete="off">
+        </label>
+        <label class="learn-generation-field">Format
+          <select name="format" data-media-setting>
+            <option value="markdown" selected>Markdown (.md)</option>
+            <option value="rst">reStructuredText (.rst)</option>
+            <option value="text">Plain text (.txt)</option>
+          </select>
+        </label>
+        {% elif media_kind == 'whiteboard' %}
+        <label class="learn-generation-field">Canvas
+          <select name="size" data-media-setting>
+            <option value="1536x1024" selected>Landscape · 3:2</option>
+            <option value="1024x1024">Square · 1:1</option>
+            <option value="1024x1536">Portrait · 2:3</option>
+          </select>
+        </label>
+        {% elif media_kind == 'video' %}
+        <label class="learn-generation-field">Style
+          <select name="style" data-media-setting>
+            <option value="explainer" selected>Explainer</option>
+            <option value="lecture">Lecture</option>
+            <option value="storyboard">Storyboard</option>
+            <option value="comparison">Comparison</option>
+          </select>
+        </label>
+        <label class="learn-generation-field">Length
+          <select name="length" data-media-setting>
+            <option value="short">Short · 1–2 min</option>
+            <option value="standard" selected>Standard · 3–5 min</option>
+            <option value="deep">Deep · 6–10 min</option>
+          </select>
+        </label>
+        {% endif %}
+      </div>
+    </fieldset>
+    {% endif %}
+
+    {% include "learn/generation-advanced.html" %}
+
+    {% if medium.model %}
+    {% set authority_title = 'Model' %}
+    {% set authority_help = medium.model %}
+    {% set authority_kind = 'assistant' %}
+    {% set authority_managed = 'shared' %}
+    {% set authority_initial_label = 'Looking for models…' %}
+    {% set authority_initial_badge = 'Default' %}
+    {% set authority_open_label = 'Model Configuration' %}
+    {% set authority_open_title = 'Open AI Assistant model configuration' %}
+    {% set authority_more_label = 'Try a different model' %}
+    {% set authority_more_title = 'More model options' %}
+    {% set authority_status = 'Asking this site which models it offers…' %}
+    {% include "learn/generation-authority.html" %}
+    {% endif %}
+
+    {% include "learn/generation-actions.html" %}
+    {% set status_initial_message = 'Choose what it is about, then press Generate Now.' %}
+    {% include "learn/generation-status.html" %}
+  </form>
+
+  <section class="learn-generation-result-card" data-media-result hidden aria-label="Result">
+    <div class="learn-generation-result-heading">
+      <div><p class="learn-kicker">Private result</p><strong tabindex="-1" data-media-title></strong></div>
+      <div class="learn-generation-result-actions learn-actions">
+        <button type="button" data-media-cancel hidden>Cancel</button>
+        <a class="learn-button" data-media-link target="_blank" rel="noopener noreferrer" hidden>Open the video</a>
+        <button type="button" data-media-download hidden>Download</button>
+        <button type="button" data-media-copy hidden>Copy text</button>
+        <button type="button" data-media-reuse>Use these settings</button>
+        <button type="button" data-media-delete>Delete…</button>
+      </div>
+    </div>
+    <p class="learn-meta" data-media-state></p>
+    <progress max="1" data-media-progress aria-label="Progress" hidden></progress>
+    <div class="learn-media-view" data-media-view></div>
+    <p class="learn-meta" data-media-meta></p>
+  </section>
+
+  {% set library_title = {'document': 'Your Documents', 'audio': 'Your Audio', 'whiteboard': 'Your Whiteboards', 'video': 'Your Videos'}[media_kind] %}
+  {% set library_plural = medium.names %}
+  {% set library_empty_title = 'You have not made ' ~ {'document': 'a document', 'audio': 'audio', 'whiteboard': 'a whiteboard', 'video': 'a video'}[media_kind] ~ ' in this browser yet.' %}
+  {% include "learn/generation-library.html" %}
+</section>
