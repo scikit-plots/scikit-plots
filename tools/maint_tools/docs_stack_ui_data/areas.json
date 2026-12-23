@@ -165,11 +165,21 @@
   },
   {
    "id": "gallery-video",
-   "about": "search, filters, sorting, cards, player",
+   "about": "search, filters, sorting, cards",
    "owner": "_sphinx_youtube_gallery",
    "sources": [
     "_sphinx_youtube_gallery",
     "_sphinx_collection"
+   ]
+  },
+  {
+   "id": "video-player",
+   "about": "the link of a video and its press, YouTube, Vimeo, PeerTube, one at a time, hidden, on paper",
+   "owner": "_sphinxcontrib_youtube",
+   "sources": [
+    "_sphinxcontrib_youtube",
+    "_sphinx_collection/_static",
+    "_sphinx_youtube_core"
    ]
   },
   {
