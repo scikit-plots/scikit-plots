@@ -1,0 +1,2 @@
+- When a file cannot go to the chosen model, the AI assistant says why, what
+  helps, and that nothing was sent, instead of asking to retry.
