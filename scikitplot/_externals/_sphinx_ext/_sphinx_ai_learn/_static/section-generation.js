@@ -204,7 +204,7 @@
           const payload=response.payload||{},now=new Date().toISOString();
           return{contract:DRAFT_CONTRACT,title:originalTitle,body:response.reply,instructions:String(startState?.instructions??instructions()),expanded:true,provenance:{authorship:'ai-generated',workflow_id:spec.generation.workflow_id||WORKFLOW,skill:spec.generation.skill||'record-synthesis',agent:spec.generation.agent||'learning-section-agent',model:response.model?.model||request.model,generated_at:now,base_revision:String(data.revision||''),audience:profile.audience,purpose:profile.purpose,audiences:profile.audiences,purposes:profile.purposes,skills:profile.skills,roles:profile.roles,depth:profile.depth,request_id:typeof payload.id==='string'?payload.id.slice(0,200):''}};
         },
-        saveDraft:(next,context)=>keep(next,{request:context.wanted}),
+        saveDraft:(next,context)=>keep(next,{request:context.wanted,cut:context.cut}),
         onGenerated:()=>{announce('AI draft generated for '+originalTitle+'. Review it before export or publication.');content.scrollIntoView({block:'nearest'});},
         publication:{
           statusNode:pubStatus,
@@ -219,6 +219,7 @@
           generateModelMissing:'Select an Assistant model before generating this section.',
           generating:({model})=>'Generating a private AI draft with '+String(model?.label||'the selected model')+'…',
           oversize:'The generated section exceeds the 50,000-character draft limit.',
+          cut:'The answer stopped at the length limit, so its end is missing. Complete it with Edit section, or choose “Deep” for more room and generate again.',
           generated:'AI draft ready for review. Edit or regenerate it; published catalog text is unchanged.',
           cancelled:'Generation cancelled. No draft was changed.',
           generateFailed:({error})=>'Unable to generate this section: '+String(error?.message||error),

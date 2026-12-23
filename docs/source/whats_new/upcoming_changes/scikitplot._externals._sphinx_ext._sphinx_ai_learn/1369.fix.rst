@@ -1,0 +1,4 @@
+- An AI answer that stopped at the length limit is said to be cut. A section or an
+  overview without its end is kept, marked, and not published until the reader
+  completes it or generates it again. A model that used the whole limit for thinking
+  is named as the cause.

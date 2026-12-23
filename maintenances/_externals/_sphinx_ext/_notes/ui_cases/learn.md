@@ -598,7 +598,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>learn.cut-reply</code> (failure) The model stopped in the middle: the reader is told so</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic*
 2. Press the button **Try a different model**
@@ -606,11 +606,11 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 4. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
 5. Press the button **Generate Now**
 6. Wait 2 s
-7. → `[data-generation-status-message]` says `stopped`
+7. → `[data-generation-status-message]` says `The answer stopped at the length limit`
 
 </details>
 
-<details><summary><code>learn.no-text</code> (failure) The model returned no text</summary>
+<details><summary><code>learn.no-text</code> (failure) The model used its whole budget for thinking</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
@@ -620,7 +620,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 4. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
 5. Press the button **Generate Now**
 6. Wait 2 s
-7. → `[data-generation-status-message]` says `no text`
+7. → `[data-generation-status-message]` says `used the whole length limit for thinking`
 
 </details>
 
@@ -635,6 +635,27 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. Wait 1.5 s
 6. → `[data-record-result]` is not visible
 7. → the field **Creation brief…** holds `Explain gradient descent`
+
+</details>
+
+<details><summary><code>learn.section-cut</code> (failure) A section whose end is missing is not published until the reader completes it</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *a topic*
+2. Press `[data-generate]`
+3. Press `[data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']`
+4. Press the menuitem **demo/short…**
+5. Press `[data-section-ai-run]`
+6. → `[data-section-ai-status]` says `its end is missing`
+7. → `.learn-drafts-shown` says `the end is missing`
+8. Press `[data-section-ai-publish]`
+9. → `[data-section-ai-status]` says `This draft is not sent`
+10. → 0 request(s) went to the publication service since the page was opened
+11. Press the button **Edit section**
+12. Type into `.learn-section[data-state=ai-draft] [name=body]`: `A complete text.`
+13. Press the button **Save changes**
+14. → `.learn-drafts-shown` does not say `the end is missing`
 
 </details>
 
