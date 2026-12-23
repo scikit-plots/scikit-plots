@@ -55,12 +55,12 @@ The media studios keep their files in the reader's browser, up to 72 MB each
 
    | What | Where | Name |
    |---|---|---|
-   | pages and records | GitHub | `scikit-plots/sphinx-ai-learn-template`, folder `docs/` |
+   | pages and records | a Git platform, see `publication-works-only-with-github.md` | `scikit-plots/sphinx-ai-learn-template`, folder `docs/` |
    | feedback | in the same repository or its own | `…-template-feedback`, see `feedback-stored-per-site-and-channel.md` |
-   | documents | GitHub or Hugging Face | `…-template-document` |
-   | pictures | GitHub or Hugging Face | `…-template-image` |
-   | audio | GitHub or Hugging Face | `…-template-audio` |
-   | video | YouTube, Hugging Face or GitHub | `…-template-video` |
+   | documents | a Git platform or Hugging Face | `…-template-document` |
+   | pictures | a Git platform or Hugging Face | `…-template-image` |
+   | audio | a Git platform or Hugging Face | `…-template-audio` |
+   | video | YouTube, Hugging Face or a Git platform | `…-template-video` |
 
    ```python
    ai_learn_media_store = {
@@ -71,11 +71,12 @@ The media studios keep their files in the reader's browser, up to 72 MB each
    }
    ```
 
-   `github` and `huggingface` follow the rule for the name; `github:<owner>/<name>` names another
-   one. An address (`https://media.example.org/learn/`) is any bucket or web server, and a folder
-   (`../media/`) is a disk at home or a site without a network. A kind that is not named stays in
-   `/_static/`, as today, and needs no repository. Moving to another store is one line in
-   `conf.py`. No record changes.
+   `github`, `gitlab`, `bitbucket` and `huggingface` follow the rule for the name;
+   `gitlab:<group>/<name>` names another one. An address with `{path}`
+   (`https://codeberg.org/lab/site-audio/raw/branch/main/{path}`) is any other platform, a bucket or
+   a web server. A folder (`../media/`) is a disk at home or a site without a network. A kind that
+   is not named stays in `/_static/`, as today, and needs no repository. Moving to another store is
+   one line in `conf.py`. No record changes.
 3. A video may also be on YouTube. It has a button that opens it there. Nothing from YouTube is
    loaded before the reader presses play.
 4. **Send for review** in a media studio stores the file and proposes the record. Without a store
@@ -103,7 +104,8 @@ Read on 2026-12-23:
 - **GitHub** serves a file of a repository as it is. Measured at `raw.githubusercontent.com`: `.mp3`
   comes as `audio/mpeg`, and a player can jump in it; `.mp4` comes as `application/octet-stream`, a
   type that a player may refuse. With 100 MB for a file and 1 GB for a repository it is a good place
-  for documents and pictures, a place for some audio, and none for videos.
+  for documents and pictures, a place for some audio, and none for videos. Measure GitLab and
+  Bitbucket the same way before step 1 gives them a short name.
 - **Hugging Face** gives public repositories of free accounts storage on a "best effort" basis and
   asks for content of use to others ([limits](https://huggingface.co/docs/hub/storage-limits)). One
   address may ask for 3,000 files in five minutes
@@ -121,8 +123,11 @@ One pull request each, in this order. Each is of use alone.
    `preload="none"`. The build stops when a record needs a store and the site has none.
 2. **By hand** (4): the studio checks the address (it plays, its size and checksum fit) and makes
    the record. An address of YouTube works, too.
-3. **The proxy stores**: one small interface, `put(path, file)` and `has(path)`, for Hugging Face,
-   GitHub, S3 and a folder. Which one, and how much a day, stands in the profile of the site.
+3. **The proxy stores**: one small interface, `put(path, file)` and `has(path)`. The feedback service
+   writes to GitHub, GitLab, Bitbucket (each also on an own server) and to a folder already, through
+   one engine (`_sphinx_feedback/_service/_forge.py`, `_git.py`). It takes one JSON file; let it take a
+   set of files, and media need no second engine. New are only Hugging Face and S3. Which store, and
+   how much a day, stands in the profile of the site.
 4. **The proxy uploads to YouTube**: unlisted, marked as made with AI, with a link to the topic. The
    maintainer makes it public in YouTube Studio, or leaves it unlisted: a page can show both.
 5. **A command that looks after the store**: files that a record names and the store lacks, a wrong
@@ -139,7 +144,7 @@ One pull request each, in this order. Each is of use alone.
 
 `_schema.py`, `_sphinx.py`, `_pages.py`, `_publication.py`, `_templates/learn/`,
 `_static/media-generation.js`; `_hf_spaces_proxy/_space/` (`_utils/_media_store.py`, new;
-`site_profiles.json`).
+`site_profiles.json`); `_sphinx_feedback/_service/_forge.py`.
 
 ## Constraints and non-goals
 
