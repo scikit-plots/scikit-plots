@@ -10,8 +10,8 @@ import fs from 'node:fs';
 
 const src = fs.readFileSync(process.argv[2], 'utf8');
 
-function extract(name) {
-  const i = src.indexOf('function ' + name + '(');
+function extract(name, after = 0) {
+  const i = src.indexOf('function ' + name + '(', after);
   if (i < 0) throw new Error('not found: ' + name);
   let depth = 0, started = false;
   for (let j = i; j < src.length; j++) {
@@ -64,6 +64,32 @@ t('hidden list reports the compiled row', listHiddenBuiltins().join(','), 'site'
 t('clear returns tombstone count', clearHiddenBuiltins(), 1);
 t('clear reveals the compiled row', isHiddenBuiltin('site'), false);
 
+// ── what was deleted comes back ───────────────────────────────────────────
+Object.assign(globalThis, { _models: Object.create(null), _overrides: Object.create(null), _STORAGE_KEY: 'models', _OVERRIDE_KEY: 'edits',
+  _sanitizeModel: (id, m) => ({ ...m, id, checked: true }), _sanitizePatch: (p) => p });
+for (const name of ['_persistCustom', '_persistOverrides', 'removeModel', 'unhideBuiltins', 'snapshot', 'restore']) {
+  // The store of endpoints has functions with the same names.
+  globalThis[name] = (0, eval)('(' + extract(name, src.indexOf('var _MODEL_STORE = ')) + ')');
+}
+_models.a = { id: 'a', label: 'A', fields: [1] }; _models.b = { id: 'b', label: 'B' }; _overrides.site = { label: 'S' };
+let before = snapshot(['a']);
+t('a copy holds only what is asked for', Object.keys(before.custom).join() + Object.keys(before.overrides).join(), 'a');
+_models.a.fields.push(2);
+removeModel('a'); removeModel('b');
+restore(before);
+t('Undo of one deletion does not undo another', Object.keys(_models).join(), 'a');
+t('the copy is no window on the store', _models.a.fields.length, 1);
+t('it is checked as on every load', _models.a.checked, true);
+t('and stored again', Object.keys(JSON.parse(store.models).models).join(), 'a');
+removeModel('a'); _models.a = { id: 'a', label: 'new' }; restore(before);
+t('a model made meanwhile is not replaced', _models.a.label, 'new');
+hideBuiltin('site'); before = snapshot(); delete _overrides.site; clearHiddenBuiltins(); restore(before);
+t('all of it: edits and hidden ones too', _overrides.site.label + isHiddenBuiltin('site'), 'Strue');
+unhideBuiltins(['site']);
+t('one hidden model can be shown', JSON.parse(store[_HIDDEN_BUILTIN_KEY]).ids.length, 0);
+globalThis._builtin.b = true; restore({ custom: { b: { id: 'b' } }, overrides: {}, hidden: [] });
+t('a model of the site is never replaced', _models.b, undefined);
+
 // ── reset aggregate executes with isolated component fakes ────────────────
 globalThis.clearCustom = () => 3;
 globalThis.clearOverrides = () => 2;
@@ -87,9 +113,8 @@ t('request path excludes hidden compiled models',
 t('request path includes reader-added custom models',
   /_MODEL_STORE\.listCustom\(\)/.test(active), true);
 
-t('every editable row gets the fire remove action',
-  /ai-assistant-panel-model-remove-btn/.test(row) &&
-  /_setActionContent\(removeBtn,\s*'\\ud83d\\udd25',\s*'Delete'\)/.test(row), true);
+t('the button of a row says what it does',
+  /m\._isCustom \? 'Delete' : 'Hide'/.test(row) && /m\._isCustom \? 'Delete ' : 'Hide '/.test(row), true);
 t('custom row removal deletes the local model',
   /if \(m\._isCustom\)[\s\S]*?_MODEL_STORE\.removeModel\(m\.id\)/.test(row), true);
 t('compiled row removal uses a tombstone',
@@ -100,7 +125,7 @@ t('removing active row resolves a fallback immediately',
 t('Revert control is created', /ai-assistant-panel-custom-revert-btn/.test(manager), true);
 t('Revert calls the single aggregate reset', /_MODEL_STORE\.resetToCompiled\(\)/.test(manager), true);
 t('Revert clears the tab selection before compiled default resolution',
-  /_forgetActiveModel\(\);\s*var restoredActive = _getActiveModelId\(compiled\)/.test(manager), true);
+  /_forgetActiveModel\(\);[\s\S]*?_redrawRows\(\)/.test(manager), true);
 t('Revert does not reset Effort or Thinking registries',
   /resetEffortLevels|resetThinking|_clearRuntimeEffortOverride/.test(manager), false);
 

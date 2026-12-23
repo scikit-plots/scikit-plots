@@ -1,0 +1,3 @@
+- AI assistant: a deleted model can be brought back with "Undo", and so can
+  everything that "Revert" takes away. Models of the site are hidden, not
+  deleted, and can be shown again without "Revert".

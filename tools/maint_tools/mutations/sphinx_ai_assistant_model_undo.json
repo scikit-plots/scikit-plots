@@ -1,0 +1,59 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_model_remove_revert or test_custom_section_dom"
+  ],
+  "mutations": [
+    {
+      "label": "Undo of one deletion undoes another",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!ids || ids.indexOf(id) >= 0) out[id]",
+      "new": "if (true) out[id]"
+    },
+    {
+      "label": "Undo replaces what was made meanwhile",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!_builtin[id] && !_models[id]) _models[id] =",
+      "new": "if (!_builtin[id]) _models[id] ="
+    },
+    {
+      "label": "a model of the site is replaced",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (!_builtin[id] && !_models[id]) _models[id] =",
+      "new": "if (!_models[id]) _models[id] ="
+    },
+    {
+      "label": "what came back is not stored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            before.hidden.forEach(function (id) { _hiddenBuiltin[id] = true; });\n            _persistCustom();\n",
+      "new": "            before.hidden.forEach(function (id) { _hiddenBuiltin[id] = true; });\n"
+    },
+    {
+      "label": "Revert does not say what it deletes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(gone.length ? 'Gone: ' + gone.join(', ') + '.' : '')",
+      "new": "''"
+    },
+    {
+      "label": "the keys stay lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "_setOwnKey(id, keys[id].key, keys[id].origin, keys[id].kept);",
+      "new": ""
+    },
+    {
+      "label": "the way to hidden models is missing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            showHiddenBtn.hidden = !hidden;",
+      "new": "            showHiddenBtn.hidden = true;"
+    }
+  ]
+}

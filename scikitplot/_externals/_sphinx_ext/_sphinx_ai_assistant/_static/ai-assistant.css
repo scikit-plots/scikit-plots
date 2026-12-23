@@ -15699,87 +15699,19 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     cursor: not-allowed;
 }
 
-/* §P.11 — Saved custom-model list */
-.ai-assistant-panel-custom-list {
+/* What was deleted or hidden, in its place, with the way back */
+.ai-assistant-panel-undo {
     display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    margin-top: 0.5rem;
-}
-
-/* §P.12 — Individual management item row */
-.ai-assistant-panel-custom-item {
-    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.22rem 0.4rem;
-    border: 1px solid var(
-        --pst-color-border,
-        var(--color-foreground-border, #e1e4e5)
-    );
-    border-radius: 4px;
-    background: var(
-        --pst-color-surface,
-        var(--color-background-secondary, #f8f9fa)
-    );
-}
-
-/* §P.13 — Model name (bold, ellipsis on overflow) */
-.ai-assistant-panel-custom-item-name {
-    flex: 1;
-    min-width: 0;
+    justify-content: space-between;
+    gap: 0.35rem 0.6rem;
+    margin: 0.3rem 0;
+    padding: 0.4rem 0.6rem;
+    border: 1px dashed var(--pst-color-border, var(--color-foreground-border, #ced4da));
+    border-radius: 6px;
     font-size: 0.78rem;
-    font-weight: 500;
-    color: var(
-        --pst-color-text-base,
-        var(--color-foreground-primary, #212529)
-    );
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* §P.14 — Model ID (monospace, muted, capped width) */
-.ai-assistant-panel-custom-item-id {
-    flex-shrink: 0;
-    max-width: 8rem;
-    font-size: 0.68rem;
-    font-family: var(--font-stack-monospace, monospace);
-    color: var(
-        --pst-color-text-muted,
-        var(--color-foreground-secondary, #6c757d)
-    );
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* §P.15 — Delete (×) button */
-.ai-assistant-panel-custom-del-btn {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    padding: 0;
-    font-size: 13px;
-    line-height: 1;
-    border: 1px solid transparent;
-    border-radius: 3px;
-    background: transparent;
-    color: var(
-        --pst-color-text-muted,
-        var(--color-foreground-secondary, #6c757d)
-    );
-    cursor: pointer;
-    transition: background 0.12s, color 0.12s, border-color 0.12s;
-}
-
-.ai-assistant-panel-custom-del-btn:hover {
-    background: #dc3545;
-    color: #fff;
-    border-color: #dc3545;
+    overflow-wrap: anywhere;
 }
 
 /* §P.16 — Extensible, UI-only custom metadata fields. */
@@ -15988,11 +15920,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-text-base, #e0e0e0);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-custom-item {
-    background: var(--pst-color-surface, #252830);
-    border-color: rgba(255, 255, 255, 0.1);
-}
-
 /* §P.18 — Reduced-motion: suppress transitions in the form controls */
 @media (prefers-reduced-motion: reduce) {
     .ai-assistant-panel-custom-input,
@@ -16001,7 +15928,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     .ai-assistant-panel-custom-new-btn,
     .ai-assistant-panel-custom-editor-toggle,
     .ai-assistant-panel-custom-revert-btn,
-    .ai-assistant-panel-custom-del-btn,
     .ai-assistant-panel-custom-field-add-btn,
     .ai-assistant-panel-custom-field-remove-btn,
     .ai-assistant-panel-model-remove-btn {
@@ -16869,6 +16795,10 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     min-width: 0.9em;
     font-size: 0.9rem;
     line-height: 1;
+}
+.ai-assistant-panel-model-action-icon svg {
+    width: 1em;
+    height: 1em;
 }
 
 .ai-assistant-panel-model-action-text {

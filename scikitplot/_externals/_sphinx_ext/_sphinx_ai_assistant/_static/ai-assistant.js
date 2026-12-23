@@ -1722,6 +1722,7 @@
         chevronDown: '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
         // ── UI-improvement additions ──────────────────────────────────────────
         plus:        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+        eyeOff:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12s3.5-6 9-6c1.6 0 3 .5 4.300 1.200M21 12s-3.500 6-9 6c-1.600 0-3-.5-4.300-1.200"/><line x1="4" y1="20" x2="20" y2="4"/></svg>',
         trash:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>',
         // Overflow dots — keep both orientations in the shared registry so
         // overflow surfaces can choose the direction that matches their layout.
@@ -8331,6 +8332,51 @@
             };
         }
 
+        /** Show compiled models again that are hidden here. */
+        function unhideBuiltins(ids) {
+            ids.forEach(function (id) { delete _hiddenBuiltin[id]; });
+            _persistHiddenBuiltin();
+        }
+
+        /**
+         * What the reader changed, so that it can be brought back.
+         *
+         * @param {string[]} [ids]  Only these models; by default all.
+         * @returns {{custom: object, overrides: object, hidden: string[]}}
+         */
+        function snapshot(ids) {
+            function copy(rows) {
+                var out = Object.create(null);
+                Object.keys(rows).forEach(function (id) {
+                    if (!ids || ids.indexOf(id) >= 0) out[id] = JSON.parse(JSON.stringify(rows[id]));
+                });
+                return out;
+            }
+            return {
+                custom: copy(_models), overrides: copy(_overrides),
+                hidden: listHiddenBuiltins().filter(function (id) { return !ids || ids.indexOf(id) >= 0; })
+            };
+        }
+
+        /**
+         * Bring back what is missing since *before*. What the reader made
+         * meanwhile stays, also when it has the same id.
+         *
+         * @param {object} before  From :js:func:`snapshot`.
+         */
+        function restore(before) {
+            Object.keys(before.custom).forEach(function (id) {
+                if (!_builtin[id] && !_models[id]) _models[id] = _sanitizeModel(id, before.custom[id]);
+            });
+            Object.keys(before.overrides).forEach(function (id) {
+                if (!_overrides[id]) _overrides[id] = _sanitizePatch(before.overrides[id]);
+            });
+            before.hidden.forEach(function (id) { _hiddenBuiltin[id] = true; });
+            _persistCustom();
+            _persistOverrides();
+            _persistHiddenBuiltin();
+        }
+
         /**
          * The diff currently applied to a model, or null.
          *
@@ -8395,7 +8441,9 @@
             hideBuiltin     : hideBuiltin,
             isHiddenBuiltin : isHiddenBuiltin,
             listHiddenBuiltins: listHiddenBuiltins,
-            clearHiddenBuiltins: clearHiddenBuiltins,
+            unhideBuiltins  : unhideBuiltins,
+            snapshot        : snapshot,
+            restore         : restore,
             resetToCompiled : resetToCompiled,
             applyOverrides  : applyOverrides,
             OVERRIDABLE     : _OVERRIDABLE.slice(),
@@ -32187,7 +32235,8 @@
                 var actionIcon = document.createElement('span');
                 actionIcon.className = 'ai-assistant-panel-model-action-icon';
                 actionIcon.setAttribute('aria-hidden', 'true');
-                actionIcon.textContent = glyph;
+                if (glyph.charAt(0) === '<') actionIcon.innerHTML = glyph;   // one of ICONS
+                else actionIcon.textContent = glyph;
                 var actionText = document.createElement('span');
                 actionText.className = 'ai-assistant-panel-model-action-text';
                 actionText.textContent = labelText;
@@ -32328,28 +32377,37 @@
             editBtn.addEventListener('click', _requestModelEdit);
             actionsWrap.appendChild(editBtn);
 
-            // Same visible action for every model. Runtime-added entries are
-            // deleted from local storage; compiled entries get a local
-            // tombstone because browser code cannot and should not mutate
-            // conf.py. The global Revert control clears both forms of change.
+            // A model of the reader is deleted. One of the site is only hidden in
+            // this browser, so its button says that.
             var removeBtn = document.createElement('button');
             removeBtn.type = 'button';
             removeBtn.className = 'ai-assistant-panel-model-remove-btn';
-            removeBtn.setAttribute('aria-label',
-                'Remove ' + (m.label || m.id) + ' from model list');
-            removeBtn.title = m._isCustom
-                ? 'Delete this custom model'
-                : 'Hide this site model locally';
-            _setActionContent(removeBtn, '\ud83d\udd25', 'Delete');
+            removeBtn.title = m._isCustom ? 'Delete this model' : 'Hide this model in this browser';
+            removeBtn.setAttribute('aria-label', (m._isCustom ? 'Delete ' : 'Hide ') + (m.label || m.id));
+            _setActionContent(removeBtn, m._isCustom ? ICONS.trash : ICONS.eyeOff, m._isCustom ? 'Delete' : 'Hide');
             removeBtn.addEventListener('click', function (ev) {
                 ev.preventDefault();
                 ev.stopPropagation();
                 _setActionMenuOpen(false);
 
+                var next = null, name = m.label || m.id, before = _MODEL_STORE.snapshot([m.id]);
                 var wasActive = radio.checked || row.getAttribute('data-checked') === 'true';
+                var line = _offerUndo(bodyEl, name + (m._isCustom ? ' is deleted.' : ' is hidden in this browser.'), function () {
+                    if (m._isCustom) _MODEL_STORE.restore(before);
+                    else _MODEL_STORE.unhideBuiltins([m.id]);
+                    bodyEl._refreshModelRow(m.id);
+                    var back = bodyEl.querySelector('.ai-assistant-panel-model-row[data-id="' + m.id + '"]');
+                    if (!back) return;
+                    line.parentNode.insertBefore(back, line);
+                    // Unless the reader has chosen another one since.
+                    var now = _getActiveModel(_cfg());
+                    if (wasActive && next && now && now.id === next.id) _selectQuickModel(m.id);
+                    back.querySelector('input').focus();
+                });
+                row.parentNode.insertBefore(line, row);
                 if (m._isCustom) {
                     _MODEL_STORE.removeModel(m.id);
-                    if (row.parentNode) row.parentNode.removeChild(row);
+                    row.parentNode.removeChild(row);
                 } else {
                     _MODEL_STORE.hideBuiltin(m.id);
                     row.setAttribute('data-model-removed', 'true');
@@ -32360,14 +32418,13 @@
                 _clearReasoningCircuit({ id: m.id });
 
                 // The model in use is gone: use the one a new reader would get.
-                var next = null;
                 if (wasActive) {
                     _forgetActiveModel();
                     next = _getActiveModel(_cfg());
                     if (next) {
                         _syncInlinePickers(next.id);
                         _syncModelSheet(next.id);
-                        showNotification((m.label || m.id) + ' was in use. ' + (next.label || next.id) + ' answers now.', false);
+                        showNotification(name + ' was in use. ' + (next.label || next.id) + ' answers now.', false);
                     }
                 }
                 var fallbackId = next ? next.id : '';
@@ -32375,6 +32432,7 @@
                 if (typeof bodyEl._filterReindex === 'function') {
                     bodyEl._filterReindex();
                 }
+                line.querySelector('button').focus();
 
                 try {
                     _dispatchAssistantEvent(new CustomEvent(
@@ -33437,6 +33495,32 @@
     }
 
     /**
+     * Build the line that says what is gone and brings it back.
+     *
+     * It stands where the thing was and stays until the next one, so nobody has
+     * to be quick. The caller puts it into the page and the keyboard on it.
+     *
+     * @param {HTMLElement} scope  At most one line is in here.
+     * @param {string} text
+     * @param {Function} undo  Runs while the line still marks the place.
+     * @returns {HTMLElement}
+     */
+    function _offerUndo(scope, text, undo) {
+        scope.querySelectorAll('.ai-assistant-panel-undo').forEach(function (old) { old.remove(); });
+        var line = document.createElement('div'), said = document.createElement('span'), button = document.createElement('button');
+        line.className = 'ai-assistant-panel-undo';
+        said.id = 'ai-assistant-panel-undo-text';
+        said.textContent = text;
+        button.type = 'button';
+        button.className = 'ai-assistant-panel-custom-cancel-btn';
+        button.textContent = 'Undo';
+        button.setAttribute('aria-describedby', said.id);
+        button.addEventListener('click', function () { undo(); line.remove(); });
+        line.append(said, button);
+        return line;
+    }
+
+    /**
      * Append the inline model-management surface immediately after the model list.
      *
      * Injected DOM structure:
@@ -33549,8 +33633,6 @@
         var revertBtn = document.createElement('button');
         revertBtn.type = 'button';
         revertBtn.className = 'ai-assistant-panel-custom-revert-btn';
-        revertBtn.setAttribute('aria-label', 'Revert all local model changes');
-        revertBtn.title = 'Restore the compiled model list and discard local model edits';
         var revertIcon = document.createElement('span');
         revertIcon.className = 'ai-assistant-panel-custom-revert-icon';
         revertIcon.innerHTML = ICONS.retry || ICONS.close || '';
@@ -33579,6 +33661,11 @@
         header.appendChild(editorToggle);
 
         section.appendChild(header);
+
+        var showHiddenBtn = document.createElement('button');
+        showHiddenBtn.type = 'button';
+        showHiddenBtn.className = 'ai-assistant-panel-custom-cancel-btn';
+        section.appendChild(showHiddenBtn);
 
         // ── Collapsible shared editor ────────────────────────────────────────
         var editorWrap = document.createElement('div');
@@ -33963,12 +34050,6 @@
 
         editorWrap.appendChild(formWrap);
 
-        // ── Saved custom-model list ───────────────────────────────────────────
-        var listWrap = document.createElement('div');
-        listWrap.className = 'ai-assistant-panel-custom-list';
-        listWrap.setAttribute('aria-label', 'Saved custom models');
-        editorWrap.appendChild(listWrap);
-
         section.appendChild(editorWrap);
 
         // ── Edit mode ─────────────────────────────────────────────────────────
@@ -34088,10 +34169,6 @@
             var d = ev && ev.detail;
             if (!d || typeof d.id !== 'string' || !d.id) return;
 
-            // Keep the editor/list in sync when the fire button was used on a
-            // model row. Builtins have no custom-list item; custom models do.
-            var item = listWrap.querySelector('[data-custom-id="' + d.id + '"]');
-            if (item && item.parentNode) item.parentNode.removeChild(item);
             if (_editingId === d.id) {
                 _exitEditMode();
                 _setEditorOpen(false);
@@ -34099,77 +34176,79 @@
             _updateCount();
         });
 
-        revertBtn.addEventListener('click', function () {
-            if (revertBtn.disabled) return;
-
-            // Capture the compiled definitions before clearing local state.
-            var compiled = Array.isArray(_cfg().panelApiModels)
-                ? _cfg().panelApiModels : [];
-            var touchedIds = _MODEL_STORE.listOverrides()
-                .concat(_MODEL_STORE.listHiddenBuiltins())
-                .concat(_MODEL_STORE.listCustom().map(function (m) { return m.id; }));
-
-            _MODEL_STORE.resetToCompiled();
-            Object.keys(_ownKeyMap()).forEach(function (id) { _setOwnKey(id, ''); });
-            for (var ti = 0; ti < touchedIds.length; ti++) {
-                _clearReasoningCircuit({ id: touchedIds[ti] });
-            }
-
-            // Remove every runtime-added row and management-list item.
-            var customRows = bodyEl.querySelectorAll(
-                '.ai-assistant-panel-model-row[data-custom-model="true"]'
-            );
-            for (var ci = 0; ci < customRows.length; ci++) {
-                if (customRows[ci].parentNode) {
-                    customRows[ci].parentNode.removeChild(customRows[ci]);
-                }
-            }
-            while (listWrap.firstChild) listWrap.removeChild(listWrap.firstChild);
-
-            // Rebuild compiled rows in place so edited text/provider metadata
-            // is restored immediately, not only after a page reload. Hidden
-            // rows already exist in the DOM and are replaced/revealed here.
-            // Revert means the compiled starting point, including its
-            // default selection.
-            _forgetActiveModel();
-            var restoredActive = _getActiveModelId(compiled);
+        /** Build every row anew from the store; a hidden one keeps its place. */
+        function _redrawRows() {
             if (typeof buildRowFn === 'function') {
-                for (var bi = 0; bi < compiled.length; bi++) {
-                    var baseModel = compiled[bi];
-                    var oldRow = bodyEl.querySelector(
-                        '.ai-assistant-panel-model-row[data-id="' + baseModel.id + '"]'
-                    );
-                    var freshRow = buildRowFn(baseModel, groupName, restoredActive);
-                    if (oldRow && oldRow.parentNode) {
-                        oldRow.parentNode.replaceChild(freshRow, oldRow);
-                    } else {
-                        bodyEl.appendChild(freshRow);
+                var compiled = Array.isArray(_cfg().panelApiModels) ? _cfg().panelApiModels : [];
+                var checked = _getActiveModelId(compiled.concat(_MODEL_STORE.listCustom()));
+                bodyEl.querySelectorAll('.ai-assistant-panel-model-row[data-custom-model="true"]').forEach(function (row) { row.remove(); });
+                _MODEL_STORE.applyOverrides(compiled.concat(_MODEL_STORE.listCustom())).forEach(function (one) {
+                    var old = bodyEl.querySelector('.ai-assistant-panel-model-row[data-id="' + one.id + '"]');
+                    var fresh = buildRowFn(one, groupName, checked);
+                    if (_MODEL_STORE.isHiddenBuiltin(one.id)) {
+                        fresh.setAttribute('data-model-removed', 'true');
+                        fresh.style.display = 'none';
                     }
-                }
-            } else {
-                // Empty/stub construction path: at minimum reveal any compiled
-                // rows retained by a host-specific builder.
-                var removedRows = bodyEl.querySelectorAll(
-                    '.ai-assistant-panel-model-row[data-model-removed="true"]'
-                );
-                for (var rr = 0; rr < removedRows.length; rr++) {
-                    removedRows[rr].removeAttribute('data-model-removed');
-                }
+                    if (old) old.parentNode.replaceChild(fresh, old);
+                    else bodyEl.appendChild(fresh);
+                });
             }
-
-            if (typeof bodyEl._filterReindex === 'function') {
-                bodyEl._filterReindex();
-            }
-            _exitEditMode();
-            _setEditorOpen(false);
+            if (typeof bodyEl._filterReindex === 'function') bodyEl._filterReindex();
             _updateCount();
-            if (restoredActive) _syncInlinePickers(restoredActive);
+        }
 
+        function _announceModels(reason) {
+            var active = _getActiveModel(_cfg());
+            if (active) _syncInlinePickers(active.id);
             try {
                 _dispatchAssistantEvent(new CustomEvent('ai-assistant-model-change', {
-                    detail: { reason: 'models-reverted', id: restoredActive || '' }
+                    detail: { reason: reason, id: active ? active.id : '' }
                 }));
             } catch (_) {}
+        }
+
+        /** What Revert takes away, in words. */
+        function _localChanges() {
+            function some(n, one, many) { return n ? [n === 1 ? one : n + ' ' + many] : []; }
+            return some(_MODEL_STORE.countCustom(), 'your own model', 'own models')
+                .concat(some(_MODEL_STORE.listOverrides().length, 'your changes to a model', 'changed models'))
+                .concat(some(Object.keys(_ownKeyMap()).length, 'your API key', 'API keys'));
+        }
+
+        revertBtn.addEventListener('click', function () {
+            if (revertBtn.disabled) return;
+            var before = _MODEL_STORE.snapshot(), gone = _localChanges(), keys = Object.assign({}, _ownKeyMap());
+            var active = _getActiveModel(_cfg());
+            var line = _offerUndo(section, 'The models are as this site has them. ' +
+                    (gone.length ? 'Gone: ' + gone.join(', ') + '.' : ''), function () {
+                _MODEL_STORE.restore(before);
+                Object.keys(keys).forEach(function (id) {
+                    if (!_ownKeyMap()[id]) _setOwnKey(id, keys[id].key, keys[id].origin, keys[id].kept);
+                });
+                if (active) _setActiveModelId(active.id);
+                _redrawRows();
+                _announceModels('revert-undone');
+                revertBtn.focus();
+            });
+            _MODEL_STORE.resetToCompiled();
+            Object.keys(keys).forEach(function (id) { _setOwnKey(id, ''); });
+            Object.keys(before.custom).concat(Object.keys(before.overrides), before.hidden)
+                .forEach(function (id) { _clearReasoningCircuit({ id: id }); });
+            // The starting point of the site, with the model it begins with.
+            _forgetActiveModel();
+            _exitEditMode();
+            _setEditorOpen(false);
+            _redrawRows();
+            _announceModels('models-reverted');
+            section.insertBefore(line, header.nextSibling);
+            line.querySelector('button').focus();
+        });
+
+        showHiddenBtn.addEventListener('click', function () {
+            _MODEL_STORE.unhideBuiltins(_MODEL_STORE.listHiddenBuiltins());
+            bodyEl.querySelectorAll('.ai-assistant-panel-undo').forEach(function (line) { line.remove(); });
+            _redrawRows();
+            newModelBtn.focus();
         });
 
         resetBtn.addEventListener('click', function () {
@@ -34224,10 +34303,12 @@
             // never saving an edit to a row that already exists.
             newModelBtn.disabled = (n >= max);
             addBtn.disabled = (n >= max && !_editingId);
-            var hasLocalChanges = n > 0 ||
-                _MODEL_STORE.listOverrides().length > 0 ||
-                _MODEL_STORE.listHiddenBuiltins().length > 0;
-            revertBtn.disabled = !hasLocalChanges;
+            var hidden = _MODEL_STORE.listHiddenBuiltins().length, gone = _localChanges();
+            showHiddenBtn.hidden = !hidden;
+            showHiddenBtn.textContent = 'Show ' + (hidden === 1 ? 'the hidden model' : hidden + ' hidden models');
+            revertBtn.disabled = !hidden && !gone.length;
+            revertBtn.title = 'Back to the models of this site' + (gone.length ? '. Deletes ' + gone.join(', ') : '');
+            revertBtn.setAttribute('aria-label', 'Revert: ' + revertBtn.title);
         }
 
         bodyEl._refreshModelRow = _refreshManagedRow;
@@ -34258,13 +34339,9 @@
                 bodyEl.appendChild(freshRow);
             }
 
-            // The small management list is custom-only; refresh its label too.
-            if (modelNow._isCustom) {
-                var oldItem = listWrap.querySelector('[data-custom-id="' + id + '"]');
-                if (oldItem && oldItem.parentNode) oldItem.parentNode.removeChild(oldItem);
-                listWrap.appendChild(_buildListItem(modelNow));
-            }
-            if (!more && typeof bodyEl._filterReindex === 'function') bodyEl._filterReindex();
+            if (more) return;
+            if (typeof bodyEl._filterReindex === 'function') bodyEl._filterReindex();
+            _updateCount();
         }
 
         function _showErr(msg) {
@@ -34276,63 +34353,6 @@
             errEl.textContent    = '';
             errEl.style.display  = 'none';
         }
-
-        // Build one management-list item for a saved custom model.
-        function _buildListItem(m) {
-            var item = document.createElement('div');
-            item.className = 'ai-assistant-panel-custom-item';
-            item.setAttribute('data-custom-id', m.id);
-
-            var nameEl = document.createElement('span');
-            nameEl.className   = 'ai-assistant-panel-custom-item-name';
-            nameEl.textContent = m.label || m.id;
-            item.appendChild(nameEl);
-
-            var idle = document.createElement('span');
-            idle.className   = 'ai-assistant-panel-custom-item-id';
-            idle.textContent = m.id;
-            item.appendChild(idle);
-
-            var delBtn = document.createElement('button');
-            delBtn.type      = 'button';
-            delBtn.className = 'ai-assistant-panel-custom-del-btn';
-            // aria-label: pure ASCII + label text (m.label is already sanitized).
-            delBtn.setAttribute('aria-label', 'Remove ' + (m.label || m.id));
-            // U+00D7 MULTIPLICATION SIGN as the visible × glyph.
-            delBtn.textContent = '\u00D7';
-            delBtn.addEventListener('click', function () {
-                // Remove from persistent store.
-                _MODEL_STORE.removeModel(m.id);
-
-                // Remove the radio row from bodyEl if it is present.
-                // querySelector is safe: m.id has already been sanitized by
-                // _MODEL_STORE._sanitizeModel (alphanumeric / _ / -).
-                var rowEl = bodyEl.querySelector(
-                    '.ai-assistant-panel-model-row[data-id="' + m.id + '"]'
-                );
-                if (rowEl && rowEl.parentNode) {
-                    rowEl.parentNode.removeChild(rowEl);
-                }
-
-                // Remove the management list item.
-                if (item.parentNode) { item.parentNode.removeChild(item); }
-
-                _updateCount();
-
-                // Rebuild filter index so deleted row is purged from _rowData.
-                if (typeof bodyEl._filterReindex === 'function') {
-                    bodyEl._filterReindex();
-                }
-            });
-            item.appendChild(delBtn);
-
-            return item;
-        }
-
-        // Populate with any models already persisted from earlier sessions.
-        _MODEL_STORE.listCustom().forEach(function (m) {
-            listWrap.appendChild(_buildListItem(m));
-        });
 
         _updateCount();
 
@@ -34460,17 +34480,6 @@
                 // Empty-state path: model saved, inform user to reopen.
                 reloadNote.style.display = '';
             }
-
-            // Add the management list item for the new model.
-            var savedModels = _MODEL_STORE.listCustom();
-            var savedM = null;
-            for (var si = 0; si < savedModels.length; si++) {
-                if (savedModels[si].id === result.id) {
-                    savedM = savedModels[si];
-                    break;
-                }
-            }
-            if (savedM) { listWrap.appendChild(_buildListItem(savedM)); }
 
             _updateCount();
 
