@@ -196,7 +196,9 @@ const customModels = [];
 let overrideIds = ['site-model'];
 let hiddenIds = [];
 let resetCalls = 0;
+let stored = true;
 globalThis._MODEL_STORE = {
+  isStored: () => stored,
   MAX_CUSTOM: 20,
   countCustom: () => customModels.length,
   listCustom: () => customModels.slice(),
@@ -443,6 +445,17 @@ if (scrollEl) {
     one('.ai-assistant-panel-custom-field-value').value = '128K';
     one('.ai-assistant-panel-custom-add-btn').click();
     t('added, the form is empty', form(), '||');
+  }
+
+  // -- a browser that does not keep it
+  {
+    const note = findOne(scrollEl, '.ai-assistant-panel-store-note');
+    const changed = () => document.dispatchEvent(new CustomEvent('ai-assistant-model-change', { detail: {} }));
+    t('nothing is said while it is stored', note && note.textContent, '');
+    stored = false; changed();
+    t('it is said when it was not', /^Not stored: .* gone after a reload\.$/.test(note && note.textContent), true);
+    stored = true; changed();
+    t('and not longer than that', note && note.textContent, '');
   }
 
   // Idempotency: a second call must not double-inject.

@@ -17082,9 +17082,11 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 
 .ai-assistant-panel-ep-save-row > * { margin: 0; }
 
-.ai-assistant-panel-ep-store-note:empty { display: none; }
+.ai-assistant-panel-ep-store-note:empty,
+.ai-assistant-panel-store-note:empty { display: none; }
 
-.ai-assistant-panel-ep-store-note {
+.ai-assistant-panel-ep-store-note,
+.ai-assistant-panel-store-note {
     font-weight: 600;
     color: var(--pst-color-warning-text, var(--pst-color-text-base, #7a4d00));
 }

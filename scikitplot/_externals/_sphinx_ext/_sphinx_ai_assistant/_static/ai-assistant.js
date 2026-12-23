@@ -8124,19 +8124,27 @@
             }
         }
 
-        function _persistCustom() {
+        // The entries whose newest state the browser did not take: it is full, or
+        // refuses to store anything. They work until the page is left.
+        var _unstored = Object.create(null);
+
+        function _storeRecord(key, record) {
+            record._v = _SCHEMA_VER;
             try {
-                var out  = Object.create(null);
-                var keys = Object.keys(_models);
-                for (var i = 0; i < keys.length; i++) {
-                    var k = keys[i];
-                    if (_builtin[k]) continue; // never persist builtin models
-                    out[k] = _models[k];
-                }
-                localStorage.setItem(_STORAGE_KEY, JSON.stringify({
-                    _v: _SCHEMA_VER, models: out
-                }));
-            } catch (_) {}
+                localStorage.setItem(key, JSON.stringify(record));
+                delete _unstored[key];
+            } catch (_) { _unstored[key] = true; }
+        }
+
+        function _persistCustom() {
+            var out  = Object.create(null);
+            var keys = Object.keys(_models);
+            for (var i = 0; i < keys.length; i++) {
+                var k = keys[i];
+                if (_builtin[k]) continue; // never persist builtin models
+                out[k] = _models[k];
+            }
+            _storeRecord(_STORAGE_KEY, { models: out });
         }
 
         // ── Count helper ──────────────────────────────────────────────────────
@@ -8173,12 +8181,7 @@
         }
 
         function _persistHiddenBuiltin() {
-            try {
-                localStorage.setItem(_HIDDEN_BUILTIN_KEY, JSON.stringify({
-                    _v: _SCHEMA_VER,
-                    ids: Object.keys(_hiddenBuiltin)
-                }));
-            } catch (_) { /* private/quota mode: tombstones last this session */ }
+            _storeRecord(_HIDDEN_BUILTIN_KEY, { ids: Object.keys(_hiddenBuiltin) });
         }
 
         /** Hide one compiled model locally without mutating the site config. */
@@ -8410,16 +8413,7 @@
         }
 
         function _persistOverrides() {
-            try {
-                var out = Object.create(null);
-                var ids = Object.keys(_overrides);
-                for (var i = 0; i < ids.length; i++) {
-                    out[ids[i]] = _overrides[ids[i]];
-                }
-                localStorage.setItem(_OVERRIDE_KEY, JSON.stringify({
-                    _v: _SCHEMA_VER, models: out
-                }));
-            } catch (_) { /* quota or private mode: overrides last this session */ }
+            _storeRecord(_OVERRIDE_KEY, { models: _overrides });
         }
 
         /**
@@ -8631,6 +8625,7 @@
         _loadHiddenBuiltin();
 
         return {
+            isStored        : function () { return !Object.keys(_unstored).length; },
             registerBuiltin : registerBuiltin,
             setOverride     : setOverride,
             clearOverride   : clearOverride,
@@ -34042,6 +34037,16 @@
         showHiddenBtn.className = 'ai-assistant-panel-custom-cancel-btn';
         section.appendChild(showHiddenBtn);
 
+        var storeNote = document.createElement('p');
+        storeNote.className = 'ai-assistant-panel-custom-note ai-assistant-panel-store-note';
+        storeNote.setAttribute('role', 'status');
+        section.appendChild(storeNote);
+        function _syncStoreNote() {
+            var text = _MODEL_STORE.isStored() ? '' :
+                'Not stored: this browser refuses to save your models. They work now, but your changes are gone after a reload.';
+            if (storeNote.textContent !== text) storeNote.textContent = text;
+        }
+
         // ── Collapsible shared editor ────────────────────────────────────────
         var editorWrap = document.createElement('div');
         editorWrap.id = 'ai-assistant-panel-custom-editor';
@@ -34583,6 +34588,7 @@
         // Reset in the row of the model.
         (typeof _assistantEvents !== 'undefined' ? _assistantEvents : document).addEventListener('ai-assistant-model-change', function (ev) {
             if (ev && ev.detail && ev.detail.reason === 'override-reset') _forgetEdit(ev.detail.id);
+            _syncStoreNote();
         });
 
         function _forgetEdit(id) {
@@ -34721,6 +34727,7 @@
             // never saving an edit to a row that already exists.
             newModelBtn.disabled = (n >= max);
             addBtn.disabled = (n >= max && !_editingId);
+            _syncStoreNote();
             var hidden = _MODEL_STORE.listHiddenBuiltins().length, gone = _localChanges();
             showHiddenBtn.hidden = !hidden;
             showHiddenBtn.textContent = 'Show ' + (hidden === 1 ? 'the hidden model' : hidden + ' hidden models');
