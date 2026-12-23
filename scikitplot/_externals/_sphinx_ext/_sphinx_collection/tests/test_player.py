@@ -11,6 +11,7 @@ import pytest
 
 pytest.importorskip("sphinx")
 
+from docutils import nodes  # noqa: E402
 from sphinx.errors import ConfigError  # noqa: E402
 
 from _sphinx_ext._sphinx_collection import player as M  # noqa: E402
@@ -38,6 +39,31 @@ def test_the_link_names_the_video_its_server_and_both_addresses():
     assert 'role="img" aria-label="Play"' in link
     assert link.endswith('</svg> <span class="sk-player-title" dir="auto">Trees</span> '
                          '<span class="sk-player-source">Plays from YouTube</span></a>')
+
+
+def test_a_name_that_the_card_shows_is_only_heard():
+    shown, heard = (M.player_link(YOUTUBE, YOUTUBE, "Trees", told=told) for told in (False, True))
+    assert heard == shown.replace('class="sk-player-title"', 'class="sk-player-title sk-player-told"') != shown
+
+
+@pytest.mark.parametrize(
+    ("title", "heading", "expected"),
+    [("", "Trees", ("Trees", True)), ("Trees", "Trees", ("Trees", True)), ("Trees", "Trees (3:45)", ("Trees", True)),
+     ("Leaves", "Trees", ("Leaves", False)), ("Trees", "", ("Trees", False)), ("", "", ("", False)),
+     (" A  long\nname ", "A long  name", ("A long name", True))],
+)
+def test_a_video_without_a_title_has_the_name_of_its_card(title, heading, expected):
+    video = nodes.Element(title=title or None)
+    card = nodes.container("", nodes.container("", nodes.container("", nodes.Text(heading), design_component="card-title"),
+                                               nodes.container("", video), design_component="card-body"), design_component="card")
+    nodes.section("", nodes.container("", nodes.Text("Not this"), design_component="card-title"), card)
+    assert M.name_of(video) == expected
+
+
+def test_a_video_outside_of_a_card_has_its_own_name():
+    video = nodes.Element(title="Trees")
+    nodes.section("", nodes.container("", nodes.Text("Trees"), design_component="card-title"), video)
+    assert M.name_of(video) == ("Trees", False)
 
 
 def test_a_video_without_a_name_is_a_video():

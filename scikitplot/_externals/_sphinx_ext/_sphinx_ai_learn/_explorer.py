@@ -364,6 +364,7 @@ def list_context(app, docname, kind, offset=0):
                 moved.get("href", row["embed"]),
                 row["title"],
                 "width: 100%; height: 100%",
+                told=True,
             )
         return {**row, **moved}
 

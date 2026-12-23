@@ -4,7 +4,8 @@
  * address of the player. The build writes it (player.py). A press puts the player into its place, starts the
  * video and takes the keyboard along. Before that, nothing is asked from the server of the video.
  *
- *   SK_PLAYER.link({player, href, title, source, style})   the same link, for a card that a script adds
+ *   SK_PLAYER.link({player, href, title, source, style, told})   the same link, for a card that a script adds;
+ *       `told`: the name stands above it already and is only heard
  *   SK_PLAYER.stop(node)                                   ends the video in `node`: its link is back
  *
  * There is one player at a time. The one before becomes its link again, so two videos never sound together, and
@@ -27,12 +28,12 @@
     return node;
   }
 
-  function link({player, href, title, source, style}) {
+  function link({player, href, title, source, style, told}) {
     const node = make('a', 'sk-player'), sign = document.createElementNS(PARTS, 'svg'), path = document.createElementNS(PARTS, 'path');
     for (const [name, value] of [['class', 'sk-player-sign'], ['viewBox', '0 0 24 24'], ['role', 'img'], ['aria-label', 'Play']]) sign.setAttribute(name, value);
     path.setAttribute('d', 'M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm0 2a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM10 8v8l6-4z');
     sign.append(path);
-    const name = make('span', 'sk-player-title', title || 'Video');
+    const name = make('span', told ? 'sk-player-title sk-player-told' : 'sk-player-title', title || 'Video');
     name.setAttribute('dir', 'auto');
     node.setAttribute('href', href);
     node.setAttribute('data-frame', player);

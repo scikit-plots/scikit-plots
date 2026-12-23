@@ -711,7 +711,7 @@ ASSET_JS = r"""/* Local gallery controls with optional, explicit saved additions
         if(isVideo){
           var wrapper=element('div','video_wrapper');
           wrapper.setAttribute('style','aspect-ratio: 16 / 9; max-width: 100%; position: relative; width: 560px');
-          wrapper.append(window.SK_PLAYER.link({player:'https://www.youtube.com/embed/'+ref.videoId,href:'https://youtu.be/'+ref.videoId,title:title,source:'YouTube',
+          wrapper.append(window.SK_PLAYER.link({player:'https://www.youtube.com/embed/'+ref.videoId,href:'https://youtu.be/'+ref.videoId,title:title,source:'YouTube',told:true,
             style:'border: 0; height: 100%; left: 0; position: absolute; top: 0; width: 100%; max-width: 100%'}));
           body.append(wrapper);
         }

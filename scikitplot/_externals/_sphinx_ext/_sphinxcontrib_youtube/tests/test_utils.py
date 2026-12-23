@@ -5,6 +5,7 @@ from __future__ import annotations
 import inspect
 
 import pytest
+from docutils import nodes
 
 from .. import utils
 
@@ -36,8 +37,7 @@ def _node(**over):
         "title": None,
         "load": "page",
     }
-    node.update(over)
-    return node
+    return nodes.Element(**{**node, **over})
 
 
 def _iframe(translator):

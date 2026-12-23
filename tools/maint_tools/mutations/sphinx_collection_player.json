@@ -256,6 +256,60 @@
       "new": "''"
     },
     {
+      "label": "a video in a card has no name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/player.py",
+      "old": "node.get(\"title\") or heading",
+      "new": "node.get(\"title\") or \"\""
+    },
+    {
+      "label": "a video has the name of its card although it has one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/player.py",
+      "old": "node.get(\"title\") or heading",
+      "new": "heading or node.get(\"title\") or \"\""
+    },
+    {
+      "label": "a name that the card shows is shown twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/player.py",
+      "old": "bool(name) and heading.startswith(name)",
+      "new": "False"
+    },
+    {
+      "label": "a name that nobody shows is only heard",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/player.py",
+      "old": "bool(name) and heading.startswith(name)",
+      "new": "bool(name)"
+    },
+    {
+      "label": "the name comes from around the card",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/player.py",
+      "old": "while card is not None and card.get(\"design_component\") != \"card\":",
+      "new": "while card is not None and card.parent is not None:"
+    },
+    {
+      "label": "a script shows a name twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-player.js",
+      "old": "told ? 'sk-player-title sk-player-told' : 'sk-player-title'",
+      "new": "'sk-player-title'"
+    },
+    {
+      "label": "the build shows a name twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/player.py",
+      "old": "\"sk-player-title sk-player-told\" if told else \"sk-player-title\"",
+      "new": "\"sk-player-title\""
+    },
+    {
+      "label": "the page does not learn what the card shows",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/utils.py",
+      "old": "attrs[\"style\"], told)",
+      "new": "attrs[\"style\"])"
+    },
+    {
+      "label": "a player that loads with the page has no name of its card",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/utils.py",
+      "old": "attrs[\"title\"] = name or ",
+      "new": "attrs[\"title\"] = node.get(\"title\") or "
+    },
+    {
       "label": "a directive cannot say when",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/utils.py",
       "old": "return node.get(\"load\") or getattr(config, \"video_load\", USUAL)",
@@ -270,8 +324,8 @@
     {
       "label": "the link leads to the player",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinxcontrib_youtube/utils.py",
-      "old": "link or attrs[\"src\"], node.get(\"title\")",
-      "new": "attrs[\"src\"], node.get(\"title\")"
+      "old": "link or attrs[\"src\"], name",
+      "new": "attrs[\"src\"], name"
     },
     {
       "label": "the option does not reach the page",

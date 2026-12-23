@@ -149,6 +149,8 @@ video_load = "press"  # conf.py: the default. "page" loads every player with the
 
 The rules, in `_static/sk-player.js`:
 
+- **Every video has a name**: its `:title:`, else the title of the card around it. Where the card shows that name already, the
+  link does not show it again, but whoever listens hears it.
 - **Nothing is asked before the press**, not even a picture. One press loads the player, starts it and takes the keyboard
   along. The player has the place of the link, so nothing on the page moves.
 - **One player at a time.** The one before becomes its link again: no two sounds at once, and a page with a thousand videos

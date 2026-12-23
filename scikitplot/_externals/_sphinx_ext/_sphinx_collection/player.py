@@ -38,6 +38,7 @@ from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from docutils import nodes
 from sphinx.errors import ConfigError
 
 SCRIPT = "sk-player.js"
@@ -77,7 +78,43 @@ def source_of(player):
     return SOURCES.get(host, host)
 
 
-def player_link(player, link, title="", style=""):
+def name_of(node):
+    """
+    Return the name of a video, and whether the card around it says that name already.
+
+    Parameters
+    ----------
+    node : docutils.nodes.Element
+        The video, in its place in the page.
+
+    Returns
+    -------
+    name : str
+        The title of the video, else the one of its card, else ``""``.
+    told : bool
+        Whether the title of the card begins with that name.
+
+    Notes
+    -----
+    **User note** -- A gallery of videos without ``:title:`` needs no change:
+    each video takes the name of its card. Without a name, whoever listens to
+    the page hears "Video" as often as there are videos.
+    """
+    card, heading = node.parent, ""
+    while card is not None and card.get("design_component") != "card":
+        card = card.parent
+    if card is not None:
+        titles = (
+            part.astext()
+            for part in card.findall(nodes.Element)
+            if part.get("design_component") == "card-title"
+        )
+        heading = " ".join(next(titles, "").split())
+    name = " ".join((node.get("title") or heading).split())
+    return name, bool(name) and heading.startswith(name)
+
+
+def player_link(player, link, title="", style="", told=False):
     """
     Write the link that stands in the place of a player.
 
@@ -92,6 +129,9 @@ def player_link(player, link, title="", style=""):
     style : str, default=""
         The place of the player, as inline style. The frame takes it over, so
         nothing on the page moves when the video starts.
+    told : bool, default=False
+        Whether the name stands above the link already. It is not shown twice
+        then, but whoever listens still hears it with the link.
 
     Returns
     -------
@@ -106,9 +146,10 @@ def player_link(player, link, title="", style=""):
     True
     """
     place = f' style="{escape(style)}"' if style else ""
+    kind = "sk-player-title sk-player-told" if told else "sk-player-title"
     return (
         f'<a class="sk-player" href="{escape(link)}" data-frame="{escape(player)}"{place}>{_SIGN} '
-        f'<span class="sk-player-title" dir="auto">{escape(title) or "Video"}</span> '
+        f'<span class="{kind}" dir="auto">{escape(title) or "Video"}</span> '
         f'<span class="sk-player-source">Plays from {escape(source_of(player))}</span></a>'
     )
 

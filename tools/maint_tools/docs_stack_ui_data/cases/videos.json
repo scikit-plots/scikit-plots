@@ -9,7 +9,10 @@
    "id": "video.waits-for-a-press",
    "title": "A page with videos asks nobody for them before a press",
    "kind": "normal",
-   "windows": ["desktop", "phone"],
+   "windows": [
+    "desktop",
+    "phone"
+   ],
    "steps": [
     "open | videos",
     "fetched | youtu | 0",
@@ -26,7 +29,10 @@
    "id": "video.one-at-a-time",
    "title": "The next video ends the one before",
    "kind": "normal",
-   "windows": ["desktop", "phone"],
+   "windows": [
+    "desktop",
+    "phone"
+   ],
    "hosts": [
     "video.example.org"
    ],
@@ -70,6 +76,17 @@
     "click | text: A box",
     "see | link: Play A video in a box Plays from YouTube",
     "not-see | css: iframe"
+   ]
+  },
+  {
+   "id": "video.in-a-card",
+   "title": "A video without a title has the name of its card",
+   "kind": "edge",
+   "steps": [
+    "open | videos",
+    "see | text: A video in a card",
+    "click | link: Play A video in a card Plays from YouTube",
+    "count | css: iframe[title='A video in a card'] | 1"
    ]
   },
   {

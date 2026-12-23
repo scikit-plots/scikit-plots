@@ -75,3 +75,14 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 9. → `iframe` is not visible
 
 </details>
+
+<details><summary><code>video.in-a-card</code> (edge) A video without a title has the name of its card</summary>
+
+`_sphinxcontrib_youtube` · sites: main · windows: desktop · effect: none
+
+1. Open the page *videos*
+2. → “A video in a card” is visible
+3. Press the link **Play A video in a card Plays from YouTube**
+4. → there are 1 of `iframe[title='A video in a card']`
+
+</details>

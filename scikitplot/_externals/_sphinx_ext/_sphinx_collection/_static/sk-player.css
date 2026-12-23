@@ -16,8 +16,8 @@
 }
 .sk-player-source { font-size:.85rem; line-height:1.35; color:var(--pst-color-text-muted,CanvasText); }
 .sk-player-frame { vertical-align:top; border:0; }
-/* A card of a gallery or a list has the name of its video above the link. Whoever listens still hears it with the link. */
-:is(.sk-collection,.learn-card) .sk-player-title { position:absolute; inline-size:1px; block-size:1px; clip-path:inset(50%); white-space:nowrap; }
+/* The card shows the name above the link already. Whoever listens still hears it with the link. */
+.sk-player-told { position:absolute; inline-size:1px; block-size:1px; clip-path:inset(50%); white-space:nowrap; }
 @media print {
   .video_wrapper:has(.sk-player) { inline-size:auto !important; aspect-ratio:auto !important; }
   .sk-player { position:static !important; inline-size:auto !important; block-size:auto !important; color:#000; background:none; }

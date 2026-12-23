@@ -63,6 +63,19 @@ def test_every_directive_writes_a_link_that_waits(build):
     ]
 
 
+def test_a_video_has_the_name_of_its_card(build):
+    """It is shown once, and whoever listens hears it with the link too."""
+    card = ".. card:: Oak\n\n   Words.\n\n   .. youtube:: {}\n".format(ID)
+    pages, told = build(
+        'extensions += ["sphinx_design"]',
+        waits=f"{card}\n.. card::\n\n   .. youtube:: {ID}\n      :title: Ash\n\n{card}      :title: Bark\n\n{card}      :title: Oak\n",
+        loads=card + "      :load: page\n")
+    assert told == ""
+    assert [(title.text, "sk-player-told" in title["class"]) for title in pages["waits"].select(".sk-player-title")] == [
+        ("Oak", True), ("Ash", False), ("Bark", False), ("Oak", True)]
+    assert pages["loads"].iframe["title"] == "Oak"
+
+
 def test_the_link_has_the_place_of_the_player(build):
     text = f".. youtube:: {ID}\n   :load: {{}}\n\n.. youtube:: {ID}\n   :load: {{}}\n   :height: 200px\n   :align: center\n"
     pages, _told = build(waits=text.format("press", "press"), loads=text.format("page", "page"))

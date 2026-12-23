@@ -74,7 +74,8 @@ shared provider validator.
 
 For YouTube, an enabled privacy mode uses the ``youtube-nocookie.com`` embed
 host.  Give every video a ``:title:``: readers see it before they press, and a
-screen reader names the player by it.
+screen reader names the player by it.  A video in a card needs none, because it
+takes the title of the card.
 
 Thumbnail downloads are opt-in
 ----------------------------------------------------------------------

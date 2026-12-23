@@ -26,3 +26,9 @@ Videos
 
    .. youtube:: M7lc1UVf-VE
       :title: A video in a box
+
+.. gallery-grid::
+   :grid-columns: 1 1 2 2
+
+   - title: A video in a card
+     content: '.. youtube:: 3Fp1zn5ao2M'

@@ -180,7 +180,7 @@ def test_a_video_loads_after_a_press_or_with_the_page():
     film = record("video", "A <film>", media={"youtube_id": "abcdefghijk"})
     waits, loads = rendered(app([film]), "video"), rendered(app([film], video_load="page"), "video")
     assert "<iframe" not in waits
-    assert '<span class="sk-player-title" dir="auto">A &lt;film&gt;</span>' in waits
+    assert '<span class="sk-player-title sk-player-told" dir="auto">A &lt;film&gt;</span>' in waits
     assert waits.count('class="sk-player"') == waits.count('data-embed="embed"') == 1
     assert Words(loads).links == ["video-a <film>/index.html", "https://www.youtube-nocookie.com/embed/abcdefghijk"]
     assert loads.count("<iframe") == 2  # noqa: PLR2004 - one is in the empty row

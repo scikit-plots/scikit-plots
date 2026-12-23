@@ -135,12 +135,13 @@ def test_a_press_beside_a_link_is_nothing():
     assert tell("return [press('#one'), frames().length];") == [False, 0]
 
 
-def test_a_script_writes_the_same_link_as_the_build():
-    built = M.player_link("https://www.youtube.com/embed/x", "https://youtu.be/x", "Trees & <b>")
+@pytest.mark.parametrize("told", [False, True])
+def test_a_script_writes_the_same_link_as_the_build(told):
+    built = M.player_link("https://www.youtube.com/embed/x", "https://youtu.be/x", "Trees & <b>", told=told)
     same, unnamed = tell("""
-      const made = window.SK_PLAYER.link({player: 'https://www.youtube.com/embed/x', href: 'https://youtu.be/x', title: 'Trees & <b>', source: 'YouTube'});
+      const made = window.SK_PLAYER.link({player: 'https://www.youtube.com/embed/x', href: 'https://youtu.be/x', title: 'Trees & <b>', source: 'YouTube', told: TOLD});
       const other = window.SK_PLAYER.link({player: 'https://a.example/', href: 'https://a.example/', title: '', source: 'A'});
       return [JSON.stringify(tree(made)) === JSON.stringify(tree(one('a'))), other.textContent];
-    """, built)
+    """.replace("TOLD", str(told).lower()), built)
     assert same
     assert unnamed == " Video Plays from A"

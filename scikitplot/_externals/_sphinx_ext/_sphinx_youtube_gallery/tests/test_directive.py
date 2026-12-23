@@ -1405,7 +1405,7 @@ class TestBuildVideos:
         (link,) = re.findall(r'<a class="sk-player"[^>]*>', result.html)
         assert f'href="https://youtu.be/{VID}?t=5"' in link
         assert f'data-frame="https://www.youtube-nocookie.com/embed/{VID}?start=5&amp;rel=0"' in link
-        assert '<span class="sk-player-title" dir="auto">T &quot;q&quot; &lt;i&gt;</span>' in result.html
+        assert '<span class="sk-player-title sk-player-told" dir="auto">T &quot;q&quot; &lt;i&gt;</span>' in result.html
         assert "Plays from YouTube" in result.html
         assert "<iframe" not in result.html
         assert "<i>" not in result.html

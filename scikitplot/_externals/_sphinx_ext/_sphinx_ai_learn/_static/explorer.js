@@ -141,7 +141,7 @@
       each('alt', (element, value) => { element.alt = value || ''; });
       each('title', (element, value) => { element.title = value; });
       each('embed', (element, value) => element.replaceWith(window.SK_PLAYER.link({
-        player: value, href: safeHref(record.href, root) || value, title: record.title, source: 'YouTube', style: 'width: 100%; height: 100%',
+        player: value, href: safeHref(record.href, root) || value, title: record.title, source: 'YouTube', told: true, style: 'width: 100%; height: 100%',
       })));
       nodes.set(record.id, node);
       return node;

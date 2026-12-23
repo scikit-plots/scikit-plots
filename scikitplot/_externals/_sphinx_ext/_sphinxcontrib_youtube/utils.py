@@ -156,7 +156,7 @@ from .._sphinx_youtube_core.reference import (
     parse_video_reference as _parse_video_reference,
 )
 from .._sphinx_youtube_core.video_options import LEAF_VIDEO_SPEC
-from .._sphinx_collection.player import USUAL, player_link
+from .._sphinx_collection.player import USUAL, name_of, player_link
 
 
 def parse_youtube_id(value):
@@ -488,9 +488,9 @@ def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr
     # otherwise opens that many YouTube connections on first paint.
     # The responsive wrapper above keeps default and fixed-width players at
     # their requested aspect ratio inside narrow cards.
-    attrs["title"] = node.get("title") or "{} video player".format(
-        node["platform"] or "embedded"
-    )
+    # A video without a title has the name of the card around it.
+    name, told = name_of(node)
+    attrs["title"] = name or "{} video player".format(node["platform"] or "embedded")
     attrs["loading"] = "lazy"
     if "max-width" not in attrs["style"]:
         attrs["style"] = attrs["style"] + "; max-width: 100%"
@@ -506,7 +506,7 @@ def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr
     # before the reader presses it (`_sphinx_collection/player.py`).
     if _loads(self, node) == "press":
         self.body.append(
-            player_link(attrs["src"], link or attrs["src"], node.get("title") or "", attrs["style"])
+            player_link(attrs["src"], link or attrs["src"], name, attrs["style"], told)
         )
         self.body.append("</div>")
         return
