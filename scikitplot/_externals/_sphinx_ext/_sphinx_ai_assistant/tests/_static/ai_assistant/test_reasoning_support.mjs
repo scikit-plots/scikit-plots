@@ -329,15 +329,31 @@ t('model true overrides config false',
     /ai-assistant-effort-change/.test(attach), true);
 }
 
+// ── only what a model offers is shown ──────────────────────────────────────
+{
+  const shown = (0, eval)('(' + extract('_reasoningShown') + ')');
+  const off = { effort: false, thinking: false, source: 'undeclared' };
+  const is = (model, support) => { const r = shown(model, Object.assign({}, off, support)); return r.effort + '/' + r.thinking; };
+  t('nothing offered, nothing shown', is({ id: 'a' }), 'false/false');
+  t('no model at all', is(null), 'false/false');
+  t('said to be without', is({ reasoning: false }), 'false/false');
+  t('each for itself', is({}, { effort: true }), 'true/false');
+  t('said to have Thinking, but its fields are missing', is({ reasoning: { effort: false, thinking: true } }), 'false/true');
+  t('both when a request with them failed', is({}, { source: 'fallback' }), 'true/true');
+  const sheet = extract('_appendModelSheetSections');
+  t('the line names what is missing',
+    /effortBlock\.hidden = !shown\.effort;\s*thinkingBlock\.hidden = !shown\.thinking;\s*missingNote\.hidden = shown\.effort && shown\.thinking;/.test(sheet), true);
+  t('nothing is announced that does not exist', /_FUTURE_|Coming soon|panel-future/.test(src), false);
+}
+
 // ── the sheet controls go inert, and say why ───────────────────────────────
 {
   t('an unsupported note exists',
     /var _REASONING_UNSUPPORTED_NOTE =/.test(src), true);
   const m = src.match(/var _REASONING_UNSUPPORTED_NOTE =\s*([\s\S]*?);\n/);
   const NOTE = (0, eval)('(' + m[1] + ')');
-  t('note states the consequence', /defaults/i.test(NOTE), true);
-  t('note states the controls are inactive', /inactive/i.test(NOTE), true);
-  t('note names who can change it', /conf\.py/.test(NOTE), true);
+  t('note states the consequence', /uses its own/i.test(NOTE), true);
+  t('note names where it can be repaired', /Customize/.test(NOTE), true);
   // The panel only knows what was declared; it must not assert a fact about
   // the model itself.
   t('note does not blame the model',

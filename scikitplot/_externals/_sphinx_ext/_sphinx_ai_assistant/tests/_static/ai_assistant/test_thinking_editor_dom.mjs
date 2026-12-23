@@ -45,7 +45,7 @@ const fallback = extract('_fetchWithReasoningFallback');
 t('Thinking editor is its own sheet section',
   /_buildSheetSection\(\s*'Customize thinking'/.test(editor), true);
 t('Thinking editor is appended next to Thinking section',
-  /sheet\.appendChild\(thinkingSection\);\s*sheet\.appendChild\(thinkingEditor\.section\);/.test(sections), true);
+  /thinkingBlock\.appendChild\(thinkingSection\);\s*thinkingBlock\.appendChild\(thinkingEditor\.section\);/.test(sections), true);
 t('custom-model form no longer exposes raw Thinking field',
   /_frow\('Thinking field'/.test(custom), false);
 t('custom-model form exposes boolean Thinking support',

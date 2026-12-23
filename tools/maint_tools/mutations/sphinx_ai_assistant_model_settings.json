@@ -1,0 +1,47 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_reasoning_support or test_model_overrides"
+  ],
+  "mutations": [
+    {
+      "label": "dead buttons are shown again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            effortBlock.hidden = !shown.effort;\n",
+      "new": "            effortBlock.hidden = false;\n"
+    },
+    {
+      "label": "fields that are missing cannot be repaired",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            thinking: support.thinking || failed || said.thinking === true",
+      "new": "            thinking: support.thinking || failed"
+    },
+    {
+      "label": "a failed request hides the settings",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var failed = support.source === 'fallback';",
+      "new": "        var failed = false;"
+    },
+    {
+      "label": "the kind of Thinking is not kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                spec.thinkingMode = thinkingSel.value;\n",
+      "new": ""
+    },
+    {
+      "label": "another field name is overwritten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (typeof spec.thinkingParam !== 'string') spec.thinkingParam = 'thinking';",
+      "new": "                spec.thinkingParam = 'thinking';"
+    }
+  ]
+}
