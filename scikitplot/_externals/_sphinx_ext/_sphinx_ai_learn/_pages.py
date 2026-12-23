@@ -317,16 +317,15 @@ def find(directive, identity):
 
 def sections(subject, app=None):
     """Return all parts of a record, written or not, in the order of its page."""
-    return page_order(
-        subject,
-        topic_sections(
+    if subject["kind"] == "topic":
+        specs = topic_sections(
             subject,
             prompts=_prompts(app) if app is not None else None,
             skills=_skills(app) if app is not None else None,
         )
-        if subject["kind"] == "topic"
-        else detail_sections(subject),
-    )
+    else:
+        specs = detail_sections(subject)
+    return page_order(subject, specs)
 
 
 def related_records(subject, catalog):

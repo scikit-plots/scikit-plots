@@ -25,6 +25,7 @@ Seen in Chrome on 2026-12-23, "Bayesian Regression" as the template publishes it
 | What the reader sees | Why it does not help |
 |---|---|
 | "1 sources", "Revision tree-ed5f2baf73feac68" in the head | words of the authors, and grammar |
+| *Explore a topic* with *Mode: Research* | it always answers "Research generation will be available when the AI connection is configured" (`topic.js`), also with one |
 | Five questions under *Continue Learning* | they are not links: the reader has to type them again somewhere |
 | *Generate AI Overview* at the head and *Generate Now* below the summary | two ways to write the same text: a published overview becomes the summary |
 

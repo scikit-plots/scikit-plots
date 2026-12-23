@@ -19,14 +19,14 @@ named with a way to make it.
 
 ## Current evidence
 
-Main `26ec38f4`. None of the 18 topics of Learn and the template has an open problem, so no reader of a topic sees that the site
-collects them. The studio exists (`open-problems/new`), but a link to it from a topic would promise too much: `record-generation.js`
-reads `?subject=` from the address for a source only (`kind === 'source' && attachment.subject_id`), so the form would open empty and
-the problem would belong to no topic.
+Main `26ec38f4`. The two topics of the template have no open problem, and nothing on their pages says that the site collects them. The
+16 topics of Learn have one to three each: the page shows them, without a way to add another. The studio exists
+(`open-problems/new`), but a link to it from a topic would promise too much: `record-generation.js` reads `?subject=` from the address
+for a source only (`kind === 'source' && attachment.subject_id`), so the form would open empty and the problem would belong to no topic.
 
 ## Expected behavior
 
-- *Open Problems* stands between *Skills* and *Continue Learning* on every topic of a site that has the studio, with one button.
+- *Open Problems* stands between *Skills* and *Continue Learning* on every topic of a site that has the studio, with one button to add one.
 - The studio opens with the topic as its context, says so, and the published problem is linked with the topic.
 
 ## Affected paths and ownership

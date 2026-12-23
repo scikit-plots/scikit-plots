@@ -2106,8 +2106,10 @@ GROUP_WORDS = {
         "media",
         "Media",
         "",
-        "Nobody has made these yet. Press one to make it. It stays in your browser "
-        "until you propose it for review.",
+        (
+            "Nobody has made these yet. Press one to make it. It stays in your browser "
+            "until you propose it for review."
+        ),
     ),
     "prompts": (
         "topic-prompts",
@@ -2125,8 +2127,10 @@ GROUP_WORDS = {
         "missing",
         "Not written yet",
         "",
-        "Nobody has written these yet. Press one to write it. It stays in your "
-        "browser until you propose it for review.",
+        (
+            "Nobody has written these yet. Press one to write it. It stays in your "
+            "browser until you propose it for review."
+        ),
     ),
 }
 
