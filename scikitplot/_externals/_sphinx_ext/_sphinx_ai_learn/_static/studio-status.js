@@ -51,10 +51,21 @@
     return describe('ready', place, 'Connected to ' + where + '.');
   }
 
-  function backendFor(entry, model) {
-    var rows = entry.backends;
+  function rowFor(rows, model) {
     return rows.find(function (b) { return b.id === model; }) ||
       rows.find(function (b) { return b.id.slice(-2) === '/*' && model.indexOf(b.id.slice(0, -1)) === 0; }) || null;
+  }
+
+  /**
+   * The provider and the model of "model@provider", the form a site with several
+   * providers uses; null for any other name or when the service does not list it.
+   */
+  function routeFor(providers, model) {
+    var at = model.lastIndexOf('@');
+    var provider = at > 0 && providers.find(function (p) { return p && p.id === model.slice(at + 1) && Array.isArray(p.models); });
+    var row = provider && rowFor(provider.models.filter(function (m) { return m && typeof m.id === 'string'; }), model.slice(0, at));
+    return row ? {model: model.slice(0, at), name: String(provider.name || provider.id).slice(0, 40),
+      reason: provider.state === 'refused' ? String(provider.reason || 'refused') : String(row.reason || '')} : null;
   }
 
   /** Why a provider cannot answer now, from the catalog's reason. */
@@ -65,14 +76,21 @@
     'model-not-served': 'The AI provider no longer serves this site\'s models.'
   };
 
-  /** Text generation for the selected model, from the proxy's catalog row. */
-  function describeGeneration(entry, model) {
+  /** Text generation for the selected model, from the proxy's catalog row and its list of providers. */
+  function describeGeneration(entry, model, providers) {
     model = String(model || '');
     if (!entry) return describe('pending', 'Unknown', 'This AI service does not say which models it serves.');
     var why = Object.prototype.hasOwnProperty.call(HELD_BACK, entry.reason) ? HELD_BACK[entry.reason] : '';
     if (entry.state === 'unavailable') return describe('off', 'Unavailable', why || 'This AI service has no text model available now.');
     if (!model) return describe('pending', 'Choose a model', 'Choose a model to generate a draft.');
-    var backend = backendFor(entry, model);
+    var route = routeFor(providers || [], model);
+    if (route) {
+      var held = Object.prototype.hasOwnProperty.call(HELD_BACK, route.reason) ? ' ' + HELD_BACK[route.reason] : '';
+      return route.reason
+        ? describe('off', 'Unavailable', route.name + ' does not answer now for ' + route.model + '.' + held + ' Choose another model.')
+        : describe('ready', 'Ready', 'Drafts are written by ' + route.model + ' from ' + route.name + '.');
+    }
+    var backend = rowFor(entry.backends, model);
     if (!backend) return describe('pending', 'Model not listed', 'This AI service does not list ' + model + ', so it may refuse it.');
     if (backend.execution === 'test') return describe('test', 'Test model', model + ' is a test model: it returns sample text, not a real draft.' + (why ? ' ' + why : ''));
     return describe('ready', 'Ready', 'Drafts are written by ' + model + '.');
@@ -150,7 +168,7 @@
       if (publishes) {
         var generation = mode.state !== 'ready'
           ? describe(mode.state, mode.state === 'pending' ? 'Checking' : 'Unavailable', mode.detail)
-          : describeGeneration(facts.entry, selectedModel());
+          : describeGeneration(facts.entry, selectedModel(), facts.providers);
         publication = describePublication(waiting ? 'pending' : facts.publication, facts.doc);
         paint(list, 'generation', generation);
         paint(list, 'publication', publication);
@@ -175,6 +193,8 @@
         if (current !== serial) return;
         facts.reachable = true;
         facts.entry = ui().catalogEntry(packet.body, 'text');
+        var choice = facts.entry && packet.body.capabilities.generation_catalog.text_choice;
+        facts.providers = choice && Array.isArray(choice.providers) ? choice.providers : [];
         render();
       }).catch(function (error) {
         if (current !== serial) return;

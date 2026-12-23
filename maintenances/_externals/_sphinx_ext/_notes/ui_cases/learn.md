@@ -26,6 +26,19 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>learn.status-of-one-provider</code> (normal) A model chosen from one provider is named with it, not called unknown</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new topic*
+2. → `[data-studio-status-line]` says `Drafts are written by`
+3. Press the button **Try a different model**
+4. Press the menuitem **writer · Empty AI…**
+5. → `[data-studio-status-line]` says `from Empty AI`
+6. → `[data-studio-status-line]` does not say `does not list`
+
+</details>
+
 <details><summary><code>learn.generate-topic</code> (normal) Write a topic draft, copy it, download it, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
