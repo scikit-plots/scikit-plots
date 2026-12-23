@@ -311,6 +311,41 @@
    ]
   },
   {
+   "id": "models.not-stored-is-said",
+   "title": "A browser that keeps nothing: the model works, and the reader knows it will be gone",
+   "kind": "failure",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "Nothing was said, and after a reload the model was gone (until 23 December 2026).",
+   "steps": [
+    "open | guide",
+    "no-room | ai-assistant",
+    "open | guide",
+    "click-if | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "not-see | css: .ai-assistant-panel-store-note",
+    "click | css: .ai-assistant-panel-custom-new-btn",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input | demo/writer",
+    "click | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn",
+    "wait | 0.4",
+    "says | css: .ai-assistant-panel-store-note | your changes are gone after a reload",
+    "fill | searchbox: Search models | mine",
+    "wait | 0.4",
+    "click | css: .ai-assistant-panel-model-row[data-id='mine'] input",
+    "wait | 0.5",
+    "fill | textbox: Your question | Hello?",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-bubble--assistant | of the test model."
+   ]
+  },
+  {
    "id": "models.form-keeps-its-draft",
    "title": "What was typed into the model form comes back with it",
    "kind": "edge",

@@ -668,6 +668,37 @@ A second press on Add model, or Edit at another model, emptied up to eight field
 
 </details>
 
+<details><summary><code>models.not-stored-is-said</code> (failure) A browser that keeps nothing: the model works, and the reader knows it will be gone</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+Nothing was said, and after a reload the model was gone (until 23 December 2026).
+
+1. Open the page *guide*
+2. Let the browser refuse to store entries that begin with `ai-assistant` from the next page on, as when it is full
+3. Open the page *guide*
+4. Press the button **Open AI Assistant** if it is shown
+5. Wait 1 s
+6. Press the button **Model Configuration…**
+7. Wait 0.6 s
+8. → `.ai-assistant-panel-store-note` is not visible
+9. Press `.ai-assistant-panel-custom-new-btn`
+10. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
+11. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
+12. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn`
+13. Wait 0.4 s
+14. → `.ai-assistant-panel-store-note` says `your changes are gone after a reload`
+15. Type into the searchbox **Search models**: `mine`
+16. Wait 0.4 s
+17. Press `.ai-assistant-panel-model-row[data-id='mine'] input`
+18. Wait 0.5 s
+19. Type into the textbox **Your question**: `Hello?`
+20. Press the key `Enter`
+21. Wait 1.5 s
+22. → `.ai-assistant-panel-bubble--assistant` says `of the test model.`
+
+</details>
+
 <details><summary><code>models.own-key-refused</code> (failure) A wrong key is said at the form, before a question is asked</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
