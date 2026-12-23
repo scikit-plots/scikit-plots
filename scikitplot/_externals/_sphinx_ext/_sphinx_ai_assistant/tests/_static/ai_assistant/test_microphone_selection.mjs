@@ -27,40 +27,26 @@ const t = (name, got, want) => {
 };
 
 const body = extract('_selectMicDevice');
-t('selection no longer performs capture verification', body.includes('getUserMedia('), false);
-t('selection uses canonical setter', body.includes('_setMicDevice(requestedId)'), true);
-t('selection explains deferred verification', /verified when recording starts/.test(body), true);
+t('selection performs no capture', body.includes('getUserMedia('), false);
 
 // Execute the actual function with tiny dependency stubs. The critical
-// guarantee is synchronous commit before this call returns.
-globalThis._isListening = false;
-globalThis._speechStartPending = false;
-let selected = null;
-let notice = null;
-globalThis._setMicDevice = (id) => { selected = id; };
-globalThis.showNotification = (msg) => { notice = msg; };
+// guarantee is synchronous commit before this call returns. What is recorded
+// then runs in test_microphone.mjs.
+let done = [];
+globalThis._mic = { wanted: false };
+globalThis._setMicDevice = (id) => { done.push(id); };
+globalThis._stopListening = () => { done.push('stop'); };
+globalThis._listen = () => { done.push('listen'); };
 const select = (0, eval)('(' + body + ')');
 
-select('communications');
-t('communications pseudo-device commits immediately', selected, 'communications');
-t('selection status is immediate', /Microphone selected/.test(notice || ''), true);
-
-selected = null;
+for (const id of ['communications', 'physical-device-123', 'default']) {
+  done = [];
+  select(id);
+  t(id + ' commits immediately', done.join(), id);
+}
+_mic.wanted = true; done = [];
 select('physical-device-123');
-t('physical device commits immediately', selected, 'physical-device-123');
-
-selected = null;
-select('default');
-t('default route commits immediately', selected, 'default');
-
-// Recording must still verify the selected route and fail closed. The picker
-// fix must never reintroduce silent fallback to another physical microphone.
-const toggle = extract('_toggleSpeechRecognition');
-t('recording uses selected-device constraints',
-  toggle.includes('getUserMedia(_micConstraintsForDevice(_micDeviceId))'), true);
-t('recording reports unavailable selection',
-  toggle.includes('Selected microphone is unavailable'), true);
-t('recording does not advertise fallback', /using browser default/i.test(toggle), false);
+t('while somebody speaks the new one takes over', done.join(), 'physical-device-123,stop,listen');
 
 // UI state remains ordinary radio semantics and the whole selected row receives
 // a persistent visual treatment, not only the tiny check icon.

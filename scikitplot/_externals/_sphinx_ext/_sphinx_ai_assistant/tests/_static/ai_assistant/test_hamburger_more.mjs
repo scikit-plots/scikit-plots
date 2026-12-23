@@ -42,7 +42,7 @@ t('Usage Policy defaults fail-safe around sensitive data', /passwords, API keys,
 t('Keyboard shortcut sheet has stable id', /ai-assistant-panel-shortcuts-sheet/.test(shortcuts));
 t('shortcut sheet is generated from live registry', /_MENU_ITEMS\.filter/.test(shortcuts));
 t('shortcut sheet lists the keys the menu has, so none of a disabled feature', /works\[spec\.key\.toUpperCase\(\)\]/.test(shortcuts) && /menu\._accelerators/.test(shortcuts));
-t('shortcut sheet lists microphone keys only with speech recognition', /if \(_speechSupported\(\) &&[^{]*\{\s*sectionTitle\('Microphone'\)/.test(shortcuts));
+t('shortcut sheet lists microphone keys only with speech recognition', /if \(_canSpeak\(cfg\) &&[^{]*\{\s*sectionTitle\('Microphone'\)/.test(shortcuts));
 t('state sheets are drawn when they open', /sheet\._beforeOpen = draw/.test(shortcuts) && /target\._beforeOpen\(\);\s*_allPanelSheets/.test(src));
 t('shortcut sheet maps Escape to panel close', /shortcutRow\('Close AI Assistant', \['Escape'\]/.test(shortcuts));
 t('shortcut sheet explains transient/live-response priority', /stops the microphone or an answer/.test(shortcuts));

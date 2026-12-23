@@ -1505,39 +1505,6 @@
     border-color: rgba(231, 76, 60, 0.70);
 }
 
-/* Banner mini soundbar — rendered inline inside the banner button while recording.
- * 5 bars driven by JS RMS amplitude; shown only when Web Audio graph is live.
- * Uses currentColor so bars inherit the recording red (#e74c3c) automatically. */
-.ai-assistant-banner-soundbar {
-    display: inline-flex;
-    align-items: flex-end;
-    gap: 2px;
-    height: 14px;
-    flex-shrink: 0;
-    margin-left: 2px;
-    overflow: hidden;
-}
-
-.ai-assistant-banner-soundbar-bar {
-    display: block;
-    width: 2px;
-    height: 2px;
-    min-height: 2px;
-    border-radius: 2px;
-    flex-shrink: 0;
-    background: currentColor;      /* inherits #e74c3c from .recording rule */
-    opacity: 0.80;
-    transition: height 0.07s ease-out;
-    will-change: height;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .ai-assistant-banner-soundbar-bar {
-        transition: none;
-        height: 4px;               /* static mid-height — visible but not distracting */
-    }
-}
-
 /* ─── Floating "Ask AI" trigger icon ─────────────────────────────────────── */
 /*
  * When the panel is minimized (or not yet opened), a compact pill-shaped
@@ -6521,14 +6488,16 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     height: 0.55rem; /* ≥ popup gap of 0.45rem */
 }
 
-/* ─── Right-side expand button wrapper ───────────────────────────────────── */
+/* ─── Expand button wrapper ───────────────────────────────────── */
 /*
- * Mirrors Claude.ai's left-side settings-reveal pattern but placed to the
- * RIGHT of the mic button so the layout reads:  [mic] [expand ▲]
+ * Claude.ai's left-side settings-reveal:  [expand ▲] [mic]
+ * The microphone stays under the pointer when the slot opens. On the other
+ * side the slot pushed it away, and the click met the options instead.
  *
- * width: 0 + overflow:hidden collapses the expand slot from view.
- * On wrapper hover the slot opens to 2rem (32 px) — the same hit-area as
- * every other footer icon button — revealing the chevron expand button.
+ * width: 0 + overflow:hidden collapses the expand slot from view. It opens to
+ * 2rem (32 px) — the same hit-area as every other footer icon button — for the
+ * pointer, for the keyboard, while the microphone listens and while the options
+ * are open.
  *
  * The transition (width 0.15s) matches Claude's duration-150 utility.
  */
@@ -6541,7 +6510,7 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     transition: width 0.15s ease-out;
 }
 
-.ai-assistant-mic-wrapper:hover .ai-assistant-mic-expand-wrapper {
+.ai-assistant-mic-wrapper:is(:hover, :focus-within, :has(.recording, [aria-expanded="true"])) .ai-assistant-mic-expand-wrapper {
     width: 2rem;   /* 32 px — matches other footer icon-button hit-areas */
 }
 
@@ -6583,7 +6552,7 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
 }
 
 /* Button fades in as the expand-wrapper width opens */
-.ai-assistant-mic-wrapper:hover .ai-assistant-mic-expand-btn {
+.ai-assistant-mic-wrapper:is(:hover, :focus-within, :has(.recording, [aria-expanded="true"])) .ai-assistant-mic-expand-btn {
     opacity: 1;
 }
 
@@ -6655,7 +6624,7 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
         height: 2.5rem;
     }
     .ai-assistant-mic-expand-wrapper,
-    .ai-assistant-mic-wrapper:hover .ai-assistant-mic-expand-wrapper {
+    .ai-assistant-mic-wrapper:is(:hover, :focus-within, :has(.recording, [aria-expanded="true"])) .ai-assistant-mic-expand-wrapper {
         width: 2.5rem;
     }
     .ai-assistant-mic-expand-btn {

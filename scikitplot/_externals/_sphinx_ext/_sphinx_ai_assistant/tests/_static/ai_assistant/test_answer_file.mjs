@@ -29,6 +29,7 @@ function browserStore(disk, broken) {
 function page(disk, options = {}) {
   const said = [], sent = [], shown = [];
   const c = vm.createContext({
+    _mic: { wanted: false },
     window: { indexedDB: browserStore(disk, options.broken) }, setTimeout, Date, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
     localStorage: { getItem: (k) => local[k] ?? null, setItem: (k, v) => { local[k] = v; }, removeItem: (k) => { delete local[k]; } },
     document: { getElementById: () => null }, crypto: globalThis.crypto, _persistEnabled: () => options.remember !== false,

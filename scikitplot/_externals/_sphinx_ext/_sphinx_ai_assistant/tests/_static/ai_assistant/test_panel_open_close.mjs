@@ -24,7 +24,7 @@ function reader() {
   const page = { activeElement: 'opener' };
   const context = vm.createContext({
     _aiPanelEl: panel, createAIPanel: () => panel, _refreshModelCatalog() {}, _closeAttachmentPreview() {},
-    _stopSpeechRecognition() {}, _autoResizeInput() {},
+    _stopListening() { state.listens = false; }, _autoResizeInput() {},
     _applyPanelTriggerVisibility: (s) => { state.pill = s; },
     document: { getElementById: (name) => (name === 'ai-assistant-panel-input' ? { focus: () => { state.focused++; page.activeElement = 'in the panel'; } } : null), get activeElement() { return page.activeElement; }, body: 'body' },
     _aiTriggerEl: 'pill', _giveKeyboard: (all) => { state.at = all.filter(Boolean)[0]; },
@@ -51,6 +51,7 @@ for (const leave of ['closeAIPanel', 'minimizeAIPanel']) {
   }
   const r = reader(); r.do('_openAIPanel'); r.wait(1000); r.do(leave); r.wait(1000);
   t(`${leave}: the panel is gone, its button is there`, r.panel.style.display === 'none' && r.state.pill === (leave === 'closeAIPanel' ? 'idle' : 'minimized'));
+  t(`${leave}: the microphone does not go on behind it`, r.state.listens === false);
 }
 {
   const r = reader(); r.do('_openAIPanel'); r.wait(1000);

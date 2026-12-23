@@ -37,6 +37,8 @@ function panel({ touch = false } = {}) {
   const calls = [];
   const clock = { now: 1000 };
   const api = new Function('document', 'window', 'calls', 'clock', `
+    var _heard = 'a phrase', listens = true;
+    function _stopListening() { listens = false; }
     var _panelActiveRequestToken = null, _attachmentStagePending = 0, _composerReplayAttachmentContext = '', sent = null;
     var ICONS = { send: 'SEND', stopSquare: 'STOP' }, Date = { now: function () { return clock.now; } };
     function _composerAttachmentUsableCount() { return 0; }
@@ -57,7 +59,7 @@ function panel({ touch = false } = {}) {
       press: function () { listener(); }, submit: handleAIPanelSubmit, after: _composerAfterQuestion, waits: _setQuestionWaits,
       begin: function () { _panelActiveRequestToken = {}; _questionOnItsWay = null; _composerAfterQuestion(input); },
       end: function () { _panelActiveRequestToken = null; _composerAfterAnswer(); if (sent) sent(); },
-      waiting: function () { return _questionWaits; }, runs: _answerRuns, update: _updateSendBtnState,
+      speaks: function () { return !!_heard || listens; }, waiting: function () { return _questionWaits; }, runs: _answerRuns, update: _updateSendBtnState,
     };`)(document, { matchMedia: () => ({ matches: touch }) }, calls, clock);
   const [input, send, note] = ['input', 'send', 'wait-note'].map(id => document.nodes['ai-assistant-panel-' + id]);
   return { ...api, input, send, note, calls, clock, document,
@@ -102,6 +104,9 @@ function panel({ touch = false } = {}) {
   eq(p.calls, ['field'], 'Enter twice before the question is on its way is one question');
   p.submit({ text: 'Ask again' });
   eq(p.calls, ['field', 'Ask again'], 'a question from elsewhere is another one');
+  eq(p.speaks(), false, 'it goes as it stands: the microphone ends, and words that come later are not added');
+  const q = panel(); q.submit({ text: 'Ask again' });
+  eq(q.speaks(), true, 'a question from elsewhere leaves the one that is being spoken alone');
   p.begin(); p.submit();
   eq(p.calls.length, 3, 'once it is in the conversation the next can go to its check');
   p.end(); await Promise.resolve(); await Promise.resolve();

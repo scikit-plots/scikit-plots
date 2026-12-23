@@ -8,8 +8,10 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const js = fs.readFileSync(process.argv[2] || new URL('../../../_static/ai-assistant.js', import.meta.url), 'utf8');
-const from = js.indexOf('    function _whatLeaves(');
-const code = js.slice(from, js.indexOf('\n    }\n', from) + 7);
+const code = ['_whatLeaves', '_canSpeak'].map((name) => {
+  const from = js.indexOf(`    function ${name}(`);
+  return js.slice(from, js.indexOf('\n    }\n', from) + 7);
+}).join('\n');
 
 function rows({ cfg = {}, model = { id: 'm', provider: 'nebius' }, profile = 'https://proxy.example.com', speech = false } = {}) {
   const at = (path) => (profile ? profile + path : '');
@@ -23,7 +25,7 @@ function rows({ cfg = {}, model = { id: 'm', provider: 'nebius' }, profile = 'ht
     _EP: { hasProfiles: () => Boolean(profile), resolveEndpoint: (key) => at(`/v1/${key}`) },
     _resolveFeedbackReviewEndpoint: () => at('/v1/feedback/review'),
     _resolveContributionEndpoint: () => at('/v1/contribute'),
-    _speechSupported: () => speech,
+    window: speech ? { webkitSpeechRecognition: function () {} } : {},
   });
   vm.runInContext(code, context);
   return Object.fromEntries(context._whatLeaves({ panelApiEnabled: true, ...cfg }).map((row) => [row.id, row]));

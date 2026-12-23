@@ -879,11 +879,12 @@ ai_assistant_panel_page_help = True
 # support the Web Speech API and will never show the banner even when True.
 #
 # User note:
-#   No audio is sent to any server — speech recognition runs entirely in
-#   the browser via the platform's built-in speech engine.
+#   The browser turns the sound into text, and this page gets the text only.
+#   Some browsers, Chrome among them, send the sound to a service of their
+#   maker for that. The privacy text of the panel says so.
 #   The mic button inside the input group is also hidden when False.
 ai_assistant_panel_speak_banner = True
-ai_assistant_panel_mic_space_shortcut = True  # hold Space inside panel to push-to-talk
+ai_assistant_panel_mic_space_shortcut = True  # hold Space on the microphone button to speak
 
 # Type:    str
 # Default: "Ask AI"

@@ -6657,8 +6657,7 @@ def add_ai_assistant_context(
         "panelSpeakBanner": _cfg_bool(
             app.config, "ai_assistant_panel_speak_banner", True
         ),
-        # Hold-Space push-to-talk inside the assistant panel. The shortcut
-        # never claims Space while typing or outside the panel.
+        # Hold Space on the microphone button to speak until it is let go.
         "panelMicSpaceShortcut": _cfg_bool(
             app.config, "ai_assistant_panel_mic_space_shortcut", True
         ),
@@ -7472,9 +7471,8 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.add_config_value("ai_assistant_panel_page_help", True, "html")
     app.add_config_value("ai_assistant_panel_speak_banner", True, "html")
     # ``ai_assistant_panel_mic_space_shortcut`` (bool, default True)
-    #     Enable hold-Space push-to-talk while focus/interaction is inside the
-    #     assistant panel. Text entry, IME composition, menus/sheets, and the
-    #     surrounding documentation page keep normal Space behavior.
+    #     Hold Space on the microphone button to speak until it is let go.
+    #     A short press switches, as on every button.
     app.add_config_value("ai_assistant_panel_mic_space_shortcut", True, "html")
     app.add_config_value("ai_assistant_panel_trigger_label", "Ask AI", "html")
     app.add_config_value("ai_assistant_panel_start_minimized", True, "html")

@@ -97,6 +97,9 @@ VERBS = {
     "double-click": (1, 1, "Press {0} twice, quickly"),
     "click-if": (1, 1, "Press {0} if it is shown"),
     "click-then": (2, 2, "Press {0} and at once the button **{1}**"),
+    "hold": (2, 2, "Hold {0} down for {1} s, then let go"),
+    "point": (1, 1, "Put the mouse pointer on {0} and leave it there"),
+    "click-here": (0, 0, "Press the mouse button without moving the pointer"),
     "press": (1, 1, "Press the key `{0}`"),
     "press-as": (2, 2, "Press the keys `{0}` on a keyboard that types `{1}` with them"),
     "compose": (2, 2, "Type `{1}` into {0} with an input method and do not confirm it yet"),
@@ -110,6 +113,9 @@ VERBS = {
     "connection": (1, 1, "Switch the internet connection {0}"),
     "store": (2, 2, "Put `{1}` into the browser storage entry `{0}` (`name…`: into every entry that begins so; there must be one)"),
     "elsewhere": (2, 2, "In another tab, put `{1}` into the browser storage entry `{0}`"),
+    "microphone": (1, 1, "Have a microphone at the computer: `{0}`"),
+    "hear": (1, 1, "Say `{0}`"),
+    "hear-part": (1, 1, "Say `{0}`, and the sentence goes on"),
     "refuse-storage": (0, 0, "Let the browser refuse its database from now on, as some private windows do"),
     "no-room": (1, 1, "Let the browser refuse to store entries that begin with `{0}` from the next page on, as when it is full"),
     "see": (1, 1, "→ {0} is visible"),
@@ -134,7 +140,7 @@ VERBS = {
 }
 #: Verbs whose first argument is a target.
 AIMED = (
-    "see", "not-see", "click", "double-click", "click-if", "click-then", "enabled", "disabled", "focus-in",
+    "see", "not-see", "click", "double-click", "click-if", "click-then", "hold", "point", "enabled", "disabled", "focus-in",
     "reachable", "whole", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
 )
 ROLES = (
@@ -156,6 +162,60 @@ SERVICES = {
 #: What ``answer`` can make a service do: no connection, an answer that gets lost
 #: on the way back, or no answer at all.
 ANSWERS = ("offline", "lost", "silent")
+#: What ``microphone`` can give: one that works, two of them, or one that the
+#: browser refuses to the page.
+MICROPHONES = ("works", "two", "blocked")
+#: Stands in for the speech recognition of the browser, which needs a service of
+#: its maker. It behaves like the one of Chrome: it takes only one start at a
+#: time, refuses a track that is none, sends the last words after ``stop`` and
+#: ends a moment later. ``__hear`` is what somebody says; words from a microphone
+#: that the reader chose carry its name.
+_SPEECH = """(kind) => {
+  let now = null;
+  class Recognition {
+    start(...given) {
+      if (given.length && !(given[0] instanceof MediaStreamTrack)) throw new TypeError('not a MediaStreamTrack');
+      if (this.runs) throw new DOMException('started already', 'InvalidStateError');
+      this.runs = true; this.results = []; this.from = given.length ? ` (${given[0].from})` : ''; now = this;
+      setTimeout(() => kind === 'blocked' ? this.ends('not-allowed') : this.onstart && this.onstart({}), 60);
+    }
+    ends(error) {
+      this.runs = false;
+      if (error && this.onerror) this.onerror({error});
+      if (this.onend) this.onend({});
+    }
+    says(text, isFinal) {
+      const last = this.results.length - 1, at = last >= 0 && !this.results[last].isFinal ? last : last + 1;
+      this.results[at] = Object.assign([{transcript: text}], {isFinal});
+      if (this.onresult) this.onresult({resultIndex: at, results: this.results});
+    }
+    stop() {
+      setTimeout(() => {
+        const last = this.results[this.results.length - 1];
+        if (last && !last.isFinal) this.says(last[0].transcript, true);
+        this.ends();
+      }, 300);
+    }
+    abort() { this.runs = false; setTimeout(() => this.ends('aborted'), 10); }
+  }
+  window.SpeechRecognition = window.webkitSpeechRecognition = Recognition;
+  window.__hear = (text, isFinal) => {
+    if (!now || !now.runs) throw new Error('nobody listens');
+    now.says(text + now.from, isFinal);
+  };
+  const inputs = ['default', 'desk', 'headset'].slice(0, kind === 'two' ? 3 : 2);
+  navigator.mediaDevices.enumerateDevices = async () => inputs.map(
+    deviceId => ({kind: 'audioinput', deviceId, label: 'Microphone ' + deviceId}));
+  navigator.mediaDevices.getUserMedia = async wanted => {
+    if (kind === 'blocked') throw new DOMException('denied', 'NotAllowedError');
+    const stream = new AudioContext().createMediaStreamDestination().stream;
+    stream.getAudioTracks()[0].from = wanted.audio.deviceId ? wanted.audio.deviceId.exact : 'any';
+    return stream;
+  };
+  const ask = navigator.permissions.query.bind(navigator.permissions);
+  navigator.permissions.query = async what => what.name === 'microphone'
+    ? {state: kind === 'blocked' ? 'denied' : 'granted'} : ask(what);
+}"""
 #: Services whose use costs the site a request to a model.
 _MODEL_SERVICES = ("chat", "documents", "pictures", "speech", "videos")
 #: Hosts a page may talk to besides the site and its proxy.
@@ -201,6 +261,8 @@ def split_step(step):
         raise UIError(f"unknown service {rest[0]!r} in {step!r}; one of {', '.join(SERVICES)}")
     if verb == "answer" and rest[1] not in ANSWERS and not re.fullmatch(r"[45]\d\d", rest[1]):
         raise UIError(f"{step!r}: answer is a 4xx/5xx status or one of {', '.join(ANSWERS)}")
+    if verb == "microphone" and rest[0] not in MICROPHONES:
+        raise UIError(f"unknown microphone {rest[0]!r} in {step!r}; one of {', '.join(MICROPHONES)}")
     if verb == "connection" and rest[0] not in ("on", "off"):
         raise UIError(f"{step!r}: connection is 'on' or 'off'")
     if verb in AIMED:
@@ -874,7 +936,7 @@ class Reader:
         line = line.replace("@TOKEN@", "ghp" + "_aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0zA1234").replace("@LONG@", "word " * 500)
         verb, rest = split_step(line)
         getattr(self, "do_" + verb.replace("-", "_"))(*rest)
-        if verb in ("open", "reload", "click", "double-click", "press"):
+        if verb in ("open", "reload", "click", "double-click", "click-here", "press"):
             self.page.wait_for_timeout(250)
         self.controls.update(self.page.evaluate(_CONTROLS))
 
@@ -911,6 +973,34 @@ class Reader:
             "(first, name) => { first.click();"
             " const next = [...document.querySelectorAll('button')].find(e => e.getAttribute('aria-label') === name);"
             " if (!next) throw new Error('no button ' + name); next.click(); }", name)
+
+    def _point(self, target):
+        box = self._use(target).bounding_box()
+        self.page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, steps=4)
+
+    def do_hold(self, target, seconds):
+        self._point(target)
+        self.page.mouse.down()
+        self.page.wait_for_timeout(float(seconds) * 1000)
+        self.page.mouse.up()
+
+    def do_point(self, target):
+        self._point(target)
+        self.page.wait_for_timeout(500)
+
+    def do_click_here(self):
+        self.page.mouse.down()
+        self.page.mouse.up()
+
+    def do_microphone(self, kind):
+        self.context.add_init_script(f"({_SPEECH})({json.dumps(kind)})")
+        self.page.evaluate(_SPEECH, kind)
+
+    def do_hear(self, words):
+        self.page.evaluate("words => window.__hear(words, true)", words)
+
+    def do_hear_part(self, words):
+        self.page.evaluate("words => window.__hear(words, false)", words)
 
     def do_press_as(self, keys, typed):
         *held, letter = keys.split("+")
