@@ -76,7 +76,7 @@ Important configuration
        ``{"video": "press", "*": "scroll"}``.
    * - ``ai_learn_media``
      - ``False``
-     - Enables gallery/player dependencies and media presentation.
+     - Shows the films that are on YouTube.  Each loads after a press; ``video_load = "page"`` loads them with the page.
    * - ``ai_learn_media_store``
      - ``{}``
      - Where recordings, films, pictures and documents are kept; see `Where media files are kept`_.

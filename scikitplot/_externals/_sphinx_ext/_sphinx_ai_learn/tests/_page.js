@@ -85,7 +85,7 @@ class Parent {
   replaceChildren(...nodes) { for (const node of [...this.childNodes]) node.remove(); this.append(...nodes); }
   get lastElementChild() { return this.children.pop() || null; }
   addEventListener(type, listener, how) { ((how === true || how?.capture ? this.captures : this.listeners)[type] ||= new Set()).add(listener); }
-  removeEventListener(type, listener) { this.listeners[type]?.delete(listener); }
+  removeEventListener(type, listener, how) { (how === true || how?.capture ? this.captures : this.listeners)[type]?.delete(listener); }
   dispatchEvent(event) {
     event.target = this;
     const down = [];
@@ -102,6 +102,11 @@ const withPlace = Base => class extends Base {
   get nextSibling() { const all = this.parentNode.childNodes; return all[all.indexOf(this) + 1] || null; }
   replaceWith(...nodes) { this.before(...nodes); this.remove(); }
 };
+/** Chrome and Firefox have it, Safari has not: `Element.prototype.moveBefore = moveBefore`. It moves only what is in the page. */
+function moveBefore(node, before) {
+  if (!this.ownerDocument.contains(node)) throw new Error('HierarchyRequestError');
+  return this.insertBefore(node, before);
+}
 class Text extends withPlace(class {}) {
   constructor(text) { super(); this.textContent = text; this.parentNode = null; }
   cloneNode() { return new Text(this.textContent); }

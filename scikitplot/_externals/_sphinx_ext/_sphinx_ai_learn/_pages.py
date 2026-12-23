@@ -391,6 +391,7 @@ def add_film(directive, block, record):
     if youtube:
         lines = [
             f".. youtube:: {youtube}",
+            f"   :title: {' '.join(record['title'].split())}",
             "   :width: 100%",
             "   :aspect: 16:9",
             "   :privacy_mode:",

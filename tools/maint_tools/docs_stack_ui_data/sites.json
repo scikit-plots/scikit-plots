@@ -23,6 +23,8 @@
     "hostile": "!hostile.html",
     "contact": "!contact.html",
     "media": "!media.html",
+    "videos": "!videos.html",
+    "many videos": "!gallery-videos.html",
     "long gallery": "!gallery.html",
     "gallery with a button": "!gallery-press.html",
     "endless gallery": "!gallery-scroll.html"
@@ -152,7 +154,7 @@
   },
   "_sphinx_collection": {
    "surface": "",
-   "why": "library behind the gallery controls; tested through `_sphinx_youtube_gallery`"
+   "why": "library behind the gallery controls and the link of a video; tested through `_sphinx_youtube_gallery` and `_sphinxcontrib_youtube`"
   },
   "_sphinx_youtube_gallery": {
    "surface": "search, filters, sorting and cards of a video gallery",
@@ -167,8 +169,8 @@
    "why": "library that reads YouTube addresses"
   },
   "_sphinxcontrib_youtube": {
-   "surface": "",
-   "why": "embeds a player; its buttons belong to YouTube"
+   "surface": "a link for each video; a press loads its player",
+   "why": ""
   },
   "_pydata_component_list": {
    "surface": "",

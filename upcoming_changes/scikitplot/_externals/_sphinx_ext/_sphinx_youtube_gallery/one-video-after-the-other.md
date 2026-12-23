@@ -1,6 +1,6 @@
 ---
 title: "_sphinx_youtube_gallery: watch the videos of a gallery one after the other, with a swipe"
-status: blocked
+status: open
 kind: "api"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_youtube_gallery"
 discovered_during: "request of the maintainer (2026-12-23)"
@@ -19,8 +19,8 @@ videos on a phone: one video fills the window, and a swipe brings the next.
 
 A gallery that goes on by itself is there (`:show-more:`). This is the other half: not more cards, but one video at a time.
 
-**Blocked** by `../_sphinxcontrib_youtube/players-load-before-a-press.md`. A flow with a loaded player in every step would fill the memory of a
-phone; with players that load on a press there is only ever one.
+The ground is there: a video loads after a press, and a page has one player at a time (`sk-player.js`). A flow with a loaded player in every step
+would fill the memory of a phone.
 
 ## Expected behavior
 
@@ -45,7 +45,8 @@ windows; "reduce motion", where the next one appears without sliding; a screen r
 
 ## Proposed direction
 
-A `<dialog>` with `scroll-snap-type: y mandatory`, one section for each card, and an observer that gives the player to the section in view.
+A `<dialog>` with `scroll-snap-type: y mandatory`, one section for each card, and an observer that gives the player to the section in view. The
+link of a card (`a.sk-player`) has all that a section needs; `sk-player.js` needs one more function, to play a link without a press on it.
 About 120 lines of script and 40 of style.
 
 ## Verification / acceptance criteria

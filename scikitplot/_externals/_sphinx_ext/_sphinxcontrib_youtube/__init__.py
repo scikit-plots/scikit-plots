@@ -81,8 +81,11 @@ def _backfill_epub_handlers(app, *_args):
 def setup(app):
     """Set up Sphinx application."""
     from .._extension_setup import check_namespace
+    from .._sphinx_collection.player import setup_player
 
     check_namespace(app, __package__.rsplit(".", 1)[0])
+    # scikit-plots local patch: a video loads after a press (`video_load`).
+    setup_player(app)
 
     app.add_node(youtube.youtube, **youtube._NODE_VISITORS)
     app.add_directive("youtube", youtube.YouTube)

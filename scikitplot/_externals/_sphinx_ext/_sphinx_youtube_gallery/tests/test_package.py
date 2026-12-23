@@ -65,6 +65,7 @@ class TestVideoOptionsFacade:
             "video-align",
             "video-aspect",
             "video-height",
+            "video-load",
             "video-privacy-mode",
             "video-title",
             "video-url-parameters",

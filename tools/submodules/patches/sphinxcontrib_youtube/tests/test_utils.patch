@@ -1,9 +1,9 @@
 diff --git a/tests/test_utils.py b/tests/test_utils.py
 new file mode 100644
-index 00000000..de531bfa
+index 0000000..e70c639
 --- /dev/null
 +++ b/tests/test_utils.py
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,89 @@
 +"""Tests for ``utils.visit_video_node_html``: its arguments and their defaults."""
 +
 +from __future__ import annotations
@@ -40,6 +40,7 @@ index 00000000..de531bfa
 +        "platform_url": "https://embed.example/",
 +        "platform_url_privacy": "https://private.example/",
 +        "title": None,
++        "load": "page",
 +    }
 +    node.update(over)
 +    return node

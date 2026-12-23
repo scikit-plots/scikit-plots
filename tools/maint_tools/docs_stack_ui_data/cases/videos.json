@@ -1,0 +1,87 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinxcontrib_youtube",
+ "sites": [
+  "main"
+ ],
+ "cases": [
+  {
+   "id": "video.waits-for-a-press",
+   "title": "A page with videos asks nobody for them before a press",
+   "kind": "normal",
+   "windows": ["desktop", "phone"],
+   "steps": [
+    "open | videos",
+    "fetched | youtu | 0",
+    "fetched | vimeo | 0",
+    "fetched | video.example.org | 0",
+    "click | link: Play Principal Component Analysis in Python Plays from YouTube",
+    "fetched | https://www.youtube.com/embed/JXtISpdDPNY?start=42&autoplay=1 | 1",
+    "focus-in | css: iframe",
+    "count | css: iframe | 1",
+    "not-see | link: Play Principal Component Analysis in Python Plays from YouTube"
+   ]
+  },
+  {
+   "id": "video.one-at-a-time",
+   "title": "The next video ends the one before",
+   "kind": "normal",
+   "windows": ["desktop", "phone"],
+   "hosts": [
+    "video.example.org"
+   ],
+   "steps": [
+    "open | videos",
+    "click | link: Play Principal Component Analysis in Python Plays from YouTube",
+    "click | link: Play A film Plays from Vimeo",
+    "see | link: Play Principal Component Analysis in Python Plays from YouTube",
+    "click | link: Play A lecture Plays from video.example.org",
+    "see | link: Play A film Plays from Vimeo",
+    "count | css: iframe | 1",
+    "fetched | https://video.example.org/videos/embed/327a21b3-374e-4373-8b2c-494c9f5e1f19?autoplay=1 | 1"
+   ]
+  },
+  {
+   "id": "video.behind-a-tab",
+   "title": "A video that is behind another tab does not play on",
+   "kind": "edge",
+   "steps": [
+    "open | videos",
+    "click | link: Play A video in a tab Plays from YouTube",
+    "see | css: iframe",
+    "click | text: Read it",
+    "see | text: The text of the video.",
+    "click | text: Watch it",
+    "see | link: Play A video in a tab Plays from YouTube",
+    "not-see | css: iframe"
+   ]
+  },
+  {
+   "id": "video.in-a-closed-box",
+   "title": "A video in a box that is closed does not play on",
+   "kind": "edge",
+   "steps": [
+    "open | videos",
+    "click | text: A box",
+    "click | link: Play A video in a box Plays from YouTube",
+    "see | css: iframe",
+    "click | text: A box",
+    "wait | 0.5",
+    "click | text: A box",
+    "see | link: Play A video in a box Plays from YouTube",
+    "not-see | css: iframe"
+   ]
+  },
+  {
+   "id": "video.on-paper",
+   "title": "The Markdown of a page has the name and the address of its videos",
+   "kind": "normal",
+   "steps": [
+    "open | videos",
+    "click | button: Copy page as Markdown",
+    "copied | [Principal Component Analysis in Python (YouTube video)](https://youtu.be/JXtISpdDPNY?t=42)",
+    "copied | [A lecture (PeerTube video)](https://video.example.org/w/327a21b3-374e-4373-8b2c-494c9f5e1f19)"
+   ]
+  }
+ ]
+}

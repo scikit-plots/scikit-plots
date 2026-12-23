@@ -10,5 +10,7 @@ A small copy of the main documentation: the same extensions and settings, few pa
    gallery
    gallery-press
    gallery-scroll
+   videos
+   gallery-videos
    hostile
    contact

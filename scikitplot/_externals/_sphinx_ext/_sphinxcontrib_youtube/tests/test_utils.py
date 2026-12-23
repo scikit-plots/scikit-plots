@@ -34,6 +34,7 @@ def _node(**over):
         "platform_url": "https://embed.example/",
         "platform_url_privacy": "https://private.example/",
         "title": None,
+        "load": "page",
     }
     node.update(over)
     return node

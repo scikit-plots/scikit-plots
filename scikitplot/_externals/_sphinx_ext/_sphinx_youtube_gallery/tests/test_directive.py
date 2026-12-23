@@ -648,6 +648,21 @@ class TestResolveMode:
     def test_the_default_embed_budget(self):
         assert DEFAULT_MAX_EMBEDS == 24
 
+    @pytest.mark.parametrize("mode", ["auto", "embed"])
+    @pytest.mark.parametrize("count", [0, DEFAULT_MAX_EMBEDS + 1, 5000])
+    def test_players_that_wait_for_a_press_have_no_budget(self, log, mode, count):
+        """Such a card asks nothing from YouTube, a thumbnail does."""
+        assert make_directive(options={"mode": mode})._resolve_mode(count) == "embed"
+        assert log.warnings == []
+
+    @pytest.mark.parametrize(
+        "site, option, expected",
+        [("press", "page", "thumbnail"), ("page", "press", "embed")],
+    )
+    def test_one_gallery_can_differ_from_the_site(self, log, site, option, expected):
+        directive = make_directive(options={"video-load": option}, config={"video_load": site})
+        assert directive._resolve_mode(DEFAULT_MAX_EMBEDS + 1) == expected
+
     @pytest.mark.parametrize(
         "count, expected",
         [(0, "embed"), (1, "embed"), (DEFAULT_MAX_EMBEDS, "embed"),
@@ -655,7 +670,8 @@ class TestResolveMode:
         ids=["zero", "one", "at-budget", "over-budget", "huge"],
     )
     def test_auto_degrades_to_thumbnails_over_the_budget(self, log, count, expected):
-        assert make_directive()._resolve_mode(count) == expected
+        directive = make_directive(config={"video_load": "page"})
+        assert directive._resolve_mode(count) == expected
         assert log.warnings == []
 
     def test_auto_is_the_default_and_never_returned(self, log):
@@ -663,7 +679,7 @@ class TestResolveMode:
         assert directive._resolve_mode(3) == "embed"
 
     def test_the_budget_is_configurable(self, log):
-        directive = make_directive(config={"youtube_catalog_max_embeds": 2})
+        directive = make_directive(config={"video_load": "page", "youtube_catalog_max_embeds": 2})
         assert directive._resolve_mode(2) == "embed"
         assert directive._resolve_mode(3) == "thumbnail"
 
@@ -674,13 +690,13 @@ class TestResolveMode:
         assert log.warnings == []
 
     def test_explicit_embed_within_budget_is_silent(self, log):
-        directive = make_directive(options={"mode": "embed"})
+        directive = make_directive(options={"mode": "embed"}, config={"video_load": "page"})
         assert directive._resolve_mode(DEFAULT_MAX_EMBEDS) == "embed"
         assert log.warnings == []
 
     def test_explicit_embed_over_budget_is_honoured_with_a_located_warning(self, log):
         directive = make_directive(
-            options={"mode": "embed"}, config={"youtube_catalog_max_embeds": 3}
+            options={"mode": "embed"}, config={"video_load": "page", "youtube_catalog_max_embeds": 3}
         )
         assert directive._resolve_mode(9) == "embed"
         ((message, keys),) = log.warnings
@@ -1386,17 +1402,36 @@ class TestBuildVideos:
         )
         assert result.warnings == ""
         assert card_titles(result.html) == ['T "q" <i>']
-        (frame,) = re.findall(r"<iframe[^>]*>", result.html)
-        assert 'title="T &quot;q&quot; &lt;i&gt;"' in frame
-        assert f"https://www.youtube-nocookie.com/embed/{VID}?start=5&amp;rel=0" in frame
+        (link,) = re.findall(r'<a class="sk-player"[^>]*>', result.html)
+        assert f'href="https://youtu.be/{VID}?t=5"' in link
+        assert f'data-frame="https://www.youtube-nocookie.com/embed/{VID}?start=5&amp;rel=0"' in link
+        assert '<span class="sk-player-title" dir="auto">T &quot;q&quot; &lt;i&gt;</span>' in result.html
+        assert "Plays from YouTube" in result.html
+        assert "<iframe" not in result.html
         assert "<i>" not in result.html
         assert "hqdefault" not in result.html
+
+    def test_a_gallery_can_load_its_players_with_the_page(self, build):
+        result = build(f'.. youtube-gallery::\n   :video-load: page\n\n   - id: {VID}\n     title: "T \\"q\\" <i>"\n')
+        assert result.warnings == ""
+        (frame,) = re.findall(r"<iframe[^>]*>", result.html)
+        assert 'title="T &quot;q&quot; &lt;i&gt;"' in frame
+        assert f'src="https://www.youtube.com/embed/{VID}"' in frame
+        assert 'class="sk-player"' not in result.html
+
+    def test_a_long_gallery_asks_youtube_for_nothing(self, build):
+        videos = "".join(f"   - {letter * 11}\n" for letter in "abcdefghijklmnopqrstuvwxyzABCDEFGH")
+        result = build(f".. youtube-gallery::\n\n{videos}")
+        assert result.warnings == ""
+        assert result.html.count('class="sk-player"') == 34  # noqa: PLR2004
+        assert "<iframe" not in result.html
+        assert "<img" not in result.html
 
     def test_auto_mode_degrades_to_thumbnails_over_the_configured_budget(self, build):
         result = build(
             ".. youtube-gallery::\n",
             {"data/c.yaml": f"videos:\n  - {A}\n  - {B}\n"},
-            "youtube_catalog_path = 'data/c.yaml'\nyoutube_catalog_max_embeds = 1\n",
+            "youtube_catalog_path = 'data/c.yaml'\nyoutube_catalog_max_embeds = 1\nvideo_load = 'page'\n",
         )
         assert result.warnings == ""
         assert card_titles(result.html) == [A, B]
@@ -1406,7 +1441,7 @@ class TestBuildVideos:
     def test_explicit_embed_over_budget_warns_with_a_location(self, build):
         result = build(
             f".. youtube-gallery::\n   :mode: embed\n\n   - {A}\n   - {B}\n",
-            conf="youtube_catalog_max_embeds = 1\n",
+            conf="youtube_catalog_max_embeds = 1\nvideo_load = 'page'\n",
         )
         assert result.html.count("<iframe") == 2
         assert "index.rst:4: WARNING: youtube-gallery: rendering 2 inline players" in (

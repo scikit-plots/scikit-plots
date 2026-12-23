@@ -17,6 +17,7 @@ the parts before it.
 | `07-spelling` | Two misspellings in docstrings and comments. | Candidate. |
 | `08-visitor-arguments` | `visit_video_node_html` uses a `platform_url_privacy` passed to it (upstream overwrote it with the node's value first, so it had no effect); `additional_attr` defaults to `None`, not a shared `{}`, and refuses a non-mapping. | Candidate (the ignored argument). |
 | `09-sphinx-5` | `status_iterator` is imported from its place before Sphinx 6.1 when `sphinx.util.display` does not exist; the extensions support Sphinx 5.0. | Candidate. |
+| `10-press-to-play` | The player is a link until a reader presses it (`video_load`, `:load:`), through `_sphinx_collection.player`; a visitor passes the video's own page as `link`. | No: depends on `_sphinx_collection`. |
 
 ## When upstream changes `utils.py`
 
