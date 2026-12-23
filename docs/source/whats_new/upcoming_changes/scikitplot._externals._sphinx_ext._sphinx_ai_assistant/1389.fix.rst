@@ -1,0 +1,3 @@
+- Speaking a question to the AI assistant: the microphone button no longer moves
+  away from the pointer, a chosen microphone is used, corrections made while
+  speaking stay, and the microphone ends when the assistant is minimised.
