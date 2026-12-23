@@ -205,7 +205,7 @@ const coarse = (chev_css.match(/@media (?:\(hover: none\), )?\(pointer: coarse\)
 ok(/footer-btn \{ min-width: 2\.75rem; min-height: 2\.75rem; \}[\s\S]*?inline-picker-more \{\s*width:\s*2\.75rem/.test(coarse),'a coarse pointer gets a 44px target');
 ok(/inline-picker-more svg \{ width: 1\.1rem/.test(coarse),'with a glyph big enough to see');
 ok(/inline-picker-more \{[^}]*background:\s*color-mix/.test(coarse),'and a resting ground, since hover cannot supply one');
-ok(/\[data-bs-theme="dark"\][\s\S]{0,200}?inline-picker-more[\s\S]{0,120}?rgba\(255, 255, 255, 0\.10\)/.test(chev_css),'the dark theme states its own resting ground');
+ok(/inline-picker-more \{[^}]*background:\s*color-mix\(in srgb, var\(--pst-color-surface/.test(chev_css),'which is mixed from the colour of the theme, so it fits dark mode too');
 ok(/\.ai-assistant-panel-inline-picker-more:active/.test(chev_css),'a pressed state, which on touch is the only feedback there is');
 ok(/forced-colors: active[\s\S]{0,200}?inline-picker-more[\s\S]{0,60}?ButtonText/.test(chev_css),'and a border where colours are discarded');
 

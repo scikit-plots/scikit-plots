@@ -409,6 +409,33 @@
    "why": "It was cut although the row had room (until 23 December 2026)."
   },
   {
+   "id": "panel.dark-mode",
+   "title": "In dark mode the texts on coloured grounds can be read",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Color mode",
+    "click | button: Dark",
+    "readable | button: Open AI Assistant",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What draws a ROC curve?",
+    "press | Enter",
+    "see | css: .ai-assistant-panel-bubble--assistant",
+    "readable | css: .ai-assistant-panel-bubble--user",
+    "click | button: Contribute conversation content to dataset review",
+    "readable | css: .ai-assistant-conv-share-format-switcher",
+    "click | button: Close Feedback & contribution",
+    "click | button: Maximize panel",
+    "wait | 0.8",
+    "click | button: Endpoint Configuration…",
+    "readable | css: [data-ep-key=default] .ai-assistant-panel-ep-caps"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
    "id": "panel.keyboard-icon",
    "title": "The keyboard icon explains the shortcut and does not hide the panel",
    "kind": "edge",

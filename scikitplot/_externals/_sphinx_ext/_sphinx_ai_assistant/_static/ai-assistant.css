@@ -6,7 +6,10 @@
  *   2. Furo theme           --color-*       (Furo compatibility)
  *   3. Hardcoded safe value                 (last-resort baseline)
  *
- * Dark-mode overrides use [data-bs-theme="dark"] (PyData / Bootstrap 5 convention).
+ * Dark mode: <html data-theme="dark"> (PyData; Furo puts it on <body>). No theme of
+ * ours writes data-bs-theme. The --pst-* colours change by themselves, so a
+ * [data-theme="dark"] rule is needed only where the light rule writes a fixed colour.
+ * Text on --pst-color-primary or -danger is --pst-color-primary-text or -danger-text.
  * Only .ai-assistant-* selectors are defined here.
  */
 
@@ -93,12 +96,6 @@
     transition: transform 0.2s ease;
 }
 
-[data-bs-theme="dark"] .ai-assistant-icon:not(.ai-brand-icon),
-[data-bs-theme="dark"] .ai-assistant-dropdown-icon,
-[data-bs-theme="dark"] .ai-assistant-menu-icon:not(.ai-brand-icon) {
-    filter: brightness(1.6);
-}
-
 /* ─── Hover / active ────────────────────────────────────────────────────── */
 
 .ai-assistant-button-main:hover,
@@ -106,27 +103,13 @@
     background-color: rgba(0, 0, 0, 0.06);
 }
 
-[data-bs-theme="dark"] .ai-assistant-button-main:hover,
-[data-bs-theme="dark"] .ai-assistant-button-dropdown:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-}
-
 .ai-assistant-button-main:active,
 .ai-assistant-button-dropdown:active {
     background-color: rgba(0, 0, 0, 0.12);
 }
 
-[data-bs-theme="dark"] .ai-assistant-button-main:active,
-[data-bs-theme="dark"] .ai-assistant-button-dropdown:active {
-    background-color: rgba(255, 255, 255, 0.15);
-}
-
 .ai-assistant-button-main.ai-assistant-button-success {
     background-color: rgba(76, 175, 80, 0.15);
-}
-
-[data-bs-theme="dark"] .ai-assistant-button-main.ai-assistant-button-success {
-    background-color: rgba(76, 175, 80, 0.25);
 }
 
 /* ─── Focus rings ───────────────────────────────────────────────────────── */
@@ -188,8 +171,7 @@
     pointer-events: auto;
 }
 
-:is([data-theme="dark"], [data-mode="dark"], [data-bs-theme="dark"], .dark)
-    .ai-assistant-dropdown {
+[data-theme="dark"] .ai-assistant-dropdown {
     --ai-assistant-dropdown-surface: var(--pst-color-surface, #29313d);
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.45),
                 0  4px  6px -2px rgba(0, 0, 0, 0.30);
@@ -247,10 +229,6 @@
 
 .ai-assistant-menu-item:hover { background-color: rgba(0, 0, 0, 0.06); }
 
-[data-bs-theme="dark"] .ai-assistant-menu-item:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-}
-
 .ai-assistant-menu-item:focus         { outline: none; }
 .ai-assistant-menu-item:focus-visible {
     outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
@@ -258,10 +236,6 @@
 }
 
 .ai-assistant-menu-item:active { background-color: rgba(0, 0, 0, 0.12); }
-
-[data-bs-theme="dark"] .ai-assistant-menu-item:active {
-    background-color: rgba(255, 255, 255, 0.15);
-}
 
 /* ─── Menu separator ────────────────────────────────────────────────────── */
 
@@ -484,11 +458,6 @@
     opacity: 1;
     transform: translateY(0) scale(1);
     pointer-events: auto;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel {
-    box-shadow: 0 20px 40px -8px rgba(0, 0, 0, 0.55),
-                0  8px 16px -4px rgba(0, 0, 0, 0.35);
 }
 
 /* ─── MAXIMIZED state ───────────────────────────────────────────────────── */
@@ -725,9 +694,7 @@
     color: var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a));
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-icon-btn:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-}
+[data-theme="dark"] .ai-assistant-panel-icon-btn:hover { background-color: rgba(255, 255, 255, 0.08); }
 
 .ai-assistant-panel-icon-btn:focus         { outline: none; }
 .ai-assistant-panel-icon-btn:focus-visible {
@@ -834,18 +801,7 @@
         --pst-color-primary,
         var(--color-brand-primary, #2980b9)
     );
-    color: #fff;
-    border-color: transparent;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-chip {
-    background-color: rgba(255, 255, 255, 0.07);
-    border-color: rgba(255, 255, 255, 0.15);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-chip:hover {
-    background-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
     border-color: transparent;
 }
 
@@ -886,7 +842,7 @@
 
 .ai-assistant-pagehelp-btn:hover {
     background: var(--ai-pagehelp-accent);
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
     border-color: transparent;
 }
 
@@ -894,17 +850,6 @@
 .ai-assistant-pagehelp-btn:focus-visible {
     outline: 2px solid var(--ai-pagehelp-accent);
     outline-offset: 1px;
-}
-
-[data-bs-theme="dark"] .ai-assistant-pagehelp-btn {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: rgba(255, 255, 255, 0.15);
-}
-
-[data-bs-theme="dark"] .ai-assistant-pagehelp-btn:hover {
-    background: var(--ai-pagehelp-accent);
-    color: #fff;
-    border-color: transparent;
 }
 
 .ai-assistant-pagehelp-icon {
@@ -990,11 +935,6 @@
     outline-offset: 2px;
     border-radius: 2px;
 }
-[data-bs-theme="dark"] .ai-assistant-panel-chat-privacy {
-    background: rgba(255, 255, 255, 0.045);
-    border-color: rgba(255, 255, 255, 0.13);
-}
-
 /* ─── Message bubbles ────────────────────────────────────────────────────── */
 
 .ai-assistant-panel-bubble {
@@ -1011,7 +951,7 @@
 .ai-assistant-panel-bubble--user {
     align-self: flex-end;
     background-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
     border-bottom-right-radius: 4px;
 }
 
@@ -1026,11 +966,6 @@
     border-bottom-left-radius: 4px;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-bubble--assistant {
-    background-color: rgba(255, 255, 255, 0.08);
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e8e8e8));
-}
-
 /* Error — left-aligned, red tint */
 .ai-assistant-panel-bubble--error {
     align-self: flex-start;
@@ -1039,10 +974,7 @@
     border-bottom-left-radius: 4px;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-bubble--error {
-    background-color: rgba(231, 76, 60, 0.25);
-    color: #e74c3c;
-}
+[data-theme="dark"] .ai-assistant-panel-bubble--error { background-color: rgba(231, 76, 60, 0.25); color: #e74c3c; }
 
 /* ─── Panel footer ───────────────────────────────────────────────────────── */
 /*
@@ -1197,9 +1129,6 @@
     box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 .ai-assistant-panel-slash-command-menu[hidden] { display: none !important; }
-[data-bs-theme="dark"] .ai-assistant-panel-slash-command-menu {
-    box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
-}
 .ai-assistant-panel-slash-command-head,
 .ai-assistant-panel-slash-command-foot {
     display: flex;
@@ -1397,8 +1326,6 @@
     gap: 0.1rem;
     min-width: 0;
 }
-[data-bs-theme="dark"] .ai-assistant-panel-footer-actions { border-top-color: rgba(255, 255, 255, 0.08); }
-
 .ai-assistant-panel-footer-btn--attach {
     width: 1.75rem;
     height: 1.75rem;
@@ -1412,7 +1339,7 @@
 }
 .ai-assistant-panel-footer-btn--send.has-text {
     background-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
     transform: scale(1.08);
     transition: transform 0.12s ease, background-color 0.15s ease;
 }
@@ -1420,12 +1347,8 @@
     /* The second line wins where color-mix() exists. */
     background-color: rgba(33, 103, 149, 0.95);
     background-color: color-mix(in srgb, var(--pst-color-primary, #2980b9) 88%, #000);
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
 }
-[data-bs-theme="dark"] .ai-assistant-panel-footer-btn--send.has-text {
-    background-color: var(--pst-color-primary, var(--color-brand-primary, #3a94c8));
-}
-[data-bs-theme="dark"] .ai-assistant-panel-footer-btn--send.has-text:hover { background-color: rgba(41, 128, 185, 0.82); }
 
 /* The model: its name opens the sheet, the chevron beside it a short list. Two
  * buttons drawn as one, so they share one border and one edge. */
@@ -1524,21 +1447,6 @@
     transition: transform .12s ease-out;
 }
 .ai-assistant-panel-inline-picker-more[aria-expanded="true"] svg { transform: rotate(180deg); }
-[data-bs-theme="dark"] .ai-assistant-panel-inline-model-picker {
-    background-color: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.18);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-inline-model-picker:hover { border-color: rgba(255, 255, 255, 0.38); }
-[data-bs-theme="dark"] .ai-assistant-panel-inline-picker-more,
-.dark .ai-assistant-panel-inline-picker-more {
-    border-color: rgba(255, 255, 255, 0.18);
-    color: var(--pst-color-text-muted, #9aa4b2);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-inline-picker-more:is(:hover, :focus-visible),
-.dark .ai-assistant-panel-inline-picker-more:is(:hover, :focus-visible) {
-    background: rgba(255, 255, 255, 0.12);
-    color: #e6e6e6;
-}
 @container ai-panel-footer (max-width: 16rem) {
     .ai-assistant-panel-inline-picker-more { display: none; }
     .ai-assistant-panel-inline-model-picker { border-radius: 6px; }
@@ -1561,8 +1469,6 @@
         background: color-mix(in srgb, var(--pst-color-surface, #fff) 92%, #808080 8%);
         color: inherit;
     }
-    [data-bs-theme="dark"] .ai-assistant-panel-inline-picker-more,
-    .dark .ai-assistant-panel-inline-picker-more { background: rgba(255, 255, 255, 0.10); color: #e6e6e6; }
     .ai-assistant-panel-inline-picker-more svg { width: 1.1rem; height: 1.1rem; }
     .ai-assistant-panel-inline-picker-more:active { background: color-mix(in srgb, var(--pst-color-surface, #fff) 84%, #808080 16%); }
     /* Little width: the arrow in the name only decorates, so it goes first. The
@@ -1650,10 +1556,6 @@
     color: var(--pst-color-text-muted, var(--color-foreground-muted, #6a737d));
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-footer-note {
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #9aa0a6));
-}
-
 /* ─── Footer credit: "Powered by …" white-label branding line ───────────── */
 /*
  * Deliberately understated — same size/color/centering as the disclaimer
@@ -1670,10 +1572,6 @@
     line-height: 1.35;
     text-align: center;
     color: var(--pst-color-text-muted, var(--color-foreground-muted, #6a737d));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-footer-credit {
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #9aa0a6));
 }
 
 .ai-assistant-panel-footer-credit-link {
@@ -1733,11 +1631,6 @@
     color: var(--pst-color-text-base, var(--color-foreground-primary, #1f2328));
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-speak-banner {
-    background-color: rgba(255,255,255,0.05);
-    border-color: rgba(255,255,255,0.12);
-}
-
 /* Banner button active (recording) state — mirrors footer mic .recording style */
 .ai-assistant-panel-speak-banner.recording {
     color: #e74c3c;
@@ -1751,10 +1644,7 @@
     stroke: #e74c3c;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-speak-banner.recording {
-    background-color: rgba(231, 76, 60, 0.18);
-    border-color: rgba(231, 76, 60, 0.70);
-}
+[data-theme="dark"] .ai-assistant-panel-speak-banner.recording { border-color: rgba(231, 76, 60, 0.70); }
 
 /* ─── Floating "Ask AI" trigger icon ─────────────────────────────────────── */
 /*
@@ -1776,7 +1666,7 @@
     gap: 0.5rem;
     padding: 0.5rem 1rem 0.5rem 0.75rem;
     background-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
     border: none;
     border-radius: 999px;
     cursor: pointer;
@@ -1800,7 +1690,7 @@
 
 .ai-assistant-panel-trigger:focus         { outline: none; }
 .ai-assistant-panel-trigger:focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     outline-offset: 2px;
 }
 
@@ -1856,10 +1746,6 @@
 /* Make the two sibling controls read as one normal ActionList/menu item. */
 .ai-assistant-pdf-row:hover {
     background-color: rgba(0, 0, 0, 0.06);
-}
-
-[data-bs-theme="dark"] .ai-assistant-pdf-row:hover {
-    background-color: rgba(255, 255, 255, 0.08);
 }
 
 .ai-assistant-pdf-action {
@@ -1918,10 +1804,6 @@
     background: rgba(0, 0, 0, 0.045);
 }
 
-[data-bs-theme="dark"] .ai-assistant-pdf-mode-switch:hover {
-    background: rgba(255, 255, 255, 0.06);
-}
-
 .ai-assistant-pdf-mode-switch:focus {
     outline: none;
 }
@@ -1938,11 +1820,6 @@
     border: 1px solid rgba(0, 0, 0, 0.08);
     box-sizing: border-box;
     background: rgba(0, 0, 0, 0.22);
-}
-
-[data-bs-theme="dark"] .ai-assistant-pdf-mode-switch .ai-assistant-pdf-toggle-track {
-    border-color: rgba(255, 255, 255, 0.10);
-    background: rgba(255, 255, 255, 0.24);
 }
 
 .ai-assistant-pdf-mode-switch .ai-assistant-pdf-toggle-thumb {
@@ -2063,8 +1940,6 @@
    IMPORTANT: This block is PURELY ADDITIVE. No selector above this banner is
    modified. All colours go through the same three-layer fallback chain:
      --pst-color-*  →  --color-*  →  hard-coded safe value
-   Dark mode via [data-bs-theme="dark"] (PyData/Bootstrap 5 convention), kept
-   consistent with the rest of the file.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ─── R1: manual resize grip (top-left corner) ──────────────────────────────
@@ -2182,10 +2057,6 @@ body.ai-assistant-resizing .ai-assistant-panel {
 body.ai-assistant-resizing-x .ai-assistant-panel-resizer-left,
 body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 
-/* Dark-mode: the blue strip already uses the primary colour variable, which
-   auto-updates. No separate dark rule needed — the opacity-based approach
-   keeps the affordance subtle enough in both themes. */
-
 @media (max-width: 480px) {
     /* On small screens the side/top grips are too thin to hit reliably —
        hide them and let the corner grip (or native touch) handle everything. */
@@ -2276,10 +2147,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     /* margin-right: auto; */
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-bubble-time {
-    opacity: 0.55;
-}
-
 .ai-assistant-panel-bubble-action {
     display: inline-flex;
     align-items: center;
@@ -2328,10 +2195,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     outline-offset: 1px;
 }
-[data-bs-theme="dark"] .ai-assistant-panel-bubble-action:hover {
-    background: rgba(255, 255, 255, 0.06);
-}
-
 /* Brief "Copied!" confirmation state on the per-answer copy button — see
  * _flashCopyBtnCopied() in ai-assistant.js. Reuses the same green already
  * used for positive feedback sentiment elsewhere, so "success" reads the
@@ -2341,10 +2204,7 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     color: #16a34a;
     background: rgba(34, 197, 94, 0.12);
 }
-[data-bs-theme="dark"] .ai-assistant-panel-bubble-action--copied {
-    color: #4ade80;
-    background: rgba(74, 222, 128, 0.14);
-}
+[data-theme="dark"] .ai-assistant-panel-bubble-action--copied { color: #4ade80; background: rgba(74, 222, 128, 0.14); }
 
 /* ── Copy button: icon-only by default, keys/label reveal on hover ───────
  * Mirrors the kbd-hint pattern: collapsed for EVERY device (mobile
@@ -2423,10 +2283,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     color: var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a));
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-bubble-action--more-toggle[aria-expanded="true"] {
-    background: rgba(255, 255, 255, 0.10);
-}
-
 /* Submenu: floats above the button row, left-aligned with the toggle.       */
 .ai-assistant-panel-bubble-action-more-menu {
     z-index: 1021;
@@ -2464,13 +2320,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 .ai-assistant-panel-bubble-action-more-menu[data-placement="bottom"] { transform-origin: top left; }
 .ai-assistant-panel-bubble-action-more-menu[data-placement="left"]   { transform-origin: center right; }
 .ai-assistant-panel-bubble-action-more-menu[data-placement="right"]  { transform-origin: center left; }
-
-[data-bs-theme="dark"] .ai-assistant-panel-bubble-action-more-menu {
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45),
-                0 2px  6px rgba(0, 0, 0, 0.28);
-    background: var(--pst-color-surface, var(--color-background-primary, #1b1e21));
-    border-color: rgba(255, 255, 255, 0.14);
-}
 
 /* Items inside the submenu are full-width.                                   */
 .ai-assistant-panel-bubble-action-more-menu
@@ -2606,16 +2455,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     height: 0.9rem;
     color: var(--pst-color-text-muted, var(--color-foreground-secondary, #68707a));
 }
-[data-bs-theme="dark"] .ai-assistant-panel-bubble-action--model-toggle[aria-expanded="true"],
-[data-bs-theme="dark"] .ai-assistant-panel-bubble-model-option:hover,
-[data-bs-theme="dark"] .ai-assistant-panel-bubble-model-option:focus-visible {
-    background: rgba(255, 255, 255, 0.08);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-bubble-model-list,
-[data-bs-theme="dark"] .ai-assistant-panel-bubble-model-config {
-    border-color: rgba(255, 255, 255, 0.12);
-}
-
 /* Run 89: contextual utilities live in the canonical answer-action menu.
  * Bookmark is answer-scoped and immediately visible; Home is a lower-frequency
  * global destination disclosed inline under a second-level More row.  Keep this
@@ -2743,9 +2582,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     border: 1px solid var(--pst-color-border, var(--color-foreground-border, #e1e4e5));
     border-radius: 8px;
     background: var(--pst-color-surface, var(--color-background-secondary, #fafbfc));
-}
-[data-bs-theme="dark"] .ai-assistant-panel-feedback {
-    background: rgba(255, 255, 255, 0.03);
 }
 .ai-assistant-panel-feedback-q {
     margin: 0 0 0.5rem;
@@ -2936,7 +2772,7 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 .ai-assistant-panel-feedback-btn[aria-pressed="true"] {
     background: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     border-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
 }
 
 /* ── Selected states — RED spectrum (negative values) ────────────────────── */
@@ -3045,16 +2881,13 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     border: 1px solid var(--pst-color-border, var(--color-foreground-border, #d6d9dc));
     border-radius: 6px;
 }
-[data-bs-theme="dark"] .ai-assistant-panel-feedback-text {
-    background: rgba(255, 255, 255, 0.04);
-}
 .ai-assistant-panel-feedback-submit {
     margin-top: 0.5rem;
     padding: 0.35rem 0.8rem;
     font-size: 0.78rem;
     font-family: inherit;
     font-weight: 600;
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
     background: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     border: none;
     border-radius: 6px;
@@ -3102,7 +2935,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     opacity: 1;
     outline: none;
 }
-/* Dark-mode override: muted text is lighter than the default */
 .ai-assistant-panel-feedback-offer {
     margin-top: 0.4rem;
 }
@@ -3111,16 +2943,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     font-size: 0.75rem;
     line-height: 1.45;
 }
-[data-bs-theme="dark"] .ai-assistant-panel-feedback-edit-btn {
-    color: var(--pst-color-muted,
-               var(--color-foreground-muted, #8b949e));
-}
-[data-bs-theme="dark"] .ai-assistant-panel-feedback-edit-btn:hover,
-[data-bs-theme="dark"] .ai-assistant-panel-feedback-edit-btn:focus-visible {
-    color: var(--pst-color-primary,
-               var(--color-brand-primary, #58a6ff));
-}
-
 /* ─── R7: keyboard-shortcut hint chip ───────────────────────────────────────
    A subtle "kbd" pill shown in the panel header sub-bar; config-driven.
    The keyboard SVG (ICONS.keyboard) carries no width/height attrs — only a
@@ -3205,15 +3027,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     }
 }
 
-/* Dark-mode: lighten the muted tone so the icon and kbd labels stay clearly
-   legible against the dark panel surface.  The kbd chip gets a translucent
-   white background (unchanged from before). */
-[data-bs-theme="dark"] .ai-assistant-panel-kbd-hint {
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #9aa0a6));
-}
-[data-bs-theme="dark"] .ai-assistant-panel-kbd-hint kbd {
-    background: rgba(255, 255, 255, 0.07);
-}
 /* Hover: subtle background tint signals the element is clickable. */
 .ai-assistant-panel-kbd-hint:hover {
     opacity: 0.75;
@@ -3521,10 +3334,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 .ai-assistant-panel-privacy-body p  { margin: 0 0 0.6rem; }
 .ai-assistant-panel-privacy-body ul { margin: 0 0 0.6rem 1.1rem; padding: 0; }
 .ai-assistant-panel-privacy-body li { margin: 0.15rem 0; }
-[data-bs-theme="dark"] .ai-assistant-panel-privacy {
-    background: var(--pst-color-surface, var(--color-background-primary, #1b1e21));
-}
-
 /* The small text link that opens the privacy sheet (header, low emphasis). */
 .ai-assistant-panel-privacy-link {
     background: none;
@@ -3691,16 +3500,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     width: 18px;
     height: 18px;
 }
-[data-bs-theme="dark"] .ai-assistant-searchbar {
-    background: rgba(255, 255, 255, 0.04);
-}
-[data-bs-theme="dark"] .ai-assistant-searchbar--icon-only {
-    background: transparent;
-}
-[data-bs-theme="dark"] .ai-assistant-searchbar--icon-only .ai-assistant-searchbar-launcher {
-    background: rgba(255, 255, 255, 0.04);
-}
-
 /* ─── R8: searchbar kbd-hint (compact variant) ───────────────────────────────
    Dedicated class for the kbd-hint rendered INSIDE the search bar only.
    Kept intentionally smaller and tighter than the panel's .ai-assistant-panel-
@@ -3733,10 +3532,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     border-radius: 3px;
     color: inherit;
 }
-[data-bs-theme="dark"] .ai-assistant-searchbar-kbd-hint kbd {
-    background: rgba(255, 255, 255, 0.07);
-}
-
 /* Respect reduced-motion users for every animated affordance.
  *
  * FIX: The original block only covered 4 selectors.  Missing:
@@ -4009,14 +3804,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     border-color: rgba(127, 127, 127, 0.55);
     background-color: rgba(127, 127, 127, 0.04);
 }
-[data-bs-theme="dark"] .ai-assistant-panel-model-row {
-    border-color: rgba(255, 255, 255, 0.14);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-model-row:hover {
-    border-color: rgba(255, 255, 255, 0.32);
-    background-color: rgba(255, 255, 255, 0.04);
-}
-
 /* ── Issue 15: selected model row highlight ─────────────────────────────────
    :has(input:checked) is baseline 2023 (Chrome 105+, Firefox 121+,
    Safari 15.4+).  For older browsers the JS in _buildModelSheet sets and
@@ -4027,19 +3814,11 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     border-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     background-color: rgba(41, 128, 185, 0.05);
 }
-[data-bs-theme="dark"] .ai-assistant-panel-model-row:has(input:checked) {
-    border-color: rgba(91, 163, 208, 0.6);
-    background-color: rgba(91, 163, 208, 0.08);
-}
 /* Legacy fallback — set/cleared by _buildModelSheet change handler and on
    initial build (Issue 15 JS fix). */
 .ai-assistant-panel-model-row[data-checked="true"] {
     border-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     background-color: rgba(41, 128, 185, 0.05);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-model-row[data-checked="true"] {
-    border-color: rgba(91, 163, 208, 0.6);
-    background-color: rgba(91, 163, 208, 0.08);
 }
 .ai-assistant-panel-model-radio {
     margin-top: 0.2rem;
@@ -4194,11 +3973,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 
 .ai-assistant-panel-hamburger-item--danger:hover {
     background: color-mix(in srgb, var(--pst-color-danger, #b42318) 10%, transparent);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-hamburger-item--danger,
-.dark .ai-assistant-panel-hamburger-item--danger {
-    color: #f97066;
 }
 
 /* Share sheet rows. */
@@ -4365,11 +4139,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     border-radius: 3px;
     color: inherit;
 }
-[data-bs-theme="dark"] .ai-assistant-panel-hamburger-kbd-row kbd {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: rgba(255, 255, 255, 0.18);
-}
-
 /* Very narrow panel (< 300px): collapse left-cluster kbd-hint only.
    Right-cluster items collapse individually via [data-overflow-hidden] above;
    no blanket right-cluster hide is needed here. */
@@ -4403,41 +4172,7 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
    PURELY ADDITIVE. No existing selector is modified.
    All colour decisions use the same three-layer fallback chain:
      --pst-color-*  →  --color-*  →  hard-coded safe value
-   Dark-mode via [data-bs-theme="dark"] (PyData/Bootstrap 5 convention).
    ═══════════════════════════════════════════════════════════════════════════ */
-
-/* ─── Input group: dark-mode background, border, text, placeholder ──────────
-   The light-mode base on .ai-assistant-panel-input-group correctly resolves
-   to the panel's surface colour via CSS variables, but no dark-mode rule was
-   ever written for it — leaving the textarea readable against an unthemed
-   (possibly transparent or mismatched) background.
-   Fix: provide explicit dark-mode colours for the wrapper, the textarea itself,
-   the placeholder, and the focus ring that are legible on the dark panel surface. */
-
-[data-bs-theme="dark"] .ai-assistant-panel-input-group {
-    background-color: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.14);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-input-group:focus-within {
-    border-color: var(
-        --pst-color-primary,
-        var(--color-brand-primary, #5ba3d0)
-    );
-    box-shadow: 0 0 0 2px rgba(91, 163, 208, 0.18);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-input {
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e4e6ea));
-    caret-color: var(--pst-color-primary, var(--color-brand-primary, #5ba3d0));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-input::placeholder {
-    color: var(
-        --pst-color-text-muted,
-        var(--color-foreground-muted, rgba(200, 205, 215, 0.45))
-    );
-}
 
 /* ─── Model picker button: pill-style reset ─────────────────────────────────
    The button is created with class `ai-assistant-panel-privacy-link
@@ -4488,30 +4223,11 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 }
 
 /* Dark-mode base: translucent surface + lighter border */
-[data-bs-theme="dark"] .ai-assistant-panel-model-link {
-    background-color: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.18) !important;
-    color: var(
-        --pst-color-text-muted,
-        var(--color-foreground-secondary, rgba(200, 205, 215, 0.78))
-    );
-}
-
 /* Dark-mode hover: slightly brighter surface + more visible border */
-[data-bs-theme="dark"] .ai-assistant-panel-model-link:hover {
-    background-color: rgba(255, 255, 255, 0.10);
-    border-color: rgba(255, 255, 255, 0.36) !important;
-    color: var(
-        --pst-color-text-base,
-        var(--color-foreground-primary, #e4e6ea)
-    ) !important;
-}
+[data-theme="dark"] .ai-assistant-panel-model-link:hover { background-color: rgba(255, 255, 255, 0.10); }
 
 /* Dark-mode active */
-[data-bs-theme="dark"] .ai-assistant-panel-model-link:active {
-    background-color: rgba(255, 255, 255, 0.15);
-    border-color: rgba(255, 255, 255, 0.50) !important;
-}
+[data-theme="dark"] .ai-assistant-panel-model-link:active { background-color: rgba(255, 255, 255, 0.15); }
 
 /* Chevron icon inside model button: slightly dimmed and animated on hover */
 .ai-assistant-panel-model-link svg:last-of-type {
@@ -4528,14 +4244,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
 /* Model icon (first SVG): keep it aligned, no separate opacity */
 .ai-assistant-panel-model-link svg:first-of-type {
     opacity: 0.70;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-model-link svg {
-    opacity: 0.80;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-model-link:hover svg {
-    opacity: 1;
 }
 
 /* Focus-visible: match the panel's standard brand-outline focus ring */
@@ -4585,10 +4293,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     margin: 0.25rem 0 0.5rem 0;
 }
 
-[data-bs-theme="dark"] .ai-assistant-typing {
-    background: rgba(255, 255, 255, 0.08);
-}
-
 .ai-assistant-typing-dot {
     width: 7px;
     height: 7px;
@@ -4596,10 +4300,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     background: var(--pst-color-text-muted, rgba(0,0,0,0.4));
     animation: ai-typing-bounce 1.2s infinite ease-in-out;
     flex-shrink: 0;
-}
-
-[data-bs-theme="dark"] .ai-assistant-typing-dot {
-    background: rgba(255,255,255,0.45);
 }
 
 .ai-assistant-typing-dot:nth-child(1) { animation-delay: 0s; }
@@ -4637,10 +4337,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     align-self: center;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-model-badge {
-    box-shadow: 0 0 0 1.5px rgba(0,0,0,0.5);
-}
-
 /* ─── Bubble refinements ──────────────────────────────────────────────────── */
 
 /* Slightly larger gap between turns */
@@ -4666,102 +4362,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     min-width: min(20rem, 88%);
     padding: 0.45rem;
 }
-.ai-assistant-panel-user-turn-files {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    margin: 0 0 0.45rem;
-    padding: 0.42rem;
-    border: 1px solid rgba(255,255,255,0.24);
-    border-radius: 0.78rem;
-    background: rgba(255,255,255,0.10);
-}
-.ai-assistant-panel-user-turn-files-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    min-width: 0;
-    color: rgba(255,255,255,0.92);
-    font-size: 0.68rem;
-    line-height: 1.2;
-}
-.ai-assistant-panel-user-turn-files-head strong {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: inherit;
-    font-weight: 700;
-}
-.ai-assistant-panel-user-turn-files-head > span {
-    flex: 0 0 auto;
-    min-width: 1.35rem;
-    padding: 0.12rem 0.38rem;
-    border-radius: 999px;
-    background: rgba(255,255,255,0.16);
-    text-align: center;
-    font-size: 0.62rem;
-    font-weight: 750;
-}
-.ai-assistant-panel-user-turn-files-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.28rem;
-    min-width: 0;
-}
-.ai-assistant-panel-user-turn-file {
-    display: flex;
-    align-items: center;
-    gap: 0.48rem;
-    min-width: 0;
-    padding: 0.34rem 0.4rem;
-    border-radius: 0.58rem;
-    background: rgba(255,255,255,0.10);
-}
-.ai-assistant-panel-user-turn-file[hidden] { display: none !important; }
-.ai-assistant-panel-user-turn-file-badge {
-    flex: 0 0 auto;
-    max-width: 4.4rem;
-    padding: 0.15rem 0.34rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    border-radius: 999px;
-    background: rgba(255,255,255,0.17);
-    color: #fff;
-    font-size: 0.56rem;
-    font-weight: 800;
-    line-height: 1.2;
-    letter-spacing: 0.03em;
-}
-.ai-assistant-panel-user-turn-file-copy {
-    min-width: 0;
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: 0.08rem;
-}
-.ai-assistant-panel-user-turn-file-copy strong {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: #fff;
-    font-size: 0.7rem;
-    font-weight: 650;
-    line-height: 1.2;
-}
-.ai-assistant-panel-user-turn-file-copy small {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: rgba(255,255,255,0.76);
-    font-size: 0.6rem;
-    line-height: 1.25;
-}
-.ai-assistant-panel-user-turn-files-toggle,
 .ai-assistant-panel-user-turn-question-toggle {
     align-self: flex-start;
     min-height: 1.65rem;
@@ -4769,20 +4369,18 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     border: 0;
     border-radius: 0.45rem;
     background: transparent;
-    color: rgba(255,255,255,0.90);
+    color: inherit;
     font: inherit;
     font-size: 0.64rem;
     font-weight: 700;
     line-height: 1.2;
     cursor: pointer;
 }
-.ai-assistant-panel-user-turn-files-toggle:hover,
 .ai-assistant-panel-user-turn-question-toggle:hover {
-    background: rgba(255,255,255,0.13);
+    background: color-mix(in srgb, currentColor 13%, transparent);
 }
-.ai-assistant-panel-user-turn-files-toggle:focus-visible,
 .ai-assistant-panel-user-turn-question-toggle:focus-visible {
-    outline: 2px solid rgba(255,255,255,0.94);
+    outline: 2px solid currentColor;
     outline-offset: 1px;
 }
 .ai-assistant-panel-user-turn-question-wrap {
@@ -4807,7 +4405,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     padding: 0.08rem 0.3rem 0.22rem;
 }
 @media (hover: none), (pointer: coarse) {
-    .ai-assistant-panel-user-turn-files-toggle,
     .ai-assistant-panel-user-turn-question-toggle {
         min-height: 40px;
         min-width: 40px;
@@ -4818,15 +4415,8 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
         width: 92%;
         min-width: 0;
     }
-    .ai-assistant-panel-user-turn-file-copy small {
-        white-space: normal;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-    }
 }
 @media (prefers-reduced-motion: reduce) {
-    .ai-assistant-panel-user-turn-files-toggle,
     .ai-assistant-panel-user-turn-question-toggle {
         transition: none;
     }
@@ -4881,10 +4471,7 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     margin: 0;   /* spacing now owned by the wrapper, not the scroll box */
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-pre {
-    background: rgba(255,255,255,0.06);
-    border-color: rgba(255,255,255,0.12);
-}
+[data-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-pre { background: rgba(255,255,255,0.06); }
 
 .ai-assistant-panel-bubble--assistant .ai-md-pre code {
     font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
@@ -4904,10 +4491,6 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     color: var(--pst-color-text-muted, rgba(0,0,0,0.4));
     margin-bottom: 0.4rem;
     font-weight: 600;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-code-lang {
-    color: rgba(255,255,255,0.35);
 }
 
 /* ── Per-code-block "Copy code" button ──────────────────────────────────
@@ -4969,14 +4552,8 @@ body.ai-assistant-resizing-y .ai-assistant-panel-resizer-top { opacity: 1; }
     background: rgba(0, 0, 0, 0.08);
     color: var(--pst-color-text-base, var(--color-foreground-primary, #24292f));
 }
-[data-bs-theme="dark"] .ai-md-code-copy-btn,
-[data-bs-theme="dark"] .ai-md-code-download-btn {
-    background: rgba(255, 255, 255, 0.08);
-}
-[data-bs-theme="dark"] .ai-md-code-copy-btn:hover,
-[data-bs-theme="dark"] .ai-md-code-download-btn:hover {
-    background: rgba(255, 255, 255, 0.16);
-}
+[data-theme="dark"] .ai-md-code-copy-btn:hover,
+[data-theme="dark"] .ai-md-code-download-btn:hover { background: rgba(255, 255, 255, 0.16); }
 .ai-md-code-copy-btn:focus,
 .ai-md-code-download-btn:focus         { outline: none; }
 .ai-md-code-copy-btn:focus-visible,
@@ -5146,10 +4723,7 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     font-size: 0.87em;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-inline-code {
-    background: rgba(255,255,255,0.1);
-    border-color: rgba(255,255,255,0.14);
-}
+[data-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-inline-code { background: rgba(255,255,255,0.1); }
 
 /* ── LaTeX math spans ──────────────────────────────────────────────────
  * See _typesetMath() in ai-assistant.js — actual rendering is delegated
@@ -5179,11 +4753,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     overflow-x: auto;   /* long equations scroll instead of clipping/wrapping oddly */
     white-space: pre;
 }
-[data-bs-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-math--inline,
-[data-bs-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-math--display {
-    background: rgba(96, 165, 250, 0.1);
-}
-
 /* ── Artifact download cards ──────────────────────────────────────────────
  * Claude-inspired: one compact card per code block, appended after all of
  * a bubble's content — see _appendArtifactCards() in ai-assistant.js.
@@ -5214,9 +4783,7 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     background: rgba(0, 0, 0, 0.03);
     border-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
 }
-[data-bs-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-artifact-card:hover {
-    background: rgba(255, 255, 255, 0.04);
-}
+[data-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-artifact-card:hover { background: rgba(255, 255, 255, 0.04); }
 .ai-assistant-panel-bubble--assistant .ai-md-artifact-card:focus         { outline: none; }
 .ai-assistant-panel-bubble--assistant .ai-md-artifact-card:focus-visible {
     outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
@@ -5263,15 +4830,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     border-radius: 999px;
     background: rgba(37, 99, 235, 0.08);
 }
-[data-bs-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-artifact-icon {
-    background: rgba(96, 165, 250, 0.12);
-    color: #93c5fd;
-}
-[data-bs-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-artifact-download-label {
-    background: rgba(96, 165, 250, 0.14);
-    color: #93c5fd;
-}
-
 /* "Download all" — deliberately styled differently from the per-file
  * cards above it (centered, outline-style) rather than looking like one
  * more file row, since it's a summary action over all of them, not
@@ -5300,13 +4858,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
 }
 .ai-assistant-panel-bubble--assistant .ai-md-artifact-download-all-btn:hover {
     background: rgba(37, 99, 235, 0.08);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-artifact-download-all-btn {
-    border-color: #93c5fd;
-    color: #93c5fd;
-}
-[data-bs-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-artifact-download-all-btn:hover {
-    background: rgba(96, 165, 250, 0.1);
 }
 .ai-assistant-panel-bubble--assistant .ai-md-artifact-download-all-btn:focus         { outline: none; }
 .ai-assistant-panel-bubble--assistant .ai-md-artifact-download-all-btn:focus-visible {
@@ -5418,9 +4969,7 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     margin: 0.65rem 0;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-hr {
-    border-color: rgba(255,255,255,0.12);
-}
+[data-theme="dark"] .ai-assistant-panel-bubble--assistant .ai-md-hr { border-color: rgba(255,255,255,0.12); }
 
 /* ─── Provider badge color fallbacks ──────────────────────────────────────
    FIX Issue 12: removed !important.  JS always sets badge.style.background
@@ -5460,7 +5009,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
      2. ``--color-*``      (Furo theme compat)
      3. Hardcoded safe value (last-resort baseline)
 
-   Dark mode uses ``[data-bs-theme="dark"]`` (Bootstrap 5 / PyData convention).
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ─── Section wrapper (shared by §A, §B, §C) ────────────────────────────── */
@@ -5500,10 +5048,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     );
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-sheet-section-rule {
-    background: rgba(255, 255, 255, 0.1);
-}
-
 /* ─── §A  Effort segmented control ─────────────────────────────────────── */
 
 /* Dynamic 2–8 column grid container. The registry supplies the count via
@@ -5527,11 +5071,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
         var(--color-foreground-border, #e1e4e5)
     );
     border-radius: 8px;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-effort-seg {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.1);
 }
 
 /* Individual effort-level button */
@@ -5558,10 +5097,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     background: rgba(127, 127, 127, 0.1);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-effort-btn:hover {
-    background: rgba(255, 255, 255, 0.08);
-}
-
 /* Selected state — raised card over the through */
 .ai-assistant-panel-effort-btn[aria-checked="true"] {
     background: var(
@@ -5573,12 +5108,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
         var(--color-foreground-border, rgba(127, 127, 127, 0.35))
     );
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-effort-btn[aria-checked="true"] {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.2);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .ai-assistant-panel-effort-btn:focus         { outline: none; }
@@ -5607,10 +5136,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     font-size: 0.78rem;
     line-height: 1.45;
     color: var(--pst-color-text-muted, var(--color-foreground-secondary, #555));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-effort-desc {
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #9aa0a6));
 }
 
 /* ─── §A.1  Effort editor launch + collapsible customization section ────────
@@ -5965,7 +5490,7 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
 .ai-assistant-panel-effort-editor-save {
     border: 1px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     background: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
 }
 
 .ai-assistant-panel-effort-editor-cancel:hover {
@@ -6004,30 +5529,9 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     color: #9a6700;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-effort-editor-toggle,
-[data-bs-theme="dark"] .ai-assistant-panel-effort-editor-preset,
-[data-bs-theme="dark"] .ai-assistant-panel-effort-editor-input {
-    border-color: rgba(255, 255, 255, 0.16);
-}
+[data-theme="dark"] .ai-assistant-panel-effort-editor-status--success { color: #72d58b; }
 
-[data-bs-theme="dark"] .ai-assistant-panel-effort-editor-preset,
-[data-bs-theme="dark"] .ai-assistant-panel-effort-editor-input {
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--pst-color-text-base, rgba(255, 255, 255, 0.88));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-effort-editor-row {
-    border-color: rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.025);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-effort-editor-status--success {
-    color: #72d58b;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-effort-editor-status--warning {
-    color: #e3b341;
-}
+[data-theme="dark"] .ai-assistant-panel-effort-editor-status--warning { color: #e3b341; }
 
 /* On genuinely narrow panels, preserve full input width by stacking ID below
  * Label while the order marker and remove button stay fixed at the edges. */
@@ -6086,12 +5590,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
 
 .ai-assistant-panel-thinking-editor-section .ai-assistant-panel-effort-editor-actions {
     flex-wrap: wrap;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-thinking-editor-select {
-    border-color: rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--pst-color-text-base, rgba(255, 255, 255, 0.88));
 }
 
 @media (max-width: 430px) {
@@ -6186,16 +5684,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     background: #fff;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-thinking-toggle {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.2);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-thinking-toggle[aria-pressed="true"] {
-    background: var(--pst-color-primary, var(--color-brand-primary, #5ba3d0));
-    border-color: var(--pst-color-primary, var(--color-brand-primary, #5ba3d0));
-}
-
 @media (prefers-reduced-motion: reduce) {
     .ai-assistant-panel-thinking-toggle,
     .ai-assistant-panel-thinking-toggle-thumb {
@@ -6233,10 +5721,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     font-size: 0.78rem;
     font-weight: 500;
     color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-budget-value {
-    color: var(--pst-color-primary, var(--color-brand-primary, #5ba3d0));
 }
 
 /* Range input — accent-color provides the track/thumb tint in modern browsers. */
@@ -6336,7 +5820,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
    ─────────────────────────────────────────────────────────────────────────
    PURELY ADDITIVE. No existing selector is modified.
    Three-layer colour fallback:  --pst-color-*  →  --color-*  →  hard value.
-   Dark mode via [data-bs-theme="dark"] (PyData/Bootstrap 5 convention).
    ═══════════════════════════════════════════════════════════════════════════ */
 
 /* ─── Wrapper: position anchor ───────────────────────────────────────────── */
@@ -6446,21 +5929,13 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     );
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-expand-btn:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-    color: var(
-        --pst-color-text-base,
-        var(--color-foreground-primary, #e4e6ea)
-    );
-}
+[data-theme="dark"] .ai-assistant-mic-expand-btn:hover { background-color: rgba(255, 255, 255, 0.08); }
 
 .ai-assistant-mic-expand-btn:active {
     background-color: rgba(0, 0, 0, 0.12);
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-expand-btn:active {
-    background-color: rgba(255, 255, 255, 0.15);
-}
+[data-theme="dark"] .ai-assistant-mic-expand-btn:active { background-color: rgba(255, 255, 255, 0.15); }
 
 /* Keyboard focus ring */
 .ai-assistant-mic-expand-btn:focus         { outline: none; }
@@ -6617,17 +6092,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     transition: none;
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-popup {
-    background: var(
-        --pst-color-surface,
-        var(--color-background-primary, #1e2124)
-    );
-    border-color: rgba(255, 255, 255, 0.12);
-    box-shadow:
-        0 6px 20px rgba(0, 0, 0, 0.45),
-        0 2px  6px rgba(0, 0, 0, 0.28);
-}
-
 /* ─── Generic row ────────────────────────────────────────────────────────── */
 
 .ai-assistant-mic-popup-row {
@@ -6650,10 +6114,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
         var(--color-foreground-border, #e8e8e8)
     );
     flex-shrink: 0;
-}
-
-[data-bs-theme="dark"] .ai-assistant-mic-popup-sep {
-    background: rgba(255, 255, 255, 0.10);
 }
 
 /* ─── Row 1: voice level visualization ──────────────────────────────────── */
@@ -6709,10 +6169,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     will-change: height;
 }
 
-[data-bs-theme="dark"] .ai-mic-bar {
-    background: rgba(255, 255, 255, 0.25);
-}
-
 /* Active / recording — brand accent colour.
  * No animation: real-time AnalyserNode data replaces CSS animation entirely.
  * Adding animation here would conflict with inline style.height from JS.  */
@@ -6720,13 +6176,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     background: var(
         --pst-color-primary,
         var(--color-brand-primary, #2980b9)
-    );
-}
-
-[data-bs-theme="dark"] .ai-assistant-mic-level-bars[data-active="true"] .ai-mic-bar {
-    background: var(
-        --pst-color-primary,
-        var(--color-brand-primary, #5ba3d0)
     );
 }
 
@@ -6749,16 +6198,13 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     color: inherit;
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-origin-warning {
+[data-theme="dark"] .ai-assistant-mic-origin-warning {
     background: #332701;
     border-color: #664d03;
     color: #ffecb5;
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-origin-warning code {
-    background: rgba(255,255,255,0.08);
-    color: inherit;
-}
+[data-theme="dark"] .ai-assistant-mic-origin-warning code { background: rgba(255,255,255,0.08); }
 
 /* ─── Row 2: hold-to-record ──────────────────────────────────────────────── */
 
@@ -6772,9 +6218,7 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     background: rgba(0, 0, 0, 0.05);
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-popup-row--hold:hover {
-    background: rgba(255, 255, 255, 0.06);
-}
+[data-theme="dark"] .ai-assistant-mic-popup-row--hold:hover { background: rgba(255, 255, 255, 0.06); }
 
 /* Finger / pointer icon */
 .ai-assistant-mic-popup-icon {
@@ -6808,13 +6252,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     );
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-popup-label {
-    color: var(
-        --pst-color-text-base,
-        var(--color-foreground-primary, #e4e6ea)
-    );
-}
-
 /* ─── Toggle switch ──────────────────────────────────────────────────────── */
 /*
  * Compact pill toggle: 26 × 14 px track, 10 × 10 px thumb.
@@ -6843,10 +6280,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     background: rgba(0, 0, 0, 0.18);
     transition: background-color 0.18s ease;
     flex-shrink: 0;
-}
-
-[data-bs-theme="dark"] .ai-assistant-mic-toggle-track {
-    background: rgba(255, 255, 255, 0.22);
 }
 
 .ai-assistant-mic-toggle-thumb {
@@ -7040,9 +6473,7 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     border-radius: 2px;
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-device-list::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.18);
-}
+[data-theme="dark"] .ai-assistant-mic-device-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); }
 
 
 .ai-assistant-mic-device-group-label {
@@ -7088,9 +6519,7 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     background: rgba(0, 0, 0, 0.05);
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-device-item:hover {
-    background: rgba(255, 255, 255, 0.07);
-}
+[data-theme="dark"] .ai-assistant-mic-device-item:hover { background: rgba(255, 255, 255, 0.07); }
 
 .ai-assistant-mic-device-item:focus-visible {
     outline: 2px solid var(
@@ -7144,23 +6573,13 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     );
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-device-name {
-    color: var(
-        --pst-color-text-base,
-        var(--color-foreground-primary, #e4e6ea)
-    );
-}
-
 /* Selected item — the whole row, not only the checkmark, reads as active. */
 .ai-assistant-mic-device-item[aria-checked="true"] {
     background: rgba(0, 0, 0, 0.045);
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.10);
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-device-item[aria-checked="true"] {
-    background: rgba(255, 255, 255, 0.075);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13);
-}
+[data-theme="dark"] .ai-assistant-mic-device-item[aria-checked="true"] { background: rgba(255, 255, 255, 0.075); }
 
 .ai-assistant-mic-device-item[aria-checked="true"] .ai-assistant-mic-device-name {
     font-weight: 500;
@@ -7188,14 +6607,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
         var(--color-foreground-secondary, #999)
     );
 }
-
-[data-bs-theme="dark"] .ai-assistant-mic-device-subtitle {
-    color: var(
-        --pst-color-text-muted,
-        var(--color-foreground-secondary, #6b7280)
-    );
-}
-
 
 /* ─── Checkmark icon ─────────────────────────────────────────────────────── */
 /*
@@ -7278,15 +6689,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     user-select: none;
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-devices-loading,
-[data-bs-theme="dark"] .ai-assistant-mic-devices-empty {
-    color: var(
-        --pst-color-text-muted,
-        var(--color-foreground-secondary, #6b7280)
-    );
-}
-
-
 /* ─── Reduced-motion overrides ───────────────────────────────────────────── */
 /*
  * Disable the checkmark fade and device-item hover transition for users
@@ -7329,7 +6731,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
      "unsupported" → neutral, URL bar hidden
 
    Three-layer colour fallback throughout: --pst-color-* → --color-* → literal.
-   Dark mode via [data-bs-theme="dark"].
    ═══════════════════════════════════════════════════════════════════════════ */
 
 
@@ -7379,17 +6780,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     background: transparent;
     border-color: rgba(128, 128, 128, 0.2);
 }
-
-[data-bs-theme="dark"] .ai-assistant-mic-permission-bar {
-    background: rgba(52, 152, 219, 0.11);
-    border-color: rgba(52, 152, 219, 0.25);
-}
-
-[data-bs-theme="dark"] .ai-assistant-mic-permission-bar[data-permission="denied"] {
-    background: rgba(231, 76, 60, 0.12);
-    border-color: rgba(231, 76, 60, 0.28);
-}
-
 
 /* ─── Status row (icon + text) ───────────────────────────────────────────── */
 
@@ -7457,16 +6847,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     color: var(--pst-color-danger, #c0392b);
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-perm-text {
-    color: var(--pst-color-primary, var(--color-brand-primary, #5dade2));
-}
-
-[data-bs-theme="dark"] .ai-assistant-mic-permission-bar[data-permission="denied"]
-    .ai-assistant-mic-perm-text {
-    color: #e57373;
-}
-
-
 /* ─── URL-bar mockup ─────────────────────────────────────────────────────── */
 /*
  * Hidden for 'granted' and 'unsupported' states (handled by the container
@@ -7509,12 +6889,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     border-radius: 99px;       /* pill shape — matches real browser chrome */
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-perm-urlbar-chrome {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.14);
-}
-
-
 /* ── Lock icon ─────────────────────────────────────────────────────────── */
 
 .ai-assistant-mic-perm-urlbar-lock {
@@ -7548,14 +6922,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
         var(--color-foreground-primary, #444)
     );
 }
-
-[data-bs-theme="dark"] .ai-assistant-mic-perm-urlbar-url {
-    color: var(
-        --pst-color-text-base,
-        var(--color-foreground-primary, #ccc)
-    );
-}
-
 
 /* ── Mic permission icon (right end of address bar) ─────────────────────── */
 /*
@@ -7606,23 +6972,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     --ai-mic-perm-pulse-opacity: 0.45;
     --ai-mic-perm-pulse-size: 3px;
     --ai-mic-perm-pulse-duration: 1.5s;
-}
-
-[data-bs-theme="dark"] {
-    --ai-mic-perm-pulse-rgb: 93, 173, 226;
-    --ai-mic-perm-pulse-opacity: 0.50;
-}
-
-/* Optional future themes */
-
-[data-bs-theme="high-contrast"] {
-    --ai-mic-perm-pulse-rgb: 255, 255, 0;
-    --ai-mic-perm-pulse-opacity: 0.75;
-}
-
-[data-bs-theme="corporate"] {
-    --ai-mic-perm-pulse-rgb: 0, 102, 204;
-    --ai-mic-perm-pulse-opacity: 0.50;
 }
 
 /* ==========================================================
@@ -7689,14 +7038,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     color: var(--pst-color-danger, #c0392b);
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-perm-urlbar-hint {
-    color: var(
-        --pst-color-text-muted,
-        var(--color-foreground-secondary, #6b7280)
-    );
-}
-
-
 /* ─── Reduced-motion overrides ───────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
@@ -7738,10 +7079,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     border-top: 1px solid rgba(41, 128, 185, 0.18);
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-perm-settings {
-    border-top-color: rgba(93, 173, 226, 0.2);
-}
-
 .ai-assistant-mic-permission-bar[data-permission="denied"] .ai-assistant-mic-perm-settings {
     border-top-color: rgba(192, 57, 43, 0.2);
 }
@@ -7771,23 +7108,12 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     border: 1px solid rgba(41, 128, 185, 0.22);
 }
 
-[data-bs-theme="dark"] .ai-assistant-mic-perm-settings-browser {
-    color: var(--pst-color-primary, #5dade2);
-    background: rgba(93, 173, 226, 0.13);
-    border-color: rgba(93, 173, 226, 0.25);
-}
-
 .ai-assistant-mic-perm-settings-title {
     font-size: 0.63rem;
     font-weight: 600;
     color: var(--pst-color-text-base, var(--color-foreground-primary, #333));
     line-height: 1.3;
 }
-
-[data-bs-theme="dark"] .ai-assistant-mic-perm-settings-title {
-    color: var(--pst-color-text-base, #ddd);
-}
-
 
 /* ─── URL row (copy-paste URL + Copy button) ─────────────────────────────── */
 
@@ -7798,10 +7124,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     border-radius: 4px;
     overflow: hidden;
     border: 1px solid var(--pst-color-border, var(--color-foreground-border, #cdd));
-}
-
-[data-bs-theme="dark"] .ai-assistant-mic-perm-settings-url-row {
-    border-color: rgba(255, 255, 255, 0.15);
 }
 
 code.ai-assistant-mic-perm-settings-url {
@@ -7820,11 +7142,6 @@ code.ai-assistant-mic-perm-settings-url {
     border: none;
     cursor: text;
     user-select: all;   /* single-click selects all for easy manual copy */
-}
-
-[data-bs-theme="dark"] code.ai-assistant-mic-perm-settings-url {
-    color: #cdd;
-    background: rgba(255, 255, 255, 0.06);
 }
 
 button.ai-assistant-mic-perm-settings-copy {
@@ -7851,17 +7168,6 @@ button.ai-assistant-mic-perm-settings-copy:active {
     background: rgba(41, 128, 185, 0.3);
 }
 
-[data-bs-theme="dark"] button.ai-assistant-mic-perm-settings-copy {
-    background: rgba(93, 173, 226, 0.12);
-    color: #5dade2;
-    border-left-color: rgba(255, 255, 255, 0.12);
-}
-
-[data-bs-theme="dark"] button.ai-assistant-mic-perm-settings-copy:hover {
-    background: rgba(93, 173, 226, 0.22);
-}
-
-
 /* ─── Steps list (current / new method) ─────────────────────────────────── */
 
 ol.ai-assistant-mic-perm-settings-steps,
@@ -7879,12 +7185,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body li {
     line-height: 1.45;
     color: var(--pst-color-text-base, var(--color-foreground-primary, #444));
 }
-
-[data-bs-theme="dark"] ol.ai-assistant-mic-perm-settings-steps li,
-[data-bs-theme="dark"] ol.ai-assistant-mic-perm-settings-legacy-body li {
-    color: var(--pst-color-text-base, #c8d0da);
-}
-
 
 /* ─── Legacy toggle button ───────────────────────────────────────────────── */
 
@@ -7905,14 +7205,6 @@ button.ai-assistant-mic-perm-settings-legacy-toggle {
 
 button.ai-assistant-mic-perm-settings-legacy-toggle:hover {
     color: var(--pst-color-primary, var(--color-brand-primary, #2469a0));
-}
-
-[data-bs-theme="dark"] button.ai-assistant-mic-perm-settings-legacy-toggle {
-    color: var(--pst-color-text-muted, #7a8a99);
-}
-
-[data-bs-theme="dark"] button.ai-assistant-mic-perm-settings-legacy-toggle:hover {
-    color: #5dade2;
 }
 
 /* Legacy body — hidden until toggle is activated */
@@ -8023,13 +7315,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     will-change: height, opacity;
 }
 
-[data-bs-theme="dark"] .ai-assistant-footer-soundbar-bar {
-    background: var(
-        --pst-color-primary,
-        var(--color-brand-primary, #5ba3d0)
-    );
-}
-
 @media (prefers-reduced-motion: reduce) {
     .ai-assistant-mic-permission-bar {
         transition: none;
@@ -8085,10 +7370,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
         var(--pst-color-border, var(--color-foreground-border, #e1e4e5));
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-filter-bar {
-    border-bottom-color: rgba(255, 255, 255, 0.1);
-}
-
 /* ── Row 1: search input + sort button ────────────────────────────────────── */
 
 .ai-assistant-panel-filter-row {
@@ -8127,16 +7408,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
             var(--pst-color-primary, #2980b9) 15%,
             transparent
         );
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-search-wrap {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.14);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-search-wrap:focus-within {
-    border-color: rgba(91, 163, 208, 0.7);
-    box-shadow: 0 0 0 2px rgba(91, 163, 208, 0.18);
 }
 
 /* Magnifier icon — decorative; always muted */
@@ -8204,10 +7475,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     display: none;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-filter-input {
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e0e0e0));
-}
-
 /* × clear button — shown only when a query exists (JS toggles display) */
 .ai-assistant-panel-filter-clear {
     width: 1.2rem;
@@ -8228,11 +7495,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 .ai-assistant-panel-filter-clear:hover {
     background: rgba(127, 127, 127, 0.35);
     color: var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-clear:hover {
-    background: rgba(255, 255, 255, 0.2);
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e0e0e0));
 }
 
 .ai-assistant-panel-filter-clear svg {
@@ -8288,23 +7550,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     background: rgba(41, 128, 185, 0.06);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-filter-sort {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.14);
-    color: rgba(255, 255, 255, 0.65);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-sort:hover {
-    border-color: rgba(255, 255, 255, 0.35);
-    color: rgba(255, 255, 255, 0.9);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-sort--active {
-    border-color: rgba(91, 163, 208, 0.7);
-    color: rgb(91, 163, 208);
-    background: rgba(91, 163, 208, 0.1);
-}
-
 .ai-assistant-panel-filter-sort:focus                { outline: none; }
 .ai-assistant-panel-filter-sort:focus-visible {
     outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
@@ -8349,12 +7594,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     overflow: hidden;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-filter-sort-menu {
-    background: var(--pst-color-surface, var(--color-background-primary, #252930));
-    border-color: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
-}
-
 /* Individual sort options */
 .ai-assistant-panel-filter-sort-item {
     display: block;
@@ -8375,14 +7614,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
         --pst-color-on-background,
         var(--color-background-secondary, #f0f1f2)
     );
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-sort-item {
-    color: rgba(255, 255, 255, 0.85);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-sort-item:hover {
-    background: rgba(255, 255, 255, 0.07);
 }
 
 .ai-assistant-panel-filter-sort-item:focus                { outline: none; }
@@ -8442,26 +7673,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     border-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     background: rgba(41, 128, 185, 0.15);
     color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-chip {
-    border-color: rgba(255, 255, 255, 0.18);
-    color: rgba(255, 255, 255, 0.55);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-chip:hover {
-    border-color: rgba(255, 255, 255, 0.4);
-    color: rgba(255, 255, 255, 0.85);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-chip--active {
-    border-color: rgba(91, 163, 208, 0.7);
-    background: rgba(91, 163, 208, 0.12);
-    color: rgb(91, 163, 208);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-chip--active:hover {
-    background: rgba(91, 163, 208, 0.2);
 }
 
 .ai-assistant-panel-filter-chip:focus                { outline: none; }
@@ -8546,17 +7757,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     background: rgba(41, 128, 185, 0.06);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-filter-clear-all {
-    border-color: rgba(255, 255, 255, 0.18);
-    color: rgba(255, 255, 255, 0.55);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-clear-all:hover {
-    border-color: rgba(91, 163, 208, 0.7);
-    color: rgb(91, 163, 208);
-    background: rgba(91, 163, 208, 0.1);
-}
-
 .ai-assistant-panel-filter-clear-all:focus                { outline: none; }
 .ai-assistant-panel-filter-clear-all:focus-visible {
     outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
@@ -8589,12 +7789,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     animation: ai-filter-badge-in 0.25s ease forwards;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-filter-outside-badge {
-    border-color: rgba(91, 163, 208, 0.6);
-    color: rgb(91, 163, 208);
-    background: rgba(91, 163, 208, 0.12);
-}
-
 @keyframes ai-filter-badge-in {
     from { opacity: 0; transform: scale(0.85); }
     to   { opacity: 1; transform: scale(1); }
@@ -8615,10 +7809,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
         --pst-color-border,
         var(--color-foreground-border, #e1e4e5)
     );
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-pagination {
-    border-top-color: rgba(255, 255, 255, 0.1);
 }
 
 /* Previous / Next arrow buttons */
@@ -8652,16 +7842,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 .ai-assistant-panel-filter-pg-btn:disabled {
     opacity: 0.3;
     cursor: not-allowed;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-pg-btn {
-    border-color: rgba(255, 255, 255, 0.14);
-    color: rgba(255, 255, 255, 0.55);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-pg-btn:not(:disabled):hover {
-    border-color: rgba(255, 255, 255, 0.35);
-    background: rgba(255, 255, 255, 0.06);
 }
 
 .ai-assistant-panel-filter-pg-btn svg {
@@ -8717,26 +7897,10 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 .ai-assistant-panel-filter-pg-num--active {
     border-color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     background: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
     font-weight: 600;
     cursor: default;
     pointer-events: none;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-pg-num {
-    color: rgba(255, 255, 255, 0.55);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-pg-num:hover {
-    border-color: rgba(255, 255, 255, 0.25);
-    background: rgba(255, 255, 255, 0.07);
-    color: rgba(255, 255, 255, 0.9);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-filter-pg-num--active {
-    background: rgba(91, 163, 208, 0.85);
-    border-color: transparent;
-    color: #fff;
 }
 
 .ai-assistant-panel-filter-pg-num:not(.ai-assistant-panel-filter-pg-num--active):focus {
@@ -8986,7 +8150,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 .ai-assistant-panel-link-card-url {
     font-size: 0.66rem;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-    /* TODO: Not work all url span class, can be need dark mode? */
     /* color: var(--ai-link-card-accent,
                var(--pst-color-primary, #2563eb)); */
     opacity: 0.85;
@@ -9024,28 +8187,8 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     text-align: center;
 }
 
-/* ── Dark-mode overrides ─────────────────────────────────────────────────── */
-[data-bs-theme="dark"] .ai-assistant-panel-link-card,
-.dark .ai-assistant-panel-link-card {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: rgba(255, 255, 255, 0.12);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-link-card:hover,
-.dark .ai-assistant-panel-link-card:hover {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-link-card-text strong,
-.dark .ai-assistant-panel-link-card-text strong {
-    color: #e2e8f0;
-}
-
-/* ── GitHub accent colour override for dark mode ────────────────────────── */
-/* In dark mode GitHub black (#24292f) is illegible — lighten to the GitHub
-   dark-mode foreground (#e6edf3) so card icon & border remain readable.    */
-[data-bs-theme="dark"] .ai-assistant-panel-source-card,
-.dark .ai-assistant-panel-source-card {
-    --ai-link-card-accent: #8b949e; /* GitHub muted-grey — legible on dark bg */
-}
+/* GitHub's black cannot be seen on dark; the script asks for this colour. */
+[data-theme="dark"] { --ai-github-accent: #8b949e; }
 
 /* ── Mobile / narrow viewport adjustments ───────────────────────────────── */
 @media (max-width: 480px) {
@@ -9330,47 +8473,9 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 
 /* ─── Dark-mode overrides ─────────────────────────────────────────────────── */
 
-[data-bs-theme="dark"] .ai-assistant-export-menu,
-.dark .ai-assistant-export-menu {
-    background: var(--pst-color-surface,
-                    var(--color-background-primary, #1b1e21));
-    border-color: rgba(255, 255, 255, 0.14);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45),
-                0 2px  6px rgba(0, 0, 0, 0.28);
-}
+[data-theme="dark"] .ai-assistant-export-menu-item:hover { background: rgba(255, 255, 255, 0.08); }
 
-[data-bs-theme="dark"] .ai-assistant-export-menu-item,
-.dark .ai-assistant-export-menu-item {
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e2e8f0));
-}
-
-[data-bs-theme="dark"] .ai-assistant-export-menu-item:hover,
-.dark .ai-assistant-export-menu-item:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: #f0f1f3;
-}
-
-[data-bs-theme="dark"] .ai-assistant-export-menu-item:active,
-.dark .ai-assistant-export-menu-item:active {
-    background: rgba(255, 255, 255, 0.14);
-}
-
-[data-bs-theme="dark"] .ai-assistant-export-menu-item > span:first-child,
-.dark .ai-assistant-export-menu-item > span:first-child {
-    color: var(--pst-color-text-muted,
-               var(--color-foreground-secondary, #8b949e));
-}
-
-[data-bs-theme="dark"] .ai-assistant-export-menu-item:hover > span:first-child,
-.dark .ai-assistant-export-menu-item:hover > span:first-child {
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #c9d1d9));
-}
-
-[data-bs-theme="dark"] .ai-assistant-export-menu-hint,
-.dark .ai-assistant-export-menu-hint {
-    color: var(--pst-color-text-muted,
-               var(--color-foreground-secondary, #8b949e));
-}
+[data-theme="dark"] .ai-assistant-export-menu-item:active { background: rgba(255, 255, 255, 0.14); }
 
 /* ─── Reduced-motion: disable chevron rotation animation ──────────────────── */
 
@@ -9453,12 +8558,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
                var(--color-foreground-secondary, #6a737d));
 }
 
-[data-bs-theme="dark"] .ai-assistant-export-trigger > span:first-child,
-.dark .ai-assistant-export-trigger > span:first-child {
-    color: var(--pst-color-text-muted,
-               var(--color-foreground-secondary, #8b949e));
-}
-
 /* ─── Mobile / narrow viewport adjustments ─────────────────────────────────── */
 /*
  * On very narrow screens:
@@ -9493,10 +8592,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     flex-shrink: 0;
 }
 
-[data-bs-theme="dark"] .ai-assistant-export-menu-sep,
-.dark .ai-assistant-export-menu-sep {
-    background: var(--pst-color-border, #30363d);
-}
+[data-theme="dark"] .ai-assistant-export-menu-sep { background: var(--pst-color-border, #30363d); }
 
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -9546,10 +8642,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     justify-content: center;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-format-switcher,
-.dark .ai-assistant-conv-share-format-switcher {
-    border-bottom-color: var(--pst-color-border, #30363d);
-}
+[data-theme="dark"] .ai-assistant-conv-share-format-switcher { border-bottom-color: var(--pst-color-border, #30363d); }
 
 .ai-assistant-conv-share-format-btn {
     display: inline-flex;
@@ -9590,19 +8683,12 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     outline-offset: 1px;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-format-btn,
-.dark .ai-assistant-conv-share-format-btn {
-    color: var(--pst-color-text-muted, #8b949e);
-}
+[data-theme="dark"] .ai-assistant-conv-share-format-btn { color: var(--pst-color-text-muted, #8b949e); }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-format-btn:hover,
-.dark .ai-assistant-conv-share-format-btn:hover {
-    background: rgba(255, 255, 255, 0.06);
-}
+[data-theme="dark"] .ai-assistant-conv-share-format-btn:hover { background: rgba(255, 255, 255, 0.06); }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-format-btn[aria-selected="true"],
-.dark .ai-assistant-conv-share-format-btn[aria-selected="true"] {
-    background: rgba(88, 166, 255, 0.12);
+[data-theme="dark"] .ai-assistant-conv-share-format-btn[aria-selected="true"] {
+    background: rgba(88, 166, 255, 0.06);
     border-color: rgba(88, 166, 255, 0.26);
     color: var(--pst-color-primary, #58a6ff);
 }
@@ -9646,10 +8732,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     line-height: 1.45;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-subnote,
-.dark .ai-assistant-conv-share-subnote {
-    color: var(--pst-color-text-muted, #8b949e);
-}
+[data-theme="dark"] .ai-assistant-conv-share-subnote { color: var(--pst-color-text-muted, #8b949e); }
 
 /* ── Visibility option buttons ──────────────────────────────────────────── */
 
@@ -9660,11 +8743,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     border-radius: 10px;
     overflow: hidden;
     flex-shrink: 0;
-}
-
-[data-bs-theme="dark"] .ai-assistant-conv-share-opts,
-.dark .ai-assistant-conv-share-opts {
-    border-color: var(--pst-color-border, #30363d);
 }
 
 .ai-assistant-conv-share-opt {
@@ -9681,33 +8759,17 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     /* color: var(--color-foreground-primary, #24292f); */
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-opt,
-.dark .ai-assistant-conv-share-opt {
-    /* Direct hardcoded fallback — no --bs-body-color intermediate.
-       Bootstrap's --bs-body-color is only redefined inside [data-bs-theme="dark"]
-       scopes; under .dark-class activation it inherits :root's #212529 (near-
-       black), making text invisible on dark surfaces.  Skip that hop entirely. */
-    color: var(--pst-color-text-base, #c9d1d9);
-}
-
 .ai-assistant-conv-share-opt:not(:last-child) {
     border-bottom: 1px solid var(--color-border, #d0d7de);
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-opt:not(:last-child),
-.dark .ai-assistant-conv-share-opt:not(:last-child) {
-    border-bottom-color: var(--pst-color-border, #30363d);
-}
+[data-theme="dark"] .ai-assistant-conv-share-opt:not(:last-child) { border-bottom-color: var(--pst-color-border, #30363d); }
 
 .ai-assistant-conv-share-opt:hover {
     background: var(--color-background-hover, rgba(0, 0, 0, 0.04));
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-opt:hover,
-.dark .ai-assistant-conv-share-opt:hover {
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--pst-color-text-base, #c9d1d9);
-}
+[data-theme="dark"] .ai-assistant-conv-share-opt:hover { background: rgba(255, 255, 255, 0.05); }
 
 .ai-assistant-conv-share-opt-icon {
     display: flex;
@@ -9719,10 +8781,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     color: var(--color-foreground-secondary, #586069);
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-opt-icon,
-.dark .ai-assistant-conv-share-opt-icon {
-    color: var(--pst-color-text-muted, #8b949e);
-}
+[data-theme="dark"] .ai-assistant-conv-share-opt-icon { color: var(--pst-color-text-muted, #8b949e); }
 
 .ai-assistant-conv-share-opt-icon svg {
     width: 18px;
@@ -9749,10 +8808,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     line-height: 1.3;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-opt-dsc,
-.dark .ai-assistant-conv-share-opt-dsc {
-    color: var(--pst-color-text-muted, #8b949e);
-}
+[data-theme="dark"] .ai-assistant-conv-share-opt-dsc { color: var(--pst-color-text-muted, #8b949e); }
 
 /* Check icon — always in the DOM but transparent unless option is selected */
 .ai-assistant-conv-share-opt-chk {
@@ -9768,10 +8824,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     pointer-events: none;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-opt-chk,
-.dark .ai-assistant-conv-share-opt-chk {
-    color: var(--pst-color-primary, #58a6ff);
-}
+[data-theme="dark"] .ai-assistant-conv-share-opt-chk { color: var(--pst-color-primary, #58a6ff); }
 
 .ai-assistant-conv-share-opt-chk svg {
     width: 18px;
@@ -9809,10 +8862,8 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.15);
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-link-input,
-.dark .ai-assistant-conv-share-link-input {
+[data-theme="dark"] .ai-assistant-conv-share-link-input {
     background: var(--pst-color-background, #161b22);
-    border-color: var(--pst-color-border, #30363d);
     color: var(--pst-color-text-base, #c9d1d9);
 }
 
@@ -9836,22 +8887,13 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     border-color: var(--color-border-active, #a0aab3);
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-action-btn,
-.dark .ai-assistant-conv-share-action-btn {
-    background:   var(--pst-color-surface, #21262d);
-    border-color: var(--pst-color-border, #30363d);
-    /* Explicit fallback #c9d1d9 guarantees light text on dark surface even
-       when --pst-color-text-base is not overridden in the dark-mode scope. */
+[data-theme="dark"] .ai-assistant-conv-share-action-btn {
+    background: var(--pst-color-surface, #21262d);
     color: var(--pst-color-text-base, #c9d1d9);
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-action-btn:hover,
-.dark .ai-assistant-conv-share-action-btn:hover {
-    /* --pst-color-background-secondary can resolve to a LIGHT colour in some
-       PST versions; always set color explicitly so text stays readable
-       regardless of which background value the theme variable resolves to. */
+[data-theme="dark"] .ai-assistant-conv-share-action-btn:hover {
     background: var(--pst-color-on-surface, var(--pst-color-background-secondary, #2d333b));
-    color: var(--pst-color-text-base, #c9d1d9);
 }
 
 /* ── Session-only note ───────────────────────────────────────────────────── */
@@ -9863,10 +8905,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     line-height: 1.45;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-session-note,
-.dark .ai-assistant-conv-share-session-note {
-    color: var(--pst-color-text-muted, #6e7681);
-}
+[data-theme="dark"] .ai-assistant-conv-share-session-note { color: var(--pst-color-text-muted, #6e7681); }
 
 /* ── Action row (Create share link button) ───────────────────────────────── */
 
@@ -9899,15 +8938,12 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     opacity: 0.85;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-generate-btn,
-.dark .ai-assistant-conv-share-generate-btn {
+[data-theme="dark"] .ai-assistant-conv-share-generate-btn {
     background: var(--pst-color-primary, #1f6feb);
+    color: var(--pst-color-primary-text, #fff);
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-generate-btn:hover,
-.dark .ai-assistant-conv-share-generate-btn:hover {
-    background: var(--pst-color-primary-highlight, #388bfd);
-}
+[data-theme="dark"] .ai-assistant-conv-share-generate-btn:hover { background: var(--pst-color-primary-highlight, #388bfd); }
 
 /* ── Reduced-motion ──────────────────────────────────────────────────────── */
 
@@ -10013,32 +9049,28 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 }
 
 /* Dark-mode badge overrides */
-[data-bs-theme="dark"] .ai-assistant-conv-share-fmt-badge,
-.dark .ai-assistant-conv-share-fmt-badge {
-    color:            #8b949e;
+[data-theme="dark"] .ai-assistant-conv-share-fmt-badge {
+    color: #8b949e;
     background-color: rgba(139, 148, 158, 0.12);
-    border-color:     rgba(139, 148, 158, 0.2);
+    border-color: rgba(139, 148, 158, 0.2);
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-fmt-json,
-.dark .ai-assistant-conv-share-fmt-json {
-    color:            #e3a846;
+[data-theme="dark"] .ai-assistant-conv-share-fmt-json {
+    color: #e3a846;
     background-color: rgba(227, 168, 70, 0.12);
-    border-color:     rgba(227, 168, 70, 0.28);
+    border-color: rgba(227, 168, 70, 0.28);
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-fmt-html,
-.dark .ai-assistant-conv-share-fmt-html {
-    color:            #58a6ff;
+[data-theme="dark"] .ai-assistant-conv-share-fmt-html {
+    color: #58a6ff;
     background-color: rgba(88, 166, 255, 0.1);
-    border-color:     rgba(88, 166, 255, 0.25);
+    border-color: rgba(88, 166, 255, 0.25);
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-fmt-txt,
-.dark .ai-assistant-conv-share-fmt-txt {
-    color:            #8b949e;
+[data-theme="dark"] .ai-assistant-conv-share-fmt-txt {
+    color: #8b949e;
     background-color: rgba(139, 148, 158, 0.1);
-    border-color:     rgba(139, 148, 158, 0.22);
+    border-color: rgba(139, 148, 158, 0.22);
 }
 
 /* ── Permanent-storage section container ─────────────────────────────────── */
@@ -10058,11 +9090,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     flex-shrink: 0;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-perm,
-.dark .ai-assistant-conv-share-perm {
-    border-color: var(--pst-color-border, #30363d);
-    background:   rgba(255, 255, 255, 0.03);
-}
+[data-theme="dark"] .ai-assistant-conv-share-perm { background: rgba(255, 255, 255, 0.03); }
 
 /* ── Permanent-section header row (label + hint) ─────────────────────────── */
 
@@ -10080,21 +9108,13 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     flex-shrink: 0;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-perm-lbl,
-.dark .ai-assistant-conv-share-perm-lbl {
-    color: var(--pst-color-text-base, #e4e6ea);
-}
-
 .ai-assistant-conv-share-perm-hint {
     font-size: 0.75rem;
     color: var(--color-foreground-secondary, #586069);
     flex: 1;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-perm-hint,
-.dark .ai-assistant-conv-share-perm-hint {
-    color: var(--pst-color-text-muted, #8b949e);
-}
+[data-theme="dark"] .ai-assistant-conv-share-perm-hint { color: var(--pst-color-text-muted, #8b949e); }
 
 /* ── Permanent link row (input + Copy + Delete) ──────────────────────────── */
 /*
@@ -10127,17 +9147,9 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     border-color:     rgba(207, 34, 46, 0.55) !important;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-perm-delete,
-.dark .ai-assistant-conv-share-perm-delete {
-    color:        #ff7b72 !important;
-    border-color: rgba(255, 123, 114, 0.3) !important;
-}
+[data-theme="dark"] .ai-assistant-conv-share-perm-delete { color: #ff7b72 !important; border-color: rgba(255, 123, 114, 0.3) !important; }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-perm-delete:hover,
-.dark .ai-assistant-conv-share-perm-delete:hover {
-    background-color: rgba(255, 123, 114, 0.1) !important;
-    border-color:     rgba(255, 123, 114, 0.5) !important;
-}
+[data-theme="dark"] .ai-assistant-conv-share-perm-delete:hover { border-color: rgba(255, 123, 114, 0.5) !important; }
 
 /* ── Permanent section note ──────────────────────────────────────────────── */
 /*
@@ -10190,23 +9202,11 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     cursor: not-allowed;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-perm-save-btn,
-.dark .ai-assistant-conv-share-perm-save-btn {
-    background:   var(--pst-color-surface, #21262d);
-    border-color: var(--pst-color-border,  #30363d);
-    /* Direct hardcoded fallback — no --bs-body-color intermediate.
-       Bootstrap's --bs-body-color is only redefined inside [data-bs-theme="dark"]
-       scopes; under .dark-class activation it inherits :root's #212529 (near-
-       black), making button text invisible on dark surfaces.  Skip that hop. */
-    color: var(--pst-color-text-base, #c9d1d9);
-}
+[data-theme="dark"] .ai-assistant-conv-share-perm-save-btn { border-color: var(--pst-color-border, #30363d); }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-perm-save-btn:hover:not(:disabled),
-.dark .ai-assistant-conv-share-perm-save-btn:hover:not(:disabled) {
+[data-theme="dark"] .ai-assistant-conv-share-perm-save-btn:hover:not(:disabled) {
     background-color: var(--pst-color-on-surface, #2d333b);
-    border-color:     var(--pst-color-text-muted, #8b949e);
-    /* Mirror the idle rule's fix — drop --bs-body-color for the same reason. */
-    color: var(--pst-color-text-base, #c9d1d9);
+    border-color: var(--pst-color-text-muted, #8b949e);
 }
 
 /* ── Reduced-motion additions ────────────────────────────────────────────── */
@@ -10256,7 +9256,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
  *   🌐 Global     (global)   teal  #0d9488    — conveys reach, connectivity
  *   🎓 Training   (training) violet #7c3aed   — conveys knowledge, AI learning
  *
- * Dark-mode selectors: [data-bs-theme="dark"] … / .dark … (matches sheet)
  * Variable fallback chain: --pst-color-* → --color-* → hardcoded baseline
  * ═══════════════════════════════════════════════════════════════════════════ */
 
@@ -10281,15 +9280,8 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     flex-shrink: 0;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-sep,
-.dark                  .ai-assistant-conv-share-sep {
-    background: linear-gradient(
-        to right,
-        transparent  0%,
-        var(--pst-color-border, #30363d) 18%,
-        var(--pst-color-border, #30363d) 82%,
-        transparent 100%
-    );
+[data-theme="dark"] .ai-assistant-conv-share-sep {
+    background: linear-gradient( to right, transparent 0%, var(--pst-color-border, #30363d) 18%, var(--pst-color-border, #30363d) 82%, transparent 100% );
 }
 
 /* ── §B  Card wrappers — global & training ───────────────────────────────── */
@@ -10328,12 +9320,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     border-left-color: #0d9488;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-global,
-.dark                  .ai-assistant-conv-share-global {
-    background:        rgba(45, 212, 191, 0.04);
-    border-color:      var(--pst-color-border, #30363d);   /* reset three sides */
-    border-left-color: #2dd4bf;
-}
+[data-theme="dark"] .ai-assistant-conv-share-global { border-color: var(--pst-color-border, #30363d); border-left-color: #2dd4bf; }
 
 /* ── §B-2  Training — violet / purple accent ─────────────────────────────── */
 
@@ -10342,12 +9329,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     border-left-color: #7c3aed;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-training,
-.dark                  .ai-assistant-conv-share-training {
-    background:        rgba(167, 139, 250, 0.04);
-    border-color:      var(--pst-color-border, #30363d);   /* reset three sides */
-    border-left-color: #a78bfa;
-}
+[data-theme="dark"] .ai-assistant-conv-share-training { border-color: var(--pst-color-border, #30363d); border-left-color: #a78bfa; }
 
 /* ── §D  Global section — link row ──────────────────────────────────────── */
 /*
@@ -10394,22 +9376,15 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     color:            #0d9488;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-perm-copy-btn,
-.dark                  .ai-assistant-conv-share-perm-copy-btn {
-    background:   var(--pst-color-surface,   #21262d);
-    border-color: var(--pst-color-border,    #30363d);
-    /* Direct hardcoded fallback — no --bs-body-color intermediate.
-       Matches the fix applied to action-btn, perm-save-btn, and conv-share-opt.
-       Bootstrap's --bs-body-color under .dark-class activation inherits
-       :root's #212529, rendering text invisible on dark surfaces. */
-    color: var(--pst-color-text-base, #c9d1d9);
+[data-theme="dark"] .ai-assistant-conv-share-perm-copy-btn {
+    background: var(--pst-color-surface, #21262d);
+    border-color: var(--pst-color-border, #30363d);
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-perm-copy-btn:hover,
-.dark                  .ai-assistant-conv-share-perm-copy-btn:hover {
+[data-theme="dark"] .ai-assistant-conv-share-perm-copy-btn:hover {
     background-color: rgba(45, 212, 191, 0.10);
-    border-color:     rgba(45, 212, 191, 0.50);
-    color:            #2dd4bf;
+    border-color: rgba(45, 212, 191, 0.50);
+    color: #2dd4bf;
 }
 
 /* ── §F  Training section — consent checkbox label ──────────────────────── */
@@ -10426,11 +9401,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     user-select: none;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-consent,
-.dark                  .ai-assistant-conv-share-consent {
-    color: var(--pst-color-text-base, #e4e6ea);
-}
-
 .ai-assistant-conv-share-consent input[type="checkbox"] {
     flex-shrink: 0;
     width: 14px;
@@ -10440,10 +9410,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     cursor: pointer;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-consent input[type="checkbox"],
-.dark                  .ai-assistant-conv-share-consent input[type="checkbox"] {
-    accent-color: #a78bfa;
-}
+[data-theme="dark"] .ai-assistant-conv-share-consent input[type="checkbox"] { accent-color: #a78bfa; }
 
 /* ── §G  Per-section accent overrides ───────────────────────────────────── */
 /*
@@ -10466,11 +9433,9 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 .ai-assistant-conv-share-global   .ai-assistant-conv-share-perm-lbl { color: #0d9488; }
 .ai-assistant-conv-share-training .ai-assistant-conv-share-perm-lbl { color: #7c3aed; }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-global   .ai-assistant-conv-share-perm-lbl,
-.dark                  .ai-assistant-conv-share-global   .ai-assistant-conv-share-perm-lbl { color: #2dd4bf; }
+[data-theme="dark"] .ai-assistant-conv-share-global .ai-assistant-conv-share-perm-lbl { color: #2dd4bf; }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-training .ai-assistant-conv-share-perm-lbl,
-.dark                  .ai-assistant-conv-share-training .ai-assistant-conv-share-perm-lbl { color: #a78bfa; }
+[data-theme="dark"] .ai-assistant-conv-share-training .ai-assistant-conv-share-perm-lbl { color: #a78bfa; }
 
 /* Save-button hover tints */
 
@@ -10480,11 +9445,10 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     color:            #0d9488;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-global .ai-assistant-conv-share-perm-save-btn:hover:not(:disabled),
-.dark                  .ai-assistant-conv-share-global .ai-assistant-conv-share-perm-save-btn:hover:not(:disabled) {
-    border-color:     rgba(45, 212, 191, 0.50);
+[data-theme="dark"] .ai-assistant-conv-share-global .ai-assistant-conv-share-perm-save-btn:hover:not(:disabled) {
+    border-color: rgba(45, 212, 191, 0.50);
     background-color: rgba(45, 212, 191, 0.08);
-    color:            #2dd4bf;
+    color: #2dd4bf;
 }
 
 .ai-assistant-conv-share-training .ai-assistant-conv-share-perm-save-btn:hover:not(:disabled) {
@@ -10493,11 +9457,10 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     color:            #7c3aed;
 }
 
-[data-bs-theme="dark"] .ai-assistant-conv-share-training .ai-assistant-conv-share-perm-save-btn:hover:not(:disabled),
-.dark                  .ai-assistant-conv-share-training .ai-assistant-conv-share-perm-save-btn:hover:not(:disabled) {
-    border-color:     rgba(167, 139, 250, 0.50);
+[data-theme="dark"] .ai-assistant-conv-share-training .ai-assistant-conv-share-perm-save-btn:hover:not(:disabled) {
+    border-color: rgba(167, 139, 250, 0.50);
     background-color: rgba(167, 139, 250, 0.08);
-    color:            #a78bfa;
+    color: #a78bfa;
 }
 
 /* ── Reduced-motion additions ────────────────────────────────────────────── */
@@ -10530,7 +9493,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
  *   2. --color-*         (Furo theme compatibility)
  *   3. Hardcoded value   (last-resort baseline for CDN/standalone deployments)
  *
- * Dark mode uses [data-bs-theme="dark"] (Bootstrap 5 / PyData convention).
  *
  * COMPONENT MAP
  * -------------
@@ -10584,10 +9546,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     color: var(--pst-color-text-muted, var(--color-foreground-muted, #6a737d));
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-hint {
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #9aa0a6));
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    §D  Profile card grid
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -10638,20 +9596,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     );
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-card {
-    border-color: rgba(255, 255, 255, 0.12);
-    background: transparent;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-card:hover,
-[data-bs-theme="dark"] .ai-assistant-panel-ep-card--active {
-    border-color: var(
-        --pst-color-primary,
-        var(--color-brand-primary, #4d90fe)
-    );
-    background: rgba(77, 144, 254, 0.08);
-}
-
 /* Visually-hidden radio (accessible: still keyboard-focusable and screen-reader
    readable; only the card ring itself shows the selection state). */
 .ai-assistant-panel-ep-radio {
@@ -10699,10 +9643,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     max-width: 14ch;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-card-label {
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e4e6ea));
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    §E  Capability badges (Chat / Share / Feedback / Training / Video)
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -10740,16 +9680,10 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     opacity: 0.6;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-cap--on {
+[data-theme="dark"] .ai-assistant-panel-ep-cap--on {
     color: #4ade80;
     background: rgba(74, 222, 128, 0.10);
     border-color: rgba(74, 222, 128, 0.20);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-cap--off {
-    color: rgba(255, 255, 255, 0.30);
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.08);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -10774,12 +9708,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     border: 1px solid rgba(37, 99, 235, 0.20);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-badge--active {
-    color: #93c5fd;
-    background: rgba(147, 197, 253, 0.10);
-    border-color: rgba(147, 197, 253, 0.20);
-}
-
 /* "Custom" — amber, indicating a runtime-only profile. */
 .ai-assistant-panel-ep-badge--runtime {
     color: #92400e;
@@ -10787,7 +9715,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     border: 1px solid rgba(146, 64, 14, 0.20);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-badge--runtime {
+[data-theme="dark"] .ai-assistant-panel-ep-badge--runtime {
     color: #fcd34d;
     background: rgba(252, 211, 77, 0.10);
     border-color: rgba(252, 211, 77, 0.20);
@@ -10846,7 +9774,7 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
         --pst-color-primary,
         var(--color-brand-primary, #2563eb)
     );
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
     cursor: default;
 }
 
@@ -10857,22 +9785,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
         var(--color-brand-primary, #2563eb)
     );
     outline-offset: 2px;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-mode-btn {
-    border-color: rgba(255, 255, 255, 0.15);
-    color: rgba(255, 255, 255, 0.55);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-mode-btn:hover {
-    border-color: rgba(147, 197, 253, 0.50);
-    color: #93c5fd;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-mode-btn--active {
-    background: var(--pst-color-primary, var(--color-brand-primary, #3b82f6));
-    border-color: var(--pst-color-primary, var(--color-brand-primary, #3b82f6));
-    color: #fff;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -10935,11 +9847,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
     background: var(--pst-color-surface, var(--color-background-primary, #fff));
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-scroll {
-    border-color: rgba(255, 255, 255, 0.11);
-    background: rgba(255, 255, 255, 0.015);
-}
-
 .ai-assistant-panel-ep-route-table {
     width: 100%;
     min-width: 38rem;
@@ -10981,17 +9888,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 
 .ai-assistant-panel-ep-route-row:last-child > * {
     border-bottom: none;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-th,
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-td,
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-feature {
-    border-bottom-color: rgba(255, 255, 255, 0.07);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-th {
-    background: rgba(255, 255, 255, 0.05);
-    color: rgba(255, 255, 255, 0.68);
 }
 
 .ai-assistant-panel-ep-route-th--feature,
@@ -11038,16 +9934,6 @@ ol.ai-assistant-mic-perm-settings-legacy-body[aria-hidden="true"] {
 .ai-assistant-panel-ep-route-th--feature {
     z-index: 2;
     background: var(--pst-color-on-background, var(--color-background-secondary, #f6f8fa));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-th--feature,
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-feature {
-    background: var(--pst-color-background, #111827);
-    box-shadow: 1px 0 0 rgba(255, 255, 255, 0.08);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-th--feature {
-    background: #1b2230;
 }
 
 .ai-assistant-panel-ep-route-feature {
@@ -11103,10 +9989,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     font-style: italic;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-url {
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #d5d9e0));
-}
-
 .ai-assistant-panel-ep-route-status {
     display: inline-flex;
     align-items: center;
@@ -11130,7 +10012,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     border: 1px solid rgba(127, 127, 127, 0.15);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-status--on {
+[data-theme="dark"] .ai-assistant-panel-ep-route-status--on {
     color: #86efac;
     background: rgba(34, 197, 94, 0.12);
     border-color: rgba(74, 222, 128, 0.23);
@@ -11175,20 +10057,20 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     font-weight: 600;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-health--checking {
+[data-theme="dark"] .ai-assistant-panel-ep-route-health--checking {
     color: #fcd34d;
     background: rgba(245, 158, 11, 0.10);
     border-color: rgba(252, 211, 77, 0.20);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-health--ok {
+[data-theme="dark"] .ai-assistant-panel-ep-route-health--ok {
     color: #86efac;
     background: rgba(34, 197, 94, 0.12);
     border-color: rgba(74, 222, 128, 0.23);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-health--timeout,
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-health--error {
+[data-theme="dark"] .ai-assistant-panel-ep-route-health--timeout,
+[data-theme="dark"] .ai-assistant-panel-ep-route-health--error {
     color: #fca5a5;
     background: rgba(248, 113, 113, 0.09);
     border-color: rgba(248, 113, 113, 0.20);
@@ -11248,7 +10130,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     border: 1px solid rgba(239, 68, 68, 0.18);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-invalid {
+[data-theme="dark"] .ai-assistant-panel-ep-route-invalid {
     color: #fca5a5;
     background: rgba(248, 113, 113, 0.09);
     border-color: rgba(248, 113, 113, 0.20);
@@ -11268,10 +10150,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 
 .ai-assistant-panel-ep-route-row--base > * {
     background-color: rgba(37, 99, 235, 0.035);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-route-row--base > * {
-    background-color: rgba(96, 165, 250, 0.055);
 }
 
 .ai-assistant-panel-ep-url-display {
@@ -11357,22 +10235,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     font-style: italic;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-input {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.15);
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e4e6ea));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-input:focus {
-    border-color: var(--pst-color-primary, #4d90fe);
-    box-shadow: 0 0 0 2px rgba(77, 144, 254, 0.18);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-input[readonly] {
-    background: rgba(255, 255, 255, 0.03);
-    color: rgba(255, 255, 255, 0.35);
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    §K  Status / error message
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -11392,11 +10254,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     padding: 0.3rem 0.5rem;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-status--error {
-    color: #f87171;
-    background: rgba(248, 113, 113, 0.08);
-    border-color: rgba(248, 113, 113, 0.20);
-}
+[data-theme="dark"] .ai-assistant-panel-ep-status--error { color: #f87171; background: rgba(248, 113, 113, 0.08); }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    §L  Add Profile collapsible form
@@ -11491,17 +10349,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     transform: rotate(180deg);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-add-toggle {
-    border-color: color-mix(in srgb, var(--pst-color-primary, #58a6ff) 65%, transparent);
-    background: color-mix(in srgb, var(--pst-color-primary, #58a6ff) 8%, transparent);
-    color: var(--pst-color-primary, #93c5fd);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-add-toggle:hover,
-[data-bs-theme="dark"] .ai-assistant-panel-ep-add-toggle[aria-expanded="true"] {
-    background: color-mix(in srgb, var(--pst-color-primary, #58a6ff) 14%, transparent);
-}
-
 @media (max-width: 500px) {
     .ai-assistant-panel-ep-add-toggle {
         width: 100%;
@@ -11534,11 +10381,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     );
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-add-form {
-    border-color: rgba(255, 255, 255, 0.10);
-    background: rgba(255, 255, 255, 0.02);
-}
-
 /* Form field rows. */
 .ai-assistant-panel-ep-form-row {
     display: flex;
@@ -11561,7 +10403,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         --pst-color-primary,
         var(--color-brand-primary, #2563eb)
     );
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
     font: inherit;
     font-size: 0.78rem;
     font-weight: 600;
@@ -11594,14 +10436,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     outline-offset: 2px;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-add-btn {
-    background: var(--pst-color-primary, var(--color-brand-primary, #3b82f6));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-add-btn:hover {
-    background: var(--pst-color-primary, var(--color-brand-primary, #60a5fa));
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    §N  Right-cluster endpoint pill button
    Inherits pill geometry, border, transitions from .ai-assistant-panel-model-link.
@@ -11614,10 +10448,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     stroke: currentColor;
     stroke-width: 2;
     opacity: 0.70;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-right-btn svg:first-of-type {
-    opacity: 0.80;
 }
 
 .ai-assistant-panel-ep-right-btn:hover svg:first-of-type {
@@ -11680,7 +10510,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 
    PART 2  (patch_ep_v2_3_css.css) — forward-compat additions
      · Ten overlapping selectors naturally override PART 1 via CSS cascade
-     · Adds: ep-del-btn, ep-audit-*, ep-ping-*, ep-spin
+     · Adds: ep-audit-*, ep-ping-*, ep-spin
      · ep-audit-* enables the audit-log panel in a future build-sheet version
      · ep-ping-* and ep-spin support animated health-check indicators
 
@@ -11688,7 +10518,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
      1. --pst-color-*     PyData Sphinx Theme (auto dark-mode)
      2. --color-*         Furo theme compatibility
      3. Hardcoded value   CDN / standalone deployments
-   Dark mode selector: [data-bs-theme="dark"]
    ============================================================================= */
 
 
@@ -11720,12 +10549,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     flex-wrap: wrap;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-status-bar {
-    border-bottom-color: rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #9aa0a6));
-}
-
 .ai-assistant-panel-ep-status-bar-label {
     font-weight: 500;
     flex-shrink: 0;
@@ -11738,10 +10561,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 18ch;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-status-bar-name {
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e4e6ea));
 }
 
 .ai-assistant-panel-ep-status-bar-time {
@@ -11842,8 +10661,8 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: #dc2626;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-health-btn--ok  { color: #4ade80; }
-[data-bs-theme="dark"] .ai-assistant-panel-ep-health-btn--err { color: #f87171; }
+[data-theme="dark"] .ai-assistant-panel-ep-health-btn--ok { color: #4ade80; }
+[data-theme="dark"] .ai-assistant-panel-ep-health-btn--err { color: #f87171; }
 
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -11862,10 +10681,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         var(--color-foreground-border, #e1e4e5)
     );
     border-radius: 6px;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-compare-scroll {
-    border-color: rgba(255, 255, 255, 0.1);
 }
 
 .ai-assistant-panel-ep-compare-grid {
@@ -11900,12 +10715,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a));
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-grid-th {
-    border-bottom-color: rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.05);
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e4e6ea));
-}
-
 /* Feature-name header (leftmost column). */
 .ai-assistant-panel-ep-grid-th--feature {
     position: sticky;
@@ -11935,10 +10744,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     );
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-grid-td {
-    border-bottom-color: rgba(255, 255, 255, 0.06);
-}
-
 /* Feature-name cell (leftmost column). */
 .ai-assistant-panel-ep-grid-feature {
     position: sticky;
@@ -11949,12 +10754,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a));
     background: var(--pst-color-surface, var(--color-background-primary, #fff));
     box-shadow: 1px 0 0 var(--pst-color-border, var(--color-foreground-border, #e8eaed));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-grid-feature {
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e4e6ea));
-    background: var(--pst-color-background, #111827);
-    box-shadow: 1px 0 0 rgba(255, 255, 255, 0.08);
 }
 
 /* Priority sub-label inside feature cell. */
@@ -11974,10 +10773,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     background: rgba(37, 99, 235, 0.05);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-grid-td--active {
-    background: rgba(77, 144, 254, 0.07);
-}
-
 /* Check icons within data cells. */
 .ai-assistant-panel-ep-grid-check {
     font-size: 0.85rem;
@@ -11987,9 +10782,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 .ai-assistant-panel-ep-grid-check--on  { color: #16a34a; }
 .ai-assistant-panel-ep-grid-check--off { color: var(--pst-color-text-muted, var(--color-foreground-muted, #d0d0d0)); }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-grid-check--on  { color: #4ade80; }
-[data-bs-theme="dark"] .ai-assistant-panel-ep-grid-check--off { color: rgba(255, 255, 255, 0.2); }
-
+[data-theme="dark"] .ai-assistant-panel-ep-grid-check--on { color: #4ade80; }
 /* Remove border-bottom from the last data row.
    The scroll wrapper (.ep-compare-scroll) already has its own bottom border;
    a second border on the last <td> creates an ugly double line.             */
@@ -12041,11 +10834,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     gap: 0.22rem;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-info-card {
-    border-color: rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.04);
-}
-
 .ai-assistant-panel-ep-info-row {
     display: flex;
     align-items: flex-start;
@@ -12066,11 +10854,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a));
     word-break: break-all;
 }
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-info-value {
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e4e6ea));
-}
-
 
 /* ═══════════════════════════════════════════════════════════════════════════
    §U  I/O buttons — Export / Import / Clear row (§4)
@@ -12138,30 +10921,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     font-weight: 700;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-btn {
-    border-color: rgba(255, 255, 255, 0.15);
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e4e6ea));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-btn:hover {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: var(--pst-color-primary, var(--color-brand-primary, #4d90fe));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-btn--danger {
-    color: #f87171;
-    border-color: rgba(248, 113, 113, 0.4);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-btn--danger:hover {
-    background: rgba(248, 113, 113, 0.1);
-    border-color: #f87171;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-btn--confirm {
-    background: rgba(220, 38, 38, 0.15);
-    border-color: #f87171;
-}
+[data-theme="dark"] .ai-assistant-panel-ep-io-btn--confirm { background: rgba(220, 38, 38, 0.15); border-color: #f87171; }
 
 /* Separator line between I/O subsections. */
 .ai-assistant-panel-ep-io-sep {
@@ -12172,11 +10932,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     );
     margin: 0.5rem 0;
 }
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-sep {
-    border-top-color: rgba(255, 255, 255, 0.1);
-}
-
 
 /* ═══════════════════════════════════════════════════════════════════════════
    §V  conf.py snippet — §5 promote-to-build-time generator
@@ -12200,11 +10955,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     overflow-y: auto;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-snippet-pre {
-    border-color: rgba(255, 255, 255, 0.1);
-    background: rgba(0, 0, 0, 0.25);
-}
-
 .ai-assistant-panel-ep-snippet-code {
     display: block;
     font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
@@ -12213,11 +10963,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a));
     white-space: pre;
 }
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-snippet-code {
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e4e6ea));
-}
-
 
 /* ═══════════════════════════════════════════════════════════════════════════
    §W  Copy and delete buttons
@@ -12256,16 +11001,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     outline-offset: 1px;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-copy-btn {
-    border-color: rgba(255, 255, 255, 0.12);
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #9aa0a6));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-copy-btn:hover {
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e4e6ea));
-}
-
 /* Open-in-new-tab button — companion to the copy button.
    Blue accent signals outward navigation; shares copy-btn geometry exactly. */
 .ai-assistant-panel-ep-open-btn {
@@ -12298,17 +11033,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 .ai-assistant-panel-ep-open-btn:focus-visible {
     outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2563eb));
     outline-offset: 1px;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-open-btn {
-    border-color: rgba(255, 255, 255, 0.12);
-    color: #60a5fa;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-open-btn:hover {
-    background: rgba(96, 165, 250, 0.10);
-    border-color: rgba(96, 165, 250, 0.35);
-    color: #93c5fd;
 }
 
 /* Delete profile button (red, inline on profile card). */
@@ -12345,13 +11069,13 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     outline-offset: 1px;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-delete-btn:hover {
+[data-theme="dark"] .ai-assistant-panel-ep-delete-btn:hover {
     color: #f87171;
     border-color: rgba(248, 113, 113, 0.4);
     background: rgba(248, 113, 113, 0.1);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-delete-btn--confirm {
+[data-theme="dark"] .ai-assistant-panel-ep-delete-btn--confirm {
     color: #f87171;
     border-color: #f87171;
     background: rgba(248, 113, 113, 0.12);
@@ -12374,7 +11098,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         --pst-color-primary,
         var(--color-brand-primary, #2563eb)
     );
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
     font-size: 0.78rem;
     font-weight: 600;
     cursor: pointer;
@@ -12434,12 +11158,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     padding: 0.05rem 0.28rem;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-key-preview-value {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: rgba(255, 255, 255, 0.12);
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e4e6ea));
-}
-
 /* Key availability status indicator. */
 .ai-assistant-panel-ep-key-status {
     font-size: 0.68rem;
@@ -12455,8 +11173,8 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: #dc2626;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-key-status--ok  { color: #4ade80; }
-[data-bs-theme="dark"] .ai-assistant-panel-ep-key-status--err { color: #f87171; }
+[data-theme="dark"] .ai-assistant-panel-ep-key-status--ok { color: #4ade80; }
+[data-theme="dark"] .ai-assistant-panel-ep-key-status--err { color: #f87171; }
 
 /* Token show/hide toggle button. */
 .ai-assistant-panel-ep-showhide-btn {
@@ -12484,11 +11202,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     );
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-showhide-btn {
-    border-color: rgba(255, 255, 255, 0.12);
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #9aa0a6));
-}
-
 /* Warning variant of the hint text (token security warning, cap warning). */
 .ai-assistant-panel-ep-hint--warn {
     color: #92400e;
@@ -12498,11 +11211,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     padding: 0.25rem 0.45rem;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-hint--warn {
-    color: #fcd34d;
-    background: rgba(146, 64, 14, 0.15);
-    border-color: rgba(252, 211, 77, 0.3);
-}
+[data-theme="dark"] .ai-assistant-panel-ep-hint--warn { color: #fcd34d; background: rgba(146, 64, 14, 0.15); }
 
 /* Key input (manual override field — monospace). */
 .ai-assistant-panel-ep-input--key {
@@ -12592,17 +11301,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     outline-offset: 2px;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-test-btn {
-    border-color: rgba(255, 255, 255, 0.15);
-    color: var(--pst-color-text-base, var(--color-foreground-primary, #e4e6ea));
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-test-btn:hover {
-    border-color: var(--pst-color-primary, var(--color-brand-primary, #4d90fe));
-    background: rgba(77, 144, 254, 0.06);
-}
-
-
 /* ═══════════════════════════════════════════════════════════════════════════
    §Z  Card enhancements (key display, expandable detail, built-in badge)
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -12657,11 +11355,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     display: flex;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-card-detail {
-    border-color: rgba(255, 255, 255, 0.08);
-    background: rgba(0, 0, 0, 0.15);
-}
-
 /* Profile URL details use the shared route table (§I.1). */
 
 /* Built-in profile badge (distinct from runtime / active). */
@@ -12676,13 +11369,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         var(--color-foreground-border, #d0d0d0)
     );
 }
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-badge--builtin {
-    background: rgba(255, 255, 255, 0.07);
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #9aa0a6));
-    border-color: rgba(255, 255, 255, 0.12);
-}
-
 
 /* ═══════════════════════════════════════════════════════════════════════════
    §AA  Profile count
@@ -12708,105 +11394,14 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     vertical-align: middle;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-profile-count {
-    background: rgba(255, 255, 255, 0.07);
-    color: var(--pst-color-text-muted, var(--color-foreground-muted, #9aa0a6));
-    border-color: rgba(255, 255, 255, 0.12);
-}
-
 /* ─── end patch_ep_v2_2_css_additions.css ──────────────────────────────── */
 
 /* ═════════════════════════════════════════════════════════════════════════════
    PART 2  —  patch_ep_v2_3_css.css  (forward-compat / override layer)
    Ten selectors shared with PART 1 are intentionally overridden here;
-   all other selectors (ep-audit-*, ep-ping-*, ep-spin, ep-copy-toast,
-   ep-del-btn) are additive and do not conflict with PART 1.
+   all other selectors (ep-audit-*, ep-ping-*, ep-spin, ep-copy-toast) are
+   additive and do not conflict with PART 1.
    ═════════════════════════════════════════════════════════════════════════════ */
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   §O  Delete button for runtime-added (custom) profile cards
-   ═══════════════════════════════════════════════════════════════════════════
-
-   Positioned in the top-right corner of each custom profile card.
-   Visible only when the card is hovered or focused-within (CSS :has workaround
-   uses opacity/pointer-events instead of display so transitions work).
-
-   Security note: The button is only rendered for runtime-custom profiles
-   (isCustom === true). Build-time profiles cannot be deleted from the UI.
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-.ai-assistant-panel-ep-del-btn {
-    /* Placed inside the card-label-row as the rightmost flex child.     */
-    /* Margin-left: auto pushes it to the far right of the label row.   */
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin-left: auto;
-    padding: 0.15rem 0.35rem;
-    border-radius: 4px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(
-        --pst-color-danger,
-        var(--color-problematic, #dc2626)
-    );
-    font-size: 0.7rem;
-    font-weight: 600;
-    line-height: 1;
-    cursor: pointer;
-    /* Hidden by default; shown on card hover via .ai-assistant-panel-ep-card:hover */
-    opacity: 0;
-    pointer-events: none;
-    transition:
-        opacity       0.15s ease,
-        background    0.15s ease,
-        border-color  0.15s ease;
-}
-
-/* Show delete button when parent card is hovered or focus is within. */
-.ai-assistant-panel-ep-card:hover       .ai-assistant-panel-ep-del-btn,
-.ai-assistant-panel-ep-card:focus-within .ai-assistant-panel-ep-del-btn {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-.ai-assistant-panel-ep-del-btn:hover {
-    background: var(
-        --pst-color-danger,
-        var(--color-problematic, #dc2626)
-    );
-    border-color: var(
-        --pst-color-danger,
-        var(--color-problematic, #dc2626)
-    );
-    color: #fff;
-}
-
-.ai-assistant-panel-ep-del-btn:active {
-    opacity: 0.80;
-}
-
-.ai-assistant-panel-ep-del-btn:focus         { outline: none; }
-.ai-assistant-panel-ep-del-btn:focus-visible {
-    outline: 2px solid var(
-        --pst-color-danger,
-        var(--color-problematic, #dc2626)
-    );
-    outline-offset: 2px;
-    opacity: 1;
-    pointer-events: auto;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-del-btn {
-    color: var(--pst-color-danger, #f87171);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-del-btn:hover {
-    background: var(--pst-color-danger, #ef4444);
-    border-color: var(--pst-color-danger, #ef4444);
-    color: #fff;
-}
-
 
 /* §P retired: resolved URL actions now use the always-visible shared route-table action group. */
 
@@ -12936,36 +11531,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     border: 1px solid color-mix(in srgb, #d97706 30%, transparent);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ping-btn {
-    border-color: rgba(255, 255, 255, 0.15);
-    color: var(--pst-color-text-base, #cbd5e1);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ping-btn:hover {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: var(--pst-color-primary, #60a5fa);
-    color: var(--pst-color-primary, #60a5fa);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ping-result--ok {
-    background: rgba(22, 163, 74, 0.15);
-    color: #4ade80;
-    border-color: rgba(22, 163, 74, 0.30);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ping-result--err {
-    background: rgba(220, 38, 38, 0.15);
-    color: #f87171;
-    border-color: rgba(220, 38, 38, 0.30);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ping-result--warn {
-    background: rgba(217, 119, 6, 0.15);
-    color: #fbbf24;
-    border-color: rgba(217, 119, 6, 0.30);
-}
-
-
 /* ═══════════════════════════════════════════════════════════════════════════
    §S  Import / Export / Clear section
    ═══════════════════════════════════════════════════════════════════════════
@@ -13022,17 +11587,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     outline-offset: 2px;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-toggle {
-    border-color: rgba(255, 255, 255, 0.12);
-    color: var(--pst-color-text-muted, #94a3b8);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-toggle:hover {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: var(--pst-color-primary, #60a5fa);
-    color: var(--pst-color-primary, #60a5fa);
-}
-
 /* Import/Export form container — same collapsible pattern as ep-add-form. */
 .ai-assistant-panel-ep-io-form {
     margin-top: 0.5rem;
@@ -13046,11 +11600,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         --pst-color-border,
         var(--color-background-border, rgba(0, 0, 0, 0.10))
     );
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-form {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: rgba(255, 255, 255, 0.07);
 }
 
 /* Row inside the I/O form (button row, textarea row). */
@@ -13104,17 +11653,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         var(--pst-color-primary, #2563eb) 20%,
         transparent
     );
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-textarea {
-    background: rgba(0, 0, 0, 0.25);
-    border-color: rgba(255, 255, 255, 0.14);
-    color: var(--pst-color-text-base, #e2e8f0);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-textarea:focus {
-    border-color: var(--pst-color-primary, #60a5fa);
-    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.18);
 }
 
 /* I/O action buttons — shared base. */
@@ -13185,7 +11723,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         --pst-color-danger,
         var(--color-problematic, #dc2626)
     );
-    color: #fff;
+    color: var(--pst-color-danger-text, #fff);
 }
 
 .ai-assistant-panel-ep-io-btn--danger:focus-visible {
@@ -13193,28 +11731,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         --pst-color-danger,
         var(--color-problematic, #dc2626)
     );
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-btn {
-    border-color: rgba(255, 255, 255, 0.14);
-    color: var(--pst-color-text-base, #cbd5e1);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-btn:hover {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: var(--pst-color-primary, #60a5fa);
-    color: var(--pst-color-primary, #60a5fa);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-btn--danger {
-    border-color: rgba(239, 68, 68, 0.50);
-    color: #f87171;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-btn--danger:hover {
-    background: rgba(220, 38, 38, 0.30);
-    border-color: #ef4444;
-    color: #fff;
 }
 
 /* I/O status message below the textarea. */
@@ -13234,10 +11750,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-danger, #dc2626);
     display: block;
 }
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-status--ok  { color: #4ade80; }
-[data-bs-theme="dark"] .ai-assistant-panel-ep-io-status--err { color: #f87171; }
-
 
 /* ═══════════════════════════════════════════════════════════════════════════
    §T  Warning / risk badge
@@ -13261,13 +11773,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     text-transform: uppercase;
     cursor: help;
 }
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-badge--warn {
-    background: rgba(217, 119, 6, 0.18);
-    color: #fbbf24;
-    border-color: rgba(217, 119, 6, 0.35);
-}
-
 
 /* ═══════════════════════════════════════════════════════════════════════════
    §U  Profile count badge in the §1 Profiles section header
@@ -13295,12 +11800,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     margin-left: 0.35rem;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-count {
-    background: rgba(255, 255, 255, 0.09);
-    color: #94a3b8;
-}
-
-
 /* ═══════════════════════════════════════════════════════════════════════════
    §V  Character counter for profile label input
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -13327,11 +11826,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-danger, #dc2626);
     font-weight: 700;
 }
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-char-count        { color: #64748b; }
-[data-bs-theme="dark"] .ai-assistant-panel-ep-char-count--warn  { color: #fbbf24; }
-[data-bs-theme="dark"] .ai-assistant-panel-ep-char-count--over  { color: #f87171; }
-
 
 /* ═══════════════════════════════════════════════════════════════════════════
    §W  Auto-generated profile key preview
@@ -13361,12 +11855,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     white-space: nowrap;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-key-preview {
-    background: rgba(255, 255, 255, 0.04);
-    color: #64748b;
-}
-
-
 /* ═══════════════════════════════════════════════════════════════════════════
    §X  Inline URL security validation feedback
    ═══════════════════════════════════════════════════════════════════════════
@@ -13394,17 +11882,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-danger, #dc2626);
     background: color-mix(in srgb, #dc2626 8%, transparent);
 }
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-url-ok  {
-    color: #4ade80;
-    background: rgba(22, 163, 74, 0.12);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-url-bad {
-    color: #f87171;
-    background: rgba(220, 38, 38, 0.12);
-}
-
 
 /* ═══════════════════════════════════════════════════════════════════════════
    §Y  Audit / event log
@@ -13513,49 +11990,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-danger, #dc2626);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-audit-log {
-    background: rgba(0, 0, 0, 0.20);
-    border-color: rgba(255, 255, 255, 0.07);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-audit-log::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.15);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-audit-time { color: #475569; }
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-audit-msg {
-    color: var(--pst-color-text-base, #cbd5e1);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-audit-entry {
-    border-bottom-color: rgba(255, 255, 255, 0.06);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-audit-entry--switch .ai-assistant-panel-ep-audit-msg {
-    color: var(--pst-color-primary, #60a5fa);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-audit-entry--add .ai-assistant-panel-ep-audit-msg {
-    color: #4ade80;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-audit-entry--del .ai-assistant-panel-ep-audit-msg {
-    color: #f87171;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-audit-entry--import .ai-assistant-panel-ep-audit-msg {
-    color: #fbbf24;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-audit-entry--health-ok .ai-assistant-panel-ep-audit-msg {
-    color: #4ade80;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-audit-entry--health-err .ai-assistant-panel-ep-audit-msg {
-    color: #f87171;
-}
-
 /* "No events yet" placeholder inside the audit log. */
 .ai-assistant-panel-ep-audit-empty {
     color: var(
@@ -13568,15 +12002,11 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     padding: 0.25rem 0;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-audit-empty { color: #475569; }
-
-
 /* ═══════════════════════════════════════════════════════════════════════════
    §Z  Reduced-motion: disable all new transitions
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @media (prefers-reduced-motion: reduce) {
-    .ai-assistant-panel-ep-del-btn,
     .ai-assistant-panel-ep-copy-btn,
     .ai-assistant-panel-ep-open-btn,
     .ai-assistant-panel-ep-copy-toast,
@@ -13638,15 +12068,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     margin-top: 0.2rem;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-prof-group-header {
-    color: var(
-        --pst-color-text-muted,
-        var(--color-foreground-muted, #9aa0a6)
-    );
-    border-bottom-color: rgba(255, 255, 255, 0.10);
-}
-
-
 /* ═══════════════════════════════════════════════════════════════════════════
    §BC  SSRF advisory badge — profile cards with private-host URL fields
    ═══════════════════════════════════════════════════════════════════════════
@@ -13681,12 +12102,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     cursor: help;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ssrf-warn {
-    background: rgba(217, 119, 6, 0.18);
-    color: #fbbf24;
-    border-color: rgba(217, 119, 6, 0.35);
-}
-
 /* ── profile-health-badge — extra selector on connectivity-test dot ────────
    The JS adds ai-assistant-panel-ep-profile-health-badge alongside the
    existing health-dot classes.  This rule is intentionally minimal — the
@@ -13697,11 +12112,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 .ai-assistant-panel-ep-profile-health-badge {
     /* No additional visual rules — inherits fully from ep-health-dot.
        Sentinel selector: confirms the badge class landed in the stylesheet. */
-    outline-offset: 1px;   /* visible on :focus-visible only */
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-profile-health-badge {
-    /* Preserve dark-mode override chain without adding new styles. */
     outline-offset: 1px;   /* visible on :focus-visible only */
 }
 
@@ -13851,27 +12261,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     background: rgba(156, 163, 175, 0.15);
     color: #6b7280;
 }
-/* Dark mode overrides */
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ext-sub-head {
-    color: var(--pst-color-text-muted, #9ca3af);
-    border-bottom-color: var(--pst-color-border, #374151);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ext-toggle-title {
-    color: var(--pst-color-text-base, #e4e6ea);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ext-toggle-desc {
-    color: var(--pst-color-text-muted, #9ca3af);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ext-info-value {
-    color: var(--pst-color-text-base, #e4e6ea);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ext-info-value a {
-    color: inherit;
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ext-pill {
-    background: var(--pst-color-border, #4b5563);
-}
-
 /* ── D4-a-ext: Dataset Endpoint subsection ─────────────────────────────────
    New in vNEXT — clickable HF dataset link cards + read-only token-posture row
    in the Extended Settings panel. All selectors extend the existing
@@ -14019,28 +12408,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     outline-offset: 2px;
 }
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ext-dataset-card {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: var(--pst-color-border, #374151);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ext-dataset-card:hover {
-    background: rgba(255, 255, 255, 0.06);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ext-dataset-card-label {
-    color: var(--pst-color-text-base, #e4e6ea);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ext-dataset-card-url {
-    color: var(--pst-color-text-muted, #9ca3af);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ext-dataset-badge--discovered {
-    background: rgba(37, 99, 235, 0.18);
-    color: #93c5fd;
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-ext-dataset-refresh-btn {
-    border-color: var(--pst-color-border, #374151);
-    color: var(--pst-color-text-muted, #9ca3af);
-}
-
+[data-theme="dark"] .ai-assistant-panel-ep-ext-dataset-badge--discovered { background: rgba(37, 99, 235, 0.18); color: #93c5fd; }
 /* ═══════════════════════════════════════════════════════════════════════════
    D4-b  —  FLOATING QUICK-RATE WRAPPER  (.ai-assistant-fbk-float-wrapper)
    Mirrors the .ai-assistant-mic-expand-wrapper / .ai-assistant-mic-expand-btn
@@ -14092,9 +12460,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     background-color: rgba(0, 0, 0, 0.06);
     transform: scale(1.15);
 }
-[data-bs-theme="dark"] .ai-assistant-fbk-quick-btn:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-}
+[data-theme="dark"] .ai-assistant-fbk-quick-btn:hover { background-color: rgba(255, 255, 255, 0.08); }
 /* SVG icon (replaces the old emoji glyph) — explicit size since, unlike an
  * emoji character, an <svg> has no intrinsic font-driven dimensions. Sized
  * to match the emoji's prior visual footprint at 0.88rem font-size. */
@@ -14173,9 +12539,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     background-color: rgba(0, 0, 0, 0.06);
     color: var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a));
 }
-[data-bs-theme="dark"] .ai-assistant-fbk-expand-btn:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-}
+[data-theme="dark"] .ai-assistant-fbk-expand-btn:hover { background-color: rgba(255, 255, 255, 0.08); }
 .ai-assistant-fbk-expand-btn svg {
     width: 11px;
     height: 11px;
@@ -14267,13 +12631,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     pointer-events: auto;
     transform: translateX(0) translateY(0);
 }
-[data-bs-theme="dark"] .ai-assistant-fbk-popup {
-    background: var(--pst-color-surface, #1e2330);
-    border-color: var(--pst-color-border, #374151);
-    box-shadow:
-        0 6px 20px rgba(0, 0, 0, 0.4),
-        0 2px  6px rgba(0, 0, 0, 0.25);
-}
 /* Popup rows */
 .ai-assistant-fbk-popup-row {
     display: flex;
@@ -14306,9 +12663,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 .ai-assistant-fbk-popup-row:hover {
     background: rgba(0, 0, 0, 0.04);
 }
-[data-bs-theme="dark"] .ai-assistant-fbk-popup-row:hover {
-    background: rgba(255, 255, 255, 0.06);
-}
+[data-theme="dark"] .ai-assistant-fbk-popup-row:hover { background: rgba(255, 255, 255, 0.06); }
 .ai-assistant-fbk-popup-icon {
     width: 1.1rem;
     text-align: center;
@@ -14334,10 +12689,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     line-height: 1.38;
     color: var(--pst-color-text-muted, #64748b);
 }
-[data-bs-theme="dark"] .ai-assistant-fbk-popup-hint {
-    color: #9ca3af;
-}
-
 .ai-assistant-fbk-popup-sep {
     height: 1px;
     background: var(--pst-color-border, var(--color-foreground-border, #e1e4e5));
@@ -14444,7 +12795,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
  *   2. --color-*         Furo theme compatibility
  *   3. Hardcoded value   CDN / standalone deployments
  *
- * Dark mode: [data-bs-theme="dark"]  (Bootstrap 5 / PyData convention)
  * ════════════════════════════════════════════════════════════════════════════ */
 
 
@@ -14489,10 +12839,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     margin-bottom: 2px;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-model-group-hdr {
-    border-bottom-color: rgba(255, 255, 255, 0.1);
-}
-
 /* Section label — small, upper-emphasis text. */
 .ai-assistant-panel-model-group-label {
     font-size: 11px;
@@ -14520,11 +12866,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     line-height: 1.5;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-model-group-count {
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.55);
-}
-
 /* "Coming soon" pill — amber tint with clock-like dot. */
 .ai-assistant-panel-model-group-soon-pill {
     display: inline-flex;
@@ -14538,10 +12879,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     line-height: 1.5;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-model-group-soon-pill {
-    background: rgba(251, 191, 36, 0.12);
-    color: #fcd34d;
-}
+[data-theme="dark"] .ai-assistant-panel-model-group-soon-pill { background: rgba(251, 191, 36, 0.12); color: #fcd34d; }
 
 /* Icon inside the soon pill (SVG injected by JS). */
 .ai-assistant-panel-model-group-soon-pill svg {
@@ -14587,10 +12925,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     overflow: visible;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-model-badge.ai-assistant-panel-model-hf {
-    background: rgba(255, 157, 0, 0.18) !important;
-    color: #fbbf24;
-}
+[data-theme="dark"] .ai-assistant-panel-model-badge.ai-assistant-panel-model-hf { background: rgba(255, 157, 0, 0.18) !important; color: #fbbf24; }
 
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -14636,20 +12971,11 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 }
 
 /* Dark mode */
-[data-bs-theme="dark"] .ai-assistant-panel-model-sz--s {
-    background: rgba(74, 222, 128, 0.12);
-    color: #4ade80;
-}
+[data-theme="dark"] .ai-assistant-panel-model-sz--s { background: rgba(74, 222, 128, 0.12); color: #4ade80; }
 
-[data-bs-theme="dark"] .ai-assistant-panel-model-sz--m {
-    background: rgba(251, 191, 36, 0.12);
-    color: #fcd34d;
-}
+[data-theme="dark"] .ai-assistant-panel-model-sz--m { background: rgba(251, 191, 36, 0.12); color: #fcd34d; }
 
-[data-bs-theme="dark"] .ai-assistant-panel-model-sz--l {
-    background: rgba(96, 165, 250, 0.12);
-    color: #60a5fa;
-}
+[data-theme="dark"] .ai-assistant-panel-model-sz--l { background: rgba(96, 165, 250, 0.12); color: #60a5fa; }
 
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -14677,12 +13003,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     white-space: nowrap;
     flex-shrink: 0;
 }
-
-[data-bs-theme="dark"] .ai-assistant-panel-model-tag {
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.50);
-}
-
 
 /* ═══════════════════════════════════════════════════════════════════════════
    §E  Row-meta wrapper
@@ -14727,11 +13047,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     white-space: nowrap;
     opacity: 1;   /* override the default 0.7 on .ai-assistant-panel-model-sub */
 }
-
-[data-bs-theme="dark"] .ai-assistant-panel-model-sub.ai-assistant-panel-model-id {
-    color: rgba(255, 255, 255, 0.45);
-}
-
 
 /* ═══════════════════════════════════════════════════════════════════════════
    §G  Parameter fill bar
@@ -14780,15 +13095,12 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     --ai-model-bar-track-edge-opacity: 0.55;
 }
 
-[data-bs-theme="dark"] {
-    --ai-model-bar-track-rgb:     255, 255, 255;
+[data-theme="dark"] {
+    --ai-model-bar-track-rgb: 255, 255, 255;
     --ai-model-bar-track-opacity: 0.13;
-    --ai-model-bar-fill-s-rgb: 74, 222, 128;   /* #4ade80 */
-    --ai-model-bar-fill-m-rgb: 251, 191, 36;   /* #fbbf24 */
-    --ai-model-bar-fill-l-rgb: 96, 165, 250;   /* #60a5fa */
-    /* Dark-mode fill colours are already lighter/brighter, so both the tint
-       and the edge are toned down slightly to avoid glare against the dark
-       card background. */
+    --ai-model-bar-fill-s-rgb: 74, 222, 128;
+    --ai-model-bar-fill-m-rgb: 251, 191, 36;
+    --ai-model-bar-fill-l-rgb: 96, 165, 250;
     --ai-model-bar-track-tint-opacity: 0.16;
     --ai-model-bar-track-edge-opacity: 0.40;
 }
@@ -14881,10 +13193,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     flex-shrink: 0;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-model-soon {
-    background: rgba(251, 191, 36, 0.12);
-    color: #fcd34d;
-}
+[data-theme="dark"] .ai-assistant-panel-model-soon { background: rgba(251, 191, 36, 0.12); color: #fcd34d; }
 
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -14909,10 +13218,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 .ai-assistant-panel-model-row--disabled:hover {
     border-color: rgba(127, 127, 127, 0.25) !important;
     background-color: transparent !important;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-model-row--disabled:hover {
-    border-color: rgba(255, 255, 255, 0.14) !important;
 }
 
 /* The radio itself is already disabled; belt-and-suspenders pointer lock. */
@@ -14986,11 +13291,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         var(--pst-color-primary, var(--color-brand-primary, #2980b9));
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-model-row:has(input:checked),
-[data-bs-theme="dark"] .ai-assistant-panel-model-row[data-checked="true"] {
-    box-shadow: inset 3px 0 0 rgba(91, 163, 208, 0.85);
-}
-
 /* §K.3 — info-link fade-in */
 .ai-assistant-panel-model-info {
     opacity: 0;
@@ -15058,11 +13358,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     );
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-filter-bar {
-    background: var(--pst-color-surface, #1b1e21);
-    border-bottom-color: rgba(255, 255, 255, 0.1);
-}
-
 /* §L.2 — Sticky group headers below the filter bar.
    --filter-bar-h is injected by the ResizeObserver in _attachModelFilter.
    Fallback to 0px when the filter is absent or ResizeObserver unavailable. */
@@ -15080,11 +13375,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     margin-right: -2px;
     padding-right: 2px;
 }
-
-[data-bs-theme="dark"] .ai-assistant-panel-model-group-hdr {
-    background: var(--pst-color-surface, #1b1e21);
-}
-
 
 /* ═══════════════════════════════════════════════════════════════════════════
    §M  Tag-chip font weight + model-list gap guard
@@ -15523,7 +13813,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         --pst-color-primary,
         var(--color-brand-primary, #0d6efd)
     );
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
     cursor: pointer;
     transition: opacity 0.15s;
 }
@@ -15738,24 +14028,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     .ai-assistant-panel-custom-field-remove-btn {
         grid-column: 2;
     }
-}
-
-/* §P.17 — Dark-mode overrides */
-[data-bs-theme="dark"] .ai-assistant-panel-custom-editor {
-    border-color: rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.035);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-custom-new-btn {
-    border-color: color-mix(in srgb, var(--pst-color-primary, #58a6ff) 65%, transparent);
-    background: color-mix(in srgb, var(--pst-color-primary, #58a6ff) 8%, transparent);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-custom-input,
-[data-bs-theme="dark"] .ai-assistant-panel-custom-select {
-    background: var(--pst-color-background, #1b1e21);
-    border-color: rgba(255, 255, 255, 0.15);
-    color: var(--pst-color-text-base, #e0e0e0);
 }
 
 /* §P.18 — Reduced-motion: suppress transitions in the form controls */
@@ -15977,10 +14249,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     background: rgba(0, 0, 0, 0.04);
 }
 
-[data-bs-theme="dark"] .ai-assistant-copy-mode-switch:hover {
-    background: rgba(255, 255, 255, 0.06);
-}
-
 .ai-assistant-copy-mode-switch:focus-visible {
     outline: 2px solid var(--pst-color-primary, #0a7d91);
     outline-offset: -2px;
@@ -15992,11 +14260,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     border: 1px solid rgba(0, 0, 0, 0.08);
     box-sizing: border-box;
     background: rgba(0, 0, 0, 0.22);
-}
-
-[data-bs-theme="dark"] .ai-assistant-copy-mode-switch .ai-assistant-copy-toggle-track {
-    border-color: rgba(255, 255, 255, 0.10);
-    background: rgba(255, 255, 255, 0.24);
 }
 
 .ai-assistant-copy-mode-switch .ai-assistant-copy-toggle-thumb {
@@ -16092,9 +14355,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     background: rgba(0, 0, 0, 0.04);
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-mode-switch:hover {
-    background: rgba(255, 255, 255, 0.06);
-}
+[data-theme="dark"] .ai-assistant-panel-mode-switch:hover { background: rgba(255, 255, 255, 0.06); }
 
 .ai-assistant-panel-mode-switch:focus-visible {
     outline: 2px solid var(--pst-color-primary, #0a7d91);
@@ -16107,11 +14368,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     border: 1px solid rgba(0, 0, 0, 0.08);
     box-sizing: border-box;
     background: rgba(0, 0, 0, 0.22);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-mode-switch .ai-assistant-panel-toggle-track {
-    border-color: rgba(255, 255, 255, 0.10);
-    background: rgba(255, 255, 255, 0.24);
 }
 
 .ai-assistant-panel-mode-switch .ai-assistant-panel-toggle-thumb {
@@ -16239,19 +14495,13 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     user-select: none;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-effort-chip,
-.dark .ai-assistant-panel-effort-chip {
-    background: rgba(255, 255, 255, 0.12);
-    color: var(--pst-color-text-muted, rgba(255, 255, 255, 0.72));
-}
-
 /* The two top levels are the ones worth noticing at a glance: they cost the
  * most time, so a reader who left one selected should be reminded of it.
  * Accent tint only — never colour alone as the carrier, since the label text
  * states the level outright. */
 .ai-assistant-panel-effort-chip[data-effort="extra"],
 .ai-assistant-panel-effort-chip[data-effort="max"] {
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
     background: var(--pst-color-primary, #2980b9);
     opacity: 0.82;
 }
@@ -16298,11 +14548,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     text-wrap: pretty;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-sheet-section-note-text,
-.dark .ai-assistant-panel-sheet-section-note-text {
-    color: var(--pst-color-text-muted, #8b949e);
-}
-
 /* ── Reasoning controls with no declared endpoint support ──────────────────
  *
  * When the configured endpoint has not declared that it forwards the effort
@@ -16341,11 +14586,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     font-style: italic;
     color: var(--pst-color-text-muted, var(--color-foreground-muted, #8c959f));
     background: rgba(127, 127, 127, 0.12);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-effort-chip[data-effort="default"],
-.dark .ai-assistant-panel-effort-chip[data-effort="default"] {
-    background: rgba(255, 255, 255, 0.08);
 }
 
 /* ── Token budget slider: disabled state ───────────────────────────────────
@@ -16467,12 +14707,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     }
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-redaction-notice,
-.dark .ai-assistant-panel-redaction-notice {
-    border-left-color: #f79009;
-    background: rgba(247, 144, 9, 0.12);
-}
-
 /* Injection notice — same shape as the redaction notice, deliberately.
  * Both say "something about this page is worth knowing"; giving them separate
  * visual languages would ask the reader to learn two alarms instead of one.
@@ -16482,12 +14716,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 .ai-assistant-panel-injection-notice {
     border-left-color: var(--pst-color-info, #0a7d91);
     background: color-mix(in srgb, var(--pst-color-info, #0a7d91) 8%, transparent);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-injection-notice,
-.dark .ai-assistant-panel-injection-notice {
-    border-left-color: #38bdf8;
-    background: rgba(56, 189, 248, 0.12);
 }
 
 /* ── Model row: responsive action surface ───────────────────────────────
@@ -16730,13 +14958,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         transition-delay: 0s;
     }
 
-    [data-bs-theme="dark"]
-        .ai-assistant-panel-model-actions [data-action-label]::after,
-    .dark .ai-assistant-panel-model-actions [data-action-label]::after {
-        background: var(--pst-color-background, #1b1e21);
-        border-color: rgba(255, 255, 255, 0.16);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
-    }
 }
 
 /* Small screens: replace inline management actions with one vertical-ellipsis
@@ -16816,12 +15037,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
         border-radius: 5px;
     }
 
-    [data-bs-theme="dark"] .ai-assistant-panel-model-actions,
-    .dark .ai-assistant-panel-model-actions {
-        background: var(--pst-color-background, #1b1e21);
-        border-color: rgba(255, 255, 255, 0.16);
-        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
-    }
 }
 
 /* ── Custom form: button row ───────────────────────────────────────────── */
@@ -17095,11 +15310,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     color: var(--pst-color-warning-text, var(--pst-color-text-base, #7a4d00));
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-resource-card {
-    border-color: rgba(255,255,255,0.13);
-    background: rgba(255,255,255,0.025);
-}
-
 @media (max-width: 500px) {
     .ai-assistant-panel-ep-resource-card {
         padding: 0.55rem;
@@ -17153,16 +15363,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 
 .ai-assistant-panel-ep-token-type-chip[data-token-type="write"][data-active="true"] {
     border-style: dashed;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-token-type-chip {
-    border-color: rgba(255,255,255,0.14);
-    color: var(--pst-color-text-muted, #9ca3af);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-token-type-chip[data-active="true"] {
-    color: var(--pst-color-text-base, #e5e7eb);
-    background: color-mix(in srgb, var(--pst-color-primary, #60a5fa) 14%, transparent);
 }
 
 @media (max-width: 420px) {
@@ -17263,18 +15463,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 
 .ai-assistant-panel-ep-snippet-copy-btn {
     white-space: nowrap;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-snippet-helper,
-[data-bs-theme="dark"] .ai-assistant-panel-ep-snippet-modes {
-    border-color: rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.025);
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-ep-snippet-mode[aria-pressed="true"] {
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--pst-color-text-base, #e4e6ea);
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
 @media (max-width: 500px) {
@@ -17487,29 +15675,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     pointer-events: none;
 }
 
-[data-bs-theme="dark"] .ai-assistant-panel-ep-import-form {
-    background: rgba(255, 255, 255, 0.025);
-    border-color: rgba(255, 255, 255, 0.08);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-import-editor {
-    background: rgba(0, 0, 0, 0.18);
-    border-color: rgba(255, 255, 255, 0.12);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-import-editor-head {
-    background: rgba(255, 255, 255, 0.035);
-    border-bottom-color: rgba(255, 255, 255, 0.08);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-import-label,
-[data-bs-theme="dark"] .ai-assistant-panel-ep-import-ta {
-    color: var(--pst-color-text-base, #e5e7eb);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-import-status {
-    border-top-color: rgba(255, 255, 255, 0.07);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-ep-import-status--ok { color: #4ade80; }
-[data-bs-theme="dark"] .ai-assistant-panel-ep-import-status--warn { color: #fbbf24; }
-[data-bs-theme="dark"] .ai-assistant-panel-ep-import-status--error { color: #f87171; }
-
 @media (max-width: 500px) {
     .ai-assistant-panel-ep-import-form {
         padding: 0.55rem;
@@ -17615,10 +15780,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 .ai-assistant-panel-storage-target-link:focus-visible {
     outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     outline-offset: 1px;
-}
-[data-bs-theme="dark"] .ai-assistant-panel-storage-target {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: var(--pst-color-border, #374151);
 }
 @media (max-width: 500px) {
     .ai-assistant-panel-storage-target-head {
@@ -17988,10 +16149,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     line-height: 1.45;
     text-wrap: pretty;
 }
-[data-bs-theme="dark"] .ai-assistant-panel-contribution-section-rule {
-    background: rgba(255, 255, 255, 0.1);
-}
-
 .ai-assistant-panel-contribution-scopes {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -18382,14 +16539,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 }
 .ai-assistant-panel-contribute-link { white-space: nowrap; }
 
-[data-bs-theme="dark"] .ai-assistant-panel-contribution-scope[data-active="true"],
-[data-bs-theme="dark"] .ai-assistant-panel-contribution-intro {
-    background: color-mix(in srgb, var(--pst-color-primary, #60a5fa) 8%, transparent);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-contribution-preview {
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
-}
-
 @media (max-width: 720px) {
     .ai-assistant-panel-contribution-scopes,
     .ai-assistant-panel-contribution-review-grid {
@@ -18537,15 +16686,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 
 .ai-assistant-panel-feedback-review-status {
     margin-top: 8px;
-}
-
-[data-bs-theme="dark"] .ai-assistant-panel-feedback-review-toggle-row,
-[data-bs-theme="dark"] .ai-assistant-panel-feedback-current-card,
-[data-bs-theme="dark"] .ai-assistant-panel-feedback-activity-card,
-.dark .ai-assistant-panel-feedback-review-toggle-row,
-.dark .ai-assistant-panel-feedback-current-card,
-.dark .ai-assistant-panel-feedback-activity-card {
-    border-color: var(--pst-color-border, #30363d);
 }
 
 @media (max-width: 720px) {
@@ -18998,10 +17138,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 }
 .ai-assistant-panel-attach-menu[hidden] { display: none !important; }
 
-[data-bs-theme="dark"] .ai-assistant-panel-attach-menu {
-    box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.46), 0 2px 8px rgba(0, 0, 0, 0.28);
-}
-
 .ai-assistant-panel-attach-menu-label {
     padding: 0.25rem 0.5rem 0.2rem;
     color: var(--pst-color-text-muted, var(--color-foreground-secondary, #71717a));
@@ -19179,10 +17315,6 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     background: rgba(255,255,255,.86);
     background: color-mix(in srgb, var(--pst-color-surface, #fff) 86%, transparent);
     backdrop-filter: blur(4px);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-attachment-drop-overlay {
-    background: rgba(18,18,18,.82);
-    background: color-mix(in srgb, var(--pst-color-surface, #171717) 86%, transparent);
 }
 .ai-assistant-panel-attachment-drop-overlay[hidden] { display: none !important; }
 .ai-assistant-panel-attachment-drop-card {
@@ -19873,7 +18005,7 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
 .ai-assistant-panel-skill-status { display:flex; flex-wrap:wrap; gap:.3rem; margin-bottom:.5rem; }
 .ai-assistant-panel-skill-status span { border-radius:999px; padding:.17rem .42rem; font-size:.6rem; background:var(--pst-color-on-background,#f0f1f2); }
 .ai-assistant-panel-skill-status span[data-ok="false"] { color:#b42318; background:rgba(180,35,24,.08); }
-.ai-assistant-panel-skill-generate { width:100%; display:flex; align-items:center; justify-content:center; gap:.4rem; border:0; border-radius:8px; padding:.58rem .7rem; font:inherit; font-size:.76rem; font-weight:650; color:#fff; background:var(--pst-color-primary,#2563eb); cursor:pointer; }
+.ai-assistant-panel-skill-generate { width:100%; display:flex; align-items:center; justify-content:center; gap:.4rem; border:0; border-radius:8px; padding:.58rem .7rem; font:inherit; font-size:.76rem; font-weight:650; color:var(--pst-color-primary-text, #fff); background:var(--pst-color-primary,#2563eb); cursor:pointer; }
 .ai-assistant-panel-skill-generate:disabled { opacity:.5; cursor:not-allowed; }
 .ai-assistant-panel-skill-generate svg { width:1rem; height:1rem; }
 
@@ -19890,16 +18022,6 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
 .ai-assistant-panel-skill-validation-body .is-warning { color:#9a6700; }
 .ai-assistant-panel-skill-validation-body code { align-self:flex-start; max-width:100%; overflow:auto; padding:.28rem .42rem; border-radius:6px; background:var(--pst-color-on-background,#f6f8fa); font-size:.62rem; }
 .ai-assistant-panel-skill-validation-body small { color:var(--pst-color-text-muted,#6a737d); font-size:.6rem; line-height:1.35; }
-
-[data-bs-theme="dark"] .ai-assistant-panel-skill-hero,
-[data-bs-theme="dark"] .ai-assistant-panel-skill-tree,
-[data-bs-theme="dark"] .ai-assistant-panel-skill-modes,
-[data-bs-theme="dark"] .ai-assistant-panel-skill-complexity { background:rgba(255,255,255,.05); }
-[data-bs-theme="dark"] .ai-assistant-panel-skill-modes button[aria-pressed="true"],
-[data-bs-theme="dark"] .ai-assistant-panel-skill-preview,
-[data-bs-theme="dark"] .ai-assistant-panel-skill-small-btn,
-[data-bs-theme="dark"] .ai-assistant-panel-skill-action,
-[data-bs-theme="dark"] .ai-assistant-panel-skill-source-role { background:rgba(255,255,255,.07); }
 
 @media (max-width: 520px) {
     .ai-assistant-panel-skill-source-row { grid-template-columns:auto minmax(0,1fr) auto; }
@@ -20306,7 +18428,7 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
     flex: 0 0 auto;
     background: var(--pst-color-primary, #2980b9);
     border-color: var(--pst-color-primary, #2980b9);
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
     font-weight: 650;
 }
 .ai-assistant-panel-attachment-import-add:hover:not(:disabled) {
@@ -20463,7 +18585,7 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
     justify-self: start;
     border-color: var(--pst-color-primary, #2980b9);
     background: var(--pst-color-primary, #2980b9);
-    color: #fff;
+    color: var(--pst-color-primary-text, #fff);
 }
 .ai-assistant-panel-zip-edit-primary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--pst-color-primary, #2980b9) 88%, #000);
@@ -20979,10 +19101,7 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
     --ai-diff-add-rgb: 13, 148, 136;    /* #0d9488 teal-600 */
     --ai-diff-del-rgb: 220, 38, 38;     /* #dc2626 red-600  */
 }
-[data-bs-theme="dark"] {
-    --ai-diff-add-rgb: 45, 212, 191;    /* #2dd4bf teal-400 */
-    --ai-diff-del-rgb: 248, 113, 113;   /* #f87171 red-400  */
-}
+[data-theme="dark"] { --ai-diff-add-rgb: 45, 212, 191; --ai-diff-del-rgb: 248, 113, 113; }
 .ai-assistant-panel-diff-stat {
     display: inline-flex;
     align-items: baseline;
@@ -21564,11 +19683,6 @@ button.ai-md-artifact-download-label:focus-visible {
 :root {
     --ai-artifact-accent: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
 }
-[data-bs-theme="dark"] {
-    /* The light accent fails contrast on a dark surface, so the dark theme
-       carries its own value rather than reusing one that is merely readable. */
-    --ai-artifact-accent: #93c5fd;
-}
 button.ai-md-artifact-download-label,
 .ai-assistant-panel-changed-file-download,
 .ai-assistant-panel-changed-files-download-all,
@@ -21852,23 +19966,9 @@ button.ai-md-artifact-download-label:focus-visible,
     --ai-section-action-bg: color-mix(in srgb, var(--pst-color-surface, #fff) 88%, var(--pst-color-primary, #2980b9) 12%);
     --ai-section-action-border: color-mix(in srgb, var(--pst-color-border, #d8dce1) 72%, var(--pst-color-primary, #2980b9) 28%);
 }
-[data-bs-theme="dark"],
-.dark {
+[data-theme="dark"] {
     --ai-section-title-color: color-mix(in srgb, var(--pst-color-text-base, var(--color-foreground-primary, #e6e6e6)) 86%, #fff 14%);
-    /* In a dark theme a slightly *lighter* neutral surface creates the same
-       perceptual separation that a darker neutral creates in light mode. */
-    --ai-section-summary-bg: color-mix(in srgb, var(--pst-color-surface, #1f1f1f) 88%, var(--pst-color-text-base, #e6e6e6) 12%);
-    --ai-section-summary-hover-bg: color-mix(in srgb, var(--pst-color-surface, #1f1f1f) 84%, var(--pst-color-text-base, #e6e6e6) 16%);
-    --ai-section-summary-active-bg: color-mix(in srgb, var(--pst-color-surface, #1f1f1f) 80%, var(--pst-color-text-base, #e6e6e6) 20%);
-    --ai-section-summary-border: color-mix(in srgb, var(--pst-color-border, #3f4349) 70%, var(--pst-color-text-base, #e6e6e6) 30%);
-    --ai-section-summary-hover-border: color-mix(in srgb, var(--pst-color-border, #3f4349) 56%, var(--pst-color-text-base, #e6e6e6) 44%);
     --ai-section-summary-shadow: rgba(0, 0, 0, 0.22);
-    --ai-section-chevron-color: var(--pst-color-text-base, #f1f1f1);
-    --ai-section-chevron-bg: color-mix(in srgb, var(--pst-color-surface, #1f1f1f) 76%, var(--pst-color-text-base, #e6e6e6) 24%);
-    --ai-section-chevron-border: color-mix(in srgb, var(--pst-color-border, #3f4349) 58%, var(--pst-color-text-base, #e6e6e6) 42%);
-    --ai-section-action-color: var(--pst-color-text-base, #f1f1f1);
-    --ai-section-action-bg: color-mix(in srgb, var(--pst-color-surface, #1f1f1f) 82%, var(--pst-color-primary, #6ea8fe) 18%);
-    --ai-section-action-border: color-mix(in srgb, var(--pst-color-border, #3f4349) 65%, var(--pst-color-primary, #6ea8fe) 35%);
 }
 @media (forced-colors: active) {
     .ai-assistant-panel-bubble--assistant summary.ai-md-section-summary {
@@ -22081,23 +20181,6 @@ button.ai-md-artifact-download-label:focus-visible,
     justify-content: center;
 }
 
-/* ── Window controls: both themes, explicitly ──────────────────────────────
-   The hover mix falls back to `#fff` when a site does not define
-   `--pst-color-surface`, which on a dark page produces a near-white wash under
-   a light glyph. The dark rule states its own values rather than relying on a
-   token the host may never set. */
-[data-bs-theme="dark"] .ai-assistant-panel-attachment-preview-window-btn,
-.dark .ai-assistant-panel-attachment-preview-window-btn {
-    color: var(--pst-color-text-muted, #9aa4b2);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-attachment-preview-window-btn:hover,
-[data-bs-theme="dark"] .ai-assistant-panel-attachment-preview-window-btn:focus-visible,
-.dark .ai-assistant-panel-attachment-preview-window-btn:hover,
-.dark .ai-assistant-panel-attachment-preview-window-btn:focus-visible {
-    background: rgba(255, 255, 255, 0.12);
-    color: #e6e6e6;
-}
-
 /* ── Touch and small screens ───────────────────────────────────────────────
    A movable, corner-resizable window is a pointer idea. On a phone there is no
    hover to reveal the resize corner, the corner itself is smaller than a
@@ -22256,17 +20339,6 @@ button.ai-md-artifact-download-label:focus-visible,
     background: color-mix(in srgb, var(--pst-color-surface, #fff) 88%, #808080 12%);
     color: inherit;
 }
-[data-bs-theme="dark"] .ai-assistant-panel-attachment-preview-menu-btn,
-.dark .ai-assistant-panel-attachment-preview-menu-btn {
-    color: var(--pst-color-text-muted, #9aa4b2);
-}
-[data-bs-theme="dark"] .ai-assistant-panel-attachment-preview-menu-btn:hover,
-[data-bs-theme="dark"] .ai-assistant-panel-attachment-preview-menu-btn:focus-visible,
-.dark .ai-assistant-panel-attachment-preview-menu-btn:hover,
-.dark .ai-assistant-panel-attachment-preview-menu-btn:focus-visible {
-    background: rgba(255, 255, 255, 0.12);
-    color: #e6e6e6;
-}
 /* Rotation is driven from aria-expanded, so the glyph cannot disagree with the
    state a screen reader is told. */
 .ai-assistant-panel-attachment-preview-menu-btn svg {
@@ -22408,14 +20480,9 @@ button.ai-md-artifact-download-label:focus-visible,
     /* Never inherit here: touch browsers can keep :hover after a tap. */
     color: var(--ai-speak-toggle-ink);
 }
-/* PyData uses data-theme/data-mode; Bootstrap integrations may use
-   data-bs-theme and older hosts may still expose a .dark ancestor. */
-:is([data-theme="dark"], [data-mode="dark"], [data-bs-theme="dark"], .dark)
-    .ai-assistant-panel-speak-toggle:hover,
-:is([data-theme="dark"], [data-mode="dark"], [data-bs-theme="dark"], .dark)
-    .ai-assistant-panel-speak-toggle:focus-visible,
-:is([data-theme="dark"], [data-mode="dark"], [data-bs-theme="dark"], .dark)
-    .ai-assistant-panel-speak-toggle:active {
+[data-theme="dark"] .ai-assistant-panel-speak-toggle:hover,
+[data-theme="dark"] .ai-assistant-panel-speak-toggle:focus-visible,
+[data-theme="dark"] .ai-assistant-panel-speak-toggle:active {
     background: color-mix(in srgb, var(--ai-speak-toggle-surface) 82%, var(--ai-speak-toggle-ink) 18%);
     color: var(--ai-speak-toggle-ink);
 }
@@ -22491,10 +20558,8 @@ button.ai-md-artifact-download-label:focus-visible,
     background: var(--pst-color-surface, #fff);
     box-shadow: 0 1px 6px rgb(0 0 0 / .16);
 }
-:is([data-theme="dark"], [data-mode="dark"], [data-bs-theme="dark"], .dark)
-    .ai-assistant-panel-speak-row[data-collapsed="true"] .ai-assistant-panel-speak-banner,
-:is([data-theme="dark"], [data-mode="dark"], [data-bs-theme="dark"], .dark)
-    .ai-assistant-panel-speak-row[data-collapsed="true"] .ai-assistant-panel-speak-toggle {
+[data-theme="dark"] .ai-assistant-panel-speak-row[data-collapsed="true"] .ai-assistant-panel-speak-banner,
+[data-theme="dark"] .ai-assistant-panel-speak-row[data-collapsed="true"] .ai-assistant-panel-speak-toggle {
     background: var(--pst-color-surface, #29313d);
     color: var(--pst-color-on-surface, #f3f4f5);
     box-shadow: 0 1px 6px rgb(0 0 0 / .5);
