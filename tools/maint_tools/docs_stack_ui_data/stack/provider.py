@@ -17,8 +17,9 @@ it refuses everything. It offers ``demo/broke``, which nobody else has, and
 The addresses below ``/own/`` are the providers of a reader's own key. They take
 :data:`OWN_KEY` (or :data:`EMPTY_KEY`, an account without credit) and offer
 ``own/small`` and ``own/large``; ``own/picture-image``, which makes images: blue
-ones, and orange ones when it changes an image; and ``own/voice-tts``, which
-makes a short tone. ``sample:decline``, ``sample:quota`` and ``sample:svg`` (a
+ones, and orange ones when it changes an image; ``own/voice-tts``, which makes a
+short tone; and ``own/film-video``, which makes ``clip.webm`` as a job of three
+seconds (``sample:slow``: one that never ends). ``sample:decline``, ``sample:quota`` and ``sample:svg`` (a
 script in place of the file) in a text show what else happens.
 
 A question that holds a word of :data:`SAMPLES`, such as ``sample:table``, gets
@@ -38,6 +39,7 @@ import time
 import wave
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 OWN_KEY, EMPTY_KEY = "test-key-of-a-reader", "test-key-without-credit"
 MODELS = ("demo/writer", "demo/short", "demo/thinker", "demo/hostile", "demo/extra")
@@ -60,6 +62,8 @@ SAMPLES = {
                     "```yaml file=conf/app.yaml\na: 1\n```",
 }
 COUNT = {"answers": 0}
+#: Videos: name of the job -> (what was asked, when).
+JOBS = {}
 
 
 def png(red, green, blue, width=640, height=400):
@@ -131,11 +135,56 @@ class Provider(BaseHTTPRequestHandler):
         """List the models."""
         if self.refused_key():
             return None
+        if "/interactions/" in self.path or "/videos/" in self.path:
+            return self.job(*self.path.rsplit("/v1/", 1)[1].split("/")[:3])
         if self.path.startswith("/own/"):
             return self.answer({"data": [{"id": "own/small"}, {"id": "own/large"}, {"id": "own/picture-image"},
-                                         {"id": "own/voice-tts"}]})
+                                         {"id": "own/voice-tts"}, {"id": "own/film-video"}]})
         names = ("demo/broke", "demo/writer") if self.path.startswith("/empty/") else MODELS
         return self.answer({"data": [{"id": name} for name in names]})
+
+    def start(self, body):
+        """Start a video, or refuse it."""
+        asked = json.dumps(body)
+        if "sample:quota" in asked:
+            return self.answer({"error": {"message": "Quota exceeded, limit: 0, model: x"}}, 429)
+        name = f"job-{len(JOBS) + 1}-{int(time.time())}"
+        JOBS[name] = (asked, time.time())
+        return self.answer({"id": name, "status": "in_progress"}, 202 if self.path.endswith("/videos") else 200)
+
+    def job(self, kind, name, part=""):
+        """Tell how a video goes, or send it."""
+        if name not in JOBS:
+            return self.answer({"error": {"message": "not found"}}, 404)
+        asked, since = JOBS[name]
+        if "sample:slow" in asked or time.time() - since < 3:
+            return self.answer({"id": name, "status": "in_progress"})
+        if "sample:decline" in asked:
+            return self.answer({"id": name, "status": "failed"})
+        data = b"<svg onload='window.__canary=1'/>" if "sample:svg" in asked else (
+            Path(__file__).with_name("clip.webm").read_bytes())
+        if part == "content":
+            return self.raw(data, "video/webm")
+        found = {"id": name, "status": "completed"}
+        if kind == "interactions":
+            content = [{"type": "video", "mime_type": "video/webm", "data": base64.b64encode(data).decode()}]
+            found["steps"] = [{"type": "model_output", "content": content}]
+        return self.answer(found)
+
+    def do_DELETE(self):
+        """Forget a video."""
+        if self.refused_key():
+            return None
+        JOBS.pop(self.path.rsplit("/", 1)[1], None)
+        return self.answer({})
+
+    def raw(self, data, kind):
+        """Send a file."""
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def file(self, body):
         """Make speech, or make or change an image, in the ways providers do."""
@@ -163,11 +212,7 @@ class Provider(BaseHTTPRequestHandler):
         data = b"<svg onload='window.__canary=1'/>" if "sample:svg" in asked else tone()
         if google:
             return self.google(asked, {"type": "audio", "data": base64.b64encode(data).decode()})
-        self.send_response(200)
-        self.send_header("Content-Type", "audio/mpeg")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        return self.wfile.write(data)
+        return self.raw(data, "audio/mpeg")
 
     def google(self, asked, made):
         """Answer as Google's Interactions interface does."""
@@ -178,11 +223,15 @@ class Provider(BaseHTTPRequestHandler):
 
     def do_POST(self):
         """Answer a chat or make a file, or refuse a publication."""
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or "{}")
         if "dispatches" in self.path:
             return self.answer({"message": "Resource not accessible by personal access token"}, 403)
         if self.refused_key():
             return None
+        if self.path.endswith("/cancel"):
+            return self.answer({})
+        if self.path.endswith("/videos") or body.get("response_format") == {"type": "video"}:
+            return self.start(body)
         if self.path.endswith(("/interactions", "/images/generations", "/images/edits", "/audio/speech")):
             return self.file(body)
         COUNT["answers"] += 1

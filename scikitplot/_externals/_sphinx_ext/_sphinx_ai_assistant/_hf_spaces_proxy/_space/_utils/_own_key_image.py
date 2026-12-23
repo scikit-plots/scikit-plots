@@ -40,7 +40,15 @@ from ._own_key_media import (
 if TYPE_CHECKING:
     from ._model_endpoints import ModelEndpoint
 
-__all__ = ["IMAGES", "ImageRequest", "image_type", "parse_image_request"]
+__all__ = [
+    "IMAGES",
+    "MAX_SOURCE_CHARS",
+    "ImageRequest",
+    "data_url",
+    "google_content",
+    "image_type",
+    "parse_image_request",
+]
 
 #: Longest description; the shortest limit of the providers is 32,000.
 MAX_PROMPT_CHARS = 12_000
@@ -109,7 +117,7 @@ def parse_image_request(body: bytes) -> ImageRequest:
     ----------
     body : bytes
         JSON with ``model``, ``prompt`` and optionally ``image``, a ``data:``
-        address of the image to change.
+        address of the image to change, or to begin a video with.
 
     Returns
     -------
@@ -134,16 +142,40 @@ def parse_image_request(body: bytes) -> ImageRequest:
     source = decoded(found.group(1)) if found else b""
     if image_type(source) is None:
         raise OwnKeyMediaError(
-            "The image to change is too large, or not a PNG, JPEG or WebP image."
+            "The image is too large, or not a PNG, JPEG or WebP image."
         )
     return ImageRequest(model, prompt, source)
 
 
-def _data_url(data: bytes) -> str:
+def data_url(data: bytes) -> str:
+    """
+    Return an image as a ``data:`` address.
+
+    Parameters
+    ----------
+    data : bytes
+        PNG, JPEG or WebP.
+
+    Returns
+    -------
+    str
+    """
     return f"data:{image_type(data)};base64,{base64.b64encode(data).decode('ascii')}"
 
 
-def _ask_google(url: str, endpoint: ModelEndpoint, asked: ImageRequest):
+def google_content(asked: ImageRequest) -> Any:
+    """
+    Return the words, and the image if there is one, as Google takes them.
+
+    Parameters
+    ----------
+    asked : ImageRequest
+        What the reader wants.
+
+    Returns
+    -------
+    str or list
+    """
     content: Any = asked.prompt
     if asked.source:
         content = [
@@ -154,14 +186,20 @@ def _ask_google(url: str, endpoint: ModelEndpoint, asked: ImageRequest):
                 "data": base64.b64encode(asked.source).decode("ascii"),
             },
         ]
-    return interactions_request(url, endpoint, asked.model, content, "image")
+    return content
+
+
+def _ask_google(url: str, endpoint: ModelEndpoint, asked: ImageRequest):
+    return interactions_request(
+        url, endpoint, asked.model, google_content(asked), "image"
+    )
 
 
 def _ask_openai(url: str, endpoint: ModelEndpoint, asked: ImageRequest):
     body: dict[str, Any] = {"model": asked.model, "prompt": asked.prompt, "n": 1}
     if asked.source:
         url = url.replace("/images/generations", "/images/edits")
-        body["images"] = [{"image_url": _data_url(asked.source)}]
+        body["images"] = [{"image_url": data_url(asked.source)}]
     return url, {"Authorization": f"Bearer {endpoint.token}"}, body
 
 
@@ -169,7 +207,7 @@ def _ask_openrouter(url: str, endpoint: ModelEndpoint, asked: ImageRequest):
     body: dict[str, Any] = {"model": asked.model, "prompt": asked.prompt, "n": 1}
     if asked.source:
         body["input_references"] = [
-            {"type": "image_url", "image_url": {"url": _data_url(asked.source)}}
+            {"type": "image_url", "image_url": {"url": data_url(asked.source)}}
         ]
     return url, {"Authorization": f"Bearer {endpoint.token}"}, body
 

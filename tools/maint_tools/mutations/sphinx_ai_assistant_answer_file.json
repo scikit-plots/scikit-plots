@@ -16,8 +16,8 @@
     {
       "label": "an image is changed for ever",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        _setImageToChange(null);\n        _appendPanelMessage(",
-      "new": "        _appendPanelMessage("
+      "old": "        _setImageToChange(null);\n        if (kind.job)",
+      "new": "        if (kind.job)"
     },
     {
       "label": "a lost image is paid for again",
@@ -108,6 +108,48 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
       "old": "typeof value === 'string' && Object.prototype.hasOwnProperty.call(_ANSWER_KINDS, value)",
       "new": "typeof value === 'string' && value in _ANSWER_KINDS"
+    },
+    {
+      "label": "a passing failure ends the job",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "Date.now() - job.since < _JOB_PATIENCE_MS) _checkJobLater(one, 60000);",
+      "new": "false) _checkJobLater(one, 60000);"
+    },
+    {
+      "label": "the provider keeps a video that is here",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                file = _answerFiles[key];\n                _removeJob(job);",
+      "new": "                file = _answerFiles[key];"
+    },
+    {
+      "label": "a new chat lets the job go on",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "{ _dropJob(entry.file.key); _removeJob(entry.file.job); }",
+      "new": "{ _dropJob(entry.file.key); }"
+    },
+    {
+      "label": "a late answer is kept",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (_answerJobs[key] !== one) return;\n                await _keepAnswerFile",
+      "new": "                await _keepAnswerFile"
+    },
+    {
+      "label": "the stored conversation is replaced",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (mine.length) _saveTranscript();",
+      "new": "        _saveTranscript();"
+    },
+    {
+      "label": "a job goes to any address",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": " && _capsOrigin(job.origin) === job.origin) {",
+      "new": ") {"
+    },
+    {
+      "label": "a job that was cancelled goes on",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (kind.job && token && token.cancelled) _removeJob(meta.job);\n",
+      "new": ""
     }
   ]
 }

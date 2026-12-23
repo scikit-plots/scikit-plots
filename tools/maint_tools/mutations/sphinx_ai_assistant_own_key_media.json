@@ -1,7 +1,8 @@
 {
   "tests": [
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__own_key_image.py",
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__own_key_speech.py"
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__own_key_speech.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__own_key_video.py"
   ],
   "pytest_args": [
     "-x",
@@ -21,7 +22,7 @@
     {
       "label": "an SVG is passed on",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_own_key_media.py",
-      "old": "        if kind is None or len(data) > MAX_FILE_BYTES:\n            raise ValueError(\"not a file of this kind, or too large\")",
+      "old": "        if kind is None or len(data) > self.max_file_bytes:\n            raise ValueError(\"not a file of this kind, or too large\")",
       "new": "        kind = kind or \"image/svg+xml\""
     },
     {
@@ -51,8 +52,8 @@
     {
       "label": "the image may be guessed into another type",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "        headers={\"Cache-Control\": \"no-store\", \"X-Content-Type-Options\": \"nosniff\"},\n    )\n\n\n@app.post(\"/v1/own-key/image\")",
-      "new": "        headers={\"Cache-Control\": \"no-store\"},\n    )\n\n\n@app.post(\"/v1/own-key/image\")"
+      "old": "        headers={\"Cache-Control\": \"no-store\", \"X-Content-Type-Options\": \"nosniff\"},\n    )\n\n\nasync def _own_key_media(",
+      "new": "        headers={\"Cache-Control\": \"no-store\"},\n    )\n\n\nasync def _own_key_media("
     },
     {
       "label": "a timeout is an unreadable answer",
@@ -95,6 +96,42 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_own_key_speech.py",
       "old": "not isinstance(voice, str) or not _VOICE.fullmatch(voice)",
       "new": "not isinstance(voice, str)"
+    },
+    {
+      "label": "storage gets the key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            url, headers = target, {}\n",
+      "new": "            url = target\n"
+    },
+    {
+      "label": "a redirect may lead inside",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_own_key_video.py",
+      "old": "    if \".\" not in host or host.endswith((\".local\", \".internal\", \".localhost\")):\n        return None\n",
+      "new": ""
+    },
+    {
+      "label": "an IP address in another notation",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_own_key_video.py",
+      "old": "return value if re.search(r\"[a-z]\", host.rsplit(\".\", 1)[1]) else None",
+      "new": "return value"
+    },
+    {
+      "label": "a job's name may lead elsewhere",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_own_key_video.py",
+      "old": "[A-Za-z0-9_-][A-Za-z0-9_.:=~-]{0,511}",
+      "new": ".{1,512}"
+    },
+    {
+      "label": "waiting uses up the questions",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        _own_key_job_rl if job else _chat_rl,",
+      "new": "        _chat_rl,"
+    },
+    {
+      "label": "an expired job is waited for",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_own_key_video.py",
+      "old": "frozenset({\"failed\", \"cancelled\", \"expired\"})",
+      "new": "frozenset({\"failed\", \"cancelled\"})"
     }
   ]
 }

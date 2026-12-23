@@ -177,7 +177,7 @@ class Safety(unittest.TestCase):
 
     def test_keys_are_not_written_out(self):
         for path in [SCRIPT, *UI.DATA.rglob("*.*")]:
-            text = path.read_text(encoding="utf-8")
+            text = path.read_text(encoding="utf-8", errors="replace")  # a clip is among them
             self.assertNotRegex(text, r"ghp_[A-Za-z0-9]{20}|sk-proj-[A-Za-z0-9]{8}|BEGIN [A-Z ]*PRIVATE\sKEY")
         planted = UI._plant("@PRIVATE_KEY@ @PROJECT_KEY@ @HIDDEN@")
         self.assertNotIn("@", planted)

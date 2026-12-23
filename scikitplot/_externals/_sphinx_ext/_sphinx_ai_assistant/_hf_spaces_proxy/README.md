@@ -1144,7 +1144,18 @@ The answer is WAV (Gemini) or MP3 (OpenRouter). `voice` is optional. `GET
 has at most 4,000 letters, some five minutes; a Chinese, Japanese or Korean character counts as
 three. OpenAI is left out because it switches its speech interface off on 6 January 2027.
 
-- **Google gives keys without billing no images and no speech.** The proxy says so
+`POST /v1/own-key/video` starts one video, with the body that an image has, and answers with
+`{"job": "<name>"}`. With the same two headers,
+
+- `GET /v1/own-key/video/<name>` answers 202 while it is made, and then with the MP4 or WebM;
+- `DELETE /v1/own-key/video/<name>` stops it and has it deleted at the provider. `{"removed": false}`:
+  this provider cannot do that (OpenRouter).
+
+The proxy keeps nothing about a job. Asking for it has a limit of its own, 600 an hour for each
+address. Gemini (Omni) and OpenRouter make videos; OpenAI ended its video interface in September 2026.
+Google can run a job only if it stores the request, so the panel deletes it when it has the video.
+
+- **Google gives keys without billing no images, speech or video.** The proxy says so
   (`OWN_KEY_NO_MEDIA_QUOTA`) instead of "try again".
 - Google keeps requests by default; the proxy asks it not to.
 - A failed file is not asked for twice, because the provider may have billed it.
@@ -1167,13 +1178,19 @@ offers it, so nothing has to be set in `conf.py`. The panel
 - saves the added model with the provider's name and without the key.
 
 **Images and speech.** The form asks "It answers with" when the provider can make more than text.
-A model for images gets the reader's description only, never the page. **Change this image** sends
-that image along with the next description. A model for speech gets the text only and says it word
+A model for images gets the reader's description only, never the page. **Use this image** sends
+that image along with the next description, to change it or to begin a video with it. A model for speech gets the text only and says it word
 for word. While "Remember conversation in this tab" is on, these files are kept in the browser (IndexedDB) so that the next page still has them. They are deleted with the
 conversation, or when the assistant is opened more than a day later. Exports and shared links hold
 the text, not the file.
 
-Files as a source and video still need a model of the site.
+**Videos.** A video is a job at the provider. Its message appears at once and is filled when the video
+is done; until then the reader can go on, reload or change the page. The panel asks every 10 to 60
+seconds, also on a page where it is not open, and stops after an hour until the reader presses
+**Check again**. It never starts a video twice. If the page has lost the key, it asks for it. **Stop**
+and a new chat end the job where the provider can do that (Google).
+
+Files as a source still need a model of the site.
 
 ### What protects the bill
 

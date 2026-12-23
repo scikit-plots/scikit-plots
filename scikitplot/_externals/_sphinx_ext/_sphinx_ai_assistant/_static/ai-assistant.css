@@ -15585,6 +15585,20 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     display: block;
     width: 100%;
 }
+.ai-assistant-panel-answer-file video {
+    display: block;
+    width: 100%;
+    max-height: 60vh;
+    border-radius: 0.5rem;
+    background: #000;
+}
+.ai-assistant-panel-answer-file p { margin: 0; }
+.ai-assistant-panel-answer-file progress {
+    display: block;
+    width: 100%;
+    margin-top: 0.45rem;
+}
+.ai-assistant-panel-answer-file progress[hidden] { display: none; }
 .ai-assistant-panel-answer-file-row {
     display: flex;
     flex-wrap: wrap;

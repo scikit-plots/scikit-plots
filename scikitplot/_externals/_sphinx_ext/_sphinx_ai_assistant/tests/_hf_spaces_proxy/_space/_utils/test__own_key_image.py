@@ -243,6 +243,6 @@ def test_readers_learn_who_makes_images(proxy):  # noqa: F811
     said = client.get("/health").json()["capabilities"]["own_key"]
     assert said["image_endpoint"] == "/v1/own-key/image"
     answers = {row["id"]: row["answers"] for row in said["providers"]}
-    assert answers["gemini"] == ["text", "image", "speech"]
+    assert answers["gemini"] == ["text", "image", "speech", "video"]
     assert answers["openai"] == ["text", "image"]
     assert answers["anthropic"] == ["text"]

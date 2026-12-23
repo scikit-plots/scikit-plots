@@ -15,7 +15,7 @@ function page() {
     URL, _modelCatalogs: {}, _cfg: () => c.cfg, cfg: { panelApiModels: [{ endpoint: HERE + '/v1/chat/completions' }] },
     _modelEndpoint: (m) => m.endpoint, _capsOrigin: (u) => { try { return new URL(u).origin; } catch { return ''; } },
     _ssGet: (k) => store[k] ?? null, _ssSet: (k, v) => { store[k] = v; }, _ssDel: (k) => { delete store[k]; },
-    _isAnswerKind: (v) => v === 'image' || v === 'speech', _isVoice: (v) => typeof v === 'string' && /^\w+$/.test(v), _strHash: () => 'hash', _CONTROL_RESPONSE_MAX_BYTES: 1, _responseFailureError: async () => new Error('refused'),
+    _answerJobs: {}, _checkJob() {}, _isAnswerKind: (v) => v === 'image' || v === 'speech', _isVoice: (v) => typeof v === 'string' && /^\w+$/.test(v), _strHash: () => 'hash', _CONTROL_RESPONSE_MAX_BYTES: 1, _responseFailureError: async () => new Error('refused'),
     _readResponseJsonBounded: async (r) => r.doc,
     _fetch: async (url, o) => { calls.push([url, o]); return { ok: true, doc: { models: ['a/b', '<b>', 7], voices: { 'a/b': ['Kore', '<b>', 7], c: 'x', __proto__: null } } }; },
   });

@@ -44,8 +44,8 @@
     {
       "label": "the list is free of limits",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
-      "old": "        scope=\"chat\",\n    )\n    if not allowed:\n        raise HTTPException(\n            status_code=429,\n            detail=\"Rate limit exceeded for chat requests.\",\n            headers={\"Retry-After\": \"3600\"},\n        )\n    own = _own",
-      "new": "        scope=\"chat\",\n    )\n    own = _own"
+      "old": "        scope=\"own-key-job\" if job else \"chat\",\n    )\n    if not allowed:\n        raise HTTPException(\n            status_code=429,\n            detail=\"Rate limit exceeded for chat requests.\",\n            headers={\"Retry-After\": \"3600\"},\n        )\n    own = _own",
+      "new": "        scope=\"own-key-job\" if job else \"chat\",\n    )\n    own = _own"
     },
     {
       "label": "any provider",
