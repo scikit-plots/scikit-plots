@@ -210,6 +210,7 @@ def test_a_file_in_a_store_is_shown_from_every_page_that_names_it(tmp_path, buil
     files = {f"_static/media/{row['media']['path']}": PIXEL for row in stored() if row["kind"] in ("whiteboard", "video")}
     lists = {f"learn-ai/{kind}s/index.json": json.dumps({
         "contract": "learn.page.v1", "view": "media-gallery", "kind": kind, "title": f"All {kind}s"}).encode() for kind in ("video", "whiteboard")}
+    files["all.rst"] = b":orphan:\n\nAll\n===\n\n.. toctree::\n\n   learn-ai/videos/index\n   learn-ai/whiteboards/index\n"
     result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=stored(), builder=builder, files={**files, **lists},
                            extra=f"html_static_path = ['_static']\nai_learn_media_store = {STORES!r}\nsuppress_warnings = ['toc']\n")
     assert result.returncode == 0, result.stderr
