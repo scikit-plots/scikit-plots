@@ -1,0 +1,47 @@
+"""A small site for the tests of the lists: records, and an app that knows their pages."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+from sphinx.util.osutil import relative_uri
+
+
+def record(kind, name, day=1, **more):
+    """A valid record. ``day`` is the day in October 2026 on which it was added."""
+    return {
+        "id": f"{kind}-{name.lower()}", "kind": kind, "title": name, "summary": "", "domains": [], "related": [],
+        "sections": [], "created_at": f"2026-10-{day:02d}T08:00:00Z", **more,
+    }
+
+
+def app(records, media=True, builder="html", images=None, pages=None):
+    """
+    What the lists use of Sphinx.
+
+    Each record has a page. ``pages`` says how many pages each list has; it is
+    counted from the records when it is not given.
+    """
+    folders = {"topic": "topics", "problem": "open-problems", "source": "sources", "video": "videos", "audio": "audios",
+               "document": "documents", "whiteboard": "whiteboards"}
+    routes = {row["id"]: f"{folders[row['kind']]}/{row['id']}/index" for row in records}
+    found = {"learn-ai/" + route for route in routes.values()}
+    for kind, folder in folders.items():
+        count = pages or (sum(row["kind"] == kind for row in records) + 11) // 12
+        found |= {f"learn-ai/{folder}/index", *(f"learn-ai/{folder}/page-{number}" for number in range(2, count + 1))}
+
+    def target(docname):
+        if builder == "dirhtml":
+            return docname[: -len("index")] if docname.endswith("/index") else docname + "/"
+        return docname + ".html"
+
+    return SimpleNamespace(
+        builder=SimpleNamespace(
+            format="html", imagedir="_images", get_target_uri=target,
+            get_relative_uri=lambda here, there: relative_uri(target(here), target(there)),
+        ),
+        config=SimpleNamespace(ai_learn_content_root="learn-ai", ai_learn_media=media),
+        env=SimpleNamespace(found_docs=found, images=images or {}),
+        _ai_learn_catalog={"subjects": records},
+        _ai_learn_routes=routes,
+    )

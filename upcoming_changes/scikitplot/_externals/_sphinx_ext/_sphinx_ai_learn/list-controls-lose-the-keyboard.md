@@ -14,11 +14,11 @@ towncrier_fragment: ""
 
 ## Summary
 
-Four controls are switched off, hidden or replaced by their own press. The keyboard then falls back to the top of the page.
+Two controls are hidden or replaced by their own press. The keyboard then falls back to the top of the page. The lists of the catalog did the same until they were rewritten.
 
 ## Why it matters
 
-Stops readers who use a keyboard or a screen reader: a second Enter on **Load 12 more** does nothing, and they start again at the header. WCAG 2.2, 2.4.3.
+Stops readers who use a keyboard or a screen reader: they start again at the header. WCAG 2.2, 2.4.3.
 
 ## Current evidence
 
@@ -26,25 +26,21 @@ Main commit `add5799f`, Chrome, template and learn. Each seen twice: `document.a
 
 | Control | What its press does to it |
 |---|---|
-| **Load 12 more** of a list | it is disabled while the page loads |
 | **Load 12 more** of prompts, skills and collections | it is hidden when nothing is left |
-| **Reset** | the options that hold it close |
 | Reading status and bookmark in a collection | the whole list is written anew |
 
 ## Root cause / current understanding
 
-`topic.js`: `loadMore.disabled = loading` in `apply`; `button.hidden` in `render`; `setFilterOptions(false)` in the handler of Reset; `host.replaceChildren()` in `render` of the library.
+`topic.js`: `button.hidden` in `render` of `[data-local-display]`; `host.replaceChildren()` in `render` of `[data-user-library]`.
 
 ## Expected behavior
 
-- While a page loads, the button stays focusable (`aria-disabled`, `aria-busy`) and ignores presses.
-- When it goes away, the keyboard is on the first new record.
-- After Reset it is on the button that opens the options, or the options stay open.
+- When **Load 12 more** goes away, the keyboard is on the first new card, as in a list (`explorer.js`).
 - After a change in a collection it is on the same control, or on the next record when this one has left.
 
 ## Verification / acceptance criteria
 
-Remove `known` from `catalogue.keyboard-after-load-more` and `catalogue.keyboard-after-reset`; add a case for a collection.
+A case for the prompts and one for a collection. The lists have `catalogue.keyboard-after-load-more` and `catalogue.keyboard-after-clear`.
 
 ## Seen in the library
 

@@ -82,6 +82,7 @@ class Parent {
 const withPlace = Base => class extends Base {
   remove() { if (this.parentNode) this.parentNode.childNodes = this.parentNode.childNodes.filter(node => node !== this); this.parentNode = null; }
   before(...nodes) { for (const node of nodes) this.parentNode.insertBefore(node, this); }
+  replaceWith(...nodes) { this.before(...nodes); this.remove(); }
 };
 class Text extends withPlace(class {}) {
   constructor(text) { super(); this.textContent = text; this.parentNode = null; }
@@ -126,6 +127,8 @@ class Element extends withPlace(Parent) {
   get type() { return this.attributes.type || (this.tagName === 'BUTTON' ? 'submit' : this.tagName === 'INPUT' ? 'text' : ''); }
   set type(value) { this.attributes.type = value; }
   get options() { return this.querySelectorAll('option'); }
+  get selectedOptions() { return this.options.filter(node => node.value === this.value).slice(0, 1); }
+  get text() { return this.textContent.trim(); }
   get checked() { return this.isChecked ?? this.hasAttribute('checked'); }
   set checked(on) { this.isChecked = Boolean(on); }
   get value() {

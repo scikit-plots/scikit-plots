@@ -1,0 +1,4 @@
+- An AI Learn list knows all its records. Search, filters and orders knew the twelve on the page, so a topic could be
+  called missing that was there. The newest record is first, a list says in words what it found, and without a
+  connection it offers another try. A search is shared as ``?find=…``; the older ``?q=…`` still works. *Show more*
+  replaces *Display up to*.

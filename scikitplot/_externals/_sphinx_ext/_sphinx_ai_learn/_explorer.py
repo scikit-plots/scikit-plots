@@ -1,0 +1,376 @@
+# scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py
+#
+# flake8: noqa: D213
+#
+# Authors: The scikit-plots developers
+# SPDX-License-Identifier: BSD-3-Clause
+
+"""
+The lists of records: twelve rows in the page, one catalog for all the rest.
+
+A list is written in pages of twelve records, the newest first, so it can be
+read without scripts. Search, filters, the order and "Show more" have to know
+every record. They read ``_static/learn-catalog.js``, which a page loads when a
+reader uses one of them (``explorer.js``).
+
+:func:`describe` says once what lists show of a record. The rows of a page, the
+empty row that the browser copies and the catalog are made from it, so they
+cannot differ. What a list shows of a kind is one entry of :data:`KINDS`.
+
+Notes
+-----
+**User note** -- A list needs no setting. ``ai_learn_explorer_search_variant``
+chooses how its search field looks.
+
+**Developer note** -- A new detail is a field of :func:`describe` and a line in
+:data:`KINDS`. It then stands in the rows, in the orders and in the catalog
+wherever a record has it. A detail that no record has stands nowhere.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+from typing import ClassVar, NamedTuple
+
+from docutils.parsers.rst import directives
+from sphinx.util.docutils import SphinxDirective
+from sphinx.util.osutil import relative_uri
+
+from .._search_variant import resolve_search_variant, search_variant_option
+from ._materialize import page_size
+from ._pages import (
+    Component,
+    component,
+    lookup,
+    record_docname,
+    safe_json,
+    whiteboard_images,
+)
+
+#: The catalog in ``_static``. A script, not JSON: a browser loads it also for a
+#: page that was opened from a disk, where it refuses ``fetch``.
+CATALOG = "learn-catalog.js"
+
+
+class Detail(NamedTuple):
+    """One fact in a row. ``order`` names it as an order of the list."""
+
+    field: str
+    label: str
+    order: str
+    descending: bool = False
+
+
+class Kind(NamedTuple):
+    """How a list speaks of its records, and what it shows of each."""
+
+    one: str
+    many: str
+    layout: str
+    details: tuple = ()
+
+
+KINDS = {
+    "topic": Kind(
+        "topic",
+        "topics",
+        "table",
+        (
+            Detail("sources", "Sources", "Most sources", True),
+            Detail("citations", "Citations", "Most citations", True),
+            Detail("youtube", "YouTube", "Most on YouTube", True),
+            Detail("github", "GitHub", "Most on GitHub", True),
+            Detail("reddit", "Reddit", "Most on Reddit", True),
+            Detail("hackernews", "Hacker News", "Most on Hacker News", True),
+            Detail("x", "X", "Most on X", True),
+        ),
+    ),
+    "problem": Kind(
+        "open problem",
+        "open problems",
+        "table",
+        (
+            Detail("status", "Status", "Status"),
+            Detail("sources", "Sources", "Most sources", True),
+        ),
+    ),
+    "source": Kind(
+        "source",
+        "sources",
+        "table",
+        (
+            Detail("publisher", "Publisher", "Publisher"),
+            Detail("format", "Format", "Format"),
+            Detail("used", "Used by", "Most used", True),
+        ),
+    ),
+    "video": Kind("video", "videos", "cards"),
+    "audio": Kind("audio item", "audio items", "cards"),
+    "document": Kind("document", "documents", "cards"),
+    "whiteboard": Kind("whiteboard", "whiteboards", "cards"),
+}
+
+
+class Catalog(NamedTuple):
+    """Every record of the site as lists show it, and the file that holds them."""
+
+    rows: list
+    text: str
+    version: str
+
+
+def spoken(identifier):
+    """Return an identifier in words: ``data-science`` is "Data Science"."""
+    return identifier.replace("-", " ").title()
+
+
+def _uses(records):
+    """
+    Return the sources of each record, and the records that use each source.
+
+    A record uses a source that one of its sections cites, or that is related to
+    it, whichever of the two names the other.
+    """
+    kinds = {record["id"]: record["kind"] for record in records}
+    sources = {name: set() for name in kinds}
+    users = {name: set() for name in kinds}
+    for record in records:
+        mine = record["id"]
+        pairs = {
+            (mine, citation["source_id"])
+            for section in record["sections"]
+            for citation in section["citations"]
+        }
+        for other in record["related"]:
+            pairs |= {(mine, other), (other, mine)}
+        for user, source in pairs:
+            if kinds.get(source) == "source" and kinds.get(user, "source") != "source":
+                sources[user].add(source)
+                users[source].add(user)
+    return kinds, sources, users
+
+
+def _picture(app, record):
+    """Return address, from the root of the site, and text of the first picture."""
+    first = next(iter(whiteboard_images(record)), None)
+    if not first:
+        return "", ""
+    path = first["image"].lstrip("/")
+    copied = app.env.images.get(path)
+    return f"{app.builder.imagedir}/{copied[1]}" if copied else path, first["alt"]
+
+
+def describe(app, record, sources=(), users=()):
+    """
+    Return what lists show of one record.
+
+    Parameters
+    ----------
+    app : sphinx.application.Sphinx
+        After all documents are read: the addresses depend on them.
+    record : dict
+        A record of the validated content.
+    sources : collection of str
+        The sources that the record uses.
+    users : iterable of str
+        The kinds of the records that use this source, one for each record.
+
+    Returns
+    -------
+    dict
+        Only what the record has. ``href`` and ``image`` are addresses from the
+        root of the site; ``original`` is the address of a source elsewhere.
+    """
+    docname, users = record_docname(app, record), list(users)
+    # A player of another site stands only where the site has switched them on.
+    video = app.config.ai_learn_media and record.get("media", {}).get("youtube_id", "")
+    image, alt = _picture(app, record)
+    counted = [
+        f"{users.count(name)} {words.one if users.count(name) == 1 else words.many}"
+        for name, words in KINDS.items()
+        if name in users
+    ]
+    row = {
+        "id": record["id"],
+        "kind": record["kind"],
+        "title": record["title"],
+        "summary": record["summary"],
+        "categories": record["domains"],
+        "created": record.get("created_at", ""),
+        "href": (
+            app.builder.get_target_uri(docname)
+            if docname in app.env.found_docs
+            else record.get("url", "")
+        ),
+        "original": record.get("url", "") if record["kind"] == "source" else "",
+        "image": image,
+        "alt": alt,
+        "embed": video and "https://www.youtube-nocookie.com/embed/" + video,
+        "sources": len(sources),
+        "status": spoken(record.get("status", "")),
+        "publisher": record.get("publisher", ""),
+        "format": record.get("format", ""),
+        "used": ", ".join(counted),
+        **record.get("metrics", {}),
+    }
+    return {field: value for field, value in row.items() if value}
+
+
+def catalog(app):
+    """
+    Return the catalog of the site, the newest records first.
+
+    It is made once for a build. The same content gives the same text.
+    """
+    made = getattr(app, "_ai_learn_list_catalog", None)
+    if made is None:
+        records = [r for r in app._ai_learn_catalog["subjects"] if r["kind"] in KINDS]
+        kinds, sources, users = _uses(records)
+        rows = [
+            describe(
+                app,
+                record,
+                sources[record["id"]],
+                [kinds[user] for user in users[record["id"]]],
+            )
+            for record in records
+        ]
+        rows.sort(key=lambda row: (row["title"].casefold(), row["id"]))
+        rows.sort(key=lambda row: row.get("created", ""), reverse=True)
+        text = f"window.AI_LEARN_CATALOG={safe_json(rows)};\n"
+        version = hashlib.sha256(text.encode()).hexdigest()[:8]
+        made = app._ai_learn_list_catalog = Catalog(rows, text, version)
+    return made
+
+
+def write_catalog(app, exception):
+    """Write :data:`CATALOG` at the end of a build, if it has changed."""
+    if exception or app.builder.format != "html":
+        return
+    target, raw = Path(app.outdir, "_static", CATALOG), catalog(app).text.encode()
+    if not target.is_file() or target.read_bytes() != raw:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw)
+
+
+class ExplorerDirective(SphinxDirective):
+    """Place the list of one kind. ``offset`` counts the records of earlier pages."""
+
+    required_arguments = 1
+    option_spec: ClassVar = {
+        "offset": directives.nonnegative_int,
+        "search-variant": search_variant_option,
+        "search_variant": search_variant_option,
+    }
+
+    def run(self):
+        kind = self.arguments[0]
+        if kind not in KINDS:
+            raise self.error("Unknown explorer kind")
+        try:
+            variant = resolve_search_variant(
+                self.options,
+                self.config.ai_learn_explorer_search_variant,
+                activation_keys=(),
+            )
+        except ValueError as exc:
+            raise self.error(str(exc)) from exc
+        lookup(self)  # The page changes with the content.
+        root = component(
+            "explorer.html",
+            {
+                "kind": kind,
+                "offset": self.options.get("offset", 0),
+                "search_control_variant": variant,
+            },
+            replace=True,
+        )
+        root["explorer"] = True
+        return [root]
+
+
+def _page_of_list(app, docname, number):
+    """Return the address of page *number* of a list, counted from 0, or ""."""
+    name = f"page-{number + 1}" if number else "index"
+    target = "/".join([*docname.split("/")[:-1], name])
+    if target not in app.env.found_docs:
+        return ""
+    return app.builder.get_relative_uri(docname, target)
+
+
+def list_context(app, docname, kind, offset=0):
+    """
+    Return what ``explorer.html`` needs for one page of a list.
+
+    Parameters
+    ----------
+    app : sphinx.application.Sphinx
+        After all documents are read.
+    docname : str
+        The page. The addresses are relative to it.
+    kind : str
+        A key of :data:`KINDS`.
+    offset : int, default=0
+        How many records the pages before this one hold.
+
+    Returns
+    -------
+    dict
+        The records of this page, and what the controls offer: the categories,
+        details and orders that occur in the whole list.
+    """
+    here, size = app.builder.get_target_uri(docname), page_size(kind)
+    number, end = offset // size, offset + size
+    site, address = catalog(app), relative_uri(here, "_static/" + CATALOG)
+    rows = [row for row in site.rows if row["kind"] == kind]
+    details = [d for d in KINDS[kind].details if any(d.field in row for row in rows)]
+    categories = {name for row in rows for name in row.get("categories", ())}
+    orders = {
+        "created:desc": "Newest first",
+        "created:asc": "Oldest first",
+        "title:asc": "Title, A to Z",
+        "title:desc": "Title, Z to A",
+        **{f"{d.field}:{'desc' if d.descending else 'asc'}": d.order for d in details},
+    }
+
+    def from_here(row):
+        near = {
+            field: relative_uri(here, row[field])
+            for field in ("href", "image")
+            if "://" not in row.get(field, "://")
+        }
+        return {**row, **near}
+
+    return {
+        "words": KINDS[kind],
+        "size": size,
+        "total": len(rows),
+        "records": [from_here(row) for row in rows[offset:end]],
+        "details": details,
+        "names": {name: spoken(name) for name in categories},
+        "orders": orders,
+        "previous": _page_of_list(app, docname, number - 1) if number else "",
+        "next": _page_of_list(app, docname, number + 1) if end < len(rows) else "",
+        "catalog": f"{address}?v={site.version}",
+    }
+
+
+def fill_lists(app, doctree, docname):
+    """Complete the lists of a page, now that every document is known."""
+    if app.builder.format != "html":
+        return
+    for node in doctree.findall(Component):
+        if node.get("explorer"):
+            context = node["context"]
+            context.update(
+                list_context(app, docname, context["kind"], context["offset"])
+            )
+
+
+def setup_explorer(app):
+    """Register the lists."""
+    app.add_js_file("explorer.js", defer="defer", priority=611)
+    app.add_directive("ai-topic-explorer", ExplorerDirective)
+    app.connect("doctree-resolved", fill_lists)
+    app.connect("build-finished", write_catalog)

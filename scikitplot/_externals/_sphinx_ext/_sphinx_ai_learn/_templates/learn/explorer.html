@@ -1,0 +1,43 @@
+{# The list of one kind: _explorer.py says what is in it, explorer.js answers what a reader asks for. #}
+<div class="learn-explorer learn-list learn-list--{{ words.layout }}" data-learn-explorer data-kind="{{ kind|e }}" data-one="{{ words.one|e }}" data-many="{{ words.many|e }}" data-total="{{ total }}" data-offset="{{ offset }}" data-size="{{ size }}" data-catalog="{{ catalog|e }}">
+{% if total %}
+{% set filter_panel_id = "learn-" ~ kind ~ "-filter-options" %}
+{% set search_input_id = "learn-" ~ kind ~ "-search" %}
+{% set search_placeholder = "Search " ~ words.many %}
+{% include "learn/explorer-controls.html" %}
+<p class="learn-list-status"><span role="status" data-explorer-status>{% if offset %}{{ words.many|capitalize|e }} {{ offset + 1 }} to {{ offset + records|length }} of {{ total }}{% else %}{{ total }} {{ words.one if total == 1 else words.many }}{% endif %}</span> <button type="button" class="learn-button" data-explorer-clear hidden>Clear search and filters</button></p>
+<p class="learn-list-problem" role="alert" data-explorer-problem hidden><span></span> <button type="button" class="learn-button" data-explorer-retry>Try again</button></p>
+{% if words.layout == "table" %}
+<div class="learn-table-scroll">
+<table class="learn-trending-table" aria-label="{{ words.many|capitalize|e }}">
+  <thead>
+    <tr>
+      <th class="learn-topic-main" scope="col"><button type="button" data-sort-key="title" aria-label="Sort by {{ words.one|e }} title">{{ words.one|capitalize|e }}</button></th>
+      <th class="learn-topic-category" scope="col">Category</th>
+      <th class="learn-topic-added" scope="col"><button type="button" data-sort-key="created" aria-label="Sort by added date">Added</button></th>
+    </tr>
+  </thead>
+  <tbody data-explorer-items>
+{% for item in records %}{% include "learn/explorer-row.html" %}{% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="learn-items" data-explorer-items>
+{% for item in records %}{% include "learn/explorer-card.html" %}{% endfor %}
+</div>
+{% endif %}
+{% set blank = true %}{% set item = {"categories": [""]} %}
+<template data-explorer-blank>{% if words.layout == "table" %}{% include "learn/explorer-row.html" %}{% else %}{% include "learn/explorer-card.html" %}{% endif %}</template>
+<div class="learn-display-pager">
+  <span class="learn-meta learn-display-summary" data-explorer-shown></span>
+  <button type="button" class="learn-button learn-display-load-more" data-display-load-more hidden></button>
+  <span class="learn-display-fallback-links" data-explorer-pages>
+    {% if previous %}<a href="{{ previous|e }}">← Previous page</a>{% endif %}
+    {% if next %}<a href="{{ next|e }}">Next page →</a>{% endif %}
+  </span>
+</div>
+{% else %}
+<p class="learn-library-empty">No {{ words.many|e }} yet.</p>
+{% endif %}
+</div>

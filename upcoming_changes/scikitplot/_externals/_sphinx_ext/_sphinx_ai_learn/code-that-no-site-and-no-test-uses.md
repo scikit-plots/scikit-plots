@@ -29,7 +29,7 @@ Main commit `e4c01f92`; searched in `scikit-plots`, `learn` and `sphinx-ai-learn
 | directive `ai-learn`: `ai-learn.js`, `ai-learn.css`, `LearnDirective`, `LearnRoot`, `_resolve_routes`, `_page_assets` | 41 KiB of assets | no page of the three sites; only its own tests |
 | `tests/_browser/topic-pages.cjs`, `learn-ui.cjs` | 79 KiB | no workflow, test, tool or text names them; unchanged since 2026-10-05, while `_static` changed 16 times |
 | classes `next-steps-container`, `next-step-button`, `message-action-button-text` | three templates | no style, no script |
-| `data-catalog-table`, `data-trending-table`, `data-explorer-row`, `data-cell`, `data-explorer-pager`, `data-collection-home` | lists | no style, no script |
+| `data-collection-home` | the page of the collections | no style, no script |
 
 ## Root cause / current understanding
 
