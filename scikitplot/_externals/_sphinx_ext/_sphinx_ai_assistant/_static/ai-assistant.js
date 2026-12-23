@@ -50968,7 +50968,7 @@
 
         function grow() {
             field.style.height = 'auto';
-            field.style.height = field.scrollHeight + 2 + 'px';
+            field.style.height = field.scrollHeight + 4 + 'px';
         }
         function close(text) {
             if (text === null || text === sent.question) _editedTexts.delete(entry);

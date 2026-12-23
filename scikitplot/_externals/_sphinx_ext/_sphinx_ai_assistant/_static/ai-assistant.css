@@ -19712,7 +19712,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     min-height: 2.6rem;
     max-height: 40vh;
     padding: 0.45rem 0.6rem;
-    border: 1px solid var(--pst-color-border, var(--color-foreground-border, #d6d9dc));
+    border: 2px solid transparent;
     border-radius: 0.6rem;
     background: var(--pst-color-background, var(--color-background-primary, #fff));
     color: var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a));
@@ -19738,7 +19738,13 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     background: var(--pst-color-background, var(--color-background-primary, #fff));
     color: var(--pst-color-text-base, var(--color-foreground-primary, #1a1a1a));
 }
-.ai-assistant-panel-question-edit :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* The edge between the colour of the question and the ground of the field is that colour, darker or lighter. */
+.ai-assistant-panel-question-edit-text:focus {
+    outline: none;
+    border-color: color-mix(in srgb, var(--pst-color-primary, var(--color-brand-primary, #2980b9)) 65%, #000);
+}
+[data-theme="dark"] .ai-assistant-panel-question-edit-text:focus { border-color: color-mix(in srgb, var(--pst-color-primary, #3fb1c5) 45%, #fff); }
+.ai-assistant-panel-question-edit button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .ai-assistant-panel-question-edit[aria-busy] { opacity: 0.6; }
 .ai-assistant-panel-versions { display: inline-flex; align-items: center; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .ai-assistant-panel-versions button { min-width: 1.75rem; font-size: 1.1rem; line-height: 1; }
