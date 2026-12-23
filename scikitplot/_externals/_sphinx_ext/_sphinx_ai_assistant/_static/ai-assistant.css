@@ -6586,9 +6586,6 @@ details.ai-md-section[open] > summary .ai-md-section-action--show {
     .ai-assistant-panel-attach-menu-item {
         min-height: 44px;
     }
-    .ai-assistant-panel-attach-menu-shortcut {
-        display: none;
-    }
 }
 
 /* ─── Popup container ────────────────────────────────────────────────────── */
@@ -19120,6 +19117,7 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     outline: 2px solid var(--pst-color-primary, var(--color-brand-primary, #2980b9));
     outline-offset: -2px;
 }
+.ai-assistant-panel-attach-menu-item[hidden] { display: none; }
 .ai-assistant-panel-attach-menu-item:disabled {
     opacity: 0.5;
     cursor: default;
@@ -19165,6 +19163,9 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     gap: 0.18rem;
     flex: 0 0 auto;
     color: var(--pst-color-text-muted, var(--color-foreground-secondary, #71717a));
+}
+@media (hover: none), (pointer: coarse) {
+    .ai-assistant-panel-attach-menu-shortcut { display: none; }
 }
 .ai-assistant-panel-attach-menu-shortcut kbd {
     min-width: 1.25rem;

@@ -88,6 +88,6 @@ function extract(name) {
   eq(ep.resolveToken('shareToken'),'SHORT','opt-in keeps share token in page memory');
 }
 
-ok(src.includes("if (!_feedbackDomIntegrationEnabled) {\n                showNotification('Attachment integration is off."),'attachment integration is gated by page permission');
+ok(src.includes("if (!_feedbackDomIntegrationEnabled) return;\n            panel.dispatchEvent(new CustomEvent('ai-assistant-attach'"),'attachment integration is gated by page permission');
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

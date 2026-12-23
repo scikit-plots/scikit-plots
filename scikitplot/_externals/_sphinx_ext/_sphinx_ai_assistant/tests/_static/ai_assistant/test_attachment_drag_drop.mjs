@@ -27,7 +27,7 @@ t('drop overlay has canonical id', js.includes("attachmentDropOverlay.id = 'ai-a
 t('overlay positions from live panel/body rects', js.includes('br.left - pr.left') && js.includes('br.top - pr.top') && js.includes('br.width') && js.includes('br.height'));
 t('overlay closes attachment menu during drag', /dragenter[\s\S]*?_closeAttachMenu\(false\)/.test(js));
 t('dragover remains available for metadata-only ZIP/folder inventory when composer is full', js.includes("if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'") && js.includes('folders/ZIPs may still be inventoried safely'));
-t('full composer overlay distinguishes direct staging from ZIP/folder inventory', js.includes("attachmentDropOverlay.setAttribute('data-full', full ? 'true' : 'false')") && js.includes('Composer full · ZIP/folder inventory still available') && js.includes('Direct files need a free slot'));
+t('full composer overlay distinguishes direct staging from ZIP/folder inventory', js.includes("attachmentDropOverlay.setAttribute('data-full', full ? 'true' : 'false')") && js.includes('No room for more files') && js.includes('You can still drop a folder'));
 t('drag depth prevents child churn flicker', js.includes('var attachmentDragDepth = 0') && js.includes('attachmentDragDepth++') && js.includes('attachmentDragDepth--'));
 t('drop state is reset on blur/dragend', js.includes("document.addEventListener('dragend', _hideAttachmentDropOverlay, true)") && js.includes("window.addEventListener('blur', _hideAttachmentDropOverlay)"));
 t('drop overlay resize tracks panel body', js.includes('attachmentDropResizeObserver.observe(body)'));
@@ -40,7 +40,7 @@ t('clear invalidates in-flight file reads', js.includes('_attachmentStageGenerat
 t('queue snapshots ephemeral FileList objects', js.includes('var files = Array.prototype.slice.call(fileList || [])'));
 t('drop UI resets when panel minimizes/closes', /function minimizeAIPanel\(\)[\s\S]*?_resetAttachmentDropUi/.test(js) && /function closeAIPanel\(\)[\s\S]*?_resetAttachmentDropUi/.test(js));
 t('items-null fallback reaches DataTransfer.files', js.includes('Some engines expose DataTransfer.items') && js.includes('var files = dataTransfer.files'));
-t('menu teaches drag-and-drop', js.includes('Choose files or drag them into the assistant.'));
+t('menu teaches drag-and-drop', js.includes('<small>Or drag them in.'));
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

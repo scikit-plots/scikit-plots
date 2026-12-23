@@ -107,6 +107,28 @@ The service keeps nothing between two questions. A page that went once is unknow
 
 </details>
 
+<details><summary><code>pages.menu-has-only-what-works</code> (normal) The + menu offers only what works, and Escape goes back one step at a time</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+One entry only answered that it is off, and a phone was told to press Alt and U (until 23 December 2026).
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Add files or context**
+5. → the menuitem **Add folder…** is visible
+6. → `#ai-assistant-panel-attach-menu` does not say `Page attachment hook`
+7. Press the menuitem **Skills…**
+8. → the menuitem **Open Skill Generator…** is visible
+9. Press the key `ArrowDown`
+10. Press the key `Escape`
+11. Press the key `Escape`
+12. → `#ai-assistant-panel-attach-menu` is not visible
+13. → the textbox **Your question** is visible
+
+</details>
+
 <details><summary><code>pages.left-out</code> (edge) A page that was left out is not sent, also after a reload, until it is added again</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -179,6 +201,33 @@ Every page with a mail address asks before the first question. Asked every time,
 20. Press the key `Enter`
 21. Wait 1.5 s
 22. → `.ai-assistant-privacy-preflight-dialog` says `Email address`
+
+</details>
+
+<details><summary><code>pages.menu-on-a-phone</code> (edge) The + menu on a phone names no keys</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: phone · effect: none
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Press the button **Add files or context**
+5. → the menuitem **Add files or photos…** is visible
+6. → `.ai-assistant-panel-attach-menu-shortcut` is not visible
+
+</details>
+
+<details><summary><code>pages.menu-page-events</code> (edge) The entry for scripts of the page is there when the reader allows it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+1. Open the page *guide*
+2. Put `{"enabled":true,"version":"2.0.0","changedAt":1}` into the browser storage entry `ai-assistant-page-integration-consent` (`name…`: into every entry that begins so; there must be one)
+3. Reload the page
+4. Press the button **Open AI Assistant**
+5. Wait 0.8 s
+6. Press the button **Add files or context**
+7. → the menuitem **Page attachment hook…** is visible
 
 </details>
 

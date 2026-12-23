@@ -31,9 +31,8 @@ t('mic options trigger remains labelled', panel.includes("micExpandBtn.setAttrib
 t('coarse/no-hover devices expose mic options without hover', /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.ai-assistant-mic-expand-wrapper,[\s\S]*?width:\s*2\.5rem;[\s\S]*?\.ai-assistant-mic-expand-btn\s*\{[\s\S]*?opacity:\s*1;/.test(css));
 t('touch path disables desktop-only invisible hover bridge', /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.ai-assistant-mic-wrapper::before\s*\{[\s\S]*?display:\s*none;/.test(css));
 
-// Dense touch target policy and shortcut de-cluttering.
+// Dense touch target policy.
 t('attachment and hold rows keep 44px touch rows', /\.ai-assistant-mic-popup-row--hold,[\s\S]*?\.ai-assistant-panel-attach-menu-item[\s\S]*?min-height:\s*44px;/.test(css));
-t('touch attachment menu hides keyboard-only shortcut chrome', /\.ai-assistant-panel-attach-menu-shortcut\s*\{[\s\S]*?display:\s*none;/.test(css));
 
 // Safe-area support belongs to the composer itself.
 t('footer respects left safe area', css.includes('padding-left: max(0.75rem, env(safe-area-inset-left, 0px));'));
