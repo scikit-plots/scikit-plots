@@ -63,7 +63,8 @@ eq(/ai-assistant-panel-inline-picker-effort[^{]*\{[^}]*display:\s*none/.test(css
 
 // -- what goes in a low panel is somewhere else, too
 {
-  const low = [...css.matchAll(/((?:\.ai-assistant-panel\[data-room\] [^,{]+,?\s*)+)\{ display: none; \}/g)].flatMap((m) => m[1].match(/panel-[a-z-]+(?=[,\s{])/g));
+  const low = css.split('}').filter((rule) => rule.trim().startsWith('.ai-assistant-panel[data-room] ') && rule.endsWith('{ display: none; '))
+    .flatMap((rule) => rule.split('{')[0].split(',').map((one) => one.trim().split('.ai-assistant-').pop()));
   eq(low, ['panel-subbar', 'panel-speak-row', 'panel-footer-credit', 'panel-footer-note-long'], 'what a low panel leaves out');
   eq(/\.ai-assistant-panel\[data-room\] \.ai-assistant-panel-footer-note-short \{ display: inline; \}/.test(css), true, 'the notice about mistakes stays, shorter');
 }
