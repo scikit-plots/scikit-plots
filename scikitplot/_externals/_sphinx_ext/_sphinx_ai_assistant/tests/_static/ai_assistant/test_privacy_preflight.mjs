@@ -80,7 +80,7 @@ ok(review.includes("return Promise.resolve({ action: 'cancel'"), 'flagged data f
 const submit = section('async function handleAIPanelSubmit(request)', '// ── API + stub');
 ok(submit.includes('await _privacyPreflightReview(outboundCandidate'), 'inference uses privacy preflight');
 ok(submit.indexOf('await _privacyPreflightReview(outboundCandidate') < submit.indexOf('_appendPanelMessage(questionText'), 'inference preflight runs before transcript mutation');
-ok(submit.includes("page_context: preparedPageContext.text"), 'inference preflight includes page context');
+ok(submit.includes("page_context: reviewed ? '' : preparedPageContext.text"), 'the pages are part of what the reader is asked about, once');
 ok(submit.includes("cancelLabel: 'Edit message'"), 'cancel preserves edit workflow');
 
 const sharePanel = section('function _buildConversationShareSheet(initialFmt)', '/**\n     * Build the "Project Links"');

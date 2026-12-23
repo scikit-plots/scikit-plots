@@ -390,12 +390,12 @@ const t = (name, got, want) => {
 {
   const iRedact = src.indexOf('_redactSecrets(_cleaned.text)');
   const iFence = src.indexOf("_fenceUntrusted(\n            'the documentation context visibly selected");
-  const iAnnounce = src.indexOf('_announceRedaction(_redacted.findings)');
+  const iAnnounce = src.indexOf('_tellAboutPage(_redactionSummary(_redacted.findings))');
   t('the request path redacts', iRedact >= 0, true);
   t('the request path announces it', iAnnounce >= 0, true);
   t('the reader is told about hidden text before the request',
-    src.indexOf('_announceHiddenText(prepared && prepared.hiddenRemoved)') > 0 &&
-    src.indexOf('_announceHiddenText(prepared && prepared.hiddenRemoved)') < iFence, true);
+    src.indexOf('_tellAboutPage(_hiddenTextSummary(prepared && prepared.hiddenRemoved))') > 0 &&
+    src.indexOf('_tellAboutPage(_hiddenTextSummary(prepared && prepared.hiddenRemoved))') < iFence, true);
   // Redacting after truncation would leave a secret past the context limit
   // unexamined while reporting the page as clean.
   t('redaction happens before fencing and truncation',
@@ -404,13 +404,20 @@ const t = (name, got, want) => {
     /_fenceUntrusted\(\s*\n\s*'the documentation context visibly selected in the assistant panel',\s*\n\s*_redacted\.text/
       .test(src), true);
 
-  // Visible, not merely logged.
-  const announce = extract('_announceRedaction');
-  t('the notice is added to the transcript',
-    /ai-assistant-panel-redaction-notice/.test(announce), true);
-  t('the notice is announced politely', /role', 'status'/.test(announce), true);
-  t('nothing is announced when nothing was redacted',
-    /if \(!summary\) return;/.test(announce), true);
+  // Visible, not merely logged, and once: a warning with every question is not read.
+  const notes = [];
+  let page = 'a';
+  const body = { appendChild: note => notes.push(note), querySelectorAll: () => notes };
+  const element = () => ({ attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; } });
+  const tell = new Function('document', '_currentContextPageUrl', '_showEnd', 'return ' + extract('_tellAboutPage'))(
+    { getElementById: () => body, createElement: element }, () => page, () => {});
+  tell('One key removed.'); tell('One key removed.'); tell('');
+  t('a notice is shown once for a page, and nothing for nothing', notes.length, 1);
+  t('screen readers get it when they are free', notes[0].attrs.role, 'status');
+  tell('Two keys removed.');
+  t('what is new about the page is told', notes.length, 2);
+  page = 'b'; tell('One key removed.', 'own-class');
+  t('another page has a notice of its own', [notes.length, notes[2].className].join(), '3,ai-assistant-panel-redaction-notice own-class');
 
   // The model is told too, so it can say the page was altered.
   const fence = extract('_fenceUntrusted');
@@ -581,7 +588,7 @@ const t = (name, got, want) => {
 // ── detection is wired as a notice, never as a gate ────────────────────────
 {
   const iScan = src.indexOf('_scanInjection(_redacted.text)');
-  const iAnnounce = src.indexOf('_announceInjection(_injection)');
+  const iAnnounce = src.indexOf("_tellAboutPage(_injectionSummary(_injection), 'ai-assistant-panel-injection-notice')");
   t('the request path scans', iScan >= 0, true);
   t('the request path announces', iAnnounce >= 0, true);
   // Scanned AFTER redaction so a redacted key cannot itself look like a blob.
@@ -591,11 +598,6 @@ const t = (name, got, want) => {
 
   // The text sent must not depend on the scan result. If it did, a heuristic
   // would be load-bearing.
-  const announce = extract('_announceInjection');
-  t('the notice only appends to the transcript',
-    /body\.appendChild\(note\)/.test(announce), true);
-  t('the notice never edits the outgoing text',
-    /_fenced|_redacted\.text|systemPrompt/.test(announce), false);
   t('the fenced text does not depend on the scan',
     /_fenceUntrusted\([\s\S]{0,200}_injection/.test(src), false);
   t('nothing returns or throws on a flag',
@@ -604,7 +606,7 @@ const t = (name, got, want) => {
   // A site documenting this subject can silence the notice without changing
   // what is sent.
   t('the notice is configurable',
-    /panelInjectionNotice === false/.test(announce), true);
+    src.slice(iScan, iAnnounce).includes('if (cfg.panelInjectionNotice !== false)'), true);
   t('silencing it does not touch the fence',
     /panelInjectionNotice/.test(extract('_fenceUntrusted')), false);
   t('silencing it does not touch redaction',

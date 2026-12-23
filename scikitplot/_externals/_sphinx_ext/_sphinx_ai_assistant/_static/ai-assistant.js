@@ -1627,12 +1627,11 @@
 
     /**
      * Put a question that got no word of an answer into the conversation: why,
-     * and a button to ask again. Its page then goes with the question again.
+     * and a button to ask again.
      */
     function _keepUnanswered(activity) {
         // With "Continue", the part that was there stays as it was.
         if (!activity || activity.continues) return;
-        (activity.pages || []).forEach(function (url) { _stagePageContextForNextTurn(url); });
         activity.end = activity.end || 'empty';
         _appendPanelMessage('', 'assistant', undefined, { activity: activity });
     }
@@ -1896,6 +1895,7 @@
         model:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="2" x2="9" y2="4"/><line x1="15" y1="2" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="22"/><line x1="15" y1="20" x2="15" y2="22"/><line x1="2" y1="9" x2="4" y2="9"/><line x1="2" y1="15" x2="4" y2="15"/><line x1="20" y1="9" x2="22" y2="9"/><line x1="20" y1="15" x2="22" y2="15"/></svg>',
         // Two-way switch icon used by the quick model changer in answer menus.
         switchModel: '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.78 1.22a.75.75 0 0 1 0 1.06L2.56 3.5h10.19A3.25 3.25 0 0 1 16 6.75v.5a.75.75 0 0 1-1.5 0v-.5A1.75 1.75 0 0 0 12.75 5H2.56l1.22 1.22a.75.75 0 0 1-1.06 1.06l-2.5-2.5a.75.75 0 0 1 0-1.06l2.5-2.5a.75.75 0 0 1 1.06 0ZM13.44 11l-1.22-1.22a.75.75 0 0 1 1.06-1.06l2.5 2.5a.75.75 0 0 1 0 1.06l-2.5 2.5a.75.75 0 1 1-1.06-1.06l1.22-1.22H3.25A3.25 3.25 0 0 1 0 9.25v-.5a.75.75 0 0 1 1.5 0v.5c0 .966.784 1.75 1.75 1.75h10.19Z" fill="currentColor"/></svg>',
+        pin:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M5 17h14l-2-5V3H7v9z"/></svg>',
         terms:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>',
         share:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>',
         menu:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
@@ -5204,26 +5204,25 @@
     }
 
     /**
-     * Show the injection notice, if the policy allows it.
+     * Tell the reader something about a page that goes with the questions.
      *
-     * ``panelInjectionNotice === false`` silences the notice for a site whose
-     * documentation is ABOUT this subject and would trip it constantly. It
-     * does not change what is sent: the fence and the redaction are unaffected,
-     * because those are the defence and this is the commentary.
+     * Once for each page: a warning that comes with every question is not read.
      *
-     * @param {Object} scan
+     * @param {string} text  '' for nothing to tell.
+     * @param {string} [kind]  A class of its own.
      */
-    function _announceInjection(scan) {
-        if (_cfg().panelInjectionNotice === false) return;
-        var summary = _injectionSummary(scan);
-        if (!summary) return;
-        var body = document.getElementById('ai-assistant-panel-body');
+    function _tellAboutPage(text, kind) {
+        var body = text && document.getElementById('ai-assistant-panel-body');
         if (!body) return;
+        var page = _currentContextPageUrl(), told = body.querySelectorAll('.ai-assistant-panel-redaction-notice');
+        for (var i = 0; i < told.length; i++) {
+            if (told[i].textContent === text && told[i].getAttribute('data-page') === page) return;
+        }
         var note = document.createElement('div');
-        note.className = 'ai-assistant-panel-redaction-notice '
-                       + 'ai-assistant-panel-injection-notice';
+        note.className = 'ai-assistant-panel-redaction-notice' + (kind ? ' ' + kind : '');
         note.setAttribute('role', 'status');
-        note.textContent = summary;
+        note.setAttribute('data-page', page);
+        note.textContent = text;
         body.appendChild(note);
         _showEnd(body);
     }
@@ -5375,29 +5374,6 @@
              + ' removed from this page before sending (' + kinds + ').';
     }
 
-    /**
-     * Tell the reader that something was removed on their behalf.
-     *
-     * Visible, not just logged. A silent redaction protects the secret and
-     * leaves the reader believing the page was sent whole — and never learning
-     * that their key is published on it, which is the thing they most need to
-     * know.
-     *
-     * @param {Array} findings
-     */
-    function _announceRedaction(findings) {
-        var summary = _redactionSummary(findings);
-        if (!summary) return;
-        var body = document.getElementById('ai-assistant-panel-body');
-        if (!body) return;
-        var note = document.createElement('div');
-        note.className = 'ai-assistant-panel-redaction-notice';
-        note.setAttribute('role', 'status');
-        note.textContent = summary;
-        body.appendChild(note);
-        _showEnd(body);
-    }
-
     /** What the reader is told when a page hides text from them; '' for none. */
     function _hiddenTextSummary(count) {
         count = Math.max(0, Math.floor(Number(count) || 0));
@@ -5405,19 +5381,6 @@
         return 'This page hides text from you: ' + count + (count === 1 ? ' invisible character that'
             : ' invisible characters that') + ' AI systems can read. '
             + (count === 1 ? 'It was' : 'They were') + ' removed before sending.';
-    }
-
-    /** Tell the reader that text hidden from them was removed. */
-    function _announceHiddenText(count) {
-        var summary = _hiddenTextSummary(count);
-        var body = summary && document.getElementById('ai-assistant-panel-body');
-        if (!body) return;
-        var note = document.createElement('div');
-        note.className = 'ai-assistant-panel-redaction-notice';
-        note.setAttribute('role', 'status');
-        note.textContent = summary;
-        body.appendChild(note);
-        _showEnd(body);
     }
 
     /**
@@ -10443,17 +10406,13 @@
     var _transcript = [];
 
 
-    // ── Visible documentation context shelf ────────────────────────────────
+    // ── The pages that go with the questions ────────────────────────────────
     //
-    // Documentation sources have two SOURCE lifecycles but one TRANSPORT
-    // lifecycle:
-    //   * current page — an automatic/default source that may follow navigation;
-    //   * pinned page  — a saved snapshot source that may survive navigation;
-    //   * transport    — always one turn. A staged PAGE/MD source is consumed
-    //                    by Send and is never silently reused on the next query.
-    //
-    // PAGE/MD and uploaded files therefore share the same composer shelf: every
-    // visible card means "will participate in the next message only".
+    // The page that the reader is on, unless they left it out or switched this
+    // off, and the pages that they pinned. Each has a chip in the composer, so
+    // what goes is what is seen. They go with every question: the service keeps
+    // nothing between two questions, so a page that went once is unknown the
+    // second time.
     var _CURRENT_PAGE_CONTEXT_PERMISSION_KEY = 'ai-assistant-current-page-context-this-tab-v1';
     var _PINNED_PAGE_CONTEXT_KEY = 'ai-assistant-pinned-page-contexts-v1';
     var _PINNED_PAGE_CONTEXT_SCHEMA = 1;
@@ -10463,14 +10422,10 @@
     var _CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY = 'ai-assistant-current-page-context-exclusions-v1';
     var _CURRENT_PAGE_CONTEXT_EXCLUSIONS_SCHEMA = 1;
     var _CURRENT_PAGE_CONTEXT_EXCLUSIONS_MAX_ITEMS = 32;
-    var _CONSUMED_PAGE_CONTEXT_KEY = 'ai-assistant-consumed-page-contexts-v1';
-    var _CONSUMED_PAGE_CONTEXT_SCHEMA = 1;
-    var _CONSUMED_PAGE_CONTEXT_MAX_ITEMS = 64;
     var _pinnedPageContexts = [];
     var _pinnedPageContextsLoaded = false;
     var _currentPageContextExclusions = [];
     var _currentPageContextExclusionsLoaded = false;
-    var _consumedPageContextUrlsLoaded = false;
     // In-memory fallback for the per-tab current-page preference.  The feature
     // itself does not require persistence, so a blocked/private sessionStorage
     // must not make an explicit ON/OFF click ineffective.  When storage is
@@ -10482,103 +10437,9 @@
     // Generation/revision guards prevent a late completion from resurrecting a
     // pin after New Chat or after the user removed/unpinned that page.
     var _pageContextConversationGeneration = 0;
+    /** Which pages the reader was asked about before they went, and the answer: 'continue' or 'redact'. */
+    var _pagesReviewed = { key: null, action: '' };
     var _pageContextPinRevisions = Object.create(null);
-    // Turn-scoped page selections. Current/pinned page sources are conveniences
-    // for staging the NEXT question, never implicit context for every later
-    // question. Once a page source participates in a send it is marked consumed
-    // for this conversation/page lifecycle and disappears from the composer
-    // until the reader explicitly stages it again (or a new chat/page lifecycle
-    // creates a fresh initial selection). Pinned storage remains a saved-source
-    // library; it is not transport authority.
-    var _consumedPageContextUrls = Object.create(null);
-
-    function _loadConsumedPageContexts(force) {
-        if (_consumedPageContextUrlsLoaded && !force) return _consumedPageContextUrls;
-        if (!_persistEnabled()) return _consumedPageContextUrls;
-
-        var wasLoaded = _consumedPageContextUrlsLoaded;
-        var memory = Object.keys(_consumedPageContextUrls || {});
-        var restored = [];
-        var raw = _ssGet(_CONSUMED_PAGE_CONTEXT_KEY);
-        if (raw) {
-            try {
-                var parsed = JSON.parse(raw);
-                var list = parsed && parsed.schemaVersion === _CONSUMED_PAGE_CONTEXT_SCHEMA && Array.isArray(parsed.items)
-                    ? parsed.items : [];
-                list.slice(-_CONSUMED_PAGE_CONTEXT_MAX_ITEMS).forEach(function (entry) {
-                    var url = _normalizeContextPageUrl(entry);
-                    if (url && restored.indexOf(url) < 0) restored.push(url);
-                });
-            } catch (_) {
-                _ssDel(_CONSUMED_PAGE_CONTEXT_KEY);
-            }
-        }
-
-        // First hydration reconciles one-turn sends that happened before the
-        // reader enabled Remember. A forced BFCache/navigation refresh uses
-        // sessionStorage as the newer same-tab authority so stale memory cannot
-        // silently re-arm a page that was already consumed in another document.
-        if (!(force && wasLoaded)) {
-            memory.forEach(function (entry) {
-                var url = _normalizeContextPageUrl(entry);
-                if (url && restored.indexOf(url) < 0) restored.push(url);
-            });
-        }
-        _consumedPageContextUrls = Object.create(null);
-        restored.slice(-_CONSUMED_PAGE_CONTEXT_MAX_ITEMS).forEach(function (url) {
-            _consumedPageContextUrls[url] = true;
-        });
-        _consumedPageContextUrlsLoaded = true;
-        return _consumedPageContextUrls;
-    }
-
-    function _saveConsumedPageContexts() {
-        if (!_persistEnabled()) {
-            _ssDel(_CONSUMED_PAGE_CONTEXT_KEY);
-            return;
-        }
-        var items = Object.keys(_consumedPageContextUrls || {})
-            .map(_normalizeContextPageUrl)
-            .filter(Boolean)
-            .slice(-_CONSUMED_PAGE_CONTEXT_MAX_ITEMS);
-        _ssSet(_CONSUMED_PAGE_CONTEXT_KEY, JSON.stringify({
-            schemaVersion: _CONSUMED_PAGE_CONTEXT_SCHEMA,
-            items: items
-        }));
-    }
-
-    function _pageContextConsumed(sourceUrl) {
-        _loadConsumedPageContexts(false);
-        var key = _normalizeContextPageUrl(sourceUrl);
-        return !!(key && _consumedPageContextUrls[key]);
-    }
-
-    function _setPageContextConsumed(sourceUrl, consumed, render) {
-        _loadConsumedPageContexts(false);
-        var key = _normalizeContextPageUrl(sourceUrl);
-        if (!key) return false;
-        var had = !!_consumedPageContextUrls[key];
-        if (consumed) _consumedPageContextUrls[key] = true;
-        else delete _consumedPageContextUrls[key];
-        var changed = had !== !!consumed;
-        if (changed) _saveConsumedPageContexts();
-        if (render !== false && changed) _renderComposerAttachments();
-        return changed;
-    }
-
-    function _stagePageContextForNextTurn(sourceUrl, render) {
-        return _setPageContextConsumed(sourceUrl, false, render);
-    }
-
-    function _consumePreparedPageContexts(prepared, render) {
-        var changed = false;
-        var sources = prepared && Array.isArray(prepared.sources) ? prepared.sources : [];
-        sources.forEach(function (item) {
-            if (item && item.sourceUrl) changed = _setPageContextConsumed(item.sourceUrl, true, false) || changed;
-        });
-        if (render !== false && changed) _renderComposerAttachments();
-        return changed;
-    }
 
     function _normalizeContextPageUrl(value) {
         var raw = String(value || '');
@@ -10715,11 +10576,8 @@
         var toggle = document.getElementById('ai-assistant-current-page-context-toggle');
         if (toggle) toggle.setAttribute('aria-checked', on ? 'true' : 'false');
         if (on) {
-            // The setting is a default/staging convenience, not perpetual
-            // transport authority. Turning it ON stages the current page once.
-            var currentUrl = _currentContextPageUrl();
-            _setCurrentPageContextExcluded(currentUrl, false, false);
-            _stagePageContextForNextTurn(currentUrl, false);
+            // It was switched on for the page that the reader sees.
+            _setCurrentPageContextExcluded(_currentContextPageUrl(), false, false);
             _prepareCurrentPageContextItem(false).then(function () { _renderComposerAttachments(); }).catch(function () {});
         }
         _renderComposerAttachments();
@@ -10858,7 +10716,6 @@
         if (_persistEnabled()) {
             _loadPinnedPageContexts(true);
             _loadCurrentPageContextExclusions(true);
-            _loadConsumedPageContexts(true);
         }
         _renderComposerAttachments();
     }
@@ -10968,14 +10825,11 @@
         return false;
     }
 
-    function _removeCurrentPageFromConversationContext(sourceUrl) {
-        // Compatibility helper for older integrations. Run 109 makes visible
-        // page context strictly one-turn: removing a PAGE card only unstages
-        // that source for the next message. It must never delete a saved pin,
-        // disable the current-page default, or create perpetual transport state.
-        var target = _normalizeContextPageUrl(sourceUrl || _currentContextPageUrl());
-        if (!target) return false;
-        return _setPageContextConsumed(target, true, true);
+    /** No longer let a page go with the questions. A pin of it would bring it back, so that goes too. */
+    function _leavePageOut(sourceUrl) {
+        var target = _normalizeContextPageUrl(sourceUrl);
+        var unpinned = _removePinnedPageContext(target);
+        return (target === _currentContextPageUrl() && _setCurrentPageContextExcluded(target, true, false)) || unpinned;
     }
 
     function _currentPageContextPlaceholder() {
@@ -11068,9 +10922,6 @@
         if (_currentPageContextCache && _currentPageContextCache.sourceUrl === current.sourceUrl) {
             _currentPageContextCache.pinned = true;
         }
-        // Saving a pin is also an explicit one-time staging action. The saved
-        // snapshot may remain available, but Send consumes this staged use.
-        _stagePageContextForNextTurn(current.sourceUrl, false);
         _renderComposerAttachments();
         return snapshot;
     }
@@ -11080,7 +10931,7 @@
         var out = [];
         var currentUrl = _currentContextPageUrl();
         var currentActive = _currentPageContextActive();
-        if (currentActive && !_pageContextConsumed(currentUrl)) {
+        if (currentActive) {
             var current = (_currentPageContextCache && _currentPageContextCache.sourceUrl === currentUrl)
                 ? Object.assign({}, _currentPageContextCache)
                 : _currentPageContextPlaceholder();
@@ -11089,8 +10940,7 @@
         }
         _pinnedPageContexts.forEach(function (item) {
             var sourceUrl = _normalizeContextPageUrl(item && item.sourceUrl);
-            if (!sourceUrl || _pageContextConsumed(sourceUrl)) return;
-            if (currentActive && sourceUrl === currentUrl) return;
+            if (!sourceUrl || (currentActive && sourceUrl === currentUrl)) return;
             out.push(Object.assign({}, item, { kind: 'page', contextRole: 'pinned', loading: false }));
         });
         _composerAttachments.forEach(function (item, index) {
@@ -11158,12 +11008,11 @@
      *
      * @param {object} cfg
      * @param {string[]} [pages]  The addresses to take, for the rest of an answer.
-     *     Without it, those that the reader has chosen for the next question.
+     *     Without it, those that have a chip in the composer.
      */
     async function _privacyPrepareDocumentationContext(cfg, pages) {
-        function wanted(url) { return pages ? pages.indexOf(url) >= 0 : !_pageContextConsumed(url); }
         // A model that makes files gets the reader's text only. No page is taken,
-        // so none is named under the question, and it stays for the next one.
+        // so none is named under the question.
         if (_answerKind()) return { text: '', sources: [], redactionFindings: [], invisibleRemoved: 0, hiddenRemoved: 0 };
         _loadPinnedPageContexts();
         var sources = [];
@@ -11171,8 +11020,8 @@
         var invisibleRemoved = 0;
         var hiddenRemoved = 0;
         var currentUrl = _currentContextPageUrl();
-        var currentActive = pages ? wanted(currentUrl) : _currentPageContextActive();
-        if (currentActive && wanted(currentUrl)) {
+        var currentActive = pages ? pages.indexOf(currentUrl) >= 0 : _currentPageContextActive();
+        if (currentActive) {
             try {
                 var current = await _prepareCurrentPageContextItem(false);
                 if (current && current.text) {
@@ -11188,7 +11037,7 @@
         _pinnedPageContexts.forEach(function (item) {
             if (!item || !item.text) return;
             var sourceUrl = _normalizeContextPageUrl(item.sourceUrl);
-            if (!sourceUrl || !wanted(sourceUrl)) return;
+            if (!sourceUrl || (pages && pages.indexOf(sourceUrl) < 0)) return;
             if (currentActive && sourceUrl === currentUrl) return;
             sources.push(item);
         });
@@ -12702,7 +12551,7 @@
                 delivery: 'context',
                 modality: 'text',
                 intent: 'context',
-                status: item.contextRole === 'current' ? 'Current page · used once' : 'Pinned page · used once',
+                status: item.contextRole === 'current' ? 'This page' : 'Pinned page',
                 previewText: String(item.previewText || item.text || '')
             });
             if (live) out.push(live);
@@ -15517,15 +15366,7 @@
         if (!item) return '';
         var parts = [];
         if (item.kind === 'page') {
-            parts.push('Next message');
-            parts.push('One turn');
-            if (item.contextRole === 'current') {
-                parts.push('Current · Auto-selected');
-                if (item.pinned) parts.push('Saved pin');
-                if (item.loading) parts.push('Preparing preview');
-            } else {
-                parts.push('Pinned page · saved source');
-            }
+            parts.push(item.contextRole === 'current' ? 'This page' : 'Pinned page');
             if (item.lineCount) parts.push(item.lineCount + ' line' + (item.lineCount === 1 ? '' : 's'));
             return parts.join(' · ');
         }
@@ -15554,7 +15395,7 @@
         if (!item) return '';
         var parts = [];
         if (item.kind === 'page') {
-            parts.push(item.contextRole === 'current' ? 'Current page · staged for next question only' : 'Pinned page · saved source staged for next question only');
+            parts.push(item.contextRole === 'current' ? 'This page' : 'Pinned page');
             if (item.lineCount) parts.push(item.lineCount + ' line' + (item.lineCount === 1 ? '' : 's'));
             parts.push(typeof item.previewText === 'string' ? 'Markdown preview' : 'Markdown metadata');
             return parts.join(' · ');
@@ -16205,9 +16046,7 @@
             if (item.kind === 'page') {
                 var contextNote = document.createElement('p');
                 contextNote.className = 'ai-assistant-panel-attachment-preview-note ai-assistant-panel-page-context-note';
-                contextNote.textContent = item.contextRole === 'current'
-                    ? 'Current-page Markdown staged for the next question only. Sending consumes this selection; the setting only controls future automatic staging.'
-                    : 'Saved pinned-page Markdown staged for the next question only. Sending consumes this selection; the saved pin remains available for explicit reuse.';
+                contextNote.textContent = 'This text of the page goes with your questions.';
                 st.body.appendChild(contextNote);
             }
             var pre = document.createElement('pre');
@@ -16480,9 +16319,7 @@
             _normalizeContextPageUrl(previewItem.sourceUrl) === _normalizeContextPageUrl(item.sourceUrl)
         )) _closeAttachmentPreview(false);
         if (_zipEditState.sourceItem === item) _closeZipEditLayer(false);
-        if (item.kind === 'page') {
-            return _setPageContextConsumed(item.sourceUrl, true, false);
-        }
+        if (item.kind === 'page') return _leavePageOut(item.sourceUrl);
         _attachmentRevokeObjectUrl(item);
         var composerIndex = Number(item._composerIndex);
         if (!Number.isInteger(composerIndex) || composerIndex < 0 ||
@@ -16500,7 +16337,7 @@
 
     function _clearComposerResourceStaging() {
         var pages = _contextShelfItems().filter(function (item) { return item && item.kind === 'page'; });
-        pages.forEach(function (item) { _setPageContextConsumed(item.sourceUrl, true, false); });
+        pages.forEach(function (item) { _leavePageOut(item.sourceUrl); });
         _clearComposerAttachments();
         _renderComposerAttachments();
         _renderAttachmentManagerList();
@@ -16776,10 +16613,64 @@
         requestAnimationFrame(function () { if (st.search) st.search.focus(); });
     }
 
+    /** A page that goes, or went, with a question: a line with its name, which opens what goes of it. */
+    function _pageChip(page) {
+        var chip = document.createElement('span');
+        chip.className = 'ai-assistant-panel-page-chip';
+        var open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'ai-assistant-panel-page-chip-name';
+        open.title = page.name;
+        open.setAttribute('aria-label', _attachmentInteractionAria(page));
+        open.innerHTML = page.contextRole === 'current' ? ICONS.terms : ICONS.pin;
+        open.appendChild(document.createElement('span')).textContent = page.name;
+        open.addEventListener('click', function () {
+            if (!page.loading) { _openAttachmentPreview(page, open); return; }
+            open.disabled = true;
+            _prepareCurrentPageContextItem(false).then(function (prepared) {
+                _openAttachmentPreview(prepared, open);
+            }).catch(function () {
+                showNotification('The text of this page cannot be shown.', false);
+            }).finally(function () { open.disabled = false; });
+        });
+        chip.appendChild(open);
+        return chip;
+    }
+
+    /** Show in the composer which pages go with the questions. */
+    function _renderPageChips(pages) {
+        var row = document.getElementById('ai-assistant-panel-pages');
+        if (!row) return;
+        row.textContent = '';
+        row.hidden = !pages.length;
+        pages.forEach(function (page) {
+            var chip = _pageChip(page), leave = document.createElement('button');
+            leave.type = 'button';
+            leave.className = 'ai-assistant-panel-page-chip-leave';
+            leave.title = page.contextRole === 'current' ? 'Leave this page out' : 'Unpin this page';
+            leave.setAttribute('aria-label', leave.title + ': ' + page.name);
+            leave.innerHTML = ICONS.close;
+            leave.addEventListener('click', function () {
+                _removeComposerResourceItem(page);
+                _renderComposerAttachments();
+                _renderAttachmentManagerList();
+                showNotification(page.contextRole === 'current'
+                    ? 'This page does not go with your questions any more. \u201c+\u201d adds it again.' : 'Unpinned.', false);
+                // The button that was pressed is gone.
+                var input = document.getElementById('ai-assistant-panel-input');
+                if (input) input.focus();
+            });
+            chip.appendChild(leave);
+            row.appendChild(chip);
+        });
+    }
+
     function _renderComposerAttachments() {
         var tray = document.getElementById('ai-assistant-panel-attachments');
         if (!tray) return;
         var items = _contextShelfItems();
+        _renderPageChips(items.filter(function (item) { return item.kind === 'page'; }));
+        items = items.filter(function (item) { return item.kind !== 'page'; });
         var previousCount = Number(tray.getAttribute('data-attachment-count') || 0);
         var previousScrollLeft = Math.max(0, tray.scrollLeft || 0);
         while (tray.firstChild) tray.removeChild(tray.firstChild);
@@ -16798,8 +16689,6 @@
         var visibleComposer = largeBatch
             ? _composerAttachments.slice(0, _TURN_RESOURCE_VISIBLE_MAX_ITEMS)
             : _composerAttachments.slice();
-        var displayItems = items.filter(function (item) { return item && item.kind === 'page'; })
-            .concat(visibleComposer);
         var hiddenComposerCount = Math.max(0, _composerAttachments.length - visibleComposer.length);
 
         if (largeBatch) {
@@ -16842,11 +16731,10 @@
             ? _ATTACHMENT_THUMBNAIL_LARGE_MAX
             : _ATTACHMENT_THUMBNAIL_NORMAL_MAX;
         var thumbnailsUsed = 0;
-        displayItems.forEach(function (item) {
+        visibleComposer.forEach(function (item) {
             var tile = document.createElement('div');
             tile.className = 'ai-assistant-panel-attachment-tile';
             tile.setAttribute('data-kind', item.kind || 'file');
-            if (item.kind === 'page') tile.setAttribute('data-context-role', item.contextRole || 'pinned');
 
             var preview = document.createElement('button');
             preview.type = 'button';
@@ -16894,27 +16782,9 @@
                 preview.appendChild(body);
             }
 
-            preview.addEventListener('click', function () {
-                if (item.kind === 'page' && item.contextRole === 'current' && (!item.previewText || item.loading)) {
-                    preview.disabled = true;
-                    _prepareCurrentPageContextItem(false).then(function (prepared) {
-                        _openAttachmentPreview(prepared, preview);
-                    }).catch(function () {
-                        showNotification('Current-page context preview is unavailable.', false);
-                    }).finally(function () { preview.disabled = false; });
-                    return;
-                }
-                _openAttachmentPreview(item, preview);
-            });
-
+            preview.addEventListener('click', function () { _openAttachmentPreview(item, preview); });
             tile.appendChild(preview);
 
-            // Every visible context item is directly controllable.  For the
-            // automatic PAGE card, Remove creates a per-conversation exclusion
-            // for this URL while leaving the global "Use current page as
-            // context" preference ON for future pages.  If this same page is
-            // pinned, remove the pin atomically too so an MD copy does not pop
-            // straight back into the shelf.
             var remove = document.createElement('button');
             remove.type = 'button';
             remove.className = 'ai-assistant-panel-attachment-remove';
@@ -16922,18 +16792,9 @@
             remove.innerHTML = ICONS.close;
             remove.addEventListener('click', function (e) {
                 e.stopPropagation();
-                var wasPage = item.kind === 'page';
                 if (_removeComposerResourceItem(item)) {
                     _renderComposerAttachments();
                     _renderAttachmentManagerList();
-                }
-                if (wasPage) {
-                    showNotification(
-                        item.contextRole === 'current'
-                            ? 'Current page removed from the next message. The automatic setting is unchanged.'
-                            : 'Pinned page removed from the next message. The saved pin is unchanged.',
-                        false
-                    );
                 }
             });
             tile.appendChild(remove);
@@ -17370,12 +17231,10 @@
             // a transient empty in-memory array.
             _loadPinnedPageContexts(false);
             _loadCurrentPageContextExclusions(false);
-            _loadConsumedPageContexts(false);
             _saveTranscript();
             _saveFeedbackState();
             _savePinnedPageContexts();
             _saveCurrentPageContextExclusions();
-            _saveConsumedPageContexts();
             if (_conversationId) _ssSet(_CONVERSATION_ID_KEY, _conversationId);
         } else {
             _ssDel(_TRANSCRIPT_KEY);
@@ -17385,7 +17244,6 @@
             _ssDel(_FEEDBACK_STATE_KEY);
             _ssDel(_PINNED_PAGE_CONTEXT_KEY);
             _ssDel(_CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY);
-            _ssDel(_CONSUMED_PAGE_CONTEXT_KEY);
             _ssDel('ai-assistant-active-contribution-review-v1');
         }
         var toggle = document.getElementById('ai-assistant-remember-conversation-toggle');
@@ -17811,10 +17669,8 @@
         _generatedArtifactLedger = Object.create(null);
         _generatedArtifactRefs = Object.create(null);
         _pageContextConversationGeneration += 1;
+        _pagesReviewed = { key: null, action: '' };
         _pageContextPinRevisions = Object.create(null);
-        _consumedPageContextUrls = Object.create(null);
-        _consumedPageContextUrlsLoaded = true;
-        _ssDel(_CONSUMED_PAGE_CONTEXT_KEY);
         _releaseAllTurnResourceRuntime();
         _forgetAnswerFiles(_transcript);
         _transcript       = [];
@@ -25046,7 +24902,7 @@
         var currentPageDefaultOn = _cfg().panelCurrentPageContext !== false;
         var currentPageToggle = _buildExtToggleRow(
             'Use current page as context',
-            (currentPageDefaultOn ? 'ON' : 'OFF') + ' by site default. When enabled, the page you are reading is pre-staged as a PAGE card for the next question only. Sending consumes that PAGE selection; it is not silently resent on later questions. Remove only unstages the card. Pin saves a bounded Markdown source for easy reuse after navigation, but a saved pin is also sent only when explicitly staged for one question. Your explicit ON/OFF choice is remembered only for this tab.',
+            (currentPageDefaultOn ? 'ON' : 'OFF') + ' by site default. The page you are reading goes with every question, and its name stands above the question field. The \u00d7 beside the name leaves this one page out. Pages you pin (\u201c+\u201d) also go along when you open other pages. Your choice is remembered only for this tab.',
             _currentPageContextEnabled(),
             'ai-assistant-current-page-context-toggle'
         );
@@ -39307,28 +39163,28 @@
         {
             id: 'add-current-page-context',
             command: _ADD_CURRENT_PAGE_CONTEXT_COMMAND,
-            title: 'Add current page context',
-            description: 'Stage the page you are reading for the next question only.',
+            title: 'Add this page',
+            description: 'It goes with your questions while you are on it.',
             keywords: ['page', 'context', 'current', 'documentation', 'add'],
             action: 'add-current-page-context',
-            badge: 'Context',
+            badge: 'Page',
             enabled: true
         },
         {
             id: 'pin-current-page',
             command: _PIN_CURRENT_PAGE_COMMAND,
-            title: 'Pin current page',
-            description: 'Save a bounded Markdown source and stage it for the next question only.',
+            title: 'Pin this page',
+            description: 'It also goes along when you open other pages.',
             keywords: ['pin', 'page', 'markdown', 'reference', 'context'],
             action: 'pin-current-page',
-            badge: 'Save',
+            badge: 'Pin',
             enabled: true
         },
         {
             id: 'add-files',
             command: _ADD_FILES_COMMAND,
             title: 'Add files or photos',
-            description: 'Open the local file picker and stage files for the next question only.',
+            description: 'They go with your next question.',
             keywords: ['add', 'file', 'files', 'photo', 'photos', 'upload', 'attach'],
             action: 'add-files',
             badge: 'Local',
@@ -39365,25 +39221,14 @@
         // state can be mid-hydration, and host integrations can fail; none of
         // those conditions should erase the command catalog itself.
         try {
-            var currentUrl = _currentContextPageUrl();
-            var currentEnabled = _currentPageContextEnabled();
-            var currentExcluded = currentEnabled && _isCurrentPageContextExcluded(currentUrl);
-            var currentConsumed = _pageContextConsumed(currentUrl);
-            var currentStaged = currentEnabled && !currentExcluded && !currentConsumed;
-            current.description = currentStaged
-                ? 'Current page is staged for the next question only.'
-                : (currentEnabled
-                    ? 'Stage this page for the next question only.'
-                    : 'Enable the current-page default and stage this page once.');
-            current.badge = currentStaged ? 'Staged' : 'Context';
-
-            var currentPinned = !!_findPinnedPageContext(currentUrl);
-            pin.description = currentPinned
-                ? (currentConsumed
-                    ? 'Saved pin is available; stage it for the next question only.'
-                    : 'Saved pin is staged for the next question only.')
-                : 'Save a bounded Markdown source and stage it for the next question only.';
-            pin.badge = currentPinned ? (currentConsumed ? 'Saved' : 'Staged') : 'Save';
+            if (_currentPageContextActive()) {
+                current.description = 'This page goes with your questions already.';
+                current.badge = 'Added';
+            }
+            if (_findPinnedPageContext(_currentContextPageUrl())) {
+                pin.description = 'Pinned already: it also goes along when you open other pages.';
+                pin.badge = 'Pinned';
+            }
         } catch (_stateError) {
             // Keep the static, truthful fallback labels above.
         }
@@ -42229,6 +42074,13 @@
         inputGroup.appendChild(imageNote);
         _assistantEvents.addEventListener('ai-assistant-model-change', _syncComposerToModel);
 
+        var pagesRow = document.createElement('div');
+        pagesRow.id = 'ai-assistant-panel-pages';
+        pagesRow.className = 'ai-assistant-panel-pages';
+        pagesRow.setAttribute('role', 'group');
+        pagesRow.setAttribute('aria-label', 'Pages that go with your questions');
+        pagesRow.hidden = true;
+        inputGroup.appendChild(pagesRow);
         inputGroup.appendChild(input);
 
         var questionLimit = document.createElement('div');
@@ -42297,7 +42149,7 @@
         var attachmentTray = document.createElement('div');
         attachmentTray.id = 'ai-assistant-panel-attachments';
         attachmentTray.className = 'ai-assistant-panel-attachments';
-        attachmentTray.setAttribute('aria-label', 'Pages and files staged for the next message only');
+        attachmentTray.setAttribute('aria-label', 'Files that go with your next question');
         attachmentTray.hidden = true;
         inputGroup.appendChild(attachmentTray);
         // Do not render the Context Shelf while the panel subtree is detached.
@@ -42416,49 +42268,21 @@
         attachMenu.appendChild(currentPageItem);
 
         function _syncCurrentPageAttachMenuItem() {
-            var sourceUrl = _currentContextPageUrl();
+            var goes = _currentPageContextActive();
             var pinned = !!_findPinnedPageContext(_currentContextPageUrl());
-            var autoOn = _currentPageContextEnabled();
-            var excluded = autoOn && _isCurrentPageContextExcluded(sourceUrl);
-            var consumed = _pageContextConsumed(sourceUrl);
-            var persistenceAvailable = _cfg().panelPersist !== false;
-            var persistenceOn = _persistEnabled();
-            var currentAction = !autoOn ? 'Enable current page context'
-                : (excluded ? 'Add current page to next message'
-                : (consumed ? 'Add current page to next message' : 'Remove current page from next message'));
-            var currentHelp = !autoOn
-                ? 'Turn on the default and stage the page you are reading for the next question only.'
-                : ((excluded || consumed)
-                    ? 'Stage this page for the next question only. Sending consumes it once.'
-                    : 'Remove this page only from the next question. The automatic default remains unchanged.');
-
-            currentPageContextItem.innerHTML =
-                '<span class="ai-assistant-panel-attach-menu-icon" aria-hidden="true">' + ICONS.terms + '</span>' +
-                '<span class="ai-assistant-panel-attach-menu-copy"><strong>' + currentAction +
-                '</strong><small>' + currentHelp + '</small></span>';
-            currentPageContextItem.setAttribute('aria-label', currentAction);
-
-            currentPageItem.innerHTML =
-                '<span class="ai-assistant-panel-attach-menu-icon" aria-hidden="true">' + ICONS.terms + '</span>' +
-                '<span class="ai-assistant-panel-attach-menu-copy"><strong>' +
-                (pinned && consumed ? 'Add pinned page to next message' : (pinned ? 'Unpin current page' : 'Pin current page')) +
-                '</strong><small>' +
-                (pinned && consumed
-                    ? 'The saved pin is inactive. Stage it for one question; sending consumes it again.'
-                    : (pinned
-                        ? (persistenceOn
-                            ? 'Remove the saved page snapshot. Saving a pin does not send it automatically.'
-                            : (persistenceAvailable
-                                ? 'Remove this saved page snapshot. Saving a pin does not send it automatically.'
-                                : 'Remove this saved page snapshot.'))
-                        : (!persistenceAvailable
-                            ? 'Save a bounded Markdown snapshot and stage it for the next question only.'
-                            : (!persistenceOn
-                                ? 'Save a bounded Markdown snapshot and stage it once. Turn on Remember conversation to retain the saved source after navigation.'
-                                : 'Save a bounded Markdown snapshot for easy reuse. It is sent only when staged for a specific question.')))) +
-                '</small></span>';
-            currentPageItem.setAttribute('aria-label',
-                pinned && consumed ? 'Add pinned page to next message' : (pinned ? 'Unpin current page context' : 'Pin current page context'));
+            [
+                [currentPageContextItem, goes ? 'Leave this page out' : 'Add this page',
+                    goes ? 'Your questions go without it.' : 'It goes with your questions while you are on it.'],
+                [currentPageItem, pinned ? 'Unpin this page' : 'Pin this page',
+                    pinned ? 'It goes along only while you are on it.'
+                        : (_persistEnabled() ? 'It also goes along when you open other pages.'
+                            : 'Only until you open another page, because the conversation is not remembered.')]
+            ].forEach(function (row) {
+                row[0].innerHTML =
+                    '<span class="ai-assistant-panel-attach-menu-icon" aria-hidden="true">' + ICONS.terms + '</span>' +
+                    '<span class="ai-assistant-panel-attach-menu-copy"><strong>' + row[1] + '</strong><small>' + row[2] + '</small></span>';
+                row[0].setAttribute('aria-label', row[1]);
+            });
         }
         _syncCurrentPageAttachMenuItem();
 
@@ -42745,57 +42569,34 @@
             return { text: next, caret: caret };
         }
 
-        function _addCurrentPageContextFromCommand() {
-            var sourceUrl = _currentContextPageUrl();
-            var autoOn = _currentPageContextEnabled();
-            var excluded = autoOn && _isCurrentPageContextExcluded(sourceUrl);
-            var consumed = _pageContextConsumed(sourceUrl);
-            if (autoOn && !excluded && !consumed) {
-                showNotification('Current page is already staged for the next question.', false);
-                return Promise.resolve(false);
+        function _addThisPage() {
+            if (_currentPageContextActive()) {
+                showNotification('This page goes with your questions already.', false);
+                return;
             }
-            _stagePageContextForNextTurn(sourceUrl, false);
-            if (!autoOn) _setCurrentPageContextInTab(true);
-            if (excluded) _setCurrentPageContextExcluded(sourceUrl, false, false);
+            if (_currentPageContextEnabled()) _setCurrentPageContextExcluded(_currentContextPageUrl(), false);
+            else _setCurrentPageContextInTab(true);
+            _prepareCurrentPageContextItem(false).then(_renderComposerAttachments, _renderComposerAttachments);
+            showNotification('This page goes with your questions now.', false);
             _syncCurrentPageAttachMenuItem();
-            return _prepareCurrentPageContextItem(false).then(function () {
-                _renderComposerAttachments();
-                showNotification('Current page staged for the next question only.', false);
-                return true;
-            }).catch(function () {
-                _renderComposerAttachments();
-                showNotification('Current page staged; its preview will refresh when available.', false);
-                return true;
-            });
         }
 
-        function _pinCurrentPageFromCommand() {
-            var sourceUrl = _currentContextPageUrl();
-            if (_findPinnedPageContext(sourceUrl)) {
-                if (_pageContextConsumed(sourceUrl)) {
-                    _stagePageContextForNextTurn(sourceUrl, true);
-                    showNotification('Pinned page staged for the next question only.', false);
-                    return Promise.resolve(true);
-                }
-                showNotification('Current page is already pinned and staged for the next question.', false);
-                return Promise.resolve(false);
+        function _pinThisPage() {
+            if (_findPinnedPageContext(_currentContextPageUrl())) {
+                showNotification('This page is pinned already.', false);
+                return;
             }
             currentPageItem.disabled = true;
-            return _pinCurrentPageContext().then(function () {
+            _pinCurrentPageContext().then(function () {
                 showNotification(_persistEnabled()
-                    ? 'Current page saved as a pin and staged for the next question only.'
-                    : (_cfg().panelPersist === false
-                        ? 'Current page saved as a pin for this page and staged once. Conversation persistence is disabled by site configuration.'
-                        : 'Current page saved as a pin and staged once. Turn on Remember conversation to retain the saved source across navigation.'), false);
-                return true;
+                    ? 'Pinned. This page also goes along when you open other pages.'
+                    : 'Pinned until you open another page, because the conversation is not remembered.', false);
             }).catch(function (err) {
-                if (err && err.message === 'PAGE_CONTEXT_PIN_STALE') return false;
-                if (err && err.message === 'PINNED_PAGE_CONTEXT_LIMIT') {
-                    showNotification('Pinned-page limit reached. Remove a pinned page before adding another.', false);
-                } else {
-                    showNotification('Current page could not be pinned as context.', false);
-                }
-                return false;
+                // Removed, unpinned or cleared in the meantime: that was the last word.
+                if (err && err.message === 'PAGE_CONTEXT_PIN_STALE') return;
+                showNotification(err && err.message === 'PINNED_PAGE_CONTEXT_LIMIT'
+                    ? 'More than ' + _PINNED_PAGE_CONTEXT_MAX_ITEMS + ' pages cannot be pinned. Unpin one first.'
+                    : 'This page could not be pinned.', false);
             }).finally(function () {
                 currentPageItem.disabled = false;
                 _syncCurrentPageAttachMenuItem();
@@ -42812,11 +42613,11 @@
             input.focus();
 
             if (commandId === 'add-current-page-context') {
-                _addCurrentPageContextFromCommand();
+                _addThisPage();
                 return true;
             }
             if (commandId === 'pin-current-page') {
-                _pinCurrentPageFromCommand();
+                _pinThisPage();
                 return true;
             }
             if (commandId === 'add-files') {
@@ -43030,69 +42831,18 @@
             else _openAttachMenu();
         });
         currentPageContextItem.addEventListener('click', function () {
-            var sourceUrl = _currentContextPageUrl();
-            var autoOn = _currentPageContextEnabled();
-            var excluded = autoOn && _isCurrentPageContextExcluded(sourceUrl);
-            var consumed = _pageContextConsumed(sourceUrl);
             _closeAttachMenu(false);
-            if (!autoOn) {
-                _stagePageContextForNextTurn(sourceUrl, false);
-                _setCurrentPageContextInTab(true);
-                showNotification('Current-page default enabled. This page is staged for the next question only.', false);
-                _syncCurrentPageAttachMenuItem();
-                return;
-            }
-            if (excluded) _setCurrentPageContextExcluded(sourceUrl, false, false);
-            if (excluded || consumed) {
-                _stagePageContextForNextTurn(sourceUrl, false);
-                _prepareCurrentPageContextItem(false).then(_renderComposerAttachments).catch(_renderComposerAttachments);
-                showNotification('Current page staged for the next question only.', false);
-            } else {
-                _setPageContextConsumed(sourceUrl, true, true);
-                showNotification('Current page removed from the next question. The automatic default is unchanged.', false);
-            }
+            if (!_currentPageContextActive()) { _addThisPage(); return; }
+            _leavePageOut(_currentContextPageUrl());
+            _renderComposerAttachments();
+            showNotification('This page does not go with your questions any more.', false);
             _syncCurrentPageAttachMenuItem();
         });
         currentPageItem.addEventListener('click', function () {
-            var sourceUrl = _currentContextPageUrl();
-            if (_findPinnedPageContext(sourceUrl) && _pageContextConsumed(sourceUrl)) {
-                _stagePageContextForNextTurn(sourceUrl, true);
-                _syncCurrentPageAttachMenuItem();
-                _closeAttachMenu(false);
-                showNotification('Pinned page staged for the next question only.', false);
-                return;
-            }
-            if (_findPinnedPageContext(sourceUrl)) {
-                _removePinnedPageContext(sourceUrl);
-                _syncCurrentPageAttachMenuItem();
-                _closeAttachMenu(false);
-                showNotification('Current page unpinned. Any staged send state is unchanged.', false);
-                return;
-            }
-            currentPageItem.disabled = true;
             _closeAttachMenu(false);
-            _pinCurrentPageContext().then(function () {
-                showNotification(_persistEnabled()
-                    ? 'Current page saved as a pin and staged for the next question only.'
-                    : (_cfg().panelPersist === false
-                        ? 'Current page saved as a pin for this page and staged once. Conversation persistence is disabled by site configuration.'
-                        : 'Current page saved as a pin and staged once. Turn on Remember conversation to retain the saved source across navigation.'), false);
-            }).catch(function (err) {
-                if (err && err.message === 'PAGE_CONTEXT_PIN_STALE') {
-                    // A later remove/unpin/New Chat owns the state now.  Silent
-                    // cancellation avoids a false error toast after deliberate
-                    // user action invalidated this async pin request.
-                    return;
-                }
-                if (err && err.message === 'PINNED_PAGE_CONTEXT_LIMIT') {
-                    showNotification('Pinned-page limit reached. Remove a pinned page before adding another.', false);
-                } else {
-                    showNotification('Current page could not be pinned as context.', false);
-                }
-            }).finally(function () {
-                currentPageItem.disabled = false;
-                _syncCurrentPageAttachMenuItem();
-            });
+            if (!_removePinnedPageContext(_currentContextPageUrl())) { _pinThisPage(); return; }
+            showNotification('Unpinned.', false);
+            _syncCurrentPageAttachMenuItem();
         });
         if (skillsItem && skillsSubmenu) {
             skillsItem.addEventListener('click', function (event) {
@@ -49182,22 +48932,33 @@
                 turnResourceSource,
                 turnResourceRuntime || turnResourceSource
             );
-            var turnAttachments = turnResourceManifest.items.slice(0, _TURN_RESOURCE_VISIBLE_MAX_ITEMS);
-            if (turnResourceManifest.totalCount) {
+            var turnPages = turnResourceManifest.items.filter(function (item) { return item.kind === 'page'; });
+            var turnFileCount = turnResourceManifest.totalCount - turnPages.length;
+            var turnAttachments = turnResourceManifest.items
+                .filter(function (item) { return item.kind !== 'page'; }).slice(0, _TURN_RESOURCE_VISIBLE_MAX_ITEMS);
+            // The pages are named again only when they are not those of the question before.
+            var earlierBubbles = body.querySelectorAll('.ai-assistant-panel-bubble--user');
+            var earlierBubble = earlierBubbles[earlierBubbles.length - 1];
+            bubble.setAttribute('data-pages', turnPages.map(function (item) { return item.sourceUrl; }).join(' '));
+            if (turnPages.length && !(earlierBubble && earlierBubble.getAttribute('data-pages') === bubble.getAttribute('data-pages'))) {
+                var pagesRow = document.createElement('div');
+                pagesRow.className = 'ai-assistant-panel-pages';
+                turnPages.forEach(function (item) { pagesRow.appendChild(_pageChip(item)); });
+                bubble.appendChild(pagesRow);
+            }
+            if (turnFileCount) {
                 bubble.setAttribute('data-has-turn-attachments', 'true');
                 var files = document.createElement('div');
-                // Reuse the exact composer attachment-strip anatomy so files and
-                // PAGE/MD context look and behave the same before and after Send.
+                // Files look and behave the same before and after Send.
                 files.className = 'ai-assistant-panel-attachments ai-assistant-panel-user-turn-attachments';
-                files.setAttribute('aria-label', 'Files and pages used for this question');
-                files.setAttribute('data-attachment-count', String(turnResourceManifest.totalCount));
+                files.setAttribute('aria-label', 'Files used for this question');
+                files.setAttribute('data-attachment-count', String(turnFileCount));
 
                 turnAttachments.forEach(function (item) {
                     if (!item) return;
                     var tile = document.createElement('div');
                     tile.className = 'ai-assistant-panel-attachment-tile';
                     tile.setAttribute('data-kind', item.kind || 'file');
-                    if (item.kind === 'page') tile.setAttribute('data-context-role', item.contextRole || 'pinned');
 
                     var preview = document.createElement('button');
                     preview.type = 'button';
@@ -49232,7 +48993,7 @@
                     tile.appendChild(preview);
                     files.appendChild(tile);
                 });
-                var hiddenTurnResourceCount = Math.max(0, turnResourceManifest.totalCount - turnAttachments.length);
+                var hiddenTurnResourceCount = Math.max(0, turnFileCount - turnAttachments.length);
                 if (hiddenTurnResourceCount) {
                     var moreTile = document.createElement('div');
                     moreTile.className = 'ai-assistant-panel-attachment-tile ai-assistant-panel-attachment-more-tile';
@@ -52535,10 +52296,16 @@
             // possible personal data remains advisory and can be redacted by
             // the reader before any network request is started.
             preparedPageContext = await _privacyPrepareDocumentationContext(cfg, given && given.pages);
+            // The same pages go with every question. What the reader decided
+            // about them holds until other pages go, or a new chat begins.
+            var reviewKey = preparedPageContext.sources.map(function (item) {
+                return item.sourceUrl + ' ' + item.text.length;
+            }).join('\n');
+            var reviewed = _pagesReviewed.key === reviewKey ? _pagesReviewed.action : '';
             var outboundCandidate = {
                 user_message: questionText,
                 attachment_context: attachmentText,
-                page_context: preparedPageContext.text
+                page_context: reviewed ? '' : preparedPageContext.text
             };
             var privacyDecision = await _privacyPreflightReview(outboundCandidate, {
                 title: 'Review before sending',
@@ -52556,7 +52323,12 @@
             questionText = privacyDecision.value.user_message;
             attachmentText = privacyDecision.value.attachment_context || '';
             attachmentPlan.text = attachmentText;
-            preparedPageContext.text = privacyDecision.value.page_context;
+            if (reviewed) {
+                if (reviewed === 'redact') preparedPageContext.text = _privacyRedactText(preparedPageContext.text);
+            } else {
+                preparedPageContext.text = privacyDecision.value.page_context;
+                _pagesReviewed = { key: reviewKey, action: privacyDecision.action };
+            }
             if (privacyDecision.action === 'redact') {
                 showNotification('Flagged values redacted before sending', false);
             }
@@ -52620,7 +52392,6 @@
                 ? (activityModel.label || activityModel.model || activityModel.id) : 'selected model'
         });
         turnActivity.readerFiles = _readerFilesOf(attachmentPlan);
-        turnActivity.pages = preparedPageContext.sources.map(function (item) { return item.sourceUrl; }).filter(Boolean);
         if (continues) {
             turnActivity.continues = continues;
             turnActivity.bubble = given.bubble;
@@ -52629,10 +52400,6 @@
             _showEnd(body);
         }
         if (!given) input.value = '';
-        // Every selected context source is one-turn transport state. Current-page
-        // defaults and saved pins only make sources easy to stage; they do not
-        // authorize silent reuse on the following question.
-        _consumePreparedPageContexts(preparedPageContext, false);
         if (!given) {
             _clearComposerAttachments();
             _finishEditing();
@@ -52706,8 +52473,6 @@
                 failure = _requestFailureDisplayText(err);
                 if (!continues) {
                     _appendPanelMessage(failure, 'error');
-                    // No answer was given, so the page goes with the next question again.
-                    turnActivity.pages.forEach(function (url) { _stagePageContextForNextTurn(url); });
                 }
             }
         } finally {
@@ -52955,21 +52720,23 @@
                 '`file=relative/path` after the language (for example ```python file=src/example.py). ' +
                 'That creates a browser preview/download entry; it does not mean the file was applied to a repository.';
         }
-        // Credentials and invisible controls were neutralised before the
-        // reader's preflight decision.  Announce automatic page-secret redaction
-        // here so the existing user-visible behaviour is preserved.
+        // Keys and invisible characters were removed before the reader was asked.
         var _redacted = {
             text: prepared && typeof prepared.text === 'string' ? prepared.text : '',
             findings: prepared && Array.isArray(prepared.redactionFindings)
                 ? prepared.redactionFindings : []
         };
-        _announceRedaction(_redacted.findings);
-        _announceHiddenText(prepared && prepared.hiddenRemoved);
+        _tellAboutPage(_redactionSummary(_redacted.findings));
+        _tellAboutPage(_hiddenTextSummary(prepared && prepared.hiddenRemoved));
 
         // Scanned after redaction/privacy review so a removed key cannot itself
         // look like an opaque blob. Purely informational; fencing is authority.
         var _injection = _scanInjection(_redacted.text);
-        _announceInjection(_injection);
+        // A site whose documentation is about this subject can switch the notice
+        // off. That changes nothing about what is sent.
+        if (cfg.panelInjectionNotice !== false) {
+            _tellAboutPage(_injectionSummary(_injection), 'ai-assistant-panel-injection-notice');
+        }
 
         var _fenced = _fenceUntrusted(
             'the documentation context visibly selected in the assistant panel',

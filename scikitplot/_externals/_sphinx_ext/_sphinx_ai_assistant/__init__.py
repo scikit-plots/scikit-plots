@@ -5501,7 +5501,7 @@ _STUB_MODEL_ENTRIES: list[dict] = [
             "Advanced security inspector. Shows Boundary A: the bounded browser-to-proxy "
             "request actually received, and Boundary B: the effective provider-style AI input "
             "after trusted server policy is applied, without forwarding upstream. Includes "
-            "one-turn files/pages, controls, leakage/injection diagnostics, and safe fingerprints."
+            "files, pages, controls, leakage and injection diagnostics, and safe fingerprints."
         ),
         "reasoning": True,
     },

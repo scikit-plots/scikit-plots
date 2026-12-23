@@ -32,7 +32,8 @@ is a page of steps with code, written over some seconds; ``sample:fast`` is five
 times as much, as fast as this computer can. ``sample:recall`` says whether the end
 of such an answer came with the question. ``sample:script`` is a file, and
 ``sample:lost`` breaks off in the middle without a word why. Asked for the rest,
-``sample:stuck`` only says its last line again.
+``sample:stuck`` only says its last line again. ``sample:find word`` answers with the
+line of the documentation that holds the word, if it came with the question.
 
 Asked for the rest of an answer, every model repeats its last line and goes on to
 the end, as real ones do.
@@ -376,6 +377,10 @@ class Provider(BaseHTTPRequestHandler):
             if "sample:recall" in question:
                 known = SAMPLES["sample:long"][-27:] in asked
                 text = "I know how the long answer ends." if known else "I know no long answer."
+            if "sample:find" in question:
+                word = question.partition("sample:find")[2].split()[0]
+                pages = asked.rpartition("<documentation-context-")[2].partition("</documentation-context-")[0]
+                text = next((line for line in pages.splitlines() if word in line), "The page does not say.")
             text = next((sample for word, sample in SAMPLES.items() if word in question), text)
         end = "length" if model == "demo/short" else "stop"
         text = text[:120] if end == "length" else text

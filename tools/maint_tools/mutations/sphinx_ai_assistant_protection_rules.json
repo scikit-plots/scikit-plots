@@ -82,7 +82,7 @@
     {
       "label": "panel: the reader is not told",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        _announceHiddenText(prepared && prepared.hiddenRemoved);\n",
+      "old": "        _tellAboutPage(_hiddenTextSummary(prepared && prepared.hiddenRemoved));\n",
       "new": ""
     },
     {

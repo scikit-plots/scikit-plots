@@ -26,13 +26,10 @@ function makeRuntime(opts={}) {
   const currentEnabled = opts.currentEnabled !== false;
   const excluded = !!opts.excluded;
   const pinned = !!opts.pinned;
-  const consumed = !!opts.consumed;
   const code=`${constants}\n${base}\n${baseFn}\n${defsFn}\n${availFn}\n${normFn}\n${matchFn}\n${resultsFn}
 function _currentContextPageUrl(){ if (${stateThrows}) throw new Error('page state unavailable'); return 'https://example.test/docs/a.html'; }
-function _currentPageContextEnabled(){ if (${stateThrows}) throw new Error('page state unavailable'); return ${currentEnabled}; }
-function _isCurrentPageContextExcluded(){ if (${stateThrows}) throw new Error('page state unavailable'); return ${excluded}; }
+function _currentPageContextActive(){ if (${stateThrows}) throw new Error('page state unavailable'); return ${currentEnabled && !excluded}; }
 function _findPinnedPageContext(){ if (${stateThrows}) throw new Error('page state unavailable'); return ${pinned} ? {sourceUrl:'https://example.test/docs/a.html'} : null; }
-function _pageContextConsumed(){ if (${stateThrows}) throw new Error('page state unavailable'); return ${consumed}; }
 function _cfg(){ if (${cfgThrows}) throw new Error('cfg unavailable'); return {panelSkillGenerator:${panelSkillGenerator}}; }
 return {defs:_localSlashCommandDefinitions, available:_availableLocalSlashCommands, results:_slashCommandResults};`;
   return new Function(code)();
@@ -48,22 +45,20 @@ ok(rt.results('files').map(x=>x.command).join('')==='/Add files or photos','/fil
 ok(rt.results('definitely-no-match').length===0,'unknown filter returns true empty-result state');
 
 let defs=rt.defs();
-ok(defs[0].badge==='Staged','current-page active state decorates command as Staged');
-ok(defs[1].badge==='Save','unpinned state decorates command as Save');
+ok(defs[0].badge==='Added' && defs[0].description.includes('already'),'the command says that the page goes already');
+ok(defs[1].badge==='Pin','a page that is not pinned can be pinned');
 rt=makeRuntime({excluded:true,pinned:true}); defs=rt.defs();
-ok(defs[0].badge==='Context','excluded current page stays available as Add context');
-ok(defs[1].badge==='Staged','pinned-and-staged state decorates command without removing it');
-rt=makeRuntime({pinned:true,consumed:true}); defs=rt.defs();
-ok(defs[1].badge==='Saved' && defs[1].description.includes('stage it for the next question only'),'consumed pin remains discoverable as a saved source without implying active transport');
+ok(defs[0].badge==='Page' && !defs[0].description.includes('already'),'a page that was left out can be added');
+ok(defs[1].badge==='Pinned','the command says that the page is pinned');
 rt=makeRuntime({currentEnabled:false}); defs=rt.defs();
-ok(defs[0].badge==='Context' && defs[0].description.includes('Enable the current-page default'),'global current-page OFF still lists Add current page context');
+ok(defs[0].badge==='Page','with the setting off the page can be added');
 
 rt=makeRuntime({skill:false});
 ok(JSON.stringify(rt.results('').map(x=>x.command))===JSON.stringify(expected.slice(0,3)),'Skill Generator OFF removes only /skill-creator, never utility commands');
 rt=makeRuntime({stateThrows:true});
 ok(JSON.stringify(rt.results('').map(x=>x.command))===JSON.stringify(expected),'page-context state failure cannot empty bare slash palette');
 let fallbackDefs=rt.defs();
-ok(fallbackDefs[0].badge==='Context' && fallbackDefs[1].badge==='Save','state failure uses truthful static badges');
+ok(fallbackDefs[0].badge==='Page' && fallbackDefs[1].badge==='Pin','state failure uses truthful static badges');
 rt=makeRuntime({cfgThrows:true});
 ok(JSON.stringify(rt.results('').map(x=>x.command))===JSON.stringify(expected),'temporary config read failure cannot empty command catalog');
 

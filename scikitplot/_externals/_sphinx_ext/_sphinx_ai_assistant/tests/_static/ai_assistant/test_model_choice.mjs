@@ -38,5 +38,9 @@ t('a better model that arrives is not called a loss', said.length, 0);
 context.cfg.panelApiModels = [gone, real]; context._showActiveModel(gone);
 t('a model that went away is', said[0], 'gone>real');
 
+context.sessionStorage.setItem = () => { throw new Error('blocked'); };
+stored.m = 'stub-qa'; context._setActiveModelId('real');
+t('a browser that stores nothing does not undo the choice', active([stub, real]), 'real');
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
