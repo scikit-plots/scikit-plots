@@ -1,0 +1,126 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_draft_store_js.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_studio_status_js.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+  ],
+  "mutations": [
+    {
+      "label": "a second result replaces the first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "known = newestFirst([{...saved, stored: true}, ...known]);",
+      "new": "known = [{...saved, stored: true}];"
+    },
+    {
+      "label": "the clock decides the order",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "order: Math.max(0, ...others.map(other => other.order)) + 1",
+      "new": "order: Date.now()"
+    },
+    {
+      "label": "the version is never counted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "version: others.filter(other => other.request === row.request).length + 1",
+      "new": "version: 1"
+    },
+    {
+      "label": "a full studio takes one more",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "full = others.length >= MAX_ROWS;",
+      "new": "full = others.length > MAX_ROWS;"
+    },
+    {
+      "label": "the size has no limit",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "if (JSON.stringify(row).length > MAX_CHARS)",
+      "new": "if (false)"
+    },
+    {
+      "label": "a result that was not stored is thrown away",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "        known = newestFirst([kept, ...known]);\n",
+      "new": ""
+    },
+    {
+      "label": "news from another tab drops what is only here",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "...known.filter(row => !row.stored), ",
+      "new": ""
+    },
+    {
+      "label": "the other tab hears nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "channel?.postMessage(scope); tell();",
+      "new": "tell();"
+    },
+    {
+      "label": "a deleted draft comes back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "if (!await asked(store.get(id))) return false;",
+      "new": ""
+    },
+    {
+      "label": "a failed deletion is claimed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "catch { return false; }\n      }\n      known",
+      "new": "catch { }\n      }\n      known"
+    },
+    {
+      "label": "an archived draft counts as the same",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "row.request === request && row.state !== 'archived'",
+      "new": "row.request === request"
+    },
+    {
+      "label": "an unknown state is stored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "if (STATES.includes(fields.state)) next.state",
+      "new": "if (fields.state) next.state"
+    },
+    {
+      "label": "all studios share one list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": ".index('scope').getAll(scope)));\n        known",
+      "new": ".index('scope').getAll('s')));\n        known"
+    },
+    {
+      "label": "entries of an unknown kind are used",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "row.contract === CONTRACT && ",
+      "new": ""
+    },
+    {
+      "label": "an aborted transaction counts as stored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "transaction.onerror = transaction.onabort = () => reject(transaction.error || new Error('storage'));",
+      "new": "transaction.onerror = transaction.onabort = resolve;"
+    },
+    {
+      "label": "a test receipt marks the draft as sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+      "old": "if(receipt.mode!=='stub')await drafts.update",
+      "new": "await drafts.update"
+    },
+    {
+      "label": "a sent draft is not marked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+      "old": "if(receipt.mode!=='stub')await drafts.update(sentId,{state:'sent',",
+      "new": "if(receipt.mode!=='stub')await drafts.update(sentId,{"
+    },
+    {
+      "label": "an old draft is not taken over",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
+      "old": "drafts.ready.then(takeOver)",
+      "new": "drafts.ready"
+    }
+  ]
+}

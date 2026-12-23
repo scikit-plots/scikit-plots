@@ -136,7 +136,7 @@ The README promises it. A change that counts page views would break the promise.
 2. Let the feedback service answer `503`
 3. Press the button **Helpful (+1)**
 4. → `.sphinx-feedback-status` says `We could not confirm`
-5. Put `{"sent":[{"rating":99,"comment":"<img onerror=window.__canary=1>"}]}` into the browser storage entry sphinx-feedback
+5. Put `{"sent":[{"rating":99,"comment":"<img onerror=window.__canary=1>"}]}` into the browser storage entry `sphinx-feedback:…` (`name…`: into every entry that begins so; there must be one)
 6. Reload the page
 7. → the button **Helpful (+1)** can be used
 8. → the button **Not helpful (-1)** can be used

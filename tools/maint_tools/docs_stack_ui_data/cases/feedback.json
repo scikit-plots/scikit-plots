@@ -156,7 +156,7 @@
     "answer | feedback | 503",
     "click | button: Helpful (+1)",
     "says | css: .sphinx-feedback-status | We could not confirm",
-    "store | sphinx-feedback | {\"sent\":[{\"rating\":99,\"comment\":\"<img onerror=window.__canary=1>\"}]}",
+    "store | sphinx-feedback:… | {\"sent\":[{\"rating\":99,\"comment\":\"<img onerror=window.__canary=1>\"}]}",
     "reload",
     "enabled | button: Helpful (+1)",
     "enabled | button: Not helpful (-1)"

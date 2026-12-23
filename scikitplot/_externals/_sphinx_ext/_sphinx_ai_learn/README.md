@@ -617,6 +617,22 @@ Generate draft → Review → Handoff**.
 metadata remains separate request metadata; it must not masquerade as a second
 model-authority picker.
 
+**Drafts of the creation studios.** `draft-store.js` keeps every result of the
+Topic, Source, Open Problem, Skill and Topic Prompt studios as an entry of its own
+(`learn.local-draft.v1`) in the browser's IndexedDB. Nothing replaces or drops an
+entry; only the reader deletes one.
+
+| Situation | What the reader gets |
+|---|---|
+| the same settings again | "You already made this on ...", before anything is sent, with **Open it** and **Make another version** |
+| the site was rebuilt | the draft is still there and says that it was made for an earlier build |
+| two tabs | both add their drafts and show each other's |
+| the browser stores nothing | the result stays on the page, and the page says that it must be downloaded |
+| 200 drafts in one studio | the new result stays on the page only, and the page says why |
+
+`base_revision` is a field of the entry and not a part of its key. Sections,
+overviews and the media studios do not use the store yet.
+
 Action wording follows one operation vocabulary:
 
 - page overview: **Generate AI Overview** / **Regenerate AI Overview**;

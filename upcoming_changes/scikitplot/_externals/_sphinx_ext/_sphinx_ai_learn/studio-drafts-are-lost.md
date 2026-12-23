@@ -14,9 +14,9 @@ towncrier_fragment: ""
 
 ## Summary
 
-Priority 1. A generated draft costs the site money and the reader time, and
-the nine studios lose it in five ordinary situations. "Your Topics" (and its
-siblings) then still lists the lost draft, because only its title was stored.
+Priority 1. A generated draft costs the site money and the reader time. The five
+text studios keep every draft now (`_static/draft-store.js`). Sections,
+overviews and the four media studios still lose theirs.
 
 ## Why it matters
 
@@ -30,24 +30,21 @@ Real Chrome, the template site, the real proxy and a fake provider:
 
 | Situation | Result |
 |---|---|
-| Generate twice (text studios) | the second draft replaces the first; the library lists both, only the second can be opened |
-| The site is rebuilt after a merge | the draft and the saved form are gone |
-| Two tabs, the first generates again | "changed in another tab"; the reply that was just paid for is thrown away |
+| The site is rebuilt after a merge | the draft of a section or an overview and the saved form of a media studio are gone |
+| Two tabs, the first generates a section again | "changed in another tab"; the reply that was just paid for is thrown away (read, not exercised) |
 | Reload a media studio (document, audio, whiteboard) | the result is gone; its card still says "Ready" and offers only "Archive" |
 | Generate a section of a Topic page twice, then reload | only the latest is kept; it stands in the page instead of the published text, while its panel says "Ready to create a private AI draft". Its key also contains the catalog revision |
 
 Double clicking "Generate Now" is safe: one request is sent.
 
-Code: `_static/record-generation.js` (`resultKey` with `data.revision`,
-`persistGenerated`, `rememberGeneratedDraft`: "Metadata-only receipt"),
-`_static/generation-ui.js` (`bindPrivateLibrary`, `bindRequestActions`), the
-four media studio scripts, `_static/section-generation.js`,
+Code: `_static/generation-ui.js` (`bindPrivateLibrary` without `entries`,
+`bindRequestActions`), the four media studio scripts, `_static/section-generation.js`,
 `_static/overview-generation.js` (read, not exercised).
 
 ## Root cause / current understanding
 
-Verified: there is one result slot per studio and catalog revision in
-`localStorage`, and a separate list of titles. No store holds the drafts.
+Verified: sections and overviews have one result slot per catalog revision in
+`localStorage`; the media studios store a list of titles only.
 
 ## Expected behavior
 
@@ -82,9 +79,8 @@ The `_static` scripts above, `_templates/learn/generation-library.html`,
 ## Constraints and non-goals
 
 - No account and no server storage. The browser never holds a provider key.
-- No backward compatibility is needed for the old `learn-record-result:v1`
-  and `learn-record-studio:v2` keys; one read-once import of an existing draft
-  is still required, because losing it is this bug.
+- A draft that an earlier version kept is taken over once, because losing it is
+  this bug.
 - The model's text is untrusted: it is shown as text or sanitised, never as
   raw HTML.
 
@@ -97,16 +93,13 @@ generation.
 
 ## Proposed direction
 
-`_static/draft-store.js` on IndexedDB (binary media, large text, several tabs)
-with one entry contract `learn.local-draft.v1`: `id`, `kind`,
-`request_fingerprint` (SHA-256 of the canonical inputs), `version`, `created_at`,
-`base_revision`, `state` (`draft`, `sent`, `published`, `archived`), `draft`,
-`receipt`. All studios write through it. Pull requests:
+All studios write through `_static/draft-store.js`; the library shows its entries
+with `bindPrivateLibrary(root, {entries})`. Pull requests that are left:
 
-1. The store and its tests, and the five text studios on it.
-2. Sections and overviews.
-3. The four media studios.
-4. "Already published" in the publication planner.
+1. Sections and overviews.
+2. The four media studios. Binary results need a limit in bytes, not in
+   characters.
+3. "Already published" in the publication planner.
 
 ## Verification / acceptance criteria
 

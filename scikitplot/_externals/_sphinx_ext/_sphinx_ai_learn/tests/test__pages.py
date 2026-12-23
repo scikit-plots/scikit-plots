@@ -1452,9 +1452,8 @@ def test_record_creation_studios_are_shared_private_and_source_safe():
         assert rendered.index('learn-generation-action-bar') < rendered.index('data-generation-library')
     assert 'learn/generation-library.html' in template
     assert "bindPrivateLibrary?.(root" in js
-    assert "learn-record-studio:v2:${data.site_id||'default'}:${kind}:library" in js
-    assert 'rememberGeneratedDraft(draft,response)' in js
-    assert 'Metadata-only receipt.' in js
+    # The behaviour of the drafts is tested in test_draft_store_js.py.
+    assert "AI_LEARN_DRAFTS.open(" in js
     context_template = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/generation-context.html').read_text(encoding="utf-8")
     assert 'data-generation-context-record' in context_template
     assert "context_policy = 'composable'" in template
@@ -1492,7 +1491,7 @@ def test_record_creation_studios_are_shared_private_and_source_safe():
     assert 'app.add_js_file("record-generation.js", defer="defer", priority=619)' in pages
     assert 'data-record-cancel' in template
     assert 'learn-record-result:v1:' in js
-    assert 'persistGenerated(draft)' in js and 'renderGenerated()' in js
+    assert 'renderGenerated()' in js
     assert "controller?.abort()" in js
     assert "one(root,'[data-generation-runtime-authority]')" in js
     assert "label?'Chat · '+label:'Chat-backed · Ready'" in js and "'Unavailable'" in js
@@ -1770,10 +1769,6 @@ def test_record_generation_freezes_request_provenance_and_requires_durable_local
     assert 'runSourceUrl=sourceUrl()' in js
     assert 'profile:runProfile,advanced:runAdvanced,context_ids:runContextIds' in js
     assert 'sanitizeDraft(kind,parsed,runSourceUrl)' in js
-    assert 'current!==loadedResultRaw' in js
-    assert 'localStorage.setItem(resultKey,encoded)' in js
-    assert 'loadedResultRaw=encoded;generated=value;renderGenerated()' in js
-    assert 'Browser storage is unavailable; the generated draft was not saved.' in js
     assert 'if(controller||publishing)' in js
     assert 'submit.disabled=!!controller||publishing' in js
     assert 'publishing=false;syncPublication();syncAuthority()' in js

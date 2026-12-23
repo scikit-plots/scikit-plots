@@ -102,7 +102,7 @@ VERBS = {
     "wait": (1, 1, "Wait {0} s"),
     "answer": (2, 2, "Let {0} answer `{1}`"),
     "answer-normally": (0, 0, "Let every service answer normally again"),
-    "store": (2, 2, "Put `{1}` into the browser storage entry {0}"),
+    "store": (2, 2, "Put `{1}` into the browser storage entry `{0}` (`name…`: into every entry that begins so; there must be one)"),
     "see": (1, 1, "→ {0} is visible"),
     "not-see": (1, 1, "→ {0} is not visible"),
     "says": (2, 2, "→ {0} says `{1}`"),
@@ -912,8 +912,14 @@ class Reader:
         self.answers.clear()
 
     def do_store(self, name, text):
-        self.page.evaluate("([n, t]) => { for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s)) "
-                           "if (k.includes(n)) s.setItem(k, t); }", [name, text])
+        if not name.endswith("…"):
+            self.page.evaluate("([n, t]) => localStorage.setItem(n, t)", [name, text])
+            return
+        changed = self.page.evaluate(
+            "([n, t]) => { let c = 0; for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s)) "
+            "if (k.startsWith(n)) { s.setItem(k, t); c += 1; } return c; }", [name[:-1], text])
+        if not changed:
+            raise Failed(f"no browser storage entry begins with {name[:-1]!r}, so this proves nothing")
 
     def do_see(self, target):
         found = self._find(target)
