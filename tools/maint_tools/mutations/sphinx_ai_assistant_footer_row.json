@@ -1,0 +1,77 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_footer_row"
+  ],
+  "mutations": [
+    {
+      "label": "a low window is not noticed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "most < 36 ? 'low' : '';",
+      "new": "most < 3 ? 'low' : '';"
+    },
+    {
+      "label": "a panel that was dragged small is not noticed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            parseFloat(panel.style.height) || Infinity) / rem;",
+      "new": "            Infinity) / rem;"
+    },
+    {
+      "label": "large text does not count",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            parseFloat(panel.style.height) || Infinity) / rem;",
+      "new": "            parseFloat(panel.style.height) || Infinity) / 16;"
+    },
+    {
+      "label": "the field keeps two lines",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        input.rows = room ? 1 : 2;",
+      "new": "        input.rows = 2;"
+    },
+    {
+      "label": "the row wraps",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    justify-content: flex-end;\n    gap: 0.1rem;\n    min-width: 0;\n}",
+      "new": "    justify-content: flex-end;\n    flex-wrap: wrap;\n    gap: 0.1rem;\n    min-width: 0;\n}"
+    },
+    {
+      "label": "a chosen effort gives way to the name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ".ai-assistant-panel-inline-picker-texts:has(> [data-effort=\"default\"]) { flex-wrap: wrap; }",
+      "new": ".ai-assistant-panel-inline-picker-texts:has(> [data-effort]) { flex-wrap: wrap; }"
+    },
+    {
+      "label": "a low panel does not say that AI makes mistakes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ".ai-assistant-panel[data-room] .ai-assistant-panel-footer-note-short { display: inline; }",
+      "new": ".ai-assistant-panel[data-room] .ai-assistant-panel-footer-note-short { display: none; }"
+    },
+    {
+      "label": "a tablet has no short list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    @container ai-panel-footer (max-width: 20rem) {\n        .ai-assistant-panel-inline-picker-more { display: none; }",
+      "new": "    @container ai-panel-footer (max-width: 24rem) {\n        .ai-assistant-panel-inline-picker-more { display: none; }"
+    },
+    {
+      "label": "a short conversation stays in the low form",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        window.addEventListener('resize', function () { _fitRoom(panel); }, { passive: true });\n",
+      "new": ""
+    },
+    {
+      "label": "the limit is read while it still moves",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (e.target === panel && e.propertyName === 'max-height') _fitRoom(panel);\n",
+      "new": ""
+    }
+  ]
+}
