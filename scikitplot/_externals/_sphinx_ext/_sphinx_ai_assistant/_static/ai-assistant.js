@@ -29744,17 +29744,33 @@
     }
 
     /**
+     * The text of a turn in at most *limit* characters.
+     *
+     * Of a longer one the beginning and the end stay, and a mark between them
+     * says how much is missing, so that the model does not take it for all. The
+     * end gets twice as much: that is where the next question goes on.
+     */
+    function _chatTurnText(text, limit) {
+        if (text.length <= limit) return text;
+        var room = limit - 48;                    // the rest is for the mark
+        var head = Math.floor(room / 3), tail = text.length - room + head;
+        // Half a character is no text: the proxy would refuse the request.
+        if (/[\ud800-\udbff]/.test(text.charAt(head - 1))) head--;
+        if (/[\udc00-\udfff]/.test(text.charAt(tail))) tail++;
+        return text.slice(0, head) + '\n[\u2026 ' + (tail - head) + ' characters left out \u2026]\n' + text.slice(tail);
+    }
+
+    /**
      * Build bounded conversation history for the next request.
      *
      * Newest-first selection, oldest-first emission: when the budget cannot
      * hold everything, the turns nearest the question are the ones worth
      * keeping, but the model must still read them in the order they happened.
      *
-     * Nothing is summarised or elided mid-turn. A turn that does not fit whole
-     * is dropped whole, and the count of dropped turns is returned so the
-     * activity surface can say what was left out. Silent truncation here would
-     * recreate exactly the failure this contract exists to fix: an answer that
-     * looks informed and is not.
+     * A long turn is shortened, not left out: "explain step 2 of that" is about
+     * the long answer just given. Where the budget ends, all older turns go,
+     * because a gap would put an answer below the question of another one. The
+     * counts of both are returned, so the activity surface can say it.
      */
     function _chatHistoryForRequest(bounds, excludeLatestUser) {
         var limits = bounds || _CHAT_HISTORY_FALLBACK;
@@ -29766,20 +29782,21 @@
             while (end > 0 && source[end - 1] && source[end - 1].role !== 'user') end--;
             if (end > 0) end--;
         }
-        var picked = [], total = 0, dropped = 0;
+        var picked = [], total = 0, dropped = 0, shortened = 0;
         for (var i = end - 1; i >= 0; i--) {
             var entry = source[i];
             if (!entry || (entry.role !== 'user' && entry.role !== 'assistant')) continue;
             var text = typeof entry.text === 'string' ? entry.text : '';
             if (!text) continue;
-            if (picked.length >= limits.maxTurns) { dropped++; continue; }
-            if (text.length > limits.maxTurnChars) { dropped++; continue; }
-            if (total + text.length > limits.maxTotalChars) { dropped++; continue; }
+            var room = Math.min(limits.maxTurnChars, limits.maxTotalChars - total);
+            if (dropped || picked.length >= limits.maxTurns || room < Math.min(text.length, 200)) { dropped++; continue; }
+            if (text.length > room) shortened++;
+            text = _chatTurnText(text, room);
             total += text.length;
             picked.push({ role: entry.role, content: text });
         }
         picked.reverse();
-        return { turns: picked, chars: total, dropped: dropped };
+        return { turns: picked, chars: total, dropped: dropped, shortened: shortened };
     }
 
     var _RESOURCE_MODALITIES = ['text','image','animated_image','vector_image','audio','video','document','archive','data','binary'];
@@ -52860,6 +52877,10 @@
                       (historyPlan.turns.length === 1 ? '' : 's') +
                       ' (~' + Math.round(historyPlan.chars / 100) / 10 + 'k characters)'
                     : 'no earlier conversation turns');
+                if (historyPlan.shortened) {
+                    historyBits.push(historyPlan.shortened + ' long turn' +
+                        (historyPlan.shortened === 1 ? '' : 's') + ' shortened in the middle');
+                }
                 if (historyPlan.dropped) {
                     historyBits.push(historyPlan.dropped + ' earlier turn' +
                         (historyPlan.dropped === 1 ? '' : 's') +
