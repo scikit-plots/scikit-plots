@@ -1,0 +1,2 @@
+- The form for an own model in the AI assistant keeps what was typed when
+  another model is edited in between or the form is opened again.
