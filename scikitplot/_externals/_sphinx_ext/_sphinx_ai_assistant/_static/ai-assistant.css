@@ -233,6 +233,10 @@
     flex-shrink: 0;
 }
 
+/* See _setIcon in the script. */
+[data-theme="dark"] .ai-assistant-container img[data-on-dark="lighter"] { filter: brightness(1.6); }
+[data-theme="dark"] .ai-assistant-container img[data-on-dark="inverted"] { filter: invert(0.88); }
+
 .ai-assistant-menu-item-description {
     font-size: 11px;
     color: var(--pst-color-text-muted, var(--color-foreground-secondary, #666));

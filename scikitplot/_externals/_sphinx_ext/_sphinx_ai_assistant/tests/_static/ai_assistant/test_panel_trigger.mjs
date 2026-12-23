@@ -280,6 +280,7 @@ function find(root, sel) {
 
 globalThis.document.createElement = makeNode;
 globalThis.getStaticAssetUrl = (f, p) => (p || '_static/') + f;
+globalThis._setIcon = (img, src) => { img.src = src; };
 globalThis.createMenuItem = (0, eval)('(' + extract('createMenuItem') + ')');
 const createPanelSection = (0, eval)('(' + extract('createPanelSection') + ')');
 
@@ -340,6 +341,7 @@ t('pinned row keeps the plain menu item',
 {
   globalThis.document.createElement = makeNode;
   globalThis.getStaticAssetUrl = (f, p) => (p || '_static/') + f;
+  globalThis._setIcon = (img, src) => { img.src = src; };
   globalThis.createMenuItem = (0, eval)('(' + extract('createMenuItem') + ')');
   const build = (0, eval)('(' + extract('createPanelSection') + ')');
 

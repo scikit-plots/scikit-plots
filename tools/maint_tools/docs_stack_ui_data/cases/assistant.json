@@ -145,6 +145,24 @@
    ]
   },
   {
+   "id": "assistant.copy-page-in-dark-mode",
+   "title": "The icons of “Copy page” have no light squares in dark mode",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Color mode",
+    "click | button: Dark",
+    "click | button: More options",
+    "see | menuitem: View as Markdown…",
+    "count | css: .ai-assistant-container img:not(.dark-light) | 0",
+    "click | css: #ai-assistant-pdf-toggle",
+    "count | css: .ai-assistant-container img:not(.dark-light) | 0"
+   ],
+   "windows": [
+    "desktop"
+   ]
+  },
+  {
    "id": "assistant.page-menu",
    "title": "The menu next to Copy page",
    "kind": "normal",

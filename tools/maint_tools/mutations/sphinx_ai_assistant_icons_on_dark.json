@@ -1,0 +1,59 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_icons_on_dark"
+  ],
+  "mutations": [
+    {
+      "label": "the theme is not told",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        img.classList.toggle('dark-light', !!look);\n",
+      "new": ""
+    },
+    {
+      "label": "an unknown icon loses its ground",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "img.classList.toggle('dark-light', !!look)",
+      "new": "img.classList.toggle('dark-light', true)"
+    },
+    {
+      "label": "a file of the same name from elsewhere is taken for ours",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                src.indexOf(getStaticAssetUrl(file[1] + '.svg')) === 0 ?",
+      "new": "                true ?"
+    },
+    {
+      "label": "a dark colour loses its ground",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return most - least < 24 ? 'inverted' : '';",
+      "new": "return 'inverted';"
+    },
+    {
+      "label": "an icon with several colours is treated as one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "colours.length > 1 || ",
+      "new": ""
+    },
+    {
+      "label": "the switch for PDF puts a square back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (iconEl) _setIcon(iconEl, _pdfIconSource(staticPath, normalized));",
+      "new": "if (iconEl) iconEl.src = _pdfIconSource(staticPath, normalized);"
+    },
+    {
+      "label": "light mode changes too",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "[data-theme=\"dark\"] .ai-assistant-container img[data-on-dark=\"lighter\"]",
+      "new": ".ai-assistant-container img[data-on-dark=\"lighter\"]"
+    }
+  ]
+}
