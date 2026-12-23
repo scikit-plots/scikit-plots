@@ -1,0 +1,2 @@
+- The videos of AI Learn load after a press, on a topic page and in every list. In a new tab a video of a list opens the
+  page of its record.

@@ -264,17 +264,35 @@
    ]
   },
   {
-   "id": "catalogue.players-stay",
-   "title": "Typing in the video search loads no player again",
-   "kind": "edge",
+   "id": "catalogue.video-after-a-press",
+   "title": "A list of videos asks YouTube only for the one that is pressed, and a search lets it play on",
+   "kind": "normal",
    "sites": ["many"],
+   "windows": ["desktop", "phone"],
    "steps": [
     "open | videos",
-    "press | Tab",
+    "fetched | youtube | 0",
+    "click | link: Play Planting a tree Plays from YouTube",
+    "fetched | /embed/ | 1",
+    "focus-in | css: iframe",
     "fill | searchbox: Search | t",
     "fill | searchbox: Search | tree",
     "says | css: [data-learn-explorer] | Planting a tree",
-    "fetched | /embed/ | 2"
+    "see | css: iframe",
+    "fetched | /embed/ | 1"
+   ]
+  },
+  {
+   "id": "catalogue.videos-of-a-topic",
+   "title": "The videos on the page of a topic have their names and wait for a press",
+   "kind": "normal",
+   "sites": ["many"],
+   "steps": [
+    "open | a topic with videos",
+    "fetched | youtube | 0",
+    "click | link: Play Planting a tree Plays from YouTube",
+    "fetched | https://www.youtube-nocookie.com/embed/ | 1",
+    "count | css: iframe | 1"
    ]
   },
   {

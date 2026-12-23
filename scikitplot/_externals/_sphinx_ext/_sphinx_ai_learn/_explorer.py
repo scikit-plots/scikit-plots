@@ -39,6 +39,7 @@ from sphinx.util.docutils import SphinxDirective
 from sphinx.util.osutil import relative_uri
 
 from .._search_variant import resolve_search_variant, search_variant_option
+from .._sphinx_collection.player import player_link, setup_player
 from .._sphinx_collection.show_more import setup_show_more, show_more_option, way_of
 from ._materialize import page_count, page_size
 from ._media import addresses, film, whiteboard_images
@@ -346,6 +347,7 @@ def list_context(app, docname, kind, offset=0):
         "title:desc": "Title, Z to A",
         **{f"{d.field}:{'desc' if d.descending else 'asc'}": d.order for d in details},
     }
+    waits = app.config.video_load == "press"
 
     def from_here(row):
         def near(address):
@@ -355,6 +357,15 @@ def list_context(app, docname, kind, offset=0):
         for name in ("copies", "film"):
             if name in row:
                 moved[name] = [near(address) for address in row[name]]
+        if waits and "embed" in row:
+            # In a new tab it leads to the page of the record, which has the film too.
+            moved["waiting"] = player_link(
+                row["embed"],
+                moved.get("href", row["embed"]),
+                row["title"],
+                "width: 100%; height: 100%",
+                told=True,
+            )
         return {**row, **moved}
 
     return {
@@ -362,6 +373,7 @@ def list_context(app, docname, kind, offset=0):
         "size": size,
         "total": len(rows),
         "records": [from_here(row) for row in rows[offset:end]],
+        "waits": waits,
         "details": details,
         "names": {name: spoken(name) for name in categories},
         "orders": orders,
@@ -386,6 +398,7 @@ def fill_lists(app, doctree, docname):
 def setup_explorer(app):
     """Register the lists."""
     setup_show_more(app)
+    setup_player(app)
     app.add_js_file("explorer.js", defer="defer", priority=611)
     app.add_directive("ai-topic-explorer", ExplorerDirective)
     app.connect("doctree-resolved", fill_lists)

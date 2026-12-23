@@ -156,6 +156,7 @@ from .._sphinx_youtube_core.reference import (
     parse_video_reference as _parse_video_reference,
 )
 from .._sphinx_youtube_core.video_options import LEAF_VIDEO_SPEC
+from .._sphinx_collection.player import USUAL, name_of, player_link
 
 
 def parse_youtube_id(value):
@@ -356,6 +357,7 @@ class Video(Directive):
                 platform_url=self._platform_url,
                 platform_url_privacy=self._platform_url_privacy,
                 instance=instance,
+                load=self.options.get("load"),
             )
         ]
 
@@ -368,9 +370,18 @@ def _privacy_enabled(value):
     return value is not None and value not in (False, "false", "off", "no", "0")
 
 
-def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr=None):
+def _loads(self, node):
+    """Return when a player loads: what the directive says, else ``video_load`` of the site."""
+    config = getattr(getattr(self, "builder", None), "config", None)
+    return node.get("load") or getattr(config, "video_load", USUAL)
+
+
+def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr=None, link=None):
     """
-    Visit an html video node: write the responsive wrapper and its iframe.
+    Visit an html video node: write the responsive wrapper and what stands in it.
+
+    That is a link which a press turns into the player, or the player itself
+    where the site or the directive says ``page``.
 
     Parameters
     ----------
@@ -385,6 +396,11 @@ def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr
         ``None`` uses the node's ``platform_url_privacy``.
     additional_attr : mapping of str to str or None, default=None
         Extra iframe attributes, such as ``referrerpolicy``. ``None`` adds none.
+        A player that loads after a press gets its attributes from
+        ``sk-player.js``.
+    link : str or None, default=None
+        Address of the video for people: where the link leads without scripts.
+        ``None`` uses the address of the player.
 
     Raises
     ------
@@ -472,9 +488,9 @@ def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr
     # otherwise opens that many YouTube connections on first paint.
     # The responsive wrapper above keeps default and fixed-width players at
     # their requested aspect ratio inside narrow cards.
-    attrs["title"] = node.get("title") or "{} video player".format(
-        node["platform"] or "embedded"
-    )
+    # A video without a title has the name of the card around it.
+    name, told = name_of(node)
+    attrs["title"] = name or "{} video player".format(node["platform"] or "embedded")
     attrs["loading"] = "lazy"
     if "max-width" not in attrs["style"]:
         attrs["style"] = attrs["style"] + "; max-width: 100%"
@@ -486,6 +502,14 @@ def visit_video_node_html(self, node, platform_url_privacy=None, additional_attr
     if node["align"] is not None:
         div_attrs["CLASS"] += " align-%s" % node["align"]
     self.body.append(self.starttag(node, "div", **div_attrs))
+    # scikit-plots local patch: nothing is asked from the server of a video
+    # before the reader presses it (`_sphinx_collection/player.py`).
+    if _loads(self, node) == "press":
+        self.body.append(
+            player_link(attrs["src"], link or attrs["src"], name, attrs["style"], told)
+        )
+        self.body.append("</div>")
+        return
     self.body.append(self.starttag(node, "iframe", **attrs))
     self.body.append("</iframe></div>")
 

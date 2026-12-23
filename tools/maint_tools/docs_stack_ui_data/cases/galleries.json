@@ -154,6 +154,71 @@
     "count | css: .sd-card | 8",
     "not-see | css: .sk-collection-load-more"
    ]
+  },
+  {
+   "id": "gallery.player-after-a-press",
+   "title": "Forty videos, and the page asks YouTube for the one that is pressed",
+   "kind": "normal",
+   "windows": ["desktop", "phone"],
+   "steps": [
+    "open | many videos",
+    "count | css: .sd-card | 12",
+    "click | button: Show 12 more",
+    "press | End",
+    "wait | 0.5",
+    "press | End",
+    "count | css: .sd-card | 40",
+    "fetched | youtu | 0",
+    "fetched | ytimg | 0",
+    "click | link: Play Lesson 40 Plays from YouTube",
+    "fetched | /embed/video-00040 | 1",
+    "count | css: iframe | 1"
+   ]
+  },
+  {
+   "id": "gallery.hidden-video-ends",
+   "title": "A video whose card is filtered away does not play on",
+   "kind": "edge",
+   "steps": [
+    "open | many videos",
+    "click | link: Play Lesson 02 Plays from YouTube",
+    "see | css: iframe",
+    "fill | searchbox: Filter this gallery | Lesson 03",
+    "count | css: .sd-card | 1",
+    "fill | searchbox: Filter this gallery | Lesson 0",
+    "see | link: Play Lesson 02 Plays from YouTube",
+    "not-see | css: iframe"
+   ]
+  },
+  {
+   "id": "gallery.sorted-video-plays-on",
+   "title": "Sorting moves a card and its video plays on",
+   "kind": "edge",
+   "steps": [
+    "open | media",
+    "click | link: Play A second video Plays from YouTube",
+    "click | button: Sort: Title A–Z",
+    "says | css: .sk-collection .sd-card-title | A second video Principal Component Analysis in Python",
+    "see | css: iframe",
+    "fetched | /embed/ | 1"
+   ]
+  },
+  {
+   "id": "gallery.added-video-waits",
+   "title": "A video that a reader adds waits for a press too",
+   "kind": "normal",
+   "steps": [
+    "open | media",
+    "click | button: More gallery options",
+    "click | text: Add video, channel section, playlist, or post",
+    "fill | label: YouTube source | https://www.youtube.com/watch?v=M7lc1UVf-VE",
+    "fill | label: Title (optional) | My own",
+    "click | button: Add card",
+    "see | link: Play My own Plays from YouTube",
+    "fetched | youtu | 0",
+    "click | link: Play My own Plays from YouTube",
+    "fetched | https://www.youtube.com/embed/M7lc1UVf-VE?autoplay=1 | 1"
+   ]
   }
  ]
 }

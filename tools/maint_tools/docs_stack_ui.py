@@ -258,7 +258,7 @@ _MODEL_SERVICES = ("chat", "documents", "pictures", "speech", "videos")
 #: Hosts a page may talk to besides the site and its proxy.
 KNOWN_HOSTS = (
     "cdn.jsdelivr.net", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com",
-    "use.fontawesome.com", "www.youtube-nocookie.com", "www.youtube.com", "i.ytimg.com",
+    "use.fontawesome.com", "www.youtube-nocookie.com", "www.youtube.com", "player.vimeo.com", "i.ytimg.com",
     "img.youtube.com", "scikit-plots-ai.hf.space", "img.shields.io",
 )
 
@@ -914,8 +914,8 @@ class Reader:
         if writes:
             self.requests.append((service or "other", request.url, request.post_data or ""))
         host = re.sub(r"^https?://|[:/].*$", "", request.url)
-        if host != self.host and self._opens_a_page(request):
-            # A link to another site: what counts is where it leads.
+        if host != self.host and request.is_navigation_request():
+            # A link to another site, or a player of one in a frame: what counts is where it leads.
             return route.fulfill(status=200, content_type="text/html", body="<title>another site</title>")
         answer = self.answers.get(service) if writes else None
         if answer == "offline":
@@ -935,15 +935,6 @@ class Reader:
             self.blocked.append(request.url)
             return route.abort("blockedbyclient")
         return route.continue_()
-
-    @staticmethod
-    def _opens_a_page(request):
-        if not request.is_navigation_request():
-            return False
-        try:
-            return request.frame.parent_frame is None
-        except Exception:  # noqa: BLE001 - a new tab has no frame yet
-            return True
 
     def _find(self, target):
         how, what = split_target(target)
@@ -1001,7 +992,12 @@ class Reader:
         return found
 
     def do_click(self, target):
-        self._use(target).click()
+        found = self._use(target)
+        if self.page.locator("iframe").count():
+            # A press right after the page has moved can still go to a frame of another site that stood there before.
+            found.scroll_into_view_if_needed()
+            self.page.wait_for_timeout(300)
+        found.click()
 
     def do_double_click(self, target):
         self._use(target).dblclick()

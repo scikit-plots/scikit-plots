@@ -29,7 +29,7 @@ ALL_CONVERTERS = [_single, _size, _aspect, _align, _privacy, _query]
 def test_leaf_spec_names():
     assert set(LEAF_VIDEO_SPEC) == {
         "width", "height", "aspect", "align", "title", "privacy_mode",
-        "url_parameters",
+        "url_parameters", "load",
     }
 
 
@@ -43,6 +43,7 @@ def test_leaf_spec_names():
         ("video-title", "title"),
         ("video-privacy-mode", "privacy_mode"),
         ("video-url-parameters", "url_parameters"),
+        ("video-load", "load"),
     ],
 )
 def test_gallery_spec_is_a_namespaced_view_of_the_leaf_spec(gallery_key, leaf_key):

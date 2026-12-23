@@ -153,5 +153,6 @@ def test_documented_core_config_names_exist_in_source_registration() -> None:
             "video_download_max_total_bytes",
         },
     }
+    documented["_sphinx_collection"] = {"video_load"}
     for package, expected in documented.items():
         assert expected <= _registered_literals(package, "add_config_value")

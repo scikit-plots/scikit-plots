@@ -1,5 +1,5 @@
 diff --git a/peertube.py b/peertube.py
-index 90e16ec..88da735 100644
+index 90e16ec..dd6f13d 100644
 --- a/peertube.py
 +++ b/peertube.py
 @@ -1,3 +1,16 @@
@@ -19,3 +19,21 @@ index 90e16ec..88da735 100644
  """Directive dedicated to the peertube platform."""
  
  from typing import ClassVar
+@@ -31,13 +44,16 @@ class PeerTube(utils.Video):
+         "align": directives.unchanged,
+         "url_parameters": directives.unchanged,
+         "instance": directives.unchanged,
++        "title": directives.unchanged,
++        "load": utils.LEAF_VIDEO_SPEC["load"],
+     }
+ 
+ 
+ def visit_peertube_node_html(self, node):
+     """Custom html visit node."""
+     node["platform_url"] = f"https://{node['instance']}/videos/embed/"
+-    return utils.visit_video_node_html(self, node)
++    link = f"https://{node['instance']}/w/{node['id']}{node['url_parameters']}"
++    return utils.visit_video_node_html(self, node, link=link)
+ 
+ 
+ def visit_video_node_epub(self, node):

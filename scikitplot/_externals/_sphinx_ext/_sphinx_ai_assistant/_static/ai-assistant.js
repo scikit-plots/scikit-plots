@@ -6179,9 +6179,16 @@
                         if (kind === 'video') {
                             // Same embed→watch mapping as the build-time path,
                             // driven by the table the server sent.
-                            var mapped = _videoLink(href);
+                            var player = node.getAttribute('data-frame');
+                            var mapped = _videoLink(player || href);
                             text = mapped[0];
-                            href = mapped[1];
+                            if (player) {
+                                // It leads to the video already, and it has its name.
+                                var name = node.querySelector('.sk-player-title');
+                                if (name) text = name.textContent.trim().replace(/[[\]\\]/g, '\\$&') + ' (' + text + ')';
+                            } else {
+                                href = mapped[1];
+                            }
                         }
                         return '\n[' + text + '](' + href + ')\n';
                     }

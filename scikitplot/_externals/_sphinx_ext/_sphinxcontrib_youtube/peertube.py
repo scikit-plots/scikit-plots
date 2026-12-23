@@ -44,13 +44,16 @@ class PeerTube(utils.Video):
         "align": directives.unchanged,
         "url_parameters": directives.unchanged,
         "instance": directives.unchanged,
+        "title": directives.unchanged,
+        "load": utils.LEAF_VIDEO_SPEC["load"],
     }
 
 
 def visit_peertube_node_html(self, node):
     """Custom html visit node."""
     node["platform_url"] = f"https://{node['instance']}/videos/embed/"
-    return utils.visit_video_node_html(self, node)
+    link = f"https://{node['instance']}/w/{node['id']}{node['url_parameters']}"
+    return utils.visit_video_node_html(self, node, link=link)
 
 
 def visit_video_node_epub(self, node):

@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from _sphinx_ext._sphinx_collection import _browser as B
+from _sphinx_ext._sphinx_collection import player
 from _sphinx_ext._sphinx_collection.assets import ASSET_JS
 
 from .test_show_more_js import HERE, NODE, PAGE, pytestmark  # noqa: F401
@@ -28,7 +29,7 @@ const wait = (ms = 20) => new Promise(done => setTimeout(done, ms));
 const page = new Page(input.html), {document} = page, window = {addEventListener() {}};
 const history = {state: null, replaceState(state) { this.state = state; }};
 const ctx = {window, document, history, IntersectionObserver: page.IntersectionObserver, innerHeight: 10, addEventListener: page.addEventListener, console, location: {pathname: '/g.html'}, setTimeout,
-             localStorage: {getItem: () => null, setItem() {}, removeItem() {}}};
+             localStorage: {getItem: () => null, setItem() {}, removeItem() {}}, URL, ResizeObserver: class { observe() {} disconnect() {} }};
 vm.createContext(ctx);
 for (const script of input.scripts) vm.runInContext(script, ctx);
 const one = selector => document.querySelector(selector), all = selector => document.querySelectorAll(selector);
@@ -60,9 +61,19 @@ def gallery(names, groups=None, **options):
             f'{B.metadata_node(records, options).astext()}{B.status_node(len(records)).astext()}{"".join(grids)}</div>')
 
 
+def videos(*names):
+    """Return the page of a gallery of YouTube; the id of a video is its name, filled up with a dash."""
+    page = gallery(names, **{"sort-fields": ("title",)})
+    for name in names:
+        video = name.ljust(11, "-")
+        page = page.replace(f'<a href="https://example.org/{name}">open</a>',
+                            player.player_link(f"https://www.youtube.com/embed/{video}", f"https://youtu.be/{video}", name))
+    return page
+
+
 def tell(story, html):
     """Run a story on a page and return what it returns."""
-    scripts = [(HERE.parent / "_static" / "sk-show-more.js").read_text(encoding="utf-8"), ASSET_JS]
+    scripts = [*((HERE.parent / "_static" / name).read_text(encoding="utf-8") for name in ("sk-show-more.js", player.SCRIPT)), ASSET_JS]
     script = f"const vm = require('vm'), input = {json.dumps({'html': html, 'scripts': scripts})};\n"
     script += Path(PAGE).read_text(encoding="utf-8") + HARNESS.replace("STORY", story)
     done = subprocess.run([NODE, "-"], input=script, capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
@@ -142,3 +153,35 @@ def test_the_panel_asks_only_what_the_search_cannot_do():
       await press('.sk-collection-load-more'); await press('.sk-collection-disclosure');
       return [all('.sk-collection-panel select').map(field => field.getAttribute('aria-label')), chips()];
     """, gallery(TREES)) == [["Leaves", "Sort"], []]
+
+
+def test_a_video_that_a_reader_adds_waits_for_a_press_too():
+    assert tell("""
+      const add = one('.sk-collection-add-details'), [source, title] = add.querySelectorAll('input').filter(field => field.type !== 'radio');
+      const enter = async (address, name) => { source.value = address; title.value = name; add.querySelector('form').requestSubmit(); await wait(); };
+      await enter('https://www.youtube.com/watch?v=abcdefghijk', 'Mine');
+      const link = one('.sk-collection-additions a.sk-player'), out = [all('iframe').length, link.getAttribute('data-frame'), link.href, link.textContent];
+      await enter('Alder------', 'Again'); out.push(add.querySelectorAll('[role=status]').map(node => node.textContent).pop());
+      link.click(); out.push(all('iframe').map(frame => [frame.title, frame.src]));
+      return out;
+    """, videos("Alder", "Fig")) == [
+        0, "https://www.youtube.com/embed/abcdefghijk", "https://youtu.be/abcdefghijk", " Mine Plays from YouTube",
+        "This item is already in the gallery.", [["Mine", "https://www.youtube.com/embed/abcdefghijk?autoplay=1"]],
+    ]
+
+
+def test_a_video_runs_on_when_the_browser_can_move_it_and_ends_when_it_would_load_again():
+    story = """
+      if (MOVES) Element.prototype.moveBefore = moveBefore;
+      const out = [];
+      for (const [name, order] of [['Alder', 'title:asc'], ['Alder', 'title:desc']]) {
+        all('a.sk-player').find(link => link.textContent.includes(name)).click();
+        await choose('Sort', order);
+        out.push(cards(), all('iframe').map(frame => frame.title));
+        window.SK_PLAYER.stop(document);
+      }
+      return out;
+    """
+    page = videos("Fig", "Alder")  # Sorting moves Alder before Fig, and then Fig before Alder.
+    assert tell(story.replace("MOVES", "true"), page) == [["Alder", "Fig"], ["Alder"], ["Fig", "Alder"], ["Alder"]]
+    assert tell(story.replace("MOVES", "false"), page) == [["Alder", "Fig"], [], ["Fig", "Alder"], ["Alder"]]
