@@ -5,8 +5,9 @@
 #   Actions > "CI 📚 Docs stack, used like a reader" > Run workflow
 #     words  only cases that contain these words, for example: feedback
 #
-# Weekly and on request, not on pull requests: it takes about 20 minutes. Run
-# the part you changed on your own computer before you open one.
+# Every night and on request, not on pull requests: more than 600 walks through
+# a site take over an hour, so six runners share them. Run the part you changed
+# on your own computer before you open a pull request.
 # No secret, no paid request, nothing is published: the AI provider and GitHub
 # are fakes on the runner, and the proxy has no way to the internet.
 #
@@ -21,7 +22,7 @@ on:
         type: string
         default: ""
   schedule:
-    - cron: "23 4 * * 1"
+    - cron: "23 1 * * *"
 
 permissions: {}
 
@@ -32,12 +33,16 @@ concurrency:
 
 jobs:
   cases:
-    name: "Every case on every site"
+    name: "Part ${{ matrix.part }} of 6"
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     if: github.repository == 'scikit-plots/scikit-plots'
     permissions:
       contents: read
+    strategy:
+      fail-fast: false # the other parts say whether it is one page or all
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
     steps:
       - name: "📥 Check out scikit-plots"
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,30 +77,71 @@ jobs:
 
       - name: "🖱️ Use them"
         env:
+          PART: ${{ matrix.part }}/6
           WORDS: ${{ inputs.words }}
         run: |
           set -euo pipefail
+          mkdir -p /tmp/report
           args=()
           for word in $WORDS; do args+=(--case "$word"); done
           /tmp/pages/bin/python -B tools/maint_tools/docs_stack_ui.py run --html /tmp/sites \
-            --python /tmp/proxy/bin/python --shots /tmp/shots --gaps "${args[@]}" | tee /tmp/report.txt
+            --python /tmp/proxy/bin/python --part "$PART" --shots /tmp/shots "${args[@]}" \
+            --json > "/tmp/report/part-${PART%/*}.json"
 
-      - name: "📋 Summary"
+      - name: "📤 Hand the report over"
         if: always()
-        run: |
-          set -euo pipefail
-          {
-            echo '### The sites, used like a reader'
-            echo '```'
-            grep -vE '^ok ' /tmp/report.txt | head -c 60000 || echo 'No report: see the step that failed.'
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-stack-ui-report-${{ matrix.part }}
+          path: /tmp/report
+          if-no-files-found: error
+          retention-days: 14
 
       - name: "🖼️ Pictures of the failures"
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: docs-stack-ui-failures
+          name: docs-stack-ui-failures-${{ matrix.part }}
           path: /tmp/shots
           if-no-files-found: ignore
           retention-days: 14
+
+  report:
+    name: "What went wrong"
+    needs: cases
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: ${{ !cancelled() && github.repository == 'scikit-plots/scikit-plots' }}
+    permissions:
+      contents: read
+    steps:
+      - name: "📥 Check out scikit-plots"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "📥 Take the reports of all parts"
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: docs-stack-ui-report-*
+          path: /tmp/report
+          merge-multiple: true
+
+      - name: "📋 Join them"
+        env:
+          WORDS: ${{ inputs.words }}
+        run: |
+          set -euo pipefail
+          args=()
+          [ -n "$WORDS" ] || args+=(--gaps) # a control without a case: only a run of all cases knows
+          status=0
+          python3 -B tools/maint_tools/docs_stack_ui.py report /tmp/report/*.json "${args[@]}" \
+            > /tmp/report.txt 2>&1 || status=$?
+          cat /tmp/report.txt
+          {
+            echo '### The sites, used like a reader'
+            echo '```'
+            head -c 60000 /tmp/report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

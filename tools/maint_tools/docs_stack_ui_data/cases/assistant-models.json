@@ -931,6 +931,9 @@
    "windows": [
     "desktop",
     "phone"
+   ],
+   "hosts": [
+    "localhost"
    ]
   },
   {
@@ -961,7 +964,10 @@
     "desktop",
     "phone"
    ],
-   "effect": "model"
+   "effect": "model",
+   "hosts": [
+    "localhost"
+   ]
   },
   {
    "id": "models.local-is-only-this-computer",

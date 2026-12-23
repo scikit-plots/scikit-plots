@@ -120,7 +120,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>assistant.export</code> (normal) Save the conversation as a file</summary>
+<details><summary><code>assistant.export</code> (normal) The export menu names every format, and Escape closes it</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
@@ -130,8 +130,11 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 4. Press the key `Enter`
 5. → `#ai-assistant-panel-body` says `of the test model.`
 6. Press the button **Export conversation**
-7. Press the menuitemcheckbox **Export action mode…**
-8. → the menuitem **JSON…** is visible
+7. → the menuitem **Save as JSON…** is visible
+8. → the menuitem **Share a link…** is visible
+9. Press the key `Escape`
+10. → the menuitem **Save as JSON…** is not visible
+11. → the keyboard is in the button **Export conversation**
 
 </details>
 
@@ -363,21 +366,20 @@ On 2026-12-22 the models of one provider seemed to be gone as soon as a second p
 4. Press the key `Enter`
 5. → `#ai-assistant-panel-body` says `of the test model.`
 6. Press the button **Export conversation**
-7. Press the menuitemcheckbox **Export action mode…**
-8. Press the menuitem **JSON…**
-9. → a file named `.*json` was saved
-10. Press the button **Export conversation**
-11. Press the menuitem **HTML…**
-12. → a file named `.*html` was saved
-13. Press the button **Export conversation**
-14. Press the menuitem **Text…**
-15. → a file named `.*txt` was saved
-16. Press the button **Export conversation**
-17. Press the menuitem **YAML…**
-18. → a file named `.*yaml` was saved
-19. Press the button **Export conversation**
-20. Press the menuitem **TOML…**
-21. → a file named `.*toml` was saved
+7. Press the menuitem **Save as JSON…**
+8. → a file named `.*json` was saved
+9. Press the button **Export conversation**
+10. Press the menuitem **Save as HTML…**
+11. → a file named `.*html` was saved
+12. Press the button **Export conversation**
+13. Press the menuitem **Save as Text…**
+14. → a file named `.*txt` was saved
+15. Press the button **Export conversation**
+16. Press the menuitem **Save as YAML…**
+17. → a file named `.*yaml` was saved
+18. Press the button **Export conversation**
+19. Press the menuitem **Save as TOML…**
+20. → a file named `.*toml` was saved
 
 </details>
 

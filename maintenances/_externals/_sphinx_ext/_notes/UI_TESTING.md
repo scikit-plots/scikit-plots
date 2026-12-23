@@ -4,8 +4,9 @@ Unit tests check one part alone. This guide checks what a reader gets: a page, a
 happens then. It covers every extension under `scikitplot/_externals/_sphinx_ext` on every site
 that runs it, and the AI proxy behind them.
 
-**In a hurry?** Run this before a pull request that touches a page, a script or the proxy (all cases
-take about ten minutes, one part a minute or two):
+**In a hurry?** Run this before a pull request that touches a page, a script or the proxy. One area
+takes a minute or two. All cases take more than an hour; six runners do them every night
+(Actions > *Docs stack, used like a reader*):
 
 ```bash
 python tools/maint_tools/docs_stack_ui.py build /tmp/ui --template ../sphinx-ai-learn-template
@@ -63,7 +64,10 @@ Each case also checks what must hold everywhere: no script error, no request to 
 nothing from a page or a model that runs as a script, and no page wider than the window.
 
 `run --gaps` lists the controls that no case presses. Run all cases for it. A new button appears
-there until somebody writes a case for it.
+there until somebody writes a case for it. The nightly run ends with this list.
+
+Several computers can share the work: `run --part 2/6 --json > 2.json` does every sixth case, and
+`report 1.json 2.json … --gaps` puts the reports together.
 
 </details>
 
