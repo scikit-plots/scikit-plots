@@ -56,10 +56,9 @@
   },
   {
    "id": "share.revoke-after-reload",
-   "title": "A published link can still be deleted after a reload",
+   "title": "With the key kept, a published link can be deleted after a reload",
    "kind": "edge",
    "effect": "publish",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-published-link-cannot-be-revoked-after-a-reload.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -71,6 +70,7 @@
     "click | menuitem: Share a link…",
     "wait | 0.5",
     "click | css: #ai-assistant-panel-conv-share-sheet [data-key=global]",
+    "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-keep input",
     "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn",
     "wait | 1.5",
     "reload",
@@ -79,7 +79,9 @@
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
     "click | menuitem: Share a link…",
     "wait | 0.5",
-    "see | button: Delete link…"
+    "click | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result button:has-text('Delete link')",
+    "wait | 1",
+    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | Public link deleted"
    ]
   },
   {
@@ -87,7 +89,6 @@
    "title": "A link that lacks the newest answer says so",
    "kind": "edge",
    "effect": "publish",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-state-of-a-published-link-is-guessed.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -108,7 +109,7 @@
     "click | css: .ai-assistant-panel-header .ai-assistant-export-trigger",
     "click | menuitem: Share a link…",
     "wait | 0.5",
-    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | changed"
+    "says | css: #ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result | holds 1 of 2 questions"
    ]
   },
   {

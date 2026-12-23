@@ -153,9 +153,9 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>share.revoke-after-reload</code> (edge) A published link can still be deleted after a reload</summary>
+<details><summary><code>share.revoke-after-reload</code> (edge) With the key kept, a published link can be deleted after a reload</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/a-published-link-cannot-be-revoked-after-a-reload.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -167,21 +167,24 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 8. Press the menuitem **Share a link…**
 9. Wait 0.5 s
 10. Press `#ai-assistant-panel-conv-share-sheet [data-key=global]`
-11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
-12. Wait 1.5 s
-13. Reload the page
-14. Press the button **Open AI Assistant** if it is shown
-15. Wait 0.8 s
-16. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
-17. Press the menuitem **Share a link…**
-18. Wait 0.5 s
-19. → the button **Delete link…** is visible
+11. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-keep input`
+12. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-generate-btn`
+13. Wait 1.5 s
+14. Reload the page
+15. Press the button **Open AI Assistant** if it is shown
+16. Wait 0.8 s
+17. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
+18. Press the menuitem **Share a link…**
+19. Wait 0.5 s
+20. Press `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result button:has-text('Delete link')`
+21. Wait 1 s
+22. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `Public link deleted`
 
 </details>
 
 <details><summary><code>share.says-when-link-is-old</code> (edge) A link that lacks the newest answer says so</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/the-state-of-a-published-link-is-guessed.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -202,7 +205,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 17. Press `.ai-assistant-panel-header .ai-assistant-export-trigger`
 18. Press the menuitem **Share a link…**
 19. Wait 0.5 s
-20. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `changed`
+20. → `#ai-assistant-panel-conv-share-sheet .ai-assistant-conv-share-result` says `holds 1 of 2 questions`
 
 </details>
 

@@ -18033,6 +18033,8 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
 .ai-assistant-conv-share-locked { grid-column:1/-1; font-size:.7rem; opacity:.72; margin:.25rem 0 0; }
 .ai-assistant-conv-share-advanced-stats { font-size:.74rem; font-weight:600; margin-bottom:.35rem; }
 .ai-assistant-conv-share-primary-row { justify-content:flex-end; }
+.ai-assistant-conv-share-keep { display:flex; align-items:flex-start; gap:.5rem; font-size:.75rem; line-height:1.4; cursor:pointer; }
+.ai-assistant-conv-share-keep input { flex:none; width:1.1rem; height:1.1rem; margin:0; }
 .ai-assistant-conv-share-findings { margin:0; padding-inline-start:1.2rem; font-size:.75rem; line-height:1.45; }
 .ai-assistant-conv-share-result { border:1px solid rgba(127,127,127,.25); border-radius:.8rem; padding:.75rem; display:flex; flex-direction:column; gap:.45rem; }
 .ai-assistant-conv-share-result-meta { font-size:.72rem; opacity:.7; }

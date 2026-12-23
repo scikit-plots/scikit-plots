@@ -639,8 +639,8 @@ MUTANTS: list[dict[str, str]] = [
      'harness': '_cf_worker/test_index__global_share_capability.mjs'},
     {'id': 'global-share-patch-uses-endpoint-token',
      'why': 'Share update ownership is the per-share edit capability, never the endpoint create credential.',
-     'find': "                _patchGlobalShare(base, published.uuid, published.editToken,",
-     'replace': "                _patchGlobalShare(base, published.uuid, g.token,",
+     'find': "                _patchGlobalShare(_serverOf(published), published.uuid, published.editToken,",
+     'replace': "                _patchGlobalShare(_serverOf(published), published.uuid, g.token,",
      'harness': '_cf_worker/test_index__global_share_capability.mjs'},
     {'id': 'global-share-edit-token-persisted',
      'why': 'The Global edit capability is intentionally page-memory-only; persisting it enlarges '
@@ -1846,12 +1846,12 @@ MUTANTS: list[dict[str, str]] = [
         "find": (
             "            _globalShareState = null;\n"
             "            _saveGlobalSS(null);\n"
-            "            presetChosen = false;\n"
+            "            keepBox.checked = false;"
         ),
         "replace": (
             "            _globalShareState = null;\n"
             "            _saveGlobalSS(null); _ssDel(_GLOBAL_LEDGER_KEY);\n"
-            "            presetChosen = false;\n"
+            "            keepBox.checked = false;"
         ),
         "harness": "_static/ai_assistant/test_share_conversation_dom.mjs",
     },
@@ -1867,7 +1867,7 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "run10-global-404-made-terminal",
         "why": "HTTP 404 is reason-unknown/unavailable, not proof of revocation or expiry; making it terminal destroys re-checkability and can silently discard a live page-memory revoke capability.",
-        "find": "            if (state === 'revoked' || state === 'expired') {\n                artifact.editToken = '';",
+        "find": "            if (state === 'revoked' || state === 'expired') {\n                _keepLink(artifact, '');",
         "replace": "            if (state === 'revoked' || state === 'expired' || state === 'unavailable') {\n                artifact.editToken = '';",
         "harness": "_static/ai_assistant/test_share_conversation_dom.mjs",
     },
