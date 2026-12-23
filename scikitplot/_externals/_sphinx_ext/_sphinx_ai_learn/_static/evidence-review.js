@@ -17,7 +17,7 @@
     const pageState={subject,sourceMap,sections:new Map()};pages.set(page,pageState);
     all(page,'.learn-section').forEach(section=>{
       const sectionId=String(section.dataset.section||''),panel=one(section,'[data-evidence-review]'),button=one(section,'[data-verify]');if(!sectionId)return;
-      const evidence=one(section,'.learn-evidence'),rows=panel?all(panel,'[data-evidence-source-id]'):[];
+      const rows=panel?all(panel,'[data-evidence-source-id]'):[];
       if(!panel||!rows.length){button?.remove();return;}
       const ids=rows.map(row=>String(row.dataset.evidenceSourceId||'')).filter(Boolean);
       const key='learn-evidence-review:v1:'+String(data.site_id||'default')+':'+String(subject.id||'record')+':'+String(data.revision||'unknown')+':'+sectionId;
@@ -32,7 +32,7 @@
       }
       function capture(){const next={};for(const row of rows){const id=String(row.dataset.evidenceSourceId||'');if(!id)continue;next[id]={use:!!one(row,'[data-evidence-use]')?.checked,assessment:String(one(row,'[data-evidence-assessment]')?.value||'not-reviewed'),note:String(one(row,'[data-evidence-note]')?.value||'').slice(0,MAX_NOTE)};}return next;}
       function save(){state=capture();try{localStorage.setItem(key,JSON.stringify(state));if(status)status.textContent='Evidence review state saved in this browser. Selected references will shape later AI context.';}catch{if(status)status.textContent='Browser storage is unavailable; current evidence selections remain active for this page only.';}apply();}
-      button?.addEventListener('click',()=>{panel.hidden=false;evidence&&(evidence.open=true);panel.scrollIntoView({block:'nearest'});one(panel,'select,textarea,input')?.focus();});
+      button?.addEventListener('click',()=>{panel.hidden=false;panel.scrollIntoView({block:'nearest'});one(panel,'select,textarea,input')?.focus();});
       one(panel,'[data-evidence-review-close]')?.addEventListener('click',()=>{panel.hidden=true;button?.focus();});
       one(panel,'[data-evidence-select-all]')?.addEventListener('click',()=>{all(panel,'[data-evidence-use]').forEach(input=>input.checked=true);state=capture();apply();});
       one(panel,'[data-evidence-clear-context]')?.addEventListener('click',()=>{all(panel,'[data-evidence-use]').forEach(input=>input.checked=false);state=capture();apply();});

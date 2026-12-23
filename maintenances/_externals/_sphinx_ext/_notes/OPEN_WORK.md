@@ -12,7 +12,7 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 1 | `_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md` | cut documents and refusals are misreported |
 | 2 | `_sphinx_ai_learn/drafts-duplicate-subjects-and-publish-to-one-repo.md`, steps 4b-4f | "Download handoff" cannot be imported, so there is no way around a refused publication |
 | 3 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |
-| 4 | `_sphinx_ai_learn/topic-pages-are-mostly-empty-sections.md` | five lines around every text, and none says that an AI wrote it |
+| 4 | `_sphinx_ai_learn/topic-pages-are-mostly-empty-sections.md` | the head of a topic is a form, and the questions at its end cannot be asked |
 | 5 | `_sphinx_ai_assistant/new-chat-deletes-at-once.md` | one press on a small icon deletes the conversation for good |
 | 6 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
 | 7 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |

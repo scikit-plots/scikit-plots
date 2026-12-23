@@ -29,6 +29,7 @@ from sphinx.util.osutil import relative_uri
 
 from .._sphinx_collection.show_more import way_of
 from ._generation import (
+    byline,
     compact_feedback_count,
     count_votes,
     section_generation_id,
@@ -45,6 +46,8 @@ from ._media import (
     whiteboard_images,
 )
 from ._registry import (
+    RELATED_KINDS,
+    SOURCE_SECTIONS,
     canonical_detail_section_id,
     detail_sections,
     topic_sections,
@@ -243,6 +246,22 @@ def paragraphs(container, text):
             container += nodes.enumerated_list(
                 "", *items, enumtype="arabic", prefix="", suffix=".", start=first
             )
+
+
+def add_sources(container, citations):
+    """Show the sources of a text, numbered, each with the place in it."""
+    if not citations:
+        return
+    rows = nodes.enumerated_list(
+        classes=["learn-sources"], enumtype="arabic", prefix="", suffix="."
+    )
+    for citation in citations:
+        source = nodes.paragraph()
+        source += nodes.reference(text=citation["title"], refuri=citation["url"])
+        if citation["locator"]:
+            source += nodes.Text(", " + citation["locator"])
+        rows += nodes.list_item("", source)
+    container += rows
 
 
 def _prompts(app):
@@ -706,116 +725,69 @@ class SectionDirective(SphinxDirective):
             }
             for c in content["citations"]
         ]
-        # Reference/evidence sections use the same validated Source records.
-        is_reference_section = spec["id"] in {"evidence", "references"}
-        if is_reference_section and not citations:
+        if spec["id"] in SOURCE_SECTIONS and not citations:
             citations = [
                 {
                     "source_id": s["id"],
                     "title": s["title"],
                     "url": s["url"],
-                    "locator": "Original source",
+                    "locator": "",
                 }
                 for s in source_records(subject, catalog)
             ]
-        related_kind = {
-            "video": "video",
-            "audio": "audio",
-            "document": "document",
-            "whiteboard": "whiteboard",
-            "open-problems": "problem",
-            "related": "topic",
-        }.get(spec["id"])
         related = [
-            s for s in related_records(subject, catalog) if s["kind"] == related_kind
+            record
+            for record in related_records(subject, catalog)
+            if record["kind"] == RELATED_KINDS.get(spec["id"])
         ]
         filled = bool(
             content["body"]
             or self.content
             or related
             or content.get("links")
-            or (is_reference_section and citations)
+            or (spec["id"] in SOURCE_SECTIONS and citations)
         )
-        review = content.get("review")
-        revision = self.env.app._ai_learn_catalog["revision"]
-        evidence_review_state = (
-            "stale"
-            if review and review["revision"] != revision
-            else (
-                "reviewed" if review else ("pending" if citations else "not-applicable")
-            )
-        )
-        # ``state`` remains the compatibility presentation state used by existing
-        # CSS/JS. Publication and evidence review are independent authorities.
-        state = (
-            "stale"
-            if evidence_review_state == "stale"
-            else ("ready" if filled else "empty")
-        )
-        publication_state = "published" if filled else "unpublished"
-        # Community feedback belongs only to immutable accepted section text.
-        # Related media/evidence may make a section visually non-empty, but it
-        # must not synthesize a feedback target for an empty canonical section.
+        # An answer to "Was this text helpful?" belongs to one published text. A medium
+        # or a source fills a section, too, but there is no text to answer about.
         generation_id = (
-            section_generation_id(subject, content)
-            if content.get("body", "").strip()
-            else ""
+            section_generation_id(subject, content) if content["body"].strip() else ""
         )
-        feedback_index = getattr(self.env.app, "_ai_learn_generation_feedback", {})
-        sidecar_feedback = (
-            feedback_index.get((subject["id"], content["id"], generation_id), ())
-            if generation_id
-            else ()
+        votes = getattr(self.env.app, "_ai_learn_generation_feedback", {}).get(
+            (subject["id"], content.get("id"), generation_id), ()
         )
-        generation_history = []
-        for generation in content.get("generations", []):
-            rows = list(
-                feedback_index.get(
-                    (subject["id"], content["id"], generation["id"]),
-                    (),
-                )
+        written = byline(content) if generation_id else {}
+        versions = [
+            {**byline(row), "blocks": text_blocks(row["body"])}
+            for row in sorted(
+                content.get("generations", ()),
+                key=lambda row: row["created_at"],
+                reverse=True,
             )
-            generation_history.append(
-                {
-                    "id": generation["id"],
-                    "created_at": generation["created_at"],
-                    "contributors": generation.get("contributors", []),
-                    "score": sum(int(row.get("rating", 0)) for row in rows),
-                    "ratings": len(rows),
-                    "active": generation["id"] == content.get("active_generation_id"),
-                }
-            )
-        # Default presentation order is authority first, then community signal,
-        # then recency.  Client-side controls may re-order the same immutable
-        # accepted generations by rating or generated date; they never change
-        # ``active_generation_id``.
-        generation_history.sort(
-            key=lambda row: (row["score"], row["created_at"], row["id"]),
-            reverse=True,
-        )
-        generation_history.sort(key=lambda row: not row["active"])
-        state_label = "Published" if filled else ""
+            if row["id"] != generation_id and row["body"].strip()
+        ]
         root = component(
             "section-start.html",
             {
                 "subject": subject,
                 "spec": spec,
-                "content": content,
                 "filled": filled,
                 "citations": citations,
-                "review": review,
-                "state": state,
-                "publication_state": publication_state,
-                "evidence_review_state": evidence_review_state,
+                "byline": written,
+                # An AI wrote it and names nothing to check it with. Questions need no source.
+                "unsourced": (
+                    written.get("by_ai")
+                    and not citations
+                    and spec["id"] != "continue-learning"
+                ),
+                "review": content.get("review"),
+                "versions": versions,
                 "generation_id": generation_id,
                 "feedback_section_id": content.get("id", spec["id"]),
                 # The number beside each thumb, as text; nothing while there is none.
                 "votes": {
                     answer: compact_feedback_count(number) if number else ""
-                    for answer, number in count_votes(sidecar_feedback).items()
+                    for answer, number in count_votes(votes).items()
                 },
-                "generation_history": generation_history,
-                "state_label": state_label,
                 "videos_href": "#",
                 "video_generation_href": "#",
                 "audio_href": "#",
@@ -857,14 +829,7 @@ class SectionDirective(SphinxDirective):
                 text=(alone and spec.get("empty_message")) or spec["description"],
                 classes=["learn-empty"],
             )
-        # Non-HTML builders retain evidence links as semantic children.
-        if citations:
-            evidence = nodes.container(classes=["learn-print-evidence"])
-            for citation in citations:
-                para = nodes.paragraph(text=citation["locator"] + " — ")
-                para += nodes.reference(text=citation["title"], refuri=citation["url"])
-                evidence += para
-            root += evidence
+        add_sources(root, citations)
         return [root]
 
 

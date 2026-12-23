@@ -307,6 +307,51 @@ def test_a_topic_is_an_article_and_says_what_is_missing(tmp_path):
     assert "No one has generated" not in html
 
 
+@pytest.mark.parametrize("builder", ["html", "text"])
+def test_a_text_shows_its_sources_who_wrote_it_and_its_earlier_versions(tmp_path, builder):
+    def version(number, body, *citations):
+        return {"id": f"g{number}", "created_at": f"2026-12-0{number}T08:00:00Z", "body": body, "citations": list(citations),
+                "links": [], "contributors": ["Anonymous"], "provenance": {"authorship": "ai-generated", "model": "lab/Small-1"}}
+
+    def text(identity, *versions):
+        now = versions[-1]
+        return {"id": identity, "title": identity.title(), **{name: now[name] for name in ("body", "citations", "links", "contributors")},
+                "generations": list(versions), "active_generation_id": now["id"]}
+
+    source = {"id": "source-hoerl", "kind": "source", "title": "Hoerl <1970>", "url": "https://example.org/ridge.pdf", "summary": "",
+              "created_at": "2026-09-20T12:10:00Z", "domains": [], "related": [], "sections": []}
+    cited = {"source_id": "source-hoerl", "locator": "p. 55"}
+    topic = {**_topic("Step size"), "id": "topic-b", "related": ["source-hoerl"], "sections": [
+        text("summary", version(1, "The first words."), version(2, "The words now.", cited)),
+        text("what-it-is", version(3, "A claim.")), text("continue-learning", version(4, "- Why?"))]}
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[topic, source], builder=builder)
+    assert result.returncode == 0, result.stderr
+    if builder == "text":
+        # A page without scripts and styles has the sources, too.
+        (page,) = [path.read_text(encoding="utf-8") for path in (out / "learn-ai" / "topics").glob("*/index.txt")
+                   if "The words now." in path.read_text(encoding="utf-8")]
+        assert re.search(r"The words now\.\s+1\. Hoerl <1970>, p\. 55\s", page)
+        return
+    (html,) = [path.read_text(encoding="utf-8") for path in (out / "learn-ai" / "topics").glob("*/index.html")
+               if 'data-subject="topic-b"' in path.read_text(encoding="utf-8")]
+    parts = {name: rest.split('<div class="learn-section"', 1)[0]
+             for name, rest in re.findall(r'<div class="learn-section" data-section="([a-z-]+)"(.*?)(?=<div class="learn-section"|\Z)', html, re.DOTALL)}
+
+    def said(name, pattern):
+        return [" ".join(re.sub("<[^>]+>", " ", found).split()) for found in re.findall(pattern, parts[name], re.DOTALL)]
+
+    line = r'<p class="learn-byline">(.*?)</p>'
+    assert said("summary", line) == ["Written by AI ( Small-1 ) · 2026-12-02", "Written by AI ( Small-1 )"]
+    assert said("what-it-is", line) == ["Written by AI ( Small-1 ) · 2026-12-03 · It names no source: check it before you rely on it"]
+    # A question needs no source.
+    assert said("continue-learning", line) == ["Written by AI ( Small-1 ) · 2026-12-04"]
+    assert said("summary", r'<ol class="[^"]*learn-sources[^>]*>(.*?)</ol>') == ["Hoerl &lt;1970&gt; , p. 55"]
+    assert 'href="https://example.org/ridge.pdf"' in parts["summary"]
+    # The earlier text can be read, and it says when it was written.
+    assert said("summary", r'<details class="learn-version">(.*?)</details>') == [
+        "Earlier version of 2026-12-01 Written by AI ( Small-1 ) The first words."]
+
+
 class _Addresses(HTMLParser):
     """The addresses of a page (``all``) and its links with their text (``links``)."""
 

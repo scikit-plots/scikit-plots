@@ -4,7 +4,7 @@
 .learn-search { border:1px solid var(--learn-line); border-radius:16px; padding:1rem 1.2rem; margin:0 0 2rem; background:var(--learn-soft); }
 .learn-search>label { display:block; font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.09em; margin-bottom:.5rem; }
 .learn-search input { width:100%; padding:.6rem 0; border:0; border-bottom:1px solid var(--learn-line); background:transparent; color:inherit; }
-.learn-search-actions,.learn-section-bar,.learn-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
+.learn-search-actions,.learn-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
 .learn-search-actions { justify-content:space-between; margin-top:.7rem; }
 .learn-mode { font-size:.8rem; }
 .learn-page button,.learn-explorer button,.learn-user-library button,.learn-page select,.learn-explorer select,.learn-user-library select { border:1px solid var(--learn-line); background:var(--pst-color-background,#fff); color:inherit; border-radius:7px; padding:.4rem .7rem; font:inherit; font-size:.83rem; }
@@ -12,7 +12,7 @@
 .learn-page button:hover,.learn-explorer button:hover,.learn-user-library button:hover { border-color:var(--learn-accent); color:var(--learn-accent); }
 .learn-page button:focus-visible,.learn-explorer button:focus-visible,.learn-user-library button:focus-visible,.learn-user-library select:focus-visible,.learn-page summary:focus-visible { outline:2px solid var(--learn-accent); outline-offset:3px; }
 .learn-page .learn-primary { border-color:var(--learn-accent); color:var(--learn-accent); font-weight:600; }
-.learn-overview,.learn-section { padding:1.3rem; border:1px solid var(--learn-line); border-radius:12px; margin-bottom:1.5rem; }
+.learn-overview { padding:1.3rem; border:1px solid var(--learn-line); border-radius:12px; margin-bottom:1.5rem; }
 .learn-overview { background:var(--learn-soft); }
 .learn-overview-actions { margin-top:1rem; border:1px solid var(--learn-line); border-radius:10px; overflow:hidden; background:var(--pst-color-background,#fff); }
 .learn-overview-action-group { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.8rem; padding:.62rem .72rem; }
@@ -32,10 +32,25 @@
 .learn-overview>p { font-size:1.04rem; line-height:1.8; }
 .learn-meta { display:flex; flex-wrap:wrap; gap:.55rem; font-size:.77rem; color:var(--pst-color-text-muted,#596573); line-height:1.6; margin-bottom:.8rem; }
 .learn-tag { color:var(--learn-accent); }
-.learn-section-bar { justify-content:space-between; margin-bottom:1rem; }
-.learn-state { font-size:.75rem; font-weight:600; color:var(--pst-color-text-muted,#596573); }
-.learn-section[data-state=stale] .learn-state { color:var(--pst-color-warning,#a45b10); }
-.learn-section-content { line-height:1.85; overflow-wrap:anywhere; }
+/* A text of the article: the text, its sources, one line about it, and what can be done with it. */
+.learn-section { margin-bottom:2rem; line-height:1.85; overflow-wrap:anywhere; }
+.learn-sources { margin:.6rem 0 0; font-size:.88rem; line-height:1.6; }
+.learn-sources p { margin:0; }
+.learn-byline { margin:.6rem 0 0; font-size:.82rem; line-height:1.6; color:var(--pst-color-text-muted,#596573); }
+.learn-foot { display:flex; flex-wrap:wrap; align-items:flex-start; gap:.5rem .7rem; margin:.7rem 0 0; line-height:1.6; }
+.learn-page .learn-foot :is(.learn-rating,.learn-more) { margin:0; }
+.learn-more>summary { padding:.4rem 0; }
+.learn-more[open],.learn-rating:has(form:not([hidden])) { flex:1 1 100%; }
+.learn-more>.learn-actions { margin:.3rem 0 .6rem; }
+.learn-version>summary { margin-bottom:.35rem; }
+/* A draft stands in the place of the text, and only the reader sees it. What belongs to the published text goes. */
+.learn-section[data-state=ai-draft] { padding:1.1rem; border:1px solid color-mix(in srgb,var(--learn-accent) 42%,var(--learn-line)); border-radius:12px; }
+.learn-section[data-state=ai-draft] :is(.learn-sources,.learn-byline,.learn-rating,.learn-version) { display:none; }
+.learn-draft-bar { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:.5rem 1rem; margin-bottom:1rem; line-height:1.6; }
+.learn-draft-bar[hidden] { display:none; }
+.learn-draft-bar p { flex:1 1 18rem; margin:0; }
+.learn-draft-bar strong { color:var(--learn-accent); }
+.learn-draft-bar .learn-meta { display:inline; }
 .learn-empty { color:var(--pst-color-text-muted,#596573); margin:1rem 0 1.5rem; }
 /* What nobody has written yet: one line each, until a draft stands there. */
 .learn-missing>section { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 1rem; align-items:center; padding:.75rem 0; border-top:1px solid var(--learn-line); }
@@ -45,10 +60,9 @@
 .learn-missing>section>.learn-section { grid-column:1 / -1; }
 .learn-missing .learn-section[data-state=empty] { display:contents; }
 .learn-missing .learn-section[data-state=empty]>* { grid-column:1 / -1; }
-.learn-missing .learn-section[data-state=empty]>.learn-section-bar { display:none; }
-.learn-missing .learn-section[data-state=empty]>.learn-section-content { grid-column:1; grid-row:2; }
-.learn-missing .learn-section[data-state=empty] .learn-empty { margin:0; font-size:.9rem; line-height:1.5; }
-.learn-missing .learn-section[data-state=empty]>.learn-primary-actions { grid-column:2; grid-row:1 / span 2; margin:0; }
+.learn-missing .learn-section[data-state=empty]>.learn-empty { grid-column:1; grid-row:2; margin:0; font-size:.9rem; line-height:1.5; }
+.learn-missing .learn-section[data-state=empty]>.learn-write { grid-column:2; grid-row:1 / span 2; }
+.learn-prose:empty { display:none; }
 .learn-page details { margin:.8rem 0; }
 .learn-page summary,.learn-create summary { cursor:pointer; font-size:.9rem; font-weight:600; }
 .learn-edit { margin-top:1.2rem; padding:1rem; background:var(--learn-soft); border-radius:8px; }
@@ -66,7 +80,6 @@
 .learn-toc .learn-toc-child { padding-left:.7rem; }
 .learn-related { padding-left:1rem; font-size:.8rem; }
 .learn-related-mobile { display:none; }
-.learn-print-evidence { display:none; }
 [data-search-results] a { display:block; padding:.5rem; }
 .learn-card { border-bottom:1px solid var(--learn-line); padding:1rem 0; }
 .learn-card h3 { font-size:1.2rem; margin:.4rem 0; }
@@ -85,8 +98,8 @@
 .learn-create { border:1px solid var(--learn-line); border-radius:10px; padding:1rem; margin:1rem 0; }
 .learn-next { display:block; padding:1rem; text-align:center; }
 @media(max-width:1199px) { .learn-related-mobile { display:block; } }
-@media(max-width:600px) { .learn-overview,.learn-section { padding:.9rem; } .learn-section-bar { align-items:flex-start; } .learn-page h1 { font-size:1.9rem; } .learn-search { padding:.8rem; } .learn-actions button { min-height:40px; } }
-@media print { .learn-search,.learn-actions,.learn-rating,.learn-versions,.learn-generation-actions,.learn-section-bar,.learn-edit,.learn-message { display:none!important; } .learn-section-content[hidden],.learn-print-evidence { display:block!important; } }
+@media(max-width:600px) { .learn-overview,.learn-section[data-state=ai-draft] { padding:.9rem; } .learn-page h1 { font-size:1.9rem; } .learn-search { padding:.8rem; } .learn-actions button { min-height:40px; } }
+@media print { .learn-search,.learn-actions,.learn-foot,.learn-draft-bar,.learn-generation-actions,.learn-edit,.learn-message { display:none!important; } }
 
 .learn-items { display:block; }
 .learn-explorer[data-kind=whiteboard] .learn-items,.learn-explorer[data-kind=video] .learn-items { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
@@ -738,8 +751,6 @@ body[data-theme="dark"] .learn-generation-shell {
 /* Provenance-aware inline AI section drafting ------------------------------
    Published/source-owned content stays immutable.  Only browser-local AI
    drafts enter this editor/generator surface. */
-.learn-section[data-state="ai-draft"] { border-color:color-mix(in srgb,var(--learn-accent) 42%,var(--learn-line)); }
-.learn-section[data-state="ai-draft"] .learn-state { color:var(--learn-accent); }
 .learn-section-ai {
   --learn-section-ai-bg:var(--pst-color-background,#fff);
   --learn-section-ai-surface:var(--pst-color-surface,#f5f7f9);
@@ -919,7 +930,6 @@ html[data-theme="dark"] .learn-ai-overview-result,body[data-theme="dark"] .learn
 .learn-publication-credit .learn-meta { margin:0; }
 
 /* "Was this text helpful?": two buttons, and one field after a press. */
-.learn-rating { margin:.9rem 0; }
 .learn-rating-choice { display:flex; flex-wrap:wrap; gap:.5rem; }
 .learn-rating-choice button { display:inline-flex; align-items:center; gap:.4rem; min-height:2.25rem; }
 .learn-rating-choice svg { width:1rem; height:1rem; }
@@ -934,5 +944,3 @@ html[data-theme="dark"] .learn-ai-overview-result,body[data-theme="dark"] .learn
 .learn-rating-form label .learn-meta { display:inline; margin:0; font-weight:400; }
 .learn-rating [data-rating-status] { margin:.5rem 0 0; }
 .learn-rating [data-rating-status]:empty { margin:0; }
-/* The answer is about the published text, not about a draft in its place. */
-.learn-section[data-state=ai-draft] :is(.learn-rating,.learn-versions) { display:none; }

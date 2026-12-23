@@ -1,0 +1,72 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__pages.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+  ],
+  "mutations": [
+    {
+      "label": "a text that a person edited is called written by AI alone",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_generation.py",
+      "old": "\"edited\": authorship == \"ai-assisted\"",
+      "new": "\"edited\": False"
+    },
+    {
+      "label": "Anonymous is a name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_generation.py",
+      "old": "if name != \"Anonymous\"]",
+      "new": "if name]"
+    },
+    {
+      "label": "the line names the first version, not the published one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_generation.py",
+      "old": "(row for row in rows if row.get(\"id\") == section.get(\"active_generation_id\"))",
+      "new": "(row for row in rows)"
+    },
+    {
+      "label": "nothing says that a text of AI names no source",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "                    written.get(\"by_ai\")\n                    and not citations\n",
+      "new": "                    False\n                    and not citations\n"
+    },
+    {
+      "label": "questions are asked for a source",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "                    and spec[\"id\"] != \"continue-learning\"\n",
+      "new": "                    and True\n"
+    },
+    {
+      "label": "the sources of a text are not shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "        add_sources(root, citations)\n",
+      "new": "        pass\n"
+    },
+    {
+      "label": "the place in a source is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "        if citation[\"locator\"]:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "an earlier version cannot be read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "{**byline(row), \"blocks\": text_blocks(row[\"body\"])}",
+      "new": "{**byline(row), \"blocks\": ()}"
+    },
+    {
+      "label": "the published text is among the earlier ones",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "            if row[\"id\"] != generation_id and row[\"body\"].strip()\n",
+      "new": "            if row[\"body\"].strip()\n"
+    }
+  ]
+}

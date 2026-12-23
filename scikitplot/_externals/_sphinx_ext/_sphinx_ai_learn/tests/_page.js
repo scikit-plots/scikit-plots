@@ -53,6 +53,14 @@ function matches(node, compiled, scope) {
   return compiled.some(steps => fits(node, steps));
 }
 
+/** Nobody sees it: it is hidden, or in a closed <details> below the summary. */
+function away(node) {
+  for (let at = node; at instanceof Element; at = at.parentNode) {
+    if (at.hidden || (at.parentNode?.tagName === 'DETAILS' && !at.parentNode.open && at.tagName !== 'SUMMARY')) return true;
+  }
+  return false;
+}
+
 class Parent {
   constructor(document) { this.ownerDocument = document; this.childNodes = []; this.parentNode = null; this.listeners = {}; this.captures = {}; }
   get children() { return this.childNodes.filter(node => node instanceof Element); }
@@ -157,13 +165,14 @@ class Element extends withPlace(Parent) {
     const fields = this.querySelectorAll('*').filter(node => ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(node.tagName));
     return Object.assign(fields, Object.fromEntries(fields.filter(node => node.name).map(node => [node.name, node])));
   }
-  focus() { if (!this.disabled && !this.closest('[hidden]')) this.ownerDocument.activeElement = this; }
+  focus() { if (!this.disabled && !away(this)) this.ownerDocument.activeElement = this; }
   scrollIntoView() {}
   getBoundingClientRect() { return this.ownerDocument.place?.(this) || {top: 0, bottom: 1}; }
   setCustomValidity(text) { this.validity = text; }
   requestSubmit() { this.dispatchEvent(new Event('submit', {bubbles: true})); }
   click() {
     if (this.disabled) return;
+    if (this.tagName === 'SUMMARY') this.parentNode.open = !this.parentNode.open;
     if (this.type === 'checkbox' && this.tagName === 'INPUT') { this.checked = !this.checked; this.dispatchEvent(new Event('change', {bubbles: true})); }
     if (this.dispatchEvent(new Event('click', {bubbles: true})) && this.type === 'submit') this.closest('form')?.requestSubmit();
   }
@@ -238,14 +247,14 @@ class Page {
   }
   press(selector) {
     const node = this.document.querySelector(selector);
-    if (!node || node.disabled || node.closest('[hidden]')) throw new Error(`Nobody can press ${selector}`);
+    if (!node || node.disabled || away(node)) throw new Error(`Nobody can press ${selector}`);
     node.focus();
     node.click();
   }
   /** What a reader sees of an element: hidden parts, scripts and templates are left out. */
   words(selector) {
-    const read = node => !(node instanceof Element) ? node.textContent : node.hidden || ['SCRIPT', 'TEMPLATE', 'STYLE'].includes(node.tagName) ? '' : ` ${node.childNodes.map(read).join('')} `;
+    const read = node => !(node instanceof Element) ? node.textContent : away(node) || ['SCRIPT', 'TEMPLATE', 'STYLE'].includes(node.tagName) ? '' : ` ${node.childNodes.map(read).join('')} `;
     const node = this.document.querySelector(selector);
-    return node && !node.closest('[hidden]') ? read(node).replace(/\s+/g, ' ').trim() : null;
+    return node && !away(node) ? read(node).replace(/\s+/g, ' ').trim() : null;
   }
 }
