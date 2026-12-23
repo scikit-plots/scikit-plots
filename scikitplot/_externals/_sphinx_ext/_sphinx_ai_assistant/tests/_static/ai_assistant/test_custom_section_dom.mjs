@@ -397,6 +397,54 @@ if (scrollEl) {
   t('the error region exists',
     findOne(scrollEl, '.ai-assistant-panel-custom-err') !== null, true);
 
+  // -- what was typed comes back with its form
+  if (launchAdd && editor) {
+    const one = (sel) => findOne(scrollEl, sel);
+    const [id, label] = findAll(scrollEl, '.ai-assistant-panel-custom-input');
+    const cancel = () => one('.ai-assistant-panel-custom-btn-row').children[1].click();
+    const reset = () => one('.ai-assistant-panel-custom-reset-btn').click();
+    const edit = (modelId) => document.dispatchEvent(new CustomEvent('ai-assistant-model-edit', {
+      detail: { model: { id: modelId, label: modelId + ' as stored' }, isCustom: true } }));
+    const form = () => [id.value, label.value, findAll(scrollEl, '.ai-assistant-panel-custom-field-name').map((n) => n.value).join()].join('|');
+    launchAdd.click(); cancel(); launchAdd.click();
+    t('the form of a new model is empty', form(), '||');
+    id.value = 'mine'; label.value = 'My model';
+    one('.ai-assistant-panel-custom-field-add-btn').click();
+    one('.ai-assistant-panel-custom-field-name').value = 'Context';
+    launchAdd.click();
+    t('Add model again keeps it', form(), 'mine|My model|Context');
+    edit('a');
+    t('Edit shows the other model', form(), 'a|a as stored|');
+    cancel();
+    t('Cancel gives the new one back', form(), 'mine|My model|Context');
+    edit('a'); label.value = 'changed'; edit('a');
+    t('Edit again keeps the change', form(), 'a|changed|');
+    edit('b');
+    t('nothing of it goes into another model', form(), 'b|b as stored|');
+    edit('a');
+    t('and it comes back with its own', form(), 'a|changed|');
+    one('.ai-assistant-panel-custom-add-btn').click(); edit('a');
+    t('a saved change is no draft any more', form(), 'a|a as stored|');
+    label.value = 'changed'; edit('b');
+    document.dispatchEvent(new CustomEvent('ai-assistant-model-removed', { detail: { id: 'a' } }));
+    edit('a');
+    t('a deleted model leaves none', form(), 'a|a as stored|');
+    label.value = 'changed'; edit('b');
+    document.dispatchEvent(new CustomEvent('ai-assistant-model-change', { detail: { reason: 'override-reset', id: 'a' } }));
+    edit('a');
+    t('nor does Reset in its row', form(), 'a|a as stored|');
+    label.value = 'changed'; reset(); edit('a');
+    t('nor Reset in the form', form(), 'a|a as stored|');
+    label.value = 'changed'; overrideIds = ['site-model']; one('.ai-assistant-panel-custom-revert-btn').disabled = false;
+    edit('b'); one('.ai-assistant-panel-custom-revert-btn').click(); edit('a');
+    t('Revert ends every change', form(), 'a|a as stored|');
+    cancel();
+    t('but not the new model', form(), 'mine|My model|Context');
+    one('.ai-assistant-panel-custom-field-value').value = '128K';
+    one('.ai-assistant-panel-custom-add-btn').click();
+    t('added, the form is empty', form(), '||');
+  }
+
   // Idempotency: a second call must not double-inject.
   const before = scrollEl.children.length;
   _appendModelCustomSection(scrollEl, makeNode('div'), 'models', null, '');

@@ -285,9 +285,8 @@
   },
   {
    "id": "models.form-keeps-its-draft",
-   "title": "A second press on Add model keeps what was typed",
+   "title": "What was typed into the model form comes back with it",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/opening-the-model-form-again-empties-it.md",
    "steps": [
     "open | guide",
     "click | button: Open AI Assistant",
@@ -298,12 +297,24 @@
     "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
     "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input | demo/writer",
     "click | css: .ai-assistant-panel-custom-new-btn",
+    "holds | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
+    "click-if | css: .ai-assistant-panel-model-menu-btn >> nth=0",
+    "click | button: Edit configuration for…",
+    "not-says | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
+    "click | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-cancel-btn",
+    "click | css: .ai-assistant-panel-custom-new-btn",
+    "holds | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
+    "press | Escape",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | css: .ai-assistant-panel-custom-new-btn",
     "holds | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine"
    ],
    "windows": [
     "desktop",
     "phone"
-   ]
+   ],
+   "why": "A second press on Add model, or Edit at another model, emptied up to eight fields (until 23 December 2026)."
   },
   {
    "id": "models.thinking-supported-can-be-used",

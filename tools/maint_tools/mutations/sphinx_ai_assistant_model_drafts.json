@@ -1,0 +1,53 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_custom_section_dom"
+  ],
+  "mutations": [
+    {
+      "label": "Add model empties the form",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_editingId) { _keepDraft(); _exitEditMode(); }\n",
+      "new": "            _exitEditMode();\n"
+    },
+    {
+      "label": "Edit forgets the new model",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _keepDraft();\n            _editingId = m.id;\n",
+      "new": "            _editingId = m.id;\n"
+    },
+    {
+      "label": "a cancelled change comes back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            delete _drafts[_editingId];\n            _exitEditMode();\n        }\n\n        cancelBtn",
+      "new": "            _exitEditMode();\n        }\n\n        cancelBtn"
+    },
+    {
+      "label": "own fields are not part of it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _setCustomFields(draft.extra);\n",
+      "new": ""
+    },
+    {
+      "label": "a deleted model leaves its draft",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (id) delete _drafts[id];\n",
+      "new": ""
+    },
+    {
+      "label": "Revert leaves changes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _drafts = _drafts[''] ? { '': _drafts[''] } : Object.create(null);\n",
+      "new": ""
+    }
+  ]
+}
