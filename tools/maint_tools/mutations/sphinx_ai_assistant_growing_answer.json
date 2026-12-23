@@ -1,0 +1,77 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_growing_answer or test_activity_persistence"
+  ],
+  "mutations": [
+    {
+      "label": "a list that may go on is taken for finished",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!/^(?:[-*+]|\\d{1,9}(?:[.)]|$))(?:[ \\t\\n]|$)/.test(seen.slice(line.lastIndex, line.lastIndex + 12)) &&\n                    !/^\\d{1,9}[.)]?$/.test(seen.slice(line.lastIndex))) place",
+      "new": "            place"
+    },
+    {
+      "label": "code without its end is finished",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (open || at + all.length === text.length) { end = Math.min(end, at); return all; }\n",
+      "new": ""
+    },
+    {
+      "label": "an empty line in a formula is a boundary",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                return covered(all);\n            });\n        });",
+      "new": "                return all;\n            });\n        });"
+    },
+    {
+      "label": "an indented fence leaves its item",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            var kept = a || before || '';",
+      "new": "            var kept = before || '';"
+    },
+    {
+      "label": "the page gets no time to breathe",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "Math.max(0, last + Math.max(40, 4 * cost) - performance.now())",
+      "new": "0"
+    },
+    {
+      "label": "code that grows is drawn again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                if (code && rest.indexOf(code.run, code.at) < 0) {",
+      "new": "                if (false) {"
+    },
+    {
+      "label": "a reader who scrolls up is pulled down",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (body.scrollTop < _endShownAt) _readsAbove = true;\n",
+      "new": ""
+    },
+    {
+      "label": "the view glides",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        body.scrollTo({ top: body.scrollHeight, behavior: 'instant' });",
+      "new": "        body.scrollTop = body.scrollHeight;"
+    },
+    {
+      "label": "a streamed answer may differ from the same one after a reload",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                    if (mark.parentNode !== bubble || html + rest !== whole) { bubble.innerHTML = whole; return; }\n",
+      "new": "                    if (mark.parentNode !== bubble) return;\n"
+    },
+    {
+      "label": "the answer is recorded before its activity is complete",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        _activityResponseCompleted(activity);\n        _appendPanelMessage(accumulated,",
+      "new": "        _appendPanelMessage(accumulated,"
+    }
+  ]
+}

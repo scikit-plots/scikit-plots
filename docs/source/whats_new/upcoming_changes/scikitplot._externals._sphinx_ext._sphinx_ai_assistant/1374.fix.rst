@@ -1,0 +1,3 @@
+- AI assistant: a long answer no longer freezes the page while it is written.
+  Readers can scroll up, select text and copy finished code before the answer is
+  complete.

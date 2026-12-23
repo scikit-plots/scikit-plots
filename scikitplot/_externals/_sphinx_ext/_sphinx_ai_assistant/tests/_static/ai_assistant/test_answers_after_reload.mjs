@@ -19,9 +19,9 @@ let n=0,f=0; const ok=(c,m)=>{c?n++:(f++,console.error('FAIL '+m));};
 // ── The question of an answer ──────────────────────────────────────────────
 function replay(transcript) {
   const seen = [];
-  new Function('_transcript','_ensureFirstMessagePrivacyBanner','_renderBubble','body',
+  new Function('_transcript','_ensureFirstMessagePrivacyBanner','_renderBubble','_showEnd','body',
     extract('_replayTranscript') + '\n_replayTranscript(body);')(
-    transcript, () => {}, (_b, text, role, question) => seen.push([role, text, question]), { scrollHeight: 0 });
+    transcript, () => {}, (_b, text, role, question) => seen.push([role, text, question]), () => {}, {});
   return seen.filter(row => row[0] !== 'user').map(row => row[2]);
 }
 const user = (text, displayText) => ({ role: 'user', text, displayText });
@@ -37,7 +37,7 @@ ok(same(replay([]), []), 'nothing to restore');
 const count = new Function('body', extract('_answerCount') + '\nreturn _answerCount(body);');
 ok(count({ querySelectorAll: s => (s === '[data-answer-row]' ? [1, 2] : []) }) === 2, 'answers are counted, not forms');
 ok(!src.includes("'.ai-assistant-panel-feedback').length"), 'nothing counts the rating forms any more');
-ok((src.match(/setAttribute\('data-answer-row'/g) || []).length === 2, 'both ways to show an answer number it');
+ok((src.match(/setAttribute\('data-answer-row'/g) || []).length === 1, 'an answer is shown in one place, which numbers it');
 
 // ── Its rating ─────────────────────────────────────────────────────────────
 const float = extract('_buildFbkFloat'), form = extract('_buildFeedbackBlock');

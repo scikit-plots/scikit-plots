@@ -2404,8 +2404,9 @@
     //   http(s) or it is text. A null byte marks what is put back at the end; it
     //   is taken out of the input, so no text can name a piece.
     //
-    // It is called for every piece of a streamed answer, so it stays linear: no
-    // rule scans the rest of the text once per match, and nesting is limited.
+    // An answer that is being written is rendered piece by piece, see
+    // _growingAnswer(). It stays linear: no rule scans the rest of the text once
+    // per match, and nesting is limited.
     //
     // @param {string} text  Raw markdown string from the AI model.
     // @returns {string}     Safe HTML string for innerHTML assignment on a
@@ -2450,8 +2451,7 @@
         // backticks may contain fences of three. The other readers of an answer
         // (_elideFileBodiesForRaw and the file cards) use the same rule. A fence
         // without an end runs to the end of the text, as while it is streamed.
-        var src = String(text).replace(/\x00/g, '\uFFFD').replace(/\r\n?/g, '\n').replace(
-            /^([ \t>]*)(~{3,})([^\n~]*)\n([\s\S]*?)(?:^[ \t>]*\2~*[ \t]*$|$(?![\s\S]))|^([ \t>]*)(`{3,})(?!`)(?![^\n`]*\n?[\s\S]*?\6)([^\n`]*)\n([\s\S]*)|(^|[^`])(`{3,})(?!`)([^\n`]*)\n?([\s\S]*?)\10`*/gm,
+        var src = _mdPlain(text).replace(_MD_FENCE_RE,
             function (all, tPre, turn, tInfo, tCode, oPre, oRun, oInfo, oCode, before, run, info, code, at, whole) {
                 if (turn) return tPre + fence((tInfo.trim().match(/^[^\s]+/) || [''])[0], unindent(tCode, tPre, ''), false);
                 if (oRun) return oPre + fence(oInfo, unindent(oCode, oPre, ''), true);
@@ -2623,7 +2623,7 @@
         }
         function rule(line) { return /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/.test(line); }
         function heading(line) { return /^ {0,3}(#{1,6})[ \t]+(\S.*)$/.exec(line); }
-        function block(line) { return /^[ \t]*\x00B\d+\x00[ \t]*$/.test(line); }
+        function block(line) { return /^[ \t]*\x00B(\d+)\x00[ \t]*$/.exec(line); }
         function cells(line) {
             line = line.trim();
             if (line.charAt(0) === '|') line = line.slice(1);
@@ -2673,8 +2673,8 @@
             function flush() {
                 if (!para.length) return;
                 // A fence that starts inside a line stands on its own.
-                para.join('\n').split(/(\x00B\d+\x00)/).forEach(function (part, n) {
-                    if (n % 2) { out.push(part); return; }
+                para.join('\n').split(/\x00B(\d+)\x00/).forEach(function (part, n) {
+                    if (n % 2) { out.push(pieces[+part]); return; }
                     part = part.trim();
                     if (part) out.push(tight ? inline(part) : '<p class="ai-md-p">' + inline(part) + '</p>');
                 });
@@ -2683,7 +2683,8 @@
             while (i < lines.length) {
                 var line = lines[i], h, cols, m;
                 if (!line.trim()) { flush(); i++; continue; }
-                if (block(line)) { flush(); out.push(line.trim()); i++; continue; }
+                // The piece itself, not the line: what is not escaped stays out.
+                if ((m = block(line))) { flush(); out.push(pieces[+m[1]]); i++; continue; }
                 if (rule(line)) { flush(); out.push('<hr class="ai-md-hr">'); i++; continue; }
                 if ((h = heading(line))) {
                     flush();
@@ -2750,6 +2751,53 @@
             if (kind === 'E') return unescaped(n);
             return kind === 'C' ? '<code class="ai-md-inline-code">' + _escapeHtml(codes[+n]) + '</code>' : pieces[+n];
         });
+    }
+
+    /** A fence of tildes, a fence without an end, a fence of backticks. */
+    var _MD_FENCE_RE = /^([ \t>]*)(~{3,})([^\n~]*)\n([\s\S]*?)(?:^[ \t>]*\2~*[ \t]*$|$(?![\s\S]))|^([ \t>]*)(`{3,})(?!`)(?![^\n`]*\n?[\s\S]*?\6)([^\n`]*)\n([\s\S]*)|(^|[^`])(`{3,})(?!`)([^\n`]*)\n?([\s\S]*?)\10`*/gm;
+
+    /** The text as the renderer reads it: no null byte, one kind of line break. */
+    function _mdPlain(text) {
+        return String(text).replace(/\x00/g, '\uFFFD').replace(/\r\n?/g, '\n');
+    }
+
+    /**
+     * Up to where a text that is still being written is finished.
+     *
+     * What stands before that place looks the same whatever follows:
+     * ``_mdToHtml(a) + _mdToHtml(b)`` is ``_mdToHtml(a + b)``. It is the last
+     * line after an empty one, outside of code and formulas, that is not
+     * indented and cannot be the next item of a list.
+     *
+     * @param {string} text  From _mdPlain().
+     * @returns {number} 0 when nothing is finished.
+     */
+    function _mdSettled(text) {
+        var end = text.length;
+        function covered(part) { return new Array(part.length + 1).join('x'); }
+        var seen = text.replace(_MD_FENCE_RE, function (all, a, turn, c, d, e, open, g, h, before, run, k, l, at) {
+            // Code that reaches the end of the text may go on.
+            if (open || at + all.length === text.length) { end = Math.min(end, at); return all; }
+            var kept = a || before || '';          // the indent of a fence counts
+            return kept + covered(all.slice(kept.length));
+        });
+        // A run that is not a fence yet, or that has no partner in its line.
+        var stray = seen.search(/`{3,}|~{3,}/);
+        if (stray >= 0) end = Math.min(end, stray);
+        seen = seen.replace(/(`+)(?!`)[^\n]*?[^`\n]\1(?!`)/g, covered);
+        [/\\\[[\s\S]*?(\\\]|$(?![\s\S]))/g, /\\\([\s\S]*?(\\\)|$(?![\s\S]))/g].forEach(function (formula) {
+            seen = seen.replace(formula, function (all, close, at) {
+                if (!close) end = Math.min(end, at);
+                return covered(all);
+            });
+        });
+        var place = 0, m, line = /\n[ \t]*\n(?=\S)/g;
+        while ((m = line.exec(seen)) && line.lastIndex <= end) {
+            // "1", "-" and "2)" may become the marker of an item.
+            if (!/^(?:[-*+]|\d{1,9}(?:[.)]|$))(?:[ \t\n]|$)/.test(seen.slice(line.lastIndex, line.lastIndex + 12)) &&
+                    !/^\d{1,9}[.)]?$/.test(seen.slice(line.lastIndex))) place = line.lastIndex;
+        }
+        return place;
     }
 
     /**
@@ -4993,7 +5041,7 @@
         note.setAttribute('role', 'status');
         note.textContent = summary;
         body.appendChild(note);
-        body.scrollTop = body.scrollHeight;
+        _showEnd(body);
     }
 
     // ── Egress redaction ──────────────────────────────────────────────────────
@@ -5163,7 +5211,7 @@
         note.setAttribute('role', 'status');
         note.textContent = summary;
         body.appendChild(note);
-        body.scrollTop = body.scrollHeight;
+        _showEnd(body);
     }
 
     /** What the reader is told when a page hides text from them; '' for none. */
@@ -5185,7 +5233,7 @@
         note.setAttribute('role', 'status');
         note.textContent = summary;
         body.appendChild(note);
-        body.scrollTop = body.scrollHeight;
+        _showEnd(body);
     }
 
     /**
@@ -20576,7 +20624,7 @@
                 }
             );
         });
-        body.scrollTop = body.scrollHeight;
+        _showEnd(body);
     }
 
     // ── R7: keyboard shortcut parsing ─────────────────────────────────────────
@@ -27081,7 +27129,7 @@
         var last = body.querySelector('.ai-assistant-panel-model-notice:last-child');
         if (last) last.remove();
         body.appendChild(note);
-        body.scrollTop = body.scrollHeight;
+        _showEnd(body);
     }
 
     async function _fetchModelCatalog(origin) {
@@ -48850,7 +48898,9 @@
     }
 
     function _renderBubble(body, text, role, question, ts, canonicalText, turnMeta) {
-        var bubble = document.createElement('div');
+        // An answer that was shown while it was written is in the page already.
+        var grown = role === 'assistant' && turnMeta && turnMeta.bubble;
+        var bubble = grown || document.createElement('div');
         bubble.className = 'ai-assistant-panel-bubble ai-assistant-panel-bubble--' + role;
 
         if (role === 'assistant' && turnMeta && turnMeta.restoredActivity) {
@@ -48864,7 +48914,7 @@
             // Render markdown for assistant replies — safe because _mdToHtml
             // escapes all text before applying pattern replacements and only
             // emits known-safe tags.  bubble is NOT user-controlled.
-            bubble.innerHTML = _mdToHtml(text);
+            if (!grown) bubble.innerHTML = _mdToHtml(text);
             // Elided, not omitted: copy/share/export rehydrate through
             // _bubbleRawText, so fidelity is unchanged and the bytes are held once.
             bubble.setAttribute('data-raw', _elideFileBodiesForRaw(text));
@@ -49002,7 +49052,7 @@
             bubble.textContent = text;
         }
 
-        body.appendChild(bubble);
+        if (!grown) body.appendChild(bubble);
 
         // User bubble: action row — timestamp + Retry + Edit & resend + Copy.
         //
@@ -51347,7 +51397,7 @@
         var modelLabel = _activityBoundedText(opts.modelLabel || 'selected model', 120) || 'selected model';
         _activityAddStep(st, { id: 'model', kind: 'network', state: 'running', label: 'Contacting ' + modelLabel });
         _activeTurnActivity = st;
-        body.scrollTop = body.scrollHeight;
+        _showEnd(body);
         return st;
     }
 
@@ -51861,7 +51911,7 @@
             el.appendChild(dot);
         }
         body.appendChild(el);
-        body.scrollTop = body.scrollHeight;
+        _showEnd(body);
         return el;
     }
 
@@ -51919,24 +51969,140 @@
             text,
             turnMeta
         );
-        // Read the timestamp just stored — _recordMessage always pushes before
-        // returning and JS is single-threaded, so the last entry is ours.
-        _renderBubble(
-            body,
-            text,
-            role,
-            undefined,
-            _transcript[_transcript.length - 1].ts,
-            (typeof recordText === 'string' ? recordText : text),
-            role === 'user' ? {
-                resources: _transcript[_transcript.length - 1].resources,
-                resourceRuntime: _transcript[_transcript.length - 1].resourceRuntime
-            } : turnMeta
-        );
-        // _renderBubble already appended: bubble → action row → feedback block.
-        // No further DOM manipulation needed here.
+        // _recordMessage always pushes before returning and JS is
+        // single-threaded, so the last entry is ours.
+        var entry = _transcript[_transcript.length - 1];
+        function show() {
+            // Appends: bubble → action row → feedback block.
+            _renderBubble(body, text, role, undefined, entry.ts, (typeof recordText === 'string' ? recordText : text),
+                role === 'user' ? { resources: entry.resources, resourceRuntime: entry.resourceRuntime } : turnMeta);
+        }
+        // The question is the reader's own act. An answer does not pull down
+        // somebody who has scrolled up meanwhile.
+        if (role !== 'user') { _keepEnd(body, show); return; }
+        show();
+        _showEnd(body);
+    }
 
-        body.scrollTop = body.scrollHeight;
+    // ── An answer while it is written ─────────────────────────────────────────
+
+    /** Where _showEnd left the view, and whether the reader has gone up from there. */
+    var _endShownAt = 0, _readsAbove = false;
+
+    /**
+     * Show the end of the conversation, at once.
+     *
+     * The style of the panel lets scrolling glide. A glide that starts anew with
+     * every line never arrives, and looks like a reader who has scrolled up.
+     */
+    function _showEnd(body) {
+        body.scrollTo({ top: body.scrollHeight, behavior: 'instant' });
+        _endShownAt = body.scrollTop;
+        _readsAbove = false;
+    }
+
+    /**
+     * Change the conversation and keep its end in view, for a reader who is there.
+     *
+     * Somebody who has scrolled up reads, and is not pulled down again before
+     * they come back to the end. The distance from the end does not tell: it
+     * also grows with every line, and with the field for the question.
+     *
+     * @param {HTMLElement} body  The scrolling part of the panel.
+     * @param {Function} change
+     */
+    function _keepEnd(body, change) {
+        if (body.scrollTop < _endShownAt) _readsAbove = true;
+        if (body.scrollHeight - body.clientHeight - body.scrollTop <= 4) _readsAbove = false;
+        change();
+        if (!_readsAbove) _showEnd(body);
+    }
+
+    /**
+     * Show an answer while it is written.
+     *
+     * A finished paragraph, list or piece of code is put into the page once and
+     * stays: it can be selected and copied while the rest arrives. Only the end is
+     * drawn again, and code that is still growing gets its new letters. Drawing
+     * takes at most a fifth of the time, so a fast model cannot freeze the page.
+     *
+     * @param {HTMLElement} body  The scrolling part of the panel.
+     * @param {HTMLElement} bubble
+     * @param {Function} settled  Called when another part is finished.
+     * @returns {{show: Function, wait: Function, finish: Function, stop: Function}}
+     */
+    function _growingAnswer(body, bubble, settled) {
+        var text = '', from = 0, html = '';
+        var mark = document.createComment('');    // what stands after it is not finished
+        var code = null;                          // the code that is growing: {run, at, shown, node}
+        var timer = 0, last = 0, cost = 0;
+
+        function put(part, before) {
+            var box = document.createElement('div'), out = _mdToHtml(part);
+            box.innerHTML = out;
+            while (box.firstChild) bubble.insertBefore(box.firstChild, before);
+            return out;
+        }
+
+        function draw() {
+            var began = performance.now(), more = false;
+            clearTimeout(timer);
+            timer = 0;
+            _keepEnd(body, function () {
+                var rest = text.slice(from);
+                if (code && rest.indexOf(code.run, code.at) < 0) {
+                    code.node.appendData(rest.slice(code.shown));
+                    code.shown = rest.length;
+                    return;
+                }
+                if (mark.parentNode !== bubble) { bubble.textContent = ''; bubble.appendChild(mark); }
+                while (mark.nextSibling) bubble.removeChild(mark.nextSibling);
+                var cut = _mdSettled(rest);
+                if (cut) {
+                    html += put(rest.slice(0, cut), mark);
+                    from += cut;
+                    rest = rest.slice(cut);
+                    more = true;
+                }
+                put(rest, null);
+                // Code at the start of a line whose fence has no end.
+                var open = /(?:^|\n)(`{3,})(?!`)[^\n`]*\n(?![\s\S]*\1)/.exec(rest);
+                var codes = open && bubble.lastElementChild ? bubble.lastElementChild.querySelectorAll('code') : [];
+                code = null;
+                if (codes.length) {
+                    var node = codes[codes.length - 1];
+                    code = { run: open[1], at: open.index + open[0].length, shown: rest.length,
+                        node: node.firstChild || node.appendChild(document.createTextNode('')) };
+                }
+                _enhanceCodeBlocks(bubble);
+            });
+            if (more) settled();
+            last = performance.now();
+            cost = last - began;
+        }
+
+        return {
+            /** The whole answer so far. */
+            show: function (soFar) {
+                text = _mdPlain(soFar);
+                if (!timer) timer = setTimeout(draw, Math.max(0, last + Math.max(40, 4 * cost) - performance.now()));
+            },
+            /** A word for the time before the first one of the answer. */
+            wait: function (word) { if (!text) bubble.textContent = word; },
+            /** The answer is complete. It ends as it would look after a reload. */
+            finish: function (all) {
+                clearTimeout(timer);
+                text = _mdPlain(all);
+                var whole = _mdToHtml(text), rest = _mdToHtml(text.slice(from));
+                _keepEnd(body, function () {
+                    if (mark.parentNode !== bubble || html + rest !== whole) { bubble.innerHTML = whole; return; }
+                    while (mark.nextSibling) bubble.removeChild(mark.nextSibling);
+                    put(text.slice(from), null);
+                    bubble.removeChild(mark);
+                });
+            },
+            stop: function () { clearTimeout(timer); }
+        };
     }
 
     // ── Panel submit ──────────────────────────────────────────────────────────
@@ -52959,7 +53125,11 @@
 
         var streamBubble = document.createElement('div');
         streamBubble.className = 'ai-assistant-panel-bubble ai-assistant-panel-bubble--assistant ai-assistant-panel-bubble--streaming';
-        if (panelBody) panelBody.appendChild(streamBubble);
+        panelBody.appendChild(streamBubble);
+        // As soon as a complete fenced file appears, publish its bounded
+        // preview into the latest-revision ledger, so a reader can inspect
+        // it while the rest of the answer is still arriving.
+        var growing = _growingAnswer(panelBody, streamBubble, function () { _syncExplicitCodeArtifacts(streamBubble, activity); });
 
         var accumulated = '';
         var reader;
@@ -53086,24 +53256,13 @@
                             var delta = parsed.choices && parsed.choices[0] && parsed.choices[0].delta;
                             if (delta && !delta.content && !accumulated && (delta.reasoning || delta.reasoning_content)) {
                                 // It may think for a minute; an empty bubble looks broken.
-                                streamBubble.textContent = 'Thinking\u2026';
+                                growing.wait('Thinking\u2026');
                             } else if (delta && typeof delta.content === 'string') {
                                 accumulated += delta.content;
                                 // Stub diagnostics are small and security-sensitive. Buffer
                                 // them until identity validation so a stale mirror→echo reply
                                 // never flashes as trusted diagnostic output.
-                                if (!validatingStub) {
-                                    streamBubble.innerHTML = _mdToHtml(accumulated);
-                                    streamBubble.setAttribute('data-raw', _elideFileBodiesForRaw(accumulated));
-                                    _enhanceCodeBlocks(streamBubble);
-                                    // As soon as a complete fenced file appears, publish its
-                                    // bounded preview into the latest-revision ledger. This is
-                                    // independent of the final answer cards, so a reader can
-                                    // inspect a generated file while the rest of the response
-                                    // is still arriving.
-                                    _syncExplicitCodeArtifacts(streamBubble, activity);
-                                    if (panelBody) panelBody.scrollTop = panelBody.scrollHeight;
-                                }
+                                if (!validatingStub) growing.show(accumulated);
                             }
                         } catch (_pe) {}
                         sseEventType = 'message';
@@ -53176,6 +53335,7 @@
             // exactly what the reader already saw.
             }
         } finally {
+            growing.stop();
             if (_panelActiveStreamOwner && _panelActiveStreamOwner.reader === reader) _panelActiveStreamOwner = null;
             try { reader.releaseLock(); } catch (_) {}
         }
@@ -53192,124 +53352,14 @@
                 _appendPanelMessage(_requestFailureDisplayText(stubCompatibilityErr), 'error');
                 return;
             }
-            streamBubble.innerHTML = _mdToHtml(accumulated || '(no response)');
-            streamBubble.setAttribute('data-raw', _elideFileBodiesForRaw(accumulated) || '(no response)');
         }
 
         _panelTurnEnsureActive(activity, requestController, requestToken);
-        if (!accumulated) streamBubble.textContent = '(no response)';
-        streamBubble.classList.remove('ai-assistant-panel-bubble--streaming');
-        // Collapsible sections applied ONCE here, post-completion — not on
-        // every chunk during the loop above. See _makeSectionsCollapsible's
-        // docstring for why restructuring around headings mid-stream is
-        // deliberately avoided (open/closed state churn, headings arriving
-        // mid-word, etc.). _enhanceCodeBlocks already runs per-chunk above;
-        // one more pass here is a no-op for it (idempotent) but the code
-        // step-marker counts get one final correctness pass regardless.
-        _enhanceCodeBlocks(streamBubble);
-        _makeSectionsCollapsible(streamBubble);
-        _typesetMath(streamBubble);
-        var streamChangedFiles = _appendArtifactCards(streamBubble, activity);
-        _appendChangedFileSummary(streamBubble, streamChangedFiles, activity);
+        accumulated = accumulated || '(no response)';
+        growing.finish(accumulated);
+        // Before it is recorded: the record keeps the finished activity.
         _activityResponseCompleted(activity);
-        // v2: capture model info before _recordMessage so it is stored in
-        // the transcript entry for export and share-payload attribution.
-        var _streamModelInfo = _getActiveModel(_cfg());
-        // The activity object is passed HERE, and this is the whole reason the
-        // timeline survives a reload. R173T15 added the persistence and its
-        // gate asserted that `entry.activity = activitySummary` existed in the
-        // source -- but nothing asserted that a caller ever supplied
-        // `turnMeta.activity`, and none did, so the feature stored nothing.
-        // The gate now drives _recordMessage for real rather than reading it.
-        _recordMessage('assistant', accumulated || '(no response)', _streamModelInfo,
-            null, { activity: activity });
-        // Read the timestamp just stored — same single-threaded guarantee as
-        // _appendPanelMessage: the last _transcript entry is this streamed reply.
-        var streamTs = _transcript[_transcript.length - 1].ts;
-
-        if (panelBody && accumulated) {
-            var acts = document.createElement('div');
-            acts.className = 'ai-assistant-panel-bubble-actions';
-
-            // Timestamp — prepended before Copy so information precedes action.
-            acts.appendChild(_buildBubbleTimeEl(streamTs));
-
-            // Hoist question resolution before Copy so Share can reuse it without
-            // a second _transcript walk — single source of truth, resolved once.
-            // Array.findLast (ES2023): declarative reverse scan — no mutable
-            // sentinel, no manual break — semantically identical to the IIFE
-            // used in the non-streaming _renderBubble path above.
-            // findLast (ES2023) — polyfilled by ai-assistant-compat.js v1.1.0+.
-            // Inline fallback for defence-in-depth when compat load order is uncertain.
-            var _lastUser = (typeof _transcript.findLast === 'function')
-                ? _transcript.findLast(function (m) { return m.role === 'user'; })
-                : (function () {
-                    for (var _fi = _transcript.length - 1; _fi >= 0; _fi--) {
-                        if (_transcript[_fi].role === 'user') { return _transcript[_fi]; }
-                    }
-                    return undefined;
-                }());
-            var retryQ2 = _lastUser ? _lastUser.text : null;
-
-            // Hoist fbIdx2 before share button so its IIFE closure captures
-            // the value and _shareAnswer can look up _feedbackStore[fbIdx2]
-            // and model attribution in _transcript.
-            var fbIdx2 = _answerCount(panelBody);
-            acts.setAttribute('data-answer-row', String(fbIdx2));
-
-            // Copy button
-            var cb2 = document.createElement('button');
-            cb2.className = 'ai-assistant-panel-bubble-action ' +
-                'ai-assistant-panel-bubble-action--copy';
-            cb2.type = 'button';
-            cb2.setAttribute('aria-label', 'Copy this answer');
-            cb2.title = 'Copy this answer';
-            cb2.innerHTML = ICONS.copyAns;
-            var cl2 = document.createElement('span'); cl2.textContent = 'Copy';
-            cb2.appendChild(cl2);
-            (function (ft, bEl) {
-                cb2.addEventListener('click', function () {
-                    copyAnswer(ft, bEl, function () { _flashCopyBtnCopied(cb2); });
-                });
-            }(accumulated, streamBubble));
-            // Same long-press → "Copy" toast fallback as the non-streamed
-            // copy button above, so behaviour can't drift between the two.
-            if (_isTouchDevice()) {
-                _attachLongPress(cb2, null, function () {
-                    showNotification('Copy');
-                }, { hapticTap: null });
-            }
-            acts.appendChild(cb2);
-
-            // ── Quick-rate 👍 👎 (always visible — mobile-first, see CSS D4-c) ──
-            // Row order: time | copy | 👍👎⌃ | more(answer utilities + Home disclosure)
-            (function (idx, txt, q) {
-                var fbkF2 = _buildFbkFloat(idx, txt, q);
-                if (fbkF2) acts.appendChild(fbkF2);
-            }(fbIdx2, accumulated, retryQ2));
-
-            // "⋯ More ▾" — canonical answer menu (utilities + Home disclosure).
-            // Retry stays first so the flat row remains compact on all devices.
-            var moreW2 = _buildBubbleMore(accumulated, {
-                text:        accumulated,
-                question:    retryQ2,
-                bubble:      streamBubble,
-                answerIndex: fbIdx2,
-            }, {
-                question: retryQ2,
-            });
-            acts.appendChild(moreW2);
-
-            panelBody.appendChild(acts);
-
-            // fbIdx2 is hoisted before the share button above — reuse here.
-            var fb2 = _buildFeedbackBlock(fbIdx2, accumulated, retryQ2);
-            if (fb2) {
-                fb2.setAttribute('data-answer-index', String(fbIdx2));
-                panelBody.appendChild(fb2);
-            }
-        }
-        if (panelBody) panelBody.scrollTop = panelBody.scrollHeight;
+        _appendPanelMessage(accumulated, 'assistant', undefined, { activity: activity, bubble: streamBubble });
     }
 
     /**

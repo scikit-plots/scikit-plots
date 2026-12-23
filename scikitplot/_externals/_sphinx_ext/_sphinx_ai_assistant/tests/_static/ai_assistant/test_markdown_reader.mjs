@@ -8,7 +8,8 @@ let pass = 0, fail = 0;
 function t(name, ok, got) { if (ok) { console.log('ok - ' + name); pass++; } else { console.error('not ok - ' + name + (got === undefined ? '' : '\n    ' + JSON.stringify(got))); fail++; } }
 function take(name) { const from = js.indexOf('    function ' + name + '('); return js.slice(from, js.indexOf('\n    }\n', from) + 7); }
 const context = vm.createContext({ _generatedArtifactSafePath: (p) => (p.includes('..') ? '' : p) });
-vm.runInContext(['_escapeHtml', '_parseCodeFenceInfo', '_mdToHtml'].map(take).join('\n'), context);
+const fences = js.slice(js.indexOf('    var _MD_FENCE_RE'), js.indexOf('\n', js.indexOf('    var _MD_FENCE_RE')) + 1);
+vm.runInContext(fences + ['_escapeHtml', '_parseCodeFenceInfo', '_mdPlain', '_mdToHtml'].map(take).join('\n'), context);
 const md = context._mdToHtml;
 // Without our classes and what only the page needs: the form the specification uses.
 const plain = (text) => md(text).replace(/ class="[^"]*"| scope="col"| data-lang="[^"]*"| target="_blank" rel="noopener noreferrer"/g, '')

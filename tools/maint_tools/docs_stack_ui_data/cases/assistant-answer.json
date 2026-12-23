@@ -160,6 +160,57 @@
    ]
   },
   {
+   "id": "answer.used-while-written",
+   "title": "Read and copy the beginning while the rest is still written",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:long",
+    "press | Enter",
+    "wait | 3",
+    "scroll | css: #ai-assistant-panel-body | -9000",
+    "click | css: .ai-assistant-panel-bubble--streaming button[aria-label='Copy code'] >> nth=0",
+    "copied | rate = 1",
+    "wait | 1",
+    "reachable | css: .ai-assistant-panel-bubble--streaming button[aria-label='Copy code'] >> nth=0",
+    "see | css: .ai-assistant-panel-bubble--streaming",
+    "scroll | css: #ai-assistant-panel-body | 90000",
+    "wait | 14",
+    "not-see | css: .ai-assistant-panel-bubble--streaming",
+    "says | css: .ai-assistant-panel-bubble--assistant | The end of the long answer."
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "answer.fast-and-long",
+   "title": "A very long answer from a very fast model does not freeze the page",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:fast",
+    "press | Enter",
+    "wait | 1",
+    "fill | textbox: Your question | Already typing the next one",
+    "wait | 9",
+    "not-see | css: .ai-assistant-panel-bubble--streaming",
+    "says | css: .ai-assistant-panel-bubble--assistant | The end of the long answer.",
+    "holds | textbox: Your question | Already typing the next one"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
    "id": "answer.message-is-visible",
    "title": "A message of the panel is on top of the panel",
    "kind": "normal",
