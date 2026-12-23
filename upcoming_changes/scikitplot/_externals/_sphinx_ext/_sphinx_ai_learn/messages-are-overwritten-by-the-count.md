@@ -46,6 +46,11 @@ Slow answers (10 s for each page, one after the other); a page that is gone afte
 
 Remove `known` from `catalogue.offline` and `catalogue.reading-status-is-confirmed`.
 
+## Seen in the library
+
+Main commit `59d8da66`, Chrome, template and learn, seen twice: after **Remove bookmark** by mistake the record is gone from the page. No
+line names it and nothing takes the press back.
+
 ## Release-note promotion
 
 Required: readers see it.

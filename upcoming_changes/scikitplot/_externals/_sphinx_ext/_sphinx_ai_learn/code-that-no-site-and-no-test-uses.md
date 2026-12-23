@@ -35,6 +35,9 @@ Main commit `e4c01f92`; searched in `scikit-plots`, `learn` and `sphinx-ai-learn
 
 The JSON-first pages of October replaced the directive. Its drafts, its editor and its own way to generate text were never taken out.
 
+`migrate` and `migratePreference` (`topic.js`) look for marks under `learn-page:v1:<site>:<record>:<revision>:`. The revision changes with
+every change of the content, so a published site has not found one since October 2026.
+
 ## Expected behavior
 
 One interface. What the browser tests checked is a case in `docs_stack_ui_data/cases/` or a Node test beside the others.

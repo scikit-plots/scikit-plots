@@ -46,6 +46,16 @@ Main commit `add5799f`, Chrome, template and learn. Each seen twice: `document.a
 
 Remove `known` from `catalogue.keyboard-after-load-more` and `catalogue.keyboard-after-reset`; add a case for a collection.
 
+## Seen in the library
+
+Main commit `59d8da66`, Chrome, template and learn, each seen twice.
+
+- A list box that is closed changes at every arrow. The first one rebuilds the card, so three arrows from *Unread* give *Want to Read* and
+  *Completed* cannot be reached.
+- A mark that another tab changes rebuilds the page and takes the keyboard too.
+
+Case: `library.keyboard-stays`.
+
 ## Release-note promotion
 
 Required: readers notice it.

@@ -38,6 +38,15 @@ Main commit `add5799f`, Chrome, template and learn, `localStorage` refused as wi
 - Not stored: the switch goes back and the message says so: "This browser does not store settings, so the choice was not kept."
 - Collections say once that nothing can be stored.
 
+## Seen in the library
+
+Main commit `59d8da66`, Chrome, template and learn, seen twice.
+
+- A full storage: the reading status of a record shows *Completed* beside "Browser storage is unavailable." After a reload it is *Unread*.
+- Without scripts Bookmarks says "You do not have any bookmarks yet." and Collections says "0" four times. Both are not known.
+
+Case: `library.not-kept`.
+
 ## Verification / acceptance criteria
 
 Remove `known` from `catalogue.switch-not-kept`. A Node test with a storage that throws covers the way back.
