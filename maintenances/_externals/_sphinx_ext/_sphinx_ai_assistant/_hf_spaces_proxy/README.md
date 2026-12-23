@@ -44,13 +44,14 @@ scikit-plots commit together:
 | [learn](https://github.com/scikit-plots/learn) | a copy of `scikitplot/_externals/_sphinx_ext` | **vendor-update** (opens a PR) | `docs/source/scikitplot/_externals/_sphinx_ext/vendor.lock.json` |
 | [sphinx-ai-learn-template](https://github.com/scikit-plots/sphinx-ai-learn-template) | a subset of it, under `vendor/` | **Vendor upstream** (opens a PR; also weekly) | `sphinx-ext.lock.json` |
 | [HF Space scikit-plots/ai](https://huggingface.co/spaces/scikit-plots/ai) | this proxy | **CD 🤗 HF Space proxy** | its newest `Deploy scikit-plots@...` commit |
+| [main documentation](https://scikit-plots.github.io/dev/) | the extensions, in its built pages | the CircleCI pipeline, started by hand on `main` with `run_docs_build` = `true` | the newest commit message of [scikit-plots.github.io](https://github.com/scikit-plots/scikit-plots.github.io/commits/main/dev) |
 
-**CD 📚 Docs stack** (`.github/workflows/ci_docs_stack.yml`) drives all four from this
-repository. Run it from `main`:
+**CD 📚 Docs stack** (`.github/workflows/ci_docs_stack.yml`) drives learn, the template and the
+Space from this repository, and reports the main documentation, too. Run it from `main`:
 
 | action | what it does |
 |---|---|
-| `status` (default; also daily) | a table of each target against this commit: `identical`, `behind by N, no change to <folder>` (current: nothing it copies changed), `behind by N` (stale), `unknown` |
+| `status` (default; also daily) | a table of each target against this commit: `identical`, `up to date` (older, but nothing it copies changed since), `behind by N` (stale), `unknown` |
 | `propose` | starts learn's **vendor-update** and the template's **Vendor upstream** at this commit; each opens its own PR. Automatic on pushes that change the extensions when the repository variable `DOCS_STACK_AUTO_PROPOSE` is `true` |
 | `deploy` | deploys this commit to the Space, only when learn and the template are current; afterwards checks that all three are |
 
@@ -60,7 +61,9 @@ An update day:
 2. **Docs stack** → `propose`, then review and merge the two PRs it links. Read the Docs rebuilds
    learn and the template.
 3. **Docs stack** → `deploy`; approve the `hf-space` environment when asked.
-4. The run's summary ends with every target current. In the Space's startup log,
+4. Start the CircleCI pipeline on `main` with `run_docs_build` = `true`: the main documentation
+   is not rebuilt by itself.
+5. The run's summary ends with every target current. In the Space's startup log,
    `[SITE_PROFILES_LOADED]` shows the fingerprint from the deploy summary.
 
 The same table, from any checkout (no credential; `GITHUB_TOKEN` raises the API rate limit):
@@ -92,6 +95,7 @@ Setup, once:
 | The resync PR shows no checks | A PR opened with `GITHUB_TOKEN` does not start other workflows (a GitHub rule) | The workflow already ran the lock check itself; to run the repository's checks, close and reopen the PR |
 | Downstream run ends "nothing to propose" | The extensions did not change since the commit it already runs | Nothing to do; `status` reports it as current |
 | `deploy` stops at the status job: `not aligned with <sha>: learn (behind by N)` | A resync PR is not merged yet, or was never proposed | Run `propose`, merge both PRs, run `deploy` again |
+| `deploy` succeeds, but the Space still shows an older commit and date | Every file on the Space is the same already, and Hugging Face makes no empty commit. The summary says "Already up to date, nothing was uploaded" | Nothing to do. A change of the assistant in the browser is not on the Space: readers see it when learn and the main documentation are rebuilt |
 | `deploy` waits with "Waiting for review" | The `hf-space` environment has required reviewers | Approve it in the run |
 | `build` is skipped | The workflow was run from a branch other than `main` | Run it from `main` |
 | `HF_SPACE_TOKEN is not set in the hf-space environment` | The secret is missing or is a repository secret | Add it as an *environment* secret of `hf-space` |

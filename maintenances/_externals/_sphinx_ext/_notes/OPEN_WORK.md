@@ -21,7 +21,6 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 10 | `_sphinx_ai_learn/media-files-need-a-place-outside-the-repository.md` | audio only fits into Git, video only on YouTube; a store for each kind of file |
 | 11 | `_sphinx_ai_learn/publication-works-only-with-github.md` | a site on GitLab, Bitbucket or Hugging Face takes no contribution |
 | 12 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md` | dedicated feedback repositories |
-| 13 | `../../../tools/maint_tools/docs-stack-status-misses-the-main-docs.md` | the main documentation falls weeks behind and nothing says so |
 | 14 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
 
 The notes about the studios (`studio-…`, `studios-…`, `drafts-…`) touch the same scripts: one person at a
