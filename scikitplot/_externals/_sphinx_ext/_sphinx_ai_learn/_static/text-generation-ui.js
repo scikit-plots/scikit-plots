@@ -23,6 +23,8 @@
     for(const key of ['reply','answer','text'])if(typeof data[key]==='string'&&data[key].trim())return data[key].trim();
     return'';
   }
+  // The provider stopped because the length limit was reached: the end of the text is missing.
+  function wasCut(data){return data?.choices?.[0]?.finish_reason==='length'||data?.stop_reason==='max_tokens';}
   function canonicalRequest(input){
     input=input&&typeof input==='object'?input:{};
     if(input.contract&&input.contract!==CHAT_CONTRACT)throw new Error('Unsupported text-generation request contract.');
@@ -43,8 +45,9 @@
     // From here on: the model that answered, not the one that was asked first.
     request.model=answer.model;
     const now=activeModel(),model=[knownModel,now].find(m=>m&&m.model===answer.model)||{model:answer.model,label:answer.model,effort:null};
-    const reply=extractReply(payload);if(!reply)throw new Error('The AI runtime returned no text.');
-    return{reply,payload,request,model,endpoint,note:answer.note};
+    const reply=extractReply(payload),cut=wasCut(payload);
+    if(!reply)throw new Error(cut?'The model used the whole length limit for thinking and wrote no text. Choose another model, less effort, or “Deep” for more room.':'The AI runtime returned no text.');
+    return{reply,cut,payload,request,model,endpoint,note:answer.note};
   }
   async function run({userMessage,pageText,pageDescriptor,maxTokens=1400,signal,onSwitch}){
     const model=activeModel();
@@ -125,11 +128,11 @@
         request=response.request;
         const requestedMax=Number(options.maxDraftChars??50000),maxChars=Number.isInteger(requestedMax)&&requestedMax>=1000&&requestedMax<=200000?requestedMax:50000;
         if(response.reply.length>maxChars)throw new Error(workflowMessage(messages,'oversize',`Generated text exceeds the ${maxChars.toLocaleString()}-character draft limit.`,{response,request,profile}));
-        const context={response,request,profile,startState,wanted};
+        const context={response,request,profile,startState,wanted,cut:response.cut};
         const draft=typeof options.createDraft==='function'?await options.createDraft(context):response.reply;
-        const kept=typeof options.saveDraft==='function'?await options.saveDraft(draft,context):null,lost=kept?.stored===false;
+        const kept=typeof options.saveDraft==='function'?await options.saveDraft(draft,context):null,lost=kept?.stored===false,cut=response.cut?workflowMessage(messages,'cut','The answer stopped at the length limit, so its end is missing. Choose “Deep” for more room, or ask for less, and generate again.'):'';
         stage(options.generatedStage||'review');
-        status([workflowMessage(messages,'generated','AI draft ready for human review.',{...context,draft}),lost?window.AI_LEARN_DRAFTS.notStored(kept):'',response.note].filter(Boolean).join(' '),lost?'warning':'success');
+        status([cut||workflowMessage(messages,'generated','AI draft ready for human review.',{...context,draft}),lost?window.AI_LEARN_DRAFTS.notStored(kept):'',response.note].filter(Boolean).join(' '),lost||cut?'warning':'success');
         try{if(typeof options.onGenerated==='function')await options.onGenerated({...context,draft});}catch{}
         return true;
       }catch(error){
@@ -145,6 +148,7 @@
       if(publishing||running)return false;
       const draft=currentDraft();
       if(!draft){status(workflowMessage(messages,'publishMissingDraft','Generate or restore a draft before opening a pull request.'),'warning');sync();return false;}
+      if(options.drafts?.rows().find(row=>row.id===options.draftId?.())?.cut){status('This draft is not sent: '+workflowMessage(messages,'cut','its end is missing.'),'warning');return false;}
       if(!publication||typeof publication.buildRequest!=='function'){status('Publication workflow is unavailable.','error');return false;}
       const confirmation=workflowMessage(messages,'publishConfirm','Send this reviewed draft to the configured publication service for a JSON-only pull request?',{draft});
       if(confirmation&&!window.confirm(confirmation))return false;

@@ -42,7 +42,7 @@ window.fetch = (url, init) => {
   const able = S.providers.filter((p) => p.models.includes(name) && (!route || p.id === route));
   const free = able.filter((p) => !S.refused.includes(p.id));
   if (S.status) return reply({error: {code: 'UPSTREAM_SERVICE_ERROR', message: 'busy'}}, S.status);
-  if (free.length) return reply({choices: [{message: {content: 'by ' + free[0].id}}]});
+  if (free.length) return reply(S.answer || {choices: [{message: {content: 'by ' + free[0].id}}]});
   able.forEach((p) => known.add(p.id));
   return reply({error: {code: 'UPSTREAM_OUT_OF_CREDIT', message: 'No credit left.'}}, 402);
 };
@@ -60,7 +60,7 @@ for (const file of process.argv.slice(3)) vm.runInContext(fs.readFileSync(file, 
     status: (value, state) => said.push([state, value]),
     readProfile: () => ({audiences: ['a'], purposes: ['b']}),
     buildRequest: () => ({contract: text.CHAT_CONTRACT, model: text.activeModel().model, user_message: 'Explain.'}),
-    createDraft: ({response, request}) => { drafted = [response.reply, request.model, response.model.label]; return drafted; }});
+    createDraft: ({response, request}) => { drafted = [response.reply, request.model, response.model.label, response.cut]; return drafted; }});
   out.done = await flow.generate();
   process.stdout.write(JSON.stringify({...out, asked, said, drafted, active: models.getState().active.id}));
 })();
@@ -71,7 +71,7 @@ def studio(**changes):
     """Generate one draft; Hugging Face comes first and has no credit unless told otherwise."""
     scenario = {
         "models": [], "default": SHARED, "fallback": True, "reason": EMPTY, "known": [], "refused": ["huggingface"],
-        "stored": {}, "choose": "", "status": 0, "retires": False,
+        "stored": {}, "choose": "", "status": 0, "retires": False, "answer": None,
         "providers": [{"id": "huggingface", "name": "Hugging Face", "models": [CODER, SHARED]},
                       {"id": "nebius", "name": "Nebius", "models": [DEEP, SHARED]}],
         **changes,
@@ -111,7 +111,7 @@ def test_the_next_model_writes_the_draft_and_is_named_in_it():
     out = studio(models=[CODER, DEEP])
     assert out["first"] == CODER
     assert out["asked"] == [CODER, DEEP]
-    assert out["done"] is True and out["drafted"] == ["by nebius", DEEP, DEEP]
+    assert out["done"] is True and out["drafted"][:3] == ["by nebius", DEEP, DEEP]
     assert ["working", f"No credit left. Asking {DEEP}…"] in out["said"]
     assert out["said"][-1] == ["success", (
         f"AI draft ready for human review. {CODER} could not answer. {DEEP} was used instead.")]
@@ -149,3 +149,29 @@ def test_a_test_model_never_writes_a_draft_in_place_of_a_real_one():
     out = studio(providers=[{"id": "huggingface", "name": "Hugging Face", "models": [CODER]}], default=CODER)
     assert out["asked"] == [CODER] and out["active"] == CODER
     assert out["rows"][0] == [CODER, CODER, "Hugging Face"]  # one provider needs no name in the label
+
+
+def cut(text, **changes):
+    return {"choices": [{"message": {"content": text}, "finish_reason": "length"}], **changes}
+
+
+@pytest.mark.parametrize("answer", [cut("half a sen"), {"content": [{"type": "text", "text": "half a sen"}], "stop_reason": "max_tokens"}])
+def test_an_answer_that_stopped_at_the_limit_is_kept_and_said_to_be_cut(answer):
+    out = studio(refused=[], answer=answer)
+    assert out["drafted"][0] == "half a sen"
+    assert out["drafted"][3] is True
+    state, text = out["said"][-1]
+    assert state == "warning"
+    assert "its end is missing" in text
+
+
+def test_a_complete_answer_is_not_called_cut():
+    out = studio(refused=[], answer={"choices": [{"message": {"content": "all"}, "finish_reason": "stop"}]})
+    assert out["drafted"][3] is False
+    assert out["said"][-1][0] == "success"
+
+
+def test_a_model_that_only_thought_is_named_as_that():
+    out = studio(refused=[], answer=cut(""))
+    assert out["drafted"] is None
+    assert "used the whole length limit for thinking" in out["said"][-1][1]

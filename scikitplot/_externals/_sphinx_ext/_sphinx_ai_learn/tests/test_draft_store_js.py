@@ -226,3 +226,11 @@ def test_an_old_draft_stays_where_it_is_when_the_store_fails():
     assert run(TAKE + """
       disk.broken = true; await take(); return [s.rows()[0].stored, Object.keys(old).sort()];
     """) == [False, ["p:r1:x", "p:r3:y"]]
+
+
+def test_a_draft_without_its_end_is_marked_until_the_reader_edits_it():
+    assert run("""
+      const s = tab().open('s'), one = await make(s, 'one', 'A', {cut: true}), two = await make(s, 'two', 'A', {cut: 'yes'});
+      const marks = [one.cut, two.cut]; await s.update(one.id, {state: 'archived'}); marks.push(disk.rows[one.id].cut);
+      await s.update(one.id, {draft: {title: 'complete'}}); return [...marks, disk.rows[one.id].cut];
+    """) == [True, False, True, False]

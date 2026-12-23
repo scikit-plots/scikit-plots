@@ -151,6 +151,12 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
       "old": "key.startsWith(begins) && key.endsWith(ends)",
       "new": "key.startsWith(begins)"
+    },
+    {
+      "label": "a completed draft stays marked as cut",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "changes.cut = false;",
+      "new": ""
     }
   ]
 }

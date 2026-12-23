@@ -75,12 +75,13 @@
     const changed = () => { channel?.postMessage(scope); tell(); };
     channel?.addEventListener('message', event => { if (event.data === scope) read(); });
 
-    async function add({title, draft, request = '', model = '', base_revision = '', created_at = ''}) {
+    async function add({title, draft, request = '', model = '', base_revision = '', created_at = '', cut = false}) {
       const row = {
         contract: CONTRACT, scope, state: 'draft', title: String(title).slice(0, 200), draft,
         request: String(request), model: String(model).slice(0, 200), base_revision: String(base_revision).slice(0, 200),
         id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
         created_at: Number.isNaN(Date.parse(created_at)) ? new Date().toISOString() : created_at, message: '',
+        cut: cut === true,  // The end of the text is missing.
       };
       // The place in the list and the number of the version come from what is there,
       // not from the clock, which can go back.
@@ -120,6 +121,7 @@
       if (typeof fields.message === 'string') changes.message = fields.message.slice(0, 1200);
       if (fields.draft && typeof fields.draft === 'object') {
         changes.draft = fields.draft;
+        changes.cut = false;  // The reader has worked on the text.
         if (typeof fields.draft.title === 'string') changes.title = fields.draft.title.slice(0, 200);
       }
       let next = {...row, ...changes};
@@ -207,7 +209,7 @@
       };
       select.replaceChildren(option('', published), ...rows.map(row => option(row.id, [
         `Draft ${row.order}`, dateOf(row), row.model, row.state === 'sent' ? 'sent for review' : '',
-        row.stored ? '' : 'not saved', row.base_revision !== revision ? 'made for an earlier build' : '',
+        row.stored ? '' : 'not saved', row.cut ? 'the end is missing' : '', row.base_revision !== revision ? 'made for an earlier build' : '',
       ].filter(Boolean).join(' · '))));
       select.value = id; label.hidden = !rows.length;
     };

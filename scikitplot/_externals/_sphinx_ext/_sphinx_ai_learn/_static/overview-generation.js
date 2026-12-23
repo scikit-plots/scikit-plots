@@ -57,7 +57,7 @@
       if((next?row.id:'')!==openId){if(pubStatus)pubStatus.textContent=row?.message||unsent;if(pubLink){pubLink.hidden=true;pubLink.replaceChildren();}}
       openId=next?row.id:'';draft=next;shown(openId);renderDraft();
     }
-    async function keep(next,request){next=safeDraft(next);if(!next)throw new Error('The AI overview draft is incomplete or exceeds the local text limits.');const row=await store.add({title:'Overview',draft:next,request,model:next.model,base_revision:revision});show(row.id);return row;}
+    async function keep(next,request,cut){next=safeDraft(next);if(!next)throw new Error('The AI overview draft is incomplete or exceeds the local text limits.');const row=await store.add({title:'Overview',draft:next,request,cut,model:next.model,base_revision:revision});show(row.id);return row;}
     function renderDraft(){if(!draft){if(result)result.hidden=true;if(openButton)openButton.textContent='Generate AI Overview';if(run)run.textContent='Generate AI Overview';workflow?.sync();return;}renderPlain(output,draft.body);if(result)result.hidden=false;if(openButton)openButton.textContent='Review AI Overview';if(run)run.textContent='Regenerate AI Overview';const p=one(panel,'[data-overview-provenance]');if(p)p.textContent='AI-generated · '+String(draft.model||'model');workflow?.sync();stage('review');}
     const runtime=api();
     workflow=runtime?.createWorkflow?.({
@@ -77,7 +77,7 @@
       generatedStage:'review',
       publishedStage:'handoff',
       createDraft:({response,profile,startState})=>{const contextState=startState||selectedContextState();return{contract:'learn.page-overview-draft.v1',body:response.reply,model:response.model.model,generated_at:new Date().toISOString(),base_revision:String(data.revision||''),profile,contexts:contextState.contexts,source_ids:contextState.source_ids,depth:contextState.depth,guidance:contextState.guidance};},
-      saveDraft:(next,context)=>keep(next,context.wanted),
+      saveDraft:(next,context)=>keep(next,context.wanted,context.cut),
       onGenerated:()=>result?.scrollIntoView({block:'nearest'}),
       publication:{
         statusNode:pubStatus,

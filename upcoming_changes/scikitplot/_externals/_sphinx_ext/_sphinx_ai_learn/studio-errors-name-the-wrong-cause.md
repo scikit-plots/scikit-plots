@@ -24,17 +24,15 @@ Observed in a real browser with a fake provider for each case:
 | What happened | What the studio says |
 |---|---|
 | No Topic chosen in a media studio, instructions written | "Choose context and provide document instructions." |
-| The reply was cut by the length limit (`finish_reason: length`) | "The AI returned invalid draft JSON. Try again" |
-| A reasoning model used its whole budget thinking | "The AI runtime returned no text." |
+| A document was cut by the length limit (`finish_reason: length`) | nothing: it is reported as "ready" |
 | GitHub refuses the publication (403) | the button stays enabled and invites the same failure |
 
-`finish_reason` is read nowhere in `_static/*.js` or in the proxy's
-`_document_generation.py`, so a cut document is also reported as "ready".
+The text studios, sections and overviews read the reason since #1369. The proxy's
+`_document_generation.py` does not return it.
 
 ## Root cause / current understanding
 
-Verified: the validators return one sentence for several conditions, and nothing reads
-`finish_reason`. Since #1297 an error keeps the proxy's `code` and `status`
+Verified: the validators return one sentence for several conditions. Since #1297 an error keeps the proxy's `code` and `status`
 (`runtimeError` in `generation-ui.js`); refusals by a provider and the default model
 are repaired there.
 
@@ -42,8 +40,8 @@ are repaired there.
 
 - Each condition has its own message with the next step, next to the field it is
   about, and the field gets the focus.
-- A cut reply is said to be cut. The studio offers *Continue with a longer limit*
-  once, keeps the partial text, and never marks it ready.
+- A cut document is said to be cut, is kept, and is not published before the reader
+  completes it, as a section is.
 - After `destination-refused`, *Propose for publication* gives way to *Download the
   request*, with the reason.
 

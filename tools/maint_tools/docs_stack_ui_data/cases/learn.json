@@ -329,7 +329,6 @@
    "title": "The model stopped in the middle: the reader is told so",
    "kind": "failure",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md",
    "steps": [
     "open | new topic",
     "click | button: Try a different model",
@@ -337,12 +336,12 @@
     "fill | label: Creation brief… | Explain gradient descent to a beginner",
     "click | button: Generate Now",
     "wait | 2",
-    "says | css: [data-generation-status-message] | stopped"
+    "says | css: [data-generation-status-message] | The answer stopped at the length limit"
    ]
   },
   {
    "id": "learn.no-text",
-   "title": "The model returned no text",
+   "title": "The model used its whole budget for thinking",
    "kind": "failure",
    "effect": "model",
    "steps": [
@@ -352,7 +351,7 @@
     "fill | label: Creation brief… | Explain gradient descent to a beginner",
     "click | button: Generate Now",
     "wait | 2",
-    "says | css: [data-generation-status-message] | no text"
+    "says | css: [data-generation-status-message] | used the whole length limit for thinking"
    ]
   },
   {
@@ -679,6 +678,28 @@
     "click | button: Delete AI draft…",
     "says | css: .learn-message | The published text is shown",
     "not-see | css: .learn-section[data-state=ai-draft]"
+   ]
+  },
+  {
+   "id": "learn.section-cut",
+   "title": "A section whose end is missing is not published until the reader completes it",
+   "kind": "failure",
+   "effect": "publish",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-generate]",
+    "click | css: [data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']",
+    "click | menuitem: demo/short…",
+    "click | css: [data-section-ai-run]",
+    "says | css: [data-section-ai-status] | its end is missing",
+    "says | css: .learn-drafts-shown | the end is missing",
+    "click | css: [data-section-ai-publish]",
+    "says | css: [data-section-ai-status] | This draft is not sent",
+    "sent | publication | 0",
+    "click | button: Edit section",
+    "fill | css: .learn-section[data-state=ai-draft] [name=body] | A complete text.",
+    "click | button: Save changes",
+    "not-says | css: .learn-drafts-shown | the end is missing"
    ]
   },
   {

@@ -94,6 +94,30 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/endpoint-runtime.js",
       "old": ".concat(out.offers.filter(function (o) { return !o.reason; }).map(offered),\n          out.offers.filter(function (o) { return o.reason; }).map(offered));",
       "new": ".concat(out.offers.filter(function (o) { return o.reason; }).map(offered),\n          out.offers.filter(function (o) { return !o.reason; }).map(offered));"
+    },
+    {
+      "label": "a cut answer counts as complete",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+      "old": "data?.choices?.[0]?.finish_reason==='length'||",
+      "new": ""
+    },
+    {
+      "label": "only one provider format is read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+      "old": "||data?.stop_reason==='max_tokens'",
+      "new": ""
+    },
+    {
+      "label": "a model that only thought is not named",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+      "old": "throw new Error(cut?",
+      "new": "throw new Error(false?"
+    },
+    {
+      "label": "a cut answer is announced as ready",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/text-generation-ui.js",
+      "old": "lost||cut?'warning':'success'",
+      "new": "lost?'warning':'success'"
     }
   ]
 }
