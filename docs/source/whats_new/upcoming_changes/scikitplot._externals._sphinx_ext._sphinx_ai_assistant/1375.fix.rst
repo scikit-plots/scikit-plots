@@ -1,0 +1,2 @@
+- AI assistant: a question about a long answer reaches the model together with
+  that answer. Before, turns longer than the limit of the proxy were left out.
