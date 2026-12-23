@@ -1,0 +1,3 @@
+- A deploy to the Hugging Face Space says when the Space already had the same
+  files and nothing was uploaded, and the docs stack's table has a row for the
+  main documentation, which has to be rebuilt by hand.
