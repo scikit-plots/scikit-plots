@@ -832,6 +832,33 @@
    ]
   },
   {
+   "id": "learn.section-desk",
+   "title": "A section gets its desk when it is opened, and two can be written side by side",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "count | css: [data-section-ai-panel] | 0",
+    "click | css: [data-section=summary] [data-generate]",
+    "says | css: [data-section=summary] h4 | Generate Summary",
+    "click | css: [data-section=glossary] [data-generate]",
+    "count | css: [data-section-ai-panel] | 2",
+    "click | css: [data-section=summary] [data-section-ai-run]",
+    "click | css: [data-section=glossary] [data-section-ai-run]",
+    "says | css: [data-section=summary] [data-section-ai-status] | AI draft ready",
+    "says | css: [data-section=glossary] [data-section-ai-status] | AI draft ready",
+    "sent | chat | 2",
+    "reload",
+    "count | css: [data-section-ai-panel] | 0",
+    "says | css: [data-section=summary] [data-state-label] | AI draft",
+    "says | css: [data-section=glossary] [data-state-label] | AI draft"
+   ]
+  },
+  {
    "id": "learn.section-lists",
    "title": "A list is a list: published, in a draft, and after going back to the published text",
    "kind": "normal",

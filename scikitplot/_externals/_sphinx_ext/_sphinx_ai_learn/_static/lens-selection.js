@@ -1,8 +1,6 @@
+/* Says for each group of lenses, and for all together, what is chosen. */
 (function () {
   'use strict';
-
-  var profiles = document.querySelectorAll('[data-ai-lens-profile]');
-  if (!profiles.length) return;
 
   function checkboxLabel(input) {
     var label = input.closest('label');
@@ -69,12 +67,10 @@
     }
   }
 
-  profiles.forEach(function (profile) {
-    if (profile.dataset.aiLensSummaryBound === 'true') return;
-    profile.dataset.aiLensSummaryBound = 'true';
-    profile.addEventListener('change', function (event) {
-      if (event.target && event.target.matches('.learn-ai-choice-grid input[type="checkbox"]')) updateProfile(profile);
-    });
-    updateProfile(profile);
+  // Also for profiles that come later, such as the desk of a section.
+  document.addEventListener('change', function (event) {
+    var profile = event.target.closest('[data-ai-lens-profile]');
+    if (profile) updateProfile(profile);
   });
+  document.querySelectorAll('[data-ai-lens-profile]').forEach(updateProfile);
 }());

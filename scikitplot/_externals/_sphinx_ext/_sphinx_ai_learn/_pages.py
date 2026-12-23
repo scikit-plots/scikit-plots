@@ -110,8 +110,19 @@ class Component(nodes.General, nodes.Element):
 
 
 def visit_marker(translator, node):
+    payload = node["payload"]
     translator.body.append(
-        render(translator, "page-data.html", {"payload": safe_json(node["payload"])})
+        render(
+            translator,
+            "page-data.html",
+            {
+                "payload": safe_json(payload),
+                "has_desk": any(
+                    section.get("generation", {}).get("mode") == "chat"
+                    for section in payload["sections"]
+                ),
+            },
+        )
     )
     raise nodes.SkipNode
 

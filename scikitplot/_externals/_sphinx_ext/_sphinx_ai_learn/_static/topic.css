@@ -832,9 +832,6 @@ html[data-theme="dark"] .learn-section-ai,body[data-theme="dark"] .learn-section
 .learn-section-ai-flow li[data-state="current"] { border-color:color-mix(in srgb,var(--learn-accent) 58%,var(--learn-line)); box-shadow:0 0 0 1px color-mix(in srgb,var(--learn-accent) 16%,transparent); }
 .learn-section-ai-flow li[data-state="pending"] { opacity:.72; }
 
-.learn-section-legacy-note { margin:.85rem 0; padding:.72rem .78rem; border:1px solid color-mix(in srgb,var(--pst-color-warning,#a45b10) 45%,var(--learn-line)); border-radius:9px; background:color-mix(in srgb,var(--pst-color-warning,#a45b10) 7%,var(--pst-color-background,#fff)); }
-.learn-section-legacy-note p { margin:0 0 .55rem; color:var(--pst-color-text-muted,inherit); }
-.learn-section-legacy-note .learn-actions { margin:0; }
 
 /* v32: evidence-aware AI text workflows and record creation studios. */
 .learn-evidence-review {

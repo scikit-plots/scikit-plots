@@ -1,8 +1,19 @@
+{# The desk of a section: edit a draft, ask for a new one, hand it over. It is in a page once;
+   section-generation.js gives a section a copy when somebody opens it. #}
+<template data-section-desk>
+<form class="learn-edit" data-ai-edit hidden>
+<label>Draft heading<input aria-label="Draft heading" name="title" maxlength="200" required></label>
+<label>AI draft text <textarea aria-label="AI draft text" name="body" maxlength="50000" rows="10"></textarea></label>
+<label>Generation instructions<textarea aria-label="Generation instructions" name="instructions" maxlength="4000" rows="4"></textarea></label>
+<label>Start expanded <input aria-label="Start expanded" name="expanded" type="checkbox"></label>
+<p>Editing is available only for this browser's AI draft. Saving changes marks the draft AI-assisted; published catalog text remains unchanged.</p>
+<div class="learn-actions"><button type="submit">Save changes</button><button type="button" data-cancel-edit>Cancel</button></div>
+</form>
 <div class="learn-section-ai" data-section-ai-panel hidden>
   <div class="learn-section-ai-heading">
     <div>
       <p class="learn-kicker">AI draft workflow</p>
-      <h4>Generate {{ spec.title|e }}</h4>
+      <h4 data-section-ai-title></h4>
     </div>
     <span class="learn-section-ai-badge">Private draft</span>
   </div>
@@ -15,15 +26,8 @@
   {% set flow_final_stage = 'export' %}
   {% set flow_handoff_detail = 'Copy / export' %}
   {% include "learn/generation-private-flow.html" %}
-  {% set request_meta_label = 'Section generation request contract' %}
-  {% set request_meta_items = [
-    {'label':'Workflow','value':spec.generation.workflow_id|default('learn.section-generation.v2')},
-    {'label':'Skill','value':spec.generation.skill|default('record-synthesis')},
-    {'label':'Agent role','value':spec.generation.agent|default('learning-section-agent')}
-  ] %}
-  {% include "learn/generation-request-meta.html" %}
   {% set generation_kind = 'section' %}
-  {% set authority_id = 'section-' ~ spec.id %}
+  {% set authority_id = 'section' %}
   {% set authority_embedded = true %}
   {% set authority_title = 'Generation authority' %}
   {% set authority_help = 'The shared AI Assistant model creates this private section draft; publication remains separate.' %}
@@ -47,7 +51,7 @@
     <select name="ai-depth" data-section-ai-depth><option value="concise">Concise</option><option value="balanced" selected>Balanced</option><option value="deep">Deep</option></select>
   </label>
   <label class="learn-section-ai-instructions">Additional guidance
-    <textarea name="generation-instructions" data-section-ai-instructions maxlength="4000" rows="4">{{ content.instructions|default('')|e }}</textarea>
+    <textarea name="generation-instructions" data-section-ai-instructions maxlength="4000" rows="4"></textarea>
   </label>
   <p class="learn-meta">Catalog context and attached Source metadata are sent only to the configured Assistant endpoint. URLs are references; this browser does not fetch them for the model.</p>
   {% include "learn/publication-credit.html" %}
@@ -59,3 +63,4 @@
   <p class="learn-meta" data-section-ai-publication-status role="status" aria-live="polite">Local only · publication not requested.</p>
   <p class="learn-meta" data-section-ai-publication-link hidden></p>
 </div>
+</template>

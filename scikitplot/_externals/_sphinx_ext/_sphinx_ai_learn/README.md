@@ -541,9 +541,9 @@ of selections across active lens groups. The visible preview stays compact on
 small screens while the live region's accessible label contains the complete
 selected-label list.
 
-`lens-selection.js` is registered after the generation controllers so its first
-pass reflects browser-restored draft state. User checkbox changes then update the
-group and profile summaries live.
+`lens-selection.js` counts the choices when the page is ready and again after each
+change, also in a profile that comes later. `restoreLensProfile()` tells it when a
+script has changed the choices.
 
 All creation studios share the same numbered steps:
 
@@ -585,6 +585,11 @@ quick model switching, effort/readout state, and synchronization. A studio reads
 the chosen model with `assistantModelSnapshot()`. One model API subscription updates every
 visible authority picker, including hidden nested generation panels; do not create
 one subscription per section.
+
+The desk of a section (`section-desk.html`: the request, the form to edit a draft, the
+way to a pull request) is in a page once, as a `<template>`. `section-generation.js`
+gives a section a copy when somebody opens it, with names that are unique in the page.
+Do not put a form into `section-end.html`: a topic has more than 20 sections.
 
 Page-level AI Overview and in-place section generation use the same embedded
 Generation authority, lens helpers, and **text-generation workflow kernel**.

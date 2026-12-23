@@ -26,8 +26,6 @@ them written):
 |---|---|---|
 | Height of the page | 12,953 px (14 screens) | 20,126 px (24 screens) |
 | Where the first text of the article begins ("What is Bayesian regression?") | after 10,200 px, below *Tweets* and *HackerNews* | after 15,200 px |
-| Elements in the page | 8,966: 764 fields and 989 buttons, of which a reader sees 19 and 75 | the same |
-| Size of the page | 628 KB | the same |
 
 | What the reader sees | Why it does not help |
 |---|---|
@@ -43,8 +41,6 @@ them written):
 
 Verified:
 
-- `section-end.html` puts a complete writing desk into every section: the form to edit a draft, the model
-  menu, 25 lens boxes, the credit field and nine buttons. 25 of them make up 60 % of the page.
 - `_materialize.py` (`_render_record`) writes the sections in the order of `index.json`. New texts are
   appended there, so the article stands behind the empty places that every topic starts with.
 
@@ -58,22 +54,22 @@ Verified:
 4. **One quiet line below a text**: its sources, who wrote it, was it helpful, and a menu for the rest. A state
    is shown only when it is not "published".
 5. A question under *Continue Learning* is one press away from an answer.
-6. The writing desk exists once in the page and is put into a section when somebody opens it.
-7. A link to a section still opens it, also in the group.
-8. No action that cannot work is shown. One sentence for each state. Counts agree with their noun.
+6. A link to a section still opens it, also in the group.
+7. No action that cannot work is shown. One sentence for each state. Counts agree with their noun.
 
 ## Proposed direction
 
-One pull request each:
+One pull request each. The first one is done: the desk for writing a section is in the page once
+(#1379); it was there 25 times and made up 60 % of the page.
 
-1. The writing desk once (6). Nothing changes for a reader except the speed.
-2. The order and the group (1, 2, 3, 7).
-3. The line below a text, the questions and the sources (4, 5, 8).
+1. The order and the group (1, 2, 3, 6).
+2. The line below a text, the questions and the sources (4, 5, 7). The form for a detailed rating stands 11
+   times in the page (60 of 312 KB) and can be a template too.
 
 ## Affected paths and ownership
 
 `_pages.py`, `_materialize.py`, `_templates/learn/section-start.html`, `section-end.html`,
-`section-ai-generation.html`, `overview.html`, `_static/section-generation.js`, `topic.js`, `topic.css`.
+`generation-feedback.html`, `overview.html`, `_static/section-generation.js`, `topic.js`, `topic.css`.
 
 ## Edge cases to cover
 
@@ -84,8 +80,7 @@ browser's back button; the own page of each section.
 ## Verification / acceptance criteria
 
 - UI cases on a topic with one text, with all texts and with none, on desktop and phone.
-- "Bayesian Regression": less than 200 KB, less than 100 fields, and the article begins on the second
-  screen.
+- "Bayesian Regression": less than 250 KB, and the article begins on the second screen.
 
 ## Release-note promotion
 

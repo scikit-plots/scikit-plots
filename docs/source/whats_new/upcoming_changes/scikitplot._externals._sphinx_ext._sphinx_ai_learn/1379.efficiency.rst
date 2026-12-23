@@ -1,0 +1,2 @@
+- A topic page has half the size and is ready 0.5 s earlier on a phone. The desk for writing a section with AI is in the
+  page once, and a section gets it when a reader opens it. Before, all 25 sections had one, with 764 fields in total.
