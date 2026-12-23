@@ -218,6 +218,30 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>models.long-name</code> (edge) A long name of a model without a space stays in its row</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+The name ran out of the sheet and over the buttons of its row (until 23 December 2026).
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 1 s
+4. Press the button **Model Configuration…**
+5. Wait 0.6 s
+6. Press `.ai-assistant-panel-custom-new-btn`
+7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
+8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(2) input`: `qwen3_coder_480b_a35b_instruct_gguf_ud_q4kxl_imatrix_128k_context_merged_shard_00001_of_00012`
+9. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(5) input`: `qwen3_coder_480b_a35b_instruct_gguf_ud_q4kxl_imatrix_128k_context_merged_shard_00001_of_00012`
+10. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn`
+11. Wait 0.4 s
+12. Type into the searchbox **Search models**: `mine`
+13. Wait 0.4 s
+14. → `.ai-assistant-panel-model-row[data-id='mine']` is visible
+15. → the text of `.ai-assistant-panel-sheet-scroll` is not cut off
+
+</details>
+
 <details><summary><code>models.delete-can-be-undone</code> (edge) A deleted model can be brought back with its place, by keyboard too</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
@@ -612,30 +636,6 @@ A second press on Add model, or Edit at another model, emptied up to eight field
 16. Wait 0.6 s
 17. → the keyboard is in `#ai-assistant-local-address`
 18. → `#ai-assistant-local-model` holds `demo/writer`
-
-</details>
-
-<details><summary><code>models.long-name</code> (edge) A long name of a model without a space stays in its row</summary>
-
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
-
-The name ran out of the sheet and over the buttons of its row (until 23 December 2026).
-
-1. Open the page *guide*
-2. Press the button **Open AI Assistant**
-3. Wait 1 s
-4. Press the button **Model Configuration…**
-5. Wait 0.6 s
-6. Press `.ai-assistant-panel-custom-new-btn`
-7. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input`: `mine`
-8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(2) input`: `qwen3_coder_480b_a35b_instruct_gguf_ud_q4kxl_imatrix_128k_context_merged_shard_00001_of_00012`
-9. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(5) input`: `qwen3_coder_480b_a35b_instruct_gguf_ud_q4kxl_imatrix_128k_context_merged_shard_00001_of_00012`
-10. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn`
-11. Wait 0.4 s
-12. Type into the searchbox **Search models**: `mine`
-13. Wait 0.4 s
-14. → `.ai-assistant-panel-model-row[data-id='mine']` is visible
-15. → the text of `.ai-assistant-panel-sheet-scroll` is not cut off
 
 </details>
 
