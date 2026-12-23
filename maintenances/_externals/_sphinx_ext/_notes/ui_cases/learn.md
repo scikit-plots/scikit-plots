@@ -324,12 +324,12 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>learn.section-draft</code> (normal) Write a new version of one section</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *a topic*
 2. Press `[data-generate]`
 3. Press `[data-section-ai-run]`
-4. Wait 2 s
+4. → `[data-section-ai-status]` says `AI draft ready`
 5. → 1 request(s) went to the chat service since the page was opened
 
 </details>
@@ -341,7 +341,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 1. Open the page *a topic*
 2. Press `[data-overview-generate]`
 3. Press `[data-overview-run]`
-4. Wait 2 s
+4. → `[data-overview-status]` says `AI overview ready`
 5. → 1 request(s) went to the chat service since the page was opened
 
 </details>
@@ -467,6 +467,70 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 1. Open the page *new video*
 2. → `[data-studio-status]` says `Disabled`
 3. → the button **Copy request** is visible
+
+</details>
+
+<details><summary><code>learn.section-again</code> (edge) The same section again: the reader is asked, and both drafts stay</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Press `[data-generate]`
+3. Press `[data-section-ai-run]`
+4. → `[data-section-ai-status]` says `AI draft ready`
+5. Press `[data-section-ai-run]`
+6. → “You already made this” is visible
+7. → 1 request(s) went to the chat service since the page was opened
+8. Press the button **Make another version**
+9. → `.learn-drafts-shown` says `Draft 2`
+10. → `.learn-drafts-shown` says `Draft 1`
+11. → 2 request(s) went to the chat service since the page was opened
+12. Reload the page
+13. → `.learn-drafts-shown` says `Draft 2`
+14. → `.learn-drafts-shown` says `Draft 1`
+15. → `.learn-section[data-state=ai-draft] [data-state-label]` says `AI draft`
+
+</details>
+
+<details><summary><code>learn.section-edit</code> (edge) An edit is not closed by another button, and it is saved</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Press `[data-generate]`
+3. Press `[data-section-ai-run]`
+4. → `[data-section-ai-status]` says `AI draft ready`
+5. Press the button **Edit section**
+6. Type into `.learn-section[data-state=ai-draft] [name=body]`: `My own words`
+7. Press `[data-generate]`
+8. → `.learn-message` says `Save or cancel your edit first`
+9. Press the button **Save changes**
+10. → `.learn-section[data-state=ai-draft] .learn-prose` says `My own words`
+11. Reload the page
+12. → `.learn-section[data-state=ai-draft] .learn-prose` says `My own words`
+13. Press the button **Delete AI draft…**
+14. → `.learn-message` says `The published text is shown`
+15. → `.learn-section[data-state=ai-draft]` is not visible
+
+</details>
+
+<details><summary><code>learn.overview-again</code> (edge) The same overview again: the reader is asked, and both drafts stay</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *a topic*
+2. Press `[data-overview-generate]`
+3. Press `[data-overview-run]`
+4. → `[data-overview-status]` says `AI overview ready`
+5. Press `[data-overview-run]`
+6. → “You already made this” is visible
+7. → 1 request(s) went to the chat service since the page was opened
+8. Press the button **Make another version**
+9. → `[data-overview] .learn-drafts-shown` says `Draft 2`
+10. Reload the page
+11. Press `[data-overview-generate]`
+12. → `[data-overview] .learn-drafts-shown` says `Draft 1`
+13. → `[data-overview-result]` is visible
 
 </details>
 

@@ -431,7 +431,7 @@ def test_section_action_visibility_follows_ai_provenance_not_published_body():
         'id': 'summary', 'generation': {'mode': 'chat'},
     }, state='ready', state_label='Published')
     assert 'data-edit hidden>Edit section</button>' in start_generated
-    assert 'data-discard-ai hidden>Discard AI draft</button>' in start_generated
+    assert 'data-discard-ai hidden>Delete AI draft…</button>' in start_generated
     assert '>Regenerate</button>' not in generated
     assert 'data-section-ai-panel hidden' in generated
     assert '<strong>Agent role</strong>' in generated
@@ -1298,7 +1298,7 @@ def test_section_and_overview_share_one_text_generation_workflow_kernel():
         assert primitive in shared
     assert 'validateLensProfile' in shared
     assert 'submitPublication' in shared
-    assert 'captureRunState' in shared  # section multi-tab compare-and-save remains adapter state
+    assert 'captureRunState' in shared
     assert 'runtime?.createWorkflow?.({' in section
     assert 'runtime?.createWorkflow?.({' in overview
     assert "buildRequest:requestBody" in section and "buildRequest:request" in overview
@@ -1307,25 +1307,20 @@ def test_section_and_overview_share_one_text_generation_workflow_kernel():
     assert 'fetch(' not in section and 'fetch(' not in overview
     assert 'runtime.run' not in section and 'runtime.run' not in overview
     assert "readProfile:draftProfile" in section
-    assert "captureRunState:()=>({storageRaw:loadedRaw,instructions:instructions()})" in section
-    assert "captureRunState:()=>({...selectedContextState(),storageRaw:loadedRaw})" in overview
+    assert "captureRunState:()=>({instructions:instructions()})" in section
+    assert "captureRunState:()=>selectedContextState()" in overview
     assert "request=requestFor(profile,startState)" in shared
     assert "options.buildRequest(profile,startState)" in shared
     assert "function requestBody(profile=draftProfile(),startState)" in section
     assert "function request(profile=selectedProfile(),contextState=selectedContextState())" in overview
     assert "buildMessage(profile,contextState)" in overview and "buildContext(contextState)" in overview
-    assert "save(next,context.startState?.storageRaw)" in section
     assert "profile:startState?.profile" not in section
     assert "const payload=response.payload||{},now=new Date().toISOString()" in section
     assert "const contextState=startState||selectedContextState()" in overview
     assert "profile,contexts:contextState.contexts" in overview
     assert "function safeDraft(value)" in overview
-    assert "Browser storage is unavailable; the generated overview was not saved." in overview
-    assert "This AI overview draft changed in another tab. Reload before replacing it." in overview
-    assert "This AI overview draft changed in another tab. Reload before discarding it." in overview
-    assert "saveDraft:(next,context)=>saveDraft(next,context.startState?.storageRaw)" in overview
-    assert "Browser storage is unavailable; the AI section draft was not saved." in section
-    assert "draft=safeDraft(JSON.parse(loadedRaw))" in overview
+    # Every result is an entry of the draft store; see test_draft_store_js.py.
+    assert "drafts:store,again," in section and "drafts:store,again," in overview
     assert "const transport=generationUi()?.fetchJson" in shared
     assert "label:'AI text generation'" in shared and 'maxBytes:1024*1024' in shared
     assert "if(runButton)runButton.disabled=running||publishing" in shared
