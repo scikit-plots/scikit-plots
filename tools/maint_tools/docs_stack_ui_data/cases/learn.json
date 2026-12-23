@@ -693,7 +693,7 @@
   },
   {
    "id": "learn.rating",
-   "title": "Say whether a text was helpful: the first press sends nothing, the second one does",
+   "title": "Say with one press whether a text was helpful, then say why",
    "kind": "normal",
    "effect": "publish",
    "windows": [
@@ -702,43 +702,76 @@
    ],
    "steps": [
     "open | a topic",
-    "click | button: Not helpful",
+    "says | css: [data-section=summary] .learn-rating | Was This Helpful?",
+    "says | css: [data-section=summary] .learn-rating-total | 0 ratings",
     "sent | publication | 0",
-    "fill | label: What was missing or wrong?… | An example.",
-    "says | css: [data-rating-place] | becomes public in ",
-    "reachable | button: Send to the maintainers (public)",
-    "click | button: Send to the maintainers (public)",
-    "says | css: [data-rating-status] | Sent.",
+    "click | css: [data-section=summary] [data-rate='-1']",
+    "says | css: [data-section=summary] [data-rating-status] | Sent. Thank you.",
     "sent | publication | 1",
+    "count | css: [data-rate][aria-pressed=true] | 1",
+    "disabled | css: [data-section=summary] [data-rate='1']",
+    "click | button: Say what was wrong…",
+    "focus-in | label: What was wrong or missing?…",
+    "fill | label: What was wrong or missing?… | An example.",
+    "says | css: [data-rating-place] | in ",
+    "see | button: Send feedback",
+    "click | button: Send feedback",
+    "says | css: [data-section=summary] [data-rating-status] | Sent. Thank you.",
+    "sent | publication | 2",
     "sent-text | publication | An example.",
     "not-see | css: .learn-rating-form",
-    "focus-in | css: [data-rate='-1']",
     "reload",
     "count | css: [data-rate][aria-pressed=true] | 1",
-    "disabled | button: Helpful",
-    "disabled | button: Not helpful"
+    "click-if | button: Say what was wrong…",
+    "not-see | css: .learn-rating-form"
    ]
   },
   {
-   "id": "learn.rating-not-now",
-   "title": "An answer that is not sent stays in the browser with its text",
-   "kind": "edge",
+   "id": "learn.rating-form",
+   "title": "Answer with a face, a text and a name",
+   "kind": "normal",
+   "effect": "publish",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
    "steps": [
     "open | a topic",
-    "click | button: Helpful",
-    "fill | label: What helped you?… | The picture.",
+    "click | css: [data-section=summary] [data-rating-more]",
+    "click | button: Send feedback",
+    "says | css: [data-section=summary] [data-rating-status] | Choose a face first.",
+    "reachable | button: Excellent! (+5)",
+    "click | button: Very good (+4)",
+    "fill | label: Optional details… | The picture.",
+    "fill | label: Public credit… | Ada Demo",
+    "sent | publication | 0",
+    "click | button: Send feedback",
+    "says | css: [data-section=summary] [data-rating-status] | Sent. Thank you.",
+    "sent | publication | 1",
+    "sent-text | publication | The picture.",
+    "sent-text | publication | Ada Demo",
+    "count | css: [data-section=summary] [data-rate='1'][aria-pressed=true] | 1",
+    "focus-in | css: [data-section=summary] [data-rating-more]"
+   ]
+  },
+  {
+   "id": "learn.rating-typed-text",
+   "title": "A typed text survives a reload, and a press on a thumb does not throw it away",
+   "kind": "edge",
+   "effect": "publish",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=summary] [data-rating-more]",
+    "fill | label: Optional details… | Half a thought",
     "reload",
-    "count | css: [data-rate][aria-pressed=true] | 1",
     "not-see | css: .learn-rating-form",
-    "click | button: Helpful",
-    "holds | label: What helped you?… | The picture.",
-    "click | button: Not now",
-    "says | css: [data-rating-status] | Nothing was sent.",
-    "focus-in | css: [data-rate='1']",
-    "click | button: Helpful",
-    "click | button: Helpful",
-    "says | css: [data-rating-status] | Your answer is removed.",
-    "count | css: [data-rate][aria-pressed=true] | 0"
+    "click | css: [data-section=summary] [data-rate='1']",
+    "says | css: [data-section=summary] [data-rating-status] | You have typed a text.",
+    "holds | label: Optional details… | Half a thought",
+    "sent | publication | 0",
+    "click | button: Send feedback",
+    "says | css: [data-section=summary] [data-rating-status] | Sent. Thank you.",
+    "sent-text | publication | Half a thought"
    ]
   },
   {
@@ -748,29 +781,31 @@
    "effect": "publish",
    "steps": [
     "open | a topic",
-    "click | button: Helpful",
-    "says | css: [data-rating-place] | becomes public in ",
     "answer | publication | lost",
-    "click | button: Send to the maintainers (public)",
-    "says | css: [data-rating-status] | it counts once.",
+    "click | css: [data-section=summary] [data-rate='1']",
+    "says | css: [data-section=summary] [data-rating-status] | It is not certain that your answer arrived.",
     "answer-normally",
-    "click | button: Send to the maintainers (public)",
-    "says | css: [data-rating-status] | Sent."
+    "reload",
+    "says | css: [data-section=summary] [data-rating-status] | it counts once.",
+    "count | css: [data-rate][aria-pressed=true] | 1",
+    "click | css: [data-section=summary] [data-rate='1']",
+    "says | css: [data-section=summary] [data-rating-status] | Sent. Thank you."
    ]
   },
   {
    "id": "learn.rating-refused",
-   "title": "GitHub refuses the site's key: the answer stays, and no button pretends",
+   "title": "GitHub refuses the site's key: the reader is told, and no button pretends",
    "kind": "failure",
    "effect": "publish",
    "steps": [
     "open | a topic",
-    "click | button: Not helpful",
-    "fill | label: What was missing or wrong?… | sample:refuse",
-    "click | button: Send to the maintainers (public)",
-    "says | css: [data-rating-status] | This site cannot receive answers at the moment",
+    "click | css: [data-section=summary] [data-rating-more]",
+    "click | button: No (-2)",
+    "fill | label: Optional details… | sample:refuse",
+    "click | button: Send feedback",
+    "says | css: [data-section=summary] [data-rating-status] | This site cannot receive answers at the moment. Nothing was sent.",
     "not-see | css: .learn-rating-form",
-    "count | css: [data-rate][aria-pressed=true] | 1"
+    "count | css: [data-rate][aria-pressed=true] | 0"
    ]
   },
   {
@@ -878,8 +913,8 @@
    ]
   },
   {
-   "id": "learn.topic-article-first",
-   "title": "A topic is an article: its texts first, one list of what is missing last",
+   "id": "learn.topic-order",
+   "title": "Every topic has the same parts in the same order, also those that nobody has written",
    "kind": "normal",
    "windows": [
     "desktop",
@@ -887,22 +922,30 @@
    ],
    "steps": [
     "open | a topic",
-    "says | css: :nth-match(article h2, 1) | Summary",
-    "says | css: :nth-match(article h2, 2) | What is Bayesian regression?",
-    "not-see | heading: Tweets…",
-    "not-see | heading: HackerNews…",
-    "says | css: .learn-missing | A short film that explains the topic.",
-    "not-says | css: .learn-missing | No one has generated",
-    "click | css: .learn-contents a:has-text('Glossary')",
-    "address | glossary",
-    "reachable | heading: Glossary…",
-    "click | link: Not written yet",
-    "reachable | heading: Not written yet…"
+    "says | css: :nth-match(article h2, 1) | Topic",
+    "says | css: :nth-match(article h2, 2) | Summary",
+    "says | css: :nth-match(article h2, 3) | What is Bayesian regression?",
+    "says | css: :nth-match(article h2, 7) | Practical considerations",
+    "says | css: :nth-match(article h2, 8) | Whiteboard",
+    "says | css: :nth-match(article h2, 9) | Topic to Video (Beta)",
+    "says | css: :nth-match(article h2, 10) | Audio Explanation",
+    "says | css: :nth-match(article h2, 11) | Document",
+    "says | css: :nth-match(article h2, 12) | Topic Prompts",
+    "says | css: :nth-match(article h2, 13) | Skills",
+    "says | css: :nth-match(article h2, 14) | Open Problems",
+    "says | css: :nth-match(article h2, 15) | Continue Learning",
+    "says | css: :nth-match(article h2, 16) | Tweets",
+    "says | css: :nth-match(article h2, 17) | HackerNews",
+    "says | css: :nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 1) | Explain it Like I'm 14",
+    "says | css: :nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 2) | Knowledge Gaps",
+    "says | css: :nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 3) | Practical Applications",
+    "says | css: :nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 4) | Glossary",
+    "says | css: :nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 5) | Conceptual Simplification"
    ]
   },
   {
-   "id": "learn.below-a-text",
-   "title": "Below a text: its sources, who wrote it, and nothing else in the way",
+   "id": "learn.topic-contents",
+   "title": "The list of contents of a topic leads to every part",
    "kind": "normal",
    "windows": [
     "desktop",
@@ -910,14 +953,73 @@
    ],
    "steps": [
     "open | a topic",
-    "says | css: [data-section=summary] .learn-sources | 1.1.10. Bayesian Regression",
+    "says | css: .learn-contents > summary | Content",
+    "not-see | css: .learn-contents [data-toc-section=glossary]",
+    "click | css: .learn-contents > summary",
+    "says | css: .learn-contents li:nth-child(3) | What is Bayesian regression?",
+    "not-see | css: .learn-contents [data-toc-section=feynman-explanation]",
+    "click | css: .learn-contents [data-toc-section=glossary]",
+    "address | glossary",
+    "reachable | heading: Glossary…",
+    "click | css: .learn-contents [data-toc-section=hackernews]",
+    "reachable | heading: HackerNews…"
+   ]
+  },
+  {
+   "id": "learn.card",
+   "title": "A part is a card: its state, its text, what it rests on, who wrote it, and what can be done",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "says | css: [data-section=summary] [data-state-label] | Published",
     "says | css: [data-section=summary] .learn-byline | Written by AI",
-    "not-says | css: [data-section=summary] .learn-byline | names no source",
-    "says | css: [data-section=what-is-bayesian-regression] .learn-byline | It names no source",
-    "not-see | button: Write a new version",
-    "not-see | text: Contributed by",
-    "click | css: [data-section=summary] .learn-more > summary",
-    "reachable | css: [data-section=summary] [data-generate]"
+    "says | css: [data-section=summary] [data-review] | Evidence review pending · 1 reference attached.",
+    "not-see | css: [data-section=summary] .learn-sources",
+    "click | css: [data-section=summary] .learn-evidence > summary",
+    "says | css: [data-section=summary] .learn-sources | 1.1.10. Bayesian Regression",
+    "says | css: [data-section=what-is-bayesian-regression] [data-review] | check this text before you rely on it",
+    "says | css: [data-section=conceptual-simplification] [data-state-label] | AI draft not generated",
+    "says | css: [data-section=whiteboard] [data-state-label] | Not available",
+    "reachable | css: [data-section=summary] [data-generate]",
+    "reachable | css: [data-section=summary] [data-verify]",
+    "see | css: [data-section=whiteboard] .learn-primary"
+   ]
+  },
+  {
+   "id": "learn.hide-content",
+   "title": "Hide the text of a part and show it again",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=summary] [data-collapse]",
+    "not-see | css: [data-section=summary] .learn-prose",
+    "says | css: [data-section=summary] [data-collapse] | Show content",
+    "see | css: [data-section=summary] [data-generate]",
+    "click | css: [data-section=summary] [data-collapse]",
+    "see | css: [data-section=summary] .learn-prose",
+    "says | css: [data-section=summary] [data-collapse] | Hide content"
+   ]
+  },
+  {
+   "id": "learn.link-to-hidden-content",
+   "title": "A link to a part whose text is hidden shows the text",
+   "kind": "edge",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-section=glossary] [data-collapse]",
+    "not-see | css: [data-section=glossary] .learn-prose",
+    "click | css: .learn-contents > summary",
+    "click | css: .learn-contents [data-toc-section=glossary]",
+    "see | css: [data-section=glossary] .learn-prose",
+    "says | css: [data-section=glossary] [data-collapse] | Hide content"
    ]
   },
   {
@@ -926,11 +1028,13 @@
    "kind": "normal",
    "steps": [
     "open | a topic",
-    "click | css: [data-section=summary] .learn-more > summary",
-    "not-see | css: [data-section=summary] .learn-version ol, [data-section=summary] .learn-version p",
-    "click | css: [data-section=summary] .learn-version > summary",
-    "says | css: [data-section=summary] .learn-version | Earlier version of 2026-09-19",
-    "says | css: [data-section=summary] .learn-version | Bayesian linear regression places probability"
+    "click | css: [data-section=summary] .learn-generations > summary",
+    "says | css: [data-section=summary] .learn-generations | Accepted generations · 2",
+    "says | css: [data-section=summary] .learn-generations li:first-child | published",
+    "not-see | css: [data-section=summary] .learn-generations li p",
+    "click | css: [data-section=summary] .learn-generations li summary",
+    "says | css: [data-section=summary] .learn-generations li:last-child | 2026-09-19",
+    "says | css: [data-section=summary] .learn-generations li p | Bayesian linear regression places probability"
    ]
   },
   {
@@ -948,10 +1052,12 @@
     "click | css: [data-section=conceptual-simplification] [data-section-ai-run]",
     "says | css: [data-section=conceptual-simplification] .learn-prose | of the test model.",
     "says | css: [data-section=conceptual-simplification] [data-state-label] | AI draft",
+    "says | css: [data-section=conceptual-simplification] [data-review] | Only in this browser. Nothing is published here yet.",
     "reload",
     "says | css: [data-section=conceptual-simplification] .learn-prose | of the test model.",
     "click | button: Delete AI draft…",
-    "says | css: [data-section=conceptual-simplification] .learn-empty | Rewrite the core ideas",
+    "says | css: [data-section=conceptual-simplification] .learn-empty | No one has generated a conceptual simplification",
+    "says | css: [data-section=conceptual-simplification] [data-state-label] | AI draft not generated",
     "focus-in | css: [data-section=conceptual-simplification] [data-generate]"
    ]
   },
@@ -959,19 +1065,19 @@
    "id": "learn.topic-switches",
    "title": "Switch a prompt off and another on: the topic page follows, also the next time",
    "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
    "steps": [
     "open | a topic",
     "not-see | heading: Feynman Explanation…",
-    "not-see | css: [data-prompt-toggle=feynman-explanation]",
-    "click | css: details[data-prompt-controls] summary",
-    "says | css: details[data-prompt-controls] summary | 5 of 13 shown",
     "see | heading: Explain it Like I'm 14…",
     "click | css: label:has([data-prompt-toggle=eli14])",
-    "says | css: details[data-prompt-controls] summary | 4 of 13 shown",
     "not-see | heading: Explain it Like I'm 14…",
     "click | css: label:has([data-prompt-toggle=feynman-explanation])",
-    "says | css: details[data-prompt-controls] summary | 5 of 13 shown",
     "see | heading: Feynman Explanation…",
+    "says | css: [data-section=feynman-explanation] [data-state-label] | AI draft not generated",
     "reload",
     "see | heading: Feynman Explanation…",
     "not-see | heading: Explain it Like I'm 14…"
@@ -990,6 +1096,46 @@
     "reachable | heading: Feynman Explanation…",
     "reload",
     "reachable | heading: Feynman Explanation…"
+   ]
+  },
+  {
+   "id": "learn.source",
+   "title": "A source page leads to its source and has the same cards",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | a source",
+    "reachable | link: Open original source…",
+    "count | css: .learn-original a[href='https://scikit-learn.org/1.9/modules/gaussian_process.html'][target=_blank] | 1",
+    "says | css: :nth-match(article h2, 1) | Overview",
+    "says | css: :nth-match(article h2, 2) | Scope",
+    "says | css: :nth-match(article h2, 3) | Key Points",
+    "says | css: :nth-match(article h2, 4) | Related Topics",
+    "says | css: [data-section=overview] [data-state-label] | Published",
+    "says | css: [data-section=scope] .learn-empty | No one has generated this part yet.",
+    "see | css: [data-section=scope] [data-generate]"
+   ]
+  },
+  {
+   "id": "learn.problem",
+   "title": "The page of an open problem has the same cards",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | an open problem",
+    "says | css: :nth-match(article h2, 1) | Statement",
+    "says | css: :nth-match(article h2, 2) | Background",
+    "says | css: :nth-match(article h2, 3) | References",
+    "says | css: :nth-match(article h2, 4) | Related Topics",
+    "says | css: [data-section=statement] [data-state-label] | Published",
+    "says | css: [data-section=related] .learn-empty | No related topics are linked yet.",
+    "not-see | css: [data-section=related] [data-generate]"
    ]
   },
   {
@@ -1022,7 +1168,6 @@
    "effect": "model",
    "steps": [
     "open | a topic",
-    "click | css: .learn-more > summary",
     "click | css: [data-generate]",
     "click | css: [data-section-ai-run]",
     "says | css: [data-section-ai-status] | AI draft ready",
@@ -1045,10 +1190,8 @@
    "steps": [
     "open | a topic",
     "count | css: [data-section-ai-panel] | 0",
-    "click | css: [data-section=summary] .learn-more > summary",
     "click | css: [data-section=summary] [data-generate]",
     "says | css: [data-section=summary] h4 | Generate Summary",
-    "click | css: [data-section=glossary] .learn-more > summary",
     "click | css: [data-section=glossary] [data-generate]",
     "count | css: [data-section-ai-panel] | 2",
     "click | css: [data-section=summary] [data-section-ai-run]",
@@ -1074,7 +1217,6 @@
    "steps": [
     "open | a topic",
     "count | css: [data-section=continue-learning] .learn-prose li | 5",
-    "click | css: [data-section=continue-learning] .learn-more > summary",
     "click | css: [data-section=continue-learning] [data-generate]",
     "click | css: [data-section=continue-learning] [data-section-ai-run]",
     "says | css: [data-section=continue-learning] [data-section-ai-status] | AI draft ready",
@@ -1093,7 +1235,6 @@
    "effect": "model",
    "steps": [
     "open | a topic",
-    "click | css: .learn-more > summary",
     "click | css: [data-generate]",
     "click | css: [data-section-ai-run]",
     "says | css: [data-section-ai-status] | AI draft ready",
@@ -1117,7 +1258,6 @@
    "effect": "model",
    "steps": [
     "open | a topic",
-    "click | css: .learn-more > summary",
     "click | css: [data-generate]",
     "click | css: [data-section-ai-run]",
     "says | css: [data-section-ai-status] | AI draft ready",
@@ -1141,7 +1281,6 @@
    "effect": "publish",
    "steps": [
     "open | a topic",
-    "click | css: .learn-more > summary",
     "click | css: [data-generate]",
     "click | css: [data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']",
     "click | menuitem: demo/short…",
@@ -1215,11 +1354,12 @@
    "effect": "publish",
    "steps": [
     "open | a topic",
-    "click | button: Not helpful",
-    "fill | label: What was missing or wrong?… | my key @TOKEN@",
-    "click | button: Send to the maintainers (public)",
-    "says | css: [data-rating-status] | looks like it holds a GitHub token",
-    "holds | label: What was missing or wrong?… | my key"
+    "click | css: [data-section=summary] [data-rating-more]",
+    "click | button: No (-2)",
+    "fill | label: Optional details… | my key @TOKEN@",
+    "click | button: Send feedback",
+    "says | css: [data-section=summary] [data-rating-status] | looks like it holds a GitHub token",
+    "holds | label: Optional details… | my key"
    ]
   }
  ]

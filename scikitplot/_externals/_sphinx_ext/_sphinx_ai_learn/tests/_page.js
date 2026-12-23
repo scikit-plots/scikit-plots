@@ -139,6 +139,7 @@ class Element extends withPlace(Parent) {
   hasAttribute(name) { return name in this.attributes; }
   setAttribute(name, value) { this.attributes[name] = String(value); }
   removeAttribute(name) { delete this.attributes[name]; }
+  toggleAttribute(name, on = !(name in this.attributes)) { if (on) this.setAttribute(name, ''); else this.removeAttribute(name); return on; }
   matches(selector) { return matches(this, compile(selector), this); }
   closest(selector) { const compiled = compile(selector); for (let at = this; at instanceof Element; at = at.parentNode) if (matches(at, compiled, this)) return at; return null; }
   cloneNode(deep) {

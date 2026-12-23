@@ -43,10 +43,24 @@ is copied.
 - A card only for a file the model named, or from 15 lines on: icon, **name**, type, size. Press to preview.
 - A changed file offers **Download diff** (`git apply`), **Download commit** (`git am`), **Download file**.
 
+### The page of a record in AI Learn
+
+**Chosen by the maintainer on 2026-12-24.** Three pull requests had made an article of it, with a menu below each text and one
+list of what was missing; the maintainer took that back. Repair what it does and says, and keep how it looks, unless the maintainer
+asks for something else.
+
+- Every part has a heading and a card, also one that nobody has written. All actions are in sight, none in a menu.
+- All topics have one order; it is in the README of the extension, "The page of a record".
+- The lists of prompts and skills are open. What belongs to one press is below it.
+- A change is compared with the page as it was, side by side, on a desktop and on a phone.
+
 ### A rating
 
-- One press stores it. One line opens below: a text field "What was missing?" and, when the site can
-  receive it, **Send to the maintainers (public)**. No second scale of faces.
+- One bar for a text of AI Learn and for the end of a page: the question, two thumbs with their numbers, an arrow, the total.
+- One press on a thumb sends that answer, and nothing else. It is final when it has arrived, and the bar says that.
+- The arrow opens the details: eleven faces, a text, a public name. They are sent together, after a sentence that says what becomes
+  public and where (rule 8). After a press on a thumb it asks why, once.
+- A press never throws a typed text away, a lost reply never counts twice, and a refusal says why (rules 4 and 7).
 
 ### A long list
 
@@ -81,7 +95,7 @@ Repairs first, in the order of who loses what. Then one part at a time, so that 
 
 1. one function for messages, one for menus, one for copying
 2. an answer, then code and files
-3. ratings
+3. ratings of an answer in the panel
 4. the head of the panel and settings
 5. the same parts in AI Learn and in the page feedback
 

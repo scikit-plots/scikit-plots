@@ -41,31 +41,31 @@ TOPIC_SECTIONS_BEFORE_PROMPTS = (
     ),
     (
         "video",
-        "Video",
+        "Topic to Video (Beta)",
         2,
         "media",
-        "A short film that explains the topic.",
+        "Turn the topic into a narrated explanation.",
     ),
     (
         "audio",
-        "Audio",
+        "Audio Explanation",
         2,
         "media",
-        "A spoken explanation to listen to.",
+        "Listen to a concise spoken explanation of the topic.",
     ),
     (
         "document",
         "Document",
         2,
         "media",
-        "A longer text to read, keep or hand out.",
+        "Turn the topic into a durable written learning artifact.",
     ),
     (
         "whiteboard",
         "Whiteboard",
         2,
         "media",
-        "A picture that shows how the parts belong together.",
+        "Make the relationships visible.",
     ),
 )
 
@@ -400,6 +400,15 @@ def canonical_detail_section_id(kind, section_id):
     return section_id
 
 
+#: What a part of another record says while it is empty. A reader can write all others.
+DETAIL_EMPTY_MESSAGES = {
+    "related": "No related topics are linked yet.",
+    "references": "No sources are linked yet.",
+    "evidence": "No sources are linked yet.",
+    "transcript": "There is no transcript yet.",
+}
+
+
 def detail_sections(subject):
     """Return stable context-aware detail sections plus explicit custom sections."""
     result = []
@@ -412,6 +421,9 @@ def detail_sections(subject):
                 "level": 2,
                 "kind": "text",
                 "description": description,
+                "empty_message": DETAIL_EMPTY_MESSAGES.get(
+                    key, "No one has generated this part yet."
+                ),
                 "generation": _generation_policy(
                     subject["kind"], key, "text", title, description
                 ),
@@ -428,6 +440,7 @@ def detail_sections(subject):
                 "level": 2,
                 "kind": "text",
                 "description": "Explore this part of the record.",
+                "empty_message": "No one has generated this part yet.",
                 "generation": _generation_policy(
                     subject["kind"],
                     section["id"],
@@ -454,84 +467,44 @@ RELATED_KINDS = {
 SOURCE_SECTIONS = frozenset({"evidence", "references"})
 
 
-def linked_kinds(subjects):
+#: The media of a topic, in the order of its page: what is taken in at a glance comes first.
+MEDIA = ("whiteboard", "video", "audio", "document")
+
+
+def page_order(subject, specs):
     """
-    Say with which kinds of records each record is linked, in either direction.
-
-    Parameters
-    ----------
-    subjects : iterable of dict
-        All records of the catalog.
-
-    Returns
-    -------
-    dict of str to set of str
-        The kinds, by the ID of the record.
-    """
-    subjects = tuple(subjects)
-    kind_of = {subject["id"]: subject["kind"] for subject in subjects}
-    kinds = {identity: set() for identity in kind_of}
-    for subject in subjects:
-        for other in subject["related"]:
-            if other in kind_of:
-                kinds[subject["id"]].add(kind_of[other])
-                kinds[other].add(subject["kind"])
-    return kinds
-
-
-def reading_order(subject, specs, linked):
-    """
-    Put the sections of a record into the order in which a reader needs them.
+    Put the parts of a record, written or not, into the order of its page.
 
     Parameters
     ----------
     subject : dict
         The record.
-    specs : list of dict
-        Its sections, from :func:`topic_sections` or :func:`detail_sections`, in the
-        order of its JSON. Within each part of the result they keep that order.
-    linked : set of str
-        The kinds of the records it is linked with (:func:`linked_kinds`).
+    specs : iterable of dict
+        Its parts, from :func:`topic_sections` or :func:`detail_sections`.
 
     Returns
     -------
-    article : list of dict
-        What is there: the summary, the texts written for this record, its media, the
-        texts from prompts and skills, and the questions to go on with.
-    missing : list of dict
-        What nobody has made yet and a reader can make.
-    controls : list of dict
-        The switches for prompts and skills.
-    hidden : list of dict
-        What is not there and what a reader cannot make, such as posts of a social
-        network. It is not on the page of the record.
+    list of dict
+        A topic has its head, its summary and the texts written for it, then its media,
+        the topic prompts and the skills, each with their texts, its open problems, the
+        questions to go on with, and posts. Any other record keeps the order of *specs*.
+
+    Notes
+    -----
+    **User note** -- Every topic has the same order, whatever the order in its
+    ``index.json``. That one counts only for the texts written for the topic. The texts
+    of prompts and skills have the order of the prompts and skills (``order`` in their
+    JSON), so the list of switches and the texts below it agree.
     """
-    content = {section["id"]: section for section in subject["sections"]}
-    cited = "source" in linked or any(row["citations"] for row in content.values())
-    fixed = {row[0] for row in TOPIC_SECTIONS_BEFORE_PROMPTS}
-    article, missing, controls, hidden = [], [], [], []
-    for spec in specs:
-        identity, kind = spec["id"], spec["kind"]
-        row = content.get(identity, {})
-        if kind in {"prompt-group", "skill-group"}:
-            controls.append(spec)
-        elif (
-            kind == "overview"
-            or row.get("body", "").strip()
-            or row.get("links")
-            or RELATED_KINDS.get(identity) in linked
-            or (identity in SOURCE_SECTIONS and cited)
-        ):
-            article.append(spec)
-        elif kind == "media" or spec["generation"]["mode"] == "chat":
-            missing.append(spec)
-        else:
-            hidden.append(spec)
-    # The texts written for this record are the last ones of a topic. They are what a
-    # reader came for, so they follow the summary.
-    if subject["kind"] == "topic":
-        own = [spec for spec in article if spec.get("own")]
-        start = [s for s in article if s["id"] in fixed and s["kind"] != "media"]
-        rest = [s for s in article if s not in own and s not in start]
-        article = [*start, *own, *rest]
-    return article, missing, controls, hidden
+    specs = list(specs)
+    if subject["kind"] != "topic":
+        return specs
+
+    def place(spec):
+        if spec["id"] in {"topic", "summary"}:
+            return 0, 0
+        if spec.get("own"):
+            return 1, 0
+        return (2, MEDIA.index(spec["id"])) if spec["kind"] == "media" else (3, 0)
+
+    return sorted(specs, key=place)

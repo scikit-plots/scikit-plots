@@ -153,7 +153,7 @@ def compact_feedback_count(value):
 
 def count_votes(events):
     """
-    Count the answers to "Was this text helpful?".
+    Count the answers to "Was This Helpful?".
 
     Parameters
     ----------
@@ -163,8 +163,9 @@ def count_votes(events):
     Returns
     -------
     dict of str to int
-        How many found it ``helpful`` and ``not_helpful``. Earlier pages sent ratings
-        from -5 to 5: the sign is the answer, and a zero is none.
+        How many found it ``helpful`` and ``not_helpful``. A rating goes from -5 to 5:
+        its sign is the answer. A zero is none: a neutral face, or a text that a reader
+        added to an answer.
     """
     ratings = [event["rating"] for event in events]
     return {

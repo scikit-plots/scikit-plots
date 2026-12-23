@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import stat
 from pathlib import Path, PurePosixPath
@@ -14,6 +15,7 @@ import _learn_site
 
 from _sphinx_ext._sphinx_ai_learn._materialize import (
     GENERATED_MARKER,
+    _render_record,
     canonical_prompt_json_files,
     canonical_skill_json_files,
     canonical_record_json_files,
@@ -383,6 +385,30 @@ def test_default_include_mode_uses_orphan_fragments_and_nested_prompt_paths(tmp_
     assert ".. ai-topic-skills::" in skill_group
     assert ".. _learn-" not in prompt.split(".. ai-learn-fragment-start", 1)[1]
     assert ".. _learn-" not in skill.split(".. ai-learn-fragment-start", 1)[1]
+
+
+PROMPT = {"title": "Later", "description": "What comes later.", "instruction": "Write it.", "empty_message": "None yet.", "default_enabled": True}
+
+
+def test_a_topic_page_has_the_parts_that_its_json_lists_and_the_texts_of_all_prompts():
+    topic = {"id": "topic-a", "kind": "topic", "title": "A", "related": [], "sections": []}
+    prompts = [{"id": "eli14", **PROMPT}, {"id": "later", **PROMPT}, {"id": "rare", **PROMPT, "default_enabled": False}]
+
+    def page(*listed, prompts=prompts, skills=()):
+        refs = [{"id": name, "source": f"{name}.json"} for name in listed]
+        rst = _render_record(topic, refs, add_toctree=False, hide_secondary_sidebar=True, prompts=prompts, skills=skills)
+        return re.findall(r"^\.\. _learn-topic-a-([a-z0-9-]+):$", rst, re.MULTILINE), rst
+
+    # Two prompts are newer than this topic: its JSON does not know them, so the page holds their directive itself.
+    parts, rst = page("eli14", "topic-prompts", "summary", "topic")
+    assert parts == ["topic", "summary", "topic-prompts", "eli14", "later", "rare"]
+    assert ".. include:: eli14.rst" in rst
+    assert ".. include:: later.rst" not in rst
+    assert ".. ai-topic-section:: later\n   :topic-id: topic-a" in rst
+    assert re.findall(r"\.\. _learn-topic-a-([a-z0-9-]+):\n\n\.\. rst-class:: learn-off\n", rst) == ["rare"]
+    # The author left the switches out, or there is nothing to switch.
+    assert page("topic", "summary", "tweets")[0] == ["topic", "summary", "tweets"]
+    assert page("topic", "topic-prompts", "skills", prompts=())[0] == ["topic"]
 
 
 def test_toctree_mode_makes_children_navigable_without_orphan(tmp_path):

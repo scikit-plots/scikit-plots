@@ -57,16 +57,64 @@
       "new": "        if False:\n"
     },
     {
-      "label": "an earlier version cannot be read",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "{**byline(row), \"blocks\": text_blocks(row[\"body\"])}",
-      "new": "{**byline(row), \"blocks\": ()}"
+      "label": "a text without a name says nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html",
+      "old": "(row.names or ['Anonymous'])",
+      "new": "row.names"
     },
     {
-      "label": "the published text is among the earlier ones",
+      "label": "the number of sources and its noun disagree",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/evidence-start.html",
+      "old": "{{ '' if count == 1 else 's' }}",
+      "new": "s"
+    },
+    {
+      "label": "a checked source is called unchecked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html",
+      "old": "{% if review %}",
+      "new": "{% if false %}"
+    },
+    {
+      "label": "an earlier text cannot be read",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "            if row[\"id\"] != generation_id and row[\"body\"].strip()\n",
-      "new": "            if row[\"body\"].strip()\n"
+      "old": "\"blocks\": text_blocks(row[\"body\"]),",
+      "new": "\"blocks\": (),"
+    },
+    {
+      "label": "the published text is not the first one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "(row[\"id\"] == generation_id, row[\"created_at\"])",
+      "new": "(False, row[\"created_at\"])"
+    },
+    {
+      "label": "every generation has the ratings of the published one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "\"votes\": votes(row[\"id\"]),",
+      "new": "\"votes\": votes(generation_id),"
+    },
+    {
+      "label": "the published text is repeated among the earlier ones",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/rating.html",
+      "old": "{% if row.published %}",
+      "new": "{% if false %}"
+    },
+    {
+      "label": "a published text cannot be written again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html",
+      "old": "{% if writable %}<button",
+      "new": "{% if writable and not filled %}<button"
+    },
+    {
+      "label": "a source can be added where nobody writes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html",
+      "old": "(writable or spec.id in ['evidence', 'references'])",
+      "new": "true"
+    },
+    {
+      "label": "nothing says why a part cannot be written",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/section-end.html",
+      "old": "{% if not writable and spec.generation.reason|default('') %}",
+      "new": "{% if false %}"
     }
   ]
 }

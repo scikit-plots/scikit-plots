@@ -13,14 +13,17 @@ import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 import _learn_site
+from docutils import nodes
 from jinja2 import Environment, FileSystemLoader
 
 from _sphinx_ext._sphinx_ai_learn._materialize import load_content_tree, _media_directive
 from _sphinx_ext._sphinx_ai_learn._generation import byline, compact_feedback_count, count_votes
+from _sphinx_ext._sphinx_ai_learn._pages import _MEDIA_LISTS, _contents
 from _sphinx_ext._sphinx_ai_learn._registry import (
     TOPIC_EMPTY_MESSAGES,
     canonical_detail_section_id,
@@ -217,55 +220,87 @@ AI_TEXT = {"id": "g2", "created_at": "2026-12-22T02:04:24Z", "contributors": ["A
 
 
 def below_a_text(**context):
-    """The lines that a reader finds below a published text, written by the real template."""
+    """The lines that a reader finds below the text of a part, written by the real template."""
     env = Environment(loader=FileSystemLoader(str(EXT / '_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
-    links = {f"{kind}{which}_href": "#" for kind in ("video", "audio", "document", "whiteboard") for which in ("", "_generation")}
-    given = {"spec": {"id": "summary", "title": "Summary", "generation": {"mode": "chat"}}, "filled": True, "citations": [], "versions": [],
-             "source_creation_href": "#", "videos_href": "#", **links, **context}
+    given = {"spec": {"id": "summary", "title": "Summary", "generation": {"mode": "chat"}}, "filled": True, "citations": [], "generations": [],
+             "studio": {}, "source_creation_href": "#", "votes": {"total": "0 ratings"}, **context}
     html = env.get_template('learn/section-end.html').render(**given)
     return html, [" ".join(re.sub(r"<[^>]+>", "", part).split()) for part in re.findall(r"<(?:p|summary|button|a|li)\b.*?</(?:p|summary|button|a|li)>", html, re.DOTALL)]
 
 
-def test_a_text_says_who_wrote_it_and_what_is_not_known_is_left_out():
+def test_a_text_says_who_wrote_it():
     section = {"active_generation_id": "g2", "contributors": ["Anonymous"], "generations": [{**AI_TEXT, "id": "g1", "created_at": "2026-01-01T00:00:00Z", "provenance": {}}, AI_TEXT]}
     known = byline(section)
     assert known == {"by_ai": True, "edited": False, "model": "MiniMaxAI/MiniMax-M3", "names": [], "date": "2026-12-22"}
     assert byline({"body": "Text", "contributors": ["Anonymous", "Ada"]}) == {"by_ai": False, "edited": False, "model": "", "names": ["Ada"], "date": ""}
 
-    def line(row, **more):
-        return next(iter(re.findall(r'<p class="learn-byline">(.*?)</p>', below_a_text(byline=row, **more)[0])), "")
+    def line(row):
+        return next(iter(re.findall(r'<p class="learn-meta learn-byline">(.*?)</p>', below_a_text(byline=row)[0])), "")
 
-    assert re.sub("<[^>]+>", "", line(known, unsourced=True)) == "Written by AI (MiniMax-M3) · 2026-12-22 · It names no source: check it before you rely on it"
+    assert re.sub("<[^>]+>", "", line(known)) == "Written by AI (MiniMax-M3) · 2026-12-22"
     edited = byline({**AI_TEXT, "contributors": ["Ada", "Bo"], "provenance": {"authorship": "ai-assisted", "model": "small"}})
-    assert re.sub("<[^>]+>", "", line(edited, review={"by": "Cy", "at": "2026-12-23T10:00:00Z"})) == (
-        "Written by AI (small) and edited by a person, proposed by Ada, Bo · 2026-12-22 · Sources checked by Cy on 2026-12-23")
-    assert re.sub("<[^>]+>", "", line(byline({"contributors": ["Ada"]}))) == "Written by Ada"
-    # An older text without a name: nothing is known, so nothing is said.
-    assert line(byline({"contributors": ["Anonymous"]})) == ""
+    assert re.sub("<[^>]+>", "", line(edited)) == "Written by AI (small) and edited by a person, proposed by Ada, Bo · 2026-12-22"
+    assert re.sub("<[^>]+>", "", line(byline({"contributors": ["Ada", "Bo"]}))) == "Contributed by Ada, Bo"
+    assert line(byline({"contributors": ["Anonymous"]})) == "Contributed by Anonymous"
+    # Where nobody has written anything there is nobody to name.
+    assert line({}) == ""
     hostile = line(byline({**AI_TEXT, "contributors": ["<b>me</b>"], "provenance": {"authorship": "ai-generated", "model": '"><script>'}}))
     assert "<script>" not in hostile
     assert "&lt;b&gt;me" in hostile
 
 
-def test_everything_else_about_a_text_is_in_one_place():
-    writable, nothing = {"mode": "chat"}, {"mode": "none", "reason": "It comes from the medium."}
+@pytest.mark.parametrize(("given", "says"), [
+    ({}, "No references attached · evidence review not applicable."),
+    ({"unsourced": True}, "No references attached · check this text before you rely on it."),
+    ({"citations": [{}]}, "Evidence review pending · 1 reference attached."),
+    ({"citations": [{}, {}]}, "Evidence review pending · 2 references attached."),
+    ({"citations": [{}], "review": {"by": "Cy", "at": "2026-12-23T10:00:00Z"}}, "Evidence reviewed by Cy · 2026-12-23 · 1 reference attached."),
+])
+def test_a_text_says_what_it_rests_on(given, says):
+    assert re.findall(r'<p class="learn-meta" data-review>(.*?)</p>', below_a_text(**given)[0]) == [says]
+
+
+def test_everything_that_can_be_done_with_a_part_is_in_sight():
+    nothing = {"mode": "none", "reason": "It comes from the medium."}
+    review = "No references attached · evidence review not applicable."
     html, lines = below_a_text(source_creation_href="../new.html")
-    assert lines == ["More", "Write a new version", "Add a source"]
-    assert html.count("<details") == 1
-    assert below_a_text(spec={"id": "transcript", "title": "Transcript", "generation": nothing})[1] == []
-    films = {"spec": {"id": "video", "title": "Video", "generation": nothing}, "video_generation_href": "../videos/new.html", "videos_href": "../videos/index.html"}
-    assert below_a_text(**films)[1] == ["More", "Make another video", "All videos"]
-    # Where nothing is written yet, the one thing to do is not hidden.
-    assert below_a_text(filled=False, spec={"id": "pitfalls", "title": "Pitfalls", "generation": writable})[1] == ["Generate Now"]
-    assert below_a_text(**films, filled=False)[1] == ["Generate Now"]
+    assert lines == [review, "Generate Now", "Add evidence"]
+    assert "<details" not in html
+    # A reader can always ask for another text, also below a published one.
+    assert below_a_text(source_creation_href="../new.html", filled=False)[1] == lines
+    assert below_a_text(citations=[{}], source_creation_href="../new.html")[1][-2:] == ["Generate Now", "Review sources"]
+    assert below_a_text(spec={"id": "transcript", "title": "Transcript", "generation": nothing}, source_creation_href="../new.html")[1] == [review, "It comes from the medium."]
+    assert below_a_text(spec={"id": "references", "title": "References", "generation": nothing}, source_creation_href="../new.html")[1] == [review, "Add evidence", "It comes from the medium."]
+    films = {"spec": {"id": "video", "title": "Video", "generation": nothing}, "studio": {"make": "../videos/new.html", "all": "../videos/index.html", "name": "All videos"}}
+    assert below_a_text(**films)[1] == [review, "Generate Another", "All videos", "It comes from the medium."]
+    assert below_a_text(**films, filled=False)[1][1:3] == ["Generate Now", "All videos"]
+    # A site without a studio or a list of films offers neither.
+    films["studio"] = {"make": "#", "all": "#", "name": "All videos"}
+    assert below_a_text(**films)[1] == [review, "It comes from the medium."]
 
 
-def test_an_earlier_version_of_a_text_can_be_read():
-    rows = [{**byline(AI_TEXT), "blocks": [("text", 0, ["Before <b>."]), ("numbers", 3, ["three", "four"]), ("bullets", 0, ["a point"])]}]
-    html, lines = below_a_text(versions=rows)
-    assert lines[2:] == ["Earlier version of 2026-12-22", "Written by AI (MiniMax-M3)", "Before &lt;b&gt;.", "three", "four", "a point"]
+def test_an_earlier_text_can_be_read():
+    blocks = [("text", 0, ["Before <b>."]), ("numbers", 3, ["three", "four"]), ("bullets", 0, ["a point"])]
+    rows = [{**byline(AI_TEXT), "votes": {"total": "3 ratings"}, "published": True, "blocks": blocks},
+            {**byline({**AI_TEXT, "created_at": "2026-11-02T00:00:00Z"}), "votes": {"total": "1 rating"}, "published": False, "blocks": blocks}]
+    html, lines = below_a_text(generations=rows)
+    # The published text stands above; only an earlier one is repeated.
+    assert lines[1:-1] == ["Accepted generations · 2", "Written by AI (MiniMax-M3) · 2026-12-22 · 3 ratings · published",
+                           "Written by AI (MiniMax-M3) · 2026-11-02 · 1 rating", "Before &lt;b&gt;.", "three", "four", "a point"]
     assert '<ol start="3">' in html
     assert "g2" not in html
+    assert "Accepted generations" not in below_a_text(generations=rows[:1])[0]
+
+
+def test_the_contents_follow_the_page_of_the_author():
+    prompt = {"title": "Glossary", "description": "Terms.", "instruction": "List them.", "empty_message": "None."}
+    app = SimpleNamespace(_ai_learn_prompts=[{**prompt, "id": "glossary", "default_enabled": False}], _ai_learn_skills=[])
+    page = nodes.document("", None)
+    for name in ("glossary", "summary"):
+        page += nodes.section(ids=[f"part-of-{name}", f"learn-topic-a-{name}"])
+    rows = _contents(app, {"id": "topic-a", "kind": "topic", "sections": []}, page)
+    # An author can place some of the parts by hand, in another order. No line leads to a part that is not there.
+    assert [(row["id"], row["title"], row["off"]) for row in rows] == [("glossary", "Glossary", True), ("summary", "Summary", False)]
 
 
 def test_prompts_share_idempotent_source_grounded_generation_contract():
@@ -450,7 +485,8 @@ def test_media_actions_and_gallery_viewer_contract_are_progressive_and_contextua
 
 def test_every_medium_can_be_made_from_the_pages_about_it():
     templates = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn'
-    for name in ('overview-actions.html', 'section-end.html', 'media-actions.html'):
+    assert sorted(_MEDIA_LISTS) == sorted(MEDIA_KINDS)
+    for name in ('overview-actions.html', 'media-actions.html'):
         source = (templates/name).read_text(encoding="utf-8")
         for kind in MEDIA_KINDS:
             assert f'{kind}_generation_href' in source, (name, kind)
@@ -766,7 +802,7 @@ def test_evidence_review_controls_are_local_non_verifying_and_feed_ai_context():
     ):
         assert f'value="{value}"' in template
     assert 'not verification' in template.lower() or 'do not verify' in template.lower()
-    assert 'learn/evidence-review.html' in end and 'data-verify>Review sources' in end
+    assert 'learn/evidence-review.html' in end and re.search(r'<button[^>]* data-verify[ >]', end)
     assert "learn-evidence-review:v1:" in evidence_js
     assert 'contextFor(page,sectionId)' in evidence_js
     assert 'AI_LEARN_EVIDENCE_API' in section_js

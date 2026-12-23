@@ -109,14 +109,16 @@ same build. The materializer validates the whole JSON tree, writes only changed
 extension-owned RST, prunes only stale extension-owned RST, and records the
 semantic content digest for Sphinx environment invalidation.
 
-Below every published text stand two buttons, *Not helpful* and *Helpful* (`rating.js`). A press keeps
-the answer in the browser and opens one field for a reason; sending both to the maintainers is a
-second press, because what is sent becomes public. The form names the repository. A site without an
-AI service (`ai_learn_runtime = "none"`) has nobody to send it to, so its pages have no buttons.
-`ai_learn_buttons_ratings` says on which side of a button the number of readers stands:
+Below every published text stands the bar "Was This Helpful?" (`rating.js`). It looks and works like the
+feedback at the end of a page (`_sphinx_feedback`). One press on a thumb sends that answer; it holds no text
+and no name. The arrow opens eleven faces, a text and a public name, which are sent together, and says that
+they become public and where. After a press on a thumb the arrow asks why, once. A site without an AI service
+(`ai_learn_runtime = "none"`) has nobody to send it to, so its pages have no bar.
+
+`ai_learn_buttons_ratings` says on which side of a thumb the number of readers stands:
 `left_button_rating` for *Not helpful* and `right_button_rating` for *Helpful*, each `"left"` or
-`"right"`. The default is `3 | 👎` and `👍 | 12`, and there is no number while nobody has answered. A
-missing side comes from the default; an unknown key or value fails the build.
+`"right"`. The default is `3 | 👎` and `👍 | 12`. A missing side comes from the default; an unknown key or
+value fails the build.
 
 The extension also owns custom feedback-dependency state in the Sphinx build
 environment. Its setup metadata therefore carries an explicit `env_version`, and
@@ -253,35 +255,39 @@ record kind + ID. A title edit therefore does not move the public route.
 
 `learn.record.v2` has `add_toctree`, default `false`.
 
-### The order of a record page
+### The page of a record
 
-`reading_order()` in `_registry.py` decides it for every kind of record:
+Every part of a record has a heading and a card, also a part that nobody has written yet. This holds for
+topics, open problems, sources and media (`section-start.html`, `section-end.html`):
 
-1. **The article**: the head, the summary, the texts written for this record, its media, the texts
-   from prompts and skills, the questions to go on with.
-2. **Not written yet**: one line for each part that a reader can make, with its description. A draft stands
-   there in full.
-3. **Prompts and skills**: the switches, closed.
+1. **Its state** ("Published", "AI draft not generated", "Not available") and *Hide content*. While a draft
+   of the reader stands in the place of the text, the state says so, and *Edit section* and *Delete AI draft…*
+   stand beside it.
+2. **The text**, or one sentence that says what is missing. A sentence never asks for something that a reader
+   cannot give, such as related topics.
+3. **Evidence**, closed: the sources, numbered, each with the place in it (`add_sources()`). They are in the
+   document once, so a PDF and a printed page have them, too.
+4. **Who wrote it and what it rests on**: "Written by AI (model) · date" or "Contributed by …"
+   (`byline()` in `_generation.py`), and whether somebody has checked the sources. A text of a model without a
+   source says that it needs a check.
+5. **Was This Helpful?** and, when there was another text before, *Accepted generations* with the earlier
+   texts to read.
+6. **What can be done**, in sight: *Generate Now*, *Review sources* or *Add evidence*, and for a medium its
+   studio and the list of all media of its kind.
 
-A part that is empty and that a reader cannot make (posts, open problems, transcripts) is not on the page
-of the record. Every part keeps its label, and a link to a closed or switched-off part opens it. The
-order of `index.json` counts inside each group. The contents list is read from the finished page
-(`_contents()`), so it cannot disagree with it.
+A source page also has a link to its source below the title.
 
-### Below a text
+**One order for all topics**, whatever the order in their `index.json` (`page_order()` in `_registry.py`):
+topic, summary, the texts written for this topic, whiteboard, video, audio, document, topic prompts with
+their texts, skills with theirs, open problems, questions to go on with, posts. The texts of prompts and
+skills have the order of the prompts and skills, so the switches and the texts below them agree. A new prompt
+or skill is on every topic page at once: a record does not have to list it. Other records keep the order of
+their kind, with their own texts at the end.
 
-The text comes first, then only what helps to trust it and to go on:
-
-1. **Its sources**, numbered, each with the place in it (`add_sources()`). They are part of the document, so a
-   PDF and a printed page have them, too.
-2. **One line**: who wrote it and when (`byline()` in `_generation.py`). A text of a model is "Written by AI", with
-   the name of the model; when it names no source, the line says so. "Anonymous" is not a name.
-3. **Was this text helpful?**, one press.
-4. **More**: write a new version, make another medium, look at the sources, add one, and read the earlier versions.
-
-What nobody has written yet has its description and one button. A draft of the reader stands in the place of
-the text, with a bar that says so; the sources, the line and the question of the published text go until it is put
-away. No state is shown for what is as it should be.
+A prompt or skill that is off by default is hidden from the start (class `learn-off`), and a reader switches it
+on for all topic pages. Every part keeps its label, and a link to a hidden or switched-off part shows it. The
+closed list *Content* in the first card is read from the finished page (`_contents()`), so it cannot disagree
+with it. A PDF and plain text have only what somebody has written, without switches (`_for_paper()`).
 
 ### Default: include composition
 
@@ -404,8 +410,9 @@ Published state and evidence-review state are rendered separately. Record-level
 `authors` describe overall stewardship; accepted section generations carry their own
 `contributors`, provenance, creation time, and reviewed feedback events. Legacy
 `learn.section.v1` content is promoted lazily to the versioned generation ledger only
-when a reviewed update/feedback requires it. An answer to "Was this text helpful?" is `+1` or `-1` with
-an optional text and without a name; stored answers from `-5` to `+5` and with a name stay valid. What a
+when a reviewed update/feedback requires it. An answer to "Was This Helpful?" is `+1` or `-1` from a thumb,
+or `-5` to `+5` with an optional text and an optional public name from the form. Its sign is the vote; a zero
+is none, and so a text that a reader adds to an answer counts as no second vote. What a
 page shows is counted from merged answers only. An answer has one random ID until its arrival is
 confirmed, also when the reader changes it, and the repository holds one file for an ID: a reply that was
 lost never counts a reader twice. The ID holds no time, account, device or address, and no two answers

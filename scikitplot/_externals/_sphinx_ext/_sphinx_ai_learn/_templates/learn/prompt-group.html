@@ -1,12 +1,13 @@
-<details class="learn-prompt-group" data-prompt-controls data-site="{{ site_id|e }}">
-<summary>Topic prompts <span class="learn-meta" data-shown-count></span></summary>
-<p>Each prompt writes one text about a topic. Switch on what you want to see on topic pages. Your choice stays in this browser.</p>
+<div class="learn-prompt-group" data-prompt-controls data-site="{{ site_id|e }}">
+<p>Create and browse community prompts that you can run on this topic with one click.</p>
+<p>Enabled prompts will appear in their own sections below this one. Your choice stays in this browser.</p>
+<h4>Community Prompts</h4>
 <div class="learn-prompt-toggle-list">
 {% for prompt in prompts %}
 <div class="learn-prompt-toggle-row">
 <a class="learn-prompt-link" target="_blank" rel="noopener" href="{{ prompt.href|e }}">{{ prompt.title|e }} <span aria-hidden="true">↗</span></a>
 <label class="learn-switch" title="Show on topic pages">
-<input type="checkbox" data-prompt-toggle="{{ prompt.id|e }}" data-default="{{ 'true' if prompt.default_enabled else 'false' }}" aria-label="Show {{ prompt.title|e }} on topic pages">
+<input type="checkbox" data-prompt-toggle="{{ prompt.id|e }}" data-default="{{ 'true' if prompt.default_enabled else 'false' }}"{{ ' checked' if prompt.default_enabled else '' }} aria-label="Show {{ prompt.title|e }} on topic pages">
 <span aria-hidden="true"><span>off</span><span>on</span></span>
 </label>
 </div>
@@ -18,4 +19,4 @@
 <span class="message-action-button-text">View All Prompts</span>
 </a>
 </div>
-</details>
+</div>

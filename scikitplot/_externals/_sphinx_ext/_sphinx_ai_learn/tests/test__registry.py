@@ -4,66 +4,57 @@ from __future__ import annotations
 
 import pytest
 
-from .._registry import detail_sections, linked_kinds, reading_order, topic_sections
+from .._registry import DETAIL_SECTIONS, detail_sections, page_order, topic_sections
 
 PROMPT = {"title": "Glossary", "description": "Terms.", "empty_message": "None.", "instruction": "List the terms."}
 PROMPTS = [{"id": "glossary", **PROMPT}, {"id": "feynman", **PROMPT}]
 SKILLS = [{"id": "skill-check", **PROMPT}]
 
 
-def topic(*written, **more):
-    return {"id": "topic-a", "kind": "topic", "related": [], "sections": [
-        {"id": identity, "title": identity, "body": "Text.", "citations": [], "links": []} for identity in written], **more}
+def record(*written, kind="topic"):
+    return {"id": f"{kind}-a", "kind": kind, "related": [], "sections": [
+        {"id": identity, "title": identity, "body": "Text.", "citations": [], "links": []} for identity in written]}
 
 
-def order(subject, linked=()):
-    specs = topic_sections(subject, prompts=PROMPTS, skills=SKILLS) if subject["kind"] == "topic" else detail_sections(subject)
-    return [[spec["id"] for spec in part] for part in reading_order(subject, specs, set(linked))]
+def parts(subject, prompts=PROMPTS, skills=SKILLS):
+    return topic_sections(subject, prompts=prompts, skills=skills) if subject["kind"] == "topic" else detail_sections(subject)
 
 
-def test_the_texts_of_a_topic_come_first_and_what_is_missing_last():
-    # In the JSON of a topic the texts written for it are the last ones.
-    article, missing, controls, hidden = order(topic("summary", "glossary", "continue-learning", "what-it-is", "why"), linked=["whiteboard"])
-    assert article == ["topic", "summary", "what-it-is", "why", "whiteboard", "glossary", "continue-learning"]
-    assert missing == ["video", "audio", "document", "feynman", "skill-check"]
-    assert controls == ["topic-prompts", "skills"]
-    # A reader can make none of these, so the page does not promise them.
-    assert hidden == ["open-problems", "tweets", "hackernews"]
+def order(subject, **given):
+    return [spec["id"] for spec in page_order(subject, parts(subject, **given))]
 
 
-def test_a_part_is_there_when_it_has_a_text_a_link_or_a_record():
-    posts = topic()
-    posts["sections"] = [{"id": "tweets", "title": "Tweets", "body": "", "citations": [], "links": [{"title": "One", "url": "https://example.org"}]},
-                         {"id": "summary", "title": "Summary", "body": " \n", "citations": [], "links": []}]
-    article, missing, _, _ = order(posts, linked=["problem", "audio"])
-    assert article == ["topic", "audio", "open-problems", "tweets"]
-    assert missing[:2] == ["summary", "video"]
+@pytest.mark.parametrize("written", [(), ("why", "glossary", "continue-learning", "summary", "what-it-is")])
+def test_every_topic_has_the_same_order(written):
+    # The JSON lists the parts in another order; it counts only for the texts written for this topic.
+    own = [name for name in written if name in {"why", "what-it-is"}]
+    assert order(record(*written)) == [
+        "topic", "summary", *own, "whiteboard", "video", "audio", "document", "topic-prompts", "glossary", "feynman",
+        "skills", "skill-check", "open-problems", "continue-learning", "tweets", "hackernews"]
 
 
-@pytest.mark.parametrize("written", [(), ("summary",), ("own", "summary", "glossary", "feynman", "skill-check")])
-def test_no_part_is_lost_or_shown_twice(written):
-    subject = topic(*written)
-    every = [spec["id"] for spec in topic_sections(subject, prompts=PROMPTS, skills=SKILLS)]
-    assert sorted(sum(order(subject), [])) == sorted(every)
+def test_the_texts_of_the_prompts_have_the_order_of_the_prompts():
+    turned = order(record("glossary", "feynman"), prompts=PROMPTS[::-1])
+    assert turned.index("feynman") < turned.index("glossary")
 
 
-def test_another_record_keeps_the_order_of_its_author():
-    source = topic("key-points", "notes", kind="source")
-    article, missing, controls, hidden = order(source, linked=["topic"])
-    assert article == ["key-points", "related", "notes"]
-    assert missing == ["overview", "scope"]
-    assert (controls, hidden) == ([], [])
+def test_a_site_without_prompts_or_skills_has_no_texts_of_them():
+    assert order(record("summary"), prompts=(), skills=())[:9] == [
+        "topic", "summary", "whiteboard", "video", "audio", "document", "topic-prompts", "skills", "open-problems"]
 
 
-def test_references_are_there_when_a_source_is():
-    problem = topic("statement", kind="problem")
-    assert "references" in order(problem)[3]
-    assert "references" in order(problem, linked=["source"])[0]
-    problem["sections"][0]["citations"] = [{"source_id": "source-a", "locator": "p. 1"}]
-    assert "references" in order(problem)[0]
+@pytest.mark.parametrize("subject", [record("own", "summary", "glossary"), record("key-points", "notes", kind="source")])
+def test_no_part_is_lost_or_shown_twice(subject):
+    assert sorted(order(subject)) == sorted(spec["id"] for spec in parts(subject))
 
 
-def test_records_are_linked_in_both_directions():
-    kinds = linked_kinds([topic(related=["video-a", "gone"]), {"id": "video-a", "kind": "video", "related": []},
-                          {"id": "problem-a", "kind": "problem", "related": ["topic-a"]}, {"id": "topic-b", "kind": "topic", "related": []}])
-    assert kinds == {"topic-a": {"video", "problem"}, "video-a": {"topic"}, "problem-a": {"topic"}, "topic-b": set()}
+def test_another_record_keeps_its_own_order():
+    assert order(record("key-points", "notes", "summary", kind="source")) == ["overview", "scope", "key-points", "related", "notes", "summary"]
+    assert order(record(kind="problem")) == ["statement", "background", "references", "related"]
+
+
+@pytest.mark.parametrize("kind", sorted(DETAIL_SECTIONS))
+def test_a_part_asks_only_for_what_a_reader_can_give(kind):
+    for spec in detail_sections(record("notes", kind=kind)):
+        assert spec["empty_message"], spec["id"]
+        assert (spec["generation"]["mode"] == "chat") == ("generated" in spec["empty_message"]), spec["id"]

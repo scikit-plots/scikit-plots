@@ -1,0 +1,1 @@
+<p class="learn-original"><a class="learn-button learn-primary" href="{{ source.url|e }}" target="_blank" rel="noopener noreferrer">Open original source ↗</a>{% if source.publisher|default('') or source.format|default('') %} <span class="learn-meta">{{ [source.publisher|default(''), source.format|default('')]|select|join(' · ')|e }}</span>{% endif %}</p>

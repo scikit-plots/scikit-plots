@@ -34,8 +34,7 @@ from urllib.parse import urlsplit
 from ._generation import section_generation_id
 from ._registry import (
     detail_sections,
-    linked_kinds,
-    reading_order,
+    page_order,
     topic_sections,
 )
 from ._schema import (
@@ -2069,26 +2068,46 @@ def _section_rst_source(ref):
     return PurePosixPath(ref["source"]).with_suffix(".rst").as_posix()
 
 
-#: What stands above the parts that nobody has written yet.
-MISSING_ABOUT = (
-    "Nobody has made these parts yet. What you make stays in your browser until you "
-    "propose it for review."
-)
-
-
-def _included(subject, spec, source, adornment=None):
-    """Write one section of a record page: its label, its heading, and its text.
-
-    A section without a heading of its own (``adornment`` is None) keeps its label.
+def _on_page(specs, listed, prompts, skills):
     """
-    heading = [_heading(spec["title"], adornment).rstrip()] if adornment else []
+    Return the parts that the page of a record has.
+
+    These are the ones that its JSON lists: an author can leave *Tweets* out. A list of
+    switches brings the texts of all prompts or skills with it, also of those that are
+    newer than the record. Without a prompt or a skill there is no list of them.
+    """
+    groups = (("topic-prompts", prompts), ("skills", skills))
+    empty = {group for group, rows in groups if not rows}
+    brought = {row["id"] for group, rows in groups if group in listed for row in rows}
+    return [
+        spec
+        for spec in specs
+        if spec["id"] not in empty and (spec["id"] in listed or spec["id"] in brought)
+    ]
+
+
+def _render_part(subject, spec, source, *, off):
+    """
+    Write one part of a record page: its label, its heading, and what stands in it.
+
+    The file *source* holds it. A part that the record does not list has no file (its
+    prompt is newer than the record), so the page holds it itself.
+    """
+    nested = spec.get("level") == 3  # ruff: ignore[magic-value-comparison]
+    if source is None:
+        content = [_section_directive(subject["id"], spec["id"], spec["kind"])]
+    else:
+        content = [
+            f".. include:: {source}",
+            "   :start-after: .. ai-learn-fragment-start",
+            "",
+        ]
     return [
         f".. _learn-{subject['id']}-{spec['id']}:",
         "",
-        *heading,
-        f".. include:: {source}",
-        "   :start-after: .. ai-learn-fragment-start",
-        "",
+        *([".. rst-class:: learn-off", ""] if off else []),
+        _heading(spec["title"], "~" if nested else "-").rstrip(),
+        *content,
     ]
 
 
@@ -2096,24 +2115,25 @@ def _render_record(
     subject,
     section_refs,
     *,
-    linked,
     add_toctree,
     hide_secondary_sidebar,
     prompts,
     skills,
 ):
     """
-    Write the page of one record.
+    Write the page of one record, in the order of :func:`~._registry.page_order`.
 
-    The article comes first, in the order of :func:`~._registry.reading_order`. What
-    nobody has written yet is one group after it, and the switches for prompts and
-    skills are the last part. What is not there and what a reader cannot make is on
-    its own page only.
+    Notes
+    -----
+    **User note** -- A new prompt or skill is on every topic page at once. No
+    ``index.json`` has to list it.
+
+    **Developer note** -- The text of a prompt that is off until a reader switches it on
+    has the class ``learn-off``, so the page does not jump when its script runs.
     """
     sources = {ref["id"]: _section_rst_source(ref) for ref in section_refs}
-    known = {spec["id"]: spec for spec in _record_specs(subject, prompts, skills)}
-    specs = [known[identity] for identity in sources]
-    article, missing, controls, hidden = reading_order(subject, specs, linked)
+    specs = page_order(subject, _record_specs(subject, prompts, skills))
+    specs = _on_page(specs, sources, prompts, skills)
     lines = [
         _heading(subject["title"]),
         f".. ai-topic-page:: {subject['id']}",
@@ -2126,29 +2146,16 @@ def _render_record(
     if add_toctree:
         children = [
             PurePosixPath(sources[spec["id"]]).with_suffix("").as_posix()
-            for spec in (*article, *missing, *controls, *hidden)
+            for spec in specs
+            if spec["id"] in sources
         ]
         lines.append(_toctree(children, maxdepth=2).rstrip())
     else:
-        for spec in article:
-            # The overview is the head of the page, below its title.
-            adornment = None if spec["kind"] == "overview" else "-"
-            lines += _included(subject, spec, sources[spec["id"]], adornment)
-        for group, title, about, rows, adornment in (
-            ("missing", "Not written yet", MISSING_ABOUT, missing, "~"),
-            ("choices", "Prompts and skills", "", controls, None),
-        ):
-            if rows:
-                lines += [
-                    f".. _learn-{subject['id']}-{group}:",
-                    "",
-                    f".. rst-class:: learn-{group}",
-                    "",
-                    _heading(title, "-"),
-                    *([about, ""] if about else []),
-                ]
-                for spec in rows:
-                    lines += _included(subject, spec, sources[spec["id"]], adornment)
+        off = {row["id"] for row in (*prompts, *skills) if not row["default_enabled"]}
+        for spec in specs:
+            lines += _render_part(
+                subject, spec, sources.get(spec["id"]), off=spec["id"] in off
+            )
     rendered = "\n".join(lines).rstrip()
     return _secondary_sidebar_metadata(hide_secondary_sidebar) + rendered + "\n"
 
@@ -2262,13 +2269,11 @@ def render_materialized(  # ruff: ignore[too-many-branches]
             body,
             owned=skills_owned,
         )
-    linked = linked_kinds(tree.catalog["subjects"])
     for rel, wrapper in tree.records.items():
         out = rel.with_suffix(".rst")
         body = _render_record(
             wrapper["subject"],
             wrapper["section_refs"],
-            linked=linked[wrapper["subject"]["id"]],
             add_toctree=wrapper["add_toctree"],
             hide_secondary_sidebar=wrapper["hide_secondary_sidebar"],
             prompts=tree.prompts,

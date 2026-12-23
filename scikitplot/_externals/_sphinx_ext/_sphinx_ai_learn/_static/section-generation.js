@@ -100,22 +100,33 @@
   /** One section of a page: its text, the reader's drafts of it and, once opened, its desk. */
   function bindSection(section, spec, {page, data, template, announce}) {
     const id = String(spec.id), subject = data.subject || {}, revision = String(data.revision || '');
-    const prose = one(section, '.learn-prose'), empty = one(section, '.learn-empty'), bar = one(section, '[data-draft-bar]');
+    const content = one(section, '.learn-section-content'), prose = one(content, '.learn-prose'), empty = one(content, '.learn-empty');
+    const collapse = one(section, '[data-collapse]'), stateLabel = one(section, '[data-state-label]'), review = one(section, '[data-review]');
     const titleNode = one(section.closest('section'), ':scope > h2, :scope > h3, :scope > h4');
-    if (!bar || !template) return;
 
-    const generateButton = one(section, '[data-generate]'), editButton = one(bar, '[data-edit]'), discardButton = one(bar, '[data-discard-ai]');
+    function expand(open) {
+      content.hidden = !open;
+      collapse.setAttribute('aria-expanded', String(open));
+      collapse.textContent = open ? 'Hide content' : 'Show content';
+    }
+    collapse.addEventListener('click', () => expand(content.hidden));
+
+    const generateButton = one(section, '[data-generate]'), editButton = one(section, '[data-edit]'), discardButton = one(section, '[data-discard-ai]');
+    if (!generateButton || !template) return;
     // The section as it was published. It is shown whenever no draft is.
-    const built = {title: String(spec.title || id), body: text.plainText(prose), nodes: [...prose.childNodes], state: section.dataset.state};
+    const built = {
+      title: String(spec.title || id), body: text.plainText(prose), nodes: [...prose.childNodes],
+      state: section.dataset.state, label: stateLabel.textContent, review: review.textContent,
+    };
     const site = String(data.site_id || 'default'), record = String(subject.id || 'record');
     const store = kept.open(`${site}:${record}:section:${id}`);
     let draft = null, openId = '', desk = null;
-    const shown = kept.bindShown(bar, {
+    const shown = kept.bindShown(one(section, '.learn-primary-actions'), {
       store, revision, published: built.body ? 'Published text' : 'Nothing published yet',
       show(value) {
         if (!mayLeaveEdit()) return;
         show(value);
-        announce(value ? 'Your draft is shown. The published text is unchanged.' : 'The published text is shown.');
+        announce(value ? `Your draft is shown. ${published(true)}` : published());
       },
     });
 
@@ -127,26 +138,31 @@
       if (anchor) titleNode.append(anchor);
       for (const link of all(document, '[data-toc-section]')) if (link.dataset.tocSection === id) link.textContent = value;
     }
+    /** What a reader is told about the published text while a draft covers it, or again without one. */
+    function published(covered = false) {
+      return built.body ? `The published text is ${covered ? 'unchanged' : 'shown'}.` : 'Nothing is published here yet.';
+    }
     function origin() {
       const {model, generated_at: made} = draft.provenance;
-      return [model, made && kept.dateOf({created_at: made}), `Only in this browser. ${built.body ? 'The published text is unchanged.' : 'Nothing is published here yet.'}`].filter(Boolean).join(' · ');
+      return [model, made && kept.dateOf({created_at: made}), `Only in this browser. ${published(true)}`].filter(Boolean).join(' · ');
     }
     function render() {
       if (draft) {
         setTitle(draft.title);
         text.renderText(prose, draft.body);
         section.dataset.state = 'ai-draft';
-        one(bar, '[data-state-label]').textContent = draft.provenance.authorship === 'ai-assisted' ? 'Your edited AI draft' : 'Your AI draft';
-        one(bar, '[data-draft-origin]').textContent = origin();
+        stateLabel.textContent = draft.provenance.authorship === 'ai-assisted' ? 'Your edited AI draft' : 'Your AI draft';
+        review.textContent = origin();
       } else {
         setTitle(built.title);
         prose.replaceChildren(...built.nodes);
         section.dataset.state = built.state;
+        stateLabel.textContent = built.label;
+        review.textContent = built.review;
       }
-      bar.hidden = !draft;
       if (empty) empty.hidden = Boolean(draft || built.body);
-      generateButton.textContent = draft || built.body ? 'Write a new version' : 'Generate Now';
-      if (desk) desk.run.textContent = draft ? 'Regenerate Now' : 'Generate Now';
+      for (const button of [generateButton, desk?.run]) if (button) button.textContent = draft ? 'Regenerate Now' : 'Generate Now';
+      editButton.hidden = discardButton.hidden = !draft;
       desk?.workflow.sync();
     }
     function show(value) {
@@ -155,7 +171,9 @@
       draft = next;
       shown(openId);
       render();
-      if (another) desk?.follow(row);
+      if (!another) return;
+      if (draft) expand(true);
+      desk?.follow(row);
     }
     async function keep(next, more = {}) {
       const safe = safeRecord(next);
@@ -163,12 +181,6 @@
       const row = await store.add({title: safe.title, draft: safe, model: safe.provenance.model, base_revision: revision, ...more});
       show(row.id);
       return row;
-    }
-    /** The keyboard goes back to the button that opens the desk. Below a text it is under *More*. */
-    function toWriting() {
-      const more = generateButton.closest('details');
-      if (more) more.open = true;
-      generateButton.focus();
     }
     /** An open edit holds text that is saved nowhere: nothing may close it but its own buttons. */
     function mayLeaveEdit() {
@@ -270,7 +282,7 @@
       field('cancel').addEventListener('click', () => workflow.cancel());
       field('copy').addEventListener('click', () => workflow.copyRequest());
       field('publish').addEventListener('click', () => workflow.publish());
-      field('close').addEventListener('click', () => { panel.hidden = true; toWriting(); });
+      field('close').addEventListener('click', () => { panel.hidden = true; generateButton.focus(); });
       // The form was opened on `edited`. When that text changed or went away in another tab, this one becomes a draft of its own.
       let edited = null;
       function startEdit() {
@@ -321,12 +333,12 @@
     });
     editButton.addEventListener('click', () => { if (draft) openDesk().startEdit(); });
     discardButton.addEventListener('click', async () => {
-      if (!draft || !window.confirm('Delete this AI draft from this browser? It cannot be brought back. The published text is shown again.')) return;
+      if (!draft || !window.confirm(`Delete this AI draft from this browser? It cannot be brought back.${built.body ? ' The published text is shown again.' : ''}`)) return;
       if (!await store.remove(openId)) { announce('This browser did not delete the draft. Try again.'); return; }
       show('');
       if (desk) { desk.panel.hidden = true; desk.status('Ready to create a private AI draft.'); }
-      announce('AI draft deleted. The published text is shown.');
-      toWriting();
+      announce(`AI draft deleted. ${published()}`);
+      generateButton.focus();
     });
     shown('');
     // Another tab may add, edit or delete: follow it, but never touch an edit in progress.
@@ -335,11 +347,12 @@
       if ((desk && !desk.edit.hidden) || !openId || (row && JSON.stringify(row.draft) === JSON.stringify(draft))) shown(openId);
       else show(openId);
     });
-    // A draft for this build is shown again. One for an earlier build is offered only: the published text may be newer.
+    // A draft for this build is shown again. One for an earlier build is offered only: the published text may be
+    // newer. Where nothing is published, a draft covers nothing.
     store.ready.then(() => store.takeOver(`learn-ai-section:v2:${site}:${record}:`, `:${id}`, value => {
       const old = safeRecord(value);
       return old ? {title: old.title, draft: old, model: old.provenance.model} : null;
-    })).then(() => { if (!openId && !desk?.workflow.isRunning()) show(store.rows().find(row => row.base_revision === revision)?.id || ''); });
+    })).then(() => { if (!openId && !desk?.workflow.isRunning()) show(store.rows().find(row => row.base_revision === revision || !built.body)?.id || ''); });
   }
 
   function bindPage(page, data) {

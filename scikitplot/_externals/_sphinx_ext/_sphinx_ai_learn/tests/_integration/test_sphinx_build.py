@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from _sphinx_ext._sphinx_ai_learn._materialize import canonical_record_json_files
+from _sphinx_ext._sphinx_ai_learn._materialize import canonical_prompt_json_files, canonical_record_json_files, record_docpath
 
 EXT = Path(__file__).resolve().parents[4]
 
@@ -48,13 +48,13 @@ def _topic(title="Custom topic"):
     }
 
 
-def build(tmp_path, theme="pydata_sphinx_theme", namespace="_sphinx_ext", extra="", subjects=(), files=(), builder="html"):
+def build(tmp_path, theme="pydata_sphinx_theme", namespace="_sphinx_ext", extra="", subjects=(), prompts=(), files=(), builder="html"):
     source = tmp_path / "source"
     source.mkdir()
     for name, content in dict(files).items():
         (source / name).parent.mkdir(parents=True, exist_ok=True)
         (source / name).write_bytes(content)
-    _write_record_tree(source / "learn-ai", [_topic(), *subjects])
+    _write_record_tree(source / "learn-ai", [_topic(), *subjects], prompts)
     root = str(EXT)
     config = "import sys\nsys.path.insert(0, " + repr(root) + ")\n"
     if namespace.startswith("scikitplot"):
@@ -280,31 +280,98 @@ def test_a_file_that_nobody_can_find_stops_the_build(tmp_path, extra, message):
     assert message in result.stderr
 
 
-def test_a_topic_is_an_article_and_says_what_is_missing(tmp_path):
-    def text(identity, title):
-        return {"id": identity, "title": title, "body": f"About {title}.", "citations": [], "links": []}
+def _prompt(identity, order, **more):
+    return {"id": identity, "title": identity.title(), "author": "Ada", "authors": ["Ada"], "description": f"What {identity} adds.", "instruction": "Write it.",
+            "empty_message": f"No {identity} yet.", "default_enabled": True, "order": order, **more}
 
+
+def _text(identity, title):
+    return {"id": identity, "title": title, "body": f"About {title}.", "citations": [], "links": []}
+
+
+@pytest.mark.parametrize("builder", ["html", "text"])
+def test_every_part_of_a_topic_is_a_card_and_all_topics_have_one_order(tmp_path, builder):
     topic = {**_topic("Step size"), "id": "topic-b", "sections": [
-        text("summary", "Summary"), text("continue-learning", "Continue Learning"), text("what-it-is", "What it is")]}
+        _text("glossary", "Glossary"), _text("simple", "Simple"), _text("continue-learning", "Continue Learning"), _text("what-it-is", "What it is"),
+        _text("summary", "Summary")]}
     problem = {"id": "problem-a", "kind": "problem", "title": "An open question", "summary": "Unknown.", "created_at": "2026-09-20T12:10:00Z",
                "domains": [], "related": ["topic-b"], "sections": []}
-    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[topic, problem])
+    old = [_prompt("simple", 10), _prompt("glossary", 20)]
+    # The author added these when the topic was written already: its JSON does not list them.
+    new = [_prompt("later", 30), _prompt("rare", 40, default_enabled=False)]
+    files = {f"learn-ai/{name}": raw for name, raw in canonical_prompt_json_files([*old, *new]).items()}
+    files["learn-ai/whiteboards/new.json"] = json.dumps({
+        "contract": "learn.page.v1", "view": "media-create", "kind": "whiteboard", "title": "Create a Whiteboard", "hide_secondary_sidebar": True}).encode()
+    files["whiteboards.rst"] = b":orphan:\n\nMake\n====\n\n.. toctree::\n\n   learn-ai/whiteboards/new\n"
+    # An author can place a part without a heading of its own, and link to it.
+    files["by-hand.rst"] = b":orphan:\n\nBy hand\n=======\n\n.. ai-topic-page:: topic-b\n\n.. _its-head:\n\n.. ai-topic-overview:: topic-b\n"
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[topic, problem], prompts=old, files=files, builder=builder)
     assert result.returncode == 0, result.stderr
-    (page,) = [path for path in (out / "learn-ai" / "topics").glob("*/index.html") if 'data-subject="topic-b"' in path.read_text(encoding="utf-8")]
+    (page,) = [path for path in (out / "learn-ai" / "topics").glob(f"*/index.{'html' if builder == 'html' else 'txt'}")
+               if "About What it is." in path.read_text(encoding="utf-8")]
     html = page.read_text(encoding="utf-8")
+    if builder == "text":
+        # Paper has what somebody wrote, and nothing to press.
+        assert re.findall(r"^(.+)\n[*=~-]{4,}$", html, re.MULTILINE) == [
+            "Step size", "Topic", "Summary", "What it is", "Topic Prompts", "Simple", "Glossary", "Open Problems", "Continue Learning"]
+        assert not re.search("Whiteboard|Later|Rare|No one has|Published|Community", html)
+        (other,) = [text for text in (path.read_text(encoding="utf-8") for path in page.parent.parent.glob("*/index.txt")) if text != html]
+        assert re.findall(r"^(.+)\n[*=~-]{4,}$", other, re.MULTILINE) == ["Custom topic", "Topic", "Summary"]
+        return
     # The headings of its parts; a card inside a part has one too.
-    heads = re.findall(r"<section[^>]*>(?:\s*<span[^>]*></span>)*\s*<h[123][^>]*>(.*?)<", html)
-    assert heads == [
-        "Step size", "Summary", "What it is", "Open Problems", "Continue Learning",
-        "Not written yet", "Video", "Audio", "Document", "Whiteboard", "Prompts and skills"]
-    # Each part has an address, also one without a heading and one that is not written.
-    for part in ("topic", "summary", "what-it-is", "missing", "video", "choices", "topic-prompts", "skills"):
-        assert html.count(f'id="learn-topic-b-{part}"') == 1, part
-    contents = html.split('class="learn-contents"', 1)[1].split("</nav>", 1)[0]
-    assert re.findall(r'data-toc-section="([^"]+)"', contents) == ["summary", "what-it-is", "open-problems", "continue-learning", "missing", "choices"]
-    # A part that nobody has written says what it would be, not that it is missing.
-    assert "A short film that explains the topic." in html
-    assert "No one has generated" not in html
+    heads = re.findall(r"<section[^>]*>(?:\s*<span[^>]*></span>)*\s*<(h[123])[^>]*>(.*?)<", html)
+    assert heads == [("h1", "Step size"), ("h2", "Topic"), ("h2", "Summary"), ("h2", "What it is"), ("h2", "Whiteboard"), ("h2", "Topic to Video (Beta)"),
+                     ("h2", "Audio Explanation"), ("h2", "Document"), ("h2", "Topic Prompts"), ("h3", "Simple"), ("h3", "Glossary"), ("h3", "Later"), ("h3", "Rare"),
+                     ("h2", "Open Problems"), ("h2", "Continue Learning"), ("h2", "Tweets"), ("h2", "HackerNews")]
+    order = ["topic", "summary", "what-it-is", "whiteboard", "video", "audio", "document", "topic-prompts", "simple", "glossary", "later", "rare",
+             "open-problems", "continue-learning", "tweets", "hackernews"]
+    cards = re.findall(r'<div class="learn-section" data-section="([a-z-]+)" data-state="(\w+)">(.*?)<div class="learn-actions"', html, re.DOTALL)
+    assert [name for name, _, _ in cards] == [name for name in order if name not in {"topic", "topic-prompts"}]
+    states = {name: re.sub("<[^>]+>", "", bar).strip() for name, _, bar in cards}
+    assert [name for name, state, _ in cards if state == "ready"] == ["summary", "what-it-is", "simple", "glossary", "open-problems", "continue-learning"]
+    assert (states["summary"], states["later"], states["whiteboard"]) == ("Published", "AI draft not generated", "Not available")
+    # Every part has one address, the contents lead to all of them, and the script knows the same order.
+    for name in order:
+        assert html.count(f'id="learn-topic-b-{name}"') == 1, name
+    contents = html.split('<details class="learn-contents">', 1)[1].split("</details>", 1)[0]
+    assert re.findall(r'<li[^>]*><a href="#learn-topic-b-([a-z-]+)" data-toc-section="\1">', contents) == order
+    payload = json.loads(re.search(r'<script type="application/json" class="learn-page-data">(.*?)</script>', html, re.DOTALL)[1])
+    assert [row["id"] for row in payload["sections"] if row["id"] in order] == order
+    # What is off until a reader wants it does not flash up: the server says so, in the page and in its contents.
+    assert re.findall(r'<section class="learn-off" id="([a-z-]+)"', html) == ["rare"]
+    assert re.findall(r'<li class="learn-off"><a[^>]*data-toc-section="([a-z-]+)"', contents) == ["rare"]
+    # A medium is made in its studio, and this site has only one of them.
+    makes = re.findall(r'<a class="learn-button learn-primary" href="([^"]+)">Generate Now</a>', html)
+    assert [address.replace("&amp;", "&") for address in makes] == ["../../whiteboards/new.html?mode=topic&id=topic-b"]
+    assert "No later yet." in html
+    assert (out / "by-hand.html").read_text(encoding="utf-8").count('id="its-head"') == 1
+
+
+def test_another_record_has_the_same_cards_and_a_source_leads_to_its_source(tmp_path):
+    source = {"id": "source-hoerl", "kind": "source", "title": "Hoerl 1970", "url": "https://example.org/ridge.pdf?a=1&b=2", "summary": "", "publisher": "Technometrics",
+              "format": "paper", "created_at": "2026-09-20T12:10:00Z", "domains": [], "related": ["topic-b"], "sections": [_text("overview", "Overview")]}
+    problem = {"id": "problem-a", "kind": "problem", "title": "An open question", "summary": "Unknown.", "created_at": "2026-09-20T12:10:00Z",
+               "domains": [], "related": [], "sections": [_text("statement", "Statement")]}
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[{**_topic("Step size"), "id": "topic-b"}, source, problem])
+    assert result.returncode == 0, result.stderr
+
+    def cards(folder):
+        ((path),) = (out / "learn-ai" / folder).glob("*/index.html")
+        html = path.read_text(encoding="utf-8")
+        return html, re.findall(r'<div class="learn-section" data-section="([a-z-]+)" data-state="(\w+)">', html)
+
+    html, found = cards("sources")
+    assert found == [("overview", "ready"), ("scope", "empty"), ("key-points", "empty"), ("related", "ready")]
+    line = re.search(r'<p class="learn-original">(.*?)</p>', html, re.DOTALL)[1]
+    assert 'href="https://example.org/ridge.pdf?a=1&amp;b=2" target="_blank" rel="noopener noreferrer"' in line
+    assert re.sub("<[^>]+>", "", line) == "Open original source ↗ Technometrics · paper"
+    html, found = cards("open-problems")
+    assert found == [("statement", "ready"), ("background", "empty"), ("references", "empty"), ("related", "empty")]
+    # Nobody can write the related topics here, so nobody is asked to.
+    assert "No related topics are linked yet." in html
+    assert "learn-original" not in html
+    # The related topics have a card of their own, so the page does not list them again below it.
+    assert "learn-related-mobile" not in cards("sources")[0]
 
 
 @pytest.mark.parametrize("builder", ["html", "text"])
@@ -323,14 +390,25 @@ def test_a_text_shows_its_sources_who_wrote_it_and_its_earlier_versions(tmp_path
     cited = {"source_id": "source-hoerl", "locator": "p. 55"}
     topic = {**_topic("Step size"), "id": "topic-b", "related": ["source-hoerl"], "sections": [
         text("summary", version(1, "The first words."), version(2, "The words now.", cited)),
-        text("what-it-is", version(3, "A claim.")), text("continue-learning", version(4, "- Why?"))]}
-    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[topic, source], builder=builder)
+        # The older one of two texts is published.
+        text("what-it-is", version(5, "A later try."), version(3, "A claim.")), text("continue-learning", version(4, "- Why?"))]}
+
+    def rating(section, generation, number, value):
+        name = f"feedback-{number:048x}"
+        return (f"learn-ai/{record_docpath(topic).rsplit('/', 1)[0]}/feedback/{section}/{generation}/{name}.json", json.dumps({
+            "contract": "learn.generation-feedback.v1", "record_id": "topic-b", "section_id": section, "generation_id": generation,
+            "feedback": {"id": name, "rating": value, "contributor": "Anonymous", "mode": "detailed"}}).encode())
+
+    ratings = [rating("summary", "g1", 1, -3), rating("summary", "g2", 2, 5), rating("summary", "g2", 3, 1), rating("summary", "g2", 4, 0)]
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[topic, source], files=ratings, builder=builder)
     assert result.returncode == 0, result.stderr
     if builder == "text":
         # A page without scripts and styles has the sources, too.
         (page,) = [path.read_text(encoding="utf-8") for path in (out / "learn-ai" / "topics").glob("*/index.txt")
                    if "The words now." in path.read_text(encoding="utf-8")]
         assert re.search(r"The words now\.\s+1\. Hoerl <1970>, p\. 55\s", page)
+        (page,) = [path.read_text(encoding="utf-8") for path in (out / "learn-ai" / "sources").glob("*/index.txt")]
+        assert "Open the original source" in page
         return
     (html,) = [path.read_text(encoding="utf-8") for path in (out / "learn-ai" / "topics").glob("*/index.html")
                if 'data-subject="topic-b"' in path.read_text(encoding="utf-8")]
@@ -340,16 +418,23 @@ def test_a_text_shows_its_sources_who_wrote_it_and_its_earlier_versions(tmp_path
     def said(name, pattern):
         return [" ".join(re.sub("<[^>]+>", " ", found).split()) for found in re.findall(pattern, parts[name], re.DOTALL)]
 
-    line = r'<p class="learn-byline">(.*?)</p>'
-    assert said("summary", line) == ["Written by AI ( Small-1 ) · 2026-12-02", "Written by AI ( Small-1 )"]
-    assert said("what-it-is", line) == ["Written by AI ( Small-1 ) · 2026-12-03 · It names no source: check it before you rely on it"]
+    line = r'<p class="learn-meta learn-byline">(.*?)</p>'
+    assert said("summary", line) == ["Written by AI ( Small-1 ) · 2026-12-02"]
+    review = r'<p class="learn-meta" data-review>(.*?)</p>'
+    assert said("summary", review) == ["Evidence review pending · 1 reference attached."]
+    assert said("what-it-is", review) == ["No references attached · check this text before you rely on it."]
     # A question needs no source.
-    assert said("continue-learning", line) == ["Written by AI ( Small-1 ) · 2026-12-04"]
-    assert said("summary", r'<ol class="[^"]*learn-sources[^>]*>(.*?)</ol>') == ["Hoerl &lt;1970&gt; , p. 55"]
+    assert said("continue-learning", review) == ["No references attached · evidence review not applicable."]
+    # The sources are in the page once, closed.
+    assert said("summary", r'<details class="learn-evidence">(.*?)</details>') == ["Evidence · 1 reference Hoerl &lt;1970&gt; , p. 55"]
     assert 'href="https://example.org/ridge.pdf"' in parts["summary"]
     # The earlier text can be read, and it says when it was written.
-    assert said("summary", r'<details class="learn-version">(.*?)</details>') == [
-        "Earlier version of 2026-12-01 Written by AI ( Small-1 ) The first words."]
+    history = r'<details class="learn-generations">(.*?)</ol>'
+    assert said("summary", history) == [
+        "Accepted generations · 2 Written by AI ( Small-1 ) · 2026-12-02 · 2 ratings · published Written by AI ( Small-1 ) · 2026-12-01 · 1 rating The first words."]
+    assert said("what-it-is", history) == [
+        "Accepted generations · 2 Written by AI ( Small-1 ) · 2026-12-03 · 0 ratings · published Written by AI ( Small-1 ) · 2026-12-05 · 0 ratings A later try."]
+    assert "learn-generations" not in parts["continue-learning"]
 
 
 class _Addresses(HTMLParser):

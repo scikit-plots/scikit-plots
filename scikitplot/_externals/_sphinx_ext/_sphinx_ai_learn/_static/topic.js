@@ -54,18 +54,12 @@
     function apply(site,state) {
       const rows=sites.get(site)||[];
       for (const input of rows) input.checked=state[input.getAttribute(toggleAttr)]!==false;
-      for (const host of all(document,'['+controlsAttr+']')) {
-        const own=rows.filter(input=>host.contains(input)), count=one(host,'[data-shown-count]');
-        if (count) count.textContent=own.filter(input=>input.checked).length+' of '+own.length+' shown';
-      }
       all(document,'[data-learn-page]').filter(page=>page.dataset.site===site).forEach(page=>{
         for (const [id,enabled] of Object.entries(state)) {
-          const section=all(page,'.learn-section').find(item=>item.dataset.section===id);
-          const container=section?.closest('section');
-          if (container) container.hidden=!enabled;
-          all(document,'[data-toc-section]').filter(link=>link.dataset.tocSection===id).forEach(link=>{
-            const row=link.closest('li'); if(row) row.hidden=!enabled;
-          });
+          // The part of the page and its line in the contents. Until now the server's choice stood there.
+          const parts=[all(page,'.learn-section').find(item=>item.dataset.section===id)?.closest('section')];
+          for (const link of all(document,'[data-toc-section]')) if (link.dataset.tocSection===id) parts.push(link.closest('li'));
+          for (const part of parts) if (part) { part.classList.remove('learn-off'); part.hidden=!enabled; }
         }
       });
     }
@@ -118,7 +112,7 @@
     bookmark?.addEventListener('click',()=>{try{const saved=bookmark.getAttribute('aria-pressed')!=='true';localStorage.setItem(bookmarkKey,String(saved));bookmark.setAttribute('aria-pressed',String(saved));bookmark.textContent=saved?'Bookmarked':'Bookmark';}catch{announce('Browser storage is unavailable.');}});
     reading?.addEventListener('change',()=>{try{localStorage.setItem(readingKey,reading.value);}catch{announce('Browser storage is unavailable.');}});
     one(page,'[data-copy-url]')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);announce('Page URL copied.');}catch{announce('Copy the URL from your browser address bar.');}});
-    /** A link to a part of the page shows it, also when it is closed or switched off. */
+    /** A link to a part of the page shows it, also when it is closed, hidden or switched off. */
     function revealHash() {
       let target=null;
       try { target=document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { return; }
@@ -127,6 +121,7 @@
       const closed=target.closest('details') || (next?.matches('details') ? next : null);
       if (closed) closed.open=true;
       if (place) place.hidden=false;
+      one(place,':scope > .learn-section [data-collapse][aria-expanded="false"]')?.click();
       target.scrollIntoView();
     }
     window.addEventListener('hashchange',revealHash);revealHash();

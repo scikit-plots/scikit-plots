@@ -277,26 +277,56 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>learn.rating</code> (normal) Say whether a text was helpful: the first press sends nothing, the second one does</summary>
+<details><summary><code>learn.rating</code> (normal) Say with one press whether a text was helpful, then say why</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: publish
 
 1. Open the page *a topic*
-2. Press the button **Not helpful**
-3. → 0 request(s) went to the publication service since the page was opened
-4. Type into the field **What was missing or wrong?…**: `An example.`
-5. → `[data-rating-place]` says `becomes public in`
-6. → the button **Send to the maintainers (public)** is inside the window and nothing covers it
-7. Press the button **Send to the maintainers (public)**
-8. → `[data-rating-status]` says `Sent.`
-9. → 1 request(s) went to the publication service since the page was opened
-10. → what went to the publication service contains `An example.`
-11. → `.learn-rating-form` is not visible
-12. → the keyboard is in `[data-rate='-1']`
-13. Reload the page
-14. → there are 1 of `[data-rate][aria-pressed=true]`
-15. → the button **Helpful** cannot be used
-16. → the button **Not helpful** cannot be used
+2. → `[data-section=summary] .learn-rating` says `Was This Helpful?`
+3. → `[data-section=summary] .learn-rating-total` says `0 ratings`
+4. → 0 request(s) went to the publication service since the page was opened
+5. Press `[data-section=summary] [data-rate='-1']`
+6. → `[data-section=summary] [data-rating-status]` says `Sent. Thank you.`
+7. → 1 request(s) went to the publication service since the page was opened
+8. → there are 1 of `[data-rate][aria-pressed=true]`
+9. → `[data-section=summary] [data-rate='1']` cannot be used
+10. Press the button **Say what was wrong…**
+11. → the keyboard is in the field **What was wrong or missing?…**
+12. Type into the field **What was wrong or missing?…**: `An example.`
+13. → `[data-rating-place]` says `in`
+14. → the button **Send feedback** is visible
+15. Press the button **Send feedback**
+16. → `[data-section=summary] [data-rating-status]` says `Sent. Thank you.`
+17. → 2 request(s) went to the publication service since the page was opened
+18. → what went to the publication service contains `An example.`
+19. → `.learn-rating-form` is not visible
+20. Reload the page
+21. → there are 1 of `[data-rate][aria-pressed=true]`
+22. Press the button **Say what was wrong…** if it is shown
+23. → `.learn-rating-form` is not visible
+
+</details>
+
+<details><summary><code>learn.rating-form</code> (normal) Answer with a face, a text and a name</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: publish
+
+1. Open the page *a topic*
+2. Press `[data-section=summary] [data-rating-more]`
+3. Press the button **Send feedback**
+4. → `[data-section=summary] [data-rating-status]` says `Choose a face first.`
+5. → the button **Excellent! (+5)** is inside the window and nothing covers it
+6. Press the button **Very good (+4)**
+7. Type into the field **Optional details…**: `The picture.`
+8. Type into the field **Public credit…**: `Ada Demo`
+9. → 0 request(s) went to the publication service since the page was opened
+10. Press the button **Send feedback**
+11. → `[data-section=summary] [data-rating-status]` says `Sent. Thank you.`
+12. → 1 request(s) went to the publication service since the page was opened
+13. → what went to the publication service contains `The picture.`
+14. → what went to the publication service contains `Ada Demo`
+15. → there are 1 of `[data-section=summary] [data-rate='1'][aria-pressed=true]`
+16. → the keyboard is in `[data-section=summary] [data-rating-more]`
 
 </details>
 
@@ -402,38 +432,83 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>learn.topic-article-first</code> (normal) A topic is an article: its texts first, one list of what is missing last</summary>
+<details><summary><code>learn.topic-order</code> (normal) Every topic has the same parts in the same order, also those that nobody has written</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *a topic*
-2. → `:nth-match(article h2, 1)` says `Summary`
-3. → `:nth-match(article h2, 2)` says `What is Bayesian regression?`
-4. → the heading **Tweets…** is not visible
-5. → the heading **HackerNews…** is not visible
-6. → `.learn-missing` says `A short film that explains the topic.`
-7. → `.learn-missing` does not say `No one has generated`
-8. Press `.learn-contents a:has-text('Glossary')`
-9. → the address contains `glossary`
-10. → the heading **Glossary…** is inside the window and nothing covers it
-11. Press the link **Not written yet**
-12. → the heading **Not written yet…** is inside the window and nothing covers it
+2. → `:nth-match(article h2, 1)` says `Topic`
+3. → `:nth-match(article h2, 2)` says `Summary`
+4. → `:nth-match(article h2, 3)` says `What is Bayesian regression?`
+5. → `:nth-match(article h2, 7)` says `Practical considerations`
+6. → `:nth-match(article h2, 8)` says `Whiteboard`
+7. → `:nth-match(article h2, 9)` says `Topic to Video (Beta)`
+8. → `:nth-match(article h2, 10)` says `Audio Explanation`
+9. → `:nth-match(article h2, 11)` says `Document`
+10. → `:nth-match(article h2, 12)` says `Topic Prompts`
+11. → `:nth-match(article h2, 13)` says `Skills`
+12. → `:nth-match(article h2, 14)` says `Open Problems`
+13. → `:nth-match(article h2, 15)` says `Continue Learning`
+14. → `:nth-match(article h2, 16)` says `Tweets`
+15. → `:nth-match(article h2, 17)` says `HackerNews`
+16. → `:nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 1)` says `Explain it Like I'm 14`
+17. → `:nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 2)` says `Knowledge Gaps`
+18. → `:nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 3)` says `Practical Applications`
+19. → `:nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 4)` says `Glossary`
+20. → `:nth-match(section:has(> [data-prompt-controls], > span + [data-prompt-controls]) h3, 5)` says `Conceptual Simplification`
 
 </details>
 
-<details><summary><code>learn.below-a-text</code> (normal) Below a text: its sources, who wrote it, and nothing else in the way</summary>
+<details><summary><code>learn.topic-contents</code> (normal) The list of contents of a topic leads to every part</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *a topic*
-2. → `[data-section=summary] .learn-sources` says `1.1.10. Bayesian Regression`
+2. → `.learn-contents > summary` says `Content`
+3. → `.learn-contents [data-toc-section=glossary]` is not visible
+4. Press `.learn-contents > summary`
+5. → `.learn-contents li:nth-child(3)` says `What is Bayesian regression?`
+6. → `.learn-contents [data-toc-section=feynman-explanation]` is not visible
+7. Press `.learn-contents [data-toc-section=glossary]`
+8. → the address contains `glossary`
+9. → the heading **Glossary…** is inside the window and nothing covers it
+10. Press `.learn-contents [data-toc-section=hackernews]`
+11. → the heading **HackerNews…** is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>learn.card</code> (normal) A part is a card: its state, its text, what it rests on, who wrote it, and what can be done</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a topic*
+2. → `[data-section=summary] [data-state-label]` says `Published`
 3. → `[data-section=summary] .learn-byline` says `Written by AI`
-4. → `[data-section=summary] .learn-byline` does not say `names no source`
-5. → `[data-section=what-is-bayesian-regression] .learn-byline` says `It names no source`
-6. → the button **Write a new version** is not visible
-7. → “Contributed by” is not visible
-8. Press `[data-section=summary] .learn-more > summary`
-9. → `[data-section=summary] [data-generate]` is inside the window and nothing covers it
+4. → `[data-section=summary] [data-review]` says `Evidence review pending · 1 reference attached.`
+5. → `[data-section=summary] .learn-sources` is not visible
+6. Press `[data-section=summary] .learn-evidence > summary`
+7. → `[data-section=summary] .learn-sources` says `1.1.10. Bayesian Regression`
+8. → `[data-section=what-is-bayesian-regression] [data-review]` says `check this text before you rely on it`
+9. → `[data-section=conceptual-simplification] [data-state-label]` says `AI draft not generated`
+10. → `[data-section=whiteboard] [data-state-label]` says `Not available`
+11. → `[data-section=summary] [data-generate]` is inside the window and nothing covers it
+12. → `[data-section=summary] [data-verify]` is inside the window and nothing covers it
+13. → `[data-section=whiteboard] .learn-primary` is visible
+
+</details>
+
+<details><summary><code>learn.hide-content</code> (normal) Hide the text of a part and show it again</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a topic*
+2. Press `[data-section=summary] [data-collapse]`
+3. → `[data-section=summary] .learn-prose` is not visible
+4. → `[data-section=summary] [data-collapse]` says `Show content`
+5. → `[data-section=summary] [data-generate]` is visible
+6. Press `[data-section=summary] [data-collapse]`
+7. → `[data-section=summary] .learn-prose` is visible
+8. → `[data-section=summary] [data-collapse]` says `Hide content`
 
 </details>
 
@@ -442,11 +517,13 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *a topic*
-2. Press `[data-section=summary] .learn-more > summary`
-3. → `[data-section=summary] .learn-version ol, [data-section=summary] .learn-version p` is not visible
-4. Press `[data-section=summary] .learn-version > summary`
-5. → `[data-section=summary] .learn-version` says `Earlier version of 2026-09-19`
-6. → `[data-section=summary] .learn-version` says `Bayesian linear regression places probability`
+2. Press `[data-section=summary] .learn-generations > summary`
+3. → `[data-section=summary] .learn-generations` says `Accepted generations · 2`
+4. → `[data-section=summary] .learn-generations li:first-child` says `published`
+5. → `[data-section=summary] .learn-generations li p` is not visible
+6. Press `[data-section=summary] .learn-generations li summary`
+7. → `[data-section=summary] .learn-generations li:last-child` says `2026-09-19`
+8. → `[data-section=summary] .learn-generations li p` says `Bayesian linear regression places probability`
 
 </details>
 
@@ -459,33 +536,63 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 3. Press `[data-section=conceptual-simplification] [data-section-ai-run]`
 4. → `[data-section=conceptual-simplification] .learn-prose` says `of the test model.`
 5. → `[data-section=conceptual-simplification] [data-state-label]` says `AI draft`
-6. Reload the page
-7. → `[data-section=conceptual-simplification] .learn-prose` says `of the test model.`
-8. Press the button **Delete AI draft…**
-9. → `[data-section=conceptual-simplification] .learn-empty` says `Rewrite the core ideas`
-10. → the keyboard is in `[data-section=conceptual-simplification] [data-generate]`
+6. → `[data-section=conceptual-simplification] [data-review]` says `Only in this browser. Nothing is published here yet.`
+7. Reload the page
+8. → `[data-section=conceptual-simplification] .learn-prose` says `of the test model.`
+9. Press the button **Delete AI draft…**
+10. → `[data-section=conceptual-simplification] .learn-empty` says `No one has generated a conceptual simplification`
+11. → `[data-section=conceptual-simplification] [data-state-label]` says `AI draft not generated`
+12. → the keyboard is in `[data-section=conceptual-simplification] [data-generate]`
 
 </details>
 
 <details><summary><code>learn.topic-switches</code> (normal) Switch a prompt off and another on: the topic page follows, also the next time</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *a topic*
 2. → the heading **Feynman Explanation…** is not visible
-3. → `[data-prompt-toggle=feynman-explanation]` is not visible
-4. Press `details[data-prompt-controls] summary`
-5. → `details[data-prompt-controls] summary` says `5 of 13 shown`
-6. → the heading **Explain it Like I'm 14…** is visible
-7. Press `label:has([data-prompt-toggle=eli14])`
-8. → `details[data-prompt-controls] summary` says `4 of 13 shown`
-9. → the heading **Explain it Like I'm 14…** is not visible
-10. Press `label:has([data-prompt-toggle=feynman-explanation])`
-11. → `details[data-prompt-controls] summary` says `5 of 13 shown`
-12. → the heading **Feynman Explanation…** is visible
-13. Reload the page
-14. → the heading **Feynman Explanation…** is visible
-15. → the heading **Explain it Like I'm 14…** is not visible
+3. → the heading **Explain it Like I'm 14…** is visible
+4. Press `label:has([data-prompt-toggle=eli14])`
+5. → the heading **Explain it Like I'm 14…** is not visible
+6. Press `label:has([data-prompt-toggle=feynman-explanation])`
+7. → the heading **Feynman Explanation…** is visible
+8. → `[data-section=feynman-explanation] [data-state-label]` says `AI draft not generated`
+9. Reload the page
+10. → the heading **Feynman Explanation…** is visible
+11. → the heading **Explain it Like I'm 14…** is not visible
+
+</details>
+
+<details><summary><code>learn.source</code> (normal) A source page leads to its source and has the same cards</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a source*
+2. → the link **Open original source…** is inside the window and nothing covers it
+3. → there are 1 of `.learn-original a[href='https://scikit-learn.org/1.9/modules/gaussian_process.html'][target=_blank]`
+4. → `:nth-match(article h2, 1)` says `Overview`
+5. → `:nth-match(article h2, 2)` says `Scope`
+6. → `:nth-match(article h2, 3)` says `Key Points`
+7. → `:nth-match(article h2, 4)` says `Related Topics`
+8. → `[data-section=overview] [data-state-label]` says `Published`
+9. → `[data-section=scope] .learn-empty` says `No one has generated this part yet.`
+10. → `[data-section=scope] [data-generate]` is visible
+
+</details>
+
+<details><summary><code>learn.problem</code> (normal) The page of an open problem has the same cards</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *an open problem*
+2. → `:nth-match(article h2, 1)` says `Statement`
+3. → `:nth-match(article h2, 2)` says `Background`
+4. → `:nth-match(article h2, 3)` says `References`
+5. → `:nth-match(article h2, 4)` says `Related Topics`
+6. → `[data-section=statement] [data-state-label]` says `Published`
+7. → `[data-section=related] .learn-empty` says `No related topics are linked yet.`
+8. → `[data-section=related] [data-generate]` is not visible
 
 </details>
 
@@ -511,11 +618,10 @@ YouTube keeps the videos; the catalog holds their numbers.
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *a topic*
-2. Press `.learn-more > summary`
-3. Press `[data-generate]`
-4. Press `[data-section-ai-run]`
-5. → `[data-section-ai-status]` says `AI draft ready`
-6. → 1 request(s) went to the chat service since the page was opened
+2. Press `[data-generate]`
+3. Press `[data-section-ai-run]`
+4. → `[data-section-ai-status]` says `AI draft ready`
+5. → 1 request(s) went to the chat service since the page was opened
 
 </details>
 
@@ -525,21 +631,19 @@ YouTube keeps the videos; the catalog holds their numbers.
 
 1. Open the page *a topic*
 2. → there are 0 of `[data-section-ai-panel]`
-3. Press `[data-section=summary] .learn-more > summary`
-4. Press `[data-section=summary] [data-generate]`
-5. → `[data-section=summary] h4` says `Generate Summary`
-6. Press `[data-section=glossary] .learn-more > summary`
-7. Press `[data-section=glossary] [data-generate]`
-8. → there are 2 of `[data-section-ai-panel]`
-9. Press `[data-section=summary] [data-section-ai-run]`
-10. Press `[data-section=glossary] [data-section-ai-run]`
-11. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
-12. → `[data-section=glossary] [data-section-ai-status]` says `AI draft ready`
-13. → 2 request(s) went to the chat service since the page was opened
-14. Reload the page
-15. → there are 0 of `[data-section-ai-panel]`
-16. → `[data-section=summary] [data-state-label]` says `AI draft`
-17. → `[data-section=glossary] [data-state-label]` says `AI draft`
+3. Press `[data-section=summary] [data-generate]`
+4. → `[data-section=summary] h4` says `Generate Summary`
+5. Press `[data-section=glossary] [data-generate]`
+6. → there are 2 of `[data-section-ai-panel]`
+7. Press `[data-section=summary] [data-section-ai-run]`
+8. Press `[data-section=glossary] [data-section-ai-run]`
+9. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+10. → `[data-section=glossary] [data-section-ai-status]` says `AI draft ready`
+11. → 2 request(s) went to the chat service since the page was opened
+12. Reload the page
+13. → there are 0 of `[data-section-ai-panel]`
+14. → `[data-section=summary] [data-state-label]` says `AI draft`
+15. → `[data-section=glossary] [data-state-label]` says `AI draft`
 
 </details>
 
@@ -549,19 +653,18 @@ YouTube keeps the videos; the catalog holds their numbers.
 
 1. Open the page *a topic*
 2. → there are 5 of `[data-section=continue-learning] .learn-prose li`
-3. Press `[data-section=continue-learning] .learn-more > summary`
-4. Press `[data-section=continue-learning] [data-generate]`
-5. Press `[data-section=continue-learning] [data-section-ai-run]`
-6. → `[data-section=continue-learning] [data-section-ai-status]` says `AI draft ready`
-7. Press `[data-section=continue-learning] [data-edit]`
-8. Type into `[data-section=continue-learning] [name=body]`: `- one
+3. Press `[data-section=continue-learning] [data-generate]`
+4. Press `[data-section=continue-learning] [data-section-ai-run]`
+5. → `[data-section=continue-learning] [data-section-ai-status]` says `AI draft ready`
+6. Press `[data-section=continue-learning] [data-edit]`
+7. Type into `[data-section=continue-learning] [name=body]`: `- one
 - two
 
 End`
-9. Press `[data-section=continue-learning] [data-ai-edit] [type=submit]`
-10. → there are 2 of `[data-section=continue-learning] .learn-prose li`
-11. Choose `Published text` in `[data-section=continue-learning] .learn-drafts-shown select`
-12. → there are 5 of `[data-section=continue-learning] .learn-prose li`
+8. Press `[data-section=continue-learning] [data-ai-edit] [type=submit]`
+9. → there are 2 of `[data-section=continue-learning] .learn-prose li`
+10. Choose `Published text` in `[data-section=continue-learning] .learn-drafts-shown select`
+11. → there are 5 of `[data-section=continue-learning] .learn-prose li`
 
 </details>
 
@@ -725,25 +828,36 @@ End`
 
 </details>
 
-<details><summary><code>learn.rating-not-now</code> (edge) An answer that is not sent stays in the browser with its text</summary>
+<details><summary><code>learn.rating-typed-text</code> (edge) A typed text survives a reload, and a press on a thumb does not throw it away</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *a topic*
+2. Press `[data-section=summary] [data-rating-more]`
+3. Type into the field **Optional details…**: `Half a thought`
+4. Reload the page
+5. → `.learn-rating-form` is not visible
+6. Press `[data-section=summary] [data-rate='1']`
+7. → `[data-section=summary] [data-rating-status]` says `You have typed a text.`
+8. → the field **Optional details…** holds `Half a thought`
+9. → 0 request(s) went to the publication service since the page was opened
+10. Press the button **Send feedback**
+11. → `[data-section=summary] [data-rating-status]` says `Sent. Thank you.`
+12. → what went to the publication service contains `Half a thought`
+
+</details>
+
+<details><summary><code>learn.link-to-hidden-content</code> (edge) A link to a part whose text is hidden shows the text</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *a topic*
-2. Press the button **Helpful**
-3. Type into the field **What helped you?…**: `The picture.`
-4. Reload the page
-5. → there are 1 of `[data-rate][aria-pressed=true]`
-6. → `.learn-rating-form` is not visible
-7. Press the button **Helpful**
-8. → the field **What helped you?…** holds `The picture.`
-9. Press the button **Not now**
-10. → `[data-rating-status]` says `Nothing was sent.`
-11. → the keyboard is in `[data-rate='1']`
-12. Press the button **Helpful**
-13. Press the button **Helpful**
-14. → `[data-rating-status]` says `Your answer is removed.`
-15. → there are 0 of `[data-rate][aria-pressed=true]`
+2. Press `[data-section=glossary] [data-collapse]`
+3. → `[data-section=glossary] .learn-prose` is not visible
+4. Press `.learn-contents > summary`
+5. Press `.learn-contents [data-toc-section=glossary]`
+6. → `[data-section=glossary] .learn-prose` is visible
+7. → `[data-section=glossary] [data-collapse]` says `Hide content`
 
 </details>
 
@@ -763,21 +877,20 @@ End`
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *a topic*
-2. Press `.learn-more > summary`
-3. Press `[data-generate]`
-4. Press `[data-section-ai-run]`
-5. → `[data-section-ai-status]` says `AI draft ready`
-6. Press `[data-section-ai-run]`
-7. → “You already made this” is visible
-8. → 1 request(s) went to the chat service since the page was opened
-9. Press the button **Make another version**
-10. → `.learn-drafts-shown` says `Draft 2`
-11. → `.learn-drafts-shown` says `Draft 1`
-12. → 2 request(s) went to the chat service since the page was opened
-13. Reload the page
-14. → `.learn-drafts-shown` says `Draft 2`
-15. → `.learn-drafts-shown` says `Draft 1`
-16. → `.learn-section[data-state=ai-draft] [data-state-label]` says `AI draft`
+2. Press `[data-generate]`
+3. Press `[data-section-ai-run]`
+4. → `[data-section-ai-status]` says `AI draft ready`
+5. Press `[data-section-ai-run]`
+6. → “You already made this” is visible
+7. → 1 request(s) went to the chat service since the page was opened
+8. Press the button **Make another version**
+9. → `.learn-drafts-shown` says `Draft 2`
+10. → `.learn-drafts-shown` says `Draft 1`
+11. → 2 request(s) went to the chat service since the page was opened
+12. Reload the page
+13. → `.learn-drafts-shown` says `Draft 2`
+14. → `.learn-drafts-shown` says `Draft 1`
+15. → `.learn-section[data-state=ai-draft] [data-state-label]` says `AI draft`
 
 </details>
 
@@ -786,21 +899,20 @@ End`
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *a topic*
-2. Press `.learn-more > summary`
-3. Press `[data-generate]`
-4. Press `[data-section-ai-run]`
-5. → `[data-section-ai-status]` says `AI draft ready`
-6. Press the button **Edit section**
-7. Type into `.learn-section[data-state=ai-draft] [name=body]`: `My own words`
-8. Press `[data-generate]`
-9. → `.learn-message` says `Save or cancel your edit first`
-10. Press the button **Save changes**
-11. → `.learn-section[data-state=ai-draft] .learn-prose` says `My own words`
-12. Reload the page
-13. → `.learn-section[data-state=ai-draft] .learn-prose` says `My own words`
-14. Press the button **Delete AI draft…**
-15. → `.learn-message` says `The published text is shown`
-16. → `.learn-section[data-state=ai-draft]` is not visible
+2. Press `[data-generate]`
+3. Press `[data-section-ai-run]`
+4. → `[data-section-ai-status]` says `AI draft ready`
+5. Press the button **Edit section**
+6. Type into `.learn-section[data-state=ai-draft] [name=body]`: `My own words`
+7. Press `[data-generate]`
+8. → `.learn-message` says `Save or cancel your edit first`
+9. Press the button **Save changes**
+10. → `.learn-section[data-state=ai-draft] .learn-prose` says `My own words`
+11. Reload the page
+12. → `.learn-section[data-state=ai-draft] .learn-prose` says `My own words`
+13. Press the button **Delete AI draft…**
+14. → `.learn-message` says `The published text is shown`
+15. → `.learn-section[data-state=ai-draft]` is not visible
 
 </details>
 
@@ -973,28 +1085,30 @@ End`
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
 
 1. Open the page *a topic*
-2. Press the button **Helpful**
-3. → `[data-rating-place]` says `becomes public in`
-4. Let the publication service answer `lost`
-5. Press the button **Send to the maintainers (public)**
-6. → `[data-rating-status]` says `it counts once.`
-7. Let every service answer normally again
-8. Press the button **Send to the maintainers (public)**
-9. → `[data-rating-status]` says `Sent.`
+2. Let the publication service answer `lost`
+3. Press `[data-section=summary] [data-rate='1']`
+4. → `[data-section=summary] [data-rating-status]` says `It is not certain that your answer arrived.`
+5. Let every service answer normally again
+6. Reload the page
+7. → `[data-section=summary] [data-rating-status]` says `it counts once.`
+8. → there are 1 of `[data-rate][aria-pressed=true]`
+9. Press `[data-section=summary] [data-rate='1']`
+10. → `[data-section=summary] [data-rating-status]` says `Sent. Thank you.`
 
 </details>
 
-<details><summary><code>learn.rating-refused</code> (failure) GitHub refuses the site's key: the answer stays, and no button pretends</summary>
+<details><summary><code>learn.rating-refused</code> (failure) GitHub refuses the site's key: the reader is told, and no button pretends</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
 
 1. Open the page *a topic*
-2. Press the button **Not helpful**
-3. Type into the field **What was missing or wrong?…**: `sample:refuse`
-4. Press the button **Send to the maintainers (public)**
-5. → `[data-rating-status]` says `This site cannot receive answers at the moment`
-6. → `.learn-rating-form` is not visible
-7. → there are 1 of `[data-rate][aria-pressed=true]`
+2. Press `[data-section=summary] [data-rating-more]`
+3. Press the button **No (-2)**
+4. Type into the field **Optional details…**: `sample:refuse`
+5. Press the button **Send feedback**
+6. → `[data-section=summary] [data-rating-status]` says `This site cannot receive answers at the moment. Nothing was sent.`
+7. → `.learn-rating-form` is not visible
+8. → there are 0 of `[data-rate][aria-pressed=true]`
 
 </details>
 
@@ -1003,20 +1117,19 @@ End`
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
 
 1. Open the page *a topic*
-2. Press `.learn-more > summary`
-3. Press `[data-generate]`
-4. Press `[data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']`
-5. Press the menuitem **demo/short…**
-6. Press `[data-section-ai-run]`
-7. → `[data-section-ai-status]` says `its end is missing`
-8. → `.learn-drafts-shown` says `the end is missing`
-9. Press `[data-section-ai-publish]`
-10. → `[data-section-ai-status]` says `This draft is not sent`
-11. → 0 request(s) went to the publication service since the page was opened
-12. Press the button **Edit section**
-13. Type into `.learn-section[data-state=ai-draft] [name=body]`: `A complete text.`
-14. Press the button **Save changes**
-15. → `.learn-drafts-shown` does not say `the end is missing`
+2. Press `[data-generate]`
+3. Press `[data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']`
+4. Press the menuitem **demo/short…**
+5. Press `[data-section-ai-run]`
+6. → `[data-section-ai-status]` says `its end is missing`
+7. → `.learn-drafts-shown` says `the end is missing`
+8. Press `[data-section-ai-publish]`
+9. → `[data-section-ai-status]` says `This draft is not sent`
+10. → 0 request(s) went to the publication service since the page was opened
+11. Press the button **Edit section**
+12. Type into `.learn-section[data-state=ai-draft] [name=body]`: `A complete text.`
+13. Press the button **Save changes**
+14. → `.learn-drafts-shown` does not say `the end is missing`
 
 </details>
 
@@ -1086,10 +1199,11 @@ Drafts become pull requests in a public repository.
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
 
 1. Open the page *a topic*
-2. Press the button **Not helpful**
-3. Type into the field **What was missing or wrong?…**: `my key @TOKEN@`
-4. Press the button **Send to the maintainers (public)**
-5. → `[data-rating-status]` says `looks like it holds a GitHub token`
-6. → the field **What was missing or wrong?…** holds `my key`
+2. Press `[data-section=summary] [data-rating-more]`
+3. Press the button **No (-2)**
+4. Type into the field **Optional details…**: `my key @TOKEN@`
+5. Press the button **Send feedback**
+6. → `[data-section=summary] [data-rating-status]` says `looks like it holds a GitHub token`
+7. → the field **Optional details…** holds `my key`
 
 </details>

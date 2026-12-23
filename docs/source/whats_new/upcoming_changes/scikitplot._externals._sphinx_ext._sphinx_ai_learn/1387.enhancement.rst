@@ -1,2 +1,0 @@
-- "Was this text helpful?" is one press now, instead of a scale of eleven faces. The answer stays in the browser. A second
-  press, *Send to the maintainers (public)*, sends it with an optional reason, and the page says to which repository.

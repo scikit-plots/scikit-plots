@@ -1,42 +1,16 @@
-{% macro who(row) %}{% if row.by_ai %}Written by AI{% if row.model %} (<span title="{{ row.model|e }}">{{ row.model.split('/')[-1]|e }}</span>){% endif %}{% if row.edited %} and edited by a person{% endif %}{% if row.names %}, proposed by {{ row.names|join(', ')|e }}{% endif %}{% elif row.names %}Written by {{ row.names|join(', ')|e }}{% endif %}{% endmacro %}
-{% macro when(row) %}{% if row.date %}<time datetime="{{ row.date|e }}">{{ row.date|e }}</time>{% endif %}{% endmacro %}
-{% set byline = byline|default({}) %}
-{% set facts = [who(byline), when(byline), 'It names no source: check it before you rely on it' if unsourced else '', 'Sources checked by ' ~ review.by|e ~ ' on ' ~ review.at[:10] if review else '']|select|list %}
-{% if who(byline) or unsourced or review %}<p class="learn-byline">{{ facts|join(' · ') }}</p>{% endif %}
-{% if citations %}{% include "learn/evidence-review.html" %}{% endif %}
-{# A medium is made in its studio; `list` shows all of them. #}
-{% set studio = {
-  'video': {'make': video_generation_href, 'list': videos_href, 'another': 'Make another video', 'all': 'All videos'},
-  'audio': {'make': audio_generation_href, 'list': audio_href, 'another': 'Make another audio', 'all': 'All audio'},
-  'document': {'make': document_generation_href, 'list': document_href, 'another': 'Make another document', 'all': 'All documents'},
-  'whiteboard': {'make': whiteboard_generation_href, 'list': whiteboard_href, 'another': 'Make another whiteboard', 'all': 'All whiteboards'},
-}.get(spec.id) %}
+{% macro who(row) %}{% if row.by_ai %}Written by AI{% if row.model %} (<span title="{{ row.model|e }}">{{ row.model.split('/')[-1]|e }}</span>){% endif %}{% if row.edited %} and edited by a person{% endif %}{% if row.names %}, proposed by {{ row.names|join(', ')|e }}{% endif %}{% else %}Contributed by {{ (row.names or ['Anonymous'])|join(', ')|e }}{% endif %}{% if row.date %} · <time datetime="{{ row.date|e }}">{{ row.date|e }}</time>{% endif %}{% endmacro %}
 {% set writable = spec.generation.mode|default('none') == 'chat' %}
-{% set add_source = source_creation_href|default('#') != '#' and (writable or spec.id in ['evidence', 'references']) %}
-{% if filled %}
-<div class="learn-foot">
-{% if can_send and generation_id|default('') %}{% include "learn/rating.html" %}{% endif %}
-{% if writable or citations or add_source or versions or (studio and (studio.make != '#' or studio.list != '#')) %}
-<details class="learn-more"><summary>More</summary>
-<div class="learn-actions">
-{% if studio and studio.make != '#' %}<a class="learn-button" href="{{ studio.make|e }}">{{ studio.another }}</a>{% endif %}
-{% if studio and studio.list != '#' %}<a class="learn-button" href="{{ studio.list|e }}">{{ studio.all }}</a>{% endif %}
-{% if writable %}<button type="button" data-generate data-enhanced hidden>Write a new version</button>{% endif %}
-{% if citations %}<span data-enhanced hidden><button type="button" data-verify>Review sources</button></span>{% elif add_source %}<a class="learn-button" href="{{ source_creation_href|e }}">Add a source</a>{% endif %}
+{% set references = citations|length ~ ' reference' ~ ('' if citations|length == 1 else 's') ~ ' attached.' %}
+{% if citations %}{% include "learn/evidence-review.html" %}{% endif %}
+{% if byline %}<p class="learn-meta learn-byline">{{ who(byline) }}</p>{% endif %}
+<p class="learn-meta" data-review>{% if review %}Evidence reviewed by {{ review.by|e }} · {{ review.at[:10]|e }} · {{ references }}{% elif citations %}Evidence review pending · {{ references }}{% elif unsourced %}No references attached · check this text before you rely on it.{% else %}No references attached · evidence review not applicable.{% endif %}</p>
+{% set ratable = can_send and generation_id|default('') %}
+{% if ratable or generations|length > 1 %}{% include "learn/rating.html" %}{% endif %}
+<div class="learn-actions learn-primary-actions">
+{% if studio.make|default('#') != '#' %}<a class="learn-button learn-primary" href="{{ studio.make|e }}">{{ 'Generate Another' if filled else 'Generate Now' }}</a>{% endif %}
+{% if studio.all|default('#') != '#' %}<a class="learn-button" href="{{ studio.all|e }}">{{ studio.name|e }}</a>{% endif %}
+{% if writable %}<button type="button" class="learn-primary" data-generate data-enhanced hidden>Generate Now</button>{% endif %}
+{% if citations %}<button type="button" data-verify data-enhanced hidden>Review sources</button>{% elif source_creation_href != '#' and (writable or spec.id in ['evidence', 'references']) %}<a class="learn-button" href="{{ source_creation_href|e }}">Add evidence</a>{% endif %}
 </div>
-{% for row in versions %}
-<details class="learn-version"><summary>Earlier version{% if when(row) %} of {{ when(row) }}{% endif %}</summary>
-{% if who(row) %}<p class="learn-byline">{{ who(row) }}</p>{% endif %}
-{% for kind, first, parts in row.blocks %}{% if kind == 'text' %}<p>{{ parts[0]|e }}</p>{% else %}<{{ 'ul' if kind == 'bullets' else 'ol start="%d"' % first }}>{% for part in parts %}<li>{{ part|e }}</li>{% endfor %}</{{ 'ul' if kind == 'bullets' else 'ol' }}>{% endif %}{% endfor %}
-</details>
-{% endfor %}
-</details>
-{% endif %}
-</div>
-{% else %}
-<div class="learn-actions learn-write">
-{% if studio and studio.make != '#' %}<a class="learn-button learn-primary" href="{{ studio.make|e }}">Generate Now</a>
-{% elif writable %}<button type="button" class="learn-primary" data-generate data-enhanced hidden>Generate Now</button>{% endif %}
-</div>
-{% endif %}
+{% if not writable and spec.generation.reason|default('') %}<p class="learn-meta">{{ spec.generation.reason|e }}</p>{% endif %}
 </div>

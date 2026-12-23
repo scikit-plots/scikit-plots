@@ -1,5 +1,5 @@
 ---
-title: "_sphinx_ai_learn: the head of a topic is a form, and its questions lead nowhere"
+title: "_sphinx_ai_learn: the questions at the end of a topic cannot be asked"
 status: open
 kind: "enhancement"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn"
@@ -10,13 +10,12 @@ towncrier_type: "enhancement"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ai_learn: the head of a topic is a form, and its questions lead nowhere
+# _sphinx_ai_learn: the questions at the end of a topic cannot be asked
 
 ## Summary
 
-A topic page is an article now: its texts first, each with its sources, one line that says who wrote it, and a
-menu for the rest; what nobody has written yet as one list after them; the switches last. What is left is the
-head of the page, which is a form, and the questions at its end, which cannot be asked.
+A topic page has its order and its cards (#1414, "The page of a record" in the README). Two things on it still promise more than they do:
+the questions under *Continue Learning*, and the search box at the top.
 
 ## Current evidence
 
@@ -24,41 +23,39 @@ Seen in Chrome on 2026-12-23, "Bayesian Regression" as the template publishes it
 
 | What the reader sees | Why it does not help |
 |---|---|
-| "1 sources", "Revision tree-ed5f2baf73feac68" in the head | words of the authors, and grammar |
 | Five questions under *Continue Learning* | they are not links: the reader has to type them again somewhere |
-| *Generate AI Overview* at the head and *Generate Now* below the summary | two ways to write the same text: a published overview becomes the summary |
+| *Explore a topic* with *Mode: Research* | it always answers "Research generation will be available when the AI connection is configured" (`topic.js`), also with one |
 
 ## Expected behavior
 
 1. A question under *Continue Learning* is one press away from an answer: the assistant opens with it. Without an
    assistant on the site it stays a line of text.
-2. The head of a topic: what it is about, its contents, bookmark and reading state. No form.
-3. One way to write a summary.
-4. No action that cannot work is shown. One sentence for each state. Counts agree with their noun.
+2. *Research* and *Deep Research* in the search box do what they say, or they are not offered.
 
 ## Proposed direction
 
 One pull request each:
 
-1. The questions (1): `window.AI_ASSISTANT.ask(question)`, which opens the panel with the question written, so that the
+1. The questions: `window.AI_ASSISTANT.ask(question)`, which opens the panel with the question written, so that the
    reader sends it.
-2. The head, and one way to write a summary (2, 3, 4): *Write a new version* opens the desk of the summary, and
-   `overview-generation.js`, its desk (19 KB in every page) and `learn.page-overview-draft.v1` go.
+2. The search box: the same call for *Research*, with the matches of the catalog as context.
 
 ## Affected paths and ownership
 
-`_pages.py`, `_templates/learn/overview.html`, `_static/overview-generation.js`, `topic.js`, `topic.css`;
-`_sphinx_ai_assistant/_static/ai-assistant.js` for the questions.
+`_pages.py`, `_templates/learn/search.html`, `_static/topic.js`; `_sphinx_ai_assistant/_static/ai-assistant.js` for the questions.
+
+## Constraints and non-goals
+
+The head card, its buttons and the cards of the parts stay as they are: `UI_DESIGN.md`, "The page of a record in AI Learn".
 
 ## Edge cases to cover
 
-A question that is a whole paragraph; an answer that is still being written in the panel; a draft of an older overview
-in the browser; a topic with one text; no assistant on the site; no JavaScript.
+A question that is a whole paragraph; an answer that is still being written in the panel; a topic with one text; no assistant on the
+site; no JavaScript.
 
 ## Verification / acceptance criteria
 
-- UI cases on desktop and phone.
-- "Bayesian Regression": less than 190 KB.
+UI cases on desktop and phone, on a site with the assistant and on one without.
 
 ## Release-note promotion
 

@@ -1,3 +1,2 @@
-- Below a text of AI Learn stand its sources, numbered, and one line: who wrote it and when. A text of a model is "Written by
-  AI", with the model, and says so when it names no source. Everything else is behind *More*, also the earlier versions of the
-  text, which can be read now.
+- Below a text of AI Learn stand its sources, numbered, and who wrote it and when. A text of a model is "Written by AI", with
+  the model, and says so when it names no source. The earlier versions of a text can be read.
