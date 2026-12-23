@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 ROOT = RUNTIME_ROOT
@@ -18,6 +17,7 @@ PROXY = ROOT / "_hf_spaces_proxy"
 
 from ......._hf_spaces_proxy._space._utils import _contribution_ledger as ledger_mod
 from ......._hf_spaces_proxy._space import _server as proxy_app
+from .._records import Platform, use
 from ......._hf_spaces_proxy._space._utils._storage import StorageWriteError
 from ......._hf_spaces_proxy._space._utils._contribution_ledger import (
     ContributionLedgerError,
@@ -509,31 +509,9 @@ def test_transient_promotion_write_becomes_uncertain_and_user_can_withdraw(monke
     monkeypatch.setattr(proxy_app, "CONTRIBUTION_REVIEW_MODE", "ledger")
     monkeypatch.setattr(proxy_app, "CONTRIBUTION_REVIEW_TOKEN", "review-secret")
 
-    calls = {"count": 0}
-
-    class FakeStorage:
-        primary = object()
-        def set_client(self, client): pass
-        async def initialize(self): pass
-        async def close(self): pass
-        def manifest(self): return {"targets": []}
-        def primary_ready(self): return True
-        async def remove_current_view(self, paths, *, record_id=None, commit_message=""):
-            return {"primary": "unknown-path"}
-
-    async def persist(*, kind, content, commit_message, path_timestamp=None):
-        calls["count"] += 1
-        if calls["count"] == 1:
-            raise StorageWriteError("GITHUB_WRITE", transient=True)
-        return SimpleNamespace(
-            record_id="withdrawal-record",
-            primary="primary",
-            mirrors={},
-            paths={"primary": "contributions/withdrawal.jsonl"},
-        )
-
-    monkeypatch.setattr(proxy_app, "_STORAGE", FakeStorage())
-    monkeypatch.setattr(proxy_app, "_persist_storage_record", persist)
+    place = Platform("github:org/repo")
+    place.fails = StorageWriteError("GITHUB_WRITE", transient=True)
+    use(monkeypatch, place)
 
     with TestClient(proxy_app.app) as client:
         created = client.post("/v1/contribute", json=_contribution_payload())
@@ -563,6 +541,7 @@ def test_transient_promotion_write_becomes_uncertain_and_user_can_withdraw(monke
         )
         assert retry.status_code == 409
 
+        place.fails = None
         withdrawn = client.delete(
             f"/v1/contribute/{rid}",
             headers={"X-Contribution-Delete-Token": delete_token},

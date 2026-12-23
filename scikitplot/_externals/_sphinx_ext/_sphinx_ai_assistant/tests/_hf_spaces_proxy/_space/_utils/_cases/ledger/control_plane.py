@@ -7,7 +7,6 @@ import importlib
 import json
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,6 +24,7 @@ from ......._hf_spaces_proxy._space._utils._contribution_ledger import (
 from ......._hf_spaces_proxy._space._utils import _dataset_schema as schema
 from ......._hf_spaces_proxy._dataset import deduplicate as dd
 from ......._hf_spaces_proxy._space import _server as proxy_app
+from .._records import Platform, use
 
 
 def _payload() -> dict:
@@ -117,9 +117,7 @@ def test_sqlite_ledger_survives_reconstruction_and_drops_raw_rows_after_promotio
             "receipt",
             storage={
                 "recordId": "record-1",
-                "primary": "primary",
-                "mirrors": {"mirror": "ok"},
-                "paths": {"primary": "contributions/a.jsonl"},
+                "paths": {"github:org/repo@main": "contributions/a.jsonl"},
             },
         )
         promoted = await second.get("receipt")
@@ -165,7 +163,7 @@ def test_sqlite_restart_reclaims_interrupted_lifecycle_states(tmp_path):
         await second.begin_promotion("receipt")
         await second.mark_promoted(
             "receipt",
-            storage={"recordId": "record-1", "primary": "primary", "mirrors": {}, "paths": {}},
+            storage={"recordId": "record-1", "paths": {}},
         )
         await second.begin_withdrawal("receipt")
         await second.close()
@@ -229,34 +227,8 @@ def _clean_app(monkeypatch):
 
 
 def test_post_promotion_delete_becomes_truthful_training_withdrawal(monkeypatch, _clean_app):
-    persisted: list[dict] = []
-    removals: list[dict] = []
-
-    class FakeStorage:
-        primary = object()
-        def set_client(self, client): pass
-        async def initialize(self): pass
-        def manifest(self): return {"targets": []}
-        async def close(self): pass
-        async def remove_current_view(self, paths, *, record_id=None, commit_message=""):
-            removals.append({"paths": dict(paths), "record_id": record_id})
-            return {"primary": "removed-current-view", "mirror": "degraded"}
-
-    async def fake_persist(*, kind: str, content: bytes, commit_message: str, path_timestamp=None):
-        idx = len(persisted) + 1
-        persisted.append({"kind": kind, "content": content, "message": commit_message})
-        return SimpleNamespace(
-            record_id=f"record-{idx}",
-            primary="primary",
-            mirrors={"mirror": "ok"},
-            paths={
-                "primary": f"contributions/record-{idx}.jsonl",
-                "mirror": f"contributions/record-{idx}.jsonl",
-            },
-        )
-
-    monkeypatch.setattr(proxy_app, "_STORAGE", FakeStorage())
-    monkeypatch.setattr(proxy_app, "_persist_storage_record", fake_persist)
+    place = Platform("github:org/repo")
+    use(monkeypatch, place)
 
     with TestClient(proxy_app.app) as client:
         created = client.post("/v1/contribute", json=_payload())
@@ -273,6 +245,7 @@ def test_post_promotion_delete_becomes_truthful_training_withdrawal(monkeypatch,
             headers={"Authorization": "Bearer review-secret"},
         )
         assert promoted.status_code == 200, promoted.text
+        written = list(place.files.values())
 
         status = client.get(
             f"/v1/contribute/{rid}",
@@ -293,8 +266,7 @@ def test_post_promotion_delete_becomes_truthful_training_withdrawal(monkeypatch,
         assert body["trainingEligible"] is False
         assert body["physicalErasureGuaranteed"] is False
         assert body["physicalErasureScope"] == "not-guaranteed"
-        assert body["currentViewRemoval"]["primary"] == "removed-current-view"
-        assert body["currentViewRemoval"]["mirror"] == "degraded"
+        assert body["currentViewRemoval"] == {place.target.id: "removed-current-view"}
 
         again = client.delete(
             f"/v1/contribute/{rid}",
@@ -303,9 +275,11 @@ def test_post_promotion_delete_becomes_truthful_training_withdrawal(monkeypatch,
         assert again.status_code == 200
         assert again.json()["status"] == "withdrawn"
 
-    assert len(persisted) == 2
-    promoted_rows = [json.loads(line) for line in persisted[0]["content"].decode().splitlines()]
-    withdrawal_rows = [json.loads(line) for line in persisted[1]["content"].decode().splitlines()]
+    # The record was written, the notice that it was taken back too, and then the record went.
+    assert place.calls == ["write", "write", "remove"]
+    [notice] = place.files.values()
+    promoted_rows = [json.loads(line) for line in written[0].decode().splitlines()]
+    withdrawal_rows = [json.loads(line) for line in notice.decode().splitlines()]
     assert promoted_rows[0]["trainingStatus"] == "eligible"
     assert withdrawal_rows[0]["trainingStatus"] == "withdrawn"
     assert withdrawal_rows[0]["action"] == "withdraw"
@@ -313,10 +287,6 @@ def test_post_promotion_delete_becomes_truthful_training_withdrawal(monkeypatch,
         assert withdrawal_rows[0][key] == ""
     assert withdrawal_rows[0]["model"] is None
     assert dd.deduplicate(promoted_rows + withdrawal_rows) == []
-    assert removals == [{
-        "paths": {"primary": "contributions/record-1.jsonl", "mirror": "contributions/record-1.jsonl"},
-        "record_id": "record-1",
-    }]
 
 
 def test_durable_required_mode_fails_closed_on_memory_ledger(monkeypatch, _clean_app):

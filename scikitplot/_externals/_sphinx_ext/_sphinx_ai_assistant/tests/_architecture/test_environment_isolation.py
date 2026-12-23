@@ -32,11 +32,12 @@ import pytest
 # service configures logging when it is imported, and conftest.py handles
 # that at the end of collection.
 from ..._hf_spaces_proxy._space import _server as app
+from ..._hf_spaces_proxy._space._utils import _storage as storage
 from .. import conftest
 from .._paths import RUNTIME_ROOT
 
 #: Deployment values that must never be inherited; each is read at import.
-CREDENTIALS = ("HF_TOKEN", "HF_WRITE_TOKEN", "BACKEND_AUTH_TOKEN", "SHARE_WRITE_TOKEN")
+CREDENTIALS = ("HF_TOKEN", "AI_LEARN_GITHUB_TOKEN", "BACKEND_AUTH_TOKEN", "SHARE_WRITE_TOKEN")
 
 
 def test_the_scan_reads_every_literal_form_and_nothing_else():
@@ -51,6 +52,7 @@ def test_the_scan_reads_every_literal_form_and_nothing_else():
         def later(name, settings, environ):
             return os.environ.get(name), settings.get("NOT_ENV"), environ.get("NOR_THIS")
         TEXT = 'os.environ.get("IN_A_STRING")'
+        KEYS = {"platform": ("FOXTROT_TOKEN", "GOLF_TOKEN_OLD"), "words": "a TOKEN_OF nothing"}
         """
     )
     assert conftest._environment_names_read_by(source) == {
@@ -59,12 +61,16 @@ def test_the_scan_reads_every_literal_form_and_nothing_else():
         "CHARLIE",
         "DELTA",
         "ECHO",
+        "FOXTROT_TOKEN",
+        "GOLF_TOKEN_OLD",
     }
 
 
 def test_the_names_come_from_the_service_sources():
     names = conftest.SERVICE_ENVIRONMENT
     assert set(CREDENTIALS) <= names
+    # Keys that no line reads by name: they stand in a list.
+    assert {name for keys in storage.TOKEN_ENVS.values() for name in keys} <= names
     assert {"BACKEND_URL", "ALLOWED_MODELS", "STUB_ENABLED", "DEPLOYMENT_PROFILE"} <= names
     # Nothing a test process needs for itself is among them.
     assert not names & {"PATH", "HOME", "PYTHONPATH", "TMPDIR", "USER", "LANG", "CI"}
@@ -107,6 +113,7 @@ def test_a_service_imported_too_early_is_refused(monkeypatch):
 def test_the_proxy_under_test_holds_no_inherited_credential():
     for name in CREDENTIALS:
         assert getattr(app, name) == "", name
+    assert [store.target.token for store in app._RECORD_STORES] == [""]
     assert app.BACKEND_URL == ""
     assert app._huggingface_resource_executor_configured() is False
 

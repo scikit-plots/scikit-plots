@@ -148,7 +148,7 @@ def test_dataset_cli_runs_from_the_space_root_with_one_copy_of_its_utils() -> No
         [sys.executable, "-X", "utf8", "-m", "_dataset.deduplicate", "--help"],
         cwd=PROXY, check=True, capture_output=True, text=True, encoding="utf-8",
     )  # fmt: skip
-    assert "--from-storage-config" in cli.stdout
+    assert "PLACE" in cli.stdout and "--local-dir" in cli.stdout
     # The help prints the same in any console code page or pipe.
     assert cli.stdout.isascii(), sorted({c for c in cli.stdout if not c.isascii()})
 

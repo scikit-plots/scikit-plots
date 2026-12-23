@@ -32,6 +32,7 @@ SAFE = {
     "stub_enabled": True,
     "rate_limit_backend": "local",
     "image_allow_private": False,
+    "record_places": [("verified", True)],
 }
 
 
@@ -91,6 +92,8 @@ def test_a_hardened_deployment_has_nothing_red_or_orange():
             "PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE",
             "notice",
         ),
+        ({"record_places": []}, "RECORD_STORAGE", "info"),
+        ({"record_places": [("verified", True), ("denied", False)]}, "RECORD_STORAGE", "warning"),
     ],
 )
 def test_each_risky_setting_gets_its_colour(change, name, level):
@@ -109,6 +112,18 @@ def test_rows_are_sorted_most_severe_first_and_hold_no_secrets():
     for row in rows:
         assert set(row) == {"name", "value", "level", "note"}
         assert "http" not in row["value"]  # counts and modes, never addresses
+
+
+def test_the_owner_reads_why_a_place_takes_no_records():
+    def row(*places):
+        rows = settings_report({**SAFE, "record_places": places})
+        return next((r["value"], r["note"]) for r in rows if r["name"] == "RECORD_STORAGE")
+
+    assert row() == ("none", "nothing that readers give is kept")
+    assert row(("verified", True), ("missing-token", False), ("denied", False)) == (
+        "1 of 3",
+        "a place takes nothing: denied, missing-token",
+    )
 
 
 DOC = {

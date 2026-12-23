@@ -1,0 +1,157 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__storage.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/_utils/test__status_page.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_hf_spaces_proxy/_space/test__server.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "place or platform or record or receipt or owner or site or key or name or word or twice or again or restart or kind or colour or report"
+  ],
+  "mutations": [
+    {
+      "label": "a place is one that nothing can be proposed to",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "    if main.platform not in TOKEN_ENVS:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a server of one's own is taken for GitHub",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "    if main.server and main.platform != \"gitlab\":\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "records go to the top of the site",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "    if words and words[0].strip().startswith(SITE) and not main.folder:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a copy can be a place that Git does not fill",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "        if copy.platform not in PLATFORMS:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a receipt forgets the folder",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "        folder = f\":{self.folder}\" if self.folder else \"\"\n        return f\"{self.provider}",
+      "new": "        folder = \"\"\n        return f\"{self.provider}"
+    },
+    {
+      "label": "two sites with one repository have two locks",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "        store = self._by_place.get(place.target.id)\n",
+      "new": "        store = None\n"
+    },
+    {
+      "label": "a site without a place gets that of nobody",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "        return self._of_site.get(site_id or \"\", self._of_site.get(\"\"))\n",
+      "new": "        return self._of_site.get(site_id or \"\")\n"
+    },
+    {
+      "label": "a place without a key counts as ready",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "        return bool(self.target.token) and self.state.write_capability not in _SHUT\n",
+      "new": "        return self.state.write_capability not in {\"denied\", \"not-found\"}\n"
+    },
+    {
+      "label": "a refused key counts as ready",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "_SHUT = frozenset({\"missing-token\", *_REFUSALS.values()})\n",
+      "new": "_SHUT = frozenset({\"missing-token\"})\n"
+    },
+    {
+      "label": "a platform that is away shuts the place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "        except (StorageWriteError, httpx.HTTPError):\n            return \"unverified\"\n        return _REFUSALS",
+      "new": "        except (StorageWriteError, httpx.HTTPError):\n            return \"denied\"\n        return _REFUSALS"
+    },
+    {
+      "label": "a place is asked again with every request",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "        waited = time.monotonic() - self._asked >= _ASK_AGAIN_SECONDS\n",
+      "new": "        waited = True\n"
+    },
+    {
+      "label": "a place is never asked again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "        waited = time.monotonic() - self._asked >= _ASK_AGAIN_SECONDS\n",
+      "new": "        waited = False\n"
+    },
+    {
+      "label": "Hugging Face is asked whether the key can read",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "repo_type=\"dataset\", write=True\n",
+      "new": "repo_type=\"dataset\"\n"
+    },
+    {
+      "label": "a second try gets the path of its own day",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "        path = canonical_record_path(self.target, kind, rid, now=path_timestamp)\n",
+      "new": "        path = canonical_record_path(self.target, kind, rid)\n"
+    },
+    {
+      "label": "every failure is tried again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_storage.py",
+      "old": "                    if not exc.transient or attempt == self._max_attempts:\n",
+      "new": "                    if attempt == self._max_attempts:\n"
+    },
+    {
+      "label": "the server speaks to no old setting",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "if _removed_record_envs:\n",
+      "new": "if False:\n"
+    },
+    {
+      "label": "the first site is the place of all",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "                places.add(\n                    profile.site_id, read_place",
+      "new": "                places.add(\n                    \"\", read_place"
+    },
+    {
+      "label": "a site that takes no contributions gets a place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "        if profile.allows(\"contribute\") and (profile.records or profile.site):\n",
+      "new": "        if profile.records or profile.site:\n"
+    },
+    {
+      "label": "a record is taken back at the present place of its site",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    written = next(iter(storage.get(\"paths\") or {}), \"\")\n",
+      "new": "    written = \"\"\n"
+    },
+    {
+      "label": "a site without a place is let in",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    if _RECORD_STORES.of_site(_site_id_of(request)) is None:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a site reads the state of all places",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "    stores = [_RECORD_STORES.of_site(site_id)] if site_id else list(_RECORD_STORES)\n",
+      "new": "    stores = list(_RECORD_STORES)\n"
+    },
+    {
+      "label": "a place that took nothing is not asked again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_server.py",
+      "old": "            store.ask_again()\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "the owner does not read that a place takes nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_hf_spaces_proxy/_space/_utils/_status_page.py",
+      "old": "    if shut:\n",
+      "new": "    if False:\n"
+    }
+  ]
+}

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import ast
 import os
+import re
 import sys
 import types
 from pathlib import Path
@@ -71,10 +72,17 @@ _SERVICE_LOGGING: dict = {"handlers": [], "level": None}
 # in the environment it gives a child process; nothing is inherited.
 #
 # The names are read from the service sources, so a variable added to a
-# service is covered without anybody remembering to list it here.
+# service is covered without anybody remembering to list it here. The name of
+# a key is taken out wherever it stands: keys have lists of names, of which
+# the first that has a value is used, and no line reads them one by one.
 
 #: Directories, next to ``tests``, whose modules are deployed as services.
 _SERVICE_PACKAGES: tuple[str, ...] = ("_hf_spaces_proxy", "_hf_spaces_model")
+
+
+#: What the variable of a key is called: ``HF_TOKEN``, ``RECORD_GITHUB_TOKEN``,
+#: ``AI_RECORD_STORAGE_TOKEN_HF_PRIMARY``.
+_KEY_NAME = re.compile(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_(?:TOKEN|SECRET)(?:_[A-Z0-9]+)*")
 
 
 def _is_os_environ(node: ast.AST) -> bool:
@@ -109,8 +117,9 @@ def _environment_names_read_by(source: str) -> set[str]:
     -------
     set of str
         Names in ``os.environ.get("X")``, ``os.environ["X"]``,
-        ``os.getenv("X")`` and the ``pop`` and ``setdefault`` forms. A name
-        computed at run time is not a literal and is not returned.
+        ``os.getenv("X")`` and the ``pop`` and ``setdefault`` forms, and every
+        text that is the name of a key. Another name computed at run time is
+        not a literal and is not returned.
     """
     names: set[str] = set()
     for node in ast.walk(ast.parse(source)):
@@ -123,6 +132,8 @@ def _environment_names_read_by(source: str) -> set[str]:
                 name = _literal(node.args[0])
         elif isinstance(node, ast.Subscript) and _is_os_environ(node.value):
             name = _literal(node.slice)
+        elif isinstance(node, ast.Constant) and _KEY_NAME.fullmatch(_literal(node)):
+            name = _literal(node)
         if name:
             names.add(name)
     return names
@@ -145,7 +156,7 @@ def _service_environment_names(root: Path) -> frozenset[str]:
         for path in sorted((root / package).rglob("*.py")):
             scanned += 1
             text = path.read_text(encoding="utf-8", errors="replace")
-            if "environ" not in text and "getenv" not in text:
+            if not any(word in text for word in ("environ", "getenv", "_TOKEN")):
                 continue
             try:
                 names |= _environment_names_read_by(text)

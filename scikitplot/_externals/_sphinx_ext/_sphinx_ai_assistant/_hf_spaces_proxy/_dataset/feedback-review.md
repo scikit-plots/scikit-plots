@@ -54,8 +54,7 @@ Assistant Q&A review (`FEEDBACK_REVIEW_MODE`) and dataset contribution use the
 record-storage/review authorities owned by the HF Space proxy. Provider credentials are server-only; static Sphinx pages
 never receive GitHub/Hugging Face/GitLab/Bitbucket write tokens.
 
-Exactly one Primary determines accepted state. Optional Mirrors are durability copies;
-a degraded mirror cannot turn a committed Primary write into an uncommitted event.
+Each site has one repository that counts, and may have copies; see [storage.md](./storage.md).
 
 ## Troubleshooting
 

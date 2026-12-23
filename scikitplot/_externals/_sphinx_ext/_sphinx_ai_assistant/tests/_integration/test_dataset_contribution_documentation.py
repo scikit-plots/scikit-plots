@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from .._paths import RUNTIME_ROOT
 
-from pathlib import Path
+import json
+import re
+
+from ..._hf_spaces_proxy._space._utils import _storage as st
 
 ROOT = RUNTIME_ROOT
 README = ROOT / "README.md"
@@ -29,8 +32,8 @@ def test_dataset_contribution_guide_exists_and_covers_complete_lifecycle():
         "WITHDRAWN",
         "CONTRIBUTION_LEDGER_BACKEND=sqlite",
         "CONTRIBUTION_LEDGER_BACKEND=redis",
-        "RECORD_STORAGE_TARGETS",
-        "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY",
+        "RECORD_STORAGE",
+        "RECORD_HF_TOKEN",
     )
     for item in required:
         assert item in text
@@ -44,11 +47,10 @@ def test_dataset_guide_documents_every_supported_review_provider():
     assert "Pull Request" in text
 
 
-def test_dataset_guide_preserves_one_primary_review_authority():
+def test_dataset_guide_preserves_one_review_authority():
     text = GUIDE.read_text(encoding="utf-8")
-    assert "Only the **Primary** decides eligibility" in text
-    assert "Mirrors are not independent review" in text
-    assert "does not synchronously fan" in text
+    assert "Only the first place decides eligibility" in text
+    assert "A\ncopy has no reviews" in text
 
 
 def test_readme_has_beginner_path_to_dataset_and_proxy_guides():
@@ -60,29 +62,38 @@ def test_readme_has_beginner_path_to_dataset_and_proxy_guides():
     assert "CONTRIBUTION_REVIEW_MODE=provider-pr" in text
 
 
-def test_deep_guide_no_longer_claims_review_token_is_only_approval_path():
-    """
-    The guide's opening names both review authorities, and matches the source.
-
-    An operator who reads only the opening must learn that promotion by
-    review token is one approval path and that merging a provider review is
-    the default. The guide is a current-state document and carries no version
-    line; what it must agree with is the code, so the default named here is
-    read from ``_shared_logic.py`` rather than restated.
-    """
-    text = DEEP_GUIDE.read_text(encoding="utf-8")
-    head = text[:9000]
-    assert "**Recommended human-review mode:** `CONTRIBUTION_REVIEW_MODE=provider-pr`" in head
-    assert "**Compatibility mode:** `CONTRIBUTION_REVIEW_MODE=ledger`" in head
-    assert "review-token-only promotion" in head
-    assert "not the only one" in head
-
-    shared = (ROOT / "_hf_spaces_proxy" / "_space" / "_utils" / "_shared_logic.py").read_text(encoding="utf-8")
+def test_the_guide_names_both_ways_to_approve_and_agrees_with_the_code():
+    text = GUIDE.read_text(encoding="utf-8")
+    assert "### Recommended: `provider-pr`" in text
+    assert "### Compatibility: `ledger`" in text
+    assert "`CONTRIBUTION_REVIEW_MODE=provider-pr` is the default" in text
+    space = ROOT / "_hf_spaces_proxy" / "_space"
+    shared = (space / "_utils" / "_shared_logic.py").read_text(encoding="utf-8")
     assert 'DEFAULT_CONTRIBUTION_REVIEW_MODE: str = "provider-pr"' in shared
-    assert "(the default)" in head[head.index("**Recommended human-review mode:**"):head.index("**Compatibility mode:**")]
-    app = (ROOT / "_hf_spaces_proxy" / "_space" / "_server.py").read_text(encoding="utf-8")
+    app = (space / "_server.py").read_text(encoding="utf-8")
     assert 'if CONTRIBUTION_REVIEW_MODE not in {"ledger", "provider-pr"}:\n    CONTRIBUTION_REVIEW_MODE = "ledger"' in app
-    assert "An unrecognised mode value selects `ledger`" in head
+
+
+def test_the_storage_guide_names_every_key_and_state_of_the_code():
+    """What an owner reads beside the log is what the code writes there."""
+    text = DEEP_GUIDE.read_text(encoding="utf-8")
+    for names in st.TOKEN_ENVS.values():
+        assert f"`{names[0]}`" in text
+    for state in ("verified", "unverified", *st._SHUT):
+        assert f"| `{state}` |" in text
+    proxy = PROXY_README.read_text(encoding="utf-8")
+    for older in (name for names in st.TOKEN_ENVS.values() for name in names[1:]):
+        assert older in proxy
+
+
+def test_every_place_in_the_readme_can_be_read():
+    """The table of places is the first thing that owners copy."""
+    text = PROXY_README.read_text(encoding="utf-8")
+    table = text[text.index("## Where records are kept"):]
+    words = [json.loads(cell) for cell in re.findall(r"(?m)^\| `([\[\"][^`]+)` \|", table[:table.index("\n- The first word")])]
+    assert len(words) == 5
+    for places in words:
+        assert st.read_place(places, site="https://github.com/lab/course").target.repo.startswith("lab/")
 
 
 def test_proxy_readme_routes_operators_to_the_right_guide_depth():
@@ -90,7 +101,6 @@ def test_proxy_readme_routes_operators_to_the_right_guide_depth():
     assert "./_dataset/contributions.md" in text
     assert "./_dataset/storage.md" in text
     assert "CONTRIBUTION_REVIEW_MODE" in text
-    assert "DEFAULT_TARGET_REGISTRY" in text
     assert "github-learn-ai" in text
 
 
@@ -98,14 +108,10 @@ def test_documentation_examples_reference_secret_names_not_secret_values():
     combined = "\n".join(
         p.read_text(encoding="utf-8") for p in (README, GUIDE, DEEP_GUIDE, PROXY_README)
     )
-    # Provider token values must stay placeholders; topology may expose only env names.
-    assert '"token_env": "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY"' in combined
-    assert '"token_env": [' in combined
+    # Values of keys must stay placeholders.
     assert "AI_LEARN_GITHUB_TOKEN" in combined
     assert "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR" in combined
     assert "Same-organization membership is not sufficient" in combined
-    assert '"authority": "learn-ai-publication"' in combined
-    assert '"AI_LEARN_GITHUB_TOKEN",' in combined
     assert "hf_abcdefghijklmnopqrstuvwxyz" not in combined
     assert "github_pat_" not in combined
 

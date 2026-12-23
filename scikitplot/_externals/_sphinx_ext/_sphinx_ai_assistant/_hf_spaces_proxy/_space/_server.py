@@ -44,14 +44,8 @@
 #
 # ENVIRONMENT VARIABLES  (Space → Settings → Repository secrets)
 # ─────────────────────────────────────────────────────────────
-#   HF_TOKEN            Required for Path 3 (read/inference). Keep this token
-#                       inference-only whenever a separate dataset token exists.
-#   HF_DATASET_TOKEN    Preferred persistence token for feedback/contributions.
-#                       A fine-grained token scoped to write only the target
-#                       dataset repo is recommended; classic Write also works.
-#   HF_WRITE_TOKEN      Historical alias for HF_DATASET_TOKEN. Despite the name,
-#                       a repo-scoped fine-grained token is valid. Falls back to
-#                       HF_TOKEN only for backward-compatible single-token setups.
+#   HF_TOKEN            Required for Path 3. For answers only: a key that can write
+#                       is not needed here.
 #   HF_SPACES_MODEL_URL Path 2 destination URL.
 #                       Default: https://scikit-plots-ai-model.hf.space/v1/chat/completions
 #   HF_SPACES_MODEL_NAMESPACES  Comma-separated owner namespaces for Path 2.
@@ -87,13 +81,6 @@
 #                       Set to "read" when using a classic read token; set to
 #                       "fine-grained" for new-style scoped tokens.  Never set
 #                       "write" — that triggers a startup WARNING.
-#   HF_DATASET_TOKEN    Preferred dataset-persistence token. A fine-grained
-#                       token scoped to write the target dataset repo is
-#                       recommended. HF_WRITE_TOKEN remains a legacy alias.
-#   HF_DATASET_TOKEN_TYPE  fine-grained | read | write. Read is rejected for
-#                       persistence; fine-grained repo-write is preferred.
-#   HF_WRITE_TOKEN_TYPE Legacy type declaration for HF_WRITE_TOKEN.
-#                       Accepted values: fine-grained | read | write.
 #   ALLOWED_ORIGINS     Comma-separated exact CORS origins. Additive by default; use ALLOWED_ORIGINS_MODE=replace for downstream sites.
 #   ALLOWED_ORIGINS_MODE additive (default) keeps built-in Scikit-plots origins; replace trusts only ALLOWED_ORIGINS.
 #   LOCAL_DEV_ORIGINS   Optional comma-separated exact loopback browser origins
@@ -102,11 +89,12 @@
 #   SITE_PROFILES_FILE  Optional site-profile registry (proxy.site-profiles.v1)
 #                       replacing the bundled site_profiles.json; checked at
 #                       startup, an invalid file stops the proxy.
-#   RECORD_STORAGE_TARGETS  Optional JSON array defining one primary record
-#                       store plus mirrors (huggingface/github/gitlab/bitbucket).
-#                       Credentials are referenced only through env names with
-#                       prefix AI_RECORD_STORAGE_TOKEN_. When absent, legacy
-#                       TRAINING_DATASET_REPO + HF_* token settings are used.
+#   RECORD_HF_TOKEN / RECORD_GITHUB_TOKEN / RECORD_GITLAB_TOKEN / RECORD_BITBUCKET_TOKEN
+#                       The key that writes what readers give (rated answers,
+#                       conversations), limited to those repositories. Where they
+#                       go, each site says in its profile: "records": "huggingface".
+#   RECORD_STORAGE / RECORD_SITE  The same for sites without a profile that says it:
+#                       a word, and the address of the repository of the site.
 #   MAX_BODY_BYTES      Maximum accepted JSON-only chat body size. Default: 10485760.
 #   BACKEND_RESOURCE_ADAPTER Provider identity for Path-1 BACKEND_URL raw-resource routing.
 #   BACKEND_MODEL_CATALOG  'static' (ALLOWED_MODELS) or 'live' (read BACKEND_URL's /models).
@@ -299,6 +287,7 @@ from ._page_feedback._service import (
 from ._page_feedback._service import (
     load_service_config as load_page_feedback_service_config,
 )
+from ._page_feedback._stores import StoreError
 from ._providers import (
     AnthropicResourceExecutor,
     CompatibleImageArtifactOutputExecutor,
@@ -512,7 +501,6 @@ from ._utils._shared_logic import (
     DEFAULT_PATH2_READ_TIMEOUT,
     DEFAULT_PATH3_READ_TIMEOUT,
     DEFAULT_PROXY_TIMEOUT,
-    DEFAULT_RECORD_STORAGE_TARGETS,
     PROXY_VERSION,
     _classify_token_type,
     _mask_ip,
@@ -540,10 +528,11 @@ from ._utils._status_page import (
     wants_html,
 )
 from ._utils._storage import (
-    StorageConfigError,
-    StorageCoordinator,
+    TOKEN_ENVS,
+    RecordStore,
+    RecordStores,
     StorageWriteError,
-    load_storage_targets,
+    read_place,
 )
 from ._utils._stub_model import (
     is_stub_model,
@@ -1104,57 +1093,8 @@ HF_SPACES_AUTH_TOKEN: str = os.environ.get("HF_SPACES_AUTH_TOKEN", "").strip()
 #: Required for Path 3 (HF Serverless API). Never used for Paths 1 or 2.
 #: Use a read-only / ``inference-api``-scoped fine-grained token here.
 #: This token is forwarded to upstream model backends and must not carry
-#: unnecessary write permission — see ``HF_WRITE_TOKEN`` below.
+#: unnecessary write permission. Keys for records have names of their own.
 HF_TOKEN: str = os.environ.get("HF_TOKEN", "").strip()
-
-#: Historical HuggingFace dataset-token alias. New deployments should prefer
-#: ``HF_DATASET_TOKEN`` below. Despite this variable's old name, a repo-scoped
-#: fine-grained token is valid and preferred; a classic ``write`` token is not
-#: required.
-#:
-#: Separation of concerns (principle of least privilege):
-#:
-#: * ``HF_TOKEN``         — read / inference-api scope.
-#:                          Injected into upstream inference requests.
-#: * ``HF_DATASET_TOKEN`` — dataset-repo write capability only (preferred).
-#: * ``HF_WRITE_TOKEN``   — backward-compatible alias for dataset writes.
-#:
-#: How to create each token on HuggingFace
-#: ----------------------------------------
-#: Go to ``https://huggingface.co/settings/tokens`` → **New token**:
-#:
-#: Read token (``HF_TOKEN``)
-#:   Type: Fine-grained
-#:   Permissions: ``Make calls to the serverless Inference API``
-#:   (Do NOT grant any repo write access)
-#:
-#: Dataset token (``HF_DATASET_TOKEN``; preferred)
-#:   Type: Fine-grained
-#:   Permissions: ``Write access`` scoped to
-#:   ``scikit-plots/ai-assistant-contributions`` (or your dataset repo)
-#:   (Do NOT grant Inference API access — not needed for writes)
-#:
-#: Classic tokens (legacy, less secure than fine-grained):
-#:   ``read`` role  → ``HF_TOKEN``       (inference only)
-#:   ``write`` role → ``HF_DATASET_TOKEN`` or legacy ``HF_WRITE_TOKEN``
-#:
-#: Fallback behaviour
-#: ------------------
-#: If the preferred ``HF_DATASET_TOKEN`` is absent, the proxy tries legacy
-#: ``HF_WRITE_TOKEN`` and finally ``HF_TOKEN`` so existing deployments remain
-#: compatible.
-HF_WRITE_TOKEN: str = os.environ.get("HF_WRITE_TOKEN", "").strip()
-
-#: Preferred neutral dataset-persistence secret. Unlike the historical name
-#: ``HF_WRITE_TOKEN``, this does not imply the classic Hugging Face ``write``
-#: role: a repo-scoped fine-grained token is preferred for production.
-HF_DATASET_TOKEN_EXPLICIT: str = os.environ.get("HF_DATASET_TOKEN", "").strip()
-
-#: Effective token used **only** for HuggingFace dataset write operations.
-#: Priority: HF_DATASET_TOKEN (preferred) -> HF_WRITE_TOKEN (legacy alias) ->
-#: HF_TOKEN (single-token compatibility fallback). Never forward this token to
-#: model inference backends.
-HF_DATASET_TOKEN: str = HF_DATASET_TOKEN_EXPLICIT or HF_WRITE_TOKEN or HF_TOKEN
 
 #: Classified type for HF_TOKEN — used by startup validation and log output.
 #:
@@ -1168,27 +1108,6 @@ HF_DATASET_TOKEN: str = HF_DATASET_TOKEN_EXPLICIT or HF_WRITE_TOKEN or HF_TOKEN
 HF_TOKEN_TYPE: str = _classify_token_type(
     HF_TOKEN,
     declared_type=os.environ.get("HF_TOKEN_TYPE"),
-)
-
-#: Classified type for HF_WRITE_TOKEN.
-#: Source priority mirrors HF_TOKEN_TYPE above.
-#: Accepted values: ``"fine-grained"``, ``"write"``.
-#: Returns ``"unknown"`` when the token is absent or type cannot be inferred.
-HF_WRITE_TOKEN_TYPE: str = _classify_token_type(
-    HF_WRITE_TOKEN,
-    declared_type=os.environ.get("HF_WRITE_TOKEN_TYPE"),
-)
-
-#: Classified type for the effective dataset token.
-#: ``HF_DATASET_TOKEN_TYPE`` is preferred when HF_DATASET_TOKEN is set; legacy
-#: aliases inherit their existing type declaration.
-HF_DATASET_TOKEN_TYPE: str = (
-    _classify_token_type(
-        HF_DATASET_TOKEN_EXPLICIT,
-        declared_type=os.environ.get("HF_DATASET_TOKEN_TYPE"),
-    )
-    if HF_DATASET_TOKEN_EXPLICIT
-    else (HF_WRITE_TOKEN_TYPE if HF_WRITE_TOKEN else HF_TOKEN_TYPE)
 )
 
 #: HF Serverless Inference API base URL (no trailing slash).
@@ -2546,22 +2465,134 @@ TRUST_X_FORWARDED_FOR: bool = os.environ.get(
     "TRUST_X_FORWARDED_FOR", "false"
 ).strip().lower() in ("true", "1", "yes")
 
-#: HuggingFace Dataset repo for training contributions.
-#: Must be set if POST /v1/contribute is expected to succeed.
-TRAINING_DATASET_REPO: str = os.environ.get("TRAINING_DATASET_REPO", "").strip()
+#: Where the records of sites go whose profile does not say it; words as in ``read_place``.
+RECORD_STORAGE: str = os.environ.get("RECORD_STORAGE", "").strip()
+#: The address of the repository that names those places.
+RECORD_SITE: str = os.environ.get("RECORD_SITE", "").strip()
 
-#: Provider-neutral record storage targets. JSON array; see README. Explicit
-#: topology wins, then the deprecated DATASET_TARGETS_JSON alias. If neither is
-#: set, a legacy TRAINING_DATASET_REPO still preserves historical single-HF
-#: synthesis; otherwise the code-owned records projection of DEFAULT_TARGET_REGISTRY
-#: provides the bundled HF Primary + GitHub Mirror topology.
-_EXPLICIT_RECORD_STORAGE_TARGETS: str = (
-    os.environ.get("RECORD_STORAGE_TARGETS", "").strip()
-    or os.environ.get("DATASET_TARGETS_JSON", "").strip()
+#: Settings of versions before 2026-12, which are not read any more.
+REMOVED_RECORD_ENVS: tuple[str, ...] = (
+    "RECORD_STORAGE_TARGETS",
+    "DATASET_TARGETS_JSON",
+    "TRAINING_DATASET_REPO",
+    "HF_DATASET_TOKEN",
+    "HF_DATASET_TOKEN_TYPE",
+    "HF_WRITE_TOKEN",
+    "HF_WRITE_TOKEN_TYPE",
 )
-RECORD_STORAGE_TARGETS: str = _EXPLICIT_RECORD_STORAGE_TARGETS or (
-    "" if TRAINING_DATASET_REPO else DEFAULT_RECORD_STORAGE_TARGETS
-)
+_removed_record_envs = [name for name in REMOVED_RECORD_ENVS if os.environ.get(name)]
+if _removed_record_envs:
+    logger.error(
+        "AI proxy [RECORD_SETTINGS_REMOVED]: %s is not read any more. A site names the "
+        "place of its records in its profile, and the key is one of: %s.",
+        ", ".join(_removed_record_envs),
+        ", ".join(names[0] for names in TOKEN_ENVS.values()),
+    )
+
+
+def _build_record_stores(registry: SiteRegistry) -> RecordStores:
+    """
+    Return the place of the records of every site, or stop startup.
+
+    Parameters
+    ----------
+    registry : SiteRegistry
+        The loaded site registry.
+
+    Returns
+    -------
+    RecordStores
+        A site that takes no contributions has none.
+
+    Raises
+    ------
+    RuntimeError
+        ``[RECORD_STORAGE_INVALID]`` or ``[SITE_PROFILES_INVALID]`` when a word names no
+        place that the proxy can write to.
+    """
+    places = RecordStores()
+    try:
+        if RECORD_STORAGE or RECORD_SITE:
+            places.add("", read_place(RECORD_STORAGE or None, site=RECORD_SITE))
+    except StoreError as exc:
+        raise RuntimeError(f"AI proxy [RECORD_STORAGE_INVALID]: {exc}") from None
+    for profile in registry.profiles:
+        if profile.allows("contribute") and (profile.records or profile.site):
+            try:
+                places.add(
+                    profile.site_id, read_place(profile.records, site=profile.site)
+                )
+            except StoreError as exc:
+                raise RuntimeError(
+                    f"AI proxy [SITE_PROFILES_INVALID]: {profile.site_id}: {exc}"
+                ) from None
+    return places
+
+
+_RECORD_STORES = _build_record_stores(SITE_REGISTRY)
+
+
+def _site_id_of(request: Request) -> str:
+    """Return the site whose page asks, or "" for one without a profile."""
+    profile = SITE_REGISTRY.profile_for_origin(request.headers.get("origin", ""))
+    return profile.site_id if profile else ""
+
+
+def _records_of(entry: dict[str, Any]) -> RecordStore:
+    """
+    Return the place of what a receipt stands for.
+
+    Notes
+    -----
+    **Developer note** -- That is where the record is, when it was written already: the
+    site may have moved since. Before, it is the place of the site that it came from.
+
+    Raises
+    ------
+    StorageWriteError
+        When there is none.
+    """
+    storage, operation = entry.get("storage") or {}, entry.get("operation") or {}
+    written = next(iter(storage.get("paths") or {}), "")
+    try:
+        store = (
+            _RECORD_STORES.at(written)
+            if written
+            else _RECORD_STORES.of_site(operation.get("site"))
+        )
+    except StoreError:
+        store = None
+    if store is None:
+        raise StorageWriteError("NO_PLACE")
+    return store
+
+
+async def _remove_record(entry: dict[str, Any], commit_message: str) -> dict[str, str]:
+    """Remove a record from where its receipt says that it is. Never raises."""
+    try:
+        store = _records_of(entry)
+    except StorageWriteError:
+        return {}
+    path = ((entry.get("storage") or {}).get("paths") or {}).get(store.target.id, "")
+    return {store.target.id: await store.remove(path, commit_message)}
+
+
+def _require_place(request: Request, what: str) -> None:
+    """Refuse *what* before it is read, when nothing is kept for the site that asks."""
+    if _RECORD_STORES.of_site(_site_id_of(request)) is None:
+        raise HTTPException(
+            status_code=503, detail=f"This site has no place for {what}."
+        )
+
+
+def _records_ready(request: Request) -> bool:
+    """Tell whether what the asking site gives can be written; without a site, all places."""
+    site_id = _site_id_of(request)
+    stores = [_RECORD_STORES.of_site(site_id)] if site_id else list(_RECORD_STORES)
+    for store in stores:
+        if store:
+            store.ask_again()
+    return bool(stores) and all(store and store.ready() for store in stores)
 
 
 #: Content-bearing maintainer feedback is a separate authority from generic
@@ -3180,6 +3211,7 @@ _storage_tasks: set[asyncio.Task[Any]] = set()
 
 
 async def _persist_storage_record(
+    store: RecordStore,
     *,
     kind: str,
     content: bytes,
@@ -3188,7 +3220,7 @@ async def _persist_storage_record(
 ):
     """Run one storage write independently of the request socket lifetime."""
     task = asyncio.create_task(
-        _STORAGE.write(
+        store.write(
             kind=kind,
             content=content,
             commit_message=commit_message,
@@ -3201,25 +3233,6 @@ async def _persist_storage_record(
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Storage target normalization. Invalid multi-target configuration degrades to
-# the legacy Hugging Face target rather than preventing inference from starting.
-try:
-    _storage_targets = load_storage_targets(
-        RECORD_STORAGE_TARGETS,
-        legacy_repo=TRAINING_DATASET_REPO,
-        legacy_token=HF_DATASET_TOKEN,
-        legacy_token_type=HF_DATASET_TOKEN_TYPE,
-    )
-except StorageConfigError as _storage_exc:
-    logger.error("Record storage configuration rejected: code=%s", str(_storage_exc))
-    _storage_targets = load_storage_targets(
-        "",
-        legacy_repo=TRAINING_DATASET_REPO,
-        legacy_token=HF_DATASET_TOKEN,
-        legacy_token_type=HF_DATASET_TOKEN_TYPE,
-    )
-_STORAGE = StorageCoordinator(_storage_targets)
-
 # Startup validation — fail fast with actionable messages
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -3235,27 +3248,9 @@ if HF_SPACES_AUTH_TOKEN:
 if HF_TOKEN:
     _validate_credential_destination(HF_BASE, credential_kind="HF_TOKEN")
 
-# Token-type least-privilege validation.  Runs after _validate_env confirms
-# that routing is viable.  Issues are logged at WARNING or ERROR level but
-# never block startup — the proxy starts in degraded mode so operators can
-# read the log and fix the configuration without a redeploy loop.
-# RECORD_STORAGE_TARGETS is authoritative when present.  Keep
-# TRAINING_DATASET_REPO available for legacy discovery/rollback, but do not run
-# the legacy HF token-consistency checks against it when provider-neutral
-# storage is active: those writes use each target's token_env instead.
-_LEGACY_HF_STORAGE_ACTIVE: bool = bool(
-    TRAINING_DATASET_REPO and not RECORD_STORAGE_TARGETS
-)
-_token_config_issues: list[str] = _validate_token_config(
-    HF_TOKEN,
-    HF_DATASET_TOKEN,
-    TRAINING_DATASET_REPO if _LEGACY_HF_STORAGE_ACTIVE else "",
-    hf_token_type=HF_TOKEN_TYPE,
-    hf_write_token_type=HF_DATASET_TOKEN_TYPE,
-)
-for _issue in _token_config_issues:
-    _log_level = logging.ERROR if _issue.startswith("ERROR:") else logging.WARNING
-    logger.log(_log_level, "Startup token-config check: %s", _issue)
+# A key that can do more than it is used for is said in the log, and never blocks startup.
+for _issue in _validate_token_config(HF_TOKEN, hf_token_type=HF_TOKEN_TYPE):
+    logger.warning("Startup token-config check: %s", _issue)
 
 if not BACKEND_URL and not HF_TOKEN:
     logger.warning(
@@ -3263,41 +3258,6 @@ if not BACKEND_URL and not HF_TOKEN:
         "custom model-space routing remains configured=%s namespace_count=%d.",
         bool(HF_SPACES_MODEL_URL),
         len(HF_SPACES_MODEL_NAMESPACES),
-    )
-
-
-def is_read_only(token_type: str = HF_DATASET_TOKEN_TYPE):
-    """is_read_only."""
-    return token_type == "read"  # ruff: ignore[hardcoded-password-string]
-
-
-if (
-    _LEGACY_HF_STORAGE_ACTIVE
-    and HF_DATASET_TOKEN
-    and is_read_only(HF_DATASET_TOKEN_TYPE)
-):
-    logger.error(
-        "Dataset persistence token is read-only; configure a repo-scoped "
-        "fine-grained token or a classic write token."
-    )
-
-if _LEGACY_HF_STORAGE_ACTIVE and not HF_DATASET_TOKEN:
-    logger.warning(
-        "Legacy HF record storage is configured but no dataset token is present. "
-        "POST /v1/contribute will return 503 until a write-capable token is configured."
-    )
-elif _LEGACY_HF_STORAGE_ACTIVE and (HF_DATASET_TOKEN_EXPLICIT or HF_WRITE_TOKEN):
-    logger.info(
-        "Legacy HF record storage enabled with a dedicated dataset token "
-        "(inference_type=%s dataset_type=%s).",
-        HF_TOKEN_TYPE,
-        HF_DATASET_TOKEN_TYPE,
-    )
-elif _LEGACY_HF_STORAGE_ACTIVE:
-    logger.warning(
-        "Legacy HF record storage is using the inference-token fallback "
-        "(token_type=%s). Prefer a repo-scoped fine-grained dataset token.",
-        HF_TOKEN_TYPE,
     )
 
 
@@ -3375,7 +3335,7 @@ async def _lifespan(  # ruff: ignore[too-many-branches]
         )
         raise RuntimeError(_deployment_error)
     _http_client = httpx.AsyncClient(follow_redirects=False)
-    _STORAGE.set_client(_http_client)
+    _RECORD_STORES.set_client(_http_client)
     # Provider capability planning does not grant I/O authority.  Enable only
     # executors explicitly authorized by the deployment's pinned upstream.
     _configure_resource_executors(_http_client)
@@ -3455,21 +3415,15 @@ async def _lifespan(  # ruff: ignore[too-many-branches]
     except ShareStoreError as exc:
         _SHARE_STORE_READY = False
         logger.error("Global Share lifecycle backend unavailable: code=%s", exc.code)
-    await _STORAGE.initialize()
-    for _storage_target in _STORAGE.manifest().get("targets", []):
-        _cap = (_storage_target.get("token") or {}).get("write_capability") or "unknown"
-        if _cap in {"missing-token", "denied", "denied-read-token"}:
-            logger.error(
-                "Record storage target unavailable: provider=%s code=%s",
-                _storage_target.get("provider") or "unknown",
-                _cap,
-            )
-        elif _cap in {"unverified", "legacy-unverified"}:
-            logger.warning(
-                "Record storage capability not pre-verified: provider=%s code=%s",
-                _storage_target.get("provider") or "unknown",
-                _cap,
-            )
+    await _RECORD_STORES.initialize()
+    for _store in _RECORD_STORES:
+        logger.log(
+            logging.INFO if _store.ready() else logging.ERROR,
+            "Place for records: provider=%s key=%s copies=%d",
+            _store.target.provider,
+            _store.state.write_capability,
+            len(_store.copies),
+        )
     _ledger_manifest = _CONTRIBUTION_LEDGER.manifest()
     if _CONTRIBUTION_LEDGER_CONFIG_ERROR:
         logger.error(
@@ -3586,21 +3540,18 @@ async def _lifespan(  # ruff: ignore[too-many-branches]
         PROXY_VERSION,
     )
     logger.info(
-        "Contribution review workflow: mode=%s provider=%s canonical_branch=%s",
+        "Contribution review workflow: mode=%s places=%d",
         CONTRIBUTION_REVIEW_MODE,
-        getattr(getattr(_STORAGE, "primary", None), "provider", "none"),
-        getattr(getattr(_STORAGE, "primary", None), "branch", "none"),
+        len(list(_RECORD_STORES)),
     )
     logger.info(
         "Routing initialized: backend_configured=%s | model_space_configured=%s | "
-        "hf_token_set=%s hf_token_type=%s | dataset_token_set=%s dataset_token_type=%s | "
+        "hf_token_set=%s hf_token_type=%s | "
         "allowed_model_count=%d namespace_count=%d",
         bool(BACKEND_URL),
         bool(HF_SPACES_MODEL_URL),
         bool(HF_TOKEN),
         HF_TOKEN_TYPE,
-        bool(HF_DATASET_TOKEN),
-        HF_DATASET_TOKEN_TYPE,
         len(ALLOWED_MODELS),
         len(HF_SPACES_MODEL_NAMESPACES),
     )
@@ -3626,7 +3577,6 @@ async def _lifespan(  # ruff: ignore[too-many-branches]
             catalog_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await catalog_task
-        await _STORAGE.close()
         await _CONTRIBUTION_LEDGER.close()
         _CONTRIBUTION_LEDGER_READY = False
         await _FEEDBACK_REVIEW_LEDGER.close()
@@ -3644,7 +3594,7 @@ async def _lifespan(  # ruff: ignore[too-many-branches]
         await _PROVIDER_ARTIFACT_LIFECYCLE.close()
         _PROVIDER_ARTIFACT_LIFECYCLE_READY = False
         await _http_client.aclose()
-        _STORAGE.set_client(None)
+        _RECORD_STORES.set_client(None)
         _http_client = None
         logger.info("Proxy shutdown. HTTP client closed.")
 
@@ -4498,7 +4448,7 @@ async def health_head() -> Response:
     return Response(status_code=200)
 
 
-def _contribution_pipeline_ready() -> bool:
+def _contribution_pipeline_ready(request: Request) -> bool:
     """Return coarse contribution readiness without exposing ledger topology."""
     if _CONTRIBUTION_LEDGER_CONFIG_ERROR:
         return False
@@ -4511,7 +4461,7 @@ def _contribution_pipeline_ready() -> bool:
         bool(ledger.get("shared")) and bool(ledger.get("authoritative"))
     ):
         return False
-    return _STORAGE.primary_ready()
+    return _records_ready(request)
 
 
 def _share_store_public_status() -> dict[str, Any]:
@@ -4718,12 +4668,6 @@ async def root(request: Request) -> Response:
     ``?format=json``); a browser that asks for ``text/html`` gets the same
     facts as a page, with the owner controls (``_utils/_status_page.py``).
     """
-    storage_manifest = _STORAGE.manifest()
-    storage_targets = (
-        storage_manifest.get("targets", [])
-        if isinstance(storage_manifest, dict)
-        else []
-    )
     document = JSONResponse(
         {
             "status": "ok",
@@ -4735,31 +4679,26 @@ async def root(request: Request) -> Response:
             ),
             "training": {
                 "dataset_repo": None,
-                "contribute_ready": _contribution_pipeline_ready(),
+                "contribute_ready": _contribution_pipeline_ready(request),
                 "feedback_review_mode": FEEDBACK_REVIEW_MODE,
-                "feedback_review_ready": _feedback_review_pipeline_ready(),
+                "feedback_review_ready": _feedback_review_pipeline_ready(request),
                 "feedback_review_consent_version": FEEDBACK_REVIEW_CONSENT_VERSION,
                 "feedback_training_consent_version": FEEDBACK_TRAINING_CONSENT_VERSION,
                 "feedback_review_updates": True,
                 "contribution_review_mode": CONTRIBUTION_REVIEW_MODE,
                 "pending_review_updates": True,
                 "duplicate_resubmit_policy": "same-receipt-noop-or-update",
-                "canonical_branch": getattr(
-                    getattr(_STORAGE, "primary", None), "branch", None
-                ),
             },
             "tokens": {
                 "hf_token_type": "unknown",
                 "hf_dataset_token_type": "unknown",
                 "hf_write_token_type": "unknown",
-                "least_privilege_mode": bool(
-                    HF_DATASET_TOKEN_EXPLICIT or HF_WRITE_TOKEN
-                ),
+                # The key for records is never the one for answers.
+                "least_privilege_mode": True,
             },
             "storage": {
-                "configured": bool(storage_targets),
-                "target_count": len(storage_targets),
-                "primary_ready": _STORAGE.primary_ready(),
+                "places": len(list(_RECORD_STORES)),
+                "ready": _records_ready(request),
             },
             "share": _share_store_public_status(),
             "rate_limit": {
@@ -5388,6 +5327,10 @@ async def settings_report_route(request: Request) -> Response:
             "stub_enabled": STUB_ENABLED,
             "rate_limit_backend": RATE_LIMIT_BACKEND,
             "image_allow_private": PROVIDER_ARTIFACT_IMAGE_ALLOW_PRIVATE,
+            "record_places": [
+                (store.state.write_capability, store.ready())
+                for store in _RECORD_STORES
+            ],
         }
     )
     return JSONResponse({"settings": report}, headers={"Cache-Control": "no-store"})
@@ -7987,16 +7930,6 @@ def _contribution_ledger_http_error(  # ruff: ignore[too-many-return-statements]
     )
 
 
-def _storage_receipt_metadata(receipt: Any) -> dict[str, Any]:
-    """Return only non-secret provider control metadata for the receipt ledger."""
-    return {
-        "recordId": str(getattr(receipt, "record_id", "") or ""),
-        "primary": getattr(receipt, "primary", None),
-        "mirrors": dict(getattr(receipt, "mirrors", {}) or {}),
-        "paths": dict(getattr(receipt, "paths", {}) or {}),
-    }
-
-
 def _contribution_review_reference(
     entry: dict[str, Any], review: Any | None = None
 ) -> dict[str, Any]:
@@ -8089,6 +8022,7 @@ def _contribution_status_payload(entry: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _persist_contribution_withdrawal(
+    entry: dict[str, Any],
     dedup_keys: list[str],
     *,
     commit_message: str,
@@ -8115,6 +8049,7 @@ async def _persist_contribution_withdrawal(
         "utf-8"
     )
     return await _persist_storage_record(
+        _records_of(entry),
         kind="contributions",
         content=content,
         commit_message=commit_message,
@@ -8146,21 +8081,19 @@ async def _ensure_provider_review(entry: dict[str, Any]):
     """Resolve one native review, opening it only for legacy/unbound receipts."""
     if not _provider_review_enabled():
         return None
-    if _STORAGE.primary is None:
-        raise StorageWriteError("NO_PRIMARY_TARGET")
     receipt_id = str(entry.get("receiptId") or "")
-    storage_hint = (
-        entry.get("storage") if isinstance(entry.get("storage"), dict) else {}
-    )
-    if isinstance(storage_hint.get("review"), dict):
-        review = await _STORAGE.get_contribution_review(
-            receipt_id, review_hint=storage_hint
+    storage_hint = entry.get("storage") or {}
+    store = _records_of(entry)
+    if storage_hint.get("review"):
+        review = await store.get_review(
+            "contributions", receipt_id, review_hint=storage_hint
         )
         if review is None:
             raise StorageWriteError("REVIEW_NOT_FOUND")
         return review
-    review = await _STORAGE.open_contribution_review(
-        receipt_id=receipt_id,
+    review = await store.open_review(
+        "contributions",
+        receipt_id,
         content=_provider_review_content(entry),
         commit_message=(
             "Automated dataset contribution review. "
@@ -8540,8 +8473,6 @@ def _contribution_replay_response(
     if review is not None:
         body["reviewProvider"] = str(getattr(review, "provider", "") or "")
         body["reviewStatus"] = str(getattr(review, "status", "") or "")
-    elif _provider_review_enabled() and _STORAGE.primary is not None:
-        body["reviewProvider"] = _STORAGE.primary.provider
     body.update(_contribution_review_reference(entry, review))
     # Legacy/non-envelope API clients need the generated capability once.
     # Current browser clients already hold it locally, so never echo it.
@@ -8584,6 +8515,7 @@ async def contribute(  # ruff: ignore[too-many-branches]
             status_code=503,
             detail="Shared contribution lifecycle authority is required.",
         )
+    _require_place(request, "contributions")
 
     raw = await _read_limited_body(request, CONTRIBUTION_MAX_BODY_BYTES, "Contribution")
     try:
@@ -8767,6 +8699,7 @@ async def contribute(  # ruff: ignore[too-many-branches]
             "payloadDigest": payload_digest,
             "operationId": operation_id if envelope else "",
             "reviewRevision": 1,
+            "site": _site_id_of(request),
         },
         "rowCount": len(normalized),
     }
@@ -8941,16 +8874,13 @@ async def update_pending_contribution(
     if _provider_review_enabled():
         eligible_bytes = _provider_review_content({"records": normalized})
         try:
-            review = await _STORAGE.update_contribution_review(
-                receipt_id=receipt_id,
+            review = await _records_of(entry).update_review(
+                "contributions",
+                receipt_id,
                 content=eligible_bytes,
                 commit_message=f"Update dataset contribution review (revision {next_revision})",
                 path_timestamp=float(entry.get("receivedAt") or _time.time()),
-                review_hint=(
-                    entry.get("storage")
-                    if isinstance(entry.get("storage"), dict)
-                    else None
-                ),
+                review_hint=entry.get("storage"),
             )
         except StorageWriteError as exc:
             if exc.code in {"REVIEW_CLOSED", "REVIEW_MERGED", "REVIEW_NOT_FOUND"}:
@@ -9083,13 +9013,8 @@ async def delete_or_withdraw_contribution(  # ruff: ignore[too-many-branches]
             entry, _review = await _sync_provider_review_merge(entry)
             state = str(entry.get("state") or "")
             if state == "quarantined":
-                close_result = await _STORAGE.close_contribution_review(
-                    receipt_id,
-                    review_hint=(
-                        entry.get("storage")
-                        if isinstance(entry.get("storage"), dict)
-                        else None
-                    ),
+                close_result = await _records_of(entry).close_review(
+                    "contributions", receipt_id, review_hint=entry.get("storage")
                 )
                 logger.info(
                     json.dumps(
@@ -9154,6 +9079,7 @@ async def delete_or_withdraw_contribution(  # ruff: ignore[too-many-branches]
             claimed.get("promotedAt") or claimed.get("receivedAt") or _time.time()
         )
         withdrawal_receipt = await _persist_contribution_withdrawal(
+            claimed,
             dedup_keys,
             commit_message=f"Withdraw reviewed contribution receipt ({len(dedup_keys)} record(s))",
             server_ts_ms=int(promoted_at * 1000) + 1,
@@ -9170,14 +9096,10 @@ async def delete_or_withdraw_contribution(  # ruff: ignore[too-many-branches]
             status_code=503, detail="Failed to persist training withdrawal."
         ) from exc
 
-    original_storage = (
-        claimed.get("storage") if isinstance(claimed.get("storage"), dict) else {}
+    removal = await _remove_record(
+        claimed, "Withdraw reviewed contribution from current branch view"
     )
-    removal = await _STORAGE.remove_current_view(
-        dict(original_storage.get("paths") or {}),
-        record_id=str(original_storage.get("recordId") or "") or None,
-    )
-    withdrawal_meta = _storage_receipt_metadata(withdrawal_receipt)
+    withdrawal_meta = withdrawal_receipt.storage_metadata()
     try:
         withdrawn = await _CONTRIBUTION_LEDGER.mark_withdrawn(
             receipt_id,
@@ -9222,10 +9144,6 @@ async def promote_contribution(  # ruff: ignore[too-many-branches]
         raise HTTPException(
             status_code=401, detail="Contribution review authorization required."
         )
-    if _STORAGE.primary is None:
-        raise HTTPException(
-            status_code=503, detail="Training storage is not configured."
-        )
     try:
         entry = await _CONTRIBUTION_LEDGER.begin_promotion(receipt_id)
         operation_claim = str(entry.get("operationClaim") or "") or None
@@ -9255,19 +9173,17 @@ async def promote_contribution(  # ruff: ignore[too-many-branches]
             # The native provider review already contains these exact eligible
             # bytes. Merge the PR/MR instead of creating a second direct commit.
             prepared_review = await _ensure_provider_review(entry)
-            merged_review = await _STORAGE.merge_contribution_review(
+            merged_review = await _records_of(entry).merge_review(
+                "contributions",
                 receipt_id,
-                review_hint=(
-                    entry.get("storage")
-                    if isinstance(entry.get("storage"), dict)
-                    else None
-                ),
+                review_hint=entry.get("storage"),
             )
             if prepared_review is None:
                 raise StorageWriteError("REVIEW_NOT_FOUND")
             receipt = replace(prepared_review, status=merged_review.status)
         else:
             receipt = await _persist_storage_record(
+                _records_of(entry),
                 kind="contributions",
                 content=content,
                 commit_message=f"Promote {len(reviewed)} reviewed contribution record(s)",
@@ -9305,11 +9221,7 @@ async def promote_contribution(  # ruff: ignore[too-many-branches]
             status_code=503, detail="Failed to store reviewed contribution."
         ) from exc
 
-    storage_meta = (
-        receipt.storage_metadata()
-        if _provider_review_enabled()
-        else _storage_receipt_metadata(receipt)
-    )
+    storage_meta = receipt.storage_metadata()
     try:
         await _CONTRIBUTION_LEDGER.mark_promoted(
             receipt_id, storage=storage_meta, claim_token=operation_claim
@@ -9336,15 +9248,15 @@ async def promote_contribution(  # ruff: ignore[too-many-branches]
             )
             received_at = float(entry.get("receivedAt") or _time.time())
             await _persist_contribution_withdrawal(
+                entry,
                 dedup_keys,
                 commit_message="Compensate unconfirmed contribution promotion",
                 server_ts_ms=compensation_ts,
                 path_timestamp=received_at,
             )
             compensation = "withdrawal-persisted"
-            await _STORAGE.remove_current_view(
-                dict(storage_meta.get("paths") or {}),
-                record_id=str(storage_meta.get("recordId") or "") or None,
+            await _remove_record(
+                {"storage": storage_meta}, "Remove unconfirmed contribution"
             )
         except StorageWriteError:
             compensation = "withdrawal-failed"
@@ -9368,10 +9280,7 @@ async def promote_contribution(  # ruff: ignore[too-many-branches]
             "status": "eligible",
             "rows": len(reviewed),
             "recordId": receipt.record_id,
-            "primary": (
-                receipt.review_url if _provider_review_enabled() else receipt.primary
-            ),
-            "mirrors": {} if _provider_review_enabled() else receipt.mirrors,
+            "reviewUrl": getattr(receipt, "review_url", None),
             "reviewMode": CONTRIBUTION_REVIEW_MODE,
         }
     )
@@ -9962,7 +9871,7 @@ def _feedback_review_enabled() -> bool:
     return FEEDBACK_REVIEW_MODE == "provider-pr"
 
 
-def _feedback_review_pipeline_ready() -> bool:
+def _feedback_review_pipeline_ready(request: Request) -> bool:
     if not _feedback_review_enabled():
         return False
     if _FEEDBACK_REVIEW_LEDGER_CONFIG_ERROR or not _FEEDBACK_REVIEW_LEDGER_READY:
@@ -9974,7 +9883,7 @@ def _feedback_review_pipeline_ready() -> bool:
         bool(manifest.get("shared")) and bool(manifest.get("authoritative"))
     ):
         return False
-    return _STORAGE.primary is not None and _STORAGE.primary_ready()
+    return _records_ready(request)
 
 
 def _is_above_thr(
@@ -10224,12 +10133,11 @@ async def _ensure_feedback_provider_review(entry: dict[str, Any]):
     if not _feedback_review_enabled():
         return None
     receipt_id = str(entry.get("receiptId") or "")
-    storage_hint = (
-        entry.get("storage") if isinstance(entry.get("storage"), dict) else {}
-    )
-    if isinstance(storage_hint.get("review"), dict):
-        review = await _STORAGE.get_feedback_review(
-            receipt_id, review_hint=storage_hint
+    storage_hint = entry.get("storage") or {}
+    store = _records_of(entry)
+    if storage_hint.get("review"):
+        review = await store.get_review(
+            "feedback", receipt_id, review_hint=storage_hint
         )
         if review is None:
             raise StorageWriteError("REVIEW_NOT_FOUND")
@@ -10240,8 +10148,9 @@ async def _ensure_feedback_provider_review(entry: dict[str, Any]):
     content = ("\n".join(json.dumps(r, ensure_ascii=False) for r in records)).encode(
         "utf-8"
     )
-    review = await _STORAGE.open_feedback_review(
-        receipt_id=receipt_id,
+    review = await store.open_review(
+        "feedback",
+        receipt_id,
         content=content,
         commit_message="Open maintainer feedback review · revision 1",
         path_timestamp=float(entry.get("receivedAt") or _time.time()),
@@ -10288,10 +10197,11 @@ async def _sync_feedback_review_merge(
 @app.post("/v1/feedback/review")
 async def create_feedback_review(request: Request) -> JSONResponse:
     """Create one explicit content-bearing maintainer feedback review."""
-    if not _feedback_review_pipeline_ready():
+    if not _feedback_review_pipeline_ready(request):
         raise HTTPException(
             status_code=503, detail="Feedback review workflow is unavailable."
         )
+    _require_place(request, "rated answers")
     raw = await _read_limited_body(
         request, FEEDBACK_REVIEW_MAX_BODY_BYTES, "Feedback review"
     )
@@ -10391,6 +10301,7 @@ async def create_feedback_review(request: Request) -> JSONResponse:
             "payloadDigest": payload_digest,
             "operationId": operation_id,
             "reviewRevision": 1,
+            "site": _site_id_of(request),
         },
         "rowCount": 1,
     }
@@ -10466,14 +10377,13 @@ async def update_feedback_review(receipt_id: str, request: Request) -> JSONRespo
     encoded = json.dumps(record, ensure_ascii=False).encode("utf-8")
     next_revision = max(1, int(operation.get("reviewRevision") or 1)) + 1
     try:
-        review = await _STORAGE.update_feedback_review(
-            receipt_id=receipt_id,
+        review = await _records_of(entry).update_review(
+            "feedback",
+            receipt_id,
             content=encoded,
             commit_message=f"Update maintainer feedback review · revision {next_revision}",
             path_timestamp=float(entry.get("receivedAt") or _time.time()),
-            review_hint=(
-                entry.get("storage") if isinstance(entry.get("storage"), dict) else None
-            ),
+            review_hint=entry.get("storage"),
         )
     except StorageWriteError as exc:
         if exc.code in {"REVIEW_CLOSED", "REVIEW_MERGED", "REVIEW_NOT_FOUND"}:
@@ -10554,13 +10464,8 @@ async def withdraw_feedback_review(receipt_id: str, request: Request) -> JSONRes
         if state == "quarantined":
             if review is not None and review.status not in {"closed", "rejected"}:
                 try:
-                    await _STORAGE.close_feedback_review(
-                        receipt_id,
-                        review_hint=(
-                            entry.get("storage")
-                            if isinstance(entry.get("storage"), dict)
-                            else None
-                        ),
+                    await _records_of(entry).close_review(
+                        "feedback", receipt_id, review_hint=entry.get("storage")
                     )
                 except StorageWriteError as exc:
                     raise HTTPException(
@@ -10591,11 +10496,7 @@ async def withdraw_feedback_review(receipt_id: str, request: Request) -> JSONRes
         claim = str(claimed.get("operationClaim") or "") or None
     except ContributionLedgerError as exc:
         raise _contribution_ledger_http_error(exc) from exc
-    storage = claimed.get("storage") if isinstance(claimed.get("storage"), dict) else {}
-    removal = await _STORAGE.remove_current_view(
-        dict(storage.get("paths") or {}),
-        record_id=str(storage.get("recordId") or "") or None,
-    )
+    removal = await _remove_record(claimed, "Withdraw reviewed feedback")
     try:
         withdrawn = await _FEEDBACK_REVIEW_LEDGER.mark_withdrawn(
             receipt_id,

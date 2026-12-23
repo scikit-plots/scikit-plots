@@ -23,7 +23,7 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 12 | `_sphinx_ai_assistant/a-shared-link-ends-with-the-server.md` | every restart ends all shared links and forgets who may take back what |
 | 13 | `_sphinx_ai_assistant/a-chat-ends-with-its-tab.md` | no list of earlier chats; one press or a closed tab ends them |
 | 14 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md`, steps 8-10 | the form does not say that an answer becomes public; nothing prepares a store |
-| 15 | `_sphinx_ai_assistant/records-of-all-sites-are-kept-together.md` | ratings and given chats of all sites in one dataset |
+| 15 | `_sphinx_ai_assistant/records-of-all-sites-are-kept-together.md` | our two sites share one dataset until each has its own; readers are not told where a record goes |
 | 16 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
 
 The notes about the studios (`studio-…`, `studios-…`, `drafts-…`) touch the same scripts: one person at a

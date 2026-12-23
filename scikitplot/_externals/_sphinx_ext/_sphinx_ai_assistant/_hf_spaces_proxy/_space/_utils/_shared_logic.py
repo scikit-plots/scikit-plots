@@ -37,46 +37,6 @@
 #     Forward to HF_BASE/{model}/v1/chat/completions with HF_TOKEN.
 #     Read timeout: path3_read_timeout kwarg (env: PATH3_TIMEOUT, default 120 s).
 #     HF Serverless API (GPU-backed) normally responds within 30-90 s.
-#
-# Breaking changes v4.0.0 → v5.0.0
-# ----------------------------------
-# + DEFAULT_PROXY_TIMEOUT raised from 120 s to 600 s.
-#   Root cause: 120 s was shorter than the 4-5 min CPU inference on the
-#   ai-model HF Space, causing every request to return a network error.
-# + DEFAULT_PATH2_READ_TIMEOUT added (600 s) — ai-model space per-path timeout.
-# + DEFAULT_PATH3_READ_TIMEOUT added (120 s) — HF API per-path timeout.
-# + load_proxy_env extended with path2_read_timeout and path3_read_timeout.
-#
-# Breaking changes v5.0.0 → v6.0.0
-# ----------------------------------
-# + DEFAULT_HF_BASE changed from ``https://api-inference.huggingface.co/models``
-#   to ``https://router.huggingface.co``.
-#   Root cause: api-inference.huggingface.co was DNS-unresolvable ([Errno -5]
-#   EAI_NODATA / EAI_NONAME) from within HF Docker Spaces.
-#   router.huggingface.co is the current HF Inference Providers endpoint and
-#   resolves correctly in all deployment environments.
-#   Callers who hard-code ``HF_BASE`` to the old hostname must migrate to
-#   the new router URL.
-#
-# New in v6.1.0 — Three-type HF token system
-# -------------------------------------------
-# + ``HFTokenType`` literal type alias added: ``"fine-grained" | "read" |
-#   ``"write" | "unknown"``.  Maps directly to the three token types exposed
-#   in HF Settings → Tokens.
-# + ``HF_TOKEN_TYPE_*`` string constants and ``HF_INFERENCE_TOKEN_TYPES`` /
-#   ``HF_WRITE_TOKEN_TYPES`` frozensets added for type-safe comparisons.
-# + ``_classify_token_type()`` — classify a token by explicit env-var
-#   declaration (``HF_TOKEN_TYPE``, ``HF_WRITE_TOKEN_TYPE``) with a length-
-#   based heuristic fallback.
-# + ``_token_suitable_for_inference()`` / ``_token_suitable_for_writes()``
-#   predicates for principle-of-least-privilege validation.
-# + ``_validate_token_config()`` — returns actionable WARNING / ERROR strings
-#   for token-type mismatches detected at startup.
-# + ``_token_log_fragment()`` gains an optional ``token_type`` parameter so
-#   log lines include the token type (e.g. ``hf_abcde...1234 (read)``).
-# + ``load_proxy_env()`` extended with ``hf_token_type`` and
-#   ``hf_write_token_type`` keys read from the matching env vars.
-# + ``_safe_float`` added to ``__all__`` (was importable but unadvertised).
 
 """
 Shared utilities for the sphinx-ai-assistant proxy solutions.
@@ -125,8 +85,6 @@ _token_log_fragment : callable
     Produce a safely-truncated token string for log output.
 _validate_env : callable
     Fail-fast startup check with actionable error messages.
-load_proxy_env : callable
-    Read all proxy-relevant environment variables into a typed dict.
 
 Notes
 -----
@@ -172,7 +130,6 @@ __all__ = [  # noqa: RUF022
     "DEFAULT_HF_SPACES_MODEL_NAMESPACES",
     "DEFAULT_HF_SPACES_MODEL_URL",
     "DEFAULT_TARGET_REGISTRY",
-    "DEFAULT_RECORD_STORAGE_TARGETS",
     "DEFAULT_AI_LEARN_PUBLICATION_TARGETS",
     "DEFAULT_AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR",
     "DEFAULT_AI_LEARN_GITHUB_TOKEN_ENVS",
@@ -190,7 +147,6 @@ __all__ = [  # noqa: RUF022
     "HF_TOKEN_TYPE_WRITE",
     "HF_TOKEN_TYPE_UNKNOWN",
     "HF_INFERENCE_TOKEN_TYPES",
-    "HF_WRITE_TOKEN_TYPES",
     # Helpers — general
     "_build_cors_headers",
     "_resolve_first_env_value",
@@ -204,12 +160,10 @@ __all__ = [  # noqa: RUF022
     # Helpers — token type system (v6.1.0)
     "_classify_token_type",
     "_token_suitable_for_inference",
-    "_token_suitable_for_writes",
     "_validate_token_config",
     # Helpers — routing / env
     "_validate_credential_destination",
     "_validate_env",
-    "load_proxy_env",
 ]
 
 
@@ -289,56 +243,17 @@ DEFAULT_HF_SPACES_MODEL_URL: str = (
 #: Overridable via the ``HF_SPACES_MODEL_NAMESPACES`` environment variable.
 DEFAULT_HF_SPACES_MODEL_NAMESPACES: tuple[str, ...] = ("scikit-plots",)
 
-#: Code-owned provider/authority registry. This is the single source of truth
-#: for the bundled record topology and reviewed AI Learn publication target.
-#:
-#: ``role`` is scoped by ``authority``: the records authority has exactly one
-#: ``primary``. Each ``learn-ai-publication`` target is one site's reviewed
-#: publication destination (a site profile names it); none of them is a
-#: feedback or contribution destination. ``draft_pull_requests`` declares
-#: whether that repository's publication workflow opens draft pull requests;
-#: the workflow itself decides, and the flag is what the proxy reports to
-#: browsers. Browser input never mutates this registry, and token entries are
-#: environment-variable names only.
+#: The repositories to which AI Learn publishes, one for each site; a site profile
+#: names its own. ``draft_pull_requests`` tells whether the publication workflow of that
+#: repository opens draft pull requests: the workflow decides, the flag is what the proxy
+#: reports to browsers. A token entry is the name of an environment variable. Where
+#: records of readers go is no matter of this list; see :mod:`._storage`.
 DEFAULT_TARGET_REGISTRY: str = r"""
 [
   {
-    "id": "hf-primary",
-    "label": "Hugging Face Dataset",
-    "authority": "records",
-    "provider": "huggingface",
-    "role": "primary",
-    "repo": "scikit-plots/ai-assistant-contributions",
-    "branch": "main",
-    "paths": {
-      "feedback": "feedback",
-      "contributions": "contributions"
-    },
-    "token_env": "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY",
-    "token_type": "fine-grained",
-    "expose_links": true
-  },
-  {
-    "id": "github-mirror",
-    "label": "GitHub Mirror",
-    "authority": "records",
-    "provider": "github",
-    "role": "mirror",
-    "repo": "scikit-plots/ai-assistant-records",
-    "branch": "main",
-    "paths": {
-      "feedback": "feedback",
-      "contributions": "contributions"
-    },
-    "token_env": "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR",
-    "expose_links": true
-  },
-  {
     "id": "github-learn-ai",
     "label": "GitHub Learn AI",
-    "authority": "learn-ai-publication",
     "provider": "github",
-    "role": "primary",
     "repo": "scikit-plots/learn",
     "branch": "main",
     "workflow": "ai-learn-publish.yml",
@@ -357,9 +272,7 @@ DEFAULT_TARGET_REGISTRY: str = r"""
   {
     "id": "github-template-ai",
     "label": "GitHub AI Learn template",
-    "authority": "learn-ai-publication",
     "provider": "github",
-    "role": "primary",
     "repo": "scikit-plots/sphinx-ai-learn-template",
     "branch": "main",
     "workflow": "ai-learn-publish.yml",
@@ -392,27 +305,14 @@ def _load_default_target_registry() -> tuple[dict[str, Any], ...]:
                 "DEFAULT_TARGET_REGISTRY entries must be objects",
             )
         target_id = str(raw.get("id") or "").strip()
-        authority = str(raw.get("authority") or "").strip()
-        if not target_id or target_id in ids or not authority:
-            raise RuntimeError("DEFAULT_TARGET_REGISTRY target id/authority invalid")
+        if not target_id or target_id in ids:
+            raise RuntimeError("DEFAULT_TARGET_REGISTRY target id invalid")
         ids.add(target_id)
         targets.append(dict(raw))
     return tuple(targets)
 
 
-_DEFAULT_TARGETS = _load_default_target_registry()
-_DEFAULT_RECORD_TARGETS = tuple(
-    target for target in _DEFAULT_TARGETS if target.get("authority") == "records"
-)
-_DEFAULT_AI_LEARN_TARGETS = tuple(
-    target
-    for target in _DEFAULT_TARGETS
-    if target.get("authority") == "learn-ai-publication"
-)
-if len([t for t in _DEFAULT_RECORD_TARGETS if t.get("role") == "primary"]) != 1:
-    raise RuntimeError("default records authority must contain exactly one primary")
-if not _DEFAULT_AI_LEARN_TARGETS:
-    raise RuntimeError("default AI Learn publication authority has no target")
+_DEFAULT_AI_LEARN_TARGETS = _load_default_target_registry()
 for _target in _DEFAULT_AI_LEARN_TARGETS:
     if not isinstance(_target.get("draft_pull_requests"), bool):
         raise RuntimeError(  # ruff: ignore[type-check-without-type-error]
@@ -420,17 +320,7 @@ for _target in _DEFAULT_AI_LEARN_TARGETS:
             "draft_pull_requests must be true or false"
         )
 
-#: JSON consumed by the record-storage parser. Publication entries are projected
-#: out before this value reaches StorageCoordinator, preserving the historical
-#: primary/mirror persistence contract.
-DEFAULT_RECORD_STORAGE_TARGETS: str = json.dumps(
-    _DEFAULT_RECORD_TARGETS,
-    separators=(",", ":"),
-    sort_keys=True,
-)
-
-#: Code-owned reviewed-publication targets projected from the same registry,
-#: by ID. A site profile's ``learn_publication.target`` names one of them.
+#: The same targets by ID. A site profile's ``learn_publication.target`` names one of them.
 DEFAULT_AI_LEARN_PUBLICATION_TARGETS: dict[str, dict[str, Any]] = {
     str(target["id"]): dict(target) for target in _DEFAULT_AI_LEARN_TARGETS
 }
@@ -494,15 +384,10 @@ DEFAULT_CONTRIBUTION_REVIEW_MODE: str = "provider-pr"
 #                    Best practice: fine-grained with inference-api scope only,
 #                    OR classic read.  Never use a write token here.
 #
-#   HF_DATASET_TOKEN — preferred dataset-persistence token. Best practice:
-#                      fine-grained scoped to ONE dataset repo. Classic Write
-#                      also works; classic Read never does.
-#   HF_WRITE_TOKEN   — historical alias for HF_DATASET_TOKEN.
+# Optional (Space → Settings → Variables and secrets):
+#   HF_TOKEN_TYPE = fine-grained | read | write (default: auto-detect)
 #
-# Optional type-declaration env vars (Space → Settings → Repository secrets):
-#   HF_TOKEN_TYPE         = fine-grained | read | write (default: auto-detect)
-#   HF_DATASET_TOKEN_TYPE = fine-grained | read | write (preferred)
-#   HF_WRITE_TOKEN_TYPE   = fine-grained | read | write (legacy alias)
+# Keys for records have names of their own: ``TOKEN_ENVS`` in ``_storage.py``.
 #
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -519,7 +404,7 @@ HF_TOKEN_TYPE_FINE_GRAINED: str = "fine-grained"  # noqa: S105
 HF_TOKEN_TYPE_READ: str = "read"  # noqa: S105
 
 #: Classic HF write token.  All read permissions + repo push capability.
-#: Declare via env var: ``HF_TOKEN_TYPE=write`` or ``HF_WRITE_TOKEN_TYPE=write``.
+#: Declare via env var: ``HF_TOKEN_TYPE=write``.
 HF_TOKEN_TYPE_WRITE: str = "write"  # noqa: S105
 
 #: Sentinel: token type not declared and could not be inferred.
@@ -540,19 +425,6 @@ HF_INFERENCE_TOKEN_TYPES: frozenset[str] = frozenset(
         HF_TOKEN_TYPE_FINE_GRAINED,
         HF_TOKEN_TYPE_READ,
         HF_TOKEN_TYPE_UNKNOWN,
-    }
-)
-
-#: Token types that can push commits to HuggingFace repos and datasets.
-#:
-#: Classic read tokens **cannot** write — any ``HfApi.create_commit`` call
-#: returns HTTP 403 / 401.  ``"unknown"`` is excluded so that
-#: :func:`_validate_token_config` can flag a read token configured as the write
-#: token as a hard error rather than silently failing at request time.
-HF_WRITE_TOKEN_TYPES: frozenset[str] = frozenset(
-    {
-        HF_TOKEN_TYPE_FINE_GRAINED,
-        HF_TOKEN_TYPE_WRITE,
     }
 )
 
@@ -935,8 +807,7 @@ def _classify_token_type(
     token : str
         The HuggingFace API token string.
     declared_type : str or None, optional
-        Explicitly declared type from an environment variable
-        (``HF_TOKEN_TYPE`` or ``HF_WRITE_TOKEN_TYPE``).
+        Explicitly declared type from ``HF_TOKEN_TYPE``.
         Accepted values: ``"fine-grained"``, ``"read"``, ``"write"``
         (and minor formatting variants: ``"finegrained"``,
         ``"fine_grained"``).  When provided and recognized, it takes
@@ -952,9 +823,9 @@ def _classify_token_type(
     **Security note** — Token type cannot be verified without an authenticated
     call to the HF API (``GET https://huggingface.co/api/whoami-v2``).  This
     function applies lightweight format heuristics only.  For production
-    deployments, always declare the type explicitly via ``HF_TOKEN_TYPE`` /
-    ``HF_WRITE_TOKEN_TYPE`` so :func:`_validate_token_config` can enforce
-    least-privilege at startup without any network calls.
+    deployments, always declare the type explicitly via ``HF_TOKEN_TYPE`` so
+    :func:`_validate_token_config` can enforce least-privilege at startup
+    without any network calls.
 
     **Developer note** — As of 2025, classic HF tokens are approximately 34
     characters total (``hf_`` prefix + 30 alphanumeric chars).  Fine-grained
@@ -1056,172 +927,45 @@ def _token_suitable_for_inference(token_type: str) -> bool:
     return token_type in HF_INFERENCE_TOKEN_TYPES
 
 
-def _token_suitable_for_writes(token_type: str) -> bool:
+def _validate_token_config(hf_token: str, *, hf_token_type: str) -> list[str]:
     """
-    Return ``True`` when *token_type* can authorize HuggingFace write operations.
-
-    This predicate guards the ``/v1/contribute`` endpoint.  Returning ``False``
-    for a classic read or unknown token causes :func:`_validate_token_config`
-    to emit a startup ``ERROR`` string because the token WILL fail at
-    ``HfApi.create_commit`` time (HTTP 403 / 401 from HF).
-
-    Parameters
-    ----------
-    token_type : str
-        One of the ``HF_TOKEN_TYPE_*`` constants or a free-form string parsed
-        from an environment variable.
-
-    Returns
-    -------
-    bool
-        ``True`` for ``"fine-grained"`` and ``"write"``.
-        ``False`` for ``"read"`` and ``"unknown"``.
-
-    Notes
-    -----
-    Fine-grained tokens can write **only if** write permission was granted to
-    the target repo at token-creation time.  A fine-grained token created
-    with only inference-API scope will also fail on write operations, but the
-    proxy cannot verify fine-grained permissions without an authenticated API
-    call.  Fine-grained tokens are therefore accepted here and any permission
-    failures surface at operation time with a clear HTTP 503 error.
-
-    Examples
-    --------
-    >>> _token_suitable_for_writes("write")
-    True
-    >>> _token_suitable_for_writes("fine-grained")
-    True
-    >>> _token_suitable_for_writes("read")
-    False
-    >>> _token_suitable_for_writes("unknown")
-    False
-    """
-    return token_type in HF_WRITE_TOKEN_TYPES
-
-
-def _validate_token_config(
-    hf_token: str,
-    hf_write_token: str,
-    training_dataset_repo: str = "",
-    *,
-    hf_token_type: str = HF_TOKEN_TYPE_UNKNOWN,
-    hf_write_token_type: str = HF_TOKEN_TYPE_UNKNOWN,
-) -> list[str]:
-    """
-    Validate token types and return actionable warning / error strings.
-
-    Enforces the principle of least privilege and detects token-type
-    misconfigurations that would cause silent failures at request time.
-    Returns a list of strings rather than raising exceptions so the proxy
-    can start in degraded mode and surface issues through structured logs.
-
-    Call this at startup **after** :func:`_validate_env` so routing is
-    confirmed viable before type checks are run.
+    Return what an owner should know about the type of the inference token.
 
     Parameters
     ----------
     hf_token : str
-        HuggingFace token used for inference (``HF_TOKEN`` env var).
-    hf_write_token : str
-        HuggingFace token used for dataset persistence. New deployments pass the
-        effective ``HF_DATASET_TOKEN``; legacy callers may still pass
-        ``HF_WRITE_TOKEN``. Pass empty string when not configured.
-    training_dataset_repo : str, optional
-        HuggingFace Dataset repo ID (``TRAINING_DATASET_REPO`` env var).
-        Pass empty string when ``/v1/contribute`` is not enabled.
-    hf_token_type : str, optional
-        Classified type for *hf_token* (from :func:`_classify_token_type`).
-        Defaults to ``"unknown"``.
-    hf_write_token_type : str, optional
-        Classified type for *hf_write_token*.  Defaults to ``"unknown"``.
+        ``HF_TOKEN``, or "" when it is not set.
+    hf_token_type : str
+        Its type, from :func:`_classify_token_type`.
 
     Returns
     -------
-    list[str]
-        Zero or more diagnostic strings.  Each message is prefixed with
-        ``"WARNING:"`` or ``"ERROR:"`` so callers can log at the correct
-        level.  An empty list means the configuration passes all checks.
+    list of str
+        One warning, or nothing.
 
     Notes
     -----
-    **Security note** — ``"write"`` token used for inference is a WARNING
-    (not an error) because it functions correctly at runtime.  The warning
-    exists to prompt the operator to apply least-privilege.
-
-    **Security note** — ``"read"`` token used for writes is a hard ERROR:
-    the token WILL fail on every ``HfApi.create_commit`` call.  The proxy
-    can still start (useful for operators who only need inference), but
-    ``/v1/contribute`` will be permanently non-functional until the token is
-    replaced.
+    A token that can write works as well, so this is no error. It gives whoever finds it
+    more than an answer needs. Keys for records are asked for at start
+    (:meth:`._storage.RecordStore.initialize`), not judged by their name.
 
     Examples
     --------
-    Clean configuration — no messages:
-
-    >>> _validate_token_config("hf_readtok", "", hf_token_type="read")
+    >>> _validate_token_config("hf_readtok", hf_token_type="read")
     []
-
-    Write token for inference (overprivileged) → WARNING:
-
-    >>> msgs = _validate_token_config("hf_writetok", "", hf_token_type="write")
-    >>> any("WARNING" in m for m in msgs)
-    True
-
-    Read token for writes → ERROR:
-
-    >>> msgs = _validate_token_config(
-    ...     "hf_tok",
-    ...     "hf_readtok",
-    ...     training_dataset_repo="org/dataset",
-    ...     hf_write_token_type="read",
-    ... )
-    >>> any("ERROR" in m for m in msgs)
-    True
+    >>> len(_validate_token_config("hf_writetok", hf_token_type="write"))
+    1
     """
-    messages: list[str] = []
-
-    # ── Inference token (HF_TOKEN) type check ────────────────────────────────
-    if hf_token and not _token_suitable_for_inference(hf_token_type):
-        messages.append(
-            f"WARNING: HF_TOKEN type is {hf_token_type!r} (classic write token). "
-            "Write tokens carry unnecessary repo-push permission and violate the "
-            "principle of least privilege for inference. "
-            "Replace HF_TOKEN with: (a) a fine-grained token scoped to "
-            "'Make calls to the serverless Inference API' only, or "
-            "(b) a classic read token. "
-            "See HF Settings → Tokens → New token → Fine-grained. "
+    if not hf_token or _token_suitable_for_inference(hf_token_type):
+        return []
+    return [
+        (
+            f"HF_TOKEN type is {hf_token_type!r} (classic write token). Replace it with a "
+            "fine-grained token that can only 'Make calls to the serverless Inference API', "
+            "or with a classic read token. HF Settings → Tokens → New token → Fine-grained. "
             "Set HF_TOKEN_TYPE=read or HF_TOKEN_TYPE=fine-grained after replacing."
         )
-
-    # ── Dataset-persistence token type check ─────────────────────────────────
-    if hf_write_token and not _token_suitable_for_writes(hf_write_token_type):
-        messages.append(
-            f"ERROR: dataset persistence token type is {hf_write_token_type!r}. "
-            "Read tokens cannot push commits to Hugging Face repositories. "
-            "Use HF_DATASET_TOKEN with a fine-grained token scoped to write the "
-            "target dataset repo (preferred), or a classic Write token. "
-            "Legacy HF_WRITE_TOKEN remains supported as an alias."
-        )
-
-    # ── Training repo + effective write token consistency ────────────────────
-    if training_dataset_repo:
-        # Effective write token is HF_WRITE_TOKEN when set; else falls back to
-        # HF_TOKEN.  Check that the effective token type can authorize writes.
-        effective_token = hf_write_token or hf_token
-        effective_type = hf_write_token_type if hf_write_token else hf_token_type
-        if effective_token and not _token_suitable_for_writes(effective_type):
-            messages.append(
-                "ERROR: TRAINING_DATASET_REPO is configured but the effective "
-                "write token type "
-                f"({effective_type!r}) cannot push to HuggingFace repositories. "
-                "POST /v1/contribute will always fail with HTTP 503. "
-                "Set HF_DATASET_TOKEN to a write-capable token (fine-grained with "
-                "write access to the dataset repo, or a classic Write token). "
-                f"Set HF_DATASET_TOKEN_TYPE accordingly."
-            )
-
-    return messages
+    ]
 
 
 def _validate_credential_destination(
@@ -1323,129 +1067,3 @@ def _validate_env(
             "    Variable DEFAULT_MODEL = openai/gpt-oss-20b\n\n"
             "See README.md, 'How it works - which provider answers', in this Space."
         )
-
-
-def load_proxy_env() -> dict[str, Any]:
-    """
-    Read all proxy-relevant environment variables and return a typed dict.
-
-    Returns
-    -------
-    dict[str, Any]
-        Keys and types:
-
-        ``backend_url`` : str
-        ``hf_token`` : str
-        ``hf_base`` : str
-        ``default_model`` : str
-        ``hf_spaces_model_url`` : str
-        ``hf_spaces_model_namespaces`` : tuple[str, ...]
-        ``proxy_timeout`` : int
-            Global / Path 1 read timeout (env ``PROXY_TIMEOUT``).
-        ``path2_read_timeout`` : float
-            Path 2 read timeout (env ``PATH2_TIMEOUT``).
-        ``path3_read_timeout`` : float
-            Path 3 read timeout (env ``PATH3_TIMEOUT``).
-        ``max_body_bytes`` : int
-        ``allowed_origins`` : str
-        ``local_dev_origins`` : str
-            Exact loopback browser origins for opt-in local docs development.
-        ``allowed_origins_mode`` : str
-            Raw deployment composition mode (``additive`` or ``replace``).
-        ``hf_token_type`` : str
-            Classified token type for *hf_token* (env ``HF_TOKEN_TYPE``).
-            One of ``"fine-grained"``, ``"read"``, ``"write"``, ``"unknown"``.
-        ``hf_write_token_type`` : str
-            Classified type for the legacy ``HF_WRITE_TOKEN`` alias.
-        ``hf_dataset_token_type`` : str
-            Classified type for the effective dataset-persistence token. One of
-            ``"fine-grained"``, ``"read"``, ``"write"``, ``"unknown"``.
-
-    Examples
-    --------
-    >>> import os
-    >>> os.environ["PROXY_TIMEOUT"] = "600"
-    >>> cfg = load_proxy_env()
-    >>> cfg["proxy_timeout"]
-    600
-    >>> os.environ["PATH2_TIMEOUT"] = "900"
-    >>> cfg = load_proxy_env()
-    >>> cfg["path2_read_timeout"]
-    900.0
-    """
-    _raw_namespaces: str = os.environ.get(
-        "HF_SPACES_MODEL_NAMESPACES",
-        ",".join(DEFAULT_HF_SPACES_MODEL_NAMESPACES),
-    )
-    _parsed_namespaces: tuple[str, ...] = (
-        tuple(ns.strip() for ns in _raw_namespaces.split(",") if ns.strip())
-        or DEFAULT_HF_SPACES_MODEL_NAMESPACES
-    )
-
-    _hf_token: str = os.environ.get("HF_TOKEN", "").strip()
-    _hf_dataset_token_explicit: str = os.environ.get("HF_DATASET_TOKEN", "").strip()
-    _hf_write_token: str = os.environ.get("HF_WRITE_TOKEN", "").strip()
-
-    # Classify token types from explicit declarations (preferred) or heuristics.
-    # Explicit: set HF_TOKEN_TYPE=read|write|fine-grained in Space secrets.
-    # Heuristic: length-based guess (fine-grained tokens are ≥ 52 chars).
-    _hf_token_type: str = _classify_token_type(
-        _hf_token,
-        declared_type=os.environ.get("HF_TOKEN_TYPE"),
-    )
-    _hf_write_token_type: str = _classify_token_type(
-        _hf_write_token,
-        declared_type=os.environ.get("HF_WRITE_TOKEN_TYPE"),
-    )
-    _hf_dataset_token: str = _hf_dataset_token_explicit or _hf_write_token or _hf_token
-    _hf_dataset_token_type: str = (
-        _classify_token_type(
-            _hf_dataset_token_explicit,
-            declared_type=os.environ.get("HF_DATASET_TOKEN_TYPE"),
-        )
-        if _hf_dataset_token_explicit
-        else (_hf_write_token_type if _hf_write_token else _hf_token_type)
-    )
-
-    return {
-        "backend_url": os.environ.get("BACKEND_URL", "").strip(),
-        "hf_token": _hf_token,
-        # Preferred dataset token + legacy alias. Never forward the effective
-        # dataset token to model backends.
-        "hf_write_token": _hf_write_token,
-        "hf_dataset_token": _hf_dataset_token,
-        # Token type metadata — used by startup validation and discovery.
-        "hf_token_type": _hf_token_type,
-        "hf_write_token_type": _hf_write_token_type,
-        "hf_dataset_token_type": _hf_dataset_token_type,
-        "hf_base": os.environ.get("HF_BASE", DEFAULT_HF_BASE).rstrip("/"),
-        "default_model": (
-            os.environ.get("DEFAULT_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
-        ),
-        "hf_spaces_model_url": (
-            os.environ.get("HF_SPACES_MODEL_URL", DEFAULT_HF_SPACES_MODEL_URL).strip()
-        ),
-        "hf_spaces_model_namespaces": _parsed_namespaces,
-        "proxy_timeout": _safe_int(
-            os.environ.get("PROXY_TIMEOUT"),
-            DEFAULT_PROXY_TIMEOUT,
-        ),
-        "path2_read_timeout": _safe_float(
-            os.environ.get("PATH2_TIMEOUT"),
-            DEFAULT_PATH2_READ_TIMEOUT,
-        ),
-        "path3_read_timeout": _safe_float(
-            os.environ.get("PATH3_TIMEOUT"),
-            DEFAULT_PATH3_READ_TIMEOUT,
-        ),
-        "max_body_bytes": _safe_int(
-            os.environ.get("MAX_BODY_BYTES"),
-            DEFAULT_MAX_BODY_BYTES,
-        ),
-        "allowed_origins": os.environ.get("ALLOWED_ORIGINS", "").strip(),
-        "local_dev_origins": os.environ.get("LOCAL_DEV_ORIGINS", "").strip(),
-        "allowed_origins_mode": (
-            os.environ.get("ALLOWED_ORIGINS_MODE", "additive").strip().lower()
-            or "additive"
-        ),
-    }

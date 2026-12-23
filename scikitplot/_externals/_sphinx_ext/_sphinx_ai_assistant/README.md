@@ -376,16 +376,14 @@ Reader -> Submit for review
 
 Provider mapping:
 
-| Primary provider | Native review object | Maintainer accepts by | Rejects by |
+| Platform | Native review object | Maintainer accepts by | Rejects by |
 |---|---|---|---|
 | Hugging Face | Pull Request | Merge | Close |
 | GitHub | Pull Request | Merge | Close |
 | GitLab | Merge Request | Merge | Close |
 | Bitbucket Cloud | Pull Request | Merge | Decline |
 
-Only the **Primary** decides eligibility. Mirrors are not independent review
-authorities. If Hugging Face is Primary and GitHub is a Mirror, a submission
-creates an HF review, not a second GitHub review.
+The review is in the repository of the site, and only there. A copy gets what was merged.
 
 The reader receives a private management capability with multiple recovery paths:
 
@@ -409,8 +407,8 @@ a shared Redis receipt authority for multiple replicas.
 
 Read [`_hf_spaces_proxy/_dataset/contributions.md`](_hf_spaces_proxy/_dataset/contributions.md) for the
 complete user + maintainer workflow, provider-specific review locations, Variables
-vs Secrets, topology examples, approval/rejection/withdrawal scenarios, and
-troubleshooting. For deep storage/deduplication operations, continue with
+vs Secrets, approval/rejection/withdrawal scenarios, and troubleshooting. To set up the
+repositories, their keys and copies, continue with
 [`_hf_spaces_proxy/_dataset/storage.md`](./_hf_spaces_proxy/_dataset/storage.md).
 
 
@@ -446,61 +444,17 @@ Proxy Variable:
 CONTRIBUTION_REVIEW_MODE=provider-pr
 ```
 
-Provider-neutral storage topology may be overridden through `RECORD_STORAGE_TARGETS`.
-When it is unset and legacy `TRAINING_DATASET_REPO` is also unset, the proxy uses
-the bundled records projection (`hf-primary` + `github-mirror`) from its code-owned
-`DEFAULT_TARGET_REGISTRY`. The same registry contains a separate
-`github-learn-ai` publication Primary; that entry is never passed to record
-storage.
-
-Example record-only override:
+Where the records go, the site says in its profile at the proxy (`_space/site_profiles.json`):
 
 ```json
-[
-  {
-    "id": "hf-primary",
-    "label": "Hugging Face Dataset",
-    "provider": "huggingface",
-    "role": "primary",
-    "repo": "example-org/assistant-contributions",
-    "branch": "main",
-    "paths": {"feedback": "feedback", "contributions": "contributions"},
-    "token_env": "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY",
-    "token_type": "fine-grained",
-    "expose_links": true
-  }
-]
+"site": "https://github.com/lab/course",
+"records": ["huggingface", "github"]
 ```
 
-The JSON contains only the **name** of the secret environment variable. The actual
-provider token belongs in the proxy's secret store.
-
-### Variables versus Secrets
-
-Typical public/non-sensitive Variables:
-
-```text
-CONTRIBUTION_REVIEW_MODE
-RECORD_STORAGE_TARGETS
-ALLOWED_MODELS
-HF_SPACES_MODEL_NAMESPACES
-ALLOWED_ORIGINS
-ALLOWED_ORIGINS_MODE
-TRAINING_DATASET_REPO          # legacy repository ID, not normally a secret
-```
-
-Typical private Secrets:
-
-```text
-HF_TOKEN
-AI_RECORD_STORAGE_TOKEN_HF_PRIMARY
-AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR
-AI_RECORD_STORAGE_TOKEN_GITLAB_*
-AI_RECORD_STORAGE_TOKEN_BITBUCKET_*
-CONTRIBUTION_REVIEW_TOKEN      # optional API-driven promotion
-```
-
-Never put token values inside `RECORD_STORAGE_TARGETS`; use `token_env` names.
+That is the dataset `lab/course-records` on Hugging Face, with a copy on GitHub. The proxy needs one
+secret, `RECORD_HF_TOKEN`, a key that writes to this dataset and to nothing else. Every other way to
+write a place, and how the copy is filled:
+[Where records are kept](_hf_spaces_proxy/README.md#where-records-are-kept).
 
 ## Installation
 
@@ -771,7 +725,7 @@ _sphinx_ai_assistant/
 │   ├── _dataset/                      # `python -m _dataset.deduplicate`
 │   │   ├── deduplicate.py             # Read, deduplicate, export records
 │   │   ├── README.md                  # Which dataset guide to read when
-│   │   ├── storage.md                 # Storage targets, mirrors, migration
+│   │   ├── storage.md                 # Repositories for records, keys, copies
 │   │   ├── contributions.md           # Contribution lifecycle and review
 │   │   └── feedback-review.md         # Ratings, Q&A review, page feedback
 │   └── README.md                      # Proxy deployment / Variables / Secrets

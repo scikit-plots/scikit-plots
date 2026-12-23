@@ -6,7 +6,6 @@ import importlib
 import json
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -18,6 +17,7 @@ PROXY = ROOT / "_hf_spaces_proxy"
 from ..._hf_spaces_proxy._space._utils import _dataset_schema as schema
 from ..._hf_spaces_proxy._dataset import deduplicate as dd
 from ..._hf_spaces_proxy._space import _server as proxy_app
+from .._hf_spaces_proxy._space._utils._cases._records import Platform, use
 
 
 
@@ -118,6 +118,7 @@ def test_training_builder_fails_closed_for_unreviewed_contributions():
 
 
 def test_contribution_enters_mutable_quarantine_and_delete_capability_physically_removes_it(monkeypatch):
+    use(monkeypatch, Platform())
     with TestClient(proxy_app.app) as client:
         created = client.post("/v1/contribute", json=_contribution_payload())
         assert created.status_code == 200, created.text
@@ -150,26 +151,8 @@ def test_contribution_enters_mutable_quarantine_and_delete_capability_physically
 
 
 def test_only_authorized_review_can_promote_to_durable_eligible_storage(monkeypatch):
-    captured: dict[str, object] = {}
-
-    class FakeStorage:
-        primary = object()
-        def set_client(self, client): pass
-        async def initialize(self): pass
-        def manifest(self): return {"targets": []}
-        async def close(self): pass
-
-    async def fake_persist(
-        *, kind: str, content: bytes, commit_message: str, path_timestamp: float | None = None
-    ):
-        captured["kind"] = kind
-        captured["content"] = content
-        captured["commit_message"] = commit_message
-        captured["path_timestamp"] = path_timestamp
-        return SimpleNamespace(record_id="record123", primary="fake", mirrors={})
-
-    monkeypatch.setattr(proxy_app, "_STORAGE", FakeStorage())
-    monkeypatch.setattr(proxy_app, "_persist_storage_record", fake_persist)
+    place = Platform("github:org/repo")
+    use(monkeypatch, place)
     monkeypatch.setattr(proxy_app, "CONTRIBUTION_REVIEW_TOKEN", "review-secret")
 
     with TestClient(proxy_app.app) as client:
@@ -186,14 +169,16 @@ def test_only_authorized_review_can_promote_to_durable_eligible_storage(monkeypa
         assert lifecycle["state"] == "eligible"
         assert lifecycle["records"] == []  # raw pending content removed from mutable ledger
         assert lifecycle["bytes"] == 0
-        assert lifecycle["storage"]["recordId"] == "record123"
+        [(path, content)] = place.files.items()
+        assert lifecycle["storage"]["paths"] == {place.target.id: path}
 
-    rows = [json.loads(line) for line in bytes(captured["content"]).decode().splitlines()]
+    rows = [json.loads(line) for line in content.decode().splitlines()]
     assert rows and all(row["trainingStatus"] == "eligible" for row in rows)
     assert all(row["modelEvidence"] == "client_reported" for row in rows)
 
 
-def test_contribution_rejects_noncurrent_consent_version():
+def test_contribution_rejects_noncurrent_consent_version(monkeypatch):
+    use(monkeypatch, Platform())
     with TestClient(proxy_app.app) as client:
         stale = client.post("/v1/contribute", json=_contribution_payload(consent_version="old"))
     assert stale.status_code == 422

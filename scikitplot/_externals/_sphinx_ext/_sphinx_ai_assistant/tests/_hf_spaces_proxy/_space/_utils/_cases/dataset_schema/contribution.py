@@ -15,6 +15,7 @@ PROXY = ROOT / "_hf_spaces_proxy"
 
 from ......._hf_spaces_proxy._space._utils import _dataset_schema as schema
 from ......._hf_spaces_proxy._space import _server as proxy_app
+from .._records import Platform, use
 
 
 @pytest.fixture(autouse=True)
@@ -145,7 +146,8 @@ def test_schema_v4_qa_preserves_existing_family_with_explicit_record_type():
     assert row["model"]["label"] is None
 
 
-def test_app_rejects_legacy_v3_and_requires_v2_consent_for_v4():
+def test_app_rejects_legacy_v3_and_requires_v2_consent_for_v4(monkeypatch):
+    use(monkeypatch, Platform())
     """
     The route accepts the current contribution contract and nothing older.
 
@@ -169,7 +171,8 @@ def test_app_rejects_legacy_v3_and_requires_v2_consent_for_v4():
         assert current.json()["consentVersion"] == "2.0.0"
 
 
-def test_app_quarantines_whole_conversation_as_exactly_one_record_and_delete_removes_active_copy():
+def test_app_quarantines_whole_conversation_as_exactly_one_record_and_delete_removes_active_copy(monkeypatch):
+    use(monkeypatch, Platform())
     _reset_state()
     with TestClient(proxy_app.app) as client:
         created = client.post("/v1/contribute", json=_v4_conversation_payload())
@@ -192,7 +195,8 @@ def test_app_quarantines_whole_conversation_as_exactly_one_record_and_delete_rem
         assert proxy_app._contrib_quarantine[body["receiptId"]]["records"] == []
 
 
-def test_app_minimizes_contribution_model_metadata_and_sanitizes_page():
+def test_app_minimizes_contribution_model_metadata_and_sanitizes_page(monkeypatch):
+    use(monkeypatch, Platform())
     _reset_state()
     payload = {
         "schemaVersion": 4,
@@ -235,7 +239,8 @@ def test_app_minimizes_contribution_model_metadata_and_sanitizes_page():
     assert row["model"]["default"] is None
 
 
-def test_app_minimizes_per_message_models_for_whole_conversation():
+def test_app_minimizes_per_message_models_for_whole_conversation(monkeypatch):
+    use(monkeypatch, Platform())
     _reset_state()
     payload = _v4_conversation_payload()
     payload["page"] = "file:///private/work/docs/index.html?secret=x#frag"
@@ -256,7 +261,8 @@ def test_app_minimizes_per_message_models_for_whole_conversation():
     assert all(model["label"] is None for model in assistant_models)
 
 
-def test_contribution_update_ignores_noncanonical_model_transport_and_url_noise():
+def test_contribution_update_ignores_noncanonical_model_transport_and_url_noise(monkeypatch):
+    use(monkeypatch, Platform())
     _reset_state()
     payload = {
         "schemaVersion": 4,
@@ -305,7 +311,8 @@ def test_contribution_update_ignores_noncanonical_model_transport_and_url_noise(
     assert updated.json()["reviewUpdate"] == "unchanged"
 
 
-def test_contribution_rejects_non_string_page_metadata():
+def test_contribution_rejects_non_string_page_metadata(monkeypatch):
+    use(monkeypatch, Platform())
     _reset_state()
     payload = _v4_conversation_payload()
     payload["page"] = {"url": "https://example.test/docs"}
@@ -315,7 +322,8 @@ def test_contribution_rejects_non_string_page_metadata():
     assert "Contribution page is invalid" in response.text
 
 
-def test_empty_or_non_training_conversation_messages_fail_closed():
+def test_empty_or_non_training_conversation_messages_fail_closed(monkeypatch):
+    use(monkeypatch, Platform())
     _reset_state()
     payload = _v4_conversation_payload()
     payload["records"][0]["messages"] = [

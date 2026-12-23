@@ -44,7 +44,7 @@
       "server_key_literal": "\"storage\"",
       "client_access_expr": "data.storage",
       "client_field": "storage",
-      "purpose": "Privacy-minimized summary only: configured, target_count, and primary_ready. No provider/repo/link/token topology."
+      "purpose": "Privacy-minimized summary only: how many places for records there are, and whether they are ready for the asking site. No provider/repo/link/token topology."
     }
   ],
   "server_emitted_but_not_yet_consumed": {

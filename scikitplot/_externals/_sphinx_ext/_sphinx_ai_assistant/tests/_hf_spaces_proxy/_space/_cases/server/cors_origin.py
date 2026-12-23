@@ -288,8 +288,7 @@ def test_readme_documents_builtin_and_downstream_origin_workflows():
     )
     assert "ALLOWED_ORIGINS_MODE=replace" in text
     assert "ALLOWED_ORIGINS_MODE=additive" in text
-    assert "TRAINING_DATASET_REPO" in text
-    assert "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY" in text
+    assert "RECORD_HF_TOKEN" in text
     assert "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR" in text
     assert "HF_TOKEN" in text
     assert "Never use `ALLOWED_ORIGINS=*` in production" in text

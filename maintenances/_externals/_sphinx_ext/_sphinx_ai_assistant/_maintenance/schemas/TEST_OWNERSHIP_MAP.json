@@ -122,7 +122,7 @@
       "_hf_spaces_proxy/_space/_utils/_cases/share_contract/authority.py"
     ],
     "_hf_spaces_proxy/_space/_utils/test__storage.py": [
-      "_hf_spaces_proxy/_space/_utils/_cases/storage/multisource.py",
+      "_hf_spaces_proxy/_space/_utils/_cases/storage/places.py",
       "_hf_spaces_proxy/_space/_utils/_cases/storage/provider_review.py",
       "_hf_spaces_proxy/_space/_utils/_cases/storage/response_boundaries.py"
     ],

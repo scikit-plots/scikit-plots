@@ -7,20 +7,16 @@ import types
 from types import SimpleNamespace
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from ......._hf_spaces_proxy._space import _server as proxy_app
 from ......._hf_spaces_proxy._space._utils import _storage as st
+from .._records import Platform, target, use
 
 
 def _target(provider: str, repo: str = "org/repo") -> st.StorageTarget:
-    env = f"AI_RECORD_STORAGE_TOKEN_{provider.upper()}"
-    import os
-    os.environ[env] = "server-only-token"
-    return st.StorageTarget(
-        id=f"{provider}-primary", label=provider, provider=provider, role="primary",
-        repo=repo, branch="main", token_env=env,
-    )
+    return target(f"{provider}:{repo}")
 
 
 def test_review_key_is_opaque_and_branch_safe():
@@ -59,9 +55,9 @@ def test_github_opens_native_pull_request_on_isolated_branch():
 
     async def run():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            coord = st.StorageCoordinator([target], client=client)
-            r = await coord.open_contribution_review(
-                receipt_id="receipt-github", content=b'{"trainingStatus":"eligible"}',
+            coord = st.RecordStore(st.Place(target), client=client)
+            r = await coord.open_review(
+                "contributions", "receipt-github", content=b'{"trainingStatus":"eligible"}',
                 commit_message="review", path_timestamp=1788138000,
             )
             assert r.provider == "github" and r.status == "open"
@@ -94,9 +90,9 @@ def test_gitlab_opens_native_merge_request():
 
     async def run():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            coord = st.StorageCoordinator([target], client=client)
-            r = await coord.open_contribution_review(
-                receipt_id="receipt-gitlab", content=b'{}', commit_message="review", path_timestamp=1788138000
+            coord = st.RecordStore(st.Place(target), client=client)
+            r = await coord.open_review(
+                "contributions", "receipt-gitlab", content=b'{}', commit_message="review", path_timestamp=1788138000
             )
             assert r.provider == "gitlab" and r.review_id == "12" and r.status == "open"
     asyncio.run(run())
@@ -125,9 +121,9 @@ def test_bitbucket_opens_native_pull_request():
 
     async def run():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            coord = st.StorageCoordinator([target], client=client)
-            r = await coord.open_contribution_review(
-                receipt_id="receipt-bitbucket", content=b'{}', commit_message="review", path_timestamp=1788138000
+            coord = st.RecordStore(st.Place(target), client=client)
+            r = await coord.open_review(
+                "contributions", "receipt-bitbucket", content=b'{}', commit_message="review", path_timestamp=1788138000
             )
             assert r.provider == "bitbucket" and r.review_id == "9" and r.status == "open"
     asyncio.run(run())
@@ -158,9 +154,9 @@ def test_huggingface_uses_create_commit_create_pr(monkeypatch):
     monkeypatch.delitem(sys.modules, "huggingface_hub.utils._http", raising=False)
 
     async def run():
-        coord = st.StorageCoordinator([target])
-        r = await coord.open_contribution_review(
-            receipt_id="receipt-hf", content=b'{}', commit_message="review", path_timestamp=1788138000
+        coord = st.RecordStore(st.Place(target))
+        r = await coord.open_review(
+            "contributions", "receipt-hf", content=b'{}', commit_message="review", path_timestamp=1788138000
         )
         assert r.provider == "huggingface" and r.review_id == "5"
         assert calls[0]["create_pr"] is True
@@ -183,8 +179,8 @@ def test_github_manual_merge_state_is_detected():
 
     async def run():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            coord = st.StorageCoordinator([target], client=client)
-            r = await coord.get_contribution_review("receipt-merged")
+            coord = st.RecordStore(st.Place(target), client=client)
+            r = await coord.get_review("contributions", "receipt-merged")
             assert r is not None and r.status == "merged"
     asyncio.run(run())
 
@@ -196,167 +192,66 @@ def _contribution_payload():
     }
 
 
-def test_app_provider_pr_mode_submits_eligible_future_main_bytes(monkeypatch):
-    captured = {}
-    target = SimpleNamespace(provider="github", branch="main")
+@pytest.fixture
+def _place(monkeypatch):
+    """Give the server a place where every proposal is open."""
+    def give(word):
+        place = Platform(word)
+        use(monkeypatch, place)
+        monkeypatch.setattr(proxy_app, "CONTRIBUTION_REVIEW_MODE", "provider-pr")
+        proxy_app._contrib_quarantine.clear()
+        return place
+    return give
 
-    class FakeStorage:
-        primary = target
-        def set_client(self, client): pass
-        async def initialize(self): pass
-        async def close(self): pass
-        def manifest(self): return {"targets": []}
-        async def open_contribution_review(self, **kwargs):
-            captured.update(kwargs)
-            return st.ReviewReceipt(
-                provider="github", target_id="github-primary", repo="org/repo",
-                base_branch="main", review_branch=st.review_branch_for(kwargs["receipt_id"]),
-                review_key=st.review_key_for(kwargs["receipt_id"]), review_id="8",
-                review_url="https://github.com/org/repo/pull/8", status="open",
-                record_id=st.record_id_for(kwargs["content"]), path="contributions/x.jsonl",
-            )
-        async def get_contribution_review(self, receipt_id, **kwargs): return None
-        async def close_contribution_review(self, receipt_id, **kwargs): return "closed"
-        async def merge_contribution_review(self, receipt_id, **kwargs): raise AssertionError("not used")
-        async def remove_current_view(self, *a, **k): return {}
 
-    monkeypatch.setattr(proxy_app, "_STORAGE", FakeStorage())
-    monkeypatch.setattr(proxy_app, "CONTRIBUTION_REVIEW_MODE", "provider-pr")
-    proxy_app._contrib_quarantine.clear()
+def _sent(client):
+    created = client.post("/v1/contribute", json=_contribution_payload())
+    assert created.status_code == 200, created.text
+    body = created.json()
+    return body, f"/v1/contribute/{body['receiptId']}", {"X-Contribution-Delete-Token": body["deleteToken"]}
+
+
+def test_app_provider_pr_mode_submits_eligible_future_main_bytes(_place):
+    place = _place("github:org/repo")
     with TestClient(proxy_app.app) as client:
-        res = client.post("/v1/contribute", json=_contribution_payload())
-        assert res.status_code == 200, res.text
-        body = res.json()
+        body, _url, _headers = _sent(client)
         assert body["status"] == "quarantined"
         assert body["reviewMode"] == "provider-pr"
         assert body["reviewProvider"] == "github"
-        rows = [json.loads(line) for line in captured["content"].decode().splitlines()]
-        assert rows[0]["trainingStatus"] == "eligible"
+        [(path, content)] = place.proposed.items()
+        assert path.startswith("contributions/")
+        assert json.loads(content.decode().splitlines()[0])["trainingStatus"] == "eligible"
         assert proxy_app._contrib_quarantine[body["receiptId"]]["records"][0]["trainingStatus"] == "quarantined"
 
 
-def test_provider_pr_pending_delete_closes_review_before_local_tombstone(monkeypatch):
-    closed = []
-    target = SimpleNamespace(provider="gitlab", branch="main")
-
-    class FakeStorage:
-        primary = target
-        def set_client(self, client): pass
-        async def initialize(self): pass
-        async def close(self): pass
-        def manifest(self): return {"targets": []}
-        async def open_contribution_review(self, **kwargs):
-            return st.ReviewReceipt(
-                provider="gitlab", target_id="gitlab-primary", repo="org/repo", base_branch="main",
-                review_branch=st.review_branch_for(kwargs["receipt_id"]), review_key=st.review_key_for(kwargs["receipt_id"]),
-                review_id="1", review_url="https://gitlab.com/org/repo/-/merge_requests/1", status="open",
-                record_id=st.record_id_for(kwargs["content"]), path="contributions/x.jsonl")
-        async def get_contribution_review(self, receipt_id, **kwargs):
-            return st.ReviewReceipt(
-                provider="gitlab", target_id="gitlab-primary", repo="org/repo", base_branch="main",
-                review_branch=st.review_branch_for(receipt_id), review_key=st.review_key_for(receipt_id),
-                review_id="1", review_url="https://gitlab.com/org/repo/-/merge_requests/1", status="open",
-                record_id="", path="contributions/x.jsonl")
-        async def close_contribution_review(self, receipt_id, **kwargs): closed.append(receipt_id); return "closed"
-        async def merge_contribution_review(self, receipt_id, **kwargs): raise AssertionError
-        async def remove_current_view(self, *a, **k): return {}
-
-    monkeypatch.setattr(proxy_app, "_STORAGE", FakeStorage())
-    monkeypatch.setattr(proxy_app, "CONTRIBUTION_REVIEW_MODE", "provider-pr")
-    proxy_app._contrib_quarantine.clear()
+def test_provider_pr_pending_delete_closes_review_before_local_tombstone(_place):
+    place = _place("gitlab:org/repo")
     with TestClient(proxy_app.app) as client:
-        created = client.post("/v1/contribute", json=_contribution_payload()).json()
-        deleted = client.delete(
-            f"/v1/contribute/{created['receiptId']}",
-            headers={"X-Contribution-Delete-Token": created["deleteToken"]},
-        )
-        assert deleted.status_code == 200
-        assert closed == [created["receiptId"]]
-        assert proxy_app._contrib_quarantine[created["receiptId"]]["state"] == "deleted"
+        body, url, headers = _sent(client)
+        assert client.delete(url, headers=headers).status_code == 200
+        assert place.calls == ["open", "close", "delete branch"]
+        assert proxy_app._contrib_quarantine[body["receiptId"]]["state"] == "deleted"
 
 
-def test_manual_provider_ui_merge_ratchets_receipt_to_eligible(monkeypatch):
-    state = {"review": "open"}
-    target = SimpleNamespace(provider="github", branch="main")
-
-    class FakeStorage:
-        primary = target
-        def set_client(self, client): pass
-        async def initialize(self): pass
-        async def close(self): pass
-        def manifest(self): return {"targets": []}
-        async def open_contribution_review(self, **kwargs):
-            return st.ReviewReceipt(
-                provider="github", target_id="github-primary", repo="org/repo", base_branch="main",
-                review_branch=st.review_branch_for(kwargs["receipt_id"]), review_key=st.review_key_for(kwargs["receipt_id"]),
-                review_id="2", review_url="https://github.com/org/repo/pull/2", status=state["review"],
-                record_id=st.record_id_for(kwargs["content"]), path="contributions/final.jsonl")
-        async def get_contribution_review(self, receipt_id, **kwargs):
-            return st.ReviewReceipt(
-                provider="github", target_id="github-primary", repo="org/repo", base_branch="main",
-                review_branch=st.review_branch_for(receipt_id), review_key=st.review_key_for(receipt_id),
-                review_id="2", review_url="https://github.com/org/repo/pull/2", status=state["review"],
-                record_id="", path="contributions/final.jsonl")
-        async def close_contribution_review(self, receipt_id, **kwargs): return "closed"
-        async def merge_contribution_review(self, receipt_id, **kwargs): raise AssertionError
-        async def remove_current_view(self, *a, **k): return {}
-
-    monkeypatch.setattr(proxy_app, "_STORAGE", FakeStorage())
-    monkeypatch.setattr(proxy_app, "CONTRIBUTION_REVIEW_MODE", "provider-pr")
-    proxy_app._contrib_quarantine.clear()
+def test_manual_provider_ui_merge_ratchets_receipt_to_eligible(_place):
+    place = _place("github:org/repo")
     with TestClient(proxy_app.app) as client:
-        created = client.post("/v1/contribute", json=_contribution_payload()).json()
-        state["review"] = "merged"
-        status = client.get(
-            f"/v1/contribute/{created['receiptId']}",
-            headers={"X-Contribution-Delete-Token": created["deleteToken"]},
-        )
+        body, url, headers = _sent(client)
+        place.status = "merged"
+        status = client.get(url, headers=headers)
         assert status.status_code == 200
-        body = status.json()
-        assert body["status"] == "eligible"
-        assert body["trainingEligible"] is True
-        assert proxy_app._contrib_quarantine[created["receiptId"]]["records"] == []
-        assert proxy_app._contrib_quarantine[created["receiptId"]]["storage"]["review"]["status"] == "merged"
+        assert (status.json()["status"], status.json()["trainingEligible"]) == ("eligible", True)
+        entry = proxy_app._contrib_quarantine[body["receiptId"]]
+        assert entry["records"] == []
+        assert entry["storage"]["review"]["status"] == "merged"
 
 
-def test_closed_provider_review_remains_noneligible_and_reports_review_state(monkeypatch):
-    target = SimpleNamespace(provider="bitbucket", branch="main")
-
-    class FakeStorage:
-        primary = target
-        def set_client(self, client): pass
-        async def initialize(self): pass
-        async def close(self): pass
-        def manifest(self): return {"targets": []}
-        async def open_contribution_review(self, **kwargs):
-            return st.ReviewReceipt(
-                provider="bitbucket", target_id="bitbucket-primary", repo="org/repo", base_branch="main",
-                review_branch=st.review_branch_for(kwargs["receipt_id"]), review_key=st.review_key_for(kwargs["receipt_id"]),
-                review_id="3", review_url="https://bitbucket.org/org/repo/pull-requests/3", status="closed",
-                record_id=st.record_id_for(kwargs["content"]), path="contributions/final.jsonl")
-        async def get_contribution_review(self, receipt_id, **kwargs):
-            return st.ReviewReceipt(
-                provider="bitbucket", target_id="bitbucket-primary", repo="org/repo", base_branch="main",
-                review_branch=st.review_branch_for(receipt_id), review_key=st.review_key_for(receipt_id),
-                review_id="3", review_url="https://bitbucket.org/org/repo/pull-requests/3", status="closed",
-                record_id="", path="contributions/final.jsonl")
-        async def close_contribution_review(self, receipt_id, **kwargs): return "closed"
-        async def merge_contribution_review(self, receipt_id, **kwargs): raise AssertionError
-        async def remove_current_view(self, *a, **k): return {}
-
-    monkeypatch.setattr(proxy_app, "_STORAGE", FakeStorage())
-    monkeypatch.setattr(proxy_app, "CONTRIBUTION_REVIEW_MODE", "provider-pr")
-    proxy_app._contrib_quarantine.clear()
+def test_closed_provider_review_remains_noneligible_and_reports_review_state(_place):
+    _place("bitbucket:org/repo").status = "closed"
     with TestClient(proxy_app.app) as client:
-        created = client.post("/v1/contribute", json=_contribution_payload()).json()
-        status = client.get(
-            f"/v1/contribute/{created['receiptId']}",
-            headers={"X-Contribution-Delete-Token": created["deleteToken"]},
-        )
-        body = status.json()
-        assert body["status"] == "quarantined"
-        assert body["reviewStatus"] == "closed"
-        assert body["trainingEligible"] is False
+        _body, url, headers = _sent(client)
+        body = client.get(url, headers=headers).json()
+        assert (body["status"], body["reviewStatus"], body["trainingEligible"]) == ("quarantined", "closed", False)
 
 
 def test_gitlab_manual_merge_state_is_detected():
@@ -373,8 +268,8 @@ def test_gitlab_manual_merge_state_is_detected():
 
     async def run():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            coord = st.StorageCoordinator([target], client=client)
-            r = await coord.get_contribution_review("receipt-gitlab-merged")
+            coord = st.RecordStore(st.Place(target), client=client)
+            r = await coord.get_review("contributions", "receipt-gitlab-merged")
             assert r is not None and r.status == "merged" and r.review_id == "17"
     asyncio.run(run())
 
@@ -397,8 +292,8 @@ def test_bitbucket_manual_merge_state_is_detected():
 
     async def run():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            coord = st.StorageCoordinator([target], client=client)
-            r = await coord.get_contribution_review("receipt-bitbucket-merged")
+            coord = st.RecordStore(st.Place(target), client=client)
+            r = await coord.get_review("contributions", "receipt-bitbucket-merged")
             assert r is not None and r.status == "merged" and r.review_id == "21"
     asyncio.run(run())
 
@@ -421,7 +316,7 @@ def test_huggingface_manual_merge_state_is_detected(monkeypatch):
     monkeypatch.delitem(sys.modules, "huggingface_hub.utils._http", raising=False)
 
     async def run():
-        coord = st.StorageCoordinator([target])
-        r = await coord.get_contribution_review("receipt-hf-merged")
+        coord = st.RecordStore(st.Place(target))
+        r = await coord.get_review("contributions", "receipt-hf-merged")
         assert r is not None and r.status == "merged" and r.review_id == "23"
     asyncio.run(run())

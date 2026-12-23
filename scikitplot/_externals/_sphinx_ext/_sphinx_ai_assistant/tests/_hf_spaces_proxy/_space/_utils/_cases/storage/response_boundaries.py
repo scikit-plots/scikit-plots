@@ -19,15 +19,8 @@ MAIN = ROOT / "_static" / "ai-assistant.js"
 HOST = ROOT / "_static" / "ai-assistant-isolation-host.js"
 
 
-def _target(provider: str, *, api_base: str = "") -> dict:
-    return {
-        "id": f"{provider}-1",
-        "provider": provider,
-        "role": "primary",
-        "repo": "org/repo",
-        "token_env": "AI_RECORD_STORAGE_TOKEN_TEST",
-        **({"api_base": api_base} if api_base else {}),
-    }
+def _store(client, place="github:org/repo"):
+    return st.RecordStore(st.read_place([place]), client)
 
 
 def test_b44_control_response_default_and_hard_clamp(monkeypatch):
@@ -42,27 +35,17 @@ def test_b44_invalid_control_response_setting_falls_back(monkeypatch):
     assert st._control_response_limit() == 4 * 1024 * 1024
 
 
-def test_b44_gitlab_custom_api_base_accepts_https_host():
-    t = st.load_storage_targets(json.dumps([_target("gitlab", api_base="https://git.example/api/v4")]))[0]
-    assert t.api_base == "https://git.example/api/v4"
+def test_b44_gitlab_of_ones_own_is_asked_under_its_address():
+    assert st.read_place(["gitlab:https://git.example/org/repo"]).target.api_base == "https://git.example/api/v4"
 
 
-def test_b44_gitlab_custom_api_base_rejects_ambiguous_authority():
-    bad_values = [
-        "http://git.example/api/v4",
-        "https://user:pass@git.example/api/v4",
-        "https://git.example/api/v4?token=x",
-        "https://git.example/api/v4#frag",
-        "https://git.example/a/../api/v4",
-    ]
-    for bad in bad_values:
-        with pytest.raises(st.StorageConfigError):
-            st.load_storage_targets(json.dumps([_target("gitlab", api_base=bad)]))
-
-
-def test_b44_non_gitlab_rejects_api_base():
-    with pytest.raises(st.StorageConfigError, match="TARGET_API_BASE_UNSUPPORTED"):
-        st.load_storage_targets(json.dumps([_target("github", api_base="https://api.github.com")]))
+@pytest.mark.parametrize("bad", [
+    "http://git.example/org/repo", "https://user:pass@git.example/org/repo", "https://git.example/org/repo?token=x",
+    "https://git.example/org/repo#frag", "https://git.example/org/../repo",
+])
+def test_b44_an_address_that_can_mean_two_things_is_refused(bad):
+    with pytest.raises(st.StoreError):
+        st.read_place([f"gitlab:{bad}"])
 
 
 def test_b44_no_body_request_does_not_consume_response_stream(monkeypatch):
@@ -78,7 +61,7 @@ def test_b44_no_body_request_does_not_consume_response_stream(monkeypatch):
 
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     try:
-        c = st.StorageCoordinator([], client=client)
+        c = _store(client)
         assert asyncio.run(c._request_no_body("POST", "https://example.test/x")) == 201
         assert consumed["value"] is False
     finally:
@@ -91,7 +74,7 @@ def test_b44_bounded_json_rejects_declared_oversize(monkeypatch):
         return httpx.Response(200, headers={"content-length": "2048"}, content=b"{}", request=request)
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     try:
-        c = st.StorageCoordinator([], client=client)
+        c = _store(client)
         with pytest.raises(st.StorageWriteError, match="PROVIDER_RESPONSE_TOO_LARGE"):
             asyncio.run(c._request_bounded_json("GET", "https://example.test/x"))
     finally:
@@ -108,7 +91,7 @@ def test_b44_bounded_json_rejects_streamed_oversize(monkeypatch):
         return httpx.Response(200, stream=Stream(), request=request)
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     try:
-        c = st.StorageCoordinator([], client=client)
+        c = _store(client)
         with pytest.raises(st.StorageWriteError, match="PROVIDER_RESPONSE_TOO_LARGE"):
             asyncio.run(c._request_bounded_json("GET", "https://example.test/x"))
     finally:
@@ -121,7 +104,7 @@ def test_b44_bounded_json_parses_only_after_bounded_read(monkeypatch):
         return httpx.Response(200, content=b'{"sha":"abc"}', request=request)
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     try:
-        c = st.StorageCoordinator([], client=client)
+        c = _store(client)
         status, doc = asyncio.run(c._request_bounded_json("GET", "https://example.test/x"))
         assert status == 200 and doc == {"sha": "abc"}
     finally:
@@ -162,9 +145,6 @@ def test_github_read_back_decodes_only_a_well_formed_content_field():
         assert st._github_content_bytes(payload) is None, payload
 
 
-_TOKEN_ENV = "TEST_STORAGE_TOKEN"  # ruff: ignore[hardcoded-password-string]  # an env var name
-
-
 @pytest.mark.parametrize(("provider", "conflict"), [("github", 409), ("gitlab", 400)])
 def test_a_conflicting_write_is_success_only_when_the_read_back_matches(monkeypatch, provider, conflict):
     content = b'{"record": 1}\n'
@@ -173,9 +153,8 @@ def test_a_conflicting_write_is_success_only_when_the_read_back_matches(monkeypa
         if provider == "github"
         else {"content_sha256": hashlib.sha256(content).hexdigest()}
     )
-    monkeypatch.setenv(_TOKEN_ENV, "t")
-    target = st.StorageTarget(id="t", label="t", provider=provider, role="primary",
-                              repo="owner/repo", token_env=_TOKEN_ENV)
+    monkeypatch.setenv(st.TOKEN_ENVS[provider][0], "t")
+    target = st.read_place([f"{provider}:owner/repo"]).target
     writer = {"github": "_write_github", "gitlab": "_write_gitlab"}[provider]
     for body, written in ((matching, True), ([matching], False), ("text", False), (None, False), ({}, False)):
         async def handler(request, body=body):
@@ -185,7 +164,7 @@ def test_a_conflicting_write_is_success_only_when_the_read_back_matches(monkeypa
 
         client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
         try:
-            c = st.StorageCoordinator([], client=client)
+            c = _store(client)
             call = getattr(c, writer)(target, "feedback/x.jsonl", content, "m")
             if written:
                 assert asyncio.run(call) is None

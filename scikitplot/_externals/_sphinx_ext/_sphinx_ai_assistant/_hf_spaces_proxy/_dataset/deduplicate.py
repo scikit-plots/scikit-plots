@@ -8,67 +8,35 @@
 r"""
 _dataset.deduplicate
 ===================
-Canonical dataset reader/deduplicator for AI-assistant feedback and contribution
-records.
+Make one clean file from the records that readers gave: rated answers and conversations.
 
-The script supports both deployment generations:
+A place is written as in the profile of a site, ``huggingface:lab/course-records``; see
+``read_place`` in ``_space/_utils/_storage.py``. Two or more places are read together: those
+of several sites, or a repository and its copy. A folder on this computer, for example a
+clone, needs no network and no key.
 
-* **Legacy Hugging Face mode**: ``--repo-id`` continues to mean a Hugging Face
-  Dataset repo unless ``--provider`` is explicitly changed.
-* **Provider-neutral storage mode**: ``--from-storage-config`` or
-  ``--targets-file`` consumes the same ``RECORD_STORAGE_TARGETS`` schema used by
-  ``app.py``.  The primary target is selected by default; ``--target-id`` can
-  select a mirror; ``--all-targets`` can safely union primary + mirrors.
-* **Local snapshot mode**: ``--local-dir`` works with snapshots/clones from any
-  supported provider and no longer requires a dummy ``--repo-id``.
-
-Direct remote downloads are supported for Hugging Face, GitHub, GitLab, and
-Bitbucket Cloud.  Provider credentials are read from environment variables in
-storage-config mode.  ``--token-env`` is preferred for direct mode; legacy
-``--token`` remains supported for backward compatibility.
+The key of a private repository is read from the environment, by the name that the proxy
+uses (``RECORD_HF_TOKEN``, ``RECORD_GITHUB_TOKEN``, and so on). One that can only read is enough.
 
 Examples
 --------
-Legacy Hugging Face command (unchanged)::
+One site::
+
+    python -m _dataset.deduplicate huggingface:lab/course-records --output clean.jsonl
+
+Two sites::
 
     python -m _dataset.deduplicate \\
-        --repo-id scikit-plots/ai-assistant-contributions \\
-        --output clean_dataset.jsonl
+        huggingface:lab/course-records github:lab/handbook-records --stats-only
 
-Local clone/snapshot::
+A clone::
 
-    python -m _dataset.deduplicate \\
-        --local-dir /tmp/ai-assistant-records \\
-        --output clean_dataset.jsonl
-
-GitHub-only primary::
-
-    export GITHUB_DATASET_READ_TOKEN=github_pat_...
-    python -m _dataset.deduplicate \\
-        --provider github \\
-        --repo-id scikit-plots/ai-assistant-records \\
-        --token-env GITHUB_DATASET_READ_TOKEN \\
-        --output clean_dataset.jsonl
-
-Use the exact app.py storage topology; primary is selected automatically::
-
-    export RECORD_STORAGE_TARGETS='[...]'
-    export AI_RECORD_STORAGE_TOKEN_HF_PRIMARY='hf_...'
-    export AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR='github_pat_...'
-    python -m _dataset.deduplicate --from-storage-config --output clean_dataset.jsonl
-
-Read a specific mirror instead of the primary::
-
-    python -m _dataset.deduplicate \\
-        --from-storage-config \\
-        --target-id github-mirror \\
-        --output clean_dataset.jsonl
+    python -m _dataset.deduplicate --local-dir /tmp/course-records --output clean.jsonl
 
 Generate the deterministic derived cloud feedback-review view while keeping individual
 provider records authoritative::
 
-    python -m _dataset.deduplicate \
-        --from-storage-config \
+    python -m _dataset.deduplicate huggingface:lab/course-records \\
         --feedback-review-cloud-merged
 
 This writes ``ai-feedback-review-cloud-merged-jsonl-<UTC timestamp>.jsonl`` plus an
@@ -77,8 +45,7 @@ integrity/authority ``.manifest.json`` sidecar.
 Generate the deterministic derived cloud contribution view while keeping individual
 provider contribution records authoritative::
 
-    python -m _dataset.deduplicate \
-        --from-storage-config \
+    python -m _dataset.deduplicate huggingface:lab/course-records \\
         --contribution-cloud-merged
 
 This writes ``ai-contribution-cloud-merged-jsonl-<UTC timestamp>.jsonl`` plus an
@@ -86,17 +53,9 @@ integrity/authority ``.manifest.json`` sidecar with Q&A/conversation counts and
 source-identity fields. Derived merged artifacts are never re-ingested as source
 authority.
 
-Audit/recovery union across all configured targets::
-
-    python -m _dataset.deduplicate \\
-        --from-storage-config \\
-        --all-targets \\
-        --stats-only
-
-When ``--all-targets`` is used, byte-identical mirrored files are included only
-once.  New-style files with the same canonical ``fb_<record-id>.jsonl`` or
-``ct_<record-id>.jsonl`` identity but different bytes are treated as a hard
-conflict instead of silently selecting one provider's copy.
+When several places are read, files with the same bytes count once.  Files with the same
+canonical ``fb_<record-id>.jsonl`` or ``ct_<record-id>.jsonl`` name but different bytes are
+a hard conflict: nobody guesses which copy is right.
 
 Deduplication contract
 ----------------------
@@ -115,13 +74,11 @@ Deduplication contract
 
 Security notes
 --------------
-* Prefer environment variables over ``--token`` because command-line arguments
-  may be visible to other local processes or shell history.
+* Keys come from the environment only: arguments are visible to other processes and stay
+  in the history of the shell.
 * Provider error bodies and credential values are never logged.
 * Downloaded tar archives are size-bounded and extracted with traversal,
   symlink, hardlink, device, and absolute-path guards.
-* ``RECORD_STORAGE_TARGETS`` contains token *environment-variable names*, never
-  token values.
 """  # noqa: D205, D400
 
 from __future__ import annotations
@@ -139,8 +96,11 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any, Iterable
 from urllib.parse import quote
+
+if TYPE_CHECKING:
+    from .._space._utils._storage import StorageTarget
 
 logger = logging.getLogger(__name__)
 
@@ -179,7 +139,6 @@ _SOURCE_PRIORITY: dict[str, int] = {
     "feedback": 1,
 }
 _DEFAULT_PRIORITY = 99
-_SUPPORTED_PROVIDERS = {"huggingface", "github", "gitlab", "bitbucket"}
 _CANONICAL_RECORD_FILE_RE = re.compile(r"^(?:fb|ct)_([0-9a-f]{24})\.jsonl$")
 _MAX_SOURCE_COUNT = 8
 
@@ -201,26 +160,12 @@ _SLOTS = {"slots": True} if sys.version_info >= (3, 10) else {}
 class DatasetMirrorConflict(  # ruff: ignore[error-suffix-on-exception-name]
     RuntimeError,
 ):
-    """Raised when mirrors disagree for the same canonical record-file ID."""
-
-
-@dataclass(**_SLOTS)
-class DatasetSource:
-    """Provider-neutral read source used by the deduplication CLI."""
-
-    id: str
-    provider: str
-    repo: str
-    branch: str = "main"
-    token: str = ""
-    feedback_path: str = "feedback"
-    contributions_path: str = "contributions"
-    api_base: str = ""
+    """Raised when two places disagree about the record of one name."""
 
 
 @dataclass(**_SLOTS)
 class SourceLoadStats:
-    """Counters emitted when loading one or more storage targets."""
+    """Counters emitted when loading one or more places."""
 
     files_seen: int = 0
     files_loaded: int = 0
@@ -331,7 +276,7 @@ def load_all_records(local_dir: Path) -> list[dict]:
     Legacy local snapshots are still scanned recursively, but human-facing
     ``cloud-merged-jsonl`` exports are derived views rather than source records
     and are therefore skipped if a previous export sits inside the snapshot.
-    New provider-aware CLI paths use only configured feedback/contribution folders.
+    Places are read by their folders ``feedback`` and ``contributions`` only.
     """
     records: list[dict] = []
     for jsonl_path in sorted(local_dir.rglob("*.jsonl")):
@@ -350,11 +295,11 @@ def load_all_records(local_dir: Path) -> list[dict]:
     return records
 
 
-def _iter_source_files(root: Path, source: DatasetSource) -> Iterable[tuple[str, Path]]:
-    """Yield configured record files as ``(logical_path, local_path)`` pairs."""
+def _iter_source_files(root: Path, source: StorageTarget) -> Iterable[tuple[str, Path]]:
+    """Yield the record files of a place as ``(logical_path, local_path)`` pairs."""
     seen: set[Path] = set()
-    for folder in (source.feedback_path, source.contributions_path):
-        base = root.joinpath(*folder.split("/"))
+    for kind in ("feedback", "contributions"):
+        base = root.joinpath(*source.folder_for(kind).split("/"))
         if not base.is_dir():
             continue
         for path in sorted(base.rglob("*.jsonl")):
@@ -377,14 +322,11 @@ def _record_fingerprint(record: dict) -> str:
 
 
 def load_sources_records(
-    source_roots: list[tuple[DatasetSource, Path]],
-    *,
-    merge_mirrors: bool,
+    source_roots: list[tuple[StorageTarget, Path]],
 ) -> tuple[list[dict], SourceLoadStats]:
-    """Load configured sources with mirror-aware duplicate/conflict handling.
+    """Load the records of one or more places.
 
-    In single-source mode this is equivalent to reading the configured record
-    folders. In multi-source mode:
+    Of one place every file is read. Of several:
 
     * byte-identical files are loaded once;
     * same canonical record-file ID with different bytes raises a hard conflict;
@@ -396,6 +338,7 @@ def load_sources_records(
     seen_file_hashes: set[str] = set()
     canonical_ids: dict[str, str] = {}
     seen_record_hashes: set[str] = set()
+    several = len(source_roots) > 1
 
     for source, root in source_roots:
         for logical_path, path in _iter_source_files(root, source):
@@ -406,16 +349,16 @@ def load_sources_records(
                 raise DatasetSourceError("SOURCE_FILE_READ") from exc
             digest = hashlib.sha256(data).hexdigest()
             canonical_match = _CANONICAL_RECORD_FILE_RE.fullmatch(path.name)
-            if merge_mirrors and canonical_match:
+            if several and canonical_match:
                 canonical_id = canonical_match.group(1)
                 prior = canonical_ids.get(canonical_id)
                 if prior is not None and prior != digest:
                     raise DatasetMirrorConflict(
-                        f"canonical record file {canonical_id} differs across storage targets"
+                        f"canonical record file {canonical_id} differs between the places"
                     )
                 canonical_ids[canonical_id] = digest
 
-            if merge_mirrors and digest in seen_file_hashes:
+            if several and digest in seen_file_hashes:
                 stats.mirrored_files_suppressed += 1
                 continue
             seen_file_hashes.add(digest)
@@ -428,11 +371,11 @@ def load_sources_records(
             except UnicodeDecodeError as exc:
                 raise DatasetSourceError("SOURCE_UTF8") from exc
 
-            if not merge_mirrors:
+            if not several:
                 records.extend(parsed)
                 continue
 
-            # Legacy mirrors may contain timestamp-named files whose byte layout
+            # Older copies may contain timestamp-named files whose byte layout
             # differs while records are semantically identical. Suppress exact
             # normalized record duplicates across sources as a second guard.
             for rec in parsed:
@@ -1109,109 +1052,28 @@ def _configure_logging() -> None:
     root.setLevel(logging.DEBUG)
 
 
-def _effective_hf_legacy_token() -> tuple[str, str]:
-    """Resolve the same HF persistence-token precedence used by app.py."""
-    dataset = os.environ.get("HF_DATASET_TOKEN", "").strip()
-    legacy = os.environ.get("HF_WRITE_TOKEN", "").strip()
-    inference = os.environ.get("HF_TOKEN", "").strip()
-    if dataset:
-        return dataset, os.environ.get("HF_DATASET_TOKEN_TYPE", "unknown")
-    if legacy:
-        return legacy, os.environ.get("HF_WRITE_TOKEN_TYPE", "unknown")
-    return inference, os.environ.get("HF_TOKEN_TYPE", "unknown")
-
-
-def _storage_sources(
-    raw_json: str, *, target_id: str | None, all_targets: bool
-) -> list[DatasetSource]:
-    """Parse app.py's storage config through the shared _storage implementation."""
+def _read_sources(words: list[str]) -> list[StorageTarget]:
+    """Return the places that the arguments name."""
     try:
         if __package__ and "." in __package__:  # inside scikit-plots
-            from .._space._utils._storage import load_storage_targets  # noqa: PLC0415
+            from .._space._utils._storage import (  # noqa: PLC0415
+                StoreError,
+                read_place,
+            )
         else:  # the Space: ``_space`` is a top-level package
-            from _space._utils._storage import load_storage_targets  # noqa: PLC0415
-    except ImportError as exc:  # a dependency of the storage layer is missing
+            from _space._utils._storage import (  # noqa: PLC0415
+                StoreError,
+                read_place,
+            )
+    except ImportError as exc:  # httpx is missing
         raise DatasetSourceError("STORAGE_MODULE_MISSING") from exc
-
-    legacy_token, legacy_type = _effective_hf_legacy_token()
-    try:
-        targets = load_storage_targets(
-            raw_json,
-            legacy_repo=os.environ.get("TRAINING_DATASET_REPO", "").strip(),
-            legacy_token=legacy_token,
-            legacy_token_type=legacy_type,
-        )
-    except Exception as exc:  # keep config internals/private values out of logs
-        raise DatasetSourceError("STORAGE_CONFIG_INVALID") from exc
-
-    if not targets:
-        raise DatasetSourceError("STORAGE_NOT_CONFIGURED")
-
-    selected = targets
-    if target_id:
-        selected = [t for t in targets if t.id == target_id]
-        if not selected:
-            raise DatasetSourceError("TARGET_ID_NOT_FOUND")
-    elif not all_targets:
-        selected = [t for t in targets if t.role == "primary"]
-
-    if not selected or len(selected) > _MAX_SOURCE_COUNT:
+    if not 1 <= len(words) <= _MAX_SOURCE_COUNT:
         raise DatasetSourceError("SOURCE_COUNT")
-
-    return [
-        DatasetSource(
-            id=t.id,
-            provider=t.provider,
-            repo=t.repo,
-            branch=t.branch,
-            token=t.token,
-            feedback_path=t.feedback_path,
-            contributions_path=t.contributions_path,
-            api_base=t.api_base,
-        )
-        for t in selected
-    ]
-
-
-def _read_targets_file(path: Path) -> str:
-    """Read a storage-target JSON file with a conservative size guard."""
     try:
-        if path.stat().st_size > 256 * 1024:
-            raise DatasetSourceError("TARGETS_FILE_TOO_LARGE")
-        return path.read_text(encoding="utf-8")
-    except DatasetSourceError:
-        raise
-    except OSError as exc:
-        raise DatasetSourceError("TARGETS_FILE_READ") from exc
-
-
-def _direct_source(args: argparse.Namespace) -> DatasetSource:
-    provider = str(args.provider or "huggingface").lower()
-    if provider not in _SUPPORTED_PROVIDERS:
-        raise DatasetSourceError("PROVIDER")
-    token = ""
-    if args.token_env:
-        token = os.environ.get(args.token_env, "").strip()
-    elif args.token:
-        token = args.token
-    elif provider == "huggingface":
-        token = os.environ.get("HF_TOKEN", "").strip()
-    elif provider == "github":
-        token = os.environ.get("GITHUB_TOKEN", "").strip()
-    elif provider == "gitlab":
-        token = os.environ.get("GITLAB_TOKEN", "").strip()
-    elif provider == "bitbucket":
-        token = os.environ.get("BITBUCKET_TOKEN", "").strip()
-    return DatasetSource(
-        id=f"{provider}-direct",
-        provider=provider,
-        repo=args.repo_id,
-        branch=args.branch,
-        token=token,
-        feedback_path=args.feedback_path,
-        contributions_path=args.contributions_path,
-        api_base=args.api_base or "",
-    )
+        return [read_place([word]).target for word in words]
+    except StoreError as exc:
+        logger.error("%s", exc)
+        raise DatasetSourceError("PLACE") from exc
 
 
 def _stream_archive(
@@ -1296,10 +1158,10 @@ def _safe_extract_tar(
                     if total > max_extract_bytes:
                         raise DatasetSourceError("ARCHIVE_EXTRACT_TOO_LARGE")
                 safe_members.append(member)
-            tf.extractall(  # noqa: S202 - prevalidated above
-                destination,
-                members=safe_members,
-            )
+            # Checked above. Pythons that know filters check once more; 3.12 and 3.13
+            # warn when none is named.
+            known = {"filter": "data"} if hasattr(tarfile, "data_filter") else {}
+            tf.extractall(destination, members=safe_members, **known)  # noqa: S202
     except DatasetSourceError:
         raise
     except (tarfile.TarError, OSError) as exc:
@@ -1315,7 +1177,7 @@ def _safe_extract_tar(
     return destination
 
 
-def _download_hf(source: DatasetSource) -> Path:
+def _download_hf(source: StorageTarget) -> Path:
     try:
         from huggingface_hub import snapshot_download  # noqa: PLC0415
     except ImportError as exc:
@@ -1333,52 +1195,48 @@ def _download_hf(source: DatasetSource) -> Path:
         raise DatasetSourceError("HF_DOWNLOAD") from exc
 
 
-def _download_http_source(
-    source: DatasetSource,
-    *,
-    temp_root: Path,
-    max_archive_bytes: int,
-    max_extract_bytes: int,
-) -> Path:
-    archive = temp_root / f"{source.id}.tar.gz"
-    extract_to = temp_root / f"{source.id}-extract"
-    headers: dict[str, str] = {"Accept": "application/octet-stream"}
-    params: dict[str, str] | None = None
-
+def _archive_request(
+    source: StorageTarget,
+) -> tuple[str, dict[str, str], dict[str, str] | None]:
+    """Return the address, the headers and the query for a repository as an archive."""
+    name, branch = quote(source.repo), quote(source.branch, safe="")
+    bearer = {"Authorization": f"Bearer {source.token}"} if source.token else {}
     if source.provider == "github":
-        owner, repo = source.repo.split("/", 1)
-        url = (
-            f"https://api.github.com/repos/{quote(owner, safe='')}/{quote(repo, safe='')}"
-            f"/tarball/{quote(source.branch, safe='')}"
-        )
-        headers.update(
+        return (
+            f"https://api.github.com/repos/{name}/tarball/{branch}",
             {
                 "Accept": "application/vnd.github+json",
                 "X-GitHub-Api-Version": "2022-11-28",
-            }
+                **bearer,
+            },
+            None,
         )
-        if source.token:
-            headers["Authorization"] = f"Bearer {source.token}"
-    elif source.provider == "gitlab":
-        base = (source.api_base or "https://gitlab.com/api/v4").rstrip("/")
-        url = f"{base}/projects/{quote(source.repo, safe='')}/repository/archive.tar.gz"
-        params = {"sha": source.branch, "include_lfs_blobs": "false"}
-        if source.token:
-            headers["PRIVATE-TOKEN"] = source.token
-    elif source.provider == "bitbucket":
-        workspace, repo = source.repo.split("/", 1)
-        # Bitbucket Cloud documents branch archives at /get/<branch>.gz.
-        url = (
-            f"https://bitbucket.org/{quote(workspace, safe='')}/{quote(repo, safe='')}"
-            f"/get/{quote(source.branch, safe='')}.gz"
+    if source.provider == "gitlab":
+        return (
+            (
+                f"{source.api_base}/projects/{quote(source.repo, safe='')}"
+                "/repository/archive.tar.gz"
+            ),
+            {"PRIVATE-TOKEN": source.token} if source.token else {},
+            {"sha": source.branch, "include_lfs_blobs": "false"},
         )
-        if source.token:
-            # OAuth/access-token bearer auth matches the write adapter. Users of
-            # Atlassian API-token basic auth can use a local clone/snapshot.
-            headers["Authorization"] = f"Bearer {source.token}"
-    else:
-        raise DatasetSourceError("PROVIDER")
+    # Bitbucket Cloud documents branch archives at /get/<branch>.gz.
+    return f"https://bitbucket.org/{name}/get/{branch}.gz", bearer, None
 
+
+def _download_source(
+    source: StorageTarget,
+    *,
+    folder: Path,
+    max_archive_bytes: int,
+    max_extract_bytes: int,
+) -> Path:
+    """Download one place and return the folder that holds it."""
+    if source.provider == "huggingface":
+        return _download_hf(source)
+    url, headers, params = _archive_request(source)
+    folder.mkdir()
+    archive = folder / "archive.tar.gz"
     _stream_archive(
         url=url,
         headers=headers,
@@ -1386,23 +1244,8 @@ def _download_http_source(
         destination=archive,
         max_bytes=max_archive_bytes,
     )
-    return _safe_extract_tar(archive, extract_to, max_extract_bytes=max_extract_bytes)
-
-
-def _download_source(
-    source: DatasetSource,
-    *,
-    temp_root: Path,
-    max_archive_bytes: int,
-    max_extract_bytes: int,
-) -> Path:
-    if source.provider == "huggingface":
-        return _download_hf(source)
-    return _download_http_source(
-        source,
-        temp_root=temp_root,
-        max_archive_bytes=max_archive_bytes,
-        max_extract_bytes=max_extract_bytes,
+    return _safe_extract_tar(
+        archive, folder / "files", max_extract_bytes=max_extract_bytes
     )
 
 
@@ -1430,36 +1273,10 @@ def _log_stats(records: list[dict]) -> dict[str, Any]:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--repo-id",
-        default=None,
-        help=(
-            "Repository ID owner/repo. Legacy behavior: Hugging Face Dataset unless "
-            "--provider is supplied. Optional when --local-dir or storage-config mode is used."
-        ),
-    )
-    parser.add_argument(
-        "--provider",
-        choices=sorted(_SUPPORTED_PROVIDERS),
-        default="huggingface",
-        help="Provider for --repo-id direct mode (default: huggingface).",
-    )
-    parser.add_argument(
-        "--branch", default="main", help="Repository branch/revision (default: main)."
-    )
-    parser.add_argument(
-        "--feedback-path",
-        default="feedback",
-        help="Feedback folder (default: feedback).",
-    )
-    parser.add_argument(
-        "--contributions-path",
-        default="contributions",
-        help="Contributions folder (default: contributions).",
-    )
-    parser.add_argument(
-        "--api-base",
-        default=None,
-        help="Custom GitLab API base for direct mode (advanced/self-managed GitLab).",
+        "places",
+        nargs="*",
+        metavar="PLACE",
+        help="where the records are, for example huggingface:lab/course-records",
     )
     parser.add_argument(
         "--output",
@@ -1469,52 +1286,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--local-dir",
         default=None,
-        help=(
-            "Use a local pre-downloaded snapshot/clone. Legacy --repo-id + --local-dir "
-            "continues to work; --repo-id is no longer required for local mode."
-        ),
-    )
-    parser.add_argument(
-        "--token",
-        default=None,
-        help=(
-            "Legacy direct-mode token. Prefer --token-env so credentials do not enter "
-            "shell history/process arguments."
-        ),
-    )
-    parser.add_argument(
-        "--token-env",
-        default=None,
-        help="Direct-mode environment variable containing the provider read token.",
-    )
-    parser.add_argument(
-        "--from-storage-config",
-        action="store_true",
-        help=(
-            "Read RECORD_STORAGE_TARGETS (or legacy TRAINING_DATASET_REPO/HF_* fallback) "
-            "using the same parser as app.py. Selects the primary by default."
-        ),
-    )
-    parser.add_argument(
-        "--targets-file",
-        default=None,
-        help=(
-            "Read RECORD_STORAGE_TARGETS JSON from a file. The file must contain token_env "
-            "names only; token values stay in environment variables."
-        ),
-    )
-    parser.add_argument(
-        "--target-id",
-        default=None,
-        help="In storage-config mode, read one specific target ID (including a mirror).",
-    )
-    parser.add_argument(
-        "--all-targets",
-        action="store_true",
-        help=(
-            "Read primary + all mirrors, suppress byte-identical mirror files, and fail on "
-            "same canonical record ID with different content. Intended for audit/recovery."
-        ),
+        help="Read a folder on this computer instead, for example a clone.",
     )
     parser.add_argument(
         "--max-archive-mb",
@@ -1584,14 +1356,8 @@ def main(  # ruff: ignore[too-many-branches, too-many-return-statements]
         65_536  # ruff: ignore[magic-value-comparison]
     ):
         parser.error("--max-extract-mb must be between 1 and 65536")
-    if args.target_id and args.all_targets:
-        parser.error("--target-id and --all-targets are mutually exclusive")
-    if args.local_dir and (args.from_storage_config or args.targets_file):
-        parser.error("--local-dir cannot be combined with storage-config mode")
-    if args.repo_id and (args.from_storage_config or args.targets_file):
-        parser.error("--repo-id cannot be combined with storage-config mode")
-    if args.from_storage_config and args.targets_file:
-        parser.error("use either --from-storage-config or --targets-file, not both")
+    if bool(args.local_dir) == bool(args.places):
+        parser.error("name one or more places, or a folder with --local-dir")
 
     if args.feedback_review_cloud_merged and args.contribution_cloud_merged:
         parser.error(
@@ -1610,65 +1376,32 @@ def main(  # ruff: ignore[too-many-branches, too-many-return-statements]
         source_description = f"local snapshot:{local_dir.name}"
         all_records = load_all_records(local_dir)
     else:
-        sources: list[DatasetSource]
-        merge_mirrors = False
         try:
-            if args.from_storage_config or args.targets_file:
-                raw_json = (
-                    _read_targets_file(Path(args.targets_file).expanduser())
-                    if args.targets_file
-                    else os.environ.get("RECORD_STORAGE_TARGETS", "")
-                )
-                sources = _storage_sources(
-                    raw_json,
-                    target_id=args.target_id,
-                    all_targets=args.all_targets,
-                )
-                merge_mirrors = args.all_targets
-            elif args.repo_id:
-                sources = [_direct_source(args)]
-            else:
-                parser.error(
-                    "choose a source: --repo-id, --local-dir, --from-storage-config, or --targets-file"
-                )
-                return 2
+            sources = _read_sources(args.places)
         except DatasetSourceError as exc:
             logger.error("Dataset source configuration failed: code=%s", exc.code)
             return 1
 
-        source_description = ",".join(
-            f"{source.provider}:{source.id}" for source in sources
-        )[:512]
-        logger.info("Resolved %d dataset source(s).", len(sources))
-        for source in sources:
-            logger.info("  source=%s provider=%s", source.id, source.provider)
-
+        source_description = ",".join(source.id for source in sources)[:512]
         max_archive_bytes = args.max_archive_mb * 1024 * 1024
         max_extract_bytes = args.max_extract_mb * 1024 * 1024
         try:
             with tempfile.TemporaryDirectory(prefix="ai-dataset-dedup-") as temp_dir:
                 temp_root = Path(temp_dir)
-                source_roots: list[tuple[DatasetSource, Path]] = []
-                for source in sources:
-                    logger.info(
-                        "Downloading source=%s provider=%s ...",
-                        source.id,
-                        source.provider,
-                    )
+                source_roots: list[tuple[StorageTarget, Path]] = []
+                for number, source in enumerate(sources):
+                    logger.info("Downloading %s ...", source.id)
                     root = _download_source(
                         source,
-                        temp_root=temp_root,
+                        folder=temp_root / str(number),
                         max_archive_bytes=max_archive_bytes,
                         max_extract_bytes=max_extract_bytes,
                     )
                     source_roots.append((source, root))
-                all_records, source_stats = load_sources_records(
-                    source_roots,
-                    merge_mirrors=merge_mirrors,
-                )
+                all_records, source_stats = load_sources_records(source_roots)
         except DatasetMirrorConflict:
             logger.error(
-                "Storage mirrors disagree for the same canonical record ID; refusing to train from an ambiguous union."
+                "Two places hold different records of one name; nobody can tell which is right."
             )
             return 1
         except DatasetSourceError as exc:
@@ -1677,9 +1410,9 @@ def main(  # ruff: ignore[too-many-branches, too-many-return-statements]
 
         logger.info("  record files seen:          %d", source_stats.files_seen)
         logger.info("  record files loaded:        %d", source_stats.files_loaded)
-        if merge_mirrors:
+        if len(sources) > 1:
             logger.info(
-                "  mirrored files suppressed:   %d",
+                "  files that are in two places: %d",
                 source_stats.mirrored_files_suppressed,
             )
             logger.info(

@@ -15,7 +15,7 @@ what it is, then room, then price.**
 | 1 | The repository of a site holds texts and records. What grows for ever has a repository of its own for each kind. | Git keeps every file that was ever deleted. GitHub refuses a file over 100 MB and recommends less than 1 GB for a repository ([large files](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)). |
 | 2 | The name follows from the site: `<owner>/<site>-<kind>`. A copy ends in `-backup`, the next one on the same platform in `-backup-2`. | Request of the maintainer, 2026-12-23. Anybody finds it, and a key can be limited to it. |
 | 3 | A list names the places. The first is the main place, the others are copies. | A second repository on the same platform helps against a mistake. Only another platform helps against an outage, a closed account or new terms. The usual advice is three copies, two kinds of storage, one elsewhere ([CISA](https://www.cisa.gov/back-government-data)). |
-| 4 | A thing is stored when the main place has it. Copies are filled by a job that compares, not by the request that wrote. | What a request could not copy stays missing: the assistant's proxy tries for 42 seconds, in memory only (`_storage.py`). And a copy that takes proposals asks for a second review of everything. |
+| 4 | A thing is stored when the main place has it. Copies are filled by a job that compares, not by the request that wrote. | What a request could not copy stays missing. The assistant's proxy tried for 42 seconds, in memory, and what a person merged later never reached the copy at all (until 2026-12-23). And a copy that takes proposals asks for a second review of everything. |
 | 5 | A file is named after its content: `<kind>/<first two digits>/<sha256>.<ending>`. | It has the same name in every place, so storing it twice changes nothing and a copy can be compared. What a page names is never replaced; a new version is a new file. |
 | 6 | A receipt stands beside every file: what it is, when it came, which model made it, from which sources and for which record. It is written once. | This is the log. It must be of use without the site. What nobody said stays empty; nothing is guessed. |
 | 7 | A record never says where its file is. One setting of the site does. | Moving to another place is one line, and no record changes. |
@@ -36,7 +36,8 @@ proxy carry equal copies. For a site at `https://github.com/lab/course`:
 | document, image | the platform of the site | `lab/course-document`, `lab/course-image` |
 | audio | the platform of the site; Hugging Face for a site on Bitbucket or Codeberg | `lab/course-audio` |
 | video | YouTube shows it, Hugging Face keeps the file | `lab/course-video` |
-| feedback | the platform of the site; Hugging Face and Codeberg can be a copy only | `lab/course-feedback` |
+| feedback: answers to "Was this page helpful?" | the platform of the site; Hugging Face and Codeberg can be a copy only | `lab/course-feedback` |
+| records: rated answers and conversations of the assistant | the platform of the site; Codeberg can be a copy only | `lab/course-records` |
 
 No copy is made until a site names one. One more word is enough: `["github", "huggingface"]`. A
 repository is created when a record first needs it, not before.
@@ -51,7 +52,7 @@ When to choose something else:
 The words are the same everywhere: `github`, `huggingface:people`, `gitlab:lab/answers@main`,
 `gitlab:https://git.example.org/lab/answers`, `site@main:docs/_feedback`, a folder, an address. Where they
 are written: `ai_learn_media_store` in `conf.py`; `FEEDBACK_SITE` and `FEEDBACK_STORAGE`, or `site` and `storage`
-of a route, at the service.
+of a route, at the service; `site` and `records` in the profile of a site at the proxy.
 
 ## How a copy is filled
 
@@ -89,13 +90,23 @@ jobs:
           git push $COPY_FORCE "$COPY_TO" HEAD:refs/heads/main
 ```
 
-- A copy has everything a minute after each merge. The nightly run repairs what failed, and the platform
-  writes to you when it cannot.
+**A dataset on Hugging Face** has nothing that runs such a job. Put the file into another repository on GitHub, for
+example that of the site. Leave out `push:`, set the variable `COPY_TO`, and in place of the first step write:
+
+```yaml
+      - name: Get the dataset
+        env: {COPY_FROM: "https://huggingface.co/datasets/lab/course-records", GIT_LFS_SKIP_SMUDGE: "1"}
+        run: git clone --single-branch --branch main "$COPY_FROM" .
+```
+
+- A copy has everything a minute after each merge, that of a dataset after the next night. The nightly run
+  repairs what failed, and the platform writes to you when it cannot.
 - Without `replace` it only adds. When the main repository was emptied or rewritten by mistake, the copy keeps
   what was there and the job fails. When something was taken back (rule 13), rewrite the main repository and run
   the job with `replace`.
 - Tried on 2026-12-23 against a Git server with a key: a first run, a second one without news, a rewritten
-  history without and with `replace`, a wrong key.
+  history without and with `replace`, a wrong key; and from another repository: new records, one taken back,
+  a rewritten history.
 - GitLab has this built in ([push mirroring](https://docs.gitlab.com/user/project/repository/mirror/push/), also for
   free accounts). Select *Keep divergent refs*: without it a rewritten history replaces the one of the copy.
 - The name `x-token-auth` is what Bitbucket
@@ -142,7 +153,7 @@ Three things answer "what is this, and is it still there?". None of them needs a
 |---|---|---|---|
 | Media of AI Learn | rules 1 to 8 and 10 | the studio and the proxy cannot store; no job makes copies by itself | `_sphinx_ai_learn/media-files-need-a-place-outside-the-repository.md` |
 | Page feedback | rules 1 to 5, 7, 11 and 12; an answer is one file with a random name, reviewed | the form does not say that an answer becomes public (rule 10); no command prepares a new store | `_sphinx_feedback/feedback-stored-per-site-and-channel.md` |
-| Ratings and conversations given to the assistant's maintainers | one dataset and one copy for all sites together | rule 2; rule 4; receipts live in the memory of the server | `_sphinx_ai_assistant/records-of-all-sites-are-kept-together.md` |
+| Rated answers and conversations given to the assistant's maintainers | a place for each site, by name; copies by the job | our two sites still share the old dataset until their own exist; receipts live in the memory of the server | `_sphinx_ai_assistant/records-of-all-sites-are-kept-together.md` |
 | Shared links | in the memory of the server | a restart ends every link | `_sphinx_ai_assistant/a-shared-link-ends-with-the-server.md` |
 | Chats | in the tab | closing the tab ends the chat; there is no list of earlier ones | `_sphinx_ai_assistant/a-chat-ends-with-its-tab.md` |
 

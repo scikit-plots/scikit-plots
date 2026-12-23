@@ -1,0 +1,4 @@
+- A copy of the records of the AI proxy is complete now. What a person merged never
+  reached it, and what it missed while its platform was away stayed missing. The main
+  repository fills it with Git, and the proxy takes no record for a site that has no
+  place for it.

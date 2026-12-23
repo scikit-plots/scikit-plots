@@ -1,5 +1,5 @@
 ---
-title: "_sphinx_ai_assistant: what readers of all sites send is kept in one place, and a failed copy stays missing"
+title: "_sphinx_ai_assistant: our two sites still share one dataset, and readers are not told where a record goes"
 status: planned
 kind: "enhancement"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant"
@@ -10,59 +10,60 @@ towncrier_type: "enhancement"
 towncrier_fragment: ""
 ---
 
-# _sphinx_ai_assistant: what readers of all sites send is kept in one place, and a failed copy stays missing
+# _sphinx_ai_assistant: our two sites still share one dataset, and readers are not told where a record goes
 
 ## Summary
 
-A rating of an answer, or a conversation that a reader gives, goes to one dataset for every site that uses the
-proxy, and to one copy on GitHub. A second site cannot have its own place without a second proxy. When the copy
-does not answer, the proxy tries for 42 seconds and then forgets it.
+A site names the place of its records in its profile now, and copies are filled with Git (PR #1408). Three
+things are left, two of them in the hands of the owner.
 
 ## Current evidence
 
-`main` at `81a6df44`, `_hf_spaces_proxy/_space/_utils/`:
-
-- `_shared_logic.py`, `DEFAULT_TARGET_REGISTRY`: `scikit-plots/ai-assistant-contributions` (Hugging Face, main)
-  and `scikit-plots/ai-assistant-records` (GitHub, copy). `RECORD_STORAGE_TARGETS` replaces both, for all sites.
-- `_storage.py`, `_schedule_mirror_retry`: tasks in memory, after 2, 10 and 30 seconds. A restart forgets them;
-  after the third nobody looks again. The receipt says "degraded", and nothing reads the receipts.
-- Nothing compares the two places. Publications already have a target for each site
-  (`site_profiles.json`, `learn_publication`), records do not.
+- `_space/site_profiles.json`: `scikit-plots` and `scikit-plots-learn` both name
+  `huggingface:scikit-plots/ai-assistant-contributions`, the dataset that exists. The rule of `STORAGE.md` gives
+  `scikit-plots/scikit-plots-records` and `scikit-plots/learn-records`; neither exists yet.
+- `scikit-plots/ai-assistant-records` on GitHub is their copy. No job fills it yet. The dataset holds no accepted
+  record today (looked at on 2026-12-23), so nothing is missing.
+- The panel shows a reader the text that is sent, but not where to. `GET /` answers with fields that never have a
+  value (`training.dataset_repo`, `tokens.*`), kept for a part of the panel that shows links
+  (`_fetchProxyDatasetInfo`, `_renderStorageTargets` in `ai-assistant.js`). The link comes from
+  `ai_assistant_panel_dataset_repo` in `conf.py`, which can name another place than the profile.
 
 ## Expected behavior
 
-1. A site names its places in its profile, with the words of `STORAGE.md`: `"records": ["huggingface", "github"]`.
-   The names follow from the site: `scikit-plots/learn-records`, `…-records-backup`.
-2. A site that names none uses the places of the proxy, as today.
-3. A job compares main place and copies once a day and fills what is missing. Records are files with a name made
-   from their content, so comparing is comparing two lists of names.
-4. What a reader takes back goes from every place. The job must not bring it back: what was withdrawn stays
-   known by its checksum alone.
+1. **Owner:** make the two datasets, give the key access to them, then change each `records` to
+   `["huggingface", "github"]`. One line for each site.
+2. **Owner:** the job for the copy, with the variable `COPY_TO` and the secret `COPY_KEY`
+   (`STORAGE.md`, "How a copy is filled").
+3. **Panel:** before *Submit for review* and *Share with maintainers* the reader reads where the record goes, and
+   whether everybody can read it there. A site can say no to that (`"records_shown": false`). The fields without a
+   value and `ai_assistant_panel_dataset_repo` go.
 
 ## Affected paths and ownership
 
-`_storage.py`, `_shared_logic.py`, `_site_profiles.py`, `site_profiles.json`, `_server.py`;
-`_sphinx_ai_learn/_stores.py` (names); a workflow in `deployments/docs-stack` or the dataset.
+`_space/site_profiles.json`; `_server.py` (`root`); `ai-assistant.js` (`_fetchProxyDatasetInfo` and what it feeds);
+`__init__.py`, `_example_conf.py`; `tests/_hf_spaces_proxy/discovery_contract.json`.
 
 ## Constraints and non-goals
 
-- One coordinator for all sites; no second engine. The feedback service has the better one (`_forge.py`:
-  a branch, a file, a review). Take that way for new platforms.
+- A private repository is not named to readers, only that it is private.
 - Records that exist stay where they are.
 
 ## Edge cases to cover
 
-- a site whose place refuses the key, while the places of the proxy work: say so on the status page, do not
-  fall back to a place that the site did not choose
-- the same record sent twice, from two sites
-- a copy that has more than the main place
-- a record that was withdrawn while a copy was away
+- a site whose repository became private after its page was built
+- a site that moved: the record of a reader is in the old place
+
+## Proposed direction
+
+The status answer for the asking site gets one field, `{"records": {"label", "web", "public"}}`, asked from the
+platform at start, as the key is.
 
 ## Verification / acceptance criteria
 
-- Two profiles write to two places in one run of the proxy, and neither sees the other's records.
-- A copy that was away for an hour is complete after the job, except for what was withdrawn.
+- A record given on learn is proposed in the repository of learn and in no other.
+- UI case on main and learn: the sheet names the place, and the link opens it.
 
 ## Release-note promotion
 
-Required: owners of a site see it.
+Required: readers see it.

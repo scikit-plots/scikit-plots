@@ -457,7 +457,7 @@ In `provider-pr` mode reviewers use the repository UI they already know: Hugging
 
 The compatibility `ledger` mode keeps the historical behavior where only an independently authorized promotion writes
 an `eligible` row beneath `contributions/YYYY/MM/DD/<record-id>.jsonl` in the
-Primary/Mirrors. Whole-conversation mode contributes one ordered conversation
+place of the site. Whole-conversation mode contributes one ordered conversation
 record; rated-answer mode contributes only explicitly rated Q&A records; the
 single-Q&A shortcut contributes only the selected Q&A after the same inspect,
 privacy-review, and consent flow.
@@ -473,7 +473,7 @@ For operator/developer analysis, keep each `ct_<record-id>.jsonl` file authorita
 and generate a non-authoritative deterministic merged view instead:
 
 ```bash
-python -m _dataset.deduplicate --from-storage-config --contribution-cloud-merged
+python -m _dataset.deduplicate huggingface:lab/course-records --contribution-cloud-merged
 ```
 
 The generated `ai-contribution-cloud-merged-jsonl-<timestamp>.jsonl` has a manifest
@@ -509,8 +509,7 @@ actually sensitive.
 
 | Name | Required? | Typical value | Notes |
 |---|---:|---|---|
-| `RECORD_STORAGE_TARGETS` | Multi-store deployments | JSON array | Provider-neutral Primary + Mirrors topology. May contain repo IDs and `token_env` **names**, never token values. If repository topology itself is confidential, it is acceptable to store this JSON as a Secret instead. |
-| `TRAINING_DATASET_REPO` | Legacy HF-only mode | `scikit-plots/ai-assistant-contributions` | Repository identifier, not a credential. If this is currently stored as a Secret, it can be moved to Variables unless you intentionally treat the repo identity as confidential. Ignored as the active topology when `RECORD_STORAGE_TARGETS` is set. |
+| `RECORD_STORAGE`, `RECORD_SITE` | No | `huggingface`, `https://github.com/lab/course` | Where records go for sites whose profile names no place. See [Where records are kept](#where-records-are-kept). |
 | `ALLOWED_MODELS` | No | comma-separated model IDs | Exact Path-3 model allow-list. Do not use `*`; an explicit model list prevents the proxy from becoming a general-purpose inference relay. |
 | `HF_SPACES_MODEL_NAMESPACES` | No | `scikit-plots` | Model owner prefixes routed through the configured Path-2 model Space. |
 | `ALLOWED_ORIGINS` | Custom sites only | comma-separated origins | Exact browser origins such as `https://docs.example.org`. Origins contain only scheme + host (+ optional port): no path, query, fragment, or trailing page URL. |
@@ -521,15 +520,13 @@ actually sensitive.
 | `AI_LEARN_PUBLICATION_MODE` | No | `github`, `stub`, or `disabled` | Reviewed AI Learn publication transport. Defaults to `github`; a missing/unauthorized server credential keeps publication unready and fails closed. `stub` never writes GitHub. |
 | `AI_LEARN_PUBLICATION_MAX_BODY_BYTES` | No | each target's (`49152`) | Overrides every publication target's request size limit (4096-60000, below the workflow input ceiling). |
 | `AI_LEARN_PUBLICATION_RATE_LIMIT_PER_HOUR` | No | `6` | Publication requests per client per hour, shared by all sites. |
+| `HF_TOKEN_TYPE` | Recommended | `fine-grained` / `read` / `write` | Non-secret classification label for `HF_TOKEN`; avoids `unknown` startup diagnostics. |
 
 Where each site publishes is not an environment variable: the site profile names a
 publication target ([Where AI Learn publications go](#where-ai-learn-publications-go)).
 `AI_LEARN_GITHUB_REPOSITORY`, `AI_LEARN_GITHUB_DEFAULT_BRANCH`, `AI_LEARN_GITHUB_WORKFLOW`
 and `AI_LEARN_CANONICAL_PREFIX` are removed; if one is still set the proxy refuses to start
 with `[AI_LEARN_DESTINATION_ENV_REMOVED]`.
-
-| `HF_TOKEN_TYPE` | Recommended | `fine-grained` / `read` / `write` | Non-secret classification label for `HF_TOKEN`; avoids `unknown` startup diagnostics. |
-| `HF_DATASET_TOKEN_TYPE` | Legacy HF persistence | `fine-grained` | Non-secret classification label for the dataset-persistence token. |
 
 The proxy has three built-in browser origins: the two Scikit-plots documentation sites and the
 demo site of the Learn template (`scikit-plots/sphinx-ai-learn-template`):
@@ -651,9 +648,11 @@ Rules:
 
 - `endpoints` (optional) names the site's model endpoints, in order; see
   [Model endpoints](#model-endpoints).
+- `site` (optional) is the address of the repository of the site, and `records` (optional) says
+  where its records go; see [Where records are kept](#where-records-are-kept).
 - A capability value is `false` (off), `true` (on, using `defaults`) or a policy object
   (`requests_per_hour`, `requests_per_day`). `learn_publication` needs
-  `{"target": "<storage target id>"}` and `feedback` needs
+  `{"target": "<publication target id>"}` and `feedback` needs
   `{"routes": ["<feedback route id>", ...]}`; they never accept `true`.
 - With `features`, `capabilities` may only turn off or tune capabilities of those features.
   Without `features` (a custom profile), exactly the listed capabilities are on.
@@ -670,7 +669,7 @@ Rules:
   Loopback `http` origins are allowed only in a `"local_dev": true` profile, which may hold
   nothing else. One origin belongs to one site.
 - Feedback route IDs must exist in the feedback route table and serve the same `site_id`;
-  publication targets must be `learn-ai-publication` storage targets.
+  publication targets must be in `DEFAULT_TARGET_REGISTRY` (`_space/_utils/_shared_logic.py`).
 - `self`, `anonymous` and `opaque` are reserved site IDs.
 
 ### Model endpoints
@@ -805,10 +804,7 @@ new contract version, so a deployed file never gains a capability it did not ask
 | Name | Required? | Purpose |
 |---|---:|---|
 | `HF_TOKEN` | Path 3 inference | Hugging Face inference credential. Prefer least privilege; it should not also be your broad repository-write token. |
-| `AI_RECORD_STORAGE_TOKEN_HF_PRIMARY` | When referenced by `RECORD_STORAGE_TARGETS` | Example HF Primary write credential. The exact name is configurable through each target's `token_env`. |
-| `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR` | When referenced by `RECORD_STORAGE_TARGETS` | Example GitHub Mirror write credential. Use an independent least-privilege token. It is also the second-choice AI Learn publication credential only when `AI_LEARN_GITHUB_TOKEN` is unset; that reuse requires explicit access to the fixed Learn repository/workflow and broadens this token’s authority. |
-| `AI_RECORD_STORAGE_TOKEN_*` | Per configured target | Provider-specific HF/GitHub/GitLab/Bitbucket write credential. Only names with this prefix are accepted by storage target configuration. |
-| `HF_DATASET_TOKEN` | Legacy HF-only persistence | Preferred legacy dataset token; fine-grained to the target dataset repository. |
+| `RECORD_HF_TOKEN`, `RECORD_GITHUB_TOKEN`, `RECORD_GITLAB_TOKEN`, `RECORD_BITBUCKET_TOKEN` | For the platforms on which records are kept | The key that writes what readers give. One for each platform, limited to these repositories. See [Where records are kept](#where-records-are-kept). |
 | `CONTRIBUTION_REVIEW_TOKEN` | Optional | API-driven review/promotion capability. Not required when maintainers review entirely through provider-native PR/MR UI. |
 | `AI_LEARN_GITHUB_TOKEN` | Preferred when `AI_LEARN_PUBLICATION_MODE=github` | Server-only fine-grained GitHub credential used only to dispatch AI Learn publication workflows. One credential serves every publication target, so select every target repository when creating it (scikit-plots/learn, and scikit-plots/sphinx-ai-learn-template once the template publishes) with **Actions: read and write**. It has precedence. If unset, the proxy may reuse `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR` as an ordered fallback with the same requirement. Same-organization membership is not sufficient. Do not grant content/PR write if Actions-dispatch permission is sufficient. |
 | `RATE_LIMIT_IDENTITY_SECRET` | Redis rate limiting | HMAC key used to pseudonymize shared rate-limit identities. |
@@ -820,7 +816,6 @@ A practical Scikit-plots Space layout is therefore:
 
 ```text
 # Variables
-# RECORD_STORAGE_TARGETS=<provider-neutral records override>  # optional; bundled defaults exist
 ALLOWED_MODELS=openai/gpt-oss-20b,Qwen/Qwen2.5-Coder-7B-Instruct,Qwen/Qwen2.5-Coder-32B-Instruct,scikit-plots/gpt-oss-20b,scikit-plots/Qwen2.5-Coder-7B-Instruct,scikit-plots/Qwen2.5-Coder-32B-Instruct
 HF_SPACES_MODEL_NAMESPACES=scikit-plots
 FEEDBACK_REVIEW_MODE=provider-pr
@@ -829,79 +824,26 @@ CONTRIBUTION_REVIEW_MODE=provider-pr
 ALLOWED_ORIGINS_MODE=additive
 # ALLOWED_ORIGINS may remain empty because both current Scikit-plots sites are built in.
 
-# Legacy-only variable (not needed as the active topology when RECORD_STORAGE_TARGETS is used)
-TRAINING_DATASET_REPO=scikit-plots/ai-assistant-contributions
-
 # Secrets
 HF_TOKEN=<inference-token>
-AI_RECORD_STORAGE_TOKEN_HF_PRIMARY=<repo-scoped-write-token>
-AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR=<repo-scoped-write-token>
-# Recommended for least privilege; when omitted, the mirror token is only a fallback.
+RECORD_HF_TOKEN=<key-that-writes-to-the-datasets-of-records>
 AI_LEARN_GITHUB_TOKEN=<learn-workflow-dispatch-token>
 ```
 
-The proxy never reads provider token values from `RECORD_STORAGE_TARGETS`; it reads only
-configured `token_env` name(s) and resolves them in order server-side. Keep token values out of
-`conf.py`, generated Sphinx HTML, JavaScript, logs, repository URLs, and commit metadata.
+Keep token values out of `conf.py`, generated Sphinx HTML, JavaScript, logs, repository URLs, and
+commit metadata.
 
-Start with [./_dataset/feedback-review.md](./_dataset/feedback-review.md) for local ratings, generic page feedback, and maintainer feedback review. Continue with [./_dataset/contributions.md](./_dataset/contributions.md) for contribution review and lifecycle behavior. Then use [_dataset/storage.md](./_dataset/storage.md) for exact HF/GitHub/GitLab/Bitbucket storage, Primary+Mirror, migration, testing, and deduplication recipes.
+Start with [./_dataset/feedback-review.md](./_dataset/feedback-review.md) for local ratings, generic page feedback, and maintainer feedback review. Continue with [./_dataset/contributions.md](./_dataset/contributions.md) for contribution review and lifecycle behavior. Then use [_dataset/storage.md](./_dataset/storage.md) to set up the repositories, their keys and copies, and to make one clean file of the records.
 
 ### Tokens
 
 | Variable | Required? | Scope | Description |
 |---|---|---|---|
-| `HF_TOKEN` | Yes (for Path 3) | Read / inference | Inference-only token forwarded to the HF model backend. Prefer a read-only or fine-grained token that has no dataset-write permission. |
+| `HF_TOKEN` | Yes (for Path 3) | Read / inference | Inference-only token forwarded to the HF model backend. Prefer a read-only or fine-grained token that cannot write. |
 | `HF_TOKEN_TYPE` | No | — | Declares `fine-grained` \| `read` \| `write`. A classic `write` inference token triggers a least-privilege warning. |
-| `HF_DATASET_TOKEN` | No | Dataset persistence | **Preferred dataset token.** Use a fine-grained token scoped to write only the target dataset repo. A classic `write` token is also supported, but is broader than necessary. |
-| `HF_DATASET_TOKEN_TYPE` | No | — | Declares `fine-grained` \| `read` \| `write`. `read` is rejected for persistence. Fine-grained access is checked against the target dataset when the installed `huggingface_hub` supports `auth_check(..., write=True)`; otherwise the first commit verifies capability. |
-| `HF_WRITE_TOKEN` | No | Legacy alias | Backward-compatible alias for `HF_DATASET_TOKEN`. Despite its historical name, it may contain a repo-scoped fine-grained token; it does **not** have to be a classic `write` token. |
-| `HF_WRITE_TOKEN_TYPE` | No | Legacy alias | Type declaration for legacy `HF_WRITE_TOKEN`. Prefer `HF_DATASET_TOKEN_TYPE` for new deployments. |
 
-> **Why separate inference and dataset tokens?** Least privilege. `HF_TOKEN` can be
-> forwarded to model backends, so it should not be able to modify repositories.
-> `HF_DATASET_TOKEN` never leaves the proxy and should be fine-grained to the
-> one dataset repo it needs to update.
-
-Dataset-token precedence is:
-
-```text
-HF_DATASET_TOKEN        preferred
-        ↓
-HF_WRITE_TOKEN          legacy alias
-        ↓
-HF_TOKEN                backward-compatible single-token fallback
-```
-
-The `/` status page reports token **type/capability**, never token values:
-
-```json
-"tokens": {
-  "hf_token_set":          true,
-  "hf_token_type":         "fine-grained",
-  "hf_dataset_token_set":  true,
-  "hf_dataset_token_type": "fine-grained",
-  "hf_write_token_set":    false,
-  "hf_write_token_type":   "unknown",
-  "least_privilege_mode":  true
-},
-"training": {
-  "dataset_repo":     "scikit-plots/ai-assistant-contributions",
-  "contribute_ready": true
-}
-```
-
-The provider-neutral `storage.targets[].token.write_capability` field adds the
-important distinction between a token label and what it can actually do:
-
-- `fine-grained` + `verified` — preferred; repo-specific write access verified.
-- `fine-grained` + `unverified` — verification unavailable/transient; first real commit proves capability.
-- `read` + `denied-read-token` — blocked before any persistence attempt.
-- `write` — supported, but shown as broad permission so operators can tighten it.
-- `denied` — an explicit 401/403 permission check failed; persistence is not attempted.
-
-`least_privilege_mode: false` means dataset writes are falling back to the
-inference token. This remains backward compatible, but is not recommended for
-production.
+> **Why not one token for all?** `HF_TOKEN` goes to model backends, so it must not be able to
+> change a repository. The keys for records never leave the proxy.
 
 ### Routing
 
@@ -947,8 +889,8 @@ Effort / Thinking fields and opens a per-model in-memory fallback circuit.
 
 | Variable | Put in | Required? | Description |
 |---|---|---:|---|
-| `RECORD_STORAGE_TARGETS` | Variable | Optional override | Provider-neutral **record** topology with exactly one Primary and optional Mirrors. When absent (and legacy `TRAINING_DATASET_REPO` is also absent), the records projection of the code-owned `DEFAULT_TARGET_REGISTRY` is used. Contains token environment-variable **names**, never token values. |
-| `TRAINING_DATASET_REPO` | Variable | Legacy HF mode only | Backward-compatible HF Dataset repo ID. When `RECORD_STORAGE_TARGETS` is present, the explicit target topology is authoritative; this value may remain for rollback/older discovery consumers. |
+| `RECORD_STORAGE` | Variable | No | The place for records of sites whose profile names none, as words: `huggingface`, or `huggingface, github` with a copy. |
+| `RECORD_SITE` | Variable | With `RECORD_STORAGE` | The address of the repository that names it, `https://github.com/lab/course`. |
 | `FEEDBACK_REVIEW_MODE` | Variable | No | `provider-pr` (default) enables explicit one-Q&A maintainer review; `disabled` turns the content-bearing review workflow off. This permission is separate from generic page feedback (`FEEDBACK_STORAGE`) and contribution. |
 | `FEEDBACK_REVIEW_TTL_SECONDS` | Variable | No | Feedback-review receipt lifetime; default 7 days, bounded to 1 hour–30 days. |
 | `FEEDBACK_REVIEW_LEDGER_BACKEND` | Variable | No | Feedback management-receipt authority: inherits `CONTRIBUTION_LEDGER_BACKEND` unless explicitly set. Supports `memory`, `sqlite`, or `redis`. |
@@ -958,7 +900,7 @@ Effort / Thinking fields and opens a per-model in-memory fallback circuit.
 | `CONTRIBUTION_REVIEW_MODE` | Variable | `provider-pr` | `provider-pr` (default) creates a native provider review ref immediately after consent; only merge to the canonical branch makes it eligible. `ledger` keeps the historical local/DB quarantine as an explicit compatibility mode and as the fail-closed target for invalid values. |
 
 > **Default-mode migration:** an existing deployment that intentionally relies on
-> the historical local/DB quarantine without a write-ready provider Primary must
+> the historical local/DB quarantine without a place that can be written to must
 > set `CONTRIBUTION_REVIEW_MODE=ledger` explicitly. With the new default,
 > `provider-pr` fails closed when it cannot open the provider-native review.
 | `CONTRIBUTION_REVIEW_TOKEN` | Secret | Optional | Operator-only token for API-driven merge/promotion. In `provider-pr` mode maintainers may instead merge/close directly in the provider UI. |
@@ -971,10 +913,6 @@ Effort / Thinking fields and opens a per-model in-memory fallback circuit.
 | `CONTRIBUTION_OPERATION_LEASE_SECONDS` | Variable | No | Shared lifecycle claim lease, bounded to 30–900 seconds (default 120). Withdrawal claims may be retried toward the monotonic withdrawn state. An expired promotion claim becomes reconciliation-required rather than being automatically reassigned, because external Git/provider writes cannot be fenced by Redis alone. |
 | `CONTRIBUTION_LEDGER_MAX_RECEIPTS` | Variable | No | Bounded receipt cardinality for the active ledger; protects memory, SQLite, and Redis control-plane state from unbounded intake. |
 | `CONTRIBUTION_LEDGER_TERMINAL_RETENTION_SECONDS` | Variable | No | Default `86400`. Retains deleted/expired/withdrawn lifecycle tombstones for bounded status/history before reclaiming capacity; eligible receipts are not auto-retired. |
-
-Actual provider credentials belong in Space **Secrets** referenced by each target's `token_env`. For example, `AI_RECORD_STORAGE_TOKEN_HF_PRIMARY` and `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR`.
-
-> **Recommended for the bundled Scikit-plots deployment:** keep the code-owned default record topology and set only its referenced Secrets. Use `RECORD_STORAGE_TARGETS` when you intentionally need a different record Primary/Mirror topology; keep legacy variables only for an existing single-HF-repo deployment or rollback path. Full recipes and security notes are in [_dataset/storage.md](./_dataset/storage.md).
 
 ### Timeouts
 
@@ -1289,303 +1227,73 @@ Permissions: ✅ Make calls to the serverless Inference API
              ❌ No write permissions of any kind
 ```
 
-#### Dataset token → `HF_DATASET_TOKEN`
+#### Key for records → `RECORD_HF_TOKEN`
 
 ```
 Type:        Fine-grained
-Name:        sphinx-ai-proxy-dataset-write  (any descriptive name)
-Permissions: ✅ Write access — scoped to ONE repo only:
-                scikit-plots/ai-assistant-contributions
+Name:        sphinx-ai-proxy-records  (any descriptive name)
+Permissions: ✅ Write access to the datasets of records, and to nothing else
              ❌ No Inference API access
-             ❌ No write access to any other repo
 ```
 
-Scoping the write token to a single repo means a leaked token can only append
-JSONL files to your training dataset — it cannot modify model weights, code, or
-any other repository.
+Whoever finds this key can add and remove records. It cannot touch model weights, code or any
+other repository.
 
-#### Classic tokens (legacy, if fine-grained are unavailable)
+### Declare the type of `HF_TOKEN`
 
-```
-read  role  →  HF_TOKEN         (inference only; set in Space secrets)
-write role  →  HF_DATASET_TOKEN (dataset persistence; broader than fine-grained)
-```
-
-### Declare token types in Space secrets
-
-After creating the tokens, set the corresponding type variables so the proxy
-can validate least-privilege at startup without network calls:
-
-```
-# Fine-grained tokens (recommended):
-HF_TOKEN_TYPE         = fine-grained
-HF_DATASET_TOKEN_TYPE = fine-grained
-
-# Classic read/write tokens (legacy):
-HF_TOKEN_TYPE         = read
-HF_DATASET_TOKEN_TYPE = write
-```
-
-If you omit these variables the proxy applies a length-based heuristic
-(tokens ≥ 52 chars → `fine-grained`; shorter → `unknown`).  The startup log
-and status page will show `"unknown"` for the type, which suppresses
-least-privilege warnings — always set explicit types in production.
+Set `HF_TOKEN_TYPE` to `fine-grained` or `read`, so that the log can warn about a token that can
+do too much. Without it the proxy guesses from the length (52 characters or more:
+`fine-grained`; else `unknown`). Keys for records need no such setting: at start the proxy asks
+the platform.
 
 ---
 
-## Record storage targets (primary + mirrors)
+## Where records are kept
 
-The proxy can persist the same canonical feedback/contribution record to more
-than one repository provider.  The browser never receives write credentials;
-all tokens remain server-side.
-
-The code-owned `DEFAULT_TARGET_REGISTRY` is the bundled source of truth for
-provider destinations. It contains four authority-scoped entries: the HF record
-Primary, the GitHub record Mirror, and one AI Learn publication target per
-destination (`github-learn-ai`, `github-template-ai`). The records authority has
-exactly one `primary`; each publication target is the destination of the sites
-whose profile names it.
-
-`DEFAULT_RECORD_STORAGE_TARGETS` is derived from that registry and contains only
-the `authority: "records"` projection. That is what `StorageCoordinator` receives.
-If the operator supplies `RECORD_STORAGE_TARGETS`, the explicit value overrides
-the bundled record projection and retains the existing schema: exactly one
-`primary` plus zero or more `mirror` targets (maximum 8). Supported record
-providers are `huggingface`, `github`, `gitlab`, and `bitbucket`.
-
-The bundled registry is equivalent to the following code-owned shape (shown
-here for review; operators normally do not need to set it):
+What readers give, rated answers and conversations, is kept in a repository of their site. The
+site profile names it:
 
 ```json
-[
-  {
-    "id": "hf-primary",
-    "label": "Hugging Face Dataset",
-    "authority": "records",
-    "provider": "huggingface",
-    "role": "primary",
-    "repo": "scikit-plots/ai-assistant-contributions",
-    "branch": "main",
-    "paths": {"feedback": "feedback", "contributions": "contributions"},
-    "token_env": "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY",
-    "token_type": "fine-grained",
-    "expose_links": true
-  },
-  {
-    "id": "github-mirror",
-    "label": "GitHub Mirror",
-    "authority": "records",
-    "provider": "github",
-    "role": "mirror",
-    "repo": "scikit-plots/ai-assistant-records",
-    "branch": "main",
-    "paths": {"feedback": "feedback", "contributions": "contributions"},
-    "token_env": "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR",
-    "expose_links": true
-  },
-  {
-    "id": "github-learn-ai",
-    "label": "GitHub Learn AI",
-    "authority": "learn-ai-publication",
-    "provider": "github",
-    "role": "primary",
-    "repo": "scikit-plots/learn",
-    "branch": "main",
-    "workflow": "ai-learn-publish.yml",
-    "paths": {"root": "docs/source", "prefix": "docs/source/learn-ai"},
-    "max_body_bytes": 49152,
-    "draft_pull_requests": false,
-    "token_env": [
-      "AI_LEARN_GITHUB_TOKEN",
-      "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR"
-    ],
-    "expose_links": true
-  },
-  {
-    "id": "github-template-ai",
-    "label": "GitHub AI Learn template",
-    "authority": "learn-ai-publication",
-    "provider": "github",
-    "role": "primary",
-    "repo": "scikit-plots/sphinx-ai-learn-template",
-    "branch": "main",
-    "workflow": "ai-learn-publish.yml",
-    "paths": {"root": "docs", "prefix": "docs/learn-ai"},
-    "max_body_bytes": 49152,
-    "draft_pull_requests": true,
-    "token_env": [
-      "AI_LEARN_GITHUB_TOKEN",
-      "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR"
-    ],
-    "expose_links": true
-  }
-]
+{
+  "site_id": "course",
+  "origins": ["https://course.example.org"],
+  "features": ["assistant"],
+  "site": "https://github.com/lab/course",
+  "records": ["huggingface", "github"]
+}
 ```
 
-The derived record-storage projection is:
-
-```json
-[
-  {
-    "id": "hf-primary",
-    "label": "Hugging Face Dataset",
-    "provider": "huggingface",
-    "role": "primary",
-    "repo": "scikit-plots/ai-assistant-contributions",
-    "branch": "main",
-    "paths": {
-      "feedback": "feedback",
-      "contributions": "contributions"
-    },
-    "token_env": "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY",
-    "token_type": "fine-grained"
-  },
-  {
-    "id": "github-mirror",
-    "label": "GitHub Mirror",
-    "provider": "github",
-    "role": "mirror",
-    "repo": "scikit-plots/ai-assistant-records",
-    "branch": "main",
-    "token_env": "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR"
-  }
-]
-```
-
-Set the referenced tokens as independent secrets, for example:
-
-```text
-AI_RECORD_STORAGE_TOKEN_HF_PRIMARY=hf_...
-AI_RECORD_STORAGE_TOKEN_HF_PRIMARY_TYPE=fine-grained
-AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR=<github-repo-token>
-```
-
-`token_env` accepts either one `AI_RECORD_STORAGE_TOKEN_*` name or a bounded
-ordered array of those names. The first non-empty server-side Secret wins; this
-lets operators rotate or migrate credential names without duplicating target
-definitions. Every candidate is validated against the same storage-only prefix,
-so record storage still cannot borrow unrelated process secrets. For example:
-
-```json
-"token_env": [
-  "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR",
-  "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR_LEGACY"
-]
-```
-
-Do not place `AI_LEARN_GITHUB_TOKEN` in an operator-supplied
-`RECORD_STORAGE_TARGETS` entry. AI Learn publication is a separate authority.
-Its targets live in the code-owned `DEFAULT_TARGET_REGISTRY`, where every
-`token_env` is the same fixed ordered list `AI_LEARN_GITHUB_TOKEN` then
-`AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR`. The publication projection is never
-passed to `StorageCoordinator`, so feedback/contribution writes cannot reach a
-publication repository through the record-storage loop.
-
-Use **private repositories** for feedback/contribution records unless you have an
-explicit public-data policy. Set `"expose_links": false` on a target when its
-repository identity should not be published in `GET /`; the manifest will still
-report provider/role/health but omits the repo identifier and browser links.
-
-### Hugging Face token capability
-
-Hugging Face has three User Access Token roles:
-
-| Type | Dataset persistence | Guidance |
+| `records` | Place | Copy |
 |---|---|---|
-| `fine-grained` | **Allowed when the token has write access to the target dataset repo** | Recommended for production; scope it only to the dataset that receives records. |
-| `read` | **Blocked** | Cannot create/push dataset files. |
-| `write` | **Allowed** | Works, but grants broader repository write permission than a repo-scoped fine-grained token. |
+| left out | `lab/course-records` on the platform of `site` | none |
+| `"huggingface"` | the dataset `lab/course-records` | none |
+| `["huggingface", "github"]` | the dataset `lab/course-records` | `lab/course-records-backup` on GitHub |
+| `"huggingface:lab/answers"` | this dataset | none |
+| `"gitlab:https://git.example.org/lab/answers"` | this project on a GitLab of your own | none |
+| `"site@main:docs/_records"` | a folder in the repository of the site | with that repository |
 
-The proxy therefore does **not** require the token label `write`.  A
-`fine-grained` token is preferred.  On versions of `huggingface_hub` exposing
-`auth_check(..., write=True)`, startup verifies repo-specific write capability
-without mutating the repo.  On older compatible versions the capability is
-reported as `unverified` and the first successful commit promotes it to
-`verified`.  A declared `read` token is rejected before any commit attempt.
+- The first word is the place that counts: records are proposed there, and merging one accepts it.
+  Hugging Face, GitHub, GitLab and Bitbucket can be a first place.
+- Copies are filled by a job, not by the proxy
+  ([how, and the rules behind it](https://github.com/scikit-plots/scikit-plots/blob/main/maintenances/_externals/_sphinx_ext/_notes/STORAGE.md#how-a-copy-is-filled)).
+  So a copy has what was merged, also after it was away for a day, and loses what was taken back.
+- Sites without `site` and `records` use `RECORD_SITE` and `RECORD_STORAGE`. When these are not
+  set either, the proxy takes no records for them and says so.
+- One key for each platform: `RECORD_HF_TOKEN`, `RECORD_GITHUB_TOKEN`, `RECORD_GITLAB_TOKEN`,
+  `RECORD_BITBUCKET_TOKEN`. The older names `AI_RECORD_STORAGE_TOKEN_HF_PRIMARY` and
+  `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR` are read when these are not set.
+- At start the log says for each place whether the key works. `GET /` tells a site only whether its
+  own place is ready.
 
-### Persistence semantics
-
-One canonical JSONL payload and record ID are created per accepted write.  The
-primary target is written first.  Only primary success defines acceptance;
-mirrors are replication and may degrade independently.  Records use the same
-logical path on every provider:
-
-```text
-feedback/YYYY/MM/DD/fb_<content-hash>.jsonl
-contributions/YYYY/MM/DD/ct_<content-hash>.jsonl
-```
-
-This makes retries idempotent and gives later reconciliation a stable key.
-Provider writes are serialized per target, bounded to two attempts, and protected
-by a small circuit breaker after repeated failures.  Server-owned tasks are
-shielded from browser disconnects/broken pipes once persistence has started.
-
-Public discovery (`GET /`) exposes only sanitized metadata under `storage`:
-provider, role, repo, branch, record paths, status, public links, and token
-**type/capability**.  It never returns token values or Authorization headers.
-
-### Backward compatibility
-
-Precedence is intentionally migration-safe:
-
-1. explicit `RECORD_STORAGE_TARGETS` / `DATASET_TARGETS_JSON`;
-2. legacy `TRAINING_DATASET_REPO`, synthesized as one Hugging Face Primary;
-3. otherwise the bundled `DEFAULT_RECORD_STORAGE_TARGETS` projection.
-
-Legacy synthesis still uses:
+A record is one file with one JSON line for each question and answer, or for each conversation:
 
 ```text
-TRAINING_DATASET_REPO
-HF_DATASET_TOKEN (preferred) or HF_WRITE_TOKEN (legacy alias) or HF_TOKEN (fallback)
-HF_DATASET_TOKEN_TYPE / HF_WRITE_TOKEN_TYPE / HF_TOKEN_TYPE
+feedback/YYYY/MM/DD/fb_<number>.jsonl
+contributions/YYYY/MM/DD/ct_<number>.jsonl
 ```
 
-Existing deployments that already set `TRAINING_DATASET_REPO` therefore keep
-their historical single-HF behavior without migration. New bundled deployments
-can omit both topology variables and use the code-owned HF Primary + GitHub
-Mirror defaults.
-
-Provider credential minimums for mirror targets:
-
-| Provider | Minimum write capability |
-|---|---|
-| Hugging Face | Fine-grained token with write access to the specific dataset repo (preferred), or classic `write` |
-| GitHub | Fine-grained token / GitHub App token with repository **Contents: write**; `provider-pr` additionally needs **Pull requests: write** |
-| GitLab | Token with `api` scope and write access to the target project (branch + merge-request creation/merge) |
-| Bitbucket Cloud | Repository/project/workspace access token with repository write permission plus pull-request write permission (`repository:write` + `pullrequest:write`, or corresponding API-token scopes) |
-
-
-## Dataset / record-storage setup
-
-The proxy supports a legacy single-Hugging-Face dataset and provider-neutral storage with Hugging Face, GitHub, GitLab, and Bitbucket targets. New multi-store deployments should use `RECORD_STORAGE_TARGETS`; the browser still sends one `/v1/feedback` or `/v1/contribute` request and `app.py` performs Primary → Mirror persistence server-side.
-
-For a complete setup and operations walkthrough, use:
-
-**[_dataset/storage.md](./_dataset/storage.md)**
-
-It includes:
-
-- Space **Secret vs Variable** classification;
-- HF Fine-grained / Read / Write capability rules;
-- HF-only, GitHub-only, HF→GitHub and GitHub→HF examples;
-- exact live-write and mirror-failure tests;
-- folder/path tuning and sanitized diagnostics;
-- `python -m _dataset.deduplicate` legacy and provider-neutral commands;
-- mirror-aware audit/recovery and conflict handling;
-- migration/rollback checklists and official provider references.
-
-Minimal legacy HF example:
-
-```text
-# Variable
-TRAINING_DATASET_REPO=scikit-plots/ai-assistant-contributions
-HF_DATASET_TOKEN_TYPE=fine-grained
-
-# Secret
-HF_DATASET_TOKEN=hf_<repo-scoped-token>
-```
-
-Recommended HF Primary + GitHub Mirror example uses two provider Secrets plus one `RECORD_STORAGE_TARGETS` Variable; see Recipe D in the guide rather than duplicating the topology here.
+The repositories, their keys, copies and the tool that makes one clean file of the records:
+[_dataset/storage.md](./_dataset/storage.md).
 
 ## Quick deployment recipes
 
@@ -1724,12 +1432,8 @@ DEFAULT_MODEL              = scikit-plots/Qwen2.5-Coder-7B-Instruct
 PATH2_TIMEOUT              = 600
 PATH3_TIMEOUT              = 120
 
-# Record storage — legacy single-HF example
-# Put repo/type in Variables; put the token in Secrets.
-TRAINING_DATASET_REPO      = scikit-plots/ai-assistant-contributions
-HF_DATASET_TOKEN_TYPE      = fine-grained
-HF_DATASET_TOKEN           = hf_<fine-grained-dataset-token>
-# For Primary + Mirrors, use RECORD_STORAGE_TARGETS instead; see _dataset/storage.md.
+# Records of readers; the place is in the site profile
+RECORD_HF_TOKEN            = hf_<fine-grained-token-for-the-datasets-of-records>
 
 # Security
 # The project's origins are built in:
@@ -1944,7 +1648,7 @@ curl -s $BASE/health | python3 -m json.tool
 # 2. Full status — check routing, token slots, and record-storage readiness
 curl $BASE/ | python3 -m json.tool
 # Look for:
-#   "storage":  { "policy": "primary_then_mirrors", "targets": [...] }
+#   "storage":  { "places": 2, "ready": true }
 #   "training": { "contribute_ready": true }
 
 # 3. Test a chat completion (Path 3 — HF Serverless)
@@ -2080,9 +1784,10 @@ the custom ZeroGPU Space that actually has the weights loaded.  This is why
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `POST /v1/contribute` → 503 / storage not ready | No write-ready Primary target | If using `RECORD_STORAGE_TARGETS`, inspect `GET /` → `storage.targets` and the Primary token capability. In legacy HF mode, set `TRAINING_DATASET_REPO` as a Variable plus a write-capable dataset-token Secret. |
-| Primary target shows `missing-token` | Target `token_env` does not resolve to a Secret | Create the exact Space Secret named by `token_env`; do not place the token value inside `RECORD_STORAGE_TARGETS`. |
-| HF target shows `denied` / `denied-read-token` | Token cannot write the selected Dataset repo | Prefer a repo-scoped Fine-grained token with write permission; classic Write also works but is broader. A Read token is intentionally blocked. |
+| `POST /v1/contribute` → 503 "This site has no place for contributions" | The profile of the site names no place, or the request has no `Origin` | Give the profile `site` and `records`, or set `RECORD_SITE` and `RECORD_STORAGE` |
+| Startup log: `Place for records: ... key=missing-token` | The key of that platform is not set | Add the Space secret, for example `RECORD_HF_TOKEN` |
+| Startup log: `key=denied` or `key=not-found` | The key cannot write there, or the repository does not exist. Platforms answer both alike | Create the repository, and give the key write access to it |
+| Startup log shows `[RECORD_SETTINGS_REMOVED]` | A setting of a version before 2026-12 is still there | Delete it; the log names it. The place is in the site profile now |
 | `POST /v1/contribute` → 422 `"consentVersion … is not current"` | Browser widget cached an old page with an outdated consent version string | Hard-refresh the docs page (`Ctrl+Shift+R`) |
 | `POST /v1/contribute` → 429 | Rate limit exceeded (5 contributions per IP per hour) | Wait 1 hour or test from a different IP |
 | `POST /v1/chat/completions` logs `LocalProtocolError` and the panel is empty | Proxy-side HTTP request violated protocol semantics, or an old build forwarded a disabled `stub/*` model upstream | Deploy proxy v6.4+; `stub/*` now fails closed locally when disabled, blank Bearer headers are never constructed, and pre-header protocol failures return a real 502 instead of an empty 200. |
@@ -2096,14 +1801,12 @@ the custom ZeroGPU Space that actually has the weights loaded.  This is why
 | Startup log shows `[MODEL_ENDPOINT_NOT_READY]` | A site names an endpoint whose secret is not set | Add the named secret to the Space, or remove the endpoint from the profile. The site uses its next endpoint meanwhile |
 | `POST /v1/chat/completions` → 401 | `HF_TOKEN` not set or expired | Regenerate token at `huggingface.co/settings/tokens` |
 | `POST /v1/chat/completions` → 503 / 404 for `scikit-plots/*` | Path-2 not configured | Set `HF_SPACES_MODEL_URL` and `HF_SPACES_MODEL_NAMESPACES=scikit-plots` |
-| Status page shows `contribute_ready: false` | Primary storage is not write-ready | Inspect `storage.targets` first. `RECORD_STORAGE_TARGETS`, when non-empty, is authoritative over legacy `TRAINING_DATASET_REPO`. |
-| Legacy status shows `least_privilege_mode: false` | Legacy HF mode is falling back to the inference token | Set a dedicated dataset-token Secret. In provider-neutral mode, use each target's `token_env` Secret instead. |
+| Status page shows `contribute_ready: false` | A place for records cannot be written to | The startup log says which platform and why. Without an `Origin` the page answers for all sites together |
 | Container crashes: `ModuleNotFoundError` for `_space` or a helper module | `_space/` is missing/incomplete in the Space repo or image (or an older upload still has `_utils/` at the top) | Upload the complete `_space/` folder alongside `app.py` and delete any old top-level `_utils/`, `_providers/` and `_page_feedback/`; the Dockerfile copies `_space/` as one package |
 | 413 on large chat request | Body exceeds `MAX_BODY_BYTES` (default 10 MiB; hard ceiling 16 MiB) | Reduce the request. The application ceiling is intentionally bounded rather than arbitrarily raised. |
 | Startup log: `WARNING: Startup token-config check: HF_TOKEN has type 'write' …` | A write token is being used for inference — violates least-privilege | Replace `HF_TOKEN` with a read or fine-grained token scoped to Inference only; set `HF_TOKEN_TYPE=read` or `HF_TOKEN_TYPE=fine-grained` as a Space Variable |
-| Startup diagnostic reports dataset token type `read` | A read-only token is configured for persistence | Replace it with a fine-grained token scoped to write the dataset repo (preferred), or a classic Write token; set `HF_DATASET_TOKEN_TYPE=fine-grained` or `write` as a Space Variable |
 | Status page shows `hf_token_type: "unknown"` | `HF_TOKEN_TYPE` not set; length-based heuristic could not determine token type | Set `HF_TOKEN_TYPE=fine-grained` or `HF_TOKEN_TYPE=read` as a Space Variable to enable least-privilege startup checks |
-| Status page shows `hf_token_type: "write"` with a startup WARNING | `HF_TOKEN` is a write token — too many permissions for inference | Create a separate read or fine-grained token for `HF_TOKEN` and set `HF_TOKEN_TYPE=read`; keep the dataset token only in `HF_DATASET_TOKEN` |
+| Status page shows `hf_token_type: "write"` with a startup WARNING | `HF_TOKEN` is a write token — too many permissions for inference | Create a separate read or fine-grained token for `HF_TOKEN` and set `HF_TOKEN_TYPE=read` |
 | Status page says "Owner control is not configured"; `/admin/*` answers 404 | No `PROXY_ADMIN_TOKEN` secret | Add a Space **secret** `PROXY_ADMIN_TOKEN` (32+ characters, 12+ distinct: `python -c "import secrets; print(secrets.token_urlsafe(32))"`) and restart; `/admin/paid-access` then answers 401 without the bearer token |
 | The Space does not start; the log shows `[SITE_PROFILES_INVALID]` | `site_profiles.json` (or `SITE_PROFILES_FILE`) breaks `proxy.site-profiles.v1`, or names a feedback route or publication target that does not exist | The log line names the field. Check the file with `python -m _space._utils._site_profiles validate <file>` from the Space root; see [Site profiles](#site-profiles) |
 | The Space does not start; the log shows `[ROUTE_CLASSES_INVALID]` | A route was added or removed without updating `ROUTE_CAPABILITY_CLASSES` in `_space/_server.py` | Give the route a capability class (or drop the stale entry); the log line lists them |
@@ -2117,7 +1820,7 @@ the custom ZeroGPU Space that actually has the weights loaded.  This is why
 
 ## References
 
-- [_dataset/storage.md](./_dataset/storage.md) — End-to-end single/multi-store setup, testing, deduplication, migration, and provider references
+- [_dataset/storage.md](./_dataset/storage.md) — Repositories for records: keys, copies, tests, and one clean file of all
 - [HuggingFace fine-grained tokens](https://huggingface.co/docs/hub/security-tokens)
 - [HTTPX exception hierarchy](https://www.python-httpx.org/exceptions/) — `LocalProtocolError` vs `RemoteProtocolError` semantics used by the stream bridge
 - [Hugging Face streaming](https://huggingface.co/docs/text-generation-inference/conceptual/streaming) — OpenAI-compatible `stream=True` / SSE behavior
@@ -2128,7 +1831,7 @@ the custom ZeroGPU Space that actually has the weights loaded.  This is why
 
 ### Provider control-response boundary (Run 25 / B44)
 
-Record-storage provider control responses are bounded independently from intentional model/dataset downloads. The default ceiling is **4 MiB** and `AI_RECORD_STORAGE_CONTROL_RESPONSE_MAX_BYTES` is clamped to **16 MiB**. Provider mutations that do not require response content are streamed and closed without buffering a body; metadata JSON is byte-counted before parsing. Custom `api_base` is supported only for GitLab and must be HTTPS with a valid host and no userinfo, query, fragment, control characters, or traversal.
+Record-storage provider control responses are bounded independently from intentional model/dataset downloads. The default ceiling is **4 MiB** and `AI_RECORD_STORAGE_CONTROL_RESPONSE_MAX_BYTES` is clamped to **16 MiB**. Provider mutations that do not require response content are streamed and closed without buffering a body; metadata JSON is byte-counted before parsing. A server of one's own is supported for GitLab only, by its `https` address without a name, a password, a query or a fragment.
 
 ### Native maintainer feedback review (`FEEDBACK_REVIEW_MODE=provider-pr`)
 
@@ -2137,7 +1840,7 @@ The browser must hold the current versioned **Share feedback with maintainers**
 permission before it sends one Q&A + rating + optional note to `/v1/feedback/review`.
 Telemetry consent never authorizes this endpoint.
 
-The Primary storage provider owns one stable feedback review per participant
+The place of the site owns one stable feedback review per participant
 management receipt:
 
 ```text
@@ -2149,7 +1852,7 @@ maintainer close/decline   -> rejected
 participant withdrawal     -> close pending review or remove current canonical feedback view
 ```
 
-Feedback files use the target's configured `feedback/` folder and an opaque
+Feedback files are in the folder `feedback/` and have an opaque
 `fb_<review-key>.jsonl` filename. User text is not placed in branch names or review
 titles. A merged feedback row remains `_source=feedback` and
 the review ref carries `trainingStatus=eligible`, but the API remains `trainingEligible=false` until a maintainer merge. After merge the canonical Q&A is eligible and includes server-derived `qualityScore`/`qualityPercent` plus the raw rating scale.
@@ -2166,7 +1869,7 @@ reviewer workflow, generic page-feedback boundary, update/no-op semantics, and t
 
 This mode deliberately separates **durable review presence** from **training eligibility**. The submitted record is written to its final canonical path on a provider-native review ref, never directly to the canonical branch. Review refs use an opaque receipt-derived key such as `ai-contrib-<24 hex>`; user text, page titles, e-mail addresses, and other contribution content are never placed in branch names or review titles.
 
-| Primary provider | Quarantine/review surface | Accept | Reject |
+| Place | Quarantine/review surface | Accept | Reject |
 |---|---|---|---|
 | Hugging Face Dataset | Hub Pull Request (`refs/pr/*`) | Merge PR | Close PR |
 | GitHub | Temporary branch + Pull Request | Merge PR | Close PR |
@@ -2184,7 +1887,8 @@ CONTRIBUTION_REVIEW_MODE=provider-pr
 Keep `CONTRIBUTION_REVIEW_TOKEN` only if you also want the authenticated `/promote` endpoint as an automation/fallback merge mechanism. Native provider UI review does not require exposing that token to browsers.
 
 
-> **Mirror boundary:** native review/merge authority belongs only to the Primary. A maintainer merge updates that canonical branch; it is not synchronously replicated to Mirrors by the review path. Use explicit reconciliation when immediate mirror convergence is required.
+> **Copies** get what was merged from a job, not from the review: see
+> [Where records are kept](#where-records-are-kept).
 
 ### OpenAI resource executor
 

@@ -85,7 +85,8 @@ def settings_report(cfg: Mapping[str, Any]) -> list[dict[str, str]]:
         ``allowed_origin_count``, ``allowed_models_count``,
         ``backend_model_catalog``, ``billed_backend`` (bool),
         ``trust_x_forwarded_for``, ``share_opaque_write``, ``stub_enabled``,
-        ``rate_limit_backend``, ``image_allow_private``.
+        ``rate_limit_backend``, ``image_allow_private``, ``record_places``
+        (for each place its state and whether it takes records).
 
     Returns
     -------
@@ -238,6 +239,25 @@ def settings_report(cfg: Mapping[str, Any]) -> list[dict[str, str]]:
                 if cfg.get("rate_limit_backend", "local") == "local"
                 else "limits are shared"
             ),
+        )
+    )
+    places = list(cfg.get("record_places") or ())
+    shut = sorted({state for state, ready in places if not ready})
+    level, note = "info", "nothing that readers give is kept"
+    if places:
+        level, note = "safe", "what readers give is proposed there"
+    if shut:
+        level, note = "warning", "a place takes nothing: " + ", ".join(shut)
+    rows.append(
+        _row(
+            "RECORD_STORAGE",
+            (
+                f"{sum(ready for _, ready in places)} of {len(places)}"
+                if places
+                else "none"
+            ),
+            level,
+            note,
         )
     )
     order = list(LEVELS)

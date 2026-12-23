@@ -38,7 +38,8 @@ def test_feedback_docs_keep_generic_review_and_contribution_authorities_separate
     assert "never falls through to `/v1/feedback`" in guide
     assert "/v1/feedback/review" in readme
     assert "Maintainer feedback review" in dataset
-    assert "Never" in dataset
+    # The proxy marks a merged review as training-eligible, so the guide must not say never.
+    assert "Only with explicit training consent, and after a maintainer merged it" in dataset
     assert "FEEDBACK_PERSIST_ENABLED" not in dataset
 
 

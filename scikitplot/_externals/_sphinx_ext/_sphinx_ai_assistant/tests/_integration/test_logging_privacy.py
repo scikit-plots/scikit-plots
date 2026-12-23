@@ -221,17 +221,14 @@ def test_proxy_public_root_does_not_expose_deployment_topology() -> None:
     root = src[start:end]
     for forbidden in (
         '"routing"', '"timeouts"', '"cors_origins"',
-        "BACKEND_URL", "HF_SPACES_MODEL_URL", "TRAINING_DATASET_REPO",
+        "BACKEND_URL", "HF_SPACES_MODEL_URL", "target.repo", "target.id",
         '"hf_token_type": HF_TOKEN_TYPE',
-        '"hf_dataset_token_type": HF_DATASET_TOKEN_TYPE',
-        '"storage": _STORAGE.manifest()',
-        '"targets": storage_targets',
     ):
         assert forbidden not in root
     assert '"dataset_repo": None' in root
     assert '"hf_token_type": "unknown"' in root
     assert '"hf_dataset_token_type": "unknown"' in root
-    assert '"target_count": len(storage_targets)' in root
+    assert '"places": len(list(_RECORD_STORES))' in root
     assert '"capabilities": _public_capabilities(' in root
     assert '"Cache-Control": "no-store"' in root
 

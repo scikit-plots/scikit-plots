@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import asyncio
-from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 
 from ......._hf_spaces_proxy._space import _server as proxy_app
 from ......._hf_spaces_proxy._space._utils import _storage as st
 from ......._hf_spaces_proxy._space._utils._contribution_ledger import MemoryContributionLedger
+from .._records import Platform, target, use
 
 
 def _payload(*, value: int = 1, mode: str = "quick", note: str = "") -> dict:
@@ -38,72 +38,6 @@ def _payload(*, value: int = 1, mode: str = "quick", note: str = "") -> dict:
     }
 
 
-class _FakeStorage:
-    def __init__(self):
-        self.primary = SimpleNamespace(provider="huggingface", branch="main")
-        self.open_calls = 0
-        self.update_calls = 0
-        self.close_calls = 0
-        self.remove_calls = 0
-        self.status = "open"
-        self.paths: dict[str, str] = {}
-
-    def set_client(self, client):
-        pass
-
-    async def initialize(self):
-        pass
-
-    async def close(self):
-        pass
-
-    def manifest(self):
-        return {"targets": []}
-
-    def primary_ready(self):
-        return True
-
-    def _receipt(self, receipt_id: str, content: bytes | None = None):
-        path = self.paths.setdefault(
-            receipt_id,
-            f"feedback/2026/09/01/fb_{st.feedback_review_key_for(receipt_id)}.jsonl",
-        )
-        return st.ReviewReceipt(
-            provider="huggingface",
-            target_id="hf-primary",
-            repo="org/feedback",
-            base_branch="main",
-            review_branch=st.feedback_review_branch_for(receipt_id),
-            review_key=st.feedback_review_key_for(receipt_id),
-            review_id="45",
-            review_url="https://huggingface.co/datasets/org/feedback/discussions/45",
-            status=self.status,
-            record_id=st.record_id_for(content or b"feedback"),
-            path=path,
-        )
-
-    async def open_feedback_review(self, **kwargs):
-        self.open_calls += 1
-        return self._receipt(kwargs["receipt_id"], kwargs["content"])
-
-    async def update_feedback_review(self, **kwargs):
-        self.update_calls += 1
-        assert kwargs.get("review_hint", {}).get("review", {}).get("reviewId") == "45"
-        return self._receipt(kwargs["receipt_id"], kwargs["content"])
-
-    async def get_feedback_review(self, receipt_id, **kwargs):
-        return self._receipt(receipt_id)
-
-    async def close_feedback_review(self, receipt_id, **kwargs):
-        self.close_calls += 1
-        self.status = "closed"
-        return "closed"
-
-    async def remove_current_view(self, paths, **kwargs):
-        self.remove_calls += 1
-        return {"removed": sorted(paths.values())}
-
-
 def _fresh_ledger():
     return MemoryContributionLedger(
         max_pending_entries=100,
@@ -113,8 +47,8 @@ def _fresh_ledger():
 
 
 def test_feedback_review_requires_its_own_explicit_consent(monkeypatch):
-    storage = _FakeStorage()
-    monkeypatch.setattr(proxy_app, "_STORAGE", storage)
+    place = Platform("huggingface:org/feedback")
+    use(monkeypatch, place)
     monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER", _fresh_ledger())
     monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER_READY", True)
     monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER_CONFIG_ERROR", "")
@@ -124,12 +58,12 @@ def test_feedback_review_requires_its_own_explicit_consent(monkeypatch):
     with TestClient(proxy_app.app) as client:
         res = client.post("/v1/feedback/review", json=bad)
         assert res.status_code == 403
-    assert storage.open_calls == 0
+    assert place.count("open") == 0
 
 
 def test_feedback_review_requires_explicit_training_consent(monkeypatch):
-    storage = _FakeStorage()
-    monkeypatch.setattr(proxy_app, "_STORAGE", storage)
+    place = Platform("huggingface:org/feedback")
+    use(monkeypatch, place)
     monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER", _fresh_ledger())
     monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER_READY", True)
     monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER_CONFIG_ERROR", "")
@@ -139,7 +73,7 @@ def test_feedback_review_requires_explicit_training_consent(monkeypatch):
     with TestClient(proxy_app.app) as client:
         res = client.post("/v1/feedback/review", json=bad)
         assert res.status_code == 403
-    assert storage.open_calls == 0
+    assert place.count("open") == 0
 
 
 def test_feedback_quality_ratio_normalizes_multilevel_scale():
@@ -154,9 +88,9 @@ def test_feedback_quality_ratio_normalizes_multilevel_scale():
 
 
 def test_feedback_review_create_update_noop_merge_and_withdraw_training_eligibility(monkeypatch):
-    storage = _FakeStorage()
+    place = Platform("huggingface:org/feedback")
     ledger = _fresh_ledger()
-    monkeypatch.setattr(proxy_app, "_STORAGE", storage)
+    use(monkeypatch, place)
     monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER", ledger)
     monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER_READY", True)
     monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER_CONFIG_ERROR", "")
@@ -171,20 +105,20 @@ def test_feedback_review_create_update_noop_merge_and_withdraw_training_eligibil
         assert first["trainingEligible"] is False
         assert first["feedbackReview"] is True
         assert first["reviewProvider"] == "huggingface"
-        assert first["reviewId"] == "45"
+        assert first["reviewId"] == "42"
         assert first["reviewPath"].startswith("feedback/")
         assert "/fb_" in first["reviewPath"]
         assert "reviewUrl" not in first
         token = first["deleteToken"]
         rid = first["receiptId"]
         headers = {"X-Feedback-Review-Token": token}
-        assert storage.open_calls == 1
+        assert place.count("open") == 1
 
         unchanged = client.put(f"/v1/feedback/review/{rid}", json=_payload(), headers=headers)
         assert unchanged.status_code == 200, unchanged.text
         assert unchanged.json()["reviewUpdate"] == "unchanged"
         assert unchanged.json()["reviewRevision"] == 1
-        assert storage.update_calls == 0
+        assert place.count("update") == 0
 
         changed = client.put(
             f"/v1/feedback/review/{rid}",
@@ -195,7 +129,7 @@ def test_feedback_review_create_update_noop_merge_and_withdraw_training_eligibil
         assert changed.json()["reviewUpdate"] == "updated"
         assert changed.json()["reviewRevision"] == 2
         assert changed.json()["trainingEligible"] is False
-        assert storage.update_calls == 1
+        assert place.count("update") == 1
 
         stored = asyncio.run(ledger.get(rid))
         assert stored is not None
@@ -214,7 +148,7 @@ def test_feedback_review_create_update_noop_merge_and_withdraw_training_eligibil
 
         # The PR carries future eligible bytes, but the public lifecycle stays
         # non-eligible until a maintainer actually merges the provider review.
-        storage.status = "merged"
+        place.status = "merged"
         status = client.get(f"/v1/feedback/review/{rid}", headers=headers)
         assert status.status_code == 200, status.text
         assert status.json()["status"] == "reviewed"
@@ -224,13 +158,13 @@ def test_feedback_review_create_update_noop_merge_and_withdraw_training_eligibil
         assert withdrawn.status_code == 202, withdrawn.text
         assert withdrawn.json()["status"] == "withdrawn"
         assert withdrawn.json()["trainingEligible"] is False
-        assert storage.remove_calls == 1
+        assert place.count("remove") == 1
 
 
 def test_feedback_review_pending_withdraw_closes_provider_review(monkeypatch):
-    storage = _FakeStorage()
+    place = Platform("huggingface:org/feedback")
     ledger = _fresh_ledger()
-    monkeypatch.setattr(proxy_app, "_STORAGE", storage)
+    use(monkeypatch, place)
     monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER", ledger)
     monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER_READY", True)
     monkeypatch.setattr(proxy_app, "_FEEDBACK_REVIEW_LEDGER_CONFIG_ERROR", "")
@@ -242,8 +176,8 @@ def test_feedback_review_pending_withdraw_closes_provider_review(monkeypatch):
         res = client.delete(f"/v1/feedback/review/{created['receiptId']}", headers=headers)
         assert res.status_code == 200, res.text
         assert res.json()["status"] == "withdrawn"
-    assert storage.close_calls == 1
-    assert storage.remove_calls == 0
+    assert place.count("close") == 1
+    assert place.count("remove") == 0
 
 
 def test_feedback_normalizer_enters_training_builder_only_with_explicit_training_consent():
@@ -259,19 +193,8 @@ def test_feedback_normalizer_enters_training_builder_only_with_explicit_training
     assert clean == [record]
 
 
-def _storage_target(provider: str) -> st.StorageTarget:
-    import os
-    env = f"RUN45_{provider.upper()}_TOKEN"
-    os.environ[env] = "server-only-test-token"
-    return st.StorageTarget(
-        id=f"{provider}-primary",
-        label=provider,
-        provider=provider,
-        role="primary",
-        repo="org/repo",
-        branch="main",
-        token_env=env,
-    )
+def _storage_target(provider: str, repo: str = "org/repo") -> st.StorageTarget:
+    return target(f"{provider}:{repo}")
 
 
 def test_feedback_review_path_and_metadata_are_stable_and_non_identifying():
@@ -295,7 +218,7 @@ def test_feedback_review_path_and_metadata_are_stable_and_non_identifying():
 def test_feedback_update_uses_persisted_review_locator_for_every_provider(monkeypatch):
     async def run(provider: str):
         target = _storage_target(provider)
-        coord = st.StorageCoordinator([target])
+        coord = st.RecordStore(st.Place(target))
         receipt_id = f"receipt-{provider}"
         review = st.ReviewReceipt(
             provider=provider,
@@ -344,8 +267,9 @@ def test_feedback_update_uses_persisted_review_locator_for_every_provider(monkey
                 "status": "open",
             }
         }
-        updated = await coord.update_feedback_review(
-            receipt_id=receipt_id,
+        updated = await coord.update_review(
+            "feedback",
+            receipt_id,
             content=b'{"revision":2}',
             commit_message="feedback revision 2",
             path_timestamp=1_788_138_000.0,

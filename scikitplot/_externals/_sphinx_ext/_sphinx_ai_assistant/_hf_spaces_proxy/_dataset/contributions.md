@@ -8,7 +8,7 @@ maps to Hugging Face, GitHub, GitLab, and Bitbucket Cloud.
 Use this guide when you see **Contribute to dataset**, **Submit for review**,
 `Status: QUARANTINED`, or `Status: IN REVIEW` in the assistant UI.
 
-For local ratings, generic page feedback, and one-Q&A maintainer feedback review, see [`feedback-review.md`](./feedback-review.md). For low-level storage topology, deduplication, migration, and provider API details, see [`storage.md`](./storage.md).
+For local ratings, generic page feedback, and one-Q&A maintainer feedback review, see [`feedback-review.md`](./feedback-review.md). To set up the repositories, their keys and copies, see [`storage.md`](./storage.md).
 
 ---
 
@@ -33,7 +33,7 @@ Reader
 POST /v1/contribute
   |
   v
-PRIMARY repository review
+a review in the repository of the site
   |
   | Hugging Face -> Pull Request
   | GitHub       -> Pull Request
@@ -67,10 +67,10 @@ The assistant deliberately separates three kinds of user action:
 | Control plane | Contains conversation content? | Network by default? | Training eligible? |
 |---|---:|---:|---:|
 | Share/export | only when the reader explicitly shares/exports | depends on chosen share mode | No |
-| Maintainer feedback review | Exactly one Q&A + rating + optional note | Off until separate review-sharing permission | Never |
+| Maintainer feedback review | Exactly one Q&A + rating + optional note | Off until separate review-sharing permission | Only with explicit training consent, and after a maintainer merged it |
 | Dataset contribution | Yes, exact reviewed content | Only after explicit contribution consent | Only after review approval |
 
-A thumbs-up/down rating is not a dataset contribution. Sharing one Q&A with maintainers is also not a dataset contribution and remains permanently non-training feedback. A shared conversation is not a dataset contribution. Only the dedicated **Dataset contribution** tab can submit content for training review.
+A thumbs-up/down rating is not a dataset contribution. Sharing one Q&A with maintainers is not one either: it has its own permission and its own review. A shared conversation is not a dataset contribution. Only the dedicated **Dataset contribution** tab can submit content for training review.
 
 ---
 
@@ -155,7 +155,7 @@ turning a monolithic file into the mutation authority:
 
 ```bash
 python -m _dataset.deduplicate \
-  --from-storage-config \
+  huggingface:lab/course-records \
   --contribution-cloud-merged
 ```
 
@@ -266,8 +266,8 @@ to paste into an issue or support message; the private receipt/code is not.
 CONTRIBUTION_REVIEW_MODE=provider-pr
 ```
 
-The proxy opens the Primary provider's normal review object. Maintainers use the
-provider UI they already know. No custom review dashboard is required.
+The proxy opens a pull request, or a merge request, in the repository of the site.
+Maintainers use the page of the platform that they know. No custom review dashboard is required.
 
 Benefits:
 
@@ -304,8 +304,7 @@ Look for:
 {
   "training": {
     "contribute_ready": true,
-    "contribution_review_mode": "provider-pr",
-    "canonical_branch": "main"
+    "contribution_review_mode": "provider-pr"
   }
 }
 ```
@@ -358,83 +357,18 @@ ledger when the review is opened. Status, update, merge, and withdrawal then use
 direct review lookup. Repository-wide PR/MR scanning remains only a bounded
 legacy/recovery fallback for receipts created before review locators were stored.
 
-## 7. Primary and Mirrors
+## 7. The repository of the site, and its copies
 
-`RECORD_STORAGE_TARGETS` may override the record authority with one Primary and
-several Mirrors. When that variable and legacy `TRAINING_DATASET_REPO` are both
-unset, the proxy uses its bundled `DEFAULT_RECORD_STORAGE_TARGETS` projection
-(HF Primary + GitHub Mirror) from `DEFAULT_TARGET_REGISTRY`. The registry's
-separate `github-learn-ai` publication Primary never receives contribution
-records.
-Exactly one target must have:
+The profile of a site names the repository for its records, and perhaps copies:
 
 ```json
-"role": "primary"
+"site": "https://github.com/lab/course",
+"records": ["huggingface", "github"]
 ```
 
-Only the **Primary** decides eligibility. Mirrors are not independent review authorities.
-
-Example:
-
-```json
-[
-  {
-    "id": "hf-primary",
-    "label": "Hugging Face Dataset",
-    "provider": "huggingface",
-    "role": "primary",
-    "repo": "example-org/assistant-contributions",
-    "branch": "main",
-    "paths": {
-      "feedback": "feedback",
-      "contributions": "contributions"
-    },
-    "token_env": "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY",
-    "token_type": "fine-grained",
-    "expose_links": true
-  },
-  {
-    "id": "github-mirror",
-    "label": "GitHub Mirror",
-    "provider": "github",
-    "role": "mirror",
-    "repo": "example-org/assistant-records",
-    "branch": "main",
-    "paths": {
-      "feedback": "feedback",
-      "contributions": "contributions"
-    },
-    "token_env": "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR",
-    "expose_links": true
-  }
-]
-```
-
-With this topology:
-
-```text
-Submit
-  |
-  v
-Hugging Face PRIMARY
-  |
-  v
-HF Pull Request   <- review authority
-  |
-  | merge
-  v
-HF main           <- eligible authority
-
-GitHub MIRROR     <- not an independent approval authority
-```
-
-Do **not** expect one user submission to create a review on every mirror. That
-would create conflicting eligibility decisions.
-
-Current implementation also does not synchronously fan a maintainer's external
-provider-UI merge out to all Mirrors. If immediate mirror convergence is required,
-run an explicit post-merge reconciliation/replication process or operate with a
-single Primary during the review stage.
+Only the first place decides eligibility: that is where the review is, and where merging counts. A
+copy has no reviews. A job fills it with what was merged, whoever merged it and wherever. How to set
+this up is in [`storage.md`](./storage.md).
 
 ---
 
@@ -451,18 +385,6 @@ User questions, answers, names, page titles, and notes are not used in branch or
 review titles.
 
 ### Hugging Face
-
-Primary configuration:
-
-```json
-{
-  "provider": "huggingface",
-  "role": "primary",
-  "repo": "example-org/assistant-contributions",
-  "branch": "main",
-  "token_env": "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY"
-}
-```
 
 Review location:
 
@@ -520,8 +442,8 @@ Reviewer actions:
 - **Merge** -> eligible.
 - **Close** -> not accepted.
 
-For self-managed GitLab, only the GitLab target supports a validated custom
-`api_base`.
+A GitLab of your own can be the place, too:
+`"gitlab:https://git.example.org/lab/answers"`.
 
 Official reference:
 
@@ -629,9 +551,9 @@ intentionally duplicating the contribution.
 Check:
 
 - `CONTRIBUTION_REVIEW_MODE=provider-pr`;
-- Primary token exists;
-- token has write/review permissions;
-- repository ID and branch are correct;
+- the startup log says `key=verified` or `key=unverified` for the place;
+- the key may write files and open reviews;
+- the branch exists;
 - repository allows PR/MR creation;
 - proxy logs show a bounded reason code, not secret values.
 
@@ -681,8 +603,7 @@ provider write credentials.
 | Variable | Typical value | Why |
 |---|---|---|
 | `CONTRIBUTION_REVIEW_MODE` | `provider-pr` | Use native repository review |
-| `RECORD_STORAGE_TARGETS` | JSON array | Primary/mirror topology and token **names** |
-| `TRAINING_DATASET_REPO` | `org/repo` | Legacy HF-only repository identifier |
+| `RECORD_STORAGE`, `RECORD_SITE` | `huggingface`, `https://github.com/lab/course` | The place for sites whose profile names none |
 | `ALLOWED_MODELS` | comma-separated IDs | Exact model admission list |
 | `HF_SPACES_MODEL_NAMESPACES` | `example-org` | Path-2 namespace routing |
 | `ALLOWED_ORIGINS` | exact browser origins | Custom docs sites |
@@ -694,74 +615,17 @@ provider write credentials.
 | Secret | Purpose |
 |---|---|
 | `HF_TOKEN` | model inference credential |
-| `AI_RECORD_STORAGE_TOKEN_HF_PRIMARY` | example HF repository write credential |
-| `AI_RECORD_STORAGE_TOKEN_GITHUB_PRIMARY` | example GitHub Primary credential |
-| `AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR` | example GitHub Mirror credential |
-| `AI_RECORD_STORAGE_TOKEN_GITLAB_*` | GitLab target credential |
-| `AI_RECORD_STORAGE_TOKEN_BITBUCKET_*` | Bitbucket target credential |
+| `RECORD_HF_TOKEN`, `RECORD_GITHUB_TOKEN`, `RECORD_GITLAB_TOKEN`, `RECORD_BITBUCKET_TOKEN` | the key that writes records, one for each platform in use |
 | `CONTRIBUTION_REVIEW_TOKEN` | optional API-driven merge/promotion capability |
 | `CONTRIBUTION_LEDGER_KEY_SECRET` | shared Redis receipt pseudonymization key |
 
-`RECORD_STORAGE_TARGETS` contains only a `token_env` name such as:
-
-```json
-"token_env": "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY"
-```
-
-Never put the corresponding token value inside the JSON.
-
 ---
 
-## 11. Minimal deployment recipes
+## 11. A minimal deployment
 
-### Hugging Face Primary only
-
-Variables:
-
-```text
-CONTRIBUTION_REVIEW_MODE=provider-pr
-RECORD_STORAGE_TARGETS=[{"id":"hf-primary","label":"Hugging Face Dataset","provider":"huggingface","role":"primary","repo":"example-org/assistant-contributions","branch":"main","paths":{"feedback":"feedback","contributions":"contributions"},"token_env":"AI_RECORD_STORAGE_TOKEN_HF_PRIMARY","token_type":"fine-grained","expose_links":true}]
-```
-
-Secrets:
-
-```text
-AI_RECORD_STORAGE_TOKEN_HF_PRIMARY=<repo-scoped write token>
-```
-
-### GitHub Primary only
-
-Variables:
-
-```text
-CONTRIBUTION_REVIEW_MODE=provider-pr
-RECORD_STORAGE_TARGETS=[{"id":"github-primary","label":"GitHub Records","provider":"github","role":"primary","repo":"example-org/assistant-records","branch":"main","paths":{"feedback":"feedback","contributions":"contributions"},"token_env":"AI_RECORD_STORAGE_TOKEN_GITHUB_PRIMARY","expose_links":true}]
-```
-
-Secrets:
-
-```text
-AI_RECORD_STORAGE_TOKEN_GITHUB_PRIMARY=<repo-scoped token>
-```
-
-### Hugging Face Primary + GitHub Mirror
-
-Variables:
-
-```text
-CONTRIBUTION_REVIEW_MODE=provider-pr
-RECORD_STORAGE_TARGETS=[{"id":"hf-primary","label":"Hugging Face Dataset","provider":"huggingface","role":"primary","repo":"example-org/assistant-contributions","branch":"main","paths":{"feedback":"feedback","contributions":"contributions"},"token_env":"AI_RECORD_STORAGE_TOKEN_HF_PRIMARY","token_type":"fine-grained","expose_links":true},{"id":"github-mirror","label":"GitHub Mirror","provider":"github","role":"mirror","repo":"example-org/assistant-records","branch":"main","paths":{"feedback":"feedback","contributions":"contributions"},"token_env":"AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR","expose_links":true}]
-```
-
-Secrets:
-
-```text
-AI_RECORD_STORAGE_TOKEN_HF_PRIMARY=<HF repository write token>
-AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR=<GitHub repository token>
-```
-
-The HF Primary receives the review. The GitHub Mirror does not independently
-approve or reject it.
+1. In the profile of the site: `"site"` and `"records"`, as in part 7.
+2. In the Space, as a secret: the key of the platform, for example `RECORD_HF_TOKEN`.
+3. `CONTRIBUTION_REVIEW_MODE=provider-pr` is the default.
 
 ---
 
@@ -771,12 +635,11 @@ Before inviting real contributions:
 
 - [ ] `GET /` reports `contribute_ready: true`.
 - [ ] `contribution_review_mode` is `provider-pr` if native review is intended.
-- [ ] Exactly one storage target has `role: primary`.
-- [ ] The Primary repository exists and the configured branch exists.
+- [ ] The startup log has one line for the place, with `key=verified` or `key=unverified`.
+- [ ] The repository has the branch `main`.
 - [ ] Provider tokens are Secrets, not `conf.py` values.
-- [ ] `RECORD_STORAGE_TARGETS` contains token env-var names, never token values.
 - [ ] The dataset/repository is private if submissions may contain non-public material.
-- [ ] A synthetic submission creates a real PR/MR on the Primary.
+- [ ] A synthetic submission creates a real PR/MR in the repository of the site.
 - [ ] The contribution is absent from canonical `main` before merge.
 - [ ] Closing/declining the review leaves it training-ineligible.
 - [ ] Merging the review makes **Check status** report approved/eligible.
@@ -805,12 +668,12 @@ CONTRIBUTION_REVIEW_MODE=provider-pr
 
 and restart the service.
 
-If it already says `provider-pr`, check the Primary token/repository permissions
-and server logs for `contribute.review_open_fail`.
+If it already says `provider-pr`, check the startup log for the place
+and the server log for `contribute.review_open_fail`.
 
-### The review exists on HF but not on the GitHub Mirror
+### The review is in the repository, but not in its copy
 
-Expected when HF is Primary. Only the Primary owns review authority.
+Right: a copy has no reviews. What is merged reaches it with the next run of its job.
 
 ### The review was merged manually, but the browser still says IN REVIEW
 
@@ -826,20 +689,10 @@ Provider close/decline is represented by the safe `reviewStatus` while the pendi
 receipt remains manageable until deletion/expiry. The browser intentionally renders
 this combination as **NOT ACCEPTED** and it remains `trainingEligible=false`.
 
-### `dataset_repo` is null on `/`
+### `contribute_ready` is false on `/`
 
-When `RECORD_STORAGE_TARGETS` is active, `training.dataset_repo` is the legacy
-single-HF field and may be null. Use:
-
-```json
-"storage": {
-  "configured": true,
-  "target_count": 1,
-  "primary_ready": true
-}
-```
-
-as the provider-neutral readiness signal.
+The place of the asking site cannot be written to. The startup log says why:
+`Place for records: provider=… key=denied`, see [`storage.md`](./storage.md).
 
 ### Startup says receipt backend is `memory`
 
@@ -856,7 +709,7 @@ These are architecture requirements, not optional UX preferences:
 1. Provider write tokens are server-side only.
 2. `main` (or the configured canonical branch) is the eligibility authority.
 3. An open PR/MR is never training eligible.
-4. Mirrors never independently decide eligibility.
+4. A copy never decides eligibility.
 5. Generic page feedback and local Assistant ratings cannot silently become training content.
 6. Dataset content requires explicit, versioned contribution consent.
 7. The reader sees the exact JSON before submission.
@@ -873,7 +726,7 @@ These are architecture requirements, not optional UX preferences:
 - [The extension README](../../README.md) — extension overview and first setup.
 - [`_example_conf.py`](../../_example_conf.py) — Sphinx configuration reference.
 - [The proxy README](../README.md) — proxy deployment and Variables/Secrets.
-- [`storage.md`](./storage.md) — deep multi-store operations, migration, deduplication, and provider details.
+- [`storage.md`](./storage.md) — the repositories, their keys and copies, and one clean file of all records.
 - [`feedback-review.md`](./feedback-review.md) — local ratings, Q&A review and page feedback.
 - [`deduplicate.py`](./deduplicate.py) — canonical dataset reader/deduplicator (`python -m _dataset.deduplicate`).
 

@@ -311,7 +311,7 @@ def test_dev_proxy_is_loopback_plus_exact_origin_and_prebuffer_content_length_ga
 def test_discovery_default_reports_same_cors_policy_as_runtime(monkeypatch):
     monkeypatch.delenv("ALLOWED_ORIGINS", raising=False)
     # Source-level assertion prevents a reload from disturbing the shared app module.
-    src = (PROXY / "_space" / "_utils" / "_shared_logic.py").read_text(encoding="utf-8")
+    src = (PROXY / "_space" / "_server.py").read_text(encoding="utf-8")
     assert 'os.environ.get("ALLOWED_ORIGINS", "")' in src
 
 

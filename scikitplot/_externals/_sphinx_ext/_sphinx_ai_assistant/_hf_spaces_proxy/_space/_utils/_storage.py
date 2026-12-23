@@ -6,12 +6,23 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 """
-Provider-neutral record storage for the sphinx AI assistant proxy.
+Where the proxy keeps what readers give: ratings with their answer, and conversations.
 
-The browser never receives storage credentials.  A canonical UTF-8 payload is
-written to one primary repository and, optionally, mirrored to additional
-repositories.  Existing TRAINING_DATASET_REPO/HF_* deployments are synthesized
-as a single Hugging Face primary target by :func:`load_storage_targets`.
+A place is a repository, on Hugging Face, GitHub, GitLab or Bitbucket. Each site has its own.
+What a reader sends is proposed there as a file, and a person merges it or not.
+
+Notes
+-----
+**User notes.** A place is written as one word, ``huggingface``; the name follows from the
+site: ``lab/course-records``. What comes after the first word is a copy. The proxy does not
+write to copies: the main repository fills them with Git, so they have everything that was
+merged and lose what was taken back. The rules, the names and the job:
+https://github.com/scikit-plots/scikit-plots/blob/main/maintenances/_externals/_sphinx_ext/_notes/STORAGE.md
+
+The browser never gets a key.
+
+**Developer notes.** :func:`read_place` turns words into a :class:`StorageTarget`,
+:class:`RecordStore` writes to it, :class:`RecordStores` knows which site has which.
 """
 
 from __future__ import annotations
@@ -19,33 +30,34 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
-import inspect
 import json
 import os
 import re
 import sys
 import threading
 import time
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
-from typing import Any, Literal
-from urllib.parse import quote, urlencode, urlsplit
+from typing import Any, Iterator, Literal, NamedTuple
+from urllib.parse import quote, urlencode
 
 import httpx
 
+from .._page_feedback._stores import PLATFORMS, SITE, Store, StoreError, stores
 from ._shared_logic import _resolve_first_env_value
 
 Provider = Literal["huggingface", "github", "gitlab", "bitbucket"]
-Role = Literal["primary", "mirror"]
+#: What a reader can give; each has a folder of its own.
+Kind = Literal["feedback", "contributions"]
 
-_MAX_TARGETS = 8
-_MAX_REPO = 240
-_MAX_BRANCH = 120
-_MAX_PATH = 240
-_TOKEN_ENV_RE = re.compile(r"^AI_RECORD_STORAGE_TOKEN_[A-Z0-9_]{1,80}$")
-_ID_RE = re.compile(r"^[a-z][a-z0-9_-]{0,47}$")
-_SEG_RE = re.compile(r"^[A-Za-z0-9._-]+$")
-_ALLOWED_PROVIDERS = {"huggingface", "github", "gitlab", "bitbucket"}
+#: The names of the key of each platform. The first one that has a value is used.
+TOKEN_ENVS: dict[str, tuple[str, ...]] = {
+    "huggingface": ("RECORD_HF_TOKEN", "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY"),
+    "github": ("RECORD_GITHUB_TOKEN", "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR"),
+    "gitlab": ("RECORD_GITLAB_TOKEN",),
+    "bitbucket": ("RECORD_BITBUCKET_TOKEN",),
+}
+
 _TRANSIENT_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
 _CONTROL_RESPONSE_DEFAULT = 4 * 1024 * 1024
 _CONTROL_RESPONSE_HARD_MAX = 16 * 1024 * 1024
@@ -65,40 +77,6 @@ def _control_response_limit() -> int:
     except ValueError:
         value = _CONTROL_RESPONSE_DEFAULT
     return max(1024, min(_CONTROL_RESPONSE_HARD_MAX, value))
-
-
-def _safe_gitlab_api_base(value: Any) -> str:
-    raw = str(value or "").strip().rstrip("/")
-    if not raw:
-        return "https://gitlab.com/api/v4"
-    if any(
-        ord(ch) < 0x20  # ruff: ignore[magic-value-comparison]
-        or ord(ch) == 0x7F  # ruff: ignore[magic-value-comparison]
-        for ch in raw
-    ):
-        raise StorageConfigError("TARGET_API_BASE")
-    try:
-        parsed = urlsplit(raw)
-    except Exception as exc:
-        raise StorageConfigError("TARGET_API_BASE") from exc
-    if parsed.scheme.lower() != "https" or not parsed.hostname:
-        raise StorageConfigError("TARGET_API_BASE")
-    if (
-        parsed.username is not None
-        or parsed.password is not None
-        or parsed.query
-        or parsed.fragment
-    ):
-        raise StorageConfigError("TARGET_API_BASE")
-    if ".." in [seg for seg in parsed.path.split("/") if seg]:
-        raise StorageConfigError("TARGET_API_BASE")
-    if "\\" in parsed.path:
-        raise StorageConfigError("TARGET_API_BASE")
-    try:
-        _ = parsed.port
-    except ValueError as exc:
-        raise StorageConfigError("TARGET_API_BASE") from exc
-    return raw
 
 
 class _BoundedSyncStream(httpx.SyncByteStream):
@@ -172,10 +150,6 @@ def _with_bounded_hf_client(call):
             hf_http.set_client_factory(previous)
 
 
-class StorageConfigError(ValueError):
-    """Raised for invalid server-side storage target configuration."""
-
-
 class StorageWriteError(RuntimeError):
     """Raised when a storage target cannot persist a record."""
 
@@ -191,57 +165,150 @@ class StorageWriteError(RuntimeError):
 _SLOTS = {"slots": True} if sys.version_info >= (3, 10) else {}
 
 
-@dataclass(**_SLOTS)
+@dataclass(frozen=True, **_SLOTS)
 class StorageTarget:
-    id: str
-    label: str
+    """
+    One repository that the proxy writes to.
+
+    Attributes
+    ----------
+    provider : str
+        A key of :data:`TOKEN_ENVS`.
+    repo, branch, folder : str
+        Where in the platform. An empty folder is the top of the repository.
+    server : str
+        ``https://host`` of a GitLab of one's own, else empty.
+    """
+
     provider: Provider
-    role: Role
     repo: str
     branch: str = "main"
-    feedback_path: str = "feedback"
-    contributions_path: str = "contributions"
-    token_env: str | tuple[str, ...] = ""
-    token_type: str = "unknown"  # ruff: ignore[hardcoded-password-string]
-    expose_links: bool = True
-    api_base: str = ""
+    folder: str = ""
+    server: str = ""
+
+    @property
+    def id(self) -> str:
+        """The place as a word; :func:`read_place` reads it again."""
+        name = f"{self.server}/{self.repo}" if self.server else self.repo
+        folder = f":{self.folder}" if self.folder else ""
+        return f"{self.provider}:{name}@{self.branch}{folder}"
 
     @property
     def token(self) -> str:
-        return _resolve_first_env_value(self.token_env)[0]
+        """The key of the platform, or ""."""
+        return _resolve_first_env_value(TOKEN_ENVS[self.provider])[0]
 
     @property
-    def active_token_env(self) -> str:
-        """Return the env name currently supplying the token, without its value."""
-        return _resolve_first_env_value(self.token_env)[1]
+    def api_base(self) -> str:
+        """The API of the GitLab server."""
+        return f"{self.server or 'https://gitlab.com'}/api/v4"
 
-    def folder_for(self, kind: str) -> str:
-        return self.feedback_path if kind == "feedback" else self.contributions_path
+    def folder_for(self, kind: Kind) -> str:
+        """Return the folder of one kind of record."""
+        return f"{self.folder}/{kind}" if self.folder else kind
+
+
+class Place(NamedTuple):
+    """The repository that a site writes to, and those that are filled from it."""
+
+    target: StorageTarget
+    copies: tuple[Store, ...] = ()
+
+
+def read_place(places=None, *, site: str = "") -> Place:
+    """
+    Read where the records of one site are kept.
+
+    Parameters
+    ----------
+    places : str or sequence of str, optional
+        Words, or one text with commas between them. The first is the main place, the others
+        are its copies.
+
+        - ``huggingface``, ``github``, ``gitlab``, ``bitbucket``: the repository
+          ``<owner>/<site>-records`` there;
+        - ``huggingface:lab``, ``huggingface:lab/answers``: another owner, this repository;
+        - ``gitlab:https://git.example.org/lab/answers``: this repository on a GitLab of
+          one's own;
+        - ``site@main:docs/_records``: a folder in the repository of the site.
+
+        By default the platform of the site.
+    site : str, optional
+        The address of the repository of the site, ``https://github.com/lab/course``. A place
+        that is named after the site needs it.
+
+    Returns
+    -------
+    Place
+
+    Raises
+    ------
+    StoreError
+        When a word cannot be read, or the proxy cannot propose a file there.
+
+    See Also
+    --------
+    .._page_feedback._stores.stores : The rule for names.
+
+    Examples
+    --------
+    >>> place = read_place("huggingface, github", site="https://github.com/lab/course")
+    >>> place.target.id
+    'huggingface:lab/course-records@main'
+    >>> [copy.label for copy in place.copies]
+    ['GitHub: lab/course-records-backup']
+    """
+    words = places.split(",") if isinstance(places, str) else places
+    main, *copies = stores("records", words, site=site)
+    if main.platform not in TOKEN_ENVS:
+        raise StoreError(
+            f"records: nothing can be proposed on {main.label}; write one of "
+            f"{', '.join(TOKEN_ENVS)}. A repository elsewhere can be a copy, after it"
+        )
+    if main.server and main.platform != "gitlab":
+        raise StoreError(
+            f"records: of servers of one's own only GitLab, not {main.label}"
+        )
+    if words and words[0].strip().startswith(SITE) and not main.folder:
+        raise StoreError(
+            f"records: say in which folder of the site, for example {SITE}@main:docs/_records"
+        )
+    for copy in copies:
+        if copy.platform not in PLATFORMS:
+            raise StoreError(
+                f"records: {copy.label} is no repository; the main one fills its copies with Git"
+            )
+    return Place(
+        StorageTarget(
+            main.platform, main.repository, main.branch, main.folder, main.server
+        ),
+        tuple(copies),
+    )
 
 
 @dataclass(**_SLOTS)
 class TargetRuntimeState:
-    status: str = "configured"
+    """What the proxy knows about a place since it started."""
+
     write_capability: str = "unknown"
     failures: int = 0
     open_until: float = 0.0
     last_error_code: str = ""
     last_success_ms: int | None = None
     last_failure_ms: int | None = None
-    pending_retries: int = 0
 
 
 @dataclass(**_SLOTS)
 class StorageReceipt:
-    accepted: bool
+    """A record that was written: its number, its place and its path there."""
+
     record_id: str
-    primary: str | None
-    mirrors: dict[str, str] = field(default_factory=dict)
-    # Exact logical record path per configured target.  Paths are control-plane
-    # metadata used for best-effort current-view removal after participant
-    # withdrawal.  Removing these files creates another repository commit and
-    # therefore does NOT imply physical erasure from Git/provider history.
-    paths: dict[str, str] = field(default_factory=dict)
+    place: str
+    path: str
+
+    def storage_metadata(self) -> dict[str, Any]:
+        """Return what the receipt of the reader keeps about it. No key, no content."""
+        return {"recordId": self.record_id, "paths": {self.place: self.path}}
 
 
 @dataclass(**_SLOTS)
@@ -261,10 +328,9 @@ class ReviewReceipt:
     path: str
 
     def storage_metadata(self) -> dict[str, Any]:
+        """Return what the receipt of the reader keeps about it. No key, no content."""
         return {
             "recordId": self.record_id,
-            "primary": self.review_url or None,
-            "mirrors": {},
             "paths": {self.target_id: self.path},
             "review": {
                 "provider": self.provider,
@@ -342,188 +408,6 @@ def feedback_review_title_for(receipt_id: str) -> str:
     return f"Feedback review {feedback_review_key_for(receipt_id)}"
 
 
-def _safe_id(value: Any, fallback: str) -> str:
-    s = str(value or "").strip().lower()
-    if _ID_RE.fullmatch(s):
-        return s
-    if fallback and _ID_RE.fullmatch(fallback):
-        return fallback
-    raise StorageConfigError("TARGET_ID")
-
-
-def _safe_repo(value: Any, provider: str = "") -> str:
-    s = str(value or "").strip().strip("/")
-    if not s or len(s) > _MAX_REPO:
-        raise StorageConfigError("TARGET_REPO")
-    parts = s.split("/")
-    # GitLab project paths may contain nested groups. The other supported
-    # providers use an owner/workspace + repository pair.
-    if provider == "gitlab":  # ruff: ignore[if-else-block-instead-of-if-exp]
-        valid_count = 2 <= len(parts) <= 8  # ruff: ignore[magic-value-comparison]
-    else:
-        valid_count = len(parts) == 2  # ruff: ignore[magic-value-comparison]
-    if not valid_count or any(not p or not _SEG_RE.fullmatch(p) for p in parts):
-        raise StorageConfigError("TARGET_REPO")
-    return s
-
-
-def _safe_branch(value: Any) -> str:
-    s = str(value or "main").strip()
-    if not s or len(s) > _MAX_BRANCH or any(c in s for c in "\\\r\n\x00"):
-        raise StorageConfigError("TARGET_BRANCH")
-    if s.startswith(("-", "/")) or ".." in s or s.endswith("/"):
-        raise StorageConfigError("TARGET_BRANCH")
-    return s
-
-
-def _safe_folder(value: Any, default: str) -> str:
-    s = str(value if value is not None else default).strip().strip("/")
-    if not s or len(s) > _MAX_PATH or "\\" in s or "\x00" in s:
-        raise StorageConfigError("TARGET_PATH")
-    parts = s.split("/")
-    if len(parts) > 12 or any(  # ruff: ignore[magic-value-comparison]
-        p in {"", ".", ".."} or not _SEG_RE.fullmatch(p) for p in parts
-    ):
-        raise StorageConfigError("TARGET_PATH")
-    return s
-
-
-def _safe_token_env(value: Any) -> str | tuple[str, ...]:
-    """Validate one token env name or an ordered fallback list.
-
-    All configurable record-storage credential aliases remain constrained to
-    ``AI_RECORD_STORAGE_TOKEN_*`` so a storage target cannot borrow unrelated
-    process secrets. Lists are bounded, de-duplicated, and preserve precedence.
-    """
-    if isinstance(value, str):
-        name = value.strip()
-        if not name or not _TOKEN_ENV_RE.fullmatch(name):
-            raise StorageConfigError("TARGET_TOKEN_ENV")
-        return name
-    if (
-        not isinstance(value, (list, tuple))  # lint
-        or not 1 <= len(value) <= 4  # ruff: ignore[magic-value-comparison]
-    ):
-        raise StorageConfigError("TARGET_TOKEN_ENV")
-    names: list[str] = []
-    seen: set[str] = set()
-    for raw_name in value:
-        if not isinstance(raw_name, str):
-            raise StorageConfigError("TARGET_TOKEN_ENV")
-        name = raw_name.strip()
-        if not name or not _TOKEN_ENV_RE.fullmatch(name):
-            raise StorageConfigError("TARGET_TOKEN_ENV")
-        if name not in seen:
-            seen.add(name)
-            names.append(name)
-    if not names:
-        raise StorageConfigError("TARGET_TOKEN_ENV")
-    return tuple(names)
-
-
-def _normalize_token_type(value: Any) -> str:
-    s = str(value or "unknown").strip().lower().replace("_", "-")
-    if s in {"finegrained", "fine-grained"}:
-        return "fine-grained"
-    return s if s in {"read", "write", "unknown"} else "unknown"
-
-
-def _parse_target(raw: dict[str, Any], index: int) -> StorageTarget:
-    provider = str(raw.get("provider") or "").strip().lower()
-    if provider not in _ALLOWED_PROVIDERS:
-        raise StorageConfigError("TARGET_PROVIDER")
-    role = (
-        str(raw.get("role") or ("primary" if index == 0 else "mirror")).strip().lower()
-    )
-    if role not in {"primary", "mirror"}:
-        raise StorageConfigError("TARGET_ROLE")
-    fallback_id = f"{provider}-{index + 1}"
-    target_id = _safe_id(raw.get("id"), fallback_id)
-    label = str(raw.get("label") or target_id).strip()[:96] or target_id
-    paths = raw.get("paths") if isinstance(raw.get("paths"), dict) else {}
-    token_env = _safe_token_env(raw.get("token_env"))
-    _token_value, active_token_env = _resolve_first_env_value(token_env)
-    token_type_env = active_token_env
-    if not token_type_env:
-        token_type_env = token_env if isinstance(token_env, str) else token_env[0]
-    token_type = _normalize_token_type(
-        raw.get("token_type") or os.environ.get(token_type_env + "_TYPE")
-    )
-    raw_api_base = raw.get("api_base")
-    if provider == "gitlab":
-        api_base = _safe_gitlab_api_base(raw_api_base)
-    else:
-        if str(raw_api_base or "").strip():
-            raise StorageConfigError("TARGET_API_BASE_UNSUPPORTED")
-        api_base = ""
-    return StorageTarget(
-        id=target_id,
-        label=label,
-        provider=provider,  # type: ignore[arg-type]
-        role=role,  # type: ignore[arg-type]
-        repo=_safe_repo(raw.get("repo"), provider),
-        branch=_safe_branch(raw.get("branch")),
-        feedback_path=_safe_folder(paths.get("feedback"), "feedback"),
-        contributions_path=_safe_folder(paths.get("contributions"), "contributions"),
-        token_env=token_env,
-        token_type=token_type,
-        expose_links=raw.get("expose_links", True) is not False,
-        api_base=api_base,
-    )
-
-
-def load_storage_targets(
-    raw_json: str,
-    *,
-    legacy_repo: str = "",
-    legacy_token: str = "",
-    legacy_token_type: str = "unknown",  # ruff: ignore[hardcoded-password-default]
-) -> list[StorageTarget]:
-    """Parse configured targets or synthesize the legacy HF target."""
-    raw_json = (raw_json or "").strip()
-    targets: list[StorageTarget] = []
-    if raw_json:
-        try:
-            data = json.loads(raw_json)
-        except Exception as exc:  # noqa: BLE001
-            raise StorageConfigError("TARGETS_JSON") from exc
-        if not isinstance(data, list) or not 1 <= len(data) <= _MAX_TARGETS:
-            raise StorageConfigError("TARGETS_COUNT")
-        seen: set[str] = set()
-        for i, item in enumerate(data):
-            if not isinstance(item, dict):
-                raise StorageConfigError("TARGET_OBJECT")
-            target = _parse_target(item, i)
-            if target.id in seen:
-                raise StorageConfigError("TARGET_DUPLICATE")
-            seen.add(target.id)
-            targets.append(target)
-        primaries = [t for t in targets if t.role == "primary"]
-        if len(primaries) != 1:
-            raise StorageConfigError("TARGET_PRIMARY_COUNT")
-        return targets
-
-    # 100% backwards-compatible legacy synthesis.  We cannot reference the
-    # actual token value from a synthetic env name, so mirror it into a private
-    # process env slot used only by this module.
-    if legacy_repo:
-        env_name = "AI_RECORD_STORAGE_TOKEN_LEGACY_HF"
-        if legacy_token:
-            os.environ[env_name] = legacy_token
-        return [
-            StorageTarget(
-                id="hf-primary",
-                label="Hugging Face Dataset",
-                provider="huggingface",
-                role="primary",
-                repo=_safe_repo(legacy_repo, "huggingface"),
-                token_env=env_name,
-                token_type=_normalize_token_type(legacy_token_type),
-            )
-        ]
-    return []
-
-
 def _github_content_bytes(payload: Any) -> bytes | None:
     """
     Decode the file content of a GitHub contents-API response.
@@ -564,57 +448,34 @@ def _github_content_bytes(payload: Any) -> bytes | None:
     return decoded
 
 
-def _repo_parts(repo: str) -> tuple[str, str]:
-    return tuple(repo.split("/", 1))  # type: ignore[return-value]
-
-
-def public_links(target: StorageTarget) -> dict[str, str]:
-    """Return public browser links without exposing credentials."""
-    if not target.expose_links:
-        return {}
-    owner, repo = _repo_parts(target.repo)
-    b = quote(target.branch, safe="")
-    fp = quote(target.feedback_path, safe="/")
-    cp = quote(target.contributions_path, safe="/")
-    if target.provider == "huggingface":
-        root = f"https://huggingface.co/datasets/{quote(owner)}/{quote(repo)}"
-        return {
-            "root": root,
-            "feedback": f"{root}/tree/{b}/{fp}",
-            "contributions": f"{root}/tree/{b}/{cp}",
-        }
-    if target.provider == "github":
-        root = f"https://github.com/{quote(owner)}/{quote(repo)}"
-        return {
-            "root": root,
-            "feedback": f"{root}/tree/{b}/{fp}",
-            "contributions": f"{root}/tree/{b}/{cp}",
-        }
+def _repository_api(target: StorageTarget) -> tuple[str, dict[str, str]]:
+    """Return the address of a repository in the API of its platform, and who asks."""
     if target.provider == "gitlab":
-        # Public links default to gitlab.com even when a custom API base is
-        # configured; self-managed instances can supply `public_base` in a
-        # future schema version without exposing credentials.
-        root = f"https://gitlab.com/{quote(owner)}/{quote(repo)}"
-        return {
-            "root": root,
-            "feedback": f"{root}/-/tree/{b}/{fp}",
-            "contributions": f"{root}/-/tree/{b}/{cp}",
-        }
-    root = f"https://bitbucket.org/{quote(owner)}/{quote(repo)}"
-    return {
-        "root": root,
-        "feedback": f"{root}/src/{b}/{fp}",
-        "contributions": f"{root}/src/{b}/{cp}",
-    }
+        project = quote(target.repo, safe="")
+        return f"{target.api_base}/projects/{project}", {"PRIVATE-TOKEN": target.token}
+    headers = {"Authorization": f"Bearer {target.token}", "Accept": "application/json"}
+    if target.provider == "bitbucket":
+        return (
+            f"https://api.bitbucket.org/2.0/repositories/{quote(target.repo)}",
+            headers,
+        )
+    headers["Accept"] = "application/vnd.github+json"
+    headers["X-GitHub-Api-Version"] = "2022-11-28"
+    return f"https://api.github.com/repos/{quote(target.repo)}", headers
+
+
+def _dated_path(target: StorageTarget, kind: Kind, name: str, now: float | None) -> str:
+    """Return the path of a record that came at *now*."""
+    day = datetime.fromtimestamp(now or time.time(), tz=timezone.utc)
+    prefix = "fb" if kind == "feedback" else "ct"
+    return f"{target.folder_for(kind)}/{day:%Y/%m/%d}/{prefix}_{name}.jsonl"
 
 
 def canonical_record_path(
-    target: StorageTarget, kind: str, record_id: str, now: float | None = None
+    target: StorageTarget, kind: Kind, record_id: str, now: float | None = None
 ) -> str:
-    dt = datetime.fromtimestamp(now or time.time(), tz=timezone.utc)
-    folder = target.folder_for(kind)
-    prefix = "fb" if kind == "feedback" else "ct"
-    return f"{folder}/{dt:%Y/%m/%d}/{prefix}_{record_id}.jsonl"
+    """Return the path of a record that is named after its content."""
+    return _dated_path(target, kind, record_id, now)
 
 
 def review_record_path(
@@ -627,498 +488,275 @@ def review_record_path(
     ref instead of accumulating one content-addressed file per resubmission.
     The receipt itself never appears in the path; :func:`review_key_for` hashes it.
     """
-    dt = datetime.fromtimestamp(now or time.time(), tz=timezone.utc)
-    folder = target.folder_for("contributions")
-    return f"{folder}/{dt:%Y/%m/%d}/ct_{review_key_for(receipt_id)}.jsonl"
+    return _dated_path(target, "contributions", review_key_for(receipt_id), now)
 
 
 def feedback_review_record_path(
     target: StorageTarget, receipt_id: str, now: float | None = None
 ) -> str:
     """Return the stable canonical path owned by one reviewable feedback item."""
-    dt = datetime.fromtimestamp(now or time.time(), tz=timezone.utc)
-    folder = target.folder_for("feedback")
-    return f"{folder}/{dt:%Y/%m/%d}/fb_{feedback_review_key_for(receipt_id)}.jsonl"
+    return _dated_path(target, "feedback", feedback_review_key_for(receipt_id), now)
 
 
 def record_id_for(content: bytes) -> str:
+    """Return the number of a record, made from its content."""
     return hashlib.sha256(content).hexdigest()[:24]
 
 
-class StorageCoordinator:
-    """Persist canonical records to a primary target and optional mirrors."""
+class _Names(NamedTuple):
+    """How the review of one receipt is called at the platform."""
 
-    def __init__(
-        self, targets: list[StorageTarget], client: httpx.AsyncClient | None = None
-    ) -> None:
-        self.targets = targets
+    key: str
+    branch: str
+    title: str
+
+
+def _names_for(kind: Kind, receipt_id: str) -> _Names:
+    if kind == "feedback":
+        return _Names(
+            feedback_review_key_for(receipt_id),
+            feedback_review_branch_for(receipt_id),
+            feedback_review_title_for(receipt_id),
+        )
+    return _Names(
+        review_key_for(receipt_id),
+        review_branch_for(receipt_id),
+        review_title_for(receipt_id),
+    )
+
+
+#: What an answer says about the key. Platforms also answer 404 for a repository that the
+#: key cannot see.
+_REFUSALS = {401: "denied", 403: "denied", 404: "not-found"}
+#: What makes a place one that cannot be written to.
+_SHUT = frozenset({"missing-token", *_REFUSALS.values()})
+#: After this many seconds a place that took nothing is asked once more.
+_ASK_AGAIN_SECONDS = 300.0
+
+
+class RecordStore:
+    """
+    One repository with the records of one site, or of several that share it.
+
+    Parameters
+    ----------
+    place : Place
+        From :func:`read_place`.
+    client : httpx.AsyncClient, optional
+        Set by the server when it starts.
+
+    Notes
+    -----
+    **Developer notes.** One request at a time goes to a repository: two commits at once
+    refuse each other at every platform. There is no queue of failed writes. A record is
+    accepted when the repository has it, and copies are not written here.
+    """
+
+    def __init__(self, place: Place, client: httpx.AsyncClient | None = None) -> None:
+        self.target, self.copies = place
         self.client = client
-        self._locks = {t.id: asyncio.Lock() for t in targets}
-        self._state = {t.id: TargetRuntimeState() for t in targets}
+        self.state = TargetRuntimeState()
+        self._lock = asyncio.Lock()
         self._max_attempts = 2
         self._circuit_seconds = 60.0
-        self._background_tasks: set[asyncio.Task[Any]] = set()
-        # A withdrawal must not allow an already-scheduled degraded-mirror retry
-        # to resurrect the original eligible file after current-view removal.
-        self._suppressed_retry_record_ids: set[str] = set()
+        self._asked = 0.0
+        self._asking: asyncio.Task[None] | None = None
 
-    @property
-    def primary(self) -> StorageTarget | None:
-        return next((t for t in self.targets if t.role == "primary"), None)
-
-    def primary_ready(self) -> bool:
-        target = self.primary
-        if target is None or not target.token:
-            return False
-        state = self._state[target.id]
-        return state.write_capability not in {
-            "missing-token",
-            "denied",
-            "denied-read-token",
-        }
+    def ready(self) -> bool:
+        """Tell whether a record can be written, as far as is known."""
+        return bool(self.target.token) and self.state.write_capability not in _SHUT
 
     def set_client(self, client: httpx.AsyncClient | None) -> None:
+        """Use *client* for requests."""
         self.client = client
 
     async def initialize(self) -> None:
-        """Best-effort capability checks.  Never raises at application startup."""
-        for target in self.targets:
-            state = self._state[target.id]
-            if target.provider == "huggingface":
-                state.write_capability = await self._hf_write_capability(target)
-            else:
-                state.write_capability = (
-                    "configured" if target.token else "missing-token"
-                )
-            if state.write_capability in {
-                "missing-token",
-                "denied",
-                "denied-read-token",
-            }:
-                state.status = "degraded"
+        """Ask whether the key can write.  Never raises at application startup."""
+        self._asked = time.monotonic()
+        if not self.target.token:
+            self.state.write_capability = "missing-token"
+        elif self.target.provider == "huggingface":
+            self.state.write_capability = await self._hf_write_capability()
+        else:
+            self.state.write_capability = await self._repository_answers()
 
-    async def _hf_write_capability(  # ruff: ignore[too-many-return-statements]
-        self,
-        target: StorageTarget,
-    ) -> str:
-        token = target.token
-        if not token:
-            return "missing-token"
-        token_type = _normalize_token_type(target.token_type)
-        if token_type == "read":  # ruff: ignore[hardcoded-password-string]
-            return "denied-read-token"
-        # Modern huggingface_hub can verify repo-specific write access without a
-        # mutation.  Keep compatibility with older pinned versions by feature-
-        # detecting the `write` parameter.
+    def ask_again(self) -> None:
+        """
+        Ask a place that took nothing once more, beside the present request.
+
+        Notes
+        -----
+        The repository may exist by now, or the key may have got access: nobody has to start
+        the proxy again for it. GitHub also answers 403 when it was asked too often.
+        """
+        waited = time.monotonic() - self._asked >= _ASK_AGAIN_SECONDS
+        if self.target.token and not self.ready() and waited:
+            self._asked = time.monotonic()
+            self._asking = asyncio.get_running_loop().create_task(self.initialize())
+
+    async def _hf_write_capability(self) -> str:
+        """Ask Hugging Face whether the key can write to the dataset, without writing."""
+        target = self.target
         try:
             from huggingface_hub import HfApi  # noqa: PLC0415
 
-            api = HfApi(token=token)
-            auth_check = getattr(api, "auth_check", None)
-            if auth_check and "write" in inspect.signature(auth_check).parameters:
-                await asyncio.to_thread(
-                    _with_bounded_hf_client,
-                    lambda: auth_check(
-                        repo_id=target.repo,
-                        repo_type="dataset",
-                        write=True,
-                    ),
-                )
-                return "verified"
-        except Exception as exc:  # ruff: ignore[blind-except]
-            # Permission denial is materially different from a network/version
-            # uncertainty.  Modern huggingface_hub exceptions normally carry an
-            # HTTP response; classify only the status code and keep every response
-            # body / exception message private.  A 401/403 means the token cannot
-            # write this repo and should be blocked before any mutation attempt.
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            if status in {401, 403}:
-                return "denied"
-            # Older huggingface_hub releases do not support auth_check(write=True),
-            # and transient network failures are also possible.  Preserve
-            # compatibility by allowing the first real commit to prove capability.
-            return "unverified"
-        if token_type == "write":  # ruff: ignore[hardcoded-password-string]
-            return "broad-write"
-        if token_type == "fine-grained":  # ruff: ignore[hardcoded-password-string]
-            return "unverified"
-        return "legacy-unverified"
-
-    def manifest(self) -> dict[str, Any]:
-        targets = []
-        for t in self.targets:
-            st = self._state[t.id]
-            _bool = st.write_capability not in {
-                "missing-token",
-                "denied",
-                "denied-read-token",
-            }
-            targets.append(
-                {
-                    "id": t.id,
-                    "label": t.label,
-                    "provider": t.provider,
-                    "role": t.role,
-                    "repo": t.repo if t.expose_links else None,
-                    "branch": t.branch,
-                    "paths": {
-                        "feedback": t.feedback_path,
-                        "contributions": t.contributions_path,
-                    },
-                    "capabilities": {
-                        "feedback": True,
-                        "contributions": True,
-                        "native_review": t.role == "primary",
-                        "write": bool(t.token) and _bool,
-                    },
-                    "token": {
-                        "type": (
-                            _normalize_token_type(t.token_type)
-                            if t.provider == "huggingface"
-                            else "server-managed"
-                        ),
-                        "write_capability": st.write_capability,
-                    },
-                    "status": (
-                        "circuit-open" if st.open_until > time.time() else st.status
-                    ),
-                    "last_success_ms": st.last_success_ms,
-                    "last_failure_ms": st.last_failure_ms,
-                    "pending_retries": st.pending_retries,
-                    "links": public_links(t),
-                }
+            api = HfApi(token=target.token)
+            await asyncio.to_thread(
+                _with_bounded_hf_client,
+                lambda: api.auth_check(
+                    repo_id=target.repo, repo_type="dataset", write=True
+                ),
             )
-        return {
-            "schema_version": 1,
-            "policy": "primary_then_mirrors",
-            "targets": targets,
-        }
+            return "verified"
+        except Exception as exc:  # ruff: ignore[blind-except]
+            # Only the number: the text of an answer may name what is private. A dataset
+            # that does not exist answers 404, and so does one that the key cannot see.
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            return _REFUSALS.get(status, "unverified")
+
+    async def _repository_answers(self) -> str:
+        """Ask the platform for the repository. It does not say whether the key can write."""
+        url, headers = _repository_api(self.target)
+        try:
+            status = await self._request_no_body(
+                "GET", url, headers=headers, timeout=5.0
+            )
+        except (StorageWriteError, httpx.HTTPError):
+            return "unverified"
+        return _REFUSALS.get(status, "unverified")
 
     async def write(
         self,
         *,
-        kind: str,
+        kind: Kind,
         content: bytes,
         commit_message: str,
         path_timestamp: float | None = None,
     ) -> StorageReceipt:
-        primary = self.primary
-        if primary is None:
-            raise StorageWriteError("NO_PRIMARY")
+        """
+        Write a record to the branch that counts, without a review.
+
+        Parameters
+        ----------
+        kind : str
+            ``"feedback"`` or ``"contributions"``.
+        content : bytes
+            The record.
+        commit_message : str
+            For the history of the repository.
+        path_timestamp : float, optional
+            The time that the path names. With the time of the receipt, a second try after a
+            restart writes the same file again, and not one of the next day.
+
+        Returns
+        -------
+        StorageReceipt
+
+        Raises
+        ------
+        StorageWriteError
+            When the repository did not take it.
+        """
         rid = record_id_for(content)
-        # Freeze one logical path timestamp for every target.  Retries must write
-        # the same path rather than drifting across a UTC day boundary, because
-        # the receipt lifecycle later uses these paths for best-effort current-
-        # view removal.
-        # Callers with a durable lifecycle can supply a receipt-stable timestamp
-        # so a crash/restart replay targets the exact same logical provider path
-        # instead of creating a second dated file.
-        path_now = float(path_timestamp) if path_timestamp is not None else time.time()
-        paths = {
-            t.id: canonical_record_path(t, kind, rid, now=path_now)
-            for t in self.targets
-        }
-        await self._write_target(
-            primary, kind, rid, content, commit_message, path=paths[primary.id]
-        )
-        mirrors: dict[str, str] = {}
-        mirror_targets = [t for t in self.targets if t.role == "mirror"]
-        if mirror_targets:
-            results = await asyncio.gather(
-                *(
-                    self._write_target(
-                        t, kind, rid, content, commit_message, path=paths[t.id]
-                    )
-                    for t in mirror_targets
-                ),
-                return_exceptions=True,
-            )
-            for target, result in zip(mirror_targets, results, strict=True):
-                if not isinstance(result, Exception):
-                    mirrors[target.id] = "ok"
-                else:
-                    mirrors[target.id] = "degraded"
-                    self._schedule_mirror_retry(
-                        target, kind, rid, content, commit_message, paths[target.id]
-                    )
-        return StorageReceipt(True, rid, primary.id, mirrors, paths)
-
-    def _schedule_mirror_retry(  # ruff: ignore[too-many-positional-arguments]
-        self,
-        target: StorageTarget,
-        kind: str,
-        rid: str,
-        content: bytes,
-        message: str,
-        path: str,
-    ) -> None:
-        state = self._state[target.id]
-        state.pending_retries += 1
-
-        async def _runner() -> None:
-            try:
-                for delay in (2.0, 10.0, 30.0):
-                    await asyncio.sleep(delay)
-                    if rid in self._suppressed_retry_record_ids:
-                        return
-                    # A circuit opened by prior failures is allowed to cool down
-                    # before the next scheduled retry rather than busy-looping.
-                    if self._state[target.id].open_until > time.time():
-                        continue
-                    try:
-                        await self._write_target(
-                            target, kind, rid, content, message, path=path
-                        )
-                        return
-                    except StorageWriteError:
-                        continue
-            finally:
-                state.pending_retries = max(0, state.pending_retries - 1)
-
-        task = asyncio.create_task(_runner())
-        self._background_tasks.add(task)
-        task.add_done_callback(self._background_tasks.discard)
-
-    async def close(self) -> None:
-        """Cancel pending in-memory mirror retries during graceful shutdown."""
-        tasks = list(self._background_tasks)
-        for task in tasks:
-            task.cancel()
-        if tasks:
-            await asyncio.gather(*tasks, return_exceptions=True)
-        self._background_tasks.clear()
-        self._suppressed_retry_record_ids.clear()
-
-    async def _write_target(
-        self,
-        target: StorageTarget,
-        kind: str,
-        rid: str,
-        content: bytes,
-        message: str,
-        *,
-        path: str | None = None,
-    ) -> str:
-        state = self._state[target.id]
+        path = canonical_record_path(self.target, kind, rid, now=path_timestamp)
         now = time.time()
-        if state.open_until > now:
+        if self.state.open_until > now:
             raise StorageWriteError("CIRCUIT_OPEN", transient=True)
-        if not target.token:
-            self._mark_failure(target, "MISSING_TOKEN")
+        if not self.target.token:
+            self._mark_failure("MISSING_TOKEN")
             raise StorageWriteError("MISSING_TOKEN")
-        if (
-            target.provider == "huggingface"
-            and _normalize_token_type(target.token_type) == "read"
-        ):
-            self._mark_failure(target, "READ_TOKEN")
-            raise StorageWriteError("READ_TOKEN")
-
-        async with self._locks[target.id]:
-            # Re-check withdrawal suppression *after* taking the target lock. A
-            # degraded-mirror retry may have passed the scheduler's earlier check
-            # and then waited behind current-view deletion; without this second
-            # check it could resurrect the withdrawn eligible file after DELETE.
-            if kind == "contributions" and rid in self._suppressed_retry_record_ids:
-                raise StorageWriteError("WITHDRAWN")
-            last: StorageWriteError | None = None
-            for attempt in range(self._max_attempts):
+        async with self._lock:
+            for attempt in range(1, self._max_attempts + 1):
                 try:
-                    logical_path = path or canonical_record_path(target, kind, rid)
-                    await self._dispatch(target, logical_path, content, message)
-                    self._mark_success(target)
-                    return logical_path
+                    await self._dispatch(self.target, path, content, commit_message)
+                    break
                 except StorageWriteError as exc:  # ruff: ignore[try-except-in-loop]
-                    last = exc
-                    if not exc.transient or attempt + 1 >= self._max_attempts:
-                        break
-                    await asyncio.sleep(0.001 * (2**attempt))
-            self._mark_failure(target, last.code if last else "WRITE_FAILED")
-            raise last or StorageWriteError("WRITE_FAILED")
+                    if not exc.transient or attempt == self._max_attempts:
+                        self._mark_failure(exc.code)
+                        raise
+                    await asyncio.sleep(0.001 * 2**attempt)
+        self._mark_success()
+        return StorageReceipt(rid, self.target.id, path)
 
-    def _mark_success(self, target: StorageTarget) -> None:
-        st = self._state[target.id]
-        st.status = "healthy"
-        st.failures = 0
-        st.open_until = 0.0
-        st.last_error_code = ""
-        st.last_success_ms = int(time.time() * 1000)
-        if target.provider == "huggingface" and st.write_capability in {
-            "unverified",
-            "legacy-unverified",
-            "broad-write",
-        }:
-            st.write_capability = "verified"
+    def _mark_success(self) -> None:
+        state = self.state
+        state.failures = 0
+        state.open_until = 0.0
+        state.last_error_code = ""
+        state.last_success_ms = int(time.time() * 1000)
+        if state.write_capability == "unverified":
+            state.write_capability = "verified"
 
-    def _mark_failure(self, target: StorageTarget, code: str) -> None:
-        st = self._state[target.id]
-        st.failures += 1
-        st.status = "degraded"
-        st.last_error_code = code
-        st.last_failure_ms = int(time.time() * 1000)
-        if st.failures >= 3:  # ruff: ignore[magic-value-comparison]
-            st.open_until = time.time() + self._circuit_seconds
+    def _mark_failure(self, code: str) -> None:
+        state = self.state
+        state.failures += 1
+        state.last_error_code = code
+        state.last_failure_ms = int(time.time() * 1000)
+        if state.failures >= 3:  # ruff: ignore[magic-value-comparison]
+            state.open_until = time.time() + self._circuit_seconds
 
-    async def open_contribution_review(
+    # Reviews: a proposal at the platform for each receipt.
+
+    async def open_review(
         self,
-        *,
+        kind: Kind,
         receipt_id: str,
+        *,
         content: bytes,
         commit_message: str,
         path_timestamp: float | None = None,
     ) -> ReviewReceipt:
         """
-        Create or recover a native provider review for one contribution.
+        Propose a record, or find the proposal that a former try has made.
 
-        The contribution is written to its final canonical path on an isolated
-        review ref.  The configured canonical branch remains the only
-        training-eligible authority.  The operation is idempotent by a
-        receipt-derived, non-identifying review branch/title.
+        Notes
+        -----
+        The record is written to its last path on a branch of its own. Only what is merged
+        into the branch of the place counts. Branch and title are made from the receipt, so
+        a second try finds the first one.
         """
-        target = self.primary
-        if target is None:
-            raise StorageWriteError("NO_PRIMARY_TARGET")
-        if not target.token:
-            raise StorageWriteError("PRIMARY_TOKEN_MISSING")
-        rid = record_id_for(content)
-        path = review_record_path(target, receipt_id, path_timestamp)
-        key = review_key_for(receipt_id)
-        branch = review_branch_for(receipt_id)
-        title = review_title_for(receipt_id)
-        async with self._locks[target.id]:
+        target = self._with_token()
+        names = _names_for(kind, receipt_id)
+        async with self._lock:
             return await self._open_review_target(
                 target,
-                branch=branch,
-                key=key,
-                title=title,
-                path=path,
-                record_id=rid,
-                content=content,
-                message=commit_message,
-                description=review_description_for(key, target.branch),
-            )
-
-    async def update_contribution_review(
-        self,
-        *,
-        receipt_id: str,
-        content: bytes,
-        commit_message: str,
-        path_timestamp: float | None = None,
-        review_hint: dict[str, Any] | None = None,
-    ) -> ReviewReceipt:
-        """Replace the payload of an existing open provider review.
-
-        The provider review identity stays stable.  Hugging Face receives a
-        commit on ``refs/pr/N``; GitHub/GitLab/Bitbucket receive a commit on the
-        existing source branch.  Closed or merged reviews cannot be rewritten.
-        """
-        target = self.primary
-        if target is None:
-            raise StorageWriteError("NO_PRIMARY_TARGET")
-        if not target.token:
-            raise StorageWriteError("PRIMARY_TOKEN_MISSING")
-        rid = record_id_for(content)
-        path = review_record_path(target, receipt_id, path_timestamp)
-        key = review_key_for(receipt_id)
-        branch = review_branch_for(receipt_id)
-        title = review_title_for(receipt_id)
-        async with self._locks[target.id]:
-            hinted = self._review_from_hint(
-                target, branch=branch, key=key, review_hint=review_hint
-            )
-            review = (
-                await self._refresh_review_target(target, hinted)
-                if hinted is not None
-                else await self._discover_review_target(
-                    target, branch=branch, key=key, title=title
-                )
-            )
-            if review is None:
-                raise StorageWriteError("REVIEW_NOT_FOUND")
-            if review.status == "merged":
-                raise StorageWriteError("REVIEW_MERGED")
-            if review.status in {"closed", "rejected"}:
-                raise StorageWriteError("REVIEW_CLOSED")
-            await self._update_review_target(
-                target,
-                review=review,
-                path=path,
-                content=content,
-                message=commit_message,
-            )
-            return replace(review, record_id=rid, path=path)
-
-    async def open_feedback_review(
-        self,
-        *,
-        receipt_id: str,
-        content: bytes,
-        commit_message: str,
-        path_timestamp: float | None = None,
-    ) -> ReviewReceipt:
-        """Open one provider-native review for a content-bearing feedback item."""
-        target = self.primary
-        if target is None:
-            raise StorageWriteError("NO_PRIMARY_TARGET")
-        if not target.token:
-            raise StorageWriteError("PRIMARY_TOKEN_MISSING")
-        rid = record_id_for(content)
-        path = feedback_review_record_path(target, receipt_id, path_timestamp)
-        key = feedback_review_key_for(receipt_id)
-        branch = feedback_review_branch_for(receipt_id)
-        title = feedback_review_title_for(receipt_id)
-        async with self._locks[target.id]:
-            return await self._open_review_target(
-                target,
-                branch=branch,
-                key=key,
-                title=title,
-                path=path,
-                record_id=rid,
+                branch=names.branch,
+                key=names.key,
+                title=names.title,
+                path=self._review_path(kind, receipt_id, path_timestamp),
+                record_id=record_id_for(content),
                 content=content,
                 message=commit_message,
                 description=review_description_for(
-                    key, target.branch, review_kind="feedback"
+                    names.key,
+                    target.branch,
+                    review_kind="feedback" if kind == "feedback" else "contribution",
                 ),
             )
 
-    async def update_feedback_review(
+    async def update_review(
         self,
-        *,
+        kind: Kind,
         receipt_id: str,
+        *,
         content: bytes,
         commit_message: str,
         path_timestamp: float | None = None,
         review_hint: dict[str, Any] | None = None,
     ) -> ReviewReceipt:
-        """Update the existing feedback PR/MR without opening a duplicate review."""
-        target = self.primary
-        if target is None:
-            raise StorageWriteError("NO_PRIMARY_TARGET")
-        if not target.token:
-            raise StorageWriteError("PRIMARY_TOKEN_MISSING")
-        rid = record_id_for(content)
-        path = feedback_review_record_path(target, receipt_id, path_timestamp)
-        key = feedback_review_key_for(receipt_id)
-        branch = feedback_review_branch_for(receipt_id)
-        title = feedback_review_title_for(receipt_id)
-        async with self._locks[target.id]:
-            hinted = self._review_from_hint(
-                target, branch=branch, key=key, review_hint=review_hint
-            )
-            review = (
-                await self._refresh_review_target(target, hinted)
-                if hinted is not None
-                else await self._discover_review_target(
-                    target, branch=branch, key=key, title=title
-                )
-            )
-            if review is None:
-                raise StorageWriteError("REVIEW_NOT_FOUND")
-            if review.status == "merged":
-                raise StorageWriteError("REVIEW_MERGED")
-            if review.status in {"closed", "rejected"}:
-                raise StorageWriteError("REVIEW_CLOSED")
+        """
+        Replace the content of a proposal that is still open.
+
+        Notes
+        -----
+        It stays the same proposal, with one more commit: on ``refs/pr/N`` at Hugging Face,
+        on its branch elsewhere. What is merged or closed cannot be changed.
+        """
+        target = self._with_token()
+        path = self._review_path(kind, receipt_id, path_timestamp)
+        async with self._lock:
+            review = await self._find_review(kind, receipt_id, review_hint)
+            _refuse_finished(review)
             await self._update_review_target(
                 target,
                 review=review,
@@ -1126,153 +764,102 @@ class StorageCoordinator:
                 content=content,
                 message=commit_message,
             )
-            return replace(review, record_id=rid, path=path)
+            return replace(review, record_id=record_id_for(content), path=path)
 
-    async def get_feedback_review(
-        self, receipt_id: str, *, review_hint: dict[str, Any] | None = None
+    async def get_review(
+        self,
+        kind: Kind,
+        receipt_id: str,
+        *,
+        review_hint: dict[str, Any] | None = None,
     ) -> ReviewReceipt | None:
-        """Return current feedback-review state, preferring the persisted locator."""
-        target = self.primary
-        if target is None or not target.token:
-            return None
-        key = feedback_review_key_for(receipt_id)
-        branch = feedback_review_branch_for(receipt_id)
-        title = feedback_review_title_for(receipt_id)
-        async with self._locks[target.id]:
-            hinted = self._review_from_hint(
-                target, branch=branch, key=key, review_hint=review_hint
-            )
-            if hinted is not None:
-                return await self._refresh_review_target(target, hinted)
-            return await self._discover_review_target(
-                target, branch=branch, key=key, title=title
-            )
-
-    async def close_feedback_review(
-        self, receipt_id: str, *, review_hint: dict[str, Any] | None = None
-    ) -> str:
-        """Close/reject one pending feedback review and remove its source branch."""
-        target = self.primary
-        if target is None or not target.token:
-            return "not-configured"
-        key = feedback_review_key_for(receipt_id)
-        branch = feedback_review_branch_for(receipt_id)
-        title = feedback_review_title_for(receipt_id)
-        async with self._locks[target.id]:
-            hinted = self._review_from_hint(
-                target, branch=branch, key=key, review_hint=review_hint
-            )
-            review = (
-                await self._refresh_review_target(target, hinted)
-                if hinted is not None
-                else await self._discover_review_target(
-                    target, branch=branch, key=key, title=title
-                )
-            )
-            if review is None:
-                return "already-absent"
-            if review.status == "merged":
-                return "already-merged"
-            if review.status not in {"closed", "rejected"}:
-                await self._close_review_target(target, review)
-            await self._delete_review_branch(target, branch)
-            return "closed"
-
-    async def get_contribution_review(
-        self, receipt_id: str, *, review_hint: dict[str, Any] | None = None
-    ) -> ReviewReceipt | None:
-        """Return provider review state, preferring a direct persisted locator.
-
-        ``review_hint`` is the receipt-scoped metadata captured when the review
-        was first created.  It avoids O(N) repository discussion scans as the
-        review queue grows; deterministic discovery remains a recovery fallback.
         """
-        target = self.primary
-        if target is None or not target.token:
-            return None
-        key = review_key_for(receipt_id)
-        branch = review_branch_for(receipt_id)
-        title = review_title_for(receipt_id)
-        async with self._locks[target.id]:
-            hinted = self._review_from_hint(
-                target, branch=branch, key=key, review_hint=review_hint
-            )
-            if hinted is not None:
-                return await self._refresh_review_target(target, hinted)
-            return await self._discover_review_target(
-                target, branch=branch, key=key, title=title
-            )
+        Return how a proposal stands now, or None when there is none.
 
-    async def close_contribution_review(
-        self, receipt_id: str, *, review_hint: dict[str, Any] | None = None
+        Notes
+        -----
+        *review_hint* is what the receipt kept when the proposal was opened. With it the
+        proposal is asked for by its number, and not looked for among all of them.
+        """
+        if not self.target.token:
+            return None
+        async with self._lock:
+            return await self._find_review(kind, receipt_id, review_hint)
+
+    async def close_review(
+        self,
+        kind: Kind,
+        receipt_id: str,
+        *,
+        review_hint: dict[str, Any] | None = None,
     ) -> str:
-        """Close/reject an open provider review and remove its temporary branch."""
-        target = self.primary
-        if target is None or not target.token:
-            return "not-configured"
-        key = review_key_for(receipt_id)
-        branch = review_branch_for(receipt_id)
-        title = review_title_for(receipt_id)
-        async with self._locks[target.id]:
-            hinted = self._review_from_hint(
-                target, branch=branch, key=key, review_hint=review_hint
-            )
-            review = (
-                await self._refresh_review_target(target, hinted)
-                if hinted is not None
-                else await self._discover_review_target(
-                    target, branch=branch, key=key, title=title
-                )
-            )
+        """Close a proposal that is still open and remove its branch."""
+        target = self._with_token()
+        async with self._lock:
+            review = await self._find_review(kind, receipt_id, review_hint)
             if review is None:
                 return "already-absent"
             if review.status == "merged":
                 return "already-merged"
             if review.status not in {"closed", "rejected"}:
                 await self._close_review_target(target, review)
-            await self._delete_review_branch(target, branch)
+            await self._delete_review_branch(target, review.review_branch)
             return "closed"
 
-    async def merge_contribution_review(
-        self, receipt_id: str, *, review_hint: dict[str, Any] | None = None
+    async def merge_review(
+        self,
+        kind: Kind,
+        receipt_id: str,
+        *,
+        review_hint: dict[str, Any] | None = None,
     ) -> ReviewReceipt:
         """
-        Merge an existing provider review through the provider API.
+        Merge a proposal through the API, for owners who do not use the web page.
 
-        Reviewers may instead merge in the native web UI.  This method remains
-        for the authenticated legacy promote endpoint and automation.
+        Raises
+        ------
+        StorageWriteError
+            When there is none, when it was closed, or when the platform does not say that
+            it is merged.
         """
-        target = self.primary
-        if target is None or not target.token:
-            raise StorageWriteError("NO_PRIMARY_TARGET")
-        key = review_key_for(receipt_id)
-        branch = review_branch_for(receipt_id)
-        title = review_title_for(receipt_id)
-        async with self._locks[target.id]:
-            hinted = self._review_from_hint(
-                target, branch=branch, key=key, review_hint=review_hint
-            )
-            review = (
-                await self._refresh_review_target(target, hinted)
-                if hinted is not None
-                else await self._discover_review_target(
-                    target, branch=branch, key=key, title=title
-                )
-            )
-            if review is None:
-                raise StorageWriteError("REVIEW_NOT_FOUND")
-            if review.status == "merged":
+        target = self._with_token()
+        async with self._lock:
+            review = await self._find_review(kind, receipt_id, review_hint)
+            if review is not None and review.status == "merged":
                 return review
-            if review.status in {"closed", "rejected"}:
-                raise StorageWriteError("REVIEW_CLOSED")
+            _refuse_finished(review)
             await self._merge_review_target(target, review)
             merged = await self._refresh_review_target(target, review)
             if merged is None:
                 raise StorageWriteError("REVIEW_MERGE_CONFIRM", transient=True)
             if merged.status != "merged":
                 raise StorageWriteError("REVIEW_MERGE_PENDING", transient=True)
-            await self._delete_review_branch(target, branch)
+            await self._delete_review_branch(target, merged.review_branch)
             return merged
+
+    def _with_token(self) -> StorageTarget:
+        """Return the target, when there is a key for it."""
+        if not self.target.token:
+            raise StorageWriteError("MISSING_TOKEN")
+        return self.target
+
+    def _review_path(self, kind: Kind, receipt_id: str, now: float | None) -> str:
+        path = feedback_review_record_path if kind == "feedback" else review_record_path
+        return path(self.target, receipt_id, now)
+
+    async def _find_review(
+        self, kind: Kind, receipt_id: str, review_hint: dict[str, Any] | None
+    ) -> ReviewReceipt | None:
+        """Return the proposal of a receipt, by its number or else by its title."""
+        names = _names_for(kind, receipt_id)
+        hinted = self._review_from_hint(
+            self.target, branch=names.branch, key=names.key, review_hint=review_hint
+        )
+        if hinted is not None:
+            return await self._refresh_review_target(self.target, hinted)
+        return await self._discover_review_target(
+            self.target, branch=names.branch, key=names.key, title=names.title
+        )
 
     @staticmethod
     def _review_from_hint(  # ruff: ignore[too-many-return-statements]
@@ -1360,15 +947,10 @@ class StorageCoordinator:
                     transient=status is None or status in _TRANSIENT_STATUS,
                 ) from exc
         if target.provider == "github":
-            owner, repo = _repo_parts(target.repo)
-            headers = {
-                "Authorization": f"Bearer {target.token}",
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            }
+            api, headers = _repository_api(target)
             status, data = await self._request_bounded_json(
                 "GET",
-                f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/pulls/{quote(review.review_id)}",
+                f"{api}/pulls/{quote(review.review_id)}",
                 headers=headers,
                 timeout=5.0,
             )
@@ -1394,12 +976,10 @@ class StorageCoordinator:
                 status=state,
             )
         if target.provider == "gitlab":
-            base = target.api_base or "https://gitlab.com/api/v4"
-            project = quote(target.repo, safe="")
-            headers = {"PRIVATE-TOKEN": target.token}
+            api, headers = _repository_api(target)
             status, data = await self._request_bounded_json(
                 "GET",
-                f"{base}/projects/{project}/merge_requests/{quote(review.review_id)}",
+                f"{api}/merge_requests/{quote(review.review_id)}",
                 headers=headers,
                 timeout=5.0,
             )
@@ -1418,14 +998,10 @@ class StorageCoordinator:
                 review_url=str(data.get("web_url") or review.review_url)[:2048],
                 status=state,
             )
-        workspace, repo = _repo_parts(target.repo)
-        headers = {
-            "Authorization": f"Bearer {target.token}",
-            "Accept": "application/json",
-        }
+        api, headers = _repository_api(target)
         status, data = await self._request_bounded_json(
             "GET",
-            f"https://api.bitbucket.org/2.0/repositories/{quote(workspace)}/{quote(repo)}/pullrequests/{quote(review.review_id)}",
+            f"{api}/pullrequests/{quote(review.review_id)}",
             headers=headers,
             timeout=5.0,
         )
@@ -1692,13 +1268,8 @@ class StorageCoordinator:
         message,
         description=None,
     ):
-        owner, repo = _repo_parts(target.repo)
-        headers = {
-            "Authorization": f"Bearer {target.token}",
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-        }
-        ref_url = f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/git/ref/heads/{quote(target.branch, safe='')}"
+        api, headers = _repository_api(target)
+        ref_url = f"{api}/git/ref/heads/{quote(target.branch, safe='')}"
         status, data = await self._request_bounded_json(
             "GET", ref_url, headers=headers, timeout=5.0
         )
@@ -1709,9 +1280,7 @@ class StorageCoordinator:
         sha = str(((data or {}).get("object") or {}).get("sha") or "")
         if not sha:
             raise StorageWriteError("GITHUB_REVIEW_BASE_SHA")
-        create_ref = (
-            f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/git/refs"
-        )
+        create_ref = f"{api}/git/refs"
         status = await self._request_no_body(
             "POST",
             create_ref,
@@ -1726,7 +1295,7 @@ class StorageCoordinator:
         await self._write_github(
             replace(target, branch=branch), path, content, f"{title} · revision 1"
         )
-        pulls = f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/pulls"
+        pulls = f"{api}/pulls"
         status, data = await self._request_bounded_json(
             "POST",
             pulls,
@@ -1759,20 +1328,15 @@ class StorageCoordinator:
         )
 
     async def _discover_github_review(self, target, branch, key, title):
-        owner, repo = _repo_parts(target.repo)
-        headers = {
-            "Authorization": f"Bearer {target.token}",
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-        }
-        url = f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/pulls"
+        api, headers = _repository_api(target)
+        url = f"{api}/pulls"
         status, data = await self._request_bounded_json(
             "GET",
             url,
             headers=headers,
             params={
                 "state": "all",
-                "head": f"{owner}:{branch}",
+                "head": f"{target.repo.split('/', maxsplit=1)[0]}:{branch}",
                 "base": target.branch,
                 "per_page": 10,
             },
@@ -1816,10 +1380,8 @@ class StorageCoordinator:
         message,
         description=None,
     ):
-        base = target.api_base or "https://gitlab.com/api/v4"
-        project = quote(target.repo, safe="")
-        headers = {"PRIVATE-TOKEN": target.token}
-        branch_url = f"{base}/projects/{project}/repository/branches"
+        api, headers = _repository_api(target)
+        branch_url = f"{api}/repository/branches"
         status = await self._request_no_body(
             "POST",
             branch_url,
@@ -1834,7 +1396,7 @@ class StorageCoordinator:
         await self._write_gitlab(
             replace(target, branch=branch), path, content, f"{title} · revision 1"
         )
-        mr_url = f"{base}/projects/{project}/merge_requests"
+        mr_url = f"{api}/merge_requests"
         status, data = await self._request_bounded_json(
             "POST",
             mr_url,
@@ -1870,10 +1432,8 @@ class StorageCoordinator:
         )
 
     async def _discover_gitlab_review(self, target, branch, key, title):
-        base = target.api_base or "https://gitlab.com/api/v4"
-        project = quote(target.repo, safe="")
-        headers = {"PRIVATE-TOKEN": target.token}
-        url = f"{base}/projects/{project}/merge_requests"
+        api, headers = _repository_api(target)
+        url = f"{api}/merge_requests"
         status, data = await self._request_bounded_json(
             "GET",
             url,
@@ -1919,12 +1479,8 @@ class StorageCoordinator:
         message,
         description=None,
     ):
-        workspace, repo = _repo_parts(target.repo)
-        headers = {
-            "Authorization": f"Bearer {target.token}",
-            "Accept": "application/json",
-        }
-        branch_url = f"https://api.bitbucket.org/2.0/repositories/{quote(workspace)}/{quote(repo)}/refs/branches"
+        api, headers = _repository_api(target)
+        branch_url = f"{api}/refs/branches"
         status = await self._request_no_body(
             "POST",
             branch_url,
@@ -1939,7 +1495,7 @@ class StorageCoordinator:
         await self._write_bitbucket(
             replace(target, branch=branch), path, content, f"{title} · revision 1"
         )
-        pr_url = f"https://api.bitbucket.org/2.0/repositories/{quote(workspace)}/{quote(repo)}/pullrequests"
+        pr_url = f"{api}/pullrequests"
         status, data = await self._request_bounded_json(
             "POST",
             pr_url,
@@ -1978,12 +1534,8 @@ class StorageCoordinator:
         )
 
     async def _discover_bitbucket_review(self, target, branch, key, title):
-        workspace, repo = _repo_parts(target.repo)
-        headers = {
-            "Authorization": f"Bearer {target.token}",
-            "Accept": "application/json",
-        }
-        url = f"https://api.bitbucket.org/2.0/repositories/{quote(workspace)}/{quote(repo)}/pullrequests"
+        api, headers = _repository_api(target)
+        url = f"{api}/pullrequests"
         query = f'source.branch.name="{branch}"'
         for state in ("OPEN", "MERGED", "DECLINED", "SUPERSEDED"):
             status, data = await self._request_bounded_json(
@@ -2049,28 +1601,20 @@ class StorageCoordinator:
             except Exception as exc:  # noqa: BLE001
                 raise StorageWriteError("HF_REVIEW_CLOSE", transient=True) from exc
         if target.provider == "github":
-            owner, repo = _repo_parts(target.repo)
-            headers = {
-                "Authorization": f"Bearer {target.token}",
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            }
-            url = f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/pulls/{quote(review.review_id)}"
+            api, headers = _repository_api(target)
+            url = f"{api}/pulls/{quote(review.review_id)}"
             status = await self._request_no_body(
                 "PATCH", url, headers=headers, json={"state": "closed"}, timeout=5.0
             )
         elif target.provider == "gitlab":
-            base = target.api_base or "https://gitlab.com/api/v4"
-            project = quote(target.repo, safe="")
-            headers = {"PRIVATE-TOKEN": target.token}
-            url = f"{base}/projects/{project}/merge_requests/{quote(review.review_id)}"
+            api, headers = _repository_api(target)
+            url = f"{api}/merge_requests/{quote(review.review_id)}"
             status = await self._request_no_body(
                 "PUT", url, headers=headers, json={"state_event": "close"}, timeout=5.0
             )
         else:
-            workspace, repo = _repo_parts(target.repo)
-            headers = {"Authorization": f"Bearer {target.token}"}
-            url = f"https://api.bitbucket.org/2.0/repositories/{quote(workspace)}/{quote(repo)}/pullrequests/{quote(review.review_id)}/decline"
+            api, headers = _repository_api(target)
+            url = f"{api}/pullrequests/{quote(review.review_id)}/decline"
             status = await self._request_no_body(
                 "POST", url, headers=headers, timeout=5.0
             )
@@ -2098,13 +1642,8 @@ class StorageCoordinator:
             except Exception as exc:  # noqa: BLE001
                 raise StorageWriteError("HF_REVIEW_MERGE", transient=True) from exc
         if target.provider == "github":
-            owner, repo = _repo_parts(target.repo)
-            headers = {
-                "Authorization": f"Bearer {target.token}",
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            }
-            url = f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/pulls/{quote(review.review_id)}/merge"
+            api, headers = _repository_api(target)
+            url = f"{api}/pulls/{quote(review.review_id)}/merge"
             status = await self._request_no_body(
                 "PUT",
                 url,
@@ -2115,17 +1654,14 @@ class StorageCoordinator:
                 timeout=5.0,
             )
         elif target.provider == "gitlab":
-            base = target.api_base or "https://gitlab.com/api/v4"
-            project = quote(target.repo, safe="")
-            headers = {"PRIVATE-TOKEN": target.token}
-            url = f"{base}/projects/{project}/merge_requests/{quote(review.review_id)}/merge"
+            api, headers = _repository_api(target)
+            url = f"{api}/merge_requests/{quote(review.review_id)}/merge"
             status = await self._request_no_body(
                 "PUT", url, headers=headers, timeout=5.0
             )
         else:
-            workspace, repo = _repo_parts(target.repo)
-            headers = {"Authorization": f"Bearer {target.token}"}
-            url = f"https://api.bitbucket.org/2.0/repositories/{quote(workspace)}/{quote(repo)}/pullrequests/{quote(review.review_id)}/merge"
+            api, headers = _repository_api(target)
+            url = f"{api}/pullrequests/{quote(review.review_id)}/merge"
             status = await self._request_no_body(
                 "POST", url, headers=headers, timeout=5.0
             )
@@ -2141,22 +1677,14 @@ class StorageCoordinator:
                 # HF pull requests use refs/pr/* rather than ordinary source branches.
                 return
             if target.provider == "github":
-                owner, repo = _repo_parts(target.repo)
-                headers = {
-                    "Authorization": f"Bearer {target.token}",
-                    "Accept": "application/vnd.github+json",
-                    "X-GitHub-Api-Version": "2022-11-28",
-                }
-                url = f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/git/refs/heads/{quote(branch, safe='')}"
+                api, headers = _repository_api(target)
+                url = f"{api}/git/refs/heads/{quote(branch, safe='')}"
             elif target.provider == "gitlab":
-                base = target.api_base or "https://gitlab.com/api/v4"
-                project = quote(target.repo, safe="")
-                headers = {"PRIVATE-TOKEN": target.token}
-                url = f"{base}/projects/{project}/repository/branches/{quote(branch, safe='')}"
+                api, headers = _repository_api(target)
+                url = f"{api}/repository/branches/{quote(branch, safe='')}"
             else:
-                workspace, repo = _repo_parts(target.repo)
-                headers = {"Authorization": f"Bearer {target.token}"}
-                url = f"https://api.bitbucket.org/2.0/repositories/{quote(workspace)}/{quote(repo)}/refs/branches/{quote(branch, safe='')}"
+                api, headers = _repository_api(target)
+                url = f"{api}/refs/branches/{quote(branch, safe='')}"
             status = await self._request_no_body(
                 "DELETE", url, headers=headers, timeout=5.0
             )
@@ -2171,55 +1699,41 @@ class StorageCoordinator:
             # Source-branch cleanup is hygiene, not review-state authority.
             return
 
-    async def remove_current_view(
-        self,
-        paths: dict[str, str],
-        *,
-        record_id: str | None = None,
-        commit_message: str = "Withdraw reviewed contribution from current branch view",
-    ) -> dict[str, str]:
+    async def remove(self, path: str, commit_message: str) -> str:
         """
-        Best-effort remove previously written record files from current branches.
+        Remove a record from the branch that counts, after a reader took it back.
 
-        This operation intentionally returns per-target status and never claims
-        physical erasure.  All bundled providers are versioned repositories; a
-        deletion commit removes the current branch view while prior Git/provider
-        history may retain the original bytes.
+        Parameters
+        ----------
+        path : str
+            Where the receipt says that it is.
+        commit_message : str
+            For the history of the repository.
+
+        Returns
+        -------
+        str
+            ``"removed-current-view"``, ``"already-absent"``, ``"unknown-path"``, or
+            ``"degraded"`` when the platform did not do it.
+
+        Notes
+        -----
+        Every platform keeps the history. The copies lose the file with their next update.
         """
-        results: dict[str, str] = {}
-        if record_id:
-            self._suppressed_retry_record_ids.add(str(record_id))
-        for target in self.targets:
-            path = str((paths or {}).get(target.id) or "")
-            if not path:
-                results[target.id] = "unknown-path"
-                continue
-            try:
-                results[target.id] = await self._delete_target_current_view(
-                    target, path, commit_message
-                )
-            except StorageWriteError:
-                results[target.id] = "degraded"
-        return results
-
-    async def _delete_target_current_view(
-        self, target: StorageTarget, path: str, message: str
-    ) -> str:
-        if not target.token:
-            raise StorageWriteError("MISSING_TOKEN")
-        if (
-            target.provider == "huggingface"
-            and _normalize_token_type(target.token_type) == "read"
-        ):
-            raise StorageWriteError("READ_TOKEN")
-        async with self._locks[target.id]:
-            if target.provider == "huggingface":
-                return await self._delete_hf(target, path, message)
-            if target.provider == "github":
-                return await self._delete_github(target, path, message)
-            if target.provider == "gitlab":
-                return await self._delete_gitlab(target, path, message)
-            return await self._delete_bitbucket(target, path, message)
+        target = self.target
+        if not path:
+            return "unknown-path"
+        delete = {
+            "huggingface": self._delete_hf,
+            "github": self._delete_github,
+            "gitlab": self._delete_gitlab,
+            "bitbucket": self._delete_bitbucket,
+        }[target.provider]
+        try:
+            async with self._lock:
+                return await delete(self._with_token(), path, commit_message)
+        except StorageWriteError:
+            return "degraded"
 
     async def _delete_hf(self, target: StorageTarget, path: str, message: str) -> str:
         try:
@@ -2248,13 +1762,8 @@ class StorageCoordinator:
     async def _delete_github(
         self, target: StorageTarget, path: str, message: str
     ) -> str:
-        owner, repo = _repo_parts(target.repo)
-        url = f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/contents/{quote(path, safe='/')}"
-        headers = {
-            "Authorization": f"Bearer {target.token}",
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-        }
+        api, headers = _repository_api(target)
+        url = f"{api}/contents/{quote(path, safe='/')}"
         current_status, current_json = await self._request_bounded_json(
             "GET", url, headers=headers, params={"ref": target.branch}, timeout=5.0
         )
@@ -2283,11 +1792,9 @@ class StorageCoordinator:
     async def _delete_gitlab(
         self, target: StorageTarget, path: str, message: str
     ) -> str:
-        base = target.api_base or "https://gitlab.com/api/v4"
-        project = quote(target.repo, safe="")
+        api, headers = _repository_api(target)
         file_path = quote(path, safe="")
-        url = f"{base}/projects/{project}/repository/files/{file_path}"
-        headers = {"PRIVATE-TOKEN": target.token}
+        url = f"{api}/repository/files/{file_path}"
         status = await self._request_no_body(
             "DELETE",
             url,
@@ -2304,12 +1811,8 @@ class StorageCoordinator:
     async def _delete_bitbucket(
         self, target: StorageTarget, path: str, message: str
     ) -> str:
-        workspace, repo = _repo_parts(target.repo)
-        read_url = (
-            f"https://api.bitbucket.org/2.0/repositories/{quote(workspace)}/{quote(repo)}"
-            f"/src/{quote(target.branch, safe='')}/{quote(path, safe='/')}"
-        )
-        headers = {"Authorization": f"Bearer {target.token}"}
+        api, headers = _repository_api(target)
+        read_url = f"{api}/src/{quote(target.branch, safe='')}/{quote(path, safe='/')}"
         current_status = await self._request_no_body(
             "GET", read_url, headers=headers, timeout=5.0
         )
@@ -2319,7 +1822,7 @@ class StorageCoordinator:
             raise StorageWriteError(
                 "BITBUCKET_DELETE_LOOKUP", transient=current_status in _TRANSIENT_STATUS
             )
-        url = f"https://api.bitbucket.org/2.0/repositories/{quote(workspace)}/{quote(repo)}/src"
+        url = f"{api}/src"
         form = urlencode(
             [("branch", target.branch), ("message", message), ("files", "/" + path)]
         )
@@ -2447,13 +1950,8 @@ class StorageCoordinator:
     async def _write_github(
         self, target: StorageTarget, path: str, content: bytes, message: str
     ) -> None:
-        owner, repo = _repo_parts(target.repo)
-        url = f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/contents/{quote(path, safe='/')}"
-        headers = {
-            "Authorization": f"Bearer {target.token}",
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-        }
+        api, headers = _repository_api(target)
+        url = f"{api}/contents/{quote(path, safe='/')}"
         payload = {
             "message": message,
             "content": base64.b64encode(content).decode("ascii"),
@@ -2480,13 +1978,8 @@ class StorageCoordinator:
     async def _write_github_review_update(
         self, target: StorageTarget, path: str, content: bytes, message: str
     ) -> None:
-        owner, repo = _repo_parts(target.repo)
-        url = f"https://api.github.com/repos/{quote(owner)}/{quote(repo)}/contents/{quote(path, safe='/')}"
-        headers = {
-            "Authorization": f"Bearer {target.token}",
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-        }
+        api, headers = _repository_api(target)
+        url = f"{api}/contents/{quote(path, safe='/')}"
         status, current = await self._request_bounded_json(
             "GET", url, headers=headers, params={"ref": target.branch}, timeout=5.0
         )
@@ -2515,11 +2008,9 @@ class StorageCoordinator:
     async def _write_gitlab_review_update(
         self, target: StorageTarget, path: str, content: bytes, message: str
     ) -> None:
-        base = target.api_base or "https://gitlab.com/api/v4"
-        project = quote(target.repo, safe="")
+        api, headers = _repository_api(target)
         file_path = quote(path, safe="")
-        url = f"{base}/projects/{project}/repository/files/{file_path}"
-        headers = {"PRIVATE-TOKEN": target.token}
+        url = f"{api}/repository/files/{file_path}"
         get_status, _ = await self._request_bounded_json(
             "GET", url, headers=headers, params={"ref": target.branch}, timeout=5.0
         )
@@ -2548,11 +2039,9 @@ class StorageCoordinator:
     async def _write_gitlab(
         self, target: StorageTarget, path: str, content: bytes, message: str
     ) -> None:
-        base = target.api_base or "https://gitlab.com/api/v4"
-        project = quote(target.repo, safe="")
+        api, headers = _repository_api(target)
         file_path = quote(path, safe="")
-        url = f"{base}/projects/{project}/repository/files/{file_path}"
-        headers = {"PRIVATE-TOKEN": target.token}
+        url = f"{api}/repository/files/{file_path}"
         payload = {
             "branch": target.branch,
             "commit_message": message,
@@ -2579,9 +2068,8 @@ class StorageCoordinator:
     async def _write_bitbucket(
         self, target: StorageTarget, path: str, content: bytes, message: str
     ) -> None:
-        workspace, repo = _repo_parts(target.repo)
-        url = f"https://api.bitbucket.org/2.0/repositories/{quote(workspace)}/{quote(repo)}/src"
-        headers = {"Authorization": f"Bearer {target.token}"}
+        api, headers = _repository_api(target)
+        url = f"{api}/src"
         files = {"/" + path: (path.rsplit("/", 1)[-1], content, "application/x-ndjson")}
         data = {"branch": target.branch, "message": message}
         status = await self._request_no_body(
@@ -2592,3 +2080,73 @@ class StorageCoordinator:
         raise StorageWriteError(
             "BITBUCKET_WRITE", transient=status in _TRANSIENT_STATUS
         )
+
+
+def _refuse_finished(review: ReviewReceipt | None) -> None:
+    """Refuse to change what is not there, merged or closed."""
+    if review is None:
+        raise StorageWriteError("REVIEW_NOT_FOUND")
+    if review.status == "merged":
+        raise StorageWriteError("REVIEW_MERGED")
+    if review.status in {"closed", "rejected"}:
+        raise StorageWriteError("REVIEW_CLOSED")
+
+
+class RecordStores:
+    """
+    The places of all sites of one proxy.
+
+    Notes
+    -----
+    **Developer notes.** Sites that name the same repository share one
+    :class:`RecordStore`, and with it the lock: two would refuse each other's commits.
+    """
+
+    def __init__(self) -> None:
+        self._of_site: dict[str, RecordStore] = {}
+        self._by_place: dict[str, RecordStore] = {}
+        self._client: httpx.AsyncClient | None = None
+
+    def __iter__(self) -> Iterator[RecordStore]:
+        return iter(self._by_place.values())
+
+    def add(self, site_id: str, place: Place) -> RecordStore:
+        """Give a site its place. ``""`` stands for every site that has none."""
+        store = self._shared(place)
+        self._of_site[site_id] = store
+        return store
+
+    def of_site(self, site_id: str | None) -> RecordStore | None:
+        """Return the place of a site, or None when nothing is kept for it."""
+        return self._of_site.get(site_id or "", self._of_site.get(""))
+
+    def at(self, place: str) -> RecordStore:
+        """
+        Return the place that an older receipt names.
+
+        Notes
+        -----
+        A site can have moved since. What a reader takes back is where it was put.
+
+        Raises
+        ------
+        StoreError
+            When *place* is not the :attr:`StorageTarget.id` of a place.
+        """
+        return self._by_place.get(place) or self._shared(read_place([place]))
+
+    def _shared(self, place: Place) -> RecordStore:
+        store = self._by_place.get(place.target.id)
+        if store is None:
+            store = self._by_place[place.target.id] = RecordStore(place, self._client)
+        return store
+
+    def set_client(self, client: httpx.AsyncClient | None) -> None:
+        """Use *client* for the requests of every place."""
+        self._client = client
+        for store in self:
+            store.set_client(client)
+
+    async def initialize(self) -> None:
+        """Ask every place whether it can be written to."""
+        await asyncio.gather(*(store.initialize() for store in self))

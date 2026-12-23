@@ -9,7 +9,7 @@ records the proxy stores: ratings, feedback and contributions.
 |---|---|
 | Review local ratings, generic page feedback or a maintainer Q&A review | [`feedback-review.md`](./feedback-review.md) |
 | Run the contribution lifecycle: intake, native review, receipts, publishing | [`contributions.md`](./contributions.md) |
-| Set up storage targets (Hugging Face, GitHub, GitLab, Bitbucket), mirrors, migration, or build a training set | [`storage.md`](./storage.md) |
+| Set up the repositories for records, their keys and copies, or make one clean file of all | [`storage.md`](./storage.md) |
 
 Start with the guide for your job; each one links to the others where they
 meet. Variables and Secrets for the whole Space are in the
@@ -22,12 +22,11 @@ Run it from the Space root (the folder that holds `app.py`, `_space/` and
 
 ```bash
 python -m _dataset.deduplicate --help
-python -m _dataset.deduplicate --from-storage-config --stats-only
+python -m _dataset.deduplicate huggingface:lab/course-records --stats-only
 ```
 
 It reads the stored records, keeps the eligible ones, removes duplicates and
-writes the result. Its options and workflows are in
-[`storage.md`](./storage.md), Part IV.
+writes the result. Its options are in [`storage.md`](./storage.md).
 
 The tool needs the record schema, the share-page sanitizer and the log
 redactor from `_space/_utils`. If one of them is missing it stops with an

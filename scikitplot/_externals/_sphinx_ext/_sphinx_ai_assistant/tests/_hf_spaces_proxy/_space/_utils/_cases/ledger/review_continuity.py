@@ -4,7 +4,6 @@ from ......_paths import RUNTIME_ROOT
 
 import asyncio
 import json
-import os
 import sys
 from pathlib import Path
 import types
@@ -14,24 +13,15 @@ from fastapi.testclient import TestClient
 
 from ......._hf_spaces_proxy._space import _server as proxy_app
 from ......._hf_spaces_proxy._space._utils import _storage as st
+from .._records import Platform, target, use
 from ......._hf_spaces_proxy._space._utils._contribution_ledger import (
     MemoryContributionLedger,
     SQLiteContributionLedger,
 )
 
 
-def _target(provider: str = "huggingface") -> st.StorageTarget:
-    env = f"RUN42_{provider.upper()}_TOKEN"
-    os.environ[env] = "server-only-test-token"
-    return st.StorageTarget(
-        id=f"{provider}-primary",
-        label=provider,
-        provider=provider,
-        role="primary",
-        repo="org/repo",
-        branch="main",
-        token_env=env,
-    )
+def _target(provider: str = "huggingface", repo: str = "org/repo") -> st.StorageTarget:
+    return target(f"{provider}:{repo}")
 
 
 def _entry(receipt_id: str = "receipt-42") -> dict:
@@ -190,9 +180,10 @@ def test_hf_update_uses_persisted_pr_ref_without_scanning_or_opening_new_pr(monk
     }
 
     async def run():
-        coord = st.StorageCoordinator([target])
-        review = await coord.update_contribution_review(
-            receipt_id=receipt_id,
+        coord = st.RecordStore(st.Place(target))
+        review = await coord.update_review(
+            "contributions",
+            receipt_id,
             content=b'{"trainingStatus":"eligible","revision":2}',
             commit_message="revision 2",
             path_timestamp=1_788_138_000.0,
@@ -207,64 +198,8 @@ def test_hf_update_uses_persisted_pr_ref_without_scanning_or_opening_new_pr(monk
 
 
 def test_app_unchanged_resubmit_is_noop_and_changed_resubmit_updates_same_review(monkeypatch):
-    calls = {"update": 0, "open": 0}
-    review_state = {"status": "open", "record_id": "r1"}
-    target = SimpleNamespace(provider="github", branch="main")
-
-    def receipt(receipt_id: str, content: bytes = b""):
-        return st.ReviewReceipt(
-            provider="github",
-            target_id="github-primary",
-            repo="org/repo",
-            base_branch="main",
-            review_branch=st.review_branch_for(receipt_id),
-            review_key=st.review_key_for(receipt_id),
-            review_id="42",
-            review_url="https://github.com/org/repo/pull/42",
-            status=review_state["status"],
-            record_id=st.record_id_for(content) if content else review_state["record_id"],
-            path=st.review_record_path(_target("github"), receipt_id, 1_788_138_000.0),
-        )
-
-    class FakeStorage:
-        primary = target
-
-        def set_client(self, client):
-            pass
-
-        async def initialize(self):
-            pass
-
-        async def close(self):
-            pass
-
-        def manifest(self):
-            return {"targets": []}
-
-        async def open_contribution_review(self, **kwargs):
-            calls["open"] += 1
-            return receipt(kwargs["receipt_id"], kwargs["content"])
-
-        async def get_contribution_review(self, receipt_id, **kwargs):
-            assert kwargs.get("review_hint", {}).get("review", {}).get("reviewId") == "42"
-            return receipt(receipt_id)
-
-        async def update_contribution_review(self, **kwargs):
-            calls["update"] += 1
-            assert kwargs.get("review_hint", {}).get("review", {}).get("reviewId") == "42"
-            review_state["record_id"] = st.record_id_for(kwargs["content"])
-            return receipt(kwargs["receipt_id"], kwargs["content"])
-
-        async def close_contribution_review(self, receipt_id, **kwargs):
-            return "closed"
-
-        async def merge_contribution_review(self, receipt_id, **kwargs):
-            raise AssertionError("not used")
-
-        async def remove_current_view(self, *args, **kwargs):
-            return {}
-
-    monkeypatch.setattr(proxy_app, "_STORAGE", FakeStorage())
+    place = Platform("github:org/repo")
+    use(monkeypatch, place)
     monkeypatch.setattr(proxy_app, "CONTRIBUTION_REVIEW_MODE", "provider-pr")
     proxy_app._contrib_quarantine.clear()
 
@@ -286,7 +221,7 @@ def test_app_unchanged_resubmit_is_noop_and_changed_resubmit_updates_same_review
         assert unchanged.status_code == 200, unchanged.text
         assert unchanged.json()["reviewUpdate"] == "unchanged"
         assert unchanged.json()["reviewRevision"] == 1
-        assert calls["update"] == 0
+        assert place.count("update") == 0
 
         changed = client.put(
             f"/v1/contribute/{body['receiptId']}", json=_payload("B"), headers=headers
@@ -296,8 +231,8 @@ def test_app_unchanged_resubmit_is_noop_and_changed_resubmit_updates_same_review
         assert changed_body["reviewUpdate"] == "updated"
         assert changed_body["reviewRevision"] == 2
         assert changed_body["receiptId"] == body["receiptId"]
-        assert calls["update"] == 1
-        assert calls["open"] == 1
+        assert place.count("update") == 1
+        assert place.count("open") == 1
         stored = proxy_app._contrib_quarantine[body["receiptId"]]
         assert stored["storage"]["review"]["reviewId"] == "42"
         assert stored["operation"]["reviewRevision"] == 2
@@ -308,10 +243,10 @@ def test_support_review_reference_is_non_secret_and_survives_without_live_review
     entry = _entry(receipt_id)
     path = f"contributions/2026/08/31/ct_{st.review_key_for(receipt_id)}.jsonl"
     entry["storage"] = {
-        "paths": {"hf-primary": path},
+        "paths": {"huggingface:org/repo@main": path},
         "review": {
             "provider": "huggingface",
-            "targetId": "hf-primary",
+            "targetId": "huggingface:org/repo@main",
             "reviewId": "77",
             "reviewUrl": "https://huggingface.co/datasets/private/repo/discussions/77",
         },
@@ -331,35 +266,19 @@ def test_support_review_reference_is_non_secret_and_survives_without_live_review
 def test_status_payload_exposes_support_locator_but_not_review_url(monkeypatch):
     receipt_id = "b" * 32
     token = "t" * 43
-    target = SimpleNamespace(provider="huggingface", branch="main")
     path = f"contributions/2026/08/31/ct_{st.review_key_for(receipt_id)}.jsonl"
-
-    class FakeStorage:
-        primary = target
-        def set_client(self, client): pass
-        async def initialize(self): pass
-        async def close(self): pass
-        def manifest(self): return {"targets": []}
-        async def get_contribution_review(self, rid, **kwargs):
-            return st.ReviewReceipt(
-                provider="huggingface", target_id="hf-primary", repo="org/repo",
-                base_branch="main", review_branch=st.review_branch_for(rid),
-                review_key=st.review_key_for(rid), review_id="88",
-                review_url="https://huggingface.co/datasets/org/repo/discussions/88",
-                status="open", record_id="r", path=path,
-            )
 
     async def seed():
         ledger = MemoryContributionLedger(max_pending_entries=10, max_pending_bytes=10_000, max_receipts=20)
         e = _entry(receipt_id)
         e["deleteTokenHash"] = proxy_app.hash_edit_token(token)
         e["storage"] = {
-            "paths": {"hf-primary": path},
+            "paths": {"huggingface:org/repo@main": path},
             "review": {
-                "provider": "huggingface", "targetId": "hf-primary", "repo": "org/repo",
+                "provider": "huggingface", "targetId": "huggingface:org/repo@main", "repo": "org/repo",
                 "baseBranch": "main", "reviewBranch": st.review_branch_for(receipt_id),
-                "reviewKey": st.review_key_for(receipt_id), "reviewId": "88",
-                "reviewUrl": "https://huggingface.co/datasets/org/repo/discussions/88", "status": "open",
+                "reviewKey": st.review_key_for(receipt_id), "reviewId": "42",
+                "reviewUrl": "https://huggingface.co/datasets/org/repo/discussions/42", "status": "open",
             },
         }
         await ledger.create(e)
@@ -367,7 +286,7 @@ def test_status_payload_exposes_support_locator_but_not_review_url(monkeypatch):
 
     ledger = asyncio.run(seed())
     monkeypatch.setattr(proxy_app, "_CONTRIBUTION_LEDGER", ledger)
-    monkeypatch.setattr(proxy_app, "_STORAGE", FakeStorage())
+    use(monkeypatch, Platform("huggingface:org/repo"))
     monkeypatch.setattr(proxy_app, "CONTRIBUTION_REVIEW_MODE", "provider-pr")
     with TestClient(proxy_app.app) as client:
         response = client.get(
@@ -377,7 +296,7 @@ def test_status_payload_exposes_support_locator_but_not_review_url(monkeypatch):
         assert response.status_code == 200, response.text
         body = response.json()
         assert body["reviewProvider"] == "huggingface"
-        assert body["reviewId"] == "88"
+        assert body["reviewId"] == "42"
         assert body["reviewPath"] == path
         assert "reviewUrl" not in body
 
@@ -450,9 +369,10 @@ def test_github_update_uses_direct_pr_id_and_same_source_branch():
 
     async def run():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            coord = st.StorageCoordinator([target], client=client)
-            review = await coord.update_contribution_review(
-                receipt_id=receipt_id,
+            coord = st.RecordStore(st.Place(target), client)
+            review = await coord.update_review(
+                "contributions",
+                receipt_id,
                 content=b'{"trainingStatus":"eligible","revision":2}',
                 commit_message="revision 2",
                 path_timestamp=1_788_138_000.0,
@@ -493,9 +413,10 @@ def test_gitlab_update_uses_direct_mr_id_and_same_source_branch():
 
     async def run():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            coord = st.StorageCoordinator([target], client=client)
-            review = await coord.update_contribution_review(
-                receipt_id=receipt_id,
+            coord = st.RecordStore(st.Place(target), client)
+            review = await coord.update_review(
+                "contributions",
+                receipt_id,
                 content=b'{"trainingStatus":"eligible","revision":2}',
                 commit_message="revision 2",
                 path_timestamp=1_788_138_000.0,
@@ -531,9 +452,10 @@ def test_bitbucket_update_uses_direct_pr_id_and_same_source_branch():
 
     async def run():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            coord = st.StorageCoordinator([target], client=client)
-            review = await coord.update_contribution_review(
-                receipt_id=receipt_id,
+            coord = st.RecordStore(st.Place(target), client)
+            review = await coord.update_review(
+                "contributions",
+                receipt_id,
                 content=b'{"trainingStatus":"eligible","revision":2}',
                 commit_message=f"revision 2 on {branch}",
                 path_timestamp=1_788_138_000.0,

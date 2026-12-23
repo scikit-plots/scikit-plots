@@ -6896,11 +6896,9 @@ def add_ai_assistant_context(
             _cfg_str(app.config, "ai_assistant_panel_site_btn_label") or "Website"
         ),
         # ── HuggingFace dataset / Space / endpoint discovery ──────────────
-        # panelDatasetRepo — explicit "org/repo" override for the Dataset
-        # Endpoint section in Extended Settings. Empty (default) → the panel
-        # auto-discovers the repo from the proxy's GET / response, so most
-        # deployments need not set this. Never a secret: it is the public
-        # dataset id, identical to TRAINING_DATASET_REPO on the Space.
+        # panelDatasetRepo — "org/repo" for the Dataset Endpoint section in
+        # Extended Settings. Empty (default): no links, because the proxy does
+        # not publish where records are kept. Never a secret.
         "panelDatasetRepo": (
             _cfg_str(app.config, "ai_assistant_panel_dataset_repo") or ""
         ),
@@ -7732,11 +7730,8 @@ def setup(app: Sphinx) -> dict[str, Any]:
     #     explicit reviewed feedback and dataset contributions (e.g.
     #     "scikit-plots/ai-assistant-contributions"). When set, the Extended
     #     Settings → Dataset Endpoint section shows its links directly (P1).
-    #     When empty, the panel auto-discovers it from the proxy's GET /
-    #     response (P2) — no value needed for standard proxy deployments.
-    #     This is NOT a secret: it is the same public id as the Space's
-    #     TRAINING_DATASET_REPO secret, surfaced only so the panel can build
-    #     the dataset URLs. The HF tokens themselves are never exposed.
+    #     When empty there are no links: the proxy does not publish where
+    #     records are kept. This is NOT a secret; keys are never exposed.
     app.add_config_value("ai_assistant_panel_dataset_repo", "", "html")
 
     # ``ai_assistant_panel_hf_space_url`` (str, default "")

@@ -17,10 +17,8 @@ def _probe(env_updates: dict[str, str | None]) -> dict[str, object]:
         "AI_LEARN_GITHUB_TOKEN",
         "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR",
         "CONTRIBUTION_REVIEW_MODE",
-        "RECORD_STORAGE_TARGETS",
-        "DATASET_TARGETS_JSON",
-        "TRAINING_DATASET_REPO",
-        "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY",
+        "RECORD_STORAGE",
+        "RECORD_SITE",
     ):
         env.pop(name, None)
     for name, value in env_updates.items():
@@ -36,9 +34,8 @@ def _probe(env_updates: dict[str, str | None]) -> dict[str, object]:
         "'publication_ready': app._learn_publication_capability('scikit-plots-learn', app.AI_LEARN_SITE_POLICIES['scikit-plots-learn'])['ready'],"
         "'token_env': app.AI_LEARN_GITHUB_TOKEN_ENV,"
         "'contribution_review_mode': app.CONTRIBUTION_REVIEW_MODE,"
-        "'storage_ids': [t.id for t in app._STORAGE.targets],"
-        "'storage_roles': [t.role for t in app._STORAGE.targets],"
-        "'storage_repos': [t.repo for t in app._STORAGE.targets]"
+        "'records': {site: [store.target.id, *(copy.repository for copy in store.copies)]"
+        " for site, store in app._RECORD_STORES._of_site.items()}"
         "}))"
     )
     proc = subprocess.run(
@@ -60,12 +57,13 @@ def test_publication_and_contribution_review_defaults_are_current_policy():
         "publication_ready": False,
         "token_env": "",
         "contribution_review_mode": "provider-pr",
-        "storage_ids": ["hf-primary", "github-mirror"],
-        "storage_roles": ["primary", "mirror"],
-        "storage_repos": [
-            "scikit-plots/ai-assistant-contributions",
-            "scikit-plots/ai-assistant-records",
-        ],
+        "records": {
+            site: [
+                "huggingface:scikit-plots/ai-assistant-contributions@main",
+                "scikit-plots/ai-assistant-records",
+            ]
+            for site in ("scikit-plots", "scikit-plots-learn")
+        },
     }
 
 
@@ -96,14 +94,12 @@ def test_explicit_modes_override_defaults_and_invalid_review_mode_fails_closed()
     assert invalid["contribution_review_mode"] == "ledger"
 
 
-def test_default_registry_keeps_learn_publication_out_of_record_coordinator():
+def test_the_registry_names_where_ai_learn_publishes_and_nothing_else():
     code = (
         "import json; from _space._utils import _shared_logic as s; "
         "registry=json.loads(s.DEFAULT_TARGET_REGISTRY); "
-        "records=json.loads(s.DEFAULT_RECORD_STORAGE_TARGETS); "
         "print(json.dumps({"
         "'all_ids':[t['id'] for t in registry],"
-        "'record_ids':[t['id'] for t in records],"
         "'publication':s.DEFAULT_AI_LEARN_PUBLICATION_TARGETS,"
         "'token_envs':list(s.DEFAULT_AI_LEARN_GITHUB_TOKEN_ENVS)"
         "}))"
@@ -117,16 +113,9 @@ def test_default_registry_keeps_learn_publication_out_of_record_coordinator():
         text=True,
     )
     out = json.loads(proc.stdout.strip())
-    assert out["all_ids"] == [
-        "hf-primary",
-        "github-mirror",
-        "github-learn-ai",
-        "github-template-ai",
-    ]
-    assert out["record_ids"] == ["hf-primary", "github-mirror"]
+    assert out["all_ids"] == ["github-learn-ai", "github-template-ai"]
     learn = out["publication"]["github-learn-ai"]
     template = out["publication"]["github-template-ai"]
-    assert {learn["authority"], template["authority"]} == {"learn-ai-publication"}
     assert (learn["repo"], learn["paths"]) == (
         "scikit-plots/learn",
         {"root": "docs/source", "prefix": "docs/source/learn-ai"},
@@ -147,26 +136,28 @@ def test_default_registry_keeps_learn_publication_out_of_record_coordinator():
     ]
 
 
-def test_legacy_training_repo_still_beats_bundled_record_defaults():
-    out = _probe({"TRAINING_DATASET_REPO": "example-org/legacy-records"})
-    assert out["storage_ids"] == ["hf-primary"]
-    assert out["storage_roles"] == ["primary"]
-    assert out["storage_repos"] == ["example-org/legacy-records"]
+def test_sites_without_a_place_use_the_one_of_the_proxy():
+    out = _probe({"RECORD_STORAGE": "huggingface, github", "RECORD_SITE": "https://github.com/lab/course"})
+    assert out["records"][""] == ["huggingface:lab/course-records@main", "lab/course-records-backup"]
+    assert len(out["records"]) == 3
+    assert _probe({"RECORD_SITE": "https://github.com/lab/course"})["records"][""] == ["github:lab/course-records@main"]
 
 
-def test_explicit_record_topology_still_beats_bundled_record_defaults():
-    explicit = json.dumps([
-        {
-            "id": "custom-primary",
-            "provider": "github",
-            "role": "primary",
-            "repo": "example-org/custom-records",
-            "token_env": "AI_RECORD_STORAGE_TOKEN_CUSTOM",
-        }
-    ])
-    out = _probe({"RECORD_STORAGE_TARGETS": explicit})
-    assert out["storage_ids"] == ["custom-primary"]
-    assert out["storage_repos"] == ["example-org/custom-records"]
+def test_a_place_that_cannot_work_stops_the_start_with_what_to_write():
+    code, env = "from _space import _server", {**os.environ, "RECORD_STORAGE": "codeberg:lab/answers"}
+    failed = subprocess.run([sys.executable, "-c", code], cwd=PROXY, env=env, capture_output=True, text=True)
+    assert failed.returncode
+    assert "[RECORD_STORAGE_INVALID]: records: nothing can be proposed on Codeberg" in failed.stderr
+
+
+def test_a_setting_that_is_not_read_any_more_is_named():
+    code = "from _space import _server"
+    env = {**os.environ, "RECORD_STORAGE_TARGETS": "[]", "HF_DATASET_TOKEN": "hf_never-shown"}
+    started = subprocess.run([sys.executable, "-c", code], cwd=PROXY, env=env, capture_output=True, text=True, check=True)
+    said = [line for line in (started.stdout + started.stderr).splitlines() if "RECORD_SETTINGS_REMOVED" in line]
+    assert len(said) == 1
+    assert "RECORD_STORAGE_TARGETS, HF_DATASET_TOKEN is not read" in said[0] and "RECORD_HF_TOKEN" in said[0]
+    assert "never-shown" not in started.stdout + started.stderr
 
 
 def _publication_rate_identity_probe(backend: str) -> dict[str, str]:

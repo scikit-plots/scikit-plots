@@ -19,6 +19,7 @@ ROOT = RUNTIME_ROOT
 PROXY = ROOT / "_hf_spaces_proxy"
 
 from ..._hf_spaces_proxy._space import _server as proxy_app
+from .._hf_spaces_proxy._space._utils._cases._records import Platform, use
 from ..._hf_spaces_proxy._space._utils import _share_store as share_store_mod
 
 
@@ -170,6 +171,7 @@ def test_share_envelope_keeps_raw_revoke_capability_client_side_and_replays_crea
 
 
 def test_contribution_envelope_keeps_raw_delete_capability_client_side_and_replays(monkeypatch):
+    use(monkeypatch, Platform())
     raw_token = "run18-private-contribution-capability-" + "y" * 20
     resource_id = "2" * 32
     headers = _operation_headers(resource_id, raw_token, "contribop" + "b" * 23)
@@ -208,7 +210,8 @@ def test_contribution_envelope_keeps_raw_delete_capability_client_side_and_repla
         assert deleted.json()["status"] == "deleted"
 
 
-def test_schema_v4_rejects_reviewed_limits_instead_of_silent_truncation():
+def test_schema_v4_rejects_reviewed_limits_instead_of_silent_truncation(monkeypatch):
+    use(monkeypatch, Platform())
     too_many_records = _contribution()
     too_many_records["records"] = [
         {"recordType": "qa", "query": f"q{i}", "answer": "a"} for i in range(101)

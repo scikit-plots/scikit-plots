@@ -15,6 +15,10 @@ PROXY = ROOT / "_hf_spaces_proxy"
 from ...._hf_spaces_proxy._dataset import deduplicate as dd
 
 
+def _place(word):
+    return dd._read_sources([word])[0]
+
+
 def _row(*, key="c:0", source="feedback", ts=1, action="rate"):
     return {
         "schemaVersion": 2,
@@ -43,88 +47,93 @@ def test_legacy_feedback_snapshot_is_excluded_from_training_by_default(tmp_path)
     assert len(out.read_text(encoding="utf-8").splitlines()) == 0
 
 
-def test_legacy_repo_id_parser_still_defaults_to_huggingface():
-    args = dd._build_parser().parse_args(["--repo-id", "org/data"])
-    source = dd._direct_source(args)
-    assert source.provider == "huggingface"
-    assert source.repo == "org/data"
+def test_places_are_the_words_of_a_site_profile(monkeypatch):
+    monkeypatch.setenv("RECORD_HF_TOKEN", "hf_test")
+    found = dd._read_sources(["huggingface:org/data", "gitlab:https://git.example.org/org/answers@keep:docs/_records"])
+    assert [source.id for source in found] == [
+        "huggingface:org/data@main", "gitlab:https://git.example.org/org/answers@keep:docs/_records"]
+    assert found[0].token == "hf_test"
 
 
-def test_storage_config_primary_is_default(monkeypatch):
-    monkeypatch.setenv("AI_RECORD_STORAGE_TOKEN_HF_PRIMARY", "hf_test")
-    monkeypatch.setenv("AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR", "gh_test")
-    raw = json.dumps([
-        {
-            "id": "hf-primary",
-            "provider": "huggingface",
-            "role": "primary",
-            "repo": "org/data",
-            "token_env": "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY",
-            "token_type": "fine-grained",
-        },
-        {
-            "id": "github-mirror",
-            "provider": "github",
-            "role": "mirror",
-            "repo": "org/records",
-            "token_env": "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR",
-        },
-    ])
-    sources = dd._storage_sources(raw, target_id=None, all_targets=False)
-    assert [s.id for s in sources] == ["hf-primary"]
-    assert sources[0].token == "hf_test"
+@pytest.mark.parametrize(("words", "code"), [
+    (["codeberg:org/data"], "PLACE"), (["huggingface"], "PLACE"), (["github:org/a"] * 9, "SOURCE_COUNT"),
+])
+def test_a_place_that_cannot_be_read_is_refused(words, code):
+    with pytest.raises(dd.DatasetSourceError) as refused:
+        dd._read_sources(words)
+    assert refused.value.code == code
 
 
-def test_storage_config_can_select_mirror(monkeypatch):
-    monkeypatch.setenv("AI_RECORD_STORAGE_TOKEN_HF_PRIMARY", "hf_test")
-    monkeypatch.setenv("AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR", "gh_test")
-    raw = json.dumps([
-        {
-            "id": "hf-primary",
-            "provider": "huggingface",
-            "role": "primary",
-            "repo": "org/data",
-            "token_env": "AI_RECORD_STORAGE_TOKEN_HF_PRIMARY",
-        },
-        {
-            "id": "github-mirror",
-            "provider": "github",
-            "role": "mirror",
-            "repo": "org/records",
-            "token_env": "AI_RECORD_STORAGE_TOKEN_GITHUB_MIRROR",
-        },
-    ])
-    sources = dd._storage_sources(raw, target_id="github-mirror", all_targets=False)
-    assert [s.provider for s in sources] == ["github"]
+@pytest.mark.parametrize("arguments", [[], ["--local-dir", ".", "github:org/data"]])
+def test_one_source_is_named(arguments, capsys):
+    with pytest.raises(SystemExit):
+        dd.main(arguments)
+    assert "one or more places, or a folder" in capsys.readouterr().err
 
 
-def test_all_targets_suppresses_identical_canonical_mirror_file(tmp_path):
+@pytest.mark.parametrize(("word", "address", "headers", "query"), [
+    ("github:org/data@next", "https://api.github.com/repos/org/data/tarball/next", {"Authorization": "Bearer key"}, None),
+    ("gitlab:https://git.example.org/a/b/data", "https://git.example.org/api/v4/projects/a%2Fb%2Fdata/repository/archive.tar.gz",
+     {"PRIVATE-TOKEN": "key"}, {"sha": "main", "include_lfs_blobs": "false"}),
+    ("bitbucket:team/data", "https://bitbucket.org/team/data/get/main.gz", {"Authorization": "Bearer key"}, None),
+])
+def test_each_platform_gives_an_archive_in_its_way(monkeypatch, word, address, headers, query):
+    for name in ("RECORD_GITHUB_TOKEN", "RECORD_GITLAB_TOKEN", "RECORD_BITBUCKET_TOKEN"):
+        monkeypatch.setenv(name, "key")
+    [source] = dd._read_sources([word])
+    asked, sent, parameters = dd._archive_request(source)
+    assert (asked, parameters) == (address, query)
+    assert headers.items() <= sent.items()
+
+
+def test_two_places_are_read_from_their_folders(tmp_path, monkeypatch):
+    """The archive of a site that keeps its records in a folder, beside another place."""
+    import io
+    import tarfile
+
+    def stream(*, url, destination, **_more):
+        name, folder = ("one", "docs/_records/") if "/one/" in url else ("two", "")
+        with tarfile.open(destination, "w:gz") as archive:
+            for path in (f"{folder}feedback/a.jsonl", "elsewhere/b.jsonl"):
+                data = json.dumps(_row(key=f"{name}:{path}", source="contribution")).encode()
+                info = tarfile.TarInfo(f"top/{path}")
+                info.size = len(data)
+                archive.addfile(info, io.BytesIO(data))
+
+    monkeypatch.setattr(dd, "_stream_archive", stream)
+    clean = tmp_path / "clean.jsonl"
+    assert dd.main(["github:lab/one@main:docs/_records", "github:lab/two", "--output", str(clean)]) == 0
+    assert sorted(json.loads(line)["_dedup_key"] for line in clean.read_text(encoding="utf-8").splitlines()) == [
+        "one:docs/_records/feedback/a.jsonl", "two:feedback/a.jsonl"]
+
+
+def test_the_same_file_in_two_places_counts_once(tmp_path):
     a = tmp_path / "a"
     b = tmp_path / "b"
     rows = [_row()]
     data = _write(a / "feedback/2026/08/28/fb_aaaaaaaaaaaaaaaaaaaaaaaa.jsonl", rows)
     (b / "feedback/2026/08/28").mkdir(parents=True)
     (b / "feedback/2026/08/28/fb_aaaaaaaaaaaaaaaaaaaaaaaa.jsonl").write_bytes(data)
-    s1 = dd.DatasetSource("a", "huggingface", "org/a")
-    s2 = dd.DatasetSource("b", "github", "org/b")
-    records, stats = dd.load_sources_records([(s1, a), (s2, b)], merge_mirrors=True)
+    s1 = _place("huggingface:org/a")
+    s2 = _place("github:org/b")
+    records, stats = dd.load_sources_records([(s1, a), (s2, b)])
     assert len(records) == 1
     assert stats.mirrored_files_suppressed == 1
 
 
-def test_all_targets_fails_closed_on_same_record_id_different_bytes(tmp_path):
+def test_two_places_that_disagree_about_a_record_stop_it(tmp_path):
     a = tmp_path / "a"
     b = tmp_path / "b"
     name = "fb_bbbbbbbbbbbbbbbbbbbbbbbb.jsonl"
     _write(a / "feedback/2026/08/28" / name, [_row(ts=1)])
     _write(b / "feedback/2026/08/28" / name, [_row(ts=2)])
-    s1 = dd.DatasetSource("a", "huggingface", "org/a")
-    s2 = dd.DatasetSource("b", "github", "org/b")
+    s1 = _place("huggingface:org/a")
+    s2 = _place("github:org/b")
     with pytest.raises(dd.DatasetMirrorConflict):
-        dd.load_sources_records([(s1, a), (s2, b)], merge_mirrors=True)
+        dd.load_sources_records([(s1, a), (s2, b)])
 
 
-def test_all_targets_suppresses_exact_legacy_record_across_different_files(tmp_path):
+def test_the_same_record_in_two_files_counts_once(tmp_path):
     a = tmp_path / "a"
     b = tmp_path / "b"
     _write(a / "feedback/100.jsonl", [_row()])
@@ -135,9 +144,9 @@ def test_all_targets_suppresses_exact_legacy_record_across_different_files(tmp_p
         json.dumps(_row(), sort_keys=False, indent=2).replace("\n", " ") + "\n",
         encoding="utf-8",
     )
-    s1 = dd.DatasetSource("a", "huggingface", "org/a")
-    s2 = dd.DatasetSource("b", "github", "org/b")
-    records, stats = dd.load_sources_records([(s1, a), (s2, b)], merge_mirrors=True)
+    s1 = _place("huggingface:org/a")
+    s2 = _place("github:org/b")
+    records, stats = dd.load_sources_records([(s1, a), (s2, b)])
     assert len(records) == 1
     assert stats.exact_records_suppressed == 1
 
@@ -164,17 +173,6 @@ def test_tar_extractor_rejects_parent_traversal(tmp_path):
     with pytest.raises(dd.DatasetSourceError) as exc:
         dd._safe_extract_tar(archive, tmp_path / "extract", max_extract_bytes=1024 * 1024)
     assert exc.value.code == "ARCHIVE_PATH"
-
-
-def test_token_env_preferred_in_direct_mode(monkeypatch):
-    monkeypatch.setenv("MY_DATASET_TOKEN", "secret")
-    args = dd._build_parser().parse_args([
-        "--provider", "github",
-        "--repo-id", "org/repo",
-        "--token-env", "MY_DATASET_TOKEN",
-        "--token", "legacy",
-    ])
-    assert dd._direct_source(args).token == "secret"
 
 
 def _review_row(*, feedback_id: str, ts: int, answer_index: int = 0, source: str = "feedback", status: str = "eligible") -> dict:
@@ -495,7 +493,7 @@ def test_local_snapshot_does_not_reingest_derived_cloud_merged_contribution(tmp_
 
 
 def test_provider_source_iterator_skips_derived_cloud_merged_artifacts(tmp_path):
-    source = dd.DatasetSource("primary", "github", "org/repo")
+    source = _place("github:org/repo")
     authoritative = tmp_path / "contributions" / "ct_a.jsonl"
     derived = tmp_path / "contributions" / "ai-contribution-cloud-merged-jsonl-2026-09-07-12-00-00.jsonl"
     _write(authoritative, [_contribution_row(key="receipt-a:0", ts=10)])

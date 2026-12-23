@@ -1,0 +1,7 @@
+- Each site names the place for what its readers give, in its profile at the proxy:
+  ``"site"`` and ``"records": ["huggingface", "github"]``. ``RECORD_STORAGE`` and
+  ``RECORD_SITE`` are for sites without. ``RECORD_STORAGE_TARGETS``,
+  ``DATASET_TARGETS_JSON``, ``TRAINING_DATASET_REPO``, ``HF_DATASET_TOKEN`` and
+  ``HF_WRITE_TOKEN`` are gone, and the log names one that is still set. The dataset
+  tool takes the same words: ``python -m _dataset.deduplicate
+  huggingface:lab/course-records``.

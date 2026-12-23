@@ -102,14 +102,14 @@ Treat a hostile or compromised documentation parent as part of the threat model.
 
 ## Dataset, contribution, and review storage
 
-The proxy supports provider-neutral record storage with one Primary and optional Mirrors. Configuration topology belongs in non-secret variables; provider credentials belong in secret storage.
+The profile of a site names the repository for its records, by the rule of [`STORAGE.md`](STORAGE.md); the proxy holds one key for each platform, as a secret.
 
 Core invariants:
 
 - the browser never receives repository/storage write credentials;
 - contribution identity/deduplication uses explicit record/request identifiers, not client IP identity;
 - provider-native review is an explicit quarantine/review flow;
-- a successful Primary write is authoritative; mirror failure must be reported rather than silently redefining authority;
+- a record is accepted when the repository of its site has it; copies are filled with Git and decide nothing;
 - retraction/edit/retry operations are receipt/capability scoped;
 - shared receipt/state backends are required when continuity must survive process/container replacement.
 

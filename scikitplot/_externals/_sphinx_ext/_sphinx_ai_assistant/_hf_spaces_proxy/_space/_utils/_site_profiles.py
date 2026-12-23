@@ -37,6 +37,12 @@ profile's ``endpoints`` names the ones the site uses, in order of preference;
 uses the deployment default. An entry names its credential variable, never
 the credential.
 
+``"site"`` is the address of the repository of the site, and ``"records"`` says where the
+rated answers and the conversations go that readers give: ``"huggingface"``, or a list
+whose first word is the main place and whose others are copies. The names follow from
+the site; see :func:`._storage.read_place`. Without ``"records"`` they go to the platform
+of the site, and without both to the place that the proxy has for all.
+
 **Developer note** -- Parsing is strict and deterministic: unknown or missing
 fields, duplicate JSON keys, non-finite numbers, oversized documents,
 duplicate site IDs, an origin claimed twice, wildcard origins and empty
@@ -71,6 +77,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .._page_feedback._contracts import FeedbackValidationError, normalize_site_id
+from .._page_feedback._stores import StoreError, site_repository, stores
 
 __all__ = [
     "BUILTIN_ENDPOINT_IDS",
@@ -169,8 +176,12 @@ _PROFILE_KEYS = frozenset(
         "local_dev",
         "models",
         "note",
+        "records",
+        "site",
     }
 )
+#: Most places for the records of one site: the main one and its copies.
+MAX_RECORD_PLACES = 8
 _MODEL_POLICY_KEYS = frozenset({"default", "fallback", "reader_chooses_provider"})
 _PROFILE_REQUIRED = frozenset({"site_id", "origins"})
 _RATE_KEYS = frozenset({"requests_per_hour", "requests_per_day"})
@@ -405,6 +416,10 @@ class SiteProfile:
         deployment default.
     models : ModelPolicy
         How the site chooses among them.
+    site : str
+        The address of the repository of the site, or "".
+    records : tuple of str or None
+        Where the records of the site go, as words; None when the profile does not say it.
 
     Notes
     -----
@@ -421,6 +436,8 @@ class SiteProfile:
     note: str | None = None
     endpoints: tuple[str, ...] | None = None
     models: ModelPolicy = DEFAULT_MODEL_POLICY
+    site: str = ""
+    records: tuple[str, ...] | None = None
 
     def allows(self, capability: str) -> bool:
         """
@@ -469,6 +486,8 @@ class SiteProfile:
                 if self.models != DEFAULT_MODEL_POLICY
                 else {}
             ),
+            **({"site": self.site} if self.site else {}),
+            **({"records": list(self.records)} if self.records else {}),
             "local_dev": self.local_dev,
             "note": self.note,
             "capabilities": {
@@ -1132,6 +1151,33 @@ def _profile_endpoints(
     return ids
 
 
+def _parse_site(value: Any, where: str) -> str:
+    """Return the address of the repository of a site, or ""."""
+    if value is None:
+        return ""
+    try:
+        site_repository(value if isinstance(value, str) else "")
+    except StoreError as exc:
+        raise SiteProfileError(f"{where}: {exc}") from None
+    return value
+
+
+def _parse_records(value: Any, site: str, where: str) -> tuple[str, ...] | None:
+    """Return the words for the places of records, or None when there are none."""
+    if value is None:
+        return None
+    words = [value] if isinstance(value, str) else value
+    if not isinstance(words, list) or not 1 <= len(words) <= MAX_RECORD_PLACES:
+        raise SiteProfileError(
+            f"{where}: must be a place or a list of up to {MAX_RECORD_PLACES}"
+        )
+    try:
+        stores("records", words, site=site)
+    except StoreError as exc:
+        raise SiteProfileError(f"{where}: {exc}") from None
+    return tuple(words)
+
+
 def _parse_profile(
     raw: Any,
     *,
@@ -1166,6 +1212,7 @@ def _parse_profile(
     endpoints = _profile_endpoints(
         obj.get("endpoints"), endpoint_ids, f"{where}.endpoints"
     )
+    site = _parse_site(obj.get("site"), f"{where}.site")
     return SiteProfile(
         site_id=site_id,
         origins=origins,
@@ -1175,6 +1222,8 @@ def _parse_profile(
         note=note,
         endpoints=endpoints,
         models=_model_policy(obj.get("models"), endpoints, f"{where}.models"),
+        site=site,
+        records=_parse_records(obj.get("records"), site, f"{where}.records"),
     )
 
 

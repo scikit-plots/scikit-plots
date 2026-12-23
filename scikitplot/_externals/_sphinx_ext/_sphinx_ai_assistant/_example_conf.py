@@ -2029,16 +2029,13 @@ ai_assistant_panel_site_btn_label = "Website"
 # ── HuggingFace dataset / Space / endpoint links ─────────────────────────────
 # These drive (a) the Extended Settings → "Dataset Endpoint" section and
 # (b) extra cards in the Project Links sheet. Most projects only need
-# ``ai_assistant_panel_dataset_repo`` (or nothing at all, relying on
-# auto-discovery from the proxy). Every value below is PUBLIC — never put an
-# HF token here. Tokens live only in the Space/proxy repository secrets
-# (HF_TOKEN / HF_WRITE_TOKEN); the panel reports their *type* (read / write /
-# fine-grained) via the proxy's GET / status, but never their value.
+# ``ai_assistant_panel_dataset_repo``, or nothing at all. Every value below is
+# PUBLIC: never put a token here. Tokens live only in the secrets of the proxy.
 #
 # Type:    str  ("org/repo-name")
-# Default: ""   (empty → the panel auto-discovers the repo from GET /)
-# Explicit dataset repo id. Identical to the Space's TRAINING_DATASET_REPO
-# secret; set it only to skip network discovery (highest-trust / offline docs).
+# Default: ""   (no links to a dataset)
+# The dataset with the records of this site, when readers may look into it. It is
+# the "records" of the site profile at the proxy, which does not publish it.
 #
 # scikit-plots default:
 ai_assistant_panel_dataset_repo = "scikit-plots/ai-assistant-contributions"
