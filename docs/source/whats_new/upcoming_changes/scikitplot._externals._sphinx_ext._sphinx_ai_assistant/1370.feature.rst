@@ -1,6 +1,5 @@
 - AI assistant: "Use a model on this computer" in the model settings. Readers
   can ask a model of Ollama, LM Studio, Jan, llama.cpp or another server with an
   OpenAI-compatible interface that runs on their own computer. The question does
-  not pass the service of the site. Set
-  ``ai_assistant_panel_local_models = False`` to switch it off.
-- AI assistant: an answer says "Thinking…" while the model reasons.
+  not pass the service of the site, and the answer says "Thinking…" while the
+  model reasons. Set ``ai_assistant_panel_local_models = False`` to switch it off.
