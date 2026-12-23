@@ -30393,10 +30393,27 @@
      * @type {string}
      */
     var _REASONING_UNSUPPORTED_NOTE =
-        'The active model has no safe declared mapping for these settings, so '
-      + 'requests use the provider\u2019s defaults and the controls stay inactive. '
-      + 'Declare support for the model and configure a validated mapping below '
-      + 'or in conf.py when the proxy is known to forward it.';
+        'The service of this model cannot take these settings as they are now, so it '
+      + 'uses its own. \u201cCustomize\u201d says how it gets them.';
+
+    /**
+     * Which of the two settings to show for a model.
+     *
+     * One that it does not offer is not shown. One that it is said to offer, but
+     * whose request fields are missing or failed, is: that can be repaired there.
+     *
+     * @param {Object|null} model The active model.
+     * @param {Object} support Result of :func:`_reasoningSupport`.
+     * @returns {{effort: boolean, thinking: boolean}}
+     */
+    function _reasoningShown(model, support) {
+        var said = (model && model.reasoning && typeof model.reasoning === 'object') ? model.reasoning : {};
+        var failed = support.source === 'fallback';
+        return {
+            effort: support.effort || failed || said.effort === true,
+            thinking: support.thinking || failed || said.thinking === true
+        };
+    }
 
     var _EFFORT_NOTE =
         'Higher effort means more thorough answers, but each reply takes '
@@ -30454,54 +30471,6 @@
         }
         return _EFFORT_LEVELS[0];
     }
-
-    /**
-     * Coming-soon feature placeholders shown in the model sheet footer.
-     *
-     * Each object carries:
-     *   ``label`` – feature name (also used as lookup key in _FUTURE_ICONS).
-     *   ``desc``  – one-sentence description.
-     *
-     * Extend by appending here.  Icons are resolved via ``_FUTURE_ICONS`` below.
-     */
-    var _FUTURE_FEATURES = [
-        { label: 'Temperature',    desc: 'Creativity vs. precision dial' },
-        { label: 'Context window', desc: 'Set max tokens for context' },
-        { label: 'Tool routing',   desc: 'Enable or disable individual tools' },
-        { label: 'System prompt',  desc: 'Per-session custom instructions' },
-    ];
-
-    /**
-     * SVG icon map for coming-soon feature items.
-     *
-     * Each value must be safe inner-HTML (no user content, only hardcoded SVG
-     * paths).  Unmapped labels fall back to ``ICONS.model`` so every item
-     * always shows an icon.
-     */
-    var _FUTURE_ICONS = {
-        'Temperature':
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
-            ' stroke-linecap="round" stroke-linejoin="round">' +
-            '<circle cx="12" cy="12" r="3"/>' +
-            '<path d="M12 1v4m0 14v4M4.22 4.22l2.83 2.83m9.9 9.9 2.83 2.83' +
-            'M1 12h4m14 0h4M4.22 19.78l2.83-2.83m9.9-9.9 2.83-2.83"/></svg>',
-        'Context window':
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
-            ' stroke-linecap="round" stroke-linejoin="round">' +
-            '<path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3' +
-            'm8-18h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3m-4-9H9m6 4H9m6-8H9"/></svg>',
-        'Tool routing':
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
-            ' stroke-linecap="round" stroke-linejoin="round">' +
-            '<line x1="4" y1="6" x2="20" y2="6"/>' +
-            '<line x1="4" y1="12" x2="20" y2="12"/>' +
-            '<line x1="4" y1="18" x2="12" y2="18"/></svg>',
-        'System prompt':
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"' +
-            ' stroke-linecap="round" stroke-linejoin="round">' +
-            '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>' +
-            '<path d="m18.5 2.5 3 3-10 10H8v-3.5l10.5-9.5z"/></svg>',
-    };
 
     // ── Effort: sessionStorage-backed persistence ──────────────────────────────
 
@@ -31688,9 +31657,6 @@
         // read past the control.
         effortSeg.setAttribute('aria-describedby', 'ai-assistant-panel-effort-note');
         _supportSinks.push(function (support) {
-            // Inert, not hidden. Hiding the control would leave a reader who
-            // has seen it elsewhere wondering where it went; showing it inert
-            // with the note above states the situation and names the fix.
             effortSeg.dataset.unsupported = support.effort ? 'false' : 'true';
             var note = document.getElementById('ai-assistant-panel-effort-note');
             if (note) {
@@ -31836,8 +31802,10 @@
         effortSection.appendChild(effortSeg);
         effortSection.appendChild(effortDesc);
         effortSection.appendChild(effortEditLaunch);
-        sheet.appendChild(effortSection);
-        sheet.appendChild(effortEditor.section);
+        var effortBlock = document.createElement('div');
+        effortBlock.appendChild(effortSection);
+        effortBlock.appendChild(effortEditor.section);
+        sheet.appendChild(effortBlock);
 
         // Registered so a later runtime override (Save in the editor, the
         // public setEffortLevels API, or resetEffortLevels) can redraw THIS
@@ -32073,53 +32041,25 @@
         thinkingSection.appendChild(thinkingRow);
         thinkingSection.appendChild(budgetArea);
         thinkingSection.appendChild(thinkingEditLaunch);
-        sheet.appendChild(thinkingSection);
-        sheet.appendChild(thinkingEditor.section);
+        var thinkingBlock = document.createElement('div');
+        thinkingBlock.appendChild(thinkingSection);
+        thinkingBlock.appendChild(thinkingEditor.section);
+        sheet.appendChild(thinkingBlock);
 
-        // ── §C  Coming-soon feature placeholders ───────────────────────────────
-
-        var futureSection = _buildSheetSection('Coming soon');
-
-        var futureList = document.createElement('div');
-        futureList.className = 'ai-assistant-panel-future-list';
-        // Entire section is decorative — no interactive targets inside.
-        futureList.setAttribute('aria-hidden', 'true');
-
-        _FUTURE_FEATURES.forEach(function (f) {
-            var item = document.createElement('div');
-            item.className = 'ai-assistant-panel-future-item';
-
-            var icon = document.createElement('span');
-            icon.className = 'ai-assistant-panel-future-icon';
-            // Only hardcoded SVG — no user content reaches innerHTML here.
-            icon.innerHTML = _FUTURE_ICONS[f.label] || ICONS.model;
-
-            var text = document.createElement('div');
-            text.className = 'ai-assistant-panel-future-text';
-
-            var name = document.createElement('div');
-            name.className = 'ai-assistant-panel-future-name';
-            name.textContent = f.label;       // textContent — XSS-safe.
-
-            var sub = document.createElement('div');
-            sub.className = 'ai-assistant-panel-future-sub';
-            sub.textContent = f.desc;         // textContent — XSS-safe.
-
-            text.appendChild(name);
-            text.appendChild(sub);
-
-            var badge = document.createElement('span');
-            badge.className = 'ai-assistant-panel-future-badge';
-            badge.textContent = 'Soon';
-
-            item.appendChild(icon);
-            item.appendChild(text);
-            item.appendChild(badge);
-            futureList.appendChild(item);
+        // A setting that has no effect is one line here, not a dead control, so
+        // that a reader who saw it with another model knows where it went.
+        var missingNote = document.createElement('p');
+        missingNote.className = 'ai-assistant-panel-reasoning-missing';
+        sheet.appendChild(missingNote);
+        _supportSinks.push(function (support) {
+            var shown = _reasoningShown(_getActiveModel(_cfg()), support);
+            effortBlock.hidden = !shown.effort;
+            thinkingBlock.hidden = !shown.thinking;
+            missingNote.hidden = shown.effort && shown.thinking;
+            missingNote.textContent = (shown.effort ? 'Thinking is' : shown.thinking ? 'Effort is' : 'Effort and Thinking are')
+                + ' not set up for this model. If its service offers it, turn it on with \u201cEdit\u201d at the model.';
         });
 
-        futureSection.appendChild(futureList);
-        sheet.appendChild(futureSection);
 
         /**
          * Re-resolve support and push it into every dependent control.
@@ -34172,19 +34112,12 @@
 
         // ── Reasoning capabilities ────────────────────────────────────────
         //
-        // Keep the model editor about the MODEL, not the provider wire format.
-        // A custom model only declares two booleans here: whether Effort and
-        // Thinking are available. Field names, payload modes and budget rules
-        // belong to the dedicated Effort / Thinking sections, where they can
-        // be validated and changed without mixing API plumbing into model
-        // identity/metadata.
-        function _boolCapabilitySelect() {
+        // The form asks what the model can do, in words. Names of request fields and
+        // the limits of the budget belong to the Effort and Thinking sections.
+        function _capabilitySelect(offered) {
             var sel = document.createElement('select');
             sel.className = 'ai-assistant-panel-custom-select';
-            [
-                ['false', 'Not supported'],
-                ['true',  'Supported']
-            ].forEach(function (pair) {
+            [['false', 'Not supported']].concat(offered).forEach(function (pair) {
                 var opt = document.createElement('option');
                 opt.value = pair[0];
                 opt.textContent = pair[1];
@@ -34194,8 +34127,13 @@
             return sel;
         }
 
-        var effortSel   = _boolCapabilitySelect();
-        var thinkingSel = _boolCapabilitySelect();
+        var effortSel   = _capabilitySelect([['true', 'Supported']]);
+        // The kind belongs to it: without one the request cannot say it.
+        var thinkingSel = _capabilitySelect([
+            ['adaptive', 'Supported: the model decides how much'],
+            ['budget', 'Supported: with a limit in tokens'],
+            ['boolean', 'Supported: on or off']
+        ]);
         var _editingReasoningBase = undefined;
 
         /**
@@ -34218,7 +34156,11 @@
                     });
             }
             spec.effort = effortSel.value === 'true';
-            spec.thinking = thinkingSel.value === 'true';
+            spec.thinking = thinkingSel.value !== 'false';
+            if (spec.thinking) {
+                spec.thinkingMode = thinkingSel.value;
+                if (typeof spec.thinkingParam !== 'string') spec.thinkingParam = 'thinking';
+            }
             return spec;
         }
 
@@ -34231,19 +34173,11 @@
          */
         function _setReason(value, model) {
             _editingReasoningBase = value;
-            if (value === true || value === false) {
-                effortSel.value = value ? 'true' : 'false';
-                thinkingSel.value = value ? 'true' : 'false';
-                return;
-            }
-            if (value && typeof value === 'object') {
+            if (value === true || (value && typeof value === 'object')) {
                 var live = _reasoningSupport(model || null, _cfg());
-                effortSel.value = (typeof value.effort === 'boolean')
-                    ? (value.effort ? 'true' : 'false')
-                    : (live.effort ? 'true' : 'false');
-                thinkingSel.value = (typeof value.thinking === 'boolean')
-                    ? (value.thinking ? 'true' : 'false')
-                    : (live.thinking ? 'true' : 'false');
+                var has = function (name) { return typeof value[name] === 'boolean' ? value[name] : live[name]; };
+                effortSel.value = has('effort') ? 'true' : 'false';
+                thinkingSel.value = has('thinking') ? (value.thinkingMode || live.thinkingMode || 'boolean') : 'false';
                 return;
             }
             effortSel.value = 'false';
