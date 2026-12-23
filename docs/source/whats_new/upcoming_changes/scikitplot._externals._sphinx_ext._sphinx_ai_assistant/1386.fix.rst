@@ -1,0 +1,3 @@
+- The next question can be written while the AI assistant answers. Enter lets
+  it wait for the end of the answer, one button sends and stops, and the
+  keyboard stays where the reader left it.

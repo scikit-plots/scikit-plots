@@ -1149,10 +1149,6 @@
 
 .ai-assistant-panel-input:focus  { outline: none; }
 
-.ai-assistant-panel-input:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
 
 .ai-assistant-panel-input::placeholder {
     color: var(--pst-color-text-muted, var(--color-foreground-secondary, #aaa));
@@ -20909,27 +20905,6 @@ textarea.ai-assistant-panel-skill-input { min-height:4.25rem; resize:vertical; f
     font-size: .74rem;
     font-weight: 620;
 }
-.ai-assistant-panel-activity-stop {
-    flex: 0 0 auto;
-    min-height: 1.85rem;
-    border: 1px solid color-mix(in srgb, var(--pst-color-border, #d8dce1) 82%, transparent);
-    border-radius: 999px;
-    padding: .22rem .62rem;
-    background: transparent;
-    color: var(--pst-color-text-muted, #71717a);
-    font: inherit;
-    font-size: .67rem;
-    font-weight: 650;
-    cursor: pointer;
-}
-.ai-assistant-panel-activity-stop:hover,
-.ai-assistant-panel-activity-stop:focus-visible {
-    color: var(--pst-color-danger, #b42318);
-    border-color: color-mix(in srgb, var(--pst-color-danger, #b42318) 45%, var(--pst-color-border, #d8dce1));
-    background: color-mix(in srgb, var(--pst-color-danger, #b42318) 8%, transparent);
-}
-.ai-assistant-panel-activity-stop:focus { outline: none; }
-.ai-assistant-panel-activity[data-state]:not([data-state="running"]) .ai-assistant-panel-activity-stop { display: none; }
 /* Why there is no more of an answer, and the button for the rest. */
 .ai-assistant-panel-answer-end {
     display: flex;

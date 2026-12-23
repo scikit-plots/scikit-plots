@@ -1300,8 +1300,8 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "stop-fails-before-it-ends-the-request",
         "why": "An unknown name here kept Stop from ending the request for three months; the answer ran on and was paid for. Tests that looked for text in the source stayed green.",
-        "find": "        if (sendBtn) sendBtn.disabled = _attachmentStagePending > 0;\n        _updateAttachmentStageUi();",
-        "replace": "        if (opts && sendBtn) sendBtn.disabled = false;\n        _updateAttachmentStageUi();",
+        "find": "        if (body) _hideTypingIndicator(body);\n        _updateAttachmentStageUi();",
+        "replace": "        if (opts && body) _hideTypingIndicator(body);\n        _updateAttachmentStageUi();",
         "harness": "_static/ai_assistant/test_stop_and_menu_boundary.mjs",
     },
     {
@@ -1584,13 +1584,6 @@ MUTANTS: list[dict[str, str]] = [
         "why": "Session storage is same-origin but not trustworthy: any script on the page can write it. Trusting a persisted step's kind and state lets a tampered record render a timeline the panel never produced.",
         "find": "                var restoredActivity = (e.role === 'assistant')\n                    ? _activityRestoreSummary(e.activity) : null;",
         "replace": "                var restoredActivity = (e.role === 'assistant')\n                    ? (e.activity || null) : null;",
-        "harness": "_static/ai_assistant/test_activity_persistence.mjs",
-    },
-    {
-        "id": "restored-activity-offers-a-dead-stop-button",
-        "why": "The turn is over. A Stop control that cannot act invites a click that does nothing, which is worse than no control at all.",
-        "find": "        toggle.appendChild(icon); toggle.appendChild(summary); toggle.appendChild(caret);\n        head.appendChild(toggle);",
-        "replace": "        toggle.appendChild(icon); toggle.appendChild(summary); toggle.appendChild(caret);\n        var stop = document.createElement('button');\n        stop.className = 'ai-assistant-panel-activity-stop';\n        head.appendChild(toggle); head.appendChild(stop);",
         "harness": "_static/ai_assistant/test_activity_persistence.mjs",
     },
     {

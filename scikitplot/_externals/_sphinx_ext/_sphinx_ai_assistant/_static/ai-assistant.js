@@ -1530,16 +1530,27 @@
         if (controller && controller.signal && controller.signal.aborted) throw _panelTurnAbortError();
     }
 
-    function _panelUnlockComposerAfterCancel() {
-        var input = document.getElementById('ai-assistant-panel-input');
-        var sendBtn = document.getElementById('ai-assistant-panel-send');
+    /** Whether an answer is being written. */
+    function _answerRuns() {
+        return !!_panelActiveRequestToken && !_panelActiveRequestToken.cancelled;
+    }
+
+    // While an answer is written the reader can write the next question. Enter
+    // then does not end the answer: the question goes when it is complete.
+    var _questionWaits = false;
+
+    function _setQuestionWaits(waits) {
+        _questionWaits = waits;
+        var note = document.getElementById('ai-assistant-panel-wait-note');
+        if (note) note.hidden = !waits;
+    }
+
+    /** What the composer has to do when an answer has ended, or was ended. */
+    function _composerAfterAnswer() {
         var body = document.getElementById('ai-assistant-panel-body');
         if (body) _hideTypingIndicator(body);
-        if (input) input.disabled = false;
-        if (sendBtn) sendBtn.disabled = _attachmentStagePending > 0;
         _updateAttachmentStageUi();
         _updateSendBtnState();
-        if (input && typeof input.focus === 'function') input.focus();
     }
 
     // ── How an answer ended ──────────────────────────────────────────────────
@@ -1732,13 +1743,13 @@
      */
     function _stopActivePanelResponse() {
         if (!_endRunningAnswer('reader', 'Stopped by reader')) return false;
-        _panelUnlockComposerAfterCancel();
+        _composerAfterAnswer();
         return true;
     }
 
     // Leaving is no failure of the network, and what is there is paid for.
     window.addEventListener('pagehide', function () {
-        if (_endRunningAnswer('left', 'Stopped because the page was left')) _panelUnlockComposerAfterCancel();
+        if (_endRunningAnswer('left', 'Stopped because the page was left')) _composerAfterAnswer();
     });
 
     /**
@@ -1809,6 +1820,7 @@
         errorAlert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4M12 16h.01M3 7.94v8.12c0 .34 0 .51.05.66.05.14.12.26.22.37.1.11.25.2.55.36l7.4 4.11c.28.16.43.24.58.27.13.03.27.03.4 0 .15-.03.3-.11.58-.27l7.4-4.11c.3-.16.45-.25.55-.36.1-.11.17-.23.22-.37.05-.15.05-.32.05-.66V7.94c0-.34 0-.51-.05-.66-.05-.14-.12-.27-.22-.37-.1-.12-.25-.2-.55-.37l-7.4-4.11c-.28-.16-.43-.24-.58-.27a1 1 0 0 0-.4 0c-.15.03-.3.11-.58.27l-7.4 4.11c-.3.17-.45.25-.55.37-.1.1-.17.23-.22.37-.05.15-.05.32-.05.66Z"/></svg>',
         close:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
         mic:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="9" y1="22" x2="15" y2="22"/></svg>',
+        stopSquare: '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/></svg>',
         send:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>',
         chat:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="9" cy="11" r="0.8" fill="currentColor" stroke="none"/><circle cx="12" cy="11" r="0.8" fill="currentColor" stroke="none"/><circle cx="15" cy="11" r="0.8" fill="currentColor" stroke="none"/></svg>',
         // GitHub Octicon "comment-discussion" — the established generic discussion
@@ -16853,7 +16865,6 @@
 
     function _updateAttachmentStageUi() {
         var status = document.getElementById('ai-assistant-panel-attachment-stage-status');
-        var input = document.getElementById('ai-assistant-panel-input');
         var sendBtn = document.getElementById('ai-assistant-panel-send');
         var pending = _attachmentStagePending > 0;
         if (status) {
@@ -16862,8 +16873,7 @@
         }
         if (sendBtn) {
             sendBtn.toggleAttribute('data-attachment-pending', pending);
-            if (pending) sendBtn.disabled = true;
-            else if (!input || !input.disabled) sendBtn.disabled = false;
+            sendBtn.disabled = pending && !_answerRuns();
         }
         if (!pending) _updateSendBtnState();
     }
@@ -17664,6 +17674,7 @@
      *   reappears every time the user starts a new chat session.
      */
     function clearConversation() {
+        _setQuestionWaits(false);
         _endRunningAnswer('conversation-cleared', 'Stopped because the conversation was cleared');
         _panelActiveRequestToken = _panelActiveRequestController = _fetchAbortController = null;
         _generatedArtifactLedger = Object.create(null);
@@ -42035,6 +42046,7 @@
         input.rows = 2;
         input.placeholder = placeholder;
         input.setAttribute('aria-label', 'Your question');
+        input.setAttribute('enterkeyhint', 'send');
         input.setAttribute('aria-autocomplete', 'list');
         input.setAttribute('aria-haspopup', 'menu');
         input.setAttribute('aria-expanded', 'false');
@@ -42057,6 +42069,20 @@
         editCancel.addEventListener('click', function () { _finishEditing(); input.focus(); });
         editNote.appendChild(editCancel);
         inputGroup.appendChild(editNote);
+
+        var waitNote = document.createElement('div');
+        waitNote.id = 'ai-assistant-panel-wait-note';
+        waitNote.className = 'ai-assistant-panel-edit-note';
+        waitNote.setAttribute('role', 'status');
+        waitNote.hidden = !_questionWaits;
+        waitNote.appendChild(document.createElement('span')).textContent = 'Goes after this answer';
+        var waitCancel = document.createElement('button');
+        waitCancel.type = 'button';
+        waitCancel.className = 'ai-assistant-panel-question-attach';
+        waitCancel.textContent = 'Do not send';
+        waitCancel.addEventListener('click', function () { _setQuestionWaits(false); input.focus(); });
+        waitNote.appendChild(waitCancel);
+        inputGroup.appendChild(waitNote);
 
         var imageNote = document.createElement('div');
         imageNote.id = 'ai-assistant-panel-image-note';
@@ -44703,7 +44729,14 @@
         }
 
         sendBtn.addEventListener('pointerdown', function () { _hapticFeedback([8]); });
-        sendBtn.addEventListener('click', handleAIPanelSubmit);
+        sendBtn.addEventListener('click', function () {
+            // A double click sends once. And when the answer has just ended, the press was meant to stop it.
+            var now = Date.now(), twice = now - sendBtn.pressedAt < 500;
+            sendBtn.pressedAt = now;
+            if (_answerRuns() ? twice : now - sendBtn.changedAt < 500) return;
+            if (_answerRuns()) _stopActivePanelResponse();
+            else handleAIPanelSubmit();
+        });
 
         input.addEventListener('keydown', function (e) {
             if (_inComposition(e)) return;
@@ -44712,6 +44745,8 @@
         });
 
         input.addEventListener('input', function () {
+            // The question is still being written.
+            if (_questionWaits) _setQuestionWaits(false);
             _updateSendBtnState();
             _renderSlashCommandPalette(false);
         });
@@ -48717,7 +48752,15 @@
         if (!sendBtn || !input) return;
         var hasText = input.value.trim().length > 0;
         var hasAttachmentText = _composerAttachmentUsableCount() > 0 || !!_composerReplayAttachmentContext;
-        sendBtn.classList.toggle('has-text', hasText || hasAttachmentText);
+        var stops = _answerRuns();
+        sendBtn.classList.toggle('has-text', stops || hasText || hasAttachmentText);
+        if (sendBtn.hasAttribute('data-stops') !== stops) {
+            sendBtn.toggleAttribute('data-stops', stops);
+            sendBtn.innerHTML = stops ? ICONS.stopSquare : ICONS.send;   // ICONS constant — safe.
+            sendBtn.setAttribute('aria-label', stops ? 'Stop this answer' : 'Send question');
+            sendBtn.title = stops ? 'Stop (Esc)' : 'Send (Enter)';
+            sendBtn.changedAt = Date.now();
+        }
         _updateQuestionLimit(input);
         /* Resize after toggling send state so the layout is already settled */
         _autoResizeInput(input);
@@ -49295,7 +49338,6 @@
         if (!st || !st.summary) return;
         st.summary.textContent = _activitySummaryText(st);
         if (st.root) st.root.setAttribute('data-state', st.state || 'running');
-        if (st.stop) st.stop.hidden = st.state !== 'running';
     }
 
     function _activityStepIndicator(state, kind) {
@@ -51381,12 +51423,7 @@
         caret.setAttribute('aria-hidden', 'true');
         caret.innerHTML = ICONS.chevronDown;
         toggle.appendChild(icon); toggle.appendChild(summary); toggle.appendChild(caret);
-        var stop = document.createElement('button');
-        stop.type = 'button';
-        stop.className = 'ai-assistant-panel-activity-stop';
-        stop.textContent = 'Stop';
-        stop.setAttribute('aria-label', 'Stop current assistant response');
-        head.appendChild(toggle); head.appendChild(stop);
+        head.appendChild(toggle);
         var panel = document.createElement('div');
         panel.className = 'ai-assistant-panel-activity-panel';
         var note = document.createElement('p');
@@ -51396,12 +51433,8 @@
         list.className = 'ai-assistant-panel-activity-list';
         panel.appendChild(note); panel.appendChild(list);
         root.appendChild(head); root.appendChild(panel);
-        st.root = root; st.toggle = toggle; st.summary = summary; st.stop = stop; st.panel = panel; st.list = list;
+        st.root = root; st.toggle = toggle; st.summary = summary; st.panel = panel; st.list = list;
         toggle.addEventListener('click', function () { _activitySetOpen(st, !st.open); });
-        stop.addEventListener('click', function (e) {
-            e.stopPropagation();
-            _stopActivePanelResponse();
-        });
         body.appendChild(root);
         var contextBits = [];
         if (opts.resourceCount) contextBits.push(opts.resourceCount + ' selected resource' + (opts.resourceCount === 1 ? '' : 's'));
@@ -52209,10 +52242,30 @@
      */
     async function handleAIPanelSubmit(request) {
         var given = request && typeof request.text === 'string' ? request : null;
+        if (given) { await _sendQuestion(given); return; }
+        if (_questionOnItsWay) return;
+        var mine = _questionOnItsWay = {};
+        try { await _sendQuestion(null); } finally { if (_questionOnItsWay === mine) _questionOnItsWay = null; }
+    }
+
+    /**
+     * A question is on its way. A touch keyboard would cover the answer, so it
+     * goes; everywhere else the reader can write on.
+     */
+    function _composerAfterQuestion(input) {
+        _updateSendBtnState();
+        if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) input.blur();
+        else if (!document.activeElement || document.activeElement === document.body ||
+                document.activeElement.id === 'ai-assistant-panel-send') input.focus();
+    }
+
+    /** Set from the press on Send until the question is in the conversation: a second press is the same question. */
+    var _questionOnItsWay = null;
+
+    async function _sendQuestion(given) {
         var continues = given && given.continues, failure;
         var before = continues && { text: continues.text, end: continues.end };
-        var input   = document.getElementById('ai-assistant-panel-input');
-        var sendBtn = document.getElementById('ai-assistant-panel-send');
+        var input = document.getElementById('ai-assistant-panel-input');
         if (!input) return;
 
         // Metadata staging is serialized. Do not allow a message
@@ -52258,6 +52311,10 @@
             showNotification(skillCreatorCommand.goal
                 ? 'Skill Generator opened with your goal. Existing advanced settings were preserved.'
                 : 'Skill Generator opened. Describe what the skill should enable.', true);
+            return;
+        }
+        if (!given && _answerRuns()) {
+            if (rawText || _composerAttachments.length) _setQuestionWaits(true);
             return;
         }
         var attachmentRevision = _attachmentMutationRevision;
@@ -52399,15 +52456,14 @@
             given.bubble.querySelector('.ai-assistant-panel-answer-end').textContent = 'Writing the rest\u2026';
             _showEnd(body);
         }
-        if (!given) input.value = '';
         if (!given) {
+            input.value = '';
             _clearComposerAttachments();
             _finishEditing();
+            _questionOnItsWay = null;
         }
         _renderComposerAttachments();
-        _updateSendBtnState();
-        input.disabled = true;
-        if (sendBtn) sendBtn.disabled = true;
+        _composerAfterQuestion(input);
 
         // ── Activity timeline / legacy typing fallback ───────────────────
         // Run 172 replaces the opaque three-dot wait state with an expandable,
@@ -52486,15 +52542,14 @@
             }
             if (stillOwnsPanelRequest) _panelActiveRequestToken = null;
             if (_fetchAbortController === requestController) _fetchAbortController = null;
-            // A superseded/cleared predecessor must never unlock, focus, or
-            // remove the typing state belonging to a newer turn.
+            // An answer that a newer question has ended leaves the composer to that one.
             if (stillOwnsPanelRequest) {
-                if (body) _hideTypingIndicator(body);
-                input.disabled = false;
-                if (sendBtn) sendBtn.disabled = _attachmentStagePending > 0;
-                _updateAttachmentStageUi();
-                _updateSendBtnState();
-                input.focus();
+                _composerAfterAnswer();
+                if (_questionWaits) {
+                    _setQuestionWaits(false);
+                    // After a failure the next one would fail as well. The question stays in the field.
+                    if (!failure && turnActivity.end !== 'lost') handleAIPanelSubmit();
+                }
             }
         }
     }

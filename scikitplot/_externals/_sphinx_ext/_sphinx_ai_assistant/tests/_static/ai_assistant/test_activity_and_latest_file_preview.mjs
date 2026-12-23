@@ -21,7 +21,7 @@ const artifact=extract('_registerGeneratedArtifact'), bind=extract('_generatedAr
 const openLatest=extract('_generatedArtifactOpenLatest'), downloadLatest=extract('_generatedArtifactDownloadLatest');
 const sync=extract('_syncExplicitCodeArtifacts'), changed=extract('_appendChangedFileSummary');
 const fence=extract('_parseCodeFenceInfo'), safePathSrc=extract('_generatedArtifactSafePath');
-const submit=extract('handleAIPanelSubmit'), clear=extract('clearConversation');
+const submit=extract('_sendQuestion'), clear=extract('clearConversation');
 const stopActive=extract('_stopActivePanelResponse'), endRunning=extract('_endRunningAnswer'), ensureActive=extract('_panelTurnEnsureActive');
 const apiCall=extract('_panelApiCall'), streamCall=extract('_panelApiCallStreaming');
 const delay=extract('_panelTurnDelay'), sessionBudget=extract('_generatedArtifactEnsureSessionBudget');
@@ -31,8 +31,7 @@ const fetchFallback=extract('_fetchWithReasoningFallback');
 ok(src.includes('_TURN_ACTIVITY_MAX_STEPS = 48')&&src.includes('_TURN_ACTIVITY_LABEL_MAX_CHARS = 180')&&src.includes('_TURN_ACTIVITY_DETAIL_MAX_CHARS = 2000'),'activity metadata has explicit bounded limits');
 ok(src.includes('_TURN_ACTIVITY_FILE_MAX_BYTES = 256 * 1024')&&src.includes('_TURN_ACTIVITY_FILE_TOTAL_MAX_BYTES = 1024 * 1024')&&src.includes('_TURN_ACTIVITY_FILE_SESSION_TOTAL_MAX_BYTES = 8 * 1024 * 1024')&&src.includes('_TURN_ACTIVITY_FILE_MAX_COUNT = 24'),'file previews have per-file/per-turn/session/count bounds');
 ok(start.includes('Hidden model reasoning is never displayed.'),'surface distinguishes public activity from hidden reasoning');
-ok(start.includes("stop.textContent = 'Stop'")&&start.includes('_stopActivePanelResponse()')&&stopActive.includes("_endRunningAnswer('reader'")&&endRunning.includes('controller.abort()')&&endRunning.includes("reader.cancel('AI_REQUEST_CANCELLED')"),'visible stop tears down fetch and stream reader');
-ok(stopActive.includes('_panelUnlockComposerAfterCancel()'),'Stop immediately unlocks composer instead of waiting on transport teardown');
+ok(stopActive.includes("_endRunningAnswer('reader'")&&endRunning.includes('controller.abort()')&&endRunning.includes("reader.cancel('AI_REQUEST_CANCELLED')"),'visible stop tears down fetch and stream reader');
 ok(finish.includes('panelActivityAutoCollapse')&&finish.includes('_activitySetOpen(st, false)'),'completed activity auto-collapses');
 ok(completed.includes("st.state !== 'running'"),'late completion cannot overwrite stopped state');
 ok(start.includes("panelActivityTimeline === false")&&start.includes("_activeTurnActivity = st")&&submit.includes("!turnActivity.root"),'timeline-off mode retains headless turn state and legacy typing fallback');
@@ -330,7 +329,7 @@ ok(submit.includes('_startTurnActivity(body')&&submit.includes('_activityFinish(
 ok(clear.includes('_generatedArtifactLedger = Object.create(null)')&&clear.includes('_generatedArtifactRefs = Object.create(null)'),'clear resets file revision authority');
 ok(src.includes('browser preview/download entry; it does not mean the file was applied to a repository.'),'preview is never represented as write authority');
 
-ok(css.includes('.ai-assistant-panel-activity')&&css.includes('.ai-assistant-panel-activity-stop')&&css.includes('.ai-assistant-panel-activity-step'),'activity has dedicated styles');
+ok(css.includes('.ai-assistant-panel-activity')&&css.includes('.ai-assistant-panel-activity-step'),'activity has dedicated styles');
 ok(css.includes('.ai-assistant-panel-changed-files')&&css.includes('.ai-assistant-panel-changed-file-preview'),'changed files have dedicated styles');
 ok(css.includes('@media (prefers-reduced-motion: reduce)')&&css.includes('animation: none'),'reduced motion is respected');
 ok(css.includes('@media (max-width: 560px)')&&css.includes('.ai-assistant-panel-changed-file {'),'mobile layout exists');
