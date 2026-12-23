@@ -1,0 +1,2 @@
+- The model settings of the AI assistant show Effort and Thinking only for
+  models that offer them, and declaring Thinking for an own model works at once.
