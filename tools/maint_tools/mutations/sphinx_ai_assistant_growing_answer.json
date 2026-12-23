@@ -46,8 +46,8 @@
     {
       "label": "code that grows is drawn again",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "                if (code && rest.indexOf(code.run, code.at) < 0) {",
-      "new": "                if (false) {"
+      "old": "if (code && !/`{3}|~{3}/.test(rest.slice(Math.max(code.at, code.shown - 2)))) {",
+      "new": "if (false) {"
     },
     {
       "label": "a reader who scrolls up is pulled down",
@@ -72,6 +72,30 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
       "old": "        _activityResponseCompleted(activity);\n        _appendPanelMessage(accumulated,",
       "new": "        _appendPanelMessage(accumulated,"
+    },
+    {
+      "label": "the fence that ends code is taken for one that begins it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (oRun) open = {",
+      "new": "            if (oRun || run) open = {"
+    },
+    {
+      "label": "tildes that end are taken for tildes that begin",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            else if (turn && (tPre + turn + tInfo + tCode).length + 1 === all.length) open",
+      "new": "            else if (turn) open"
+    },
+    {
+      "label": "a new fence does not draw anew",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (code && !/`{3}|~{3}/.test(rest.slice(Math.max(code.at, code.shown - 2)))) {",
+      "new": "if (code) {"
+    },
+    {
+      "label": "code in a list grows without losing its indent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "open && !open.prefix && bubble",
+      "new": "open && bubble"
     }
   ]
 }
