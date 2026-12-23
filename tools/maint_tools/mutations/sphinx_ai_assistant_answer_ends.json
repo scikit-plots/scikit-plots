@@ -1,0 +1,107 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_answer_ends or test_stop_and_menu_boundary or test_activity_persistence"
+  ],
+  "mutations": [
+    {
+      "label": "the length limit is not noticed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (/^(?:length|max_tokens|max_output_tokens|model_length)$/.test(reason)) return 'length';\n",
+      "new": ""
+    },
+    {
+      "label": "a stored mark can be anything",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "return Object.prototype.hasOwnProperty.call(_ANSWER_ENDS, value) ? value : undefined;",
+      "new": "return value;"
+    },
+    {
+      "label": "a saved file does not say that the answer is not complete",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!end) return entry.text;\n        if (!entry.text)",
+      "new": "        return entry.text;\n        if (!entry.text)"
+    },
+    {
+      "label": "the note of a saved answer stands inside its open code",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "(open ? (/\\n$/.test(entry.text) ? '' : '\\n') + open.prefix + open.run : '')",
+      "new": "''"
+    },
+    {
+      "label": "Stop throws the text away",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!owner || !owner.keep()) _keepUnanswered(activity);\n",
+      "new": ""
+    },
+    {
+      "label": "a second press ends it again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (token && token.cancelled) return true;\n",
+      "new": ""
+    },
+    {
+      "label": "a new chat keeps the answer of the old one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (token && reason !== 'conversation-cleared') {",
+      "new": "        if (token) {"
+    },
+    {
+      "label": "the repeated line is shown twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (last && text.indexOf(last) === 0) return last.length;\n            for (var n = Math.min(text.length, end.length); n >= 12; n--) if (end.endsWith(text.slice(0, n))) return n;\n",
+      "new": ""
+    },
+    {
+      "label": "of two equal lines one is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (last && text.indexOf(last) === 0) return last.length;\n",
+      "new": ""
+    },
+    {
+      "label": "a new fence ends up inside the code",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            var fence = code && ",
+      "new": "            var fence = false && "
+    },
+    {
+      "label": "the fence that ends the code is dropped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (fence && !fence[1].trim() && !again) {",
+      "new": "            if (false) {"
+    },
+    {
+      "label": "words run into each other",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": ".test(text) ? ' ' : '');",
+      "new": ".test(text) ? '' : '');"
+    },
+    {
+      "label": "the next heading is glued to the text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": ".test(text) ? '\\n\\n'",
+      "new": ".test(text) ? ''"
+    },
+    {
+      "label": "what is shown goes back a step",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!all && (rest.length < 400 || end.indexOf(rest.slice(from).trim()) >= 0)) return part;\n",
+      "new": "            if (!all && rest.length < 5) return part;\n"
+    },
+    {
+      "label": "the rest is another answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            Object.assign(continued, entry, { ts: continued.ts });\n            _saveTranscript();\n            return;\n",
+      "new": ""
+    }
+  ]
+}

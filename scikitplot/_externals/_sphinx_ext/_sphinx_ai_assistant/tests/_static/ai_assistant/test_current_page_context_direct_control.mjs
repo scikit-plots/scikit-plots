@@ -39,7 +39,7 @@ ok(loadExcludedSrc.includes('if (!(force && wasLoaded))'), 'forced refresh of an
 ok(saveExcludedSrc.includes('_CURRENT_PAGE_CONTEXT_EXCLUSIONS_MAX_ITEMS'), 'saved exclusion list keeps the item bound');
 ok(setCurrentSrc.includes('_stagePageContextForNextTurn(currentUrl, false)'), 'explicitly switching current-page default ON stages the current page once');
 ok(shelfSrc.includes('var currentActive = _currentPageContextActive()'), 'visible shelf uses the per-page active state');
-ok(prepareSrc.includes('var currentActive = _currentPageContextActive()'), 'outbound documentation context uses the same per-page active state');
+ok(prepareSrc.includes('var currentActive = pages ? wanted(currentUrl) : _currentPageContextActive()'), 'outbound documentation context uses the same per-page active state');
 ok(renderSrc.includes("item.kind === 'page' && item.contextRole === 'current'"), 'renderer recognizes automatic current PAGE cards');
 ok(renderSrc.includes('_removeComposerResourceItem(item)') && removeResource.includes('_setPageContextConsumed(item.sourceUrl, true, false)'), 'automatic current PAGE card Remove routes through canonical one-turn unstage state');
 ok(!removeCurrentSrc.includes('_pinnedPageContexts = _pinnedPageContexts.filter'), 'compatibility Remove helper never deletes a saved same-page pin');

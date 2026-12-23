@@ -92,7 +92,7 @@ ok(restored.includes("step.kind === 'command'")&&restored.includes("activity-ste
 
 // The wiring that R173T15 shipped without: a caller must actually supply the
 // activity object, or the persistence stores nothing at all.
-ok(/_activityResponseCompleted\(activity\);\n\s*_appendPanelMessage\(accumulated, 'assistant', undefined, \{ activity: activity, bubble: streamBubble \}\);/.test(src),'a streamed answer is recorded with its activity, once that is complete');
+ok(/_activityResponseCompleted\(activity\);\n\s*validatingStub = false;[^\n]*\n\s*if \(!keep\(\)\)/.test(src)&&src.includes("_appendPanelMessage(whole, 'assistant', undefined, { activity: activity, bubble: streamBubble });"),'a streamed answer is recorded with its activity, once that is complete');
 
 // ── Wiring ────────────────────────────────────────────────────────────────
 ok(src.includes('if (activitySummary) entry.activity = activitySummary;'),'the summary is recorded with the assistant turn');
@@ -107,7 +107,7 @@ ok(src.includes('if (restoredEl) body.appendChild(restoredEl);'),'the restored s
 // with an activity object. This drives the real function.
 const transcript = [];
 const record = new Function('_transcript','_cfg','_activityPersistSummary','_TRANSCRIPT_RESTORE_MAX_TEXT_CHARS','_buildTurnResourceRuntime','_sanitizeTurnResourceManifest','_TURN_RESOURCE_PERSIST_MAX_ITEMS','_TURN_RESOURCE_LIVE_MAX_ITEMS','_saveTranscript',
-  extract('_recordMessage') + '\nreturn _recordMessage;')(
+  extract('_answerEndMark') + '\nvar _ANSWER_ENDS = { length: 1, stopped: 1 };\n' + extract('_recordMessage') + '\nreturn _recordMessage;')(
   transcript,
   () => ({ panelMaxTranscriptTurns: 200 }),
   api.save, 100000, () => null, () => ({ totalCount: 0, items: [] }), 8, 8, () => {});
@@ -126,6 +126,17 @@ ok(transcript[transcript.length - 1].activity === undefined,'a turn recorded wit
 
 record('user', 'a question', null, null, { activity: liveActivity });
 ok(transcript[transcript.length - 1].activity === undefined,'a user turn never carries an activity summary');
+
+// An answer that ended early keeps its mark, and its rest goes into the same
+// entry: one answer, where and when it was.
+const count = transcript.length, half = Object.assign(st([row('status','done','One')]), { end: 'length' });
+record('assistant', 'Half', { id: 'a' }, null, { activity: half });
+const part = transcript[transcript.length - 1]; part.ts = 5;
+ok(part.end === 'length' && transcript.length === count + 1,'an answer that ended early is stored with its mark');
+record('assistant', 'Half and the rest.', { id: 'b' }, null, { activity: Object.assign(st([row('status','done','Two')]), { end: '', continues: part }) });
+ok(transcript.length === count + 1 && part.text === 'Half and the rest.' && part.end === undefined && part.ts === 5 && part.model.id === 'b','the rest goes into the same entry, and the mark goes');
+record('assistant', 'x', null, null, { activity: Object.assign(st([]), { end: 'length', continues: { text: 'gone' } }) });
+ok(transcript.length === count + 2,'the rest of an answer that is not there any more is an answer of its own');
 
 // And the restore side accepts exactly what the record side produced.
 ok(api.load(stored.activity).length === 2,'what the recorder stored is what the restorer accepts');

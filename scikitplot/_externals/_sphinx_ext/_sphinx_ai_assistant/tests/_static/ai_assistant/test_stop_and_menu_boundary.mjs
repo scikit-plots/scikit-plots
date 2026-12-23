@@ -14,37 +14,41 @@ function extract(name) {
 }
 
 // ── Stop ─────────────────────────────────────────────────────────────────
-function stop({ streaming = false, aborted = false, running = true } = {}) {
-  const seen = { aborts: 0, reader: 0, focus: 0, finished: '' };
+function stop({ streaming = false, words = 'Half', before = false, running = true, reason = '' } = {}) {
+  const seen = { aborts: 0, reader: 0, focus: 0, finished: '', kept: '', unanswered: 0 };
   const nodes = {
     'ai-assistant-panel-body': { id: 'body' },
     'ai-assistant-panel-input': { disabled: true, focus() { seen.focus++; } },
     'ai-assistant-panel-send': { disabled: true },
   };
   const activity = { state: 'running' };
-  const token = { cancelled: false };
-  const run = new Function('document', 'seen', 'activity', 'token', 'running', 'streaming', 'aborted', `
+  const token = { cancelled: before };
+  const run = new Function('document', 'seen', 'activity', 'token', 'running', 'streaming', 'words', 'reason', `
     var _panelActiveRequestController = running
-      ? { signal: { aborted: aborted }, abort: function () { seen.aborts++; } } : null;
+      ? { abort: function () { seen.aborts++; } } : null;
+    var _fetchAbortController = null;
     var _activeTurnActivity = running ? activity : null;
     var _panelActiveRequestToken = running ? token : null;
     var _panelActiveStreamOwner = streaming
-      ? { activity: activity, reader: { cancel: function () { seen.reader++; return Promise.resolve(); } } } : null;
+      ? { activity: activity, keep: function () { seen.kept = words && activity.end + ' ' + activity.state; return !!words; },
+        reader: { cancel: function () { seen.reader++; return Promise.resolve(); } } } : null;
     var _attachmentStagePending = 0;
     function _activityAddStep() {}
     function _activityFinish(a, state) { a.state = state; seen.finished = state; }
     function _hideTypingIndicator(body) { seen.typing = body.id; }
     function _updateAttachmentStageUi() {}
     function _updateSendBtnState() {}
+    function _keepUnanswered(a) { if (a.end) seen.unanswered++; }
     ${extract('_panelUnlockComposerAfterCancel')}
+    ${extract('_endRunningAnswer')}
     ${extract('_stopActivePanelResponse')}
-    return _stopActivePanelResponse();
+    return reason ? _endRunningAnswer(reason, '') : _stopActivePanelResponse();
   `);
   let result;
   try {
-    result = run({ getElementById: id => nodes[id] || null }, seen, activity, token, running, streaming, aborted);
+    result = run({ getElementById: id => nodes[id] || null }, seen, activity, token, running, streaming, words, reason);
   } catch (err) { ok(false, 'Stop does not fail: ' + err.message); }
-  return { ...seen, result, token, input: nodes['ai-assistant-panel-input'], send: nodes['ai-assistant-panel-send'] };
+  return { ...seen, result, token, activity, input: nodes['ai-assistant-panel-input'], send: nodes['ai-assistant-panel-send'] };
 }
 const plain = stop();
 ok(plain.result === true && plain.aborts === 1, 'Stop ends the request');
@@ -53,7 +57,14 @@ ok(plain.input.disabled === false && plain.send.disabled === false, 'the reader 
 ok(plain.focus === 1 && plain.typing === 'body', 'focus is back and the typing dots are gone');
 const live = stop({ streaming: true });
 ok(live.reader === 1 && live.aborts === 1, 'a streamed answer is closed as well');
-ok(stop({ aborted: true }).aborts === 0, 'a second press ends it once');
+ok(live.kept === 'stopped cancelled' && live.unanswered === 0, 'and what it has written stays, with its mark');
+ok(stop({ streaming: true, words: '' }).unanswered === 1 && plain.unanswered === 1, 'without a word, the question says why');
+const again = stop({ streaming: true, before: true });
+ok(again.result === true && again.aborts + again.reader === 0 && again.kept === '', 'a second press finds nothing to end, and does not close the panel');
+ok(stop({ streaming: true, reason: 'left' }).kept === 'left cancelled', 'leaving the page keeps the text, too');
+ok(stop({ streaming: true, reason: 'superseded' }).kept === 'stopped cancelled', 'and so does a newer question');
+const cleared = stop({ streaming: true, reason: 'conversation-cleared' });
+ok(cleared.kept === '' && cleared.unanswered === 0 && cleared.aborts === 1 && cleared.reader === 1, 'a new chat ends it and keeps nothing of it');
 const idle = stop({ running: false });
 ok(idle.result === false && idle.input.disabled === true, 'nothing to stop: nothing changes');
 

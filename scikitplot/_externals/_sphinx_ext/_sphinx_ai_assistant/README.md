@@ -179,6 +179,20 @@ that server itself; the question does not pass the proxy of the site and costs n
 - `ai_assistant_panel_local_models = False` removes this. A site with a Content-Security-Policy has
   to name the addresses in `connect-src`.
 
+### An answer that ends early
+
+An answer that reached the length limit, was stopped, broke off or was left behind keeps
+what is written. A line under it says why, and **Continue** gets the rest into the same
+answer: a file that was cut in the middle is one file in the end. The request for the rest
+goes to the same model service with the same pages and attached texts, and counts as a
+question. Where not a word was written, the line offers **Ask again**.
+
+The reason comes from the provider (`finish_reason`). It is stored with the answer, so it is
+there after a reload, and in saved files and shared copies.
+
+**Continue** needs a service that takes the conversation, as the bundled Hugging Face proxy
+does (`scikitplot-chat-v2`). The Cloudflare worker does not, and the line says so.
+
 ### Optional separate-origin isolation
 
 For deployments that do not want documentation-origin scripts to have ambient

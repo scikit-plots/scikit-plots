@@ -74,6 +74,7 @@ globalThis._CONVERSATION_SCHEMA_VERSION = '2.1';
 globalThis._SHARE_ACCEPTED_CONVERSATION_SCHEMA_VERSIONS = { '2.0': true, '2.1': true };
 globalThis._sanitizeTurnResourceManifest = () => ({ totalCount: 0, items: [] });
 globalThis._normalizeConversationContentOptions = (0, eval)('(' + extract('_normalizeConversationContentOptions') + ')');
+globalThis._answerTextToKeep = (entry) => entry.text;    // see test_answer_ends.mjs
 globalThis._buildExportRecords = (0, eval)('(' + extract('_buildExportRecords') + ')');
 globalThis._buildTurnsFromExportRecords = (0, eval)('(' + extract('_buildTurnsFromExportRecords') + ')');
 globalThis._buildConversationSnapshot = (0, eval)('(' + snapshotSrc + ')');
