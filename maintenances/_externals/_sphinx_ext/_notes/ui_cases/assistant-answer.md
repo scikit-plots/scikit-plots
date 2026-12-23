@@ -57,16 +57,21 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 4. Type into the textbox **Your question**: `sample:long`
 5. Press the key `Enter`
 6. Wait 3 s
-7. Turn the wheel over `#ai-assistant-panel-body` by -9000 px (less than 0: up)
-8. Press `.ai-assistant-panel-bubble--streaming button[aria-label='Copy code'] >> nth=0`
-9. → the clipboard holds `rate = 1`
-10. Wait 1 s
-11. → `.ai-assistant-panel-bubble--streaming button[aria-label='Copy code'] >> nth=0` is inside the window and nothing covers it
-12. → `.ai-assistant-panel-bubble--streaming` is visible
-13. Turn the wheel over `#ai-assistant-panel-body` by 90000 px (less than 0: up)
-14. Wait 14 s
-15. → `.ai-assistant-panel-bubble--streaming` is not visible
-16. → `.ai-assistant-panel-bubble--assistant` says `The end of the long answer.`
+7. → `.ai-assistant-panel-bubble--streaming pre >> nth=-1` does not say `Keep the best one.`
+8. Wait 0.3 s
+9. → `.ai-assistant-panel-bubble--streaming pre >> nth=-1` does not say `Keep the best one.`
+10. Wait 0.4 s
+11. → `.ai-assistant-panel-bubble--streaming pre >> nth=-1` does not say `Keep the best one.`
+12. Turn the wheel over `#ai-assistant-panel-body` by -9000 px (less than 0: up)
+13. Press `.ai-assistant-panel-bubble--streaming button[aria-label='Copy code'] >> nth=0`
+14. → the clipboard holds `rate = 1`
+15. Wait 1 s
+16. → `.ai-assistant-panel-bubble--streaming button[aria-label='Copy code'] >> nth=0` is inside the window and nothing covers it
+17. → `.ai-assistant-panel-bubble--streaming` is visible
+18. Turn the wheel over `#ai-assistant-panel-body` by 90000 px (less than 0: up)
+19. Wait 14 s
+20. → `.ai-assistant-panel-bubble--streaming` is not visible
+21. → `.ai-assistant-panel-bubble--assistant` says `The end of the long answer.`
 
 </details>
 

@@ -2756,6 +2756,26 @@
     /** A fence of tildes, a fence without an end, a fence of backticks. */
     var _MD_FENCE_RE = /^([ \t>]*)(~{3,})([^\n~]*)\n([\s\S]*?)(?:^[ \t>]*\2~*[ \t]*$|$(?![\s\S]))|^([ \t>]*)(`{3,})(?!`)(?![^\n`]*\n?[\s\S]*?\6)([^\n`]*)\n([\s\S]*)|(^|[^`])(`{3,})(?!`)([^\n`]*)\n?([\s\S]*?)\10`*/gm;
 
+    /**
+     * The code at the end of a text whose fence has no end yet.
+     *
+     * The fences are paired as the renderer pairs them: the one that ends a piece
+     * of code looks like one that begins another.
+     *
+     * @param {string} text  As _mdPlain gives it.
+     * @returns {{at: number, prefix: string}|null}  Where the code begins, and what
+     *     stands before the fence in its line.
+     */
+    function _mdOpenCode(text) {
+        var open = null;
+        text.replace(_MD_FENCE_RE, function (all, tPre, turn, tInfo, tCode, oPre, oRun, oInfo, oCode, before, run, info, code, at) {
+            var end = at + all.length;
+            if (oRun) open = { at: end - oCode.length, prefix: oPre };
+            else if (turn && (tPre + turn + tInfo + tCode).length + 1 === all.length) open = { at: end - tCode.length, prefix: tPre };
+        });
+        return open;
+    }
+
     /** The text as the renderer reads it: no null byte, one kind of line break. */
     function _mdPlain(text) {
         return String(text).replace(/\x00/g, '\uFFFD').replace(/\r\n?/g, '\n');
@@ -52051,7 +52071,7 @@
     function _growingAnswer(body, bubble, settled) {
         var text = '', from = 0, html = '';
         var mark = document.createComment('');    // what stands after it is not finished
-        var code = null;                          // the code that is growing: {run, at, shown, node}
+        var code = null;                          // the code that is growing: {at, shown, node}
         var timer = 0, last = 0, cost = 0;
 
         function put(part, before) {
@@ -52067,7 +52087,8 @@
             timer = 0;
             _keepEnd(body, function () {
                 var rest = text.slice(from);
-                if (code && rest.indexOf(code.run, code.at) < 0) {
+                // Any new fence can change what is code and what is not.
+                if (code && !/`{3}|~{3}/.test(rest.slice(Math.max(code.at, code.shown - 2)))) {
                     code.node.appendData(rest.slice(code.shown));
                     code.shown = rest.length;
                     return;
@@ -52082,14 +52103,13 @@
                     more = true;
                 }
                 put(rest, null);
-                // Code at the start of a line whose fence has no end.
-                var open = /(?:^|\n)(`{3,})(?!`)[^\n`]*\n(?![\s\S]*\1)/.exec(rest);
-                var codes = open && bubble.lastElementChild ? bubble.lastElementChild.querySelectorAll('code') : [];
+                var open = _mdOpenCode(rest);
+                // In a list or a quote every line loses its indent: drawn anew.
+                var codes = open && !open.prefix && bubble.lastElementChild ? bubble.lastElementChild.querySelectorAll('code') : [];
                 code = null;
                 if (codes.length) {
                     var node = codes[codes.length - 1];
-                    code = { run: open[1], at: open.index + open[0].length, shown: rest.length,
-                        node: node.firstChild || node.appendChild(document.createTextNode('')) };
+                    code = { at: open.at, shown: rest.length, node: node.firstChild || node.appendChild(document.createTextNode('')) };
                 }
                 _enhanceCodeBlocks(bubble);
             });

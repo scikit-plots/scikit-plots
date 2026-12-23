@@ -9,7 +9,7 @@ function t(name, got, want) { if (got === want) { console.log('ok - ' + name); p
 const cut = (start, end) => { const a = js.indexOf(start); if (a < 0) throw new Error('not found: ' + start); return js.slice(a, js.indexOf(end, a)); };
 const fn = (name) => cut(`    function ${name}(`, '\n    }\n') + '\n    }\n';
 const c = vm.createContext({ console, _generatedArtifactSafePath: (path) => path });
-vm.runInContext(fn('_escapeHtml') + fn('_parseCodeFenceInfo') + cut('    var _MD_FENCE_RE', '\n') + '\n' + fn('_mdPlain') + fn('_mdSettled') + fn('_mdToHtml'), c);
+vm.runInContext(fn('_escapeHtml') + fn('_parseCodeFenceInfo') + cut('    var _MD_FENCE_RE', '\n') + '\n' + fn('_mdOpenCode') + fn('_mdPlain') + fn('_mdSettled') + fn('_mdToHtml'), c);
 
 // ── What is finished ────────────────────────────────────────────────────────
 
@@ -61,6 +61,7 @@ t('the unfinished rest stays short: ' + most, most < 200, true);
 
 // ── Drawing ─────────────────────────────────────────────────────────────────
 
+const plain = (html) => html.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, '&');
 /** The few parts of a page that _growingAnswer uses. Markup is kept as text. */
 class Node { constructor(kind, data) { this.kind = kind; this.data = data || ''; this.kids = []; this.parentNode = null; }
   get firstChild() { return this.kids[0] || null; }
@@ -72,7 +73,7 @@ class Node { constructor(kind, data) { this.kind = kind; this.data = data || '';
   appendData(more) { this.data += more; }
   set innerHTML(v) { this.kids.slice().forEach((k) => this.removeChild(k)); if (v) this.appendChild(new Node('markup', v)); }
   set textContent(v) { this.innerHTML = ''; if (v) this.appendChild(new Node('text', v)); }
-  querySelectorAll() { const m = /<code>([^<]*)<\/code><\/pre>$/.exec(this.data); if (!m) return []; if (!this.code) { this.code = new Node('code'); this.code.appendChild(new Node('text', m[1])); } return [this.code]; }
+  querySelectorAll() { const m = /<code>([^<]*)<\/code><\/pre>$/.exec(this.data); if (!m) return []; if (!this.code) { this.code = new Node('code'); this.code.appendChild(new Node('text', plain(m[1]))); } return [this.code]; }
   text() { return this.kids.map((k) => (k.code ? k.data.replace(/<code>[^<]*<\/code><\/pre>$/, `<code>${k.code.kids[0].data}</code></pre>`) : k.data)).join(''); } }
 let now = 0, due = [], draws = 0, cost = 0, settled = 0;
 Object.assign(c, { performance: { now: () => now }, setTimeout: (f, ms) => { due.push({ f, at: now + ms }); return due.length; }, clearTimeout: (i) => { if (i) due[i - 1] = null; },
@@ -115,6 +116,24 @@ t('without being drawn again', draws, drawn);
 g.show('Code:\n\n```py\na = 1\nb < 2\n\nc\n```\n\nEnd'); pass_(900);
 t('until it is complete', b.text(), c._mdToHtml('Code:\n\n```py\na = 1\nb < 2\n\nc\n```\n\nEnd'));
 t('which is told, for the files in it', settled > 1, true);
+
+// Whatever is on its way, the page shows it as the renderer would. Letters that
+// were added to code stand there as they are, so the picture escapes them.
+const looks = (bubble) => bubble.kids.map((k) => (k.code ? k.data.replace(/<code>[^<]*<\/code><\/pre>$/, () => `<code>${c._escapeHtml(k.code.kids[0].data)}</code></pre>`) : k.data)).join('');
+const live = (all, step) => {
+  [b, g] = make();
+  for (let n = step; n <= all.length; n += step) { g.show(all.slice(0, n)); pass_(now + 60); if (looks(b) !== c._mdToHtml(all.slice(0, n))) return JSON.stringify([all.slice(Math.max(0, n - 60), n), looks(b).slice(-160)]); }
+  return '';
+};
+t('the text after a piece of code is not written into it', live('Run:\n\n```py\nx = 1\n```\nUse `x` in the **next** step.\n\n```\nend\n```\n\nDone.', 1), '');
+t('nor after tildes, or in a list', live('~~~\na < b\n~~~\nThen this.\n\n1. one\n\n   ```sh\n   ls\n   ```\n   and `more`\n2. two', 1), '');
+t('a fence of four holds one of three', live('````md\n```py\nx\n```\n````\nAfter `it`.', 1), '');
+let drawnTexts = 0, bad = '';
+for (let k = 0; k < 1500 && !bad; k++) {
+  const lines = []; for (let i = 3 + rnd(10); i; i--) { lines.push(pick(LINE)); if (rnd(3) === 0) lines.push(''); }
+  bad = live(c._mdPlain(lines.join('\n')), 1 + rnd(9)); drawnTexts++;
+}
+t(`${drawnTexts} random texts look right at every step`, bad, '');
 
 // 2,000 pieces a second for ten seconds, each drawing 30 ms: a slow computer.
 [b, g] = make(); cost = 30;

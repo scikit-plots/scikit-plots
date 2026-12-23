@@ -1,0 +1,2 @@
+- AI assistant: while an answer is written, the text after a piece of code is no
+  longer shown inside that code.
