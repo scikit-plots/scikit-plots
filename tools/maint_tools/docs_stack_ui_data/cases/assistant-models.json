@@ -50,33 +50,6 @@
    ]
   },
   {
-   "id": "models.long-name",
-   "title": "A long name of a model without a space stays in its row",
-   "kind": "edge",
-   "windows": [
-    "desktop",
-    "phone"
-   ],
-   "why": "The name ran out of the sheet and over the buttons of its row (until 23 December 2026).",
-   "steps": [
-    "open | guide",
-    "click | button: Open AI Assistant",
-    "wait | 1",
-    "click | button: Model Configuration…",
-    "wait | 0.6",
-    "click | css: .ai-assistant-panel-custom-new-btn",
-    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
-    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(2) input | qwen3_coder_480b_a35b_instruct_gguf_ud_q4kxl_imatrix_128k_context_merged_shard_00001_of_00012",
-    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(5) input | qwen3_coder_480b_a35b_instruct_gguf_ud_q4kxl_imatrix_128k_context_merged_shard_00001_of_00012",
-    "click | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn",
-    "wait | 0.4",
-    "fill | searchbox: Search models | mine",
-    "wait | 0.4",
-    "see | css: .ai-assistant-panel-model-row[data-id='mine']",
-    "whole | css: .ai-assistant-panel-sheet-scroll"
-   ]
-  },
-  {
    "id": "models.effort-is-sent",
    "title": "The chosen effort is in the request",
    "kind": "normal",
@@ -289,6 +262,33 @@
    ],
    "windows": [
     "desktop"
+   ]
+  },
+  {
+   "id": "models.long-name",
+   "title": "A long name of a model without a space stays in its row",
+   "kind": "edge",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "The name ran out of the sheet and over the buttons of its row (until 23 December 2026).",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | css: .ai-assistant-panel-custom-new-btn",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input | mine",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(2) input | qwen3_coder_480b_a35b_instruct_gguf_ud_q4kxl_imatrix_128k_context_merged_shard_00001_of_00012",
+    "fill | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(5) input | qwen3_coder_480b_a35b_instruct_gguf_ud_q4kxl_imatrix_128k_context_merged_shard_00001_of_00012",
+    "click | css: #ai-assistant-panel-custom-editor .ai-assistant-panel-custom-add-btn",
+    "wait | 0.4",
+    "fill | searchbox: Search models | mine",
+    "wait | 0.4",
+    "see | css: .ai-assistant-panel-model-row[data-id='mine']",
+    "whole | css: .ai-assistant-panel-sheet-scroll"
    ]
   },
   {
