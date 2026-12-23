@@ -280,7 +280,7 @@
     "fill | textbox: Your question | sample:long",
     "press | Enter",
     "wait | 2.5",
-    "click | button: Stop current assistant response",
+    "click | button: Stop this answer",
     "wait | 0.5",
     "says | css: .ai-assistant-panel-answer-end | You stopped this answer.",
     "says | css: .ai-assistant-panel-bubble--assistant | Step 1",

@@ -13,7 +13,7 @@ ok(src.includes('sheet._launch = function (detail)'),'Skill Studio exposes one l
 ok(src.includes("sheet._skillPreferredFocus = (detail.source === 'slash-command') ? objectiveF.input : null"),'slash launch focuses intent field');
 ok(src.includes("typeof target._takePreferredFocus === 'function'"),'generic sheet opener honors preferred focus without special-case DOM poking');
 
-const submit=extract('handleAIPanelSubmit');
+const submit=extract('_sendQuestion');
 const commandIdx=submit.indexOf('var skillCreatorCommand = _parseSkillCreatorCommand(rawText)');
 ok(commandIdx>=0,'submit parses skill command');
 const attachmentPlanIdx=submit.indexOf('var attachmentPlan = await _prepareComposerEffectiveAttachmentPlan(');

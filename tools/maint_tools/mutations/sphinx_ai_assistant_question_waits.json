@@ -1,0 +1,77 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_question_waits or test_stop_and_menu_boundary"
+  ],
+  "mutations": [
+    {
+      "label": "the button does not become Stop",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var stops = _answerRuns();\n        sendBtn",
+      "new": "        var stops = false;\n        sendBtn"
+    },
+    {
+      "label": "a double click on Send stops the answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_answerRuns() ? twice : now - sendBtn.changedAt < 500) return;\n",
+      "new": "            if (!_answerRuns() && now - sendBtn.changedAt < 500) return;\n"
+    },
+    {
+      "label": "a press that was meant for Stop sends the next question",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_answerRuns() ? twice : now - sendBtn.changedAt < 500) return;\n",
+      "new": "            if (_answerRuns() && twice) return;\n"
+    },
+    {
+      "label": "a press on Stop right after Enter is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_answerRuns() ? twice : now - sendBtn.changedAt < 500) return;\n",
+      "new": "            if (twice || now - sendBtn.changedAt < 500) return;\n"
+    },
+    {
+      "label": "a press on Stop sends the next question",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (_answerRuns()) _stopActivePanelResponse();\n            else handleAIPanelSubmit();",
+      "new": "            handleAIPanelSubmit();"
+    },
+    {
+      "label": "Enter twice sends twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (_questionOnItsWay) return;\n",
+      "new": ""
+    },
+    {
+      "label": "the end of one question frees the next",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "finally { if (_questionOnItsWay === mine) _questionOnItsWay = null; }",
+      "new": "finally { _questionOnItsWay = null; }"
+    },
+    {
+      "label": "the touch keyboard covers the answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) input.blur();\n        else if",
+      "new": "        if"
+    },
+    {
+      "label": "a question from elsewhere takes the keyboard",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        else if (!document.activeElement || document.activeElement === document.body ||\n                document.activeElement.id === 'ai-assistant-panel-send') input.focus();",
+      "new": "        else input.focus();"
+    },
+    {
+      "label": "the note does not come",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (note) note.hidden = !waits;",
+      "new": "        if (note) note.hidden = true;"
+    }
+  ]
+}

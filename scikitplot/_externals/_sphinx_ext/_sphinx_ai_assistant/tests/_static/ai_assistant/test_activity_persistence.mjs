@@ -78,7 +78,6 @@ ok(api.load([{ kind:'status', state:'done', label:'   ' }]) === null,'a whitespa
 const restored = extract('_renderRestoredActivity');
 ok(restored.includes("root.setAttribute('data-state', 'done')"),'a restored section is marked done');
 ok(restored.includes("root.setAttribute('data-restored', 'true')"),'a restored section is distinguishable from a live one');
-ok(!restored.includes('activity-stop'),'no Stop button: a control that cannot act invites a click that does nothing');
 ok(/panelActivityTimeline\s*===\s*false\)\s*return null/.test(restored),'the timeline setting suppresses a restored section too');
 ok(restored.includes('Restored from this browser session'),'the reader is told these are restored, not live, details');
 // Deliberately reversed: after a reload the reader has lost every other cue

@@ -64,8 +64,8 @@
     {
       "label": "asking again empties the field",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "        if (!given) input.value = '';",
-      "new": "        input.value = '';"
+      "old": "        if (!given) {\n            input.value = '';\n",
+      "new": "        input.value = '';\n        if (!given) {\n"
     },
     {
       "label": "asking again without the attached text",
