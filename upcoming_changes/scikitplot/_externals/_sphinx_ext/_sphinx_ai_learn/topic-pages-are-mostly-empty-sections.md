@@ -14,9 +14,9 @@ towncrier_fragment: ""
 
 ## Summary
 
-A topic page is an article now: its texts first, each with its sources, one line that says who wrote it, and a
-menu for the rest; what nobody has written yet as one list after them; the switches last. What is left is the
-head of the page, which is a form, and the questions at its end, which cannot be asked.
+A topic page has one order now: its summary and its own texts, its media, the topic prompts and the skills with
+their texts, and the questions to go on with; what nobody has written yet is named where it will stand. What is
+left is the head of the page, which is a form, and the questions at its end, which cannot be asked.
 
 ## Current evidence
 

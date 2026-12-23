@@ -30,8 +30,7 @@ happens after generating. An expert must scroll past all of it every time.
   chips, four context tabs, 25 lens checkboxes, a model box and a credit field.
 - The nine-item studio menu is shown in full above every form.
 - Words on the page: "Generation authority", "Draft runtime", "Shared Assistant",
-  "handoff", "lenses", "receipt", "catalog mutation", "deterministic-wav", and on
-  a section "learn.section-generation.v2", "learning-section-agent".
+  "handoff", "lenses", "receipt", "catalog mutation", "deterministic-wav".
 - "Refresh" is always disabled in the five text studios; the reason is only in
   a tooltip, which touch and keyboard users never see. So is the reason for every
   other disabled button.
@@ -50,7 +49,8 @@ reader's task.
 
 ## Expected behavior
 
-One layout for all nine studios, and the same parts, smaller, on a Topic page:
+One layout for all nine studios, and the same parts, smaller, on a Topic page (the desk of a section starts with
+its text box and **Generate Now** since #1402; its options are still not collapsed):
 
 1. **Say what you want**: one text box with two or three examples to start from,
    and **Generate** directly below it. That is the whole required path, visible

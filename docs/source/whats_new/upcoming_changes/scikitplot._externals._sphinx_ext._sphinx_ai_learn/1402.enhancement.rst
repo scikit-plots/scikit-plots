@@ -1,0 +1,4 @@
+- Every topic page of AI Learn has the same order: the summary and the texts written for the topic, its media, the topic prompts and
+  the skills with their texts, open problems, and the questions to go on with. The switches stand above the texts that they show, and
+  the texts have the order of the prompts. What nobody has written yet is a name at its place; one press writes it there, and the
+  draft is still there after the next build. A new prompt or skill is on every topic page at once.
