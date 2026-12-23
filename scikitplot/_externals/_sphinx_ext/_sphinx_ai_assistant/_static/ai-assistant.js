@@ -34492,6 +34492,35 @@
         // form does not.
         var _editingId = '';
         var _editingBuiltin = false;
+        // What was typed and not saved, by the id of the model; '' is a new one.
+        // It comes back with its form, until that is saved or cancelled.
+        var _drafts = Object.create(null);
+        var _untouched = '';
+        var _formFields = [idInp, labelInp, provSel, modelInp, descInp, urlInp, effortSel, thinkingSel];
+
+        function _formState() {
+            return {
+                values: _formFields.map(function (field) { return field.value; }),
+                extra: Array.prototype.map.call(customFieldsWrap.children, function (row) {
+                    return { label: row._fieldNameInput.value, value: row._fieldValueInput.value, display: row._fieldDisplaySelect.value };
+                })
+            };
+        }
+
+        function _keepDraft() {
+            var state = _formState();
+            if (JSON.stringify(state) === _untouched) delete _drafts[_editingId];
+            else _drafts[_editingId] = state;
+        }
+
+        /** The form is filled as stored: put back what was typed over it. */
+        function _bringDraft() {
+            _untouched = JSON.stringify(_formState());
+            var draft = _drafts[_editingId];
+            if (!draft) return;
+            _formFields.forEach(function (field, i) { field.value = draft.values[i]; });
+            _setCustomFields(draft.extra);
+        }
 
         /** Open/close the shared inline editor without destroying its draft. */
         function _setEditorOpen(open) {
@@ -34515,6 +34544,7 @@
          * @param {boolean} isBuiltin True when defined in conf.py.
          */
         function _loadIntoForm(m, isBuiltin) {
+            _keepDraft();
             _editingId = m.id;
             _editingBuiltin = !!isBuiltin;
 
@@ -34530,6 +34560,7 @@
             urlInp.value = m.info_url || '';
             _setReason(m.reasoning, m);
             _setCustomFields(m.custom_fields);
+            _bringDraft();
 
             editorTitle.textContent = 'Edit model';
             editorHint.textContent = m.label || m.id;
@@ -34544,7 +34575,7 @@
             labelInp.focus();
         }
 
-        /** Return the form to add-mode without changing disclosure visibility. */
+        /** Back to the form of a new model, with its draft. The caller keeps or ends the one of the model that was edited. */
         function _exitEditMode() {
             _editingId = '';
             _editingBuiltin = false;
@@ -34559,6 +34590,7 @@
             thinkingSel.value = 'false';
             _editingReasoningBase = undefined;
             _clearCustomFields();
+            _bringDraft();
             editorTitle.textContent = 'Custom Models';
             editorHint.textContent = 'Local model definitions and overrides';
             addBtn.textContent = '+ Add model';
@@ -34568,13 +34600,19 @@
             _updateCount();
         }
 
-        cancelBtn.addEventListener('click', function () {
+        /** Saved, cancelled, or gone: nothing of this edit comes back. */
+        function _endEdit() {
+            delete _drafts[_editingId];
             _exitEditMode();
+        }
+
+        cancelBtn.addEventListener('click', function () {
+            _endEdit();
             _setEditorOpen(false);
         });
 
         newModelBtn.addEventListener('click', function () {
-            _exitEditMode();
+            if (_editingId) { _keepDraft(); _exitEditMode(); }
             _setEditorOpen(true);
             idInp.focus();
         });
@@ -34597,12 +34635,21 @@
             var d = ev && ev.detail;
             if (!d || typeof d.id !== 'string' || !d.id) return;
 
-            if (_editingId === d.id) {
-                _exitEditMode();
-                _setEditorOpen(false);
-            }
+            _forgetEdit(d.id);
             _updateCount();
         });
+
+        // Reset in the row of the model.
+        (typeof _assistantEvents !== 'undefined' ? _assistantEvents : document).addEventListener('ai-assistant-model-change', function (ev) {
+            if (ev && ev.detail && ev.detail.reason === 'override-reset') _forgetEdit(ev.detail.id);
+        });
+
+        function _forgetEdit(id) {
+            if (id) delete _drafts[id];
+            if (!id || _editingId !== id) return;
+            _exitEditMode();
+            _setEditorOpen(false);
+        }
 
         /** Build every row anew from the store; a hidden one keeps its place. */
         function _redrawRows() {
@@ -34664,6 +34711,8 @@
                 .forEach(function (id) { _clearReasoningCircuit({ id: id }); });
             // The starting point of the site, with the model it begins with.
             _forgetActiveModel();
+            if (!_editingId) _keepDraft();
+            _drafts = _drafts[''] ? { '': _drafts[''] } : Object.create(null);
             _exitEditMode();
             _setEditorOpen(false);
             _redrawRows();
@@ -34681,7 +34730,7 @@
 
         resetBtn.addEventListener('click', function () {
             if (!_editingId) return;
-            // Capture BEFORE _exitEditMode() resets _editingId to ''.
+            // Capture BEFORE _endEdit() resets _editingId to ''.
             var resetId = _editingId;
             _MODEL_STORE.clearOverride(resetId);
             _clearReasoningCircuit({ id: resetId });
@@ -34712,7 +34761,7 @@
                     }
                 }
             }
-            _exitEditMode();
+            _endEdit();
             _setEditorOpen(false);
             // Announce so every surface re-reads the now-restored definition.
             try {
@@ -34839,7 +34888,7 @@
                     return;
                 }
                 // Capture the id AND the builtin flag BEFORE exiting edit
-                // mode: _exitEditMode() resets both _editingId and
+                // mode: _endEdit() resets both _editingId and
                 // _editingBuiltin, and reading them afterward for the row
                 // patch / event below would silently no-op or dispatch an
                 // empty id, which every listener that falls back to `d.id`
@@ -34847,7 +34896,7 @@
                 // blank text.
                 var editedId = _editingId;
                 _clearReasoningCircuit({ id: editedId });
-                _exitEditMode();
+                _endEdit();
                 _setEditorOpen(false);
                 // Rebuild the live row from the canonical stored definition so
                 // label/provider/custom metadata changes are visible immediately.
@@ -34909,22 +34958,7 @@
                 reloadNote.style.display = '';
             }
 
-            _updateCount();
-
-            // Clear form fields for the next entry.
-            idInp.value    = '';
-            labelInp.value = '';
-            modelInp.value = '';
-            descInp.value  = '';
-            urlInp.value   = '';
-            provSel.value  = 'custom';
-            effortSel.value = 'false';
-            thinkingSel.value = 'false';
-            _editingReasoningBase = undefined;
-            _clearCustomFields();
-            editorTitle.textContent = 'Custom Models';
-            editorHint.textContent = 'Local model definitions and overrides';
-            _updateCount();
+            _endEdit();
         });
 
         // ── Enter key submits the form from any text field ────────────────────
@@ -34936,6 +34970,8 @@
                 }
             });
         });
+
+        _bringDraft();
 
         // ── Append to scroll container ────────────────────────────────────────
         scrollEl.appendChild(section);

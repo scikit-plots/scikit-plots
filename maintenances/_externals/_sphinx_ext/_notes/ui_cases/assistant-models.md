@@ -390,9 +390,11 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>models.form-keeps-its-draft</code> (edge) A second press on Add model keeps what was typed</summary>
+<details><summary><code>models.form-keeps-its-draft</code> (edge) What was typed into the model form comes back with it</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/opening-the-model-form-again-empties-it.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+A second press on Add model, or Edit at another model, emptied up to eight fields (until 23 December 2026).
 
 1. Open the page *guide*
 2. Press the button **Open AI Assistant**
@@ -404,6 +406,17 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 8. Type into `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(4) input`: `demo/writer`
 9. Press `.ai-assistant-panel-custom-new-btn`
 10. → `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input` holds `mine`
+11. Press `.ai-assistant-panel-model-menu-btn >> nth=0` if it is shown
+12. Press the button **Edit configuration for…**
+13. → `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input` does not say `mine`
+14. Press `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-cancel-btn`
+15. Press `.ai-assistant-panel-custom-new-btn`
+16. → `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input` holds `mine`
+17. Press the key `Escape`
+18. Press the button **Model Configuration…**
+19. Wait 0.6 s
+20. Press `.ai-assistant-panel-custom-new-btn`
+21. → `#ai-assistant-panel-custom-editor .ai-assistant-panel-custom-field:nth-child(1) input` holds `mine`
 
 </details>
 
