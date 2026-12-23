@@ -1,0 +1,246 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_explorer_js.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__explorer.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+  ],
+  "mutations": [
+    {
+      "label": "capital letters and accents count",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "String(value).normalize('NFKD').replace(/\\p{M}+/gu, '').toLowerCase()",
+      "new": "String(value)"
+    },
+    {
+      "label": "one word is enough",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "words.every(word =>",
+      "new": "!words.length || words.some(word =>"
+    },
+    {
+      "label": "the order of the words counts",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "fold(text).split(/\\s+/).filter(Boolean)",
+      "new": "[fold(text).trim()]"
+    },
+    {
+      "label": "the category is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "(!category || (record.categories || []).includes(category))",
+      "new": "true"
+    },
+    {
+      "label": "the time is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "(!days || now - Date.parse(record.created) <= days * DAY)",
+      "new": "true"
+    },
+    {
+      "label": "the order is always ascending",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "* (descending ? -1 : 1)",
+      "new": ""
+    },
+    {
+      "label": "a record without the detail comes first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "known(b) - known(a) ||",
+      "new": "known(a) - known(b) ||"
+    },
+    {
+      "label": "the catalog is loaded with the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "    update();\n  }\n",
+      "new": "    update(); catalog(list.dataset.catalog);\n  }\n"
+    },
+    {
+      "label": "a failed load is final",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "        arriving = null;\n",
+      "new": ""
+    },
+    {
+      "label": "a failed load is silent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "problem.hidden = pages.hidden = false;",
+      "new": "pages.hidden = false;"
+    },
+    {
+      "label": "an old answer replaces a new one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "        if (mine !== turn) return;  // Something else was asked for meanwhile.\n",
+      "new": ""
+    },
+    {
+      "label": "rows are put in place anew each time",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "while (at && at !== node && at.hidden) at = at.nextElementSibling;",
+      "new": ""
+    },
+    {
+      "label": "the keyboard stays behind after Show more",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "update(row => row?.querySelector('a[href]')?.focus({preventScroll: true}));",
+      "new": "update();"
+    },
+    {
+      "label": "the keyboard is lost after Clear",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "      field.focus();\n      ask();",
+      "new": "      ask();"
+    },
+    {
+      "label": "a new question shows as many as the last one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "const ask = () => { limit = size; update(); };",
+      "new": "const ask = () => { update(); };"
+    },
+    {
+      "label": "a later page shows the first records",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "found.slice(0, limit).map(record => record.id) : written;",
+      "new": "found.slice(0, limit).map(record => record.id) : written.slice().reverse();"
+    },
+    {
+      "label": "the links of a later page go",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "pages.hidden = !linked;",
+      "new": "pages.hidden = true;"
+    },
+    {
+      "label": "the address is not remembered",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "history.replaceState(null, '', url);",
+      "new": "url.search;"
+    },
+    {
+      "label": "a refused address stops the list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "try { if (url.href !== location.href) history.replaceState(null, '', url); } catch { /* The list works all the same. */ }",
+      "new": "if (url.href !== location.href) history.replaceState(null, '', url);"
+    },
+    {
+      "label": "a category that is gone is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "if (!names.has(name)) category.append(new Option(name, name));",
+      "new": ""
+    },
+    {
+      "label": "any address becomes a link",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "return ['http:', 'https:', location.protocol].includes(url.protocol) ? url.href : '';",
+      "new": "return url.href;"
+    },
+    {
+      "label": "an address is seen from the page, not from the site",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "const link = safeHref(value, root); if (link) element.href = link;",
+      "new": "const link = safeHref(value); if (link) element.href = link;"
+    },
+    {
+      "label": "empty parts stay in a new row",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "if (!value) element.remove();",
+      "new": ""
+    },
+    {
+      "label": "the viewer does not learn of new cards",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "      list.dispatchEvent(new CustomEvent('ai-learn-list-shown', {bubbles: true}));\n",
+      "new": ""
+    },
+    {
+      "label": "the oldest is first",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "rows.sort(key=lambda row: row.get(\"created\", \"\"), reverse=True)",
+      "new": "rows.sort(key=lambda row: row.get(\"created\", \"\"))"
+    },
+    {
+      "label": "a tie has no order",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "        rows.sort(key=lambda row: (row[\"title\"].casefold(), row[\"id\"]))\n",
+      "new": ""
+    },
+    {
+      "label": "empty fields are written",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "for field, value in row.items() if value}",
+      "new": "for field, value in row.items()}"
+    },
+    {
+      "label": "a source is used by sources",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "and kinds.get(user, \"source\") != \"source\"",
+      "new": ""
+    },
+    {
+      "label": "a citation is no use",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "for citation in section[\"citations\"]",
+      "new": "for citation in section[\"citations\"][:0]"
+    },
+    {
+      "label": "the menu knows only its page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "categories = {name for row in rows for name",
+      "new": "categories = {name for row in rows[offset:end] for name"
+    },
+    {
+      "label": "a link leads to a page that is not there",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "if target not in app.env.found_docs:",
+      "new": "if False:"
+    },
+    {
+      "label": "players stand without consent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "video = app.config.ai_learn_media and record",
+      "new": "video = record"
+    },
+    {
+      "label": "the catalog is written after a failure",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "if exception or app.builder.format != \"html\":\n        return\n    target",
+      "new": "if app.builder.format != \"html\":\n        return\n    target"
+    },
+    {
+      "label": "the catalog is written again each time",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "if not target.is_file() or target.read_bytes() != raw:",
+      "new": "if True:"
+    },
+    {
+      "label": "the build does not use the address of the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "field: relative_uri(here, row[field])",
+      "new": "field: row[field]"
+    },
+    {
+      "label": "a title is not escaped",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/explorer-row.html",
+      "old": ">{{ item.title|e }}</a>",
+      "new": ">{{ item.title }}</a>"
+    },
+    {
+      "label": "the number of a later page is wrong",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/explorer.html",
+      "old": "{{ offset + 1 }} to",
+      "new": "{{ offset }} to"
+    },
+    {
+      "label": "Sphinx empties the search field",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/explorer-search-primary.html",
+      "old": "name=\"find\"",
+      "new": "name=\"q\""
+    }
+  ]
+}

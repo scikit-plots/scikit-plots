@@ -68,7 +68,7 @@ Important configuration
      - ``"none"`` or ``"assistant"``; invalid values fail configuration.
    * - ``ai_learn_explorer_search_variant``
      - ``"pill-overflow"``
-     - Shared explorer search presentation.
+     - How the search field of every list looks: ``"pill-overflow"`` or ``"classic"``.
    * - ``ai_learn_media``
      - ``False``
      - Enables gallery/player dependencies and media presentation.

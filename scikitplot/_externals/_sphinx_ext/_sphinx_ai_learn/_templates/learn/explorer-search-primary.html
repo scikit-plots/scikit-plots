@@ -1,4 +1,4 @@
-{# One behavior/controller, two presentation variants. Only an explicit 'classic' opts out of the pill-overflow default. #}
+{# One behavior/controller, two presentation variants. The field is not named `q`: the search of Sphinx fills every such field of a page. Only an explicit 'classic' opts out of the pill-overflow default. #}
 {% set use_overflow = search_control_variant|default('pill-overflow', true) != 'classic' %}
 <div class="learn-search-primary-row{% if use_overflow %} learn-search-primary-row--pill-overflow{% else %} learn-search-primary-row--classic{% endif %}"
      data-explorer-search-variant="{{ 'pill-overflow' if use_overflow else 'classic' }}">
@@ -8,7 +8,7 @@
       <input id="{{ search_input_id|e }}"
              class="learn-search-input"
              type="search"
-             name="q"
+             name="find"
              placeholder="{{ search_placeholder|e }}"
              autocomplete="off"
              maxlength="1024">

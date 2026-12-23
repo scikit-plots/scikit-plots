@@ -374,48 +374,9 @@ def test_whiteboard_gallery_is_ordered_local_media_and_uses_gallery_directive():
     ]
     assert ".. ai-whiteboard-gallery:: topic-one" in _media_directive(normalized)
 
-def test_trending_topics_template_is_width_responsive_without_forced_horizontal_scroll():
-    template_root = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn'
-    template = (template_root/'topic-explorer.html').read_text(encoding="utf-8")
-    controls = (template_root/'explorer-controls.html').read_text(encoding="utf-8")
-    css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
-    assert 'class="learn-trending-table"' in template
-    assert 'class="learn-signal-grid"' in template
-    assert template.count('data-signal="') == 6
-    assert 'learn/explorer-controls.html' in template
-    assert 'name="sort"' in controls
-    assert 'data-explorer-direction' in controls
-    assert 'min-width:980px' not in css
-    assert 'container-type:inline-size' in css
-    assert '@container learn-topic-explorer (max-width:960px)' in css
-    assert '@container learn-topic-explorer (max-width:640px)' in css
-    assert 'grid-template-areas:"topic topic" "category added" "signals signals"' in css
-
-
-def test_problem_source_skill_explorers_share_responsive_table_contract():
-    template_root = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn'
-    template = (template_root/'catalog-explorer.html').read_text(encoding="utf-8")
-    controls = (template_root/'explorer-controls.html').read_text(encoding="utf-8")
-    js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.js').read_text(encoding="utf-8")
-    css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
-    assert 'data-catalog-table' in template
-    assert 'class="learn-trending-table learn-catalog-table"' in template
-    assert 'learn/explorer-controls.html' in template
-    assert 'name="timeframe"' in controls and 'name="sort"' in controls
-    assert "kind == 'problem'" in template
-    assert "kind == 'source'" in template
-    assert "kind == 'skill'" in template
-    assert 'Open original source ↗' in template
-    assert "all(document,'[data-learn-explorer]')" in js
-    assert "const tbody=one(explorer,'tbody')" in js
-    assert '.learn-topic-explorer,.learn-catalog-explorer,.learn-card-explorer' in css
-    assert 'min-width:980px' not in css
-
-
-def test_bounded_display_controls_cover_explorers_and_local_grid_libraries():
+def test_bounded_display_controls_cover_the_local_grid_libraries():
     template_root = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn'
     select = (template_root/'display-size-select.html').read_text(encoding="utf-8")
-    pager = (template_root/'explorer-pager.html').read_text(encoding="utf-8")
     prompt = (template_root/'prompt-library-start.html').read_text(encoding="utf-8") + (template_root/'prompt-library-end.html').read_text(encoding="utf-8")
     skill = (template_root/'skill-library-start.html').read_text(encoding="utf-8") + (template_root/'skill-library-end.html').read_text(encoding="utf-8")
     user = (template_root/'user-library.html').read_text(encoding="utf-8")
@@ -430,17 +391,11 @@ def test_bounded_display_controls_cover_explorers_and_local_grid_libraries():
     assert 'display_sizes|default([12, 25, 50, 75, 100, 125, 150], true)' in select
     assert 'for size in sizes' in select
     assert 'data-display-size' in select and 'Maximum items displayed' in select
-    assert 'data-display-load-more' in pager and 'data-explorer-next' in pager
     assert 'data-local-display' in prompt and 'data-display-items' in prompt
     assert 'data-local-display' in skill and 'data-display-items' in skill
     assert 'data-local-display' in user and 'data-bookmarks-list' in user and 'data-collection-items' in user
-    assert "const defaultLimit=displaySizes.has(12)?12" in js
-    assert "visibleLimit+=chunkSize" in js
-    assert "while(items.length<target&&nextHref)" in js
-    assert "length>2*1024*1024" in js
-    assert "incomingItems.length>chunkSize" in js
+    assert "const defaultLimit=sizes.has(12)?12" in js
     assert '.learn-display-pager' in css and '.learn-display-toolbar' in css
-    assert '.learn-filter-options { display:grid; grid-template-columns:repeat(4' in css
 
 
 def test_prompt_and_skill_switches_use_native_accessible_names_without_theme_hidden_helpers():
@@ -483,33 +438,12 @@ def test_skill_library_reuses_topic_prompt_card_visual_contract():
     assert '.learn-prompt-detail-page { --learn-line:' in css and '--learn-accent:var(--pst-color-primary' in css
 
 
-def test_media_gallery_cards_have_bounded_surfaces_and_video_embeds():
-    css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
-    pages = (EXT/'_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding="utf-8")
-    video_card = (EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn/media-card-start.html').read_text(encoding="utf-8")
-    video_index = (_learn_site.content_root()/'videos/index.rst').read_text(encoding="utf-8")
-    whiteboard_index = (_learn_site.content_root()/'whiteboards/index.rst').read_text(encoding="utf-8")
-    assert '.learn-explorer[data-kind=video] .learn-card' in css
-    assert '.learn-explorer[data-kind=whiteboard] .learn-card' in css
-    assert 'border:1px solid var(--learn-line)' in css
-    assert 'media-card-start.html' in pages and 'media-card-end.html' in pages
-    assert 'record.get("kind") == "video" and media.get("youtube_id")' in pages
-    assert 'record.get("kind") == "whiteboard" and whiteboard_images(record)' in pages
-    assert 'image = nodes.image(' in pages
-    assert 'uri=preview["image"]' in pages
-    assert 'alt=preview["alt"]' in pages
-    assert 'directive.state.nested_parse(StringList(lines), 0, card)' in pages  # video still uses native youtube directive parsing
-    assert '_rst_text(preview' not in pages
-    assert '.learn-whiteboard-card .learn-media-card-content img' in css
-    assert ".. youtube:: {media['youtube_id']}" in pages
-    assert video_card.index('learn-meta') < video_card.index('<h3>') < video_card.index('learn-media-card-content')
-    assert '.. container:: learn-index-actions learn-video-index-actions' in video_index
-    assert ':doc:`Create a Video <new>`' in video_index
-    topic_index = (_learn_site.content_root()/'topics/index.rst').read_text(encoding="utf-8")
-    assert '.. container:: learn-index-actions learn-topic-index-actions' in topic_index
-    assert '.learn-index-actions { margin:0 0 1rem; }' in css
-    assert '.learn-media-index-actions a' not in css
-    assert '.. container:: learn-index-actions learn-whiteboard-index-actions' in whiteboard_index
+def test_media_indexes_offer_a_way_to_make_more():
+    for folder, kind, label in (("videos", "video", "Create a Video"), ("whiteboards", "whiteboard", None), ("topics", "topic", None)):
+        index = (_learn_site.content_root()/folder/"index.rst").read_text(encoding="utf-8")
+        assert f'.. container:: learn-index-actions learn-{kind}-index-actions' in index
+        assert label is None or f':doc:`{label} <new>`' in index
+
 
 def test_media_indexes_use_materialized_explorer_and_whiteboard_detail_targets():
     index = (_learn_site.content_root() / "whiteboards/index.rst").read_text(encoding="utf-8")
@@ -715,81 +649,17 @@ def test_saved_library_grid_density_is_shared_persisted_and_responsive():
     assert '@container learn-user-library (min-width:64rem)' in css
     assert '@container learn-user-library (min-width:78rem)' in css
     assert '@container learn-user-library (max-width:35.99rem)' in css
-    library_css = css[css.index('/* Browser-local bookmarks and reading collections. */'):css.index('/* Static-first responsive catalog tables.') ]
+    library_css = css[css.index('/* Browser-local bookmarks and reading collections. */'):css.index('/* The lists of records (explorer.html') ]
     assert 'repeat(auto-fit' not in library_css
     assert '.learn-prompt-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));' in css
 
 
-def test_all_catalog_explorers_use_live_compact_shared_controls():
-    template_root = EXT / '_sphinx_ext/_sphinx_ai_learn/_templates'
-    topic = (template_root/'learn/topic-explorer.html').read_text(encoding="utf-8")
-    catalog = (template_root/'learn/catalog-explorer.html').read_text(encoding="utf-8")
-    cards = (template_root/'learn/explorer-start.html').read_text(encoding="utf-8")
-    controls = (template_root/'learn/explorer-controls.html').read_text(encoding="utf-8")
-    primary = (template_root/'learn/explorer-search-primary.html').read_text(encoding="utf-8")
-    js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.js').read_text(encoding="utf-8")
-    css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
-    for template in (topic, catalog, cards):
-        assert 'learn/explorer-controls.html' in template
-    assert 'learn/explorer-search-primary.html' in controls
-    assert 'data-explorer-filter-options' in controls
-    assert 'name="timeframe"' in controls
-    display_select = (template_root/'learn/display-size-select.html').read_text(encoding="utf-8")
-    assert 'name="{{ display_name|e }}"' in display_select
-    assert 'learn/display-size-select.html' in controls
-    assert 'data-explorer-sort' in controls
-    assert 'data-explorer-direction' in controls
-    assert 'data-explorer-reset' in controls
-    assert 'data-explorer-search' in primary
-    assert 'learn-search-primary-row' in primary
-    assert 'learn-search-field' in primary
-    assert 'learn-search-input' in primary
-    assert 'class="learn-visually-hidden"' in primary
-    assert 'class="sr-only"' not in primary
-    assert 'aria-label="Search"' in primary
-    assert 'maxlength="1024"' in primary
-    assert 'aria-haspopup' not in primary
-    assert 'M10 3a7 7 0 1 0 0 14' in primary
-    assert 'data-explorer-filter-toggle' in primary
-    assert 'aria-expanded="false"' in primary
-    assert 'data-explorer-search-variant' in primary
-    assert 'learn-search-primary-row--pill-overflow' in primary
-    assert 'learn-filter-disclosure--overflow' in primary
-    assert '<circle cx="12" cy="5" r="1.8"></circle>' in primary
-    assert 'learn-filter-disclosure--chevron' in primary
-    assert '<polyline points="6 9 12 15 18 9"></polyline>' in primary
-    assert "function setFilterOptions(expanded)" in js
-    assert "filterOptions.hidden=!expanded" in js
-    assert "hasAdvancedState(params)" in js
-    assert "form.addEventListener('submit'" in js
-    assert "event.target===form.elements.sort||event.target===displaySelect||event.isComposing" in js
-    assert "form.elements.q?.addEventListener('compositionend',()=>apply(true))" in js
-    assert "const itemSelector=tbody?'.learn-topic-row':'.learn-card'" in js
-    assert "const incomingHost=tbody?one(incoming,'tbody'):one(incoming,'.learn-items')" in js
-    assert '.learn-search-primary-row { display:grid; grid-template-columns:minmax(0,1fr) 2.75rem; gap:.42rem; align-items:end;' in css
-    assert '.learn-trending-controls .learn-visually-hidden { position:absolute!important;' in css
-    assert '.learn-search-primary-row--pill-overflow { grid-template-columns:minmax(0,1fr) 2.5rem; }' in css
-    assert '.learn-search-field { display:grid; grid-template-columns:minmax(0,1fr) 2.7rem;' in css
-    assert '.learn-search-field--pill { border-radius:999px; }' in css
-    assert '.learn-trending-controls .learn-search-submit svg { width:1.12rem; height:1.12rem; fill:currentColor; }' in css
-    assert 'height:2.5rem; min-height:2.5rem; box-sizing:border-box;' in css
-    assert 'align-self:end; display:inline-flex;' in css
-    assert '.learn-trending-controls .learn-filter-disclosure--overflow { width:2.5rem; min-width:2.5rem; border-radius:999px; }' in css
-    assert '.learn-trending-controls .learn-filter-disclosure--chevron[aria-expanded="true"] svg { transform:rotate(180deg); }' in css
-    assert '.learn-filter-options[hidden] { display:none!important; }' in css
-    assert '.learn-filters {' not in css
-
 def test_explorer_search_variant_is_shared_config_not_a_second_controller():
     sphinx = (EXT/'_sphinx_ext/_sphinx_ai_learn/_sphinx.py').read_text(encoding="utf-8")
-    pages = (EXT/'_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding="utf-8")
     readme = (EXT/'_sphinx_ext/_sphinx_ai_learn/README.md').read_text(encoding="utf-8")
     conf = (_learn_site.docs_source()/'conf.py').read_text(encoding="utf-8")
     assert 'app.add_config_value("ai_learn_explorer_search_variant", "pill-overflow", "env")' in sphinx
     assert "ai_learn_explorer_search_variant must be 'pill-overflow' or 'classic'" in sphinx
-    assert '"search_control_variant": search_control_variant' in pages
-    assert 'resolve_search_variant(' in pages
-    assert '"search-variant": search_variant_option' in pages and '"search_variant": search_variant_option' in pages
-    assert 'activation_keys=()' in pages
     assert 'ai_learn_explorer_search_variant = "pill-overflow"  # alternative: "classic"' in conf
     assert '`pill-overflow` (default)' in readme
     assert '`classic` retains the rounded-rectangle field' in readme
@@ -1284,16 +1154,11 @@ def test_a_page_that_the_browser_keeps_for_the_way_back_is_not_taken_apart():
 def test_index_explorer_header_is_shared_semantic_and_link_safe():
     template_root = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn'
     shared = (template_root/'index-explorer-header.html').read_text(encoding="utf-8")
-    topic = (template_root/'topic-explorer.html').read_text(encoding="utf-8")
-    catalog = (template_root/'catalog-explorer.html').read_text(encoding="utf-8")
     pages = (EXT/'_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding="utf-8")
     assert 'learn-index-explorer-head' in shared
     assert '<nav class="learn-trending-links"' in shared
     assert 'aria-label="{{ explorer_title|e }} shortcuts"' in shared
     assert '{{ bookmarks_href|e }}' in shared and '{{ collections_href|e }}' in shared
-    assert 'Research explorer' not in topic
-    assert 'learn-trending-head' not in topic
-    assert 'learn-trending-head' not in catalog
     assert 'class IndexExplorerHeaderDirective' in pages
     assert 'root["index_explorer_header"] = True' in pages
     assert 'app.add_directive("ai-index-explorer-header", IndexExplorerHeaderDirective)' in pages

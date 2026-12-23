@@ -438,49 +438,31 @@ only selects directives and structural classes.
   as `learn-topic-index-actions` or `learn-video-index-actions`. The shared class
   controls spacing only; the link deliberately keeps the native theme/Sphinx link
   treatment instead of introducing modality-specific filled buttons.
-- Video and Whiteboard explorers are two-column media galleries at wide widths.
-  Their `learn-card` surfaces use a complete border/radius/background instead of
-  the generic list-row bottom divider so adjacent entries remain visually distinct.
-- A Video record with a schema-validated `media.youtube_id` renders one semantic
-  media card in `meta → title → youtube directive` order. The directive uses the
-  privacy-mode player and lazy/responsive behavior supplied by the vendored
-  YouTube extension.
-- A Whiteboard with validated images uses the same media-card hierarchy in
-  `meta → title → image` order. Only the first image is the index preview; the
-  Whiteboard detail page remains the owner of the complete multi-image gallery.
-  A media record without playable/preview media falls back to the generic text
-  card rather than failing the explorer.
-- Old `learn-*-index-gallery`/`sd-card` index selectors are not compatibility
-  surfaces. Media indexes use the semantic `learn-media-card` structure only.
-- Every catalog explorer shares one compact search-control contract, regardless
-  of whether results render as table rows (Topics, Sources, Open Problems, Skills)
-  or cards (Videos, Audio, Documents, Whiteboards): a visually hidden label, a
-  search input with an integrated icon submit button, and one disclosure button
-  for advanced filters. `ai_learn_explorer_search_variant` controls presentation
-  only: `pill-overflow` (default) uses a pill search field plus circular vertical
-  overflow button, while `classic` retains the rounded-rectangle field plus
-  chevron disclosure. One `ai-topic-explorer` may override the global default with
-  `:search-variant:` or `:search_variant:`; conflicting aliases fail the build.
-  Both variants use the same controller, filter panel, URL state, keyboard
-  semantics, and accessible labels; do not fork search behavior by
-  variant or modality. Typing in the query field filters immediately and updates
-  URL state; submit/Enter remains available as an equivalent accessible action.
-  IME composition is allowed to finish before filtering. Advanced category,
-  timeframe, sort, direction, display-size, and reset controls stay collapsed
-  unless explicitly opened or restored from non-default URL state. Every catalog
-  explorer is materialized into deterministic 12-record static shards; the first
-  page is ``index.rst`` and overflow pages are derived ``page-N.rst`` files owned
-  by the same canonical index JSON. The browser may progressively fetch these
-  same-origin shards for the allowlisted ``12/25/50/75/100/125/150`` display
-  presets, and every explicit **Load 12 more** action advances by exactly one
-  shard. Automatic loading is bounded by the selected preset and never scans
-  unbounded pages just to satisfy a rare client-side filter. The chosen preset is
-  shareable URL state (``?limit=...``); incremental Load More state is deliberately
-  ephemeral. No-JavaScript users retain real previous/next shard links. Result
-  presentation is an adapter concern; query/filter/sort/disclosure/paging/URL
-  behavior has one controller and one template shell. Do not reintroduce
-  modality-specific search or pagination forms.
 - UI motion added to cards must respect `prefers-reduced-motion`.
+
+### Lists of records
+
+`_explorer.py`, `explorer.html` and `explorer.js` make the list of every kind. One table, `KINDS` in
+`_explorer.py`, says for each kind what one and many are called, whether it is a table or cards, and which details
+a row shows. A detail that no record has stands nowhere: not in a row, not among the orders.
+
+- **In the page:** twelve records, the newest first. `page-2.html` and so on hold the older ones, with links between
+  them, so a list can be read without scripts and by a search engine.
+- **In `_static/learn-catalog.js`:** every record of the site as lists show it, written at the end of a build. A page
+  loads it once, when a reader touches a control or opens an address that asks for something. Search, filters, orders
+  and **Show more** work on it, so they know all records however many there are, and also on pages that were opened
+  from a disk. A record takes about 500 bytes, 100 as sent.
+- **A row** is written by `explorer-row.html` or `explorer-card.html`. The same template, empty, is what the browser
+  fills for the other records; `test_the_browser_makes_the_rows_of_the_build` compares the two for every kind.
+- **A search** finds the records that have all its words, in any order and place: title, summary, category,
+  publisher, format, status. Capital letters and accents make no difference.
+- **The address** says what is shown and can be shared: `?find=`, `category`, `timeframe`, `sort`, `dir`. Not `q`:
+  the search of Sphinx takes that name on every page. The older `q` is still read.
+- **A video** has a player only where the site has `ai_learn_media = True`. A whiteboard shows its first picture.
+
+`ai_learn_explorer_search_variant` chooses the look of the search field, `pill-overflow` (default) or `classic`;
+`classic` retains the rounded-rectangle field with a chevron. One `ai-topic-explorer` can choose its own with
+`:search-variant:`. Behavior is the same in both; do not add a second controller or a list for one kind.
 
 ### Shared generation context chooser
 

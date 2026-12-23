@@ -18,21 +18,9 @@
     "open | topics",
     "fill | searchbox: Search | gaussian",
     "press | Enter",
-    "says | css: section#topics | Showing 1 of 1 matching topic",
+    "says | css: section#topics | 1 topic matches “gaussian”",
     "says | css: section#topics | Gaussian Processes",
     "not-says | css: section#topics | Bayesian linear regression"
-   ]
-  },
-  {
-   "id": "learn.explore-nothing",
-   "title": "A search without a result says so",
-   "kind": "edge",
-   "steps": [
-    "open | topics",
-    "fill | searchbox: Search | zzzzzz",
-    "press | Enter",
-    "says | css: section#topics | Showing 0 of 0 matching topics",
-    "not-says | css: section#topics | Gaussian Processes"
    ]
   },
   {
@@ -874,7 +862,7 @@
     "choose | label: Category… | Machine Learning",
     "click | css: [data-explorer-search]",
     "address | category=",
-    "click | button: Reset",
+    "click | button: Clear search and filters",
     "says | css: section#topics | Bayesian Regression"
    ]
   },
