@@ -2623,7 +2623,7 @@
         }
         function rule(line) { return /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/.test(line); }
         function heading(line) { return /^ {0,3}(#{1,6})[ \t]+(\S.*)$/.exec(line); }
-        function block(line) { return /^[ \t]*\x00B\d+\x00[ \t]*$/.test(line); }
+        function block(line) { return /^[ \t]*\x00B(\d+)\x00[ \t]*$/.exec(line); }
         function cells(line) {
             line = line.trim();
             if (line.charAt(0) === '|') line = line.slice(1);
@@ -2673,8 +2673,8 @@
             function flush() {
                 if (!para.length) return;
                 // A fence that starts inside a line stands on its own.
-                para.join('\n').split(/(\x00B\d+\x00)/).forEach(function (part, n) {
-                    if (n % 2) { out.push(part); return; }
+                para.join('\n').split(/\x00B(\d+)\x00/).forEach(function (part, n) {
+                    if (n % 2) { out.push(pieces[+part]); return; }
                     part = part.trim();
                     if (part) out.push(tight ? inline(part) : '<p class="ai-md-p">' + inline(part) + '</p>');
                 });
@@ -2683,7 +2683,8 @@
             while (i < lines.length) {
                 var line = lines[i], h, cols, m;
                 if (!line.trim()) { flush(); i++; continue; }
-                if (block(line)) { flush(); out.push(line.trim()); i++; continue; }
+                // The piece itself, not the line: what is not escaped stays out.
+                if ((m = block(line))) { flush(); out.push(pieces[+m[1]]); i++; continue; }
                 if (rule(line)) { flush(); out.push('<hr class="ai-md-hr">'); i++; continue; }
                 if ((h = heading(line))) {
                     flush();
