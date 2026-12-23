@@ -289,8 +289,10 @@ class ExplorerDirective(SphinxDirective):
                 "kind": kind,
                 "offset": self.options.get("offset", 0),
                 "search_control_variant": variant,
-                "show_more": self.options.get("show-more")
-                or way_of(self.config.ai_learn_show_more, kind),
+                "show_more": (
+                    self.options.get("show-more")
+                    or way_of(self.config.ai_learn_show_more, kind)
+                ),
             },
             replace=True,
         )
