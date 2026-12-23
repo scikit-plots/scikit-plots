@@ -211,6 +211,39 @@ def test_a_provider_that_cannot_answer_says_why(reason, text):
     assert (text in now["line"]) == (reason != "constructor")
 
 
+def several(**second):
+    """Two providers: the page then names a model together with its provider."""
+    out = caps()
+    out["body"]["capabilities"]["generation_catalog"]["text_choice"] = {"providers": [
+        {"id": "first", "name": "First AI", "state": "ready", "models": [{"id": "openai/gpt-x"}, None]},
+        {"id": "second", "name": "Second AI", "state": "ready",
+         "models": [{"id": "lab/small"}, {"id": "lab/ended", "reason": "model-not-served"}, {"id": "own/*"}], **second},
+        None,
+    ]}
+    return out
+
+
+@needs_node
+@pytest.mark.parametrize(
+    ("catalog", "model", "chip", "text"),
+    [
+        (several(), "lab/small@second", ["Ready", "ready"], "written by lab/small from Second AI."),
+        (several(), "own/any@second", ["Ready", "ready"], "written by own/any from Second AI."),
+        (several(), "openai/gpt-x", ["Ready", "ready"], "written by openai/gpt-x."),
+        (several(), "lab/ended@second", ["Unavailable", "off"], "Second AI does not answer now for lab/ended. The AI provider no longer serves"),
+        (several(state="refused", reason="provider-out-of-credit"), "lab/small@second", ["Unavailable", "off"], "no credit left"),
+        (several(), "lab/small@first", ["Model not listed", "pending"], "does not list lab/small@first"),
+        (several(), "lab/small@third", ["Model not listed", "pending"], "does not list"),
+        (several(models="broken"), "lab/small@second", ["Model not listed", "pending"], "does not list"),
+        (several(state="refused", reason="constructor"), "lab/small@second", ["Unavailable", "off"], "for lab/small. Choose another model."),
+    ],
+)
+def test_a_model_of_one_provider_is_known_with_its_provider(catalog, model, chip, text):
+    now = run(base=BASE, caps=catalog, model=model, learn=learn())["settled"]
+    assert now["generation"] == chip
+    assert text in now["line"]
+
+
 @needs_node
 def test_choosing_another_model_updates_the_status_without_a_request():
     out = run(base=BASE, caps=caps(), learn=learn(), nextModel="stub/echo")

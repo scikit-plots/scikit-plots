@@ -50,6 +50,19 @@
    ]
   },
   {
+   "id": "learn.status-of-one-provider",
+   "title": "A model chosen from one provider is named with it, not called unknown",
+   "kind": "normal",
+   "steps": [
+    "open | new topic",
+    "says | css: [data-studio-status-line] | Drafts are written by",
+    "click | button: Try a different model",
+    "click | menuitem: writer · Empty AI…",
+    "says | css: [data-studio-status-line] | from Empty AI",
+    "not-says | css: [data-studio-status-line] | does not list"
+   ]
+  },
+  {
    "id": "learn.empty-form",
    "title": "Generate without any input says what is missing",
    "kind": "edge",

@@ -180,6 +180,30 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
       "old": "window.AI_LEARN_STUDIO_STATUS?.refresh?.(root);",
       "new": ""
+    },
+    {
+      "label": "any provider that has the model counts",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "p.id === model.slice(at + 1) && ",
+      "new": ""
+    },
+    {
+      "label": "a refused provider counts as ready",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "provider.state === 'refused' ? String(provider.reason || 'refused') : ",
+      "new": ""
+    },
+    {
+      "label": "a model that its provider ended counts as ready",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "String(row.reason || '')}",
+      "new": "''}"
+    },
+    {
+      "label": "the page asks nobody for the providers",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/studio-status.js",
+      "old": "facts.providers = choice && Array.isArray(choice.providers) ? choice.providers : [];",
+      "new": "facts.providers = [];"
     }
   ]
 }

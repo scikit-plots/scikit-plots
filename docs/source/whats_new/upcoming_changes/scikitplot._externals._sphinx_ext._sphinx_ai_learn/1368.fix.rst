@@ -1,0 +1,3 @@
+- On a site with several AI providers the studios name the model with its provider,
+  and say why a provider does not answer. They no longer call the site's own model
+  "not listed".
