@@ -176,7 +176,9 @@ def job_state(answer: bytes) -> str:
     Raises
     ------
     ValueError
-        If this is not an answer about a job.
+        If this is not JSON.
+    TypeError
+        If it is no answer about a job.
 
     Examples
     --------
@@ -186,7 +188,7 @@ def job_state(answer: bytes) -> str:
     found = json.loads(answer)
     status = found.get("status") if isinstance(found, dict) else None
     if not isinstance(status, str):
-        raise ValueError("no state of a job")
+        raise TypeError("no state of a job")
     if status in _RUNNING:
         return "running"
     return "failed" if status in _FAILED else "done"
