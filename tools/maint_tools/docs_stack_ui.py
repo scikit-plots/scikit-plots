@@ -55,6 +55,7 @@ standard library alone.
 
 from __future__ import annotations
 
+import base64
 import argparse
 import ast
 import json
@@ -108,6 +109,7 @@ VERBS = {
     "scroll": (2, 2, "Turn the wheel over {0} by {1} px (less than 0: up)"),
     "fill": (2, 2, "Type into {0}: `{1}`"),
     "choose": (2, 2, "Choose `{1}` in {0}"),
+    "attach": (1, 1, "Add a file to the question: `{0}`"),
     "wait": (1, 1, "Wait {0} s"),
     "answer": (2, 2, "Let {0} answer `{1}`"),
     "answer-normally": (0, 0, "Let every service answer normally again"),
@@ -190,6 +192,12 @@ _MISPLACED = """box => {
 #: What ``microphone`` can give: one that works, two of them, or one that the
 #: browser refuses to the page.
 MICROPHONES = ("works", "two", "blocked")
+#: What ``attach`` can add to a question: name, type and bytes of the file.
+FILES = {
+    "text": ("notes.txt", "text/plain", b"The whale in this file is blue."),
+    "picture": ("dot.png", "image/png", base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNk+M9Qz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC")),
+}
 #: Stands in for the speech recognition of the browser, which needs a service of
 #: its maker. It behaves like the one of Chrome: it takes only one start at a
 #: time, refuses a track that is none, sends the last words after ``stop`` and
@@ -288,6 +296,8 @@ def split_step(step):
         raise UIError(f"{step!r}: answer is a 4xx/5xx status or one of {', '.join(ANSWERS)}")
     if verb == "microphone" and rest[0] not in MICROPHONES:
         raise UIError(f"unknown microphone {rest[0]!r} in {step!r}; one of {', '.join(MICROPHONES)}")
+    if verb == "attach" and rest[0] not in FILES:
+        raise UIError(f"unknown file {rest[0]!r} in {step!r}; one of {', '.join(FILES)}")
     if verb == "connection" and rest[0] not in ("on", "off"):
         raise UIError(f"{step!r}: connection is 'on' or 'off'")
     if verb in AIMED:
@@ -1069,6 +1079,11 @@ class Reader:
 
     def do_choose(self, target, text):
         self._use(target).select_option(label=text)
+
+    def do_attach(self, file):
+        name, mime, data = FILES[file]
+        self.page.set_input_files("#ai-assistant-panel-file-input", {"name": name, "mimeType": mime, "buffer": data})
+        self.page.wait_for_timeout(500)
 
     def do_wait(self, seconds):
         self.page.wait_for_timeout(float(seconds) * 1000)

@@ -482,6 +482,22 @@
         return out;
     }
 
+    //: Why attached files cannot go to a model of this site, and what helps.
+    //: All of it is found out before the question is sent.
+    var _FILE_PROBLEMS = {
+        AI_RESOURCE_PROXY_REQUIRED: 'The AI service of this site takes text only. Ask without the file, or choose another model.',
+        AI_RESOURCE_CAPABILITIES_UNAVAILABLE: 'The AI service of this site does not say that it takes files. Ask without the file, or try again later.',
+        AI_RESOURCE_EXECUTOR_PENDING: 'This model cannot be given files yet. Choose another model, or ask without the file.',
+        AI_RESOURCE_MODEL_UNSUPPORTED: 'This model cannot read this kind of file. Choose another model, or ask without the file.',
+        AI_RESOURCE_ROUTE_MIME_UNSUPPORTED: 'This model cannot read a file of this format. Save it in another format, or choose another model.',
+        AI_RESOURCE_ROUTE_SIZE_LIMIT: 'A file is too large for this model. Attach a smaller one, or choose another model.',
+        AI_RESOURCE_TOTAL_LIMIT: 'The files are too large together. Attach fewer or smaller ones.',
+        AI_RESOURCE_ROUTE_COUNT_LIMIT: 'These are too many files for this model. Attach fewer, or choose another model.',
+        AI_RESOURCE_COUNT_LIMIT: 'These are too many files for one question. Attach fewer.',
+        AI_RESOURCE_BYTES_UNAVAILABLE: 'A file is not there any more. Attach it again.',
+        AI_RESOURCE_FORMDATA_UNAVAILABLE: 'This browser cannot send files. Ask without the file.'
+    };
+
     /**
      * Reader-facing request failure copy derived only from the safe diagnostic.
      * Never includes endpoint URLs, provider bodies, prompt text or raw errors.
@@ -506,15 +522,7 @@
         if (d.code === 'PROXY_USER_MESSAGE_INVALID') {
             return 'The AI proxy rejected the message envelope (HTTP 400). Shorten the message or update the matching proxy/client contract.';
         }
-        if (d.code === 'AI_RESOURCE_ROUTE_SIZE_LIMIT') {
-            return 'One or more attached files exceed the selected model route’s per-file limit. Choose a smaller file, a different resource mode, or another model.';
-        }
-        if (d.code === 'AI_RESOURCE_ROUTE_MIME_UNSUPPORTED') {
-            return 'One or more attached file types are not accepted by the selected model route. Choose a supported file type, a different resource mode, or another model.';
-        }
-        if (d.code === 'AI_RESOURCE_ROUTE_COUNT_LIMIT') {
-            return 'Too many attached files target a provider route that accepts fewer files per request. Send fewer files, use a different resource mode, or choose another model.';
-        }
+        if (_FILE_PROBLEMS[d.code]) return _FILE_PROBLEMS[d.code] + ' Nothing was sent.';
         if (d.code === 'PROXY_ORIGIN_NOT_ALLOWED') {
             return 'This documentation origin is not allowed by the AI proxy (HTTP 403). Add the exact site origin to ALLOWED_ORIGINS on the proxy.';
         }

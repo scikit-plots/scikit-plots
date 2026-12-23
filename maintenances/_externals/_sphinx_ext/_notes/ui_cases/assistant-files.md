@@ -91,6 +91,22 @@ The service keeps nothing between two questions. A page that went once is unknow
 
 </details>
 
+<details><summary><code>pages.text-file-goes</code> (normal) A text file goes with the question</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Add a file to the question: `text`
+5. Type into the textbox **Your question**: `What colour is the whale?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. → `.ai-assistant-panel-bubble--assistant` says `of the test model.`
+9. → what went to the chat service contains `The whale in this file is blue.`
+
+</details>
+
 <details><summary><code>pages.left-out</code> (edge) A page that was left out is not sent, also after a reload, until it is added again</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -163,6 +179,31 @@ Every page with a mail address asks before the first question. Asked every time,
 20. Press the key `Enter`
 21. Wait 1.5 s
 22. → `.ai-assistant-privacy-preflight-dialog` says `Email address`
+
+</details>
+
+<details><summary><code>pages.picture-the-model-cannot-read</code> (failure) A picture that the model cannot read: the reader learns why, and can ask without it</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+It said only “Please retry”, and to try again never helps here (until 23 December 2026).
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Add a file to the question: `picture`
+5. Type into the textbox **Your question**: `What is in the picture?`
+6. Press the key `Enter`
+7. Wait 1.5 s
+8. → `#ai-assistant-panel-body` says `This model cannot be given files yet.`
+9. → `#ai-assistant-panel-body` says `Nothing was sent.`
+10. → 0 request(s) went to the chat service since the page was opened
+11. Press the button **Edit and resend this question**
+12. → the textbox **Your question** holds `What is in the picture?`
+13. Press the key `Enter`
+14. Wait 1.5 s
+15. → `.ai-assistant-panel-bubble--assistant >> nth=-1` says `of the test model.`
+16. → 1 request(s) went to the chat service since the page was opened
 
 </details>
 
