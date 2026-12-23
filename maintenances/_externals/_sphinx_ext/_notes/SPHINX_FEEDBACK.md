@@ -35,7 +35,7 @@ Core expectations:
 
 ## Reader UI
 
-The Sphinx adapter supports quick and detailed feedback surfaces, optional comments/contributor fields, and optional counters. Placement can target sidebar/main content with fallback selectors.
+The Sphinx adapter supports quick and detailed feedback surfaces, optional comments/contributor fields, and optional counters. A text after a quick rating is an event with `mode: "reason"` that names the rating in `about`; `tally_pages` does not count it. Placement can target sidebar/main content with fallback selectors.
 
 Important configuration lives in `_sphinx.py`, including:
 

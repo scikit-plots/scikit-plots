@@ -1,0 +1,3 @@
+- After one press on *Helpful* or *Not helpful* a reader can say why. The text belongs
+  to that rating, so it is still counted as one reader. Update the feedback service
+  before the pages: an older service refuses the text.

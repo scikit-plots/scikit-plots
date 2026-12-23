@@ -217,3 +217,15 @@ def test_a_broken_link_as_the_folder_is_not_mistaken_for_no_events(tmp_path):
         pytest.skip("symbolic links are not permitted here")
     with pytest.raises(ValueError, match="symbolic link"):
         count_event_files(link, site_id="docs", channel="dev")
+
+
+def test_a_rating_and_its_reason_are_one_reader(tmp_path):
+    store(
+        tmp_path,
+        event("1", rating=-1),
+        event("2", rating=-1, mode="reason", about="feedback-" + "1" * 48, comment="The link is dead."),
+    )
+    counted = count_event_files(tmp_path, site_id="docs", channel="dev")
+    assert counted.pages["guide/install"]["count"] == 1
+    assert counted.pages["guide/install"]["score"] == -1
+    assert (counted.files, counted.counted, counted.reasons) == (2, 1, 1)

@@ -875,3 +875,19 @@ def test_a_response_that_fails_to_close_keeps_the_error_and_logs_the_type(caplog
     logged = [r.getMessage() for r in caplog.records if r.name.endswith("_service._forge")]
     assert logged == ["closing a provider response failed during cleanup (RuntimeError)"]
     assert all("canary-0003" not in r.getMessage() and r.exc_info is None for r in caplog.records)
+
+
+def test_the_review_of_a_reason_names_its_rating():
+    from .._contracts import build_feedback_event
+    from .._service._forge import review_text
+
+    about = "feedback-" + "b" * 48
+    event = build_feedback_event({
+        "contract": "page.feedback-request.v2", "action": "submit", "site_id": "docs", "channel": "dev",
+        "page_id": "index", "feedback_id": "feedback-" + "a" * 48, "rating": -1, "mode": "reason",
+        "about": about, "comment": "secret text",
+    })
+    title, body = review_text(event, "0" * 64)
+    assert title == "[Feedback reason] -1 · index"
+    assert about in body
+    assert "secret text" not in title + body

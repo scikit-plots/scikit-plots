@@ -159,8 +159,8 @@ def test_session_state_bounds_cover_full_valid_endpoint_and_cleanup_stale_values
 
 
 def test_pending_retry_is_invalidated_when_interaction_policy_changes():
-    assert "request.mode === 'quick' && config.quick_enabled !== true" in JS
-    assert "request.mode === 'detailed' && config.detailed_enabled !== true" in JS
+    assert "request.mode !== 'detailed' && config.quick_enabled !== true" in JS
+    assert "request.mode !== 'quick' && config.detailed_enabled !== true" in JS
     assert "comment && config.comment_enabled !== true" in JS
     assert "contributor && config.contributor_enabled !== true" in JS
 

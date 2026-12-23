@@ -5,12 +5,19 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>feedback.say-why</code> (normal) After one press the reader can still say why</summary>
 
-`_sphinx_feedback` · sites: main, learn · windows: desktop · effect: publish · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_feedback/no-reason-after-one-press.md`
+`_sphinx_feedback` · sites: main, learn · windows: desktop, phone · effect: publish
 
 1. Open the page *guide*
 2. Press the button **Not helpful (-1)**
 3. → `.sphinx-feedback-status` says `Thank you`
-4. → the button **Tell us why…** is visible
+4. Press the button **Say what was wrong…**
+5. Type into the field **What was wrong or missing?**: `The second link is dead.`
+6. Press the button **Send feedback**
+7. → `.sphinx-feedback-status` says `Your text was received`
+8. → what went to the feedback service contains `"mode":"reason"`
+9. → the button **Say what was wrong…** is not visible
+10. Reload the page
+11. → the button **Say what was wrong…** is not visible
 
 </details>
 
@@ -60,5 +67,25 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 2. Press the button **Helpful (+1)**
 3. → `.sphinx-feedback-status` says `Thank you`
 4. → the keyboard is in `.sphinx-feedback`
+
+</details>
+
+<details><summary><code>feedback.reason-after-outage</code> (failure) A reason that did not arrive can be sent again</summary>
+
+`_sphinx_feedback` · sites: main, learn · windows: desktop · effect: publish
+
+1. Open the page *guide*
+2. Press the button **Helpful (+1)**
+3. → `.sphinx-feedback-status` says `Thank you`
+4. Press the button **Say what helped…**
+5. Type into the field **What helped you?**: `The example.`
+6. Let the feedback service answer `offline`
+7. Press the button **Send feedback**
+8. → `.sphinx-feedback-status` says `could not confirm`
+9. Let every service answer normally again
+10. Reload the page
+11. → the field **What helped you?** holds `The example.`
+12. Press the button **Try again**
+13. → `.sphinx-feedback-status` says `Your text was received`
 
 </details>

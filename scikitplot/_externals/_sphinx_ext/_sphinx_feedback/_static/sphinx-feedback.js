@@ -240,9 +240,10 @@
     }
     if (!FEEDBACK_ID_RE.test(String(request.feedback_id || ''))) return null;
     if (!Number.isInteger(request.rating) || request.rating < -5 || request.rating > 5) return null;
-    if (!['quick', 'detailed'].includes(request.mode)) return null;
-    if (request.mode === 'quick' && config.quick_enabled !== true) return null;
-    if (request.mode === 'detailed' && config.detailed_enabled !== true) return null;
+    if (!['quick', 'detailed', 'reason'].includes(request.mode)) return null;
+    if (request.mode === 'reason' && !FEEDBACK_ID_RE.test(String(request.about || ''))) return null;
+    if (request.mode !== 'detailed' && config.quick_enabled !== true) return null;
+    if (request.mode !== 'quick' && config.detailed_enabled !== true) return null;
     if ((request.page_revision || '') !== currentRevision(config)) return null;
 
     const contributorValue = request.contributor?.display_name;
@@ -258,6 +259,7 @@
     if (request.mode === 'quick') {
       if (![-1, 1].includes(request.rating) || contributor || comment) return null;
     } else {
+      if (request.mode === 'reason' && (![-1, 1].includes(request.rating) || !comment)) return null;
       if (comment && config.comment_enabled !== true) return null;
       if (contributor && config.contributor_enabled !== true) return null;
     }
@@ -274,6 +276,7 @@
       contributor: {display_name: contributor},
     };
     if (currentRevision(config)) clean.page_revision = currentRevision(config);
+    if (request.mode === 'reason') clean.about = request.about;
     if (comment) clean.comment = comment;
     return clean;
   }
@@ -422,6 +425,8 @@
       return {
         rating: parsed.rating,
         mode: parsed.mode,
+        // The rating a reason can still be added to; '' when there is none.
+        open_id: FEEDBACK_ID_RE.test(String(parsed.open_id || '')) ? parsed.open_id : '',
         page_revision: parsed.page_revision || '',
         endpoint: config.endpoint,
       };
@@ -431,13 +436,14 @@
     }
   }
 
-  function writeAccepted(config, rating, mode) {
+  function writeAccepted(config, accepted) {
     try {
       sessionStorage.setItem(
         stateKey(ACCEPTED_PREFIX, config),
         JSON.stringify({
-          rating,
-          mode,
+          rating: accepted.rating,
+          mode: accepted.mode,
+          open_id: accepted.open_id,
           page_revision: currentRevision(config),
           endpoint: config.endpoint,
         }),
@@ -598,6 +604,7 @@
   }
 
   function answerName(request) {
+    if (request.mode === 'reason') return 'the text you sent before';
     if (request.mode === 'quick') return request.rating > 0 ? 'Helpful' : 'Not helpful';
     return RATINGS.find(([rating]) => rating === request.rating)?.[1] || String(request.rating);
   }
@@ -733,16 +740,24 @@
       this.unconfirmed = false;
       this.draftComment = '';
       this.draftContributor = '';
+      // The form is open to say why, after a rating given with one press.
+      this.explaining = false;
 
+      const waiting = this.pending?.sent.at(-1);
       if (this.accepted) {
         if (this.accepted.mode === 'quick') this.quick = this.accepted.rating;
         else this.selected = this.accepted.rating;
         this.status = 'You already gave feedback on this page. Thank you.';
         this.statusTone = 'success';
-      } else if (this.pending?.sent.length) {
-        const request = this.pending.sent.at(-1);
+      }
+      if (waiting && (!this.accepted || (waiting.mode === 'reason' && waiting.about === this.accepted.open_id))) {
+        const request = waiting;
         if (request.mode === 'quick') {
           this.quick = request.rating;
+        } else if (request.mode === 'reason') {
+          this.explaining = true;
+          this.draftComment = request.comment || '';
+          this.draftContributor = request.contributor?.display_name || '';
         } else {
           this.selected = request.rating;
           this.detailsOpen = true;
@@ -756,13 +771,22 @@
       // The words of the last attempt, refused or not: a thumb may replace them.
       this.tried = this.words();
       // Typed later than the answer above, if both are there.
-      const draft = this.accepted || !config.detailed_enabled ? null : readDraft(config);
+      const draft = (this.accepted && !this.canExplain()) || !config.detailed_enabled ? null : readDraft(config);
       if (draft) {
         this.draftComment = draft.comment;
         this.draftContributor = draft.contributor;
-        this.selected = draft.rating;
-        this.detailsOpen = true;
+        if (this.accepted) {
+          this.explaining = true;
+        } else {
+          this.selected = draft.rating;
+          this.detailsOpen = true;
+        }
       }
+    }
+
+    /** One press says that something is wrong, not what: a reason can be added once. */
+    canExplain() {
+      return Boolean(this.accepted?.open_id && this.config.detailed_enabled && this.config.comment_enabled);
     }
 
     /** After every change of the form: remember it, then show it. */
@@ -891,7 +915,9 @@
       let submit = null;
       let comment = null;
       let contributor = null;
+      let commentLabel = null;
       let commentNote = null;
+      let options = null;
       let contributorNote = null;
       const ratingButtons = [];
       if (this.config.detailed_enabled) {
@@ -908,7 +934,7 @@
             'Choose a detailed feedback rating from minus five to plus five.',
           ),
         );
-        const options = el('div', {
+        options = el('div', {
           class: 'sphinx-feedback-options',
           role: 'group',
           'aria-label': 'Feedback rating from minus five to plus five',
@@ -934,7 +960,9 @@
         detail.append(options);
 
         if (this.config.comment_enabled) {
-          const field = el('label', {class: 'sphinx-feedback-field'}, 'Optional details');
+          const field = el('label', {class: 'sphinx-feedback-field'});
+          commentLabel = el('span', {}, 'Optional details');
+          field.append(commentLabel);
           comment = el('textarea', {
             rows: '3',
             placeholder: 'What worked, what did not, or what should improve?',
@@ -1001,7 +1029,13 @@
         'Don\'t send',
       );
       recovery.append(retry, withdraw);
-      root.append(status, recovery);
+      const why = el('button', {type: 'button', class: 'sphinx-feedback-submit sphinx-feedback-why', hidden: true});
+      why.addEventListener('click', () => {
+        this.explaining = true;
+        this.sync();
+        comment?.focus();
+      });
+      root.append(status, recovery, why);
       mount.append(root);
 
       const view = {
@@ -1015,8 +1049,11 @@
         submit,
         comment,
         contributor,
+        commentLabel,
         commentNote,
         contributorNote,
+        options,
+        why,
         ratingButtons,
         status,
         recovery,
@@ -1038,6 +1075,7 @@
       keepFocus(down, actions, () => this.vote(-1));
       keepFocus(up, actions, () => this.vote(1));
       keepFocus(submit, detail, () => {
+        if (this.explaining) return this.send(this.accepted.rating, 'reason', this.draftComment, this.draftContributor);
         if (this.selected === null) return undefined;
         return this.send(this.selected, 'detailed', this.draftComment, this.draftContributor);
       });
@@ -1066,7 +1104,9 @@
       for (const view of [...this.views]) {
         if (view.mount?.isConnected === false) this.views.delete(view);
       }
-      const transportLocked = this.busy || Boolean(this.accepted) || !this.config.endpoint;
+      const closed = Boolean(this.accepted) && !this.explaining;
+      const locked = this.busy || !this.config.endpoint;
+      const transportLocked = locked || Boolean(this.accepted);
       this.views.forEach((view) => {
         view.root.dataset.feedbackTone = this.statusTone;
         if (view.down) {
@@ -1081,7 +1121,14 @@
           view.expand.setAttribute('aria-expanded', String(this.detailsOpen));
           view.expand.disabled = this.busy || Boolean(this.accepted);
         }
-        if (view.detail) view.detail.hidden = !this.detailsOpen;
+        if (view.detail) view.detail.hidden = !(this.detailsOpen || this.explaining);
+        if (view.options) view.options.hidden = this.explaining;
+        if (view.commentLabel) {
+          view.commentLabel.textContent = !this.explaining ? 'Optional details'
+            : this.accepted.rating < 0 ? 'What was wrong or missing?' : 'What helped you?';
+        }
+        view.why.hidden = !this.canExplain() || this.explaining || this.busy;
+        view.why.textContent = this.accepted?.rating < 0 ? 'Say what was wrong…' : 'Say what helped…';
         view.ratingButtons.forEach((button) => {
           button.setAttribute(
             'aria-pressed',
@@ -1090,17 +1137,18 @@
           button.disabled = transportLocked;
         });
         if (view.submit) {
-          view.submit.disabled = transportLocked || this.selected === null;
+          view.submit.disabled = locked || closed ||
+            (this.explaining ? !this.draftComment.trim() : this.selected === null);
         }
         if (view.comment) {
           if (view.comment.value !== this.draftComment) view.comment.value = this.draftComment;
-          view.comment.disabled = transportLocked;
+          view.comment.disabled = locked || closed;
         }
         if (view.contributor) {
           if (view.contributor.value !== this.draftContributor) {
             view.contributor.value = this.draftContributor;
           }
-          view.contributor.disabled = transportLocked;
+          view.contributor.disabled = locked || closed;
         }
         for (const [note, field, text, limit] of [
           [view.commentNote, view.comment, this.draftComment, MAX_COMMENT],
@@ -1116,8 +1164,8 @@
           view.status.textContent = this.status;
           view.status.hidden = !this.status;
         }
-        view.recovery.hidden = !this.unconfirmed || Boolean(this.accepted);
-        view.retry.disabled = transportLocked;
+        view.recovery.hidden = !this.unconfirmed || closed;
+        view.retry.disabled = locked || closed;
         view.withdraw.disabled = this.busy;
       });
     }
@@ -1145,9 +1193,9 @@
     }
 
     async send(rating, mode, rawComment, rawContributor) {
-      if (this.busy || this.accepted) return;
+      if (this.busy || (this.accepted && !(mode === 'reason' && this.canExplain()))) return;
       if (mode === 'quick' && !this.config.quick_enabled) return;
-      if (mode === 'detailed' && !this.config.detailed_enabled) return;
+      if (mode !== 'quick' && !this.config.detailed_enabled) return;
       if (!this.config.endpoint) {
         this.announce('Feedback service is not configured for this site.', 'error');
         return;
@@ -1156,8 +1204,8 @@
       let comment;
       let contributor;
       try {
-        comment = mode === 'detailed' ? normalizeComment(rawComment) : '';
-        contributor = mode === 'detailed' ? normalizeCredit(rawContributor) : '';
+        comment = mode === 'quick' ? '' : normalizeComment(rawComment);
+        contributor = mode === 'quick' ? '' : normalizeCredit(rawContributor);
       } catch (error) {
         this.announce(String(error?.message || error), 'error');
         return;
@@ -1186,15 +1234,16 @@
         contributor: {display_name: contributor},
       };
       if (currentRevision(this.config)) request.page_revision = currentRevision(this.config);
+      if (mode === 'reason') request.about = this.accepted.open_id;
       if (comment) request.comment = comment;
-      if (mode === 'detailed') this.tried = this.words();
+      if (mode !== 'quick') this.tried = this.words();
       await this.deliver(request);
     }
 
     /** Send the last unconfirmed answer again, byte for byte. */
     async retry() {
       const request = this.pending?.sent.at(-1);
-      if (request && !this.busy && !this.accepted) await this.deliver(request);
+      if (request && !this.busy && (!this.accepted || this.explaining)) await this.deliver(request);
     }
 
     /**
@@ -1206,7 +1255,8 @@
       this.pending = {...this.pending, sent: [], forgotten: true};
       writePending(this.config, this.pending);
       this.unconfirmed = false;
-      this.quick = null;
+      this.explaining = false;
+      if (!this.accepted) this.quick = null;
       this.selected = null;
       this.draftComment = '';
       this.draftContributor = '';
@@ -1232,12 +1282,13 @@
       }
       writePending(this.config, pending);
 
-      this.quick = request.mode === 'quick' ? request.rating : null;
+      if (request.mode !== 'reason') this.quick = request.mode === 'quick' ? request.rating : null;
       this.busy = true;
       this.announce('Sending feedback…');
       try {
         await submitRequest(this.config, request);
-        this.accept(request, 'Thank you. Your feedback was received.');
+        this.accept(request, request.mode === 'reason'
+          ? 'Thank you. Your text was received.' : 'Thank you. Your feedback was received.');
       } catch (error) {
         const mayBeStored = pending.sent.length > 1 || pending.forgotten;
         if (error?.status === 409 && mayBeStored) await this.keepEarlier(request);
@@ -1274,12 +1325,19 @@
       this.pending = null;
       writePending(this.config, null);
       this.unconfirmed = false;
-      const rating = request ? request.rating : null;
-      const mode = request ? request.mode : 'quick';
-      this.accepted = {rating, mode, page_revision: currentRevision(this.config)};
-      writeAccepted(this.config, rating, mode);
-      this.quick = mode === 'quick' ? rating : null;
-      this.selected = mode === 'detailed' ? rating : null;
+      if (this.explaining) {
+        // The rating stays what it was; there is nothing more to add.
+        this.explaining = false;
+        this.accepted = {...this.accepted, open_id: ''};
+      } else {
+        const rating = request ? request.rating : null;
+        const mode = request ? request.mode : 'quick';
+        const open_id = request?.mode === 'quick' ? request.feedback_id : '';
+        this.accepted = {rating, mode, open_id, page_revision: currentRevision(this.config)};
+        this.quick = mode === 'quick' ? rating : null;
+        this.selected = mode === 'detailed' ? rating : null;
+      }
+      writeAccepted(this.config, this.accepted);
       this.draftComment = '';
       this.draftContributor = '';
       writeDraft(this.config, '', '', null);

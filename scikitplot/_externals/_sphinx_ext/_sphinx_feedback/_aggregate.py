@@ -78,12 +78,16 @@ class EventCount:
         Events counted for the site, channel and page revision.
     skipped : int
         Valid events of another site, channel or page revision.
+    reasons : int
+        Texts that belong to a rating given with one press. They are read and
+        checked, but only the rating counts.
     """
 
     pages: dict[str, dict[str, int]]
     files: int
     counted: int
     skipped: int
+    reasons: int = 0
 
 
 def iter_event_files(root: Path) -> Iterator[Path]:
@@ -224,7 +228,7 @@ def count_event_files(
     if not root.is_dir():
         raise ValueError(f"feedback event folder is not a folder: {root}")
     seen: set[str] = set()
-    tally = {"files": 0, "counted": 0, "skipped": 0}
+    tally = {"files": 0, "counted": 0, "skipped": 0, "reasons": 0}
 
     def selected() -> Iterator[dict]:
         for path in iter_event_files(root):
@@ -241,7 +245,8 @@ def count_event_files(
             ):
                 tally["skipped"] += 1
                 continue
-            tally["counted"] += 1
+            is_reason = event["feedback"]["mode"] == "reason"
+            tally["reasons" if is_reason else "counted"] += 1
             yield event
 
     pages = tally_pages(selected())

@@ -44,6 +44,7 @@ _ALLOWED_TOP = frozenset(
         "feedback_id",
         "rating",
         "mode",
+        "about",
         "comment",
         "contributor",
     }
@@ -64,6 +65,7 @@ _ALLOWED_EVENT_FEEDBACK = frozenset(
         "id",
         "rating",
         "mode",
+        "about",
         "comment",
         "contributor",
     },
@@ -322,11 +324,38 @@ def _rating(value: Any) -> int:
 
 
 def _mode(value: Any) -> str:
-    if value not in {"quick", "detailed"}:
+    if value not in {"quick", "detailed", "reason"}:
         raise FeedbackValidationError(
-            "mode: expected 'quick' or 'detailed'",
+            "mode: expected 'quick', 'detailed' or 'reason'",
         )
     return value
+
+
+def _about(value: Any, *, mode: str, feedback_id: str) -> str:
+    """Return the rating a reason belongs to; only a reason names one."""
+    if mode != "reason":
+        if value is not None:
+            raise FeedbackValidationError("about: only a reason belongs to a rating")
+        return ""
+    if not isinstance(value, str) or not _FEEDBACK_ID_RE.fullmatch(value):
+        raise FeedbackValidationError("about: expected the feedback_id of the rating")
+    if value == feedback_id:
+        raise FeedbackValidationError("about: a reason needs an id of its own")
+    return value
+
+
+def _check_mode_content(mode: str, rating: int, comment: str, credit: str) -> None:
+    """One press is a bare rating; a reason is the text that follows one."""
+    if mode == "detailed":
+        return
+    if rating not in {-1, 1}:
+        raise FeedbackValidationError(f"{mode} feedback rating must be -1 or +1")
+    if mode == "quick" and (comment or credit):
+        raise FeedbackValidationError(
+            "quick feedback must not include comment or contributor content"
+        )
+    if mode == "reason" and not comment:
+        raise FeedbackValidationError("comment: a reason must not be empty")
 
 
 def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -438,13 +467,8 @@ def parse_feedback_request(payload: Any) -> dict[str, Any]:
         )
     comment = _comment(payload.get("comment", ""))
 
-    if mode == "quick":
-        if rating not in {-1, 1}:
-            raise FeedbackValidationError("quick feedback rating must be -1 or +1")
-        if comment or contributor:
-            raise FeedbackValidationError(
-                "quick feedback must not include comment or contributor content"
-            )
+    about = _about(payload.get("about"), mode=mode, feedback_id=feedback_id)
+    _check_mode_content(mode, rating, comment, contributor)
 
     normalized: dict[str, Any] = {
         "contract": REQUEST_CONTRACT,
@@ -459,6 +483,8 @@ def parse_feedback_request(payload: Any) -> dict[str, Any]:
     }
     if page_revision:
         normalized["page_revision"] = page_revision
+    if about:
+        normalized["about"] = about
     if comment:
         normalized["comment"] = comment
     return normalized
@@ -494,6 +520,8 @@ def build_feedback_event(request: dict[str, Any]) -> dict[str, Any]:
         "mode": normalized["mode"],
         "contributor": normalized["contributor"]["display_name"] or "Anonymous",
     }
+    if normalized.get("about"):
+        feedback["about"] = normalized["about"]
     if normalized.get("comment"):
         feedback["comment"] = normalized["comment"]
     event: dict[str, Any] = {
@@ -534,6 +562,8 @@ def feedback_request_from_event(event: dict[str, Any]) -> dict[str, Any]:
     }
     if normalized.get("page_revision"):
         request["page_revision"] = normalized["page_revision"]
+    if feedback.get("about"):
+        request["about"] = feedback["about"]
     if feedback.get("comment"):
         request["comment"] = feedback["comment"]
     return parse_feedback_request(request)
@@ -593,15 +623,10 @@ def parse_feedback_event(  # ruff: ignore[too-many-branches]
         raise FeedbackValidationError(
             "feedback event comment must already be canonicalized",
         )
-    if mode == "quick":
-        if rating not in {-1, 1}:
-            raise FeedbackValidationError(
-                "quick feedback rating must be -1 or +1",
-            )
-        if comment or contributor != "Anonymous":
-            raise FeedbackValidationError(
-                "quick feedback event must not contain comment or public credit",
-            )
+    about = _about(raw_feedback.get("about"), mode=mode, feedback_id=feedback_id)
+    _check_mode_content(
+        mode, rating, comment, "" if contributor == "Anonymous" else contributor
+    )
 
     normalized_feedback: dict[str, Any] = {
         "id": feedback_id,
@@ -609,6 +634,8 @@ def parse_feedback_event(  # ruff: ignore[too-many-branches]
         "mode": mode,
         "contributor": contributor,
     }
+    if about:
+        normalized_feedback["about"] = about
     if comment:
         normalized_feedback["comment"] = comment
     normalized: dict[str, Any] = {
@@ -693,7 +720,9 @@ def tally_pages(events: Iterable[dict]) -> dict[str, dict[str, int]]:
     Notes
     -----
     **Developer notes.** The one counting rule; the docs build uses it
-    through :func:`_aggregate.count_event_files`. The sign counts are stored, never derived:
+    through :func:`_aggregate.count_event_files`. A reason (``mode`` is
+    ``"reason"``) belongs to a rating that is an event of its own, so it is not
+    counted: one reader who presses a thumb and then says why is one. The sign counts are stored, never derived:
     a ``-5..+5`` score and a total cannot be inverted into them.
 
     Examples
@@ -704,6 +733,8 @@ def tally_pages(events: Iterable[dict]) -> dict[str, dict[str, int]]:
     """
     pages: dict[str, dict[str, int]] = {}
     for event in events:
+        if event["feedback"].get("mode") == "reason":
+            continue
         rating = int(event["feedback"]["rating"])
         state = pages.setdefault(
             event["page_id"],

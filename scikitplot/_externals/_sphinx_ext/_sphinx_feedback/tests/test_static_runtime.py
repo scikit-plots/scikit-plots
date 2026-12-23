@@ -178,6 +178,8 @@ function view() {
     pressed: up.getAttribute("aria-pressed") === "true" ? "up" : down.getAttribute("aria-pressed") === "true" ? "down" : null,
     open: byClass("sphinx-feedback-detail") ? !byClass("sphinx-feedback-detail").hidden : null,
     notes: [...body.walk()].filter((n) => n.className === "sphinx-feedback-length").map((n) => n.hidden ? "" : n.textContent),
+    why: ((n) => (n && !n.hidden ? n.textContent : null))(byClass("sphinx-feedback-submit sphinx-feedback-why")),
+    asks: byClass("sphinx-feedback-field")?.children[0].textContent ?? null, scale: !byClass("sphinx-feedback-options")?.hidden,
     recovery: !byClass("sphinx-feedback-recovery").hidden, retry: !byText("Try again").disabled,
     status: byClass("sphinx-feedback-status").textContent };
 }
@@ -210,11 +212,12 @@ for (const [action, net] of steps) {
     for (const fn of node.listeners.input) fn({}); }
   else if (action.startsWith("rate|")) await click([...body.walk()].find((n) => n.className === "sphinx-feedback-rating" && n.getAttribute("data-rating") === action.slice(5)));
   else if (action.startsWith("store|")) store.set("sphinx-feedback:draft:v1:docs:0.5:guide%2Finstall", action.slice(6));
+  else if (action === "why") await click(byClass("sphinx-feedback-submit sphinx-feedback-why"));
   else if (action === "send") await click(byText("Send feedback"));
   else if (action === "no-crypto") Object.defineProperty(globalThis.crypto, "subtle", { value: undefined });
   else { const [, rating, comment] = action.split("|"); controller.selected = Number(rating); controller.draftComment = (comment || "").replace(/^(.+)\*(\d+)$/u, (_m, c, n) => c.repeat(Number(n)));
     controller.sync(); await click(byText("Send feedback")); }
-  out.push({ ...view(), requests, busy: busyView, focused, saved: [...saved.values()].map((b) => { const r = JSON.parse(b); return r.mode[0] + r.rating; }),
+  out.push({ bodies: [...saved.values()].map((b) => JSON.parse(b)), ...view(), requests, busy: busyView, focused, saved: [...saved.values()].map((b) => { const r = JSON.parse(b); return r.mode[0] + r.rating; }),
     stored: [...store.values()].join("\n") });
 }
 console.log(JSON.stringify(out));
@@ -594,3 +597,68 @@ def test_a_thumb_after_a_reload_replaces_the_tried_text_but_not_a_newer_one():
     assert replaced["saved"] == ["q1"]
     *_, kept = _story(("detail|3|first", DOWN), "type|comment|second", ("retry", DOWN), "load", "up")
     assert (kept["requests"], kept["comment"]) == ([], "second")
+
+
+def test_after_one_press_the_reader_can_say_why_once():
+    rated, opened, typed, sent, after = _story("down", "why", "type|comment|The link is dead.", "send", "load")
+    assert rated["why"] == "Say what was wrong…"
+    assert (opened["open"], opened["scale"], opened["asks"]) == (True, False, "What was wrong or missing?")
+    assert opened["focused"] == ""
+    assert (opened["up"], opened["down"], opened["pressed"]) == (False, False, "down")
+    rating, reason = sent["bodies"]
+    assert (reason["mode"], reason["rating"], reason["comment"]) == ("reason", -1, "The link is dead.")
+    assert reason["about"] == rating["feedback_id"] != reason["feedback_id"]
+    assert parse_feedback_request(reason) == reason
+    assert sent["status"] == "Thank you. Your text was received."
+    assert (sent["open"], sent["why"], sent["pressed"]) == (False, None, "down")
+    assert (after["why"], after["pressed"], "dead" in after["stored"]) == (None, "down", False)
+
+
+def test_the_question_follows_the_rating():
+    helped, opened = _story("up", "why")
+    assert (helped["why"], opened["asks"]) == ("Say what helped…", "What helped you?")
+
+
+def test_an_empty_reason_is_not_sent():
+    *_, sent = _story("down", "why", "type|comment|  ", "send")
+    assert sent["requests"] == []
+
+
+def test_a_reason_can_come_after_a_reload_or_never():
+    _, back, _, _, sent = _story("down", "load", "why", "type|comment|later", "send")
+    assert back["why"] == "Say what was wrong…"
+    assert sent["bodies"][1]["about"] == sent["bodies"][0]["feedback_id"]
+
+
+def test_a_typed_reason_survives_a_reload():
+    *_, back = _story("down", "why", "type|comment|half a", "load")
+    assert (back["open"], back["comment"], back["asks"]) == (True, "half a", "What was wrong or missing?")
+
+
+def test_a_lost_reason_is_sent_again_under_the_same_id():
+    steps = _story("down", "why", "type|comment|x", ("send", LOST), "load", "retry")
+    assert steps[4]["recovery"], "a reload still offers to try again"
+    assert steps[4]["pressed"] == "down"
+    assert [body["mode"] for body in steps[5]["bodies"]] == ["quick", "reason"]
+    assert (steps[5]["recovery"], steps[5]["why"]) == (False, None)
+
+
+def test_a_reason_that_is_withdrawn_leaves_the_rating():
+    steps = _story("down", "why", "type|comment|x", ("send", DOWN), "withdraw")
+    assert (steps[4]["pressed"], steps[4]["open"], steps[4]["why"]) == ("down", False, "Say what was wrong…")
+
+
+def test_a_refused_reason_stays_in_the_form():
+    *_, refused = _story("down", "why", "type|comment|x", ("send", {"answers": [422]}))
+    assert (refused["open"], refused["comment"]) == (True, "x")
+
+
+def test_a_detailed_rating_has_its_reason_already():
+    *_, rated = _story("detail|-3|bad")
+    assert rated["why"] is None
+
+
+def test_without_comments_there_is_no_such_question():
+    steps = [("down", None)]
+    config = _config(detailed_enabled=True, comment_enabled=False)
+    assert _run(config, json.dumps(steps), harness=STORY)[0]["why"] is None
