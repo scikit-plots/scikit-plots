@@ -1,1 +1,2 @@
-<div class="learn-inline-media-header"><h4><a href="{{ item.href|e }}">{{ item.title|e }}</a></h4><a class="learn-button" href="{{ item.href|e }}">{{ label|e }}</a></div>
+{% set youtube_id = item.get('media', {}).get('youtube_id') %}
+<div class="learn-inline-media-header"><h4><a href="{{ item.href|e }}">{{ item.title|e }}</a></h4>{% if youtube_id %}{% include "learn/youtube-link.html" %}{% else %}<a class="learn-button" href="{{ item.href|e }}">{{ label|e }}</a>{% endif %}</div>

@@ -897,6 +897,29 @@
    ]
   },
   {
+   "id": "learn.topic-video-on-youtube",
+   "title": "Every video of a topic opens its own page on YouTube",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "sites": [
+    "many"
+   ],
+   "why": "YouTube keeps the videos; the catalog holds their numbers.",
+   "steps": [
+    "open | a topic with videos",
+    "says | css: .learn-topic-video-list | Planting a tree",
+    "count | css: .learn-topic-video-list a[href='https://www.youtube.com/watch?v=example-001'] | 1",
+    "count | css: .learn-topic-video-list a[href='https://www.youtube.com/watch?v=example-002'] | 1",
+    "not-see | link: Subscribe…",
+    "click | css: .learn-topic-video-list h4 a",
+    "says | css: h1 | Planting a tree",
+    "see | link: YouTube…"
+   ]
+  },
+  {
    "id": "learn.section-draft",
    "title": "Write a new version of one section",
    "kind": "normal",

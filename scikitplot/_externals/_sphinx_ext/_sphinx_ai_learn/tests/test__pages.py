@@ -1508,3 +1508,21 @@ def test_generation_feedback_count_placement_uses_logical_dividers_and_html_time
     assert '_ai_learn_buttons_ratings' in pages
     assert 'data-rating-position="left"' in template
     assert 'data-rating-position="right"' in template
+
+
+def test_a_video_is_opened_on_youtube():
+    """YouTube keeps the videos; the catalog holds their numbers."""
+    env = Environment(loader=FileSystemLoader(str(EXT/'_sphinx_ext/_sphinx_ai_learn/_templates')), autoescape=False)
+    there = 'href="https://www.youtube.com/watch?v=abc_def-123" target="_blank" rel="noopener noreferrer">YouTube'
+    video = {'kind': 'video', 'title': 'Roots', 'href': '../roots.html', 'url': 'https://example.org/', 'media': {'youtube_id': 'abc_def-123'}}
+    in_a_topic = env.get_template('learn/inline-media-header.html').render(item=video)
+    assert there in in_a_topic
+    assert '<a href="../roots.html">Roots</a>' in in_a_topic
+    links = {'video_generation_href': '#', 'audio_generation_href': '#', 'document_generation_href': '#', 'whiteboard_generation_href': '#'}
+    page = env.get_template('learn/media-actions.html')
+    own = page.render(subject=video, **links)
+    assert own.count(there) == 1
+    assert 'example.org' not in own
+    other = page.render(subject={**video, 'media': {}}, **links)
+    assert 'youtube' not in other
+    assert 'href="https://example.org/"' in other

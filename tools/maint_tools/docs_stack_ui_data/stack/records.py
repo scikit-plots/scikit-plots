@@ -10,7 +10,8 @@ A list is written in pages of twelve. With the template's two topics, *many*
 has sixteen: the last four, by identifier, are on the second page. They hold
 what goes wrong there: the newest topic, a category that no other topic has
 (``poisonous``), and a title from right to left. Two videos and two whiteboards
-make the other kinds of lists; one title is a word wider than a phone.
+make the other kinds of lists; one title is a word wider than a phone. The videos
+belong to the topic *Yew*.
 
 The records are written by the extension itself, so they are always valid.
 Needs ``PYTHONPATH`` with the ``scikitplot`` package; FOLDER is changed.
@@ -41,7 +42,7 @@ def records():
                     "sections": [], **text, **{"Ash": ASH, "Olive": OLIVE}.get(name, {})})
     for number, title in enumerate(("Planting a tree", "Reading the rings"), 1):
         out.append({"kind": "video", "id": f"video-tree-{number}", "created_at": f"2026-10-0{number}T09:00:00Z",
-                    "title": title, "summary": "A short film.", "domains": ["trees"], "related": [], "sections": [],
+                    "title": title, "summary": "A short film.", "domains": ["trees"], "related": ["topic-yew"], "sections": [],
                     "url": f"https://example.org/film/{number}", "media": {"youtube_id": f"example-{number:03d}"}})
     for number, title in enumerate(("Tree rings", LONG), 1):
         out.append({"kind": "whiteboard", "id": f"whiteboard-tree-{number}", "created_at": f"2026-10-0{number}T10:00:00Z",

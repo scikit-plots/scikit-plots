@@ -787,7 +787,6 @@ class SectionDirective(SphinxDirective):
                 "whiteboard_href": "#",
                 "whiteboard_generation_href": "#",
                 "source_creation_href": "#",
-                "youtube_subscribe_url": self.config.ai_learn_youtube_subscribe_url,
             },
             "section-end.html",
         )
@@ -1069,7 +1068,7 @@ def add_inline_videos(directive, root, records):
         listing += block
         header = component(
             "inline-media-header.html",
-            {"item": {**record, "href": "#"}, "label": "Video details"},
+            {"item": {**record, "href": "#"}},
             replace=True,
         )
         header["inline_media_header"] = True

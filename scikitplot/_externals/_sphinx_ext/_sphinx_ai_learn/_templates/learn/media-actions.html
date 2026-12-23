@@ -8,5 +8,7 @@
   <div class="learn-media-overview-actions" data-overview>
     {% include "learn/overview-actions.html" %}
   </div>
-  {% if subject.url|default('') %}<div class="learn-media-utility-row"><a class="learn-button" href="{{ subject.url|e }}" rel="noopener noreferrer" target="_blank">Open resource ↗</a></div>{% endif %}
+  {# A video is kept on YouTube: its page there is the original. #}
+  {% set youtube_id = subject.get('media', {}).get('youtube_id') %}
+  {% if youtube_id or subject.url|default('') %}<div class="learn-media-utility-row">{% if youtube_id %}{% include "learn/youtube-link.html" %}{% else %}<a class="learn-button" href="{{ subject.url|e }}" rel="noopener noreferrer" target="_blank">Open resource ↗</a>{% endif %}</div>{% endif %}
 </div>

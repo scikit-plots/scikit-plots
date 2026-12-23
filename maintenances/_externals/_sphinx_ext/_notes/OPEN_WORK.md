@@ -18,10 +18,11 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 7 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
 | 8 | `_sphinx_ai_assistant/focus-moves-behind-the-open-panel.md` | keyboard and touch in the open panel |
 | 9 | `_sphinx_ai_learn/one-template-for-any-subject-domain.md` | room to grow, then domain packs, lineage, sources, tracking |
-| 10 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md` | dedicated feedback repositories |
-| 11 | `_sphinx_ai_learn/section-feedback-can-count-one-reader-twice.md` | a changed rating after a lost reply is counted next to the first |
-| 12 | `../../../tools/maint_tools/docs-stack-status-misses-the-main-docs.md` | the main documentation falls weeks behind and nothing says so |
-| 13 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
+| 10 | `_sphinx_ai_learn/media-files-need-a-place-outside-the-repository.md` | audio only fits into Git, video only on YouTube; a store for each site |
+| 11 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md` | dedicated feedback repositories |
+| 12 | `_sphinx_ai_learn/section-feedback-can-count-one-reader-twice.md` | a changed rating after a lost reply is counted next to the first |
+| 13 | `../../../tools/maint_tools/docs-stack-status-misses-the-main-docs.md` | the main documentation falls weeks behind and nothing says so |
+| 14 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
 
 The notes about the studios (`studio-…`, `studios-…`, `drafts-…`) touch the same scripts: one person at a
 time.

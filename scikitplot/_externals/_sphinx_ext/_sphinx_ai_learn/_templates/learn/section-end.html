@@ -16,7 +16,6 @@
 {% if studio %}
 {% if studio.make != '#' %}<a class="learn-button learn-primary next-step-button" href="{{ studio.make|e }}">{{ 'Generate Another' if filled else 'Generate Now' }}</a>{% endif %}
 {% if filled and studio.list != '#' %}<a class="learn-button next-step-button" href="{{ studio.list|e }}">{{ studio.all }}</a>{% endif %}
-{% if filled and spec.id == 'video' and youtube_subscribe_url %}<a class="learn-button next-step-button" target="_blank" rel="noopener noreferrer" href="{{ youtube_subscribe_url|e }}">Subscribe on YouTube</a>{% endif %}
 {% elif writable %}
 <button type="button" class="learn-primary next-step-button" data-generate data-enhanced hidden>Generate Now</button>
 {% endif %}

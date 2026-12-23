@@ -445,6 +445,23 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>learn.topic-video-on-youtube</code> (normal) Every video of a topic opens its own page on YouTube</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+YouTube keeps the videos; the catalog holds their numbers.
+
+1. Open the page *a topic with videos*
+2. → `.learn-topic-video-list` says `Planting a tree`
+3. → there are 1 of `.learn-topic-video-list a[href='https://www.youtube.com/watch?v=example-001']`
+4. → there are 1 of `.learn-topic-video-list a[href='https://www.youtube.com/watch?v=example-002']`
+5. → the link **Subscribe…** is not visible
+6. Press `.learn-topic-video-list h4 a`
+7. → `h1` says `Planting a tree`
+8. → the link **YouTube…** is visible
+
+</details>
+
 <details><summary><code>learn.section-draft</code> (normal) Write a new version of one section</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
