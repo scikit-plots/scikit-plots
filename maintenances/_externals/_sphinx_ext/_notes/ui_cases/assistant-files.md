@@ -247,12 +247,13 @@ It said only “Please retry”, and to try again never helps here (until 23 Dec
 8. → `#ai-assistant-panel-body` says `This model cannot be given files yet.`
 9. → `#ai-assistant-panel-body` says `Nothing was sent.`
 10. → 0 request(s) went to the chat service since the page was opened
-11. Press the button **Edit and resend this question**
-12. → the textbox **Your question** holds `What is in the picture?`
-13. Press the key `Enter`
-14. Wait 1.5 s
-15. → `.ai-assistant-panel-bubble--assistant >> nth=-1` says `of the test model.`
-16. → 1 request(s) went to the chat service since the page was opened
+11. Press the button **Edit this question**
+12. → the textbox **Changed question** holds `What is in the picture?`
+13. → `.ai-assistant-panel-question-edit` says `Its files do not go again.`
+14. Press the key `Enter`
+15. Wait 1.5 s
+16. → `.ai-assistant-panel-bubble--assistant >> nth=-1` says `of the test model.`
+17. → 1 request(s) went to the chat service since the page was opened
 
 </details>
 

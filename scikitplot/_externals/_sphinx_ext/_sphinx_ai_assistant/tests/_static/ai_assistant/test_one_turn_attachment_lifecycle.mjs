@@ -48,7 +48,6 @@ ok(submit.includes('_clearComposerAttachments();'), 'submit consumes uploaded/re
 ok(submit.includes("_appendPanelMessage(questionText, 'user', requestQuestion"), 'visible user question stays separate from hidden canonical envelopes');
 ok(submit.includes('attachments: turnAttachments'), 'user turn receives immutable resource provenance');
 ok(clear.includes('_composerAttachments = []'), 'clear removes staged file state');
-ok(clear.includes("_composerReplayAttachmentContext = ''"), 'clear consumes explicit replay context');
 
 ok(record.includes('entry.resources = resourceManifest'), 'transcript stores canonical live resource manifest');
 ok(load.includes('_sanitizeTurnResourceManifest') && load.includes('_TURN_RESOURCE_PERSIST_MAX_ITEMS'), 'persisted transcript revalidates compact resource manifests');
@@ -77,7 +76,7 @@ ok(css.includes('@media (max-width: 480px)') && css.includes('width: 94%'), 'res
 
 ok(attachmentContext.includes("item.kind === 'text'") && attachmentContext.includes('_readAttachmentText'), 'local-only binary/image bytes remain excluded while text is read lazily');
 ok(effective.includes('_prepareComposerAttachmentPlan(snapshotItems)') && effective.includes('_mergeAttachmentContexts(plan.text, sourceReplayContext)'), 'only Send-time fresh files plus the captured Retry/Edit replay context can enter file context');
-ok(src.includes('_splitQuestionWithAttachments(canonicalQuestion)'), 'Retry/Edit still use canonical one-turn file context explicitly');
+ok(src.split('_splitQuestionWithAttachments(entry.text)').length === 3, 'Ask again and Edit take the words of the files from the question itself');
 
 // Execute the resource snapshot helpers together so page/file status cannot
 // drift even when source-level strings still look correct.
@@ -92,7 +91,6 @@ const factory = new Function(`
   var textItem = {name:'api.md',kind:'text',previewText:'hello',size:5,lineCount:1};
   var imageItem = {name:'diagram.png',kind:'image',size:1200,lineCount:0};
   var _composerAttachments = [textItem, imageItem];
-  var _composerReplayAttachmentContext = 'Attachment: old.txt (text/plain)\\nlegacy';
   ${sanitize}
   ${liveView}
   ${replayNames}
@@ -105,7 +103,7 @@ const pages = {sources:[
   {name:'API Reference',kind:'page',contextRole:'pinned',sourceUrl:'https://x/api',text:'api',previewText:'api',lineCount:1}
 ]};
 const plan = {text:'Attachment: api.md (text/markdown)\nhello\n\nAttachment: old.txt (text/plain)\nlegacy', included:[{item:rt.items[0],boundedExcerpt:false}], budgetExcluded:[]};
-const snap = rt.snapshot(plan, pages);
+const snap = rt.snapshot(plan, pages, null, 'Attachment: old.txt (text/plain)\nlegacy');
 ok(snap.length === 5, 'runtime snapshot includes current page, pinned page, sent text, local-only image, and replay');
 ok(snap[0].kind === 'page' && snap[0].status === 'This page', 'the page of the question is named');
 ok(snap[1].kind === 'page' && snap[1].status === 'Pinned page', 'and a pinned page');

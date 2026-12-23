@@ -25,9 +25,9 @@ function page({ panel = true, storage = tab } = {}) {
     _persistEnabled: () => remember, _updateSendBtnState: () => { input.updated = true; },
     _redactSecrets: (text) => ({ text, findings: /SECRET/.test(text) ? ['key'] : [] }),
   });
-  vm.runInContext(`var _DRAFT_KEY='${KEY}', _DRAFT_MAX_CHARS=100000, _parkedDraft=null;\n` + ['_saveDraft', '_restoreDraft', '_bindDraft'].map(take).join('\n'), context);
+  vm.runInContext(`var _DRAFT_KEY='${KEY}', _DRAFT_MAX_CHARS=100000;\n` + ['_saveDraft', '_restoreDraft', '_bindDraft'].map(take).join('\n'), context);
   if (panel) context._bindDraft();
-  return { input, park: (text) => { context._parkedDraft = { text }; }, leave: () => (panel ? on.pagehide() : context._saveDraft()), hide: () => { doc.visibilityState = 'hidden'; on.visibilitychange(); }, show: () => { doc.visibilityState = 'visible'; on.visibilitychange(); }, back: (persisted) => on.pageshow({ persisted }) };
+  return { input, leave: () => (panel ? on.pagehide() : context._saveDraft()), hide: () => { doc.visibilityState = 'hidden'; on.visibilitychange(); }, show: () => { doc.visibilityState = 'visible'; on.visibilitychange(); }, back: (persisted) => on.pageshow({ persisted }) };
 }
 
 let a = page(); a.input.value = 'Why does\n the curve'; a.leave();
@@ -49,8 +49,6 @@ old.input.value = 'mine'; tab[KEY] = 'other'; old.back(true);
 t('a text that is there is not replaced', old.input.value === 'mine');
 delete tab[KEY];
 
-a = page(); a.input.value = 'the edited question'; a.park('my own text'); a.leave();
-t('while an earlier question is edited, the own text is the one that is kept', page().input.value === 'my own text');
 delete tab[KEY];
 
 a = page(); a.input.value = 'my key is SECRET'; a.leave();

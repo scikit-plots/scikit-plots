@@ -207,7 +207,7 @@ On 2026-12-22 the models of one provider seemed to be gone as soon as a second p
 
 </details>
 
-<details><summary><code>assistant.edit-question</code> (normal) Take a sent question back into the box to change it</summary>
+<details><summary><code>assistant.edit-question</code> (normal) Change a sent question where it stands</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
 
@@ -216,9 +216,9 @@ On 2026-12-22 the models of one provider seemed to be gone as soon as a second p
 3. Type into the field **Your question**: `What is an axis?`
 4. Press the key `Enter`
 5. → `#ai-assistant-panel-body` says `of the test model.`
-6. Press the button **Edit and resend this question…**
-7. → the field **Your question** holds `What is an axis?`
-8. → the keyboard is in the field **Your question**
+6. Press the button **Edit this question**
+7. → the textbox **Changed question** holds `What is an axis?`
+8. → the keyboard is in the textbox **Changed question**
 9. → 1 request(s) went to the chat service since the page was opened
 
 </details>

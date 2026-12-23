@@ -22,8 +22,8 @@
     {
       "label": "the shown text instead of the sent one",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
-      "old": "askedBefore = m.text;",
-      "new": "askedBefore = m.displayText;"
+      "old": "askedBefore = m;",
+      "new": "askedBefore = { text: m.displayText };"
     },
     {
       "label": "answers without a question borrow one",

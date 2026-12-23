@@ -21,17 +21,11 @@ t('send button exposes pending state', js.includes("sendBtn.toggleAttribute('dat
 t('request completion respects pending staging', js.includes('sendBtn.disabled = pending && !_answerRuns()'));
 t('pending status has styling', css.includes('.ai-assistant-panel-attachment-stage-status'));
 
+t('asking again, from the question and from its answer, takes the message itself', js.split('_askAgain(question);').length === 2 && js.split('_askAgain(entry);').length === 2);
+t('nothing of a former question hides in the text field', !js.includes('_composerReplayAttachmentContext'));
 t('canonical attachment split helper exists', js.includes('function _splitQuestionWithAttachments(canonicalText)'));
-t('retry splits canonical context before resend', /userRetryBtn\.addEventListener\('click', function \(\) \{ _askAgain\(sentQuestion\)/.test(js));
-t('edit splits canonical context before textarea fill', /function _editQuestion[\s\S]*?_splitQuestionWithAttachments\(canonicalQuestion\)[\s\S]*?input\.value = replay\.question/.test(js));
-t('assistant retry also splits canonical context', /retryMenuBtn\.addEventListener[\s\S]{0,200}?_askAgain\(q\)/.test(js));
 t('submit awaits effective staged plus replay plan from one Send-time snapshot', /var attachmentPlan = await _prepareComposerEffectiveAttachmentPlan\([\s\S]*?attachmentSnapshot,[\s\S]*?replayAttachmentSnapshot[\s\S]*?\);/.test(js));
-t('replay context is bounded', js.includes("_composerReplayAttachmentContext = String(value || '').slice(0, _ATTACHMENT_MAX_TEXT_CHARS)"));
-t('replay context is visibly disclosed', js.includes('Reusing bounded attachment context from the prior turn'));
-t('replay context can be removed', js.includes("attachmentReplayRemove.addEventListener('click', _clearComposerReplayAttachmentContext)"));
 t('new staged files take priority under total cap', /function _prepareComposerEffectiveAttachmentPlan[\s\S]*?_prepareComposerAttachmentPlan[\s\S]*?_mergeAttachmentContexts\(plan\.text, sourceReplayContext\)/.test(js));
-t('clear removes hidden replay context', /function _clearComposerAttachments[\s\S]*?_composerReplayAttachmentContext = ''/.test(js));
-t('replay disclosure styling exists', css.includes('.ai-assistant-panel-attachment-replay'));
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
