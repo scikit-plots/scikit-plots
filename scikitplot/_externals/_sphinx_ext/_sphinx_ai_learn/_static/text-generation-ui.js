@@ -54,6 +54,40 @@
     return runRequest({contract:CHAT_CONTRACT,model:model.model,user_message:userMessage,context:{page_text:pageText,page_descriptor:pageDescriptor},max_tokens:maxTokens,stream:false},{signal,model,onSwitch});
   }
 
+  // Paragraphs and lists of a plain text; the same rule as text_blocks() in _pages.py.
+  const LIST_LINE=/^[ \t]{0,3}(?:[-*\u2022]|([1-9][0-9]{0,2})[.)])[ \t]+(\S.*)$/;
+  function textBlocks(value){
+    const blocks=[];
+    for(const part of String(value||'').replace(/\r\n/g,'\n').split(/\n[ \t]*\n/)){
+      let fresh=true;
+      for(const line of part.split('\n')){
+        if(!line.trim())continue;
+        const item=LIST_LINE.exec(line),kind=!item?'text':item[1]?'numbers':'bullets',last=blocks[blocks.length-1];
+        if(item&&last?.[0]===kind&&(kind==='bullets'||Number(item[1])===last[1]+last[2].length))last[2].push(item[2].trim());
+        else if(item)blocks.push([kind,Number(item[1]||0),[item[2].trim()]]);
+        else if(fresh||!last)blocks.push(['text',0,[line.trim()]]);
+        else last[2][last[2].length-1]+='\n'+line.trim();
+        fresh=false;
+      }
+    }
+    return blocks;
+  }
+  /** Show a plain text; everything in it stays text. */
+  function renderText(root,value){
+    const element=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node;};
+    root.replaceChildren(...textBlocks(value).map(([kind,first,parts])=>{
+      if(kind==='text')return element('p',parts[0]);
+      const list=document.createElement(kind==='bullets'?'ul':'ol');if(first>1)list.start=first;
+      list.append(...parts.map(part=>element('li',part)));return list;
+    }));
+  }
+  /** The plain text of what is shown, with its lists. */
+  function plainText(root){
+    return [...(root?.children||[])].map(node=>/^[UO]L$/.test(node.tagName)
+      ?[...node.children].map((item,index)=>(node.tagName==='UL'?'- ':`${(node.start||1)+index}. `)+item.textContent.trim()).join('\n')
+      :node.tagName==='P'?node.textContent:'').filter(Boolean).join('\n\n').trim();
+  }
+
   function workflowMessage(messages,key,fallback,context){
     const value=messages&&messages[key];
     if(typeof value==='function')return String(value(context||{})||fallback||'');
@@ -183,6 +217,6 @@
   }
 
   function openModelPicker(button){try{const api=modelApi();return !!(api&&typeof api.openPicker==='function'&&api.openPicker(button));}catch{return false;}}
-  window.AI_LEARN_TEXT_GENERATION_API={CHAT_CONTRACT,activeModel,chatEndpoint,extractReply,canonicalRequest,runRequest,run,createWorkflow,openModelPicker};
+  window.AI_LEARN_TEXT_GENERATION_API={CHAT_CONTRACT,activeModel,chatEndpoint,extractReply,canonicalRequest,runRequest,run,createWorkflow,openModelPicker,textBlocks,renderText,plainText};
   window.dispatchEvent(new CustomEvent('ai-learn-text-generation-api-ready'));
 })();

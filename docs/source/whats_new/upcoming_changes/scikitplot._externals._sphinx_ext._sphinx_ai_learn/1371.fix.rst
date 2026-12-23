@@ -1,0 +1,2 @@
+- Bullet and numbered lists in a published text or an AI draft are shown as lists.
+  They were one long paragraph. Line breaks inside a paragraph are kept.

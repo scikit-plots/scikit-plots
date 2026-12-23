@@ -15,6 +15,7 @@ content is parsed as RST. No provider, retrieval or source-writing runs at build
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import ClassVar
 from urllib.parse import quote_plus, urlencode
@@ -137,10 +138,71 @@ def component(start, context, end=None, replace=False):
     return result
 
 
+_LIST_LINE = re.compile(r"[ \t]{0,3}(?:[-*\u2022]|([1-9][0-9]{0,2})[.)])[ \t]+(\S.*)")
+
+
+def text_blocks(text):
+    """
+    Split a plain text into paragraphs and lists.
+
+    The text of a catalog record and of an AI draft is plain text, but a list in
+    it is still a list. ``textBlocks`` in ``text-generation-ui.js`` follows the
+    same rule, so a draft looks as it will look when it is published;
+    ``test_text_blocks_js.py`` compares the two.
+
+    Parameters
+    ----------
+    text : str
+        Blank lines separate blocks. A line that begins with ``-``, ``*``, a
+        bullet or a number up to 999 is a list item; the lines below it belong
+        to it until the next item or blank line.
+
+    Returns
+    -------
+    list of tuple
+        ``("text", 0, [paragraph])``, ``("bullets", 0, items)`` or
+        ``("numbers", first, items)``. Blank lines between items do not end a
+        list.
+    """
+    blocks = []
+    for part in re.split(r"\n[ \t]*\n", text.replace("\r\n", "\n")):
+        fresh = True
+        for line in part.split("\n"):
+            if not line.strip():
+                continue
+            item = _LIST_LINE.fullmatch(line)
+            kind = "text" if not item else "numbers" if item[1] else "bullets"
+            last = blocks[-1] if blocks else None
+            if (
+                item
+                and last
+                and last[0] == kind
+                and (kind == "bullets" or int(item[1]) == last[1] + len(last[2]))
+            ):
+                last[2].append(item[2].strip())
+            elif item:
+                blocks.append((kind, int(item[1] or 0), [item[2].strip()]))
+            elif fresh or not last:
+                blocks.append(("text", 0, [line.strip()]))
+            else:
+                last[2][-1] += "\n" + line.strip()
+            fresh = False
+    return blocks
+
+
 def paragraphs(container, text):
-    for paragraph in text.split("\n\n"):
-        if paragraph.strip():
-            container += nodes.paragraph(text=paragraph)
+    """Add a plain text to a node: its paragraphs and its lists."""
+    for kind, first, parts in text_blocks(text):
+        if kind == "text":
+            container += nodes.paragraph(text=parts[0])
+            continue
+        items = [nodes.list_item("", nodes.paragraph(text=part)) for part in parts]
+        if kind == "bullets":
+            container += nodes.bullet_list("", *items, bullet="-")
+        else:
+            container += nodes.enumerated_list(
+                "", *items, enumtype="arabic", prefix="", suffix=".", start=first
+            )
 
 
 def _prompts(app):
