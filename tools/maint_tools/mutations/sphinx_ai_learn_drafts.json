@@ -65,8 +65,8 @@
     {
       "label": "a deleted draft comes back",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
-      "old": "if (!await asked(store.get(id))) return false;",
-      "new": ""
+      "old": "if (!there || (fields.was",
+      "new": "if ((fields.was"
     },
     {
       "label": "a failed deletion is claimed",
@@ -83,8 +83,8 @@
     {
       "label": "an unknown state is stored",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
-      "old": "if (STATES.includes(fields.state)) next.state",
-      "new": "if (fields.state) next.state"
+      "old": "if (STATES.includes(fields.state)) changes.state",
+      "new": "if (fields.state) changes.state"
     },
     {
       "label": "all studios share one list",
@@ -121,6 +121,36 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/record-generation.js",
       "old": "drafts.ready.then(takeOver)",
       "new": "drafts.ready"
+    },
+    {
+      "label": "an edit overwrites the one of another tab",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": " || (fields.was && JSON.stringify(there.draft) !== JSON.stringify(fields.was))",
+      "new": ""
+    },
+    {
+      "label": "a change of state brings an old text back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "const merged = {...there, ...changes};",
+      "new": "const {stored, ...mine} = row, merged = {...mine, ...changes};"
+    },
+    {
+      "label": "an old draft is deleted although it was not stored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "if (!row || row.stored) try",
+      "new": "try"
+    },
+    {
+      "label": "an old draft is taken over at every visit",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "if (!row || row.stored) try { localStorage.removeItem(key); }",
+      "new": "try { }"
+    },
+    {
+      "label": "drafts of another place are taken over",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "key.startsWith(begins) && key.endsWith(ends)",
+      "new": "key.startsWith(begins)"
     }
   ]
 }

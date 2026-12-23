@@ -97,7 +97,9 @@
       catch{status(workflowMessage(messages,'copyFailure','Clipboard is unavailable. The draft settings remain editable.'),'warning');return false;}
     }
 
-    async function generate(){
+    // options.drafts: the store of this place, options.again: asks before the same request is sent again,
+    // options.draftId: the entry that is shown.
+    async function generate(another=false){
       if(running||publishing)return false;
       const profile=readProfile(),profileError=validateProfile(profile);
       if(profileError){status(profileError,'warning');return false;}
@@ -107,6 +109,13 @@
         request=requestFor(profile,startState);
       }catch(error){status(String(error?.message||error),'error');return false;}
       if(options.requireModel!==false&&!request.model){status(workflowMessage(messages,'generateModelMissing','Select an Assistant model before generating.'),'warning');return false;}
+      const wanted=JSON.stringify(request);
+      if(options.drafts){
+        await options.drafts.ready;if(running||publishing)return false;
+        const same=another?null:options.drafts.same(wanted);
+        if(same){status('You already made this with the same settings.','warning');options.again?.ask(same);return false;}
+        options.again?.hide();
+      }
       if(typeof runRequest!=='function'){status(workflowMessage(messages,'runtimeUnavailable','AI generation runtime helpers are unavailable on this page.'),'warning');return false;}
       controller=typeof AbortController==='function'?new AbortController():null;
       running=true;sync();stage(options.generatingStage||'draft');
@@ -116,11 +125,11 @@
         request=response.request;
         const requestedMax=Number(options.maxDraftChars??50000),maxChars=Number.isInteger(requestedMax)&&requestedMax>=1000&&requestedMax<=200000?requestedMax:50000;
         if(response.reply.length>maxChars)throw new Error(workflowMessage(messages,'oversize',`Generated text exceeds the ${maxChars.toLocaleString()}-character draft limit.`,{response,request,profile}));
-        const context={response,request,profile,startState};
+        const context={response,request,profile,startState,wanted};
         const draft=typeof options.createDraft==='function'?await options.createDraft(context):response.reply;
-        if(typeof options.saveDraft==='function')await options.saveDraft(draft,context);
+        const kept=typeof options.saveDraft==='function'?await options.saveDraft(draft,context):null,lost=kept?.stored===false;
         stage(options.generatedStage||'review');
-        status([workflowMessage(messages,'generated','AI draft ready for human review.',{...context,draft}),response.note].filter(Boolean).join(' '),'success');
+        status([workflowMessage(messages,'generated','AI draft ready for human review.',{...context,draft}),lost?window.AI_LEARN_DRAFTS.notStored(kept):'',response.note].filter(Boolean).join(' '),lost?'warning':'success');
         try{if(typeof options.onGenerated==='function')await options.onGenerated({...context,draft});}catch{}
         return true;
       }catch(error){
@@ -140,7 +149,9 @@
       const confirmation=workflowMessage(messages,'publishConfirm','Send this reviewed draft to the configured publication service for a JSON-only pull request?',{draft});
       if(confirmation&&!window.confirm(confirmation))return false;
       publishing=true;sync();
-      const pubStatus=publication.statusNode||null,pubLink=publication.linkNode||null;
+      const pubStatus=publication.statusNode||null,pubLink=publication.linkNode||null,sentId=options.draftId?.();
+      // The reader may look at another draft meanwhile; the answer belongs to the one that was sent.
+      const shown=()=>options.draftId?.()===sentId;
       if(pubStatus)pubStatus.textContent=workflowMessage(messages,'publishing','Sending reviewed draft for repository validation…',{draft});
       if(pubLink){pubLink.hidden=true;pubLink.replaceChildren();}
       try{
@@ -148,14 +159,16 @@
         const publicationRequest=publication.buildRequest(draft,contributor);
         const receipt=await ui?.submitPublication?.(publicationRequest);
         if(!receipt)throw new Error('Publication transport is unavailable.');
-        if(pubStatus)pubStatus.textContent=ui?.publicationReceiptMessage?.(receipt)||String(receipt.message||'Publication request completed.');
-        if(pubLink)ui?.appendPublicationReceiptLink?.(pubLink,receipt);
+        const answer=ui?.publicationReceiptMessage?.(receipt)||String(receipt.message||'Publication request completed.');
+        if(options.drafts&&receipt.mode!=='stub')await options.drafts.update(sentId,{state:'sent',message:answer});
+        if(pubStatus&&shown())pubStatus.textContent=answer;
+        if(pubLink&&shown())ui?.appendPublicationReceiptLink?.(pubLink,receipt);
         stage(options.publishedStage||'handoff');
         status(workflowMessage(messages,'published',receipt.mode==='stub'?'Publication validated in stub mode; no GitHub write occurred.':'Draft queued for repository validation and human review.',{draft,receipt}),'success');
         try{if(typeof options.onPublished==='function')await options.onPublished({draft,receipt});}catch{}
         return true;
       }catch(error){
-        if(pubStatus)pubStatus.textContent=workflowMessage(messages,'publicationStatusFailed','Publication failed; this draft remains local. '+String(error?.message||error),{draft,error});
+        if(pubStatus&&shown())pubStatus.textContent=workflowMessage(messages,'publicationStatusFailed','Publication failed; this draft remains local. '+String(error?.message||error),{draft,error});
         status(workflowMessage(messages,'publishFailed','Unable to open publication review: '+String(error?.message||error),{draft,error}),'error');
         return false;
       }finally{publishing=false;sync();}

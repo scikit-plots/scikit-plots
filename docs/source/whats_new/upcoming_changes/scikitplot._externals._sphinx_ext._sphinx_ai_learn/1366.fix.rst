@@ -1,0 +1,4 @@
+- AI drafts of a section and overviews of a page are kept in the browser, each on
+  its own. The reader chooses between the published text and every draft, is told
+  before the same request is sent again, and an edit in one tab no longer
+  overwrites the edit of another tab.

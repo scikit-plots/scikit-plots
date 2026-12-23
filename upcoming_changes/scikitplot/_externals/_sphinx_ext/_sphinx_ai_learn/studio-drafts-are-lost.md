@@ -14,9 +14,9 @@ towncrier_fragment: ""
 
 ## Summary
 
-Priority 1. A generated draft costs the site money and the reader time. The five
-text studios keep every draft now (`_static/draft-store.js`). Sections,
-overviews and the four media studios still lose theirs.
+Priority 1. A generated draft costs the site money and the reader time. The
+text studios, sections and overviews keep every draft now
+(`_static/draft-store.js`). The four media studios still lose theirs.
 
 ## Why it matters
 
@@ -30,21 +30,17 @@ Real Chrome, the template site, the real proxy and a fake provider:
 
 | Situation | Result |
 |---|---|
-| The site is rebuilt after a merge | the draft of a section or an overview and the saved form of a media studio are gone |
-| Two tabs, the first generates a section again | "changed in another tab"; the reply that was just paid for is thrown away (read, not exercised) |
+| The site is rebuilt after a merge | the saved form of a media studio is gone |
 | Reload a media studio (document, audio, whiteboard) | the result is gone; its card still says "Ready" and offers only "Archive" |
-| Generate a section of a Topic page twice, then reload | only the latest is kept; it stands in the page instead of the published text, while its panel says "Ready to create a private AI draft". Its key also contains the catalog revision |
 
 Double clicking "Generate Now" is safe: one request is sent.
 
 Code: `_static/generation-ui.js` (`bindPrivateLibrary` without `entries`,
-`bindRequestActions`), the four media studio scripts, `_static/section-generation.js`,
-`_static/overview-generation.js` (read, not exercised).
+`bindRequestActions`), the four media studio scripts.
 
 ## Root cause / current understanding
 
-Verified: sections and overviews have one result slot per catalog revision in
-`localStorage`; the media studios store a list of titles only.
+Verified: the media studios store a list of titles only.
 
 ## Expected behavior
 
@@ -96,10 +92,9 @@ generation.
 All studios write through `_static/draft-store.js`; the library shows its entries
 with `bindPrivateLibrary(root, {entries})`. Pull requests that are left:
 
-1. Sections and overviews.
-2. The four media studios. Binary results need a limit in bytes, not in
+1. The four media studios. Binary results need a limit in bytes, not in
    characters.
-3. "Already published" in the publication planner.
+2. "Already published" in the publication planner.
 
 ## Verification / acceptance criteria
 

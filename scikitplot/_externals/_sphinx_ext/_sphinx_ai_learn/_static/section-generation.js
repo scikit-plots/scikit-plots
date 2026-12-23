@@ -103,8 +103,6 @@
   function bindPage(page,data){
     const subject=data.subject||{};
     const specs=new Map((Array.isArray(data.sections)?data.sections:[]).map(s=>[s.id,s]));
-    const pageDrafts=new Map();
-    page._learnSectionDrafts=pageDrafts;
     const pageMessage=one(page,'.learn-message');
     const announce=value=>{if(pageMessage)pageMessage.textContent=String(value||'');};
 
@@ -117,13 +115,10 @@
       const parent=section.closest('section'),titleNode=parent&&one(parent,':scope > h2, :scope > h3, :scope > h4');
       const originalTitle=String(spec.title||id),originalBody=all(prose,':scope > p').map(p=>p.textContent||'').join('\n\n').trim();
       const originalState=String(section.dataset.state||'empty'),originalStateLabel=stateLabel?stateLabel.textContent:'',originalReview=review?review.textContent:'';
-      const key='learn-ai-section:v2:'+String(data.site_id||'default')+':'+String(subject.id||'record')+':'+String(data.revision||'unknown')+':'+id;
       const legacyKey='learn-page:v1:'+String(data.site_id||'default')+':'+String(subject.id||'record')+':'+String(data.revision||'unknown')+':'+id;
       if(panel)window.AI_LEARN_GENERATION_UI?.bindPublicationCredit?.(panel,{storageKey:'learn-publication-credit:v1:'+String(data.site_id||'default')+':'+String(subject.id||'record')+':section:'+id});
-      let loadedRaw=readStorage(key),draft=null,legacy=null,workflow=null;
-      if(loadedRaw&&loadedRaw.length<=320000){try{draft=safeRecord(JSON.parse(loadedRaw));}catch{}}
-      if(!draft){const legacyRaw=readStorage(legacyKey);if(legacyRaw&&legacyRaw.length<=320000){try{const candidate=JSON.parse(legacyRaw);if(candidate&&typeof candidate==='object'&&typeof candidate.body==='string'&&candidate.body.length<=50000&&typeof candidate.title==='string'&&candidate.title.length<=200)legacy=candidate;}catch{}}}
-      if(draft)pageDrafts.set(id,draft);
+      let draft=null,openId='',legacy=null,workflow=null;
+      {const legacyRaw=readStorage(legacyKey);if(legacyRaw&&legacyRaw.length<=320000){try{const candidate=JSON.parse(legacyRaw);if(candidate&&typeof candidate==='object'&&typeof candidate.body==='string'&&candidate.body.length<=50000&&typeof candidate.title==='string'&&candidate.title.length<=200)legacy=candidate;}catch{}}}
 
       function expanded(open){if(!content||!collapse)return;content.hidden=!open;collapse.setAttribute('aria-expanded',String(open));collapse.textContent=open?'Hide content':'Show content';}
       function setTitle(value){if(!titleNode)return;const anchor=one(titleNode,'.headerlink');titleNode.replaceChildren(document.createTextNode(value));if(anchor)titleNode.append(anchor);all(document,'[data-toc-section]').filter(a=>a.dataset.tocSection===id).forEach(a=>a.textContent=value);}
@@ -144,6 +139,9 @@
         }
         const legacyNode=one(section,'[data-section-legacy-note]');if(legacyNode)legacyNode.hidden=!!draft||!legacy;
         workflow?.sync();
+      }
+      /** Put the settings of the shown draft back into the form. */
+      function restoreForm(){
         if(panel&&draft){
           const field=one(panel,'[data-section-ai-instructions]');if(field)field.value=draft.instructions||field.value;
           const profile=draft.provenance||{};
@@ -157,11 +155,21 @@
           const depth=one(panel,'[data-section-ai-depth]');if(depth&&profile.depth&&[...depth.options].some(option=>option.value===profile.depth))depth.value=profile.depth;
         }
       }
-      function save(next,expectedRaw=loadedRaw){
+      const base=`${data.site_id||'default'}:${subject.id||'record'}`,revision=String(data.revision||''),kept=spec.generation?.mode==='chat'?window.AI_LEARN_DRAFTS:null;
+      const store=kept?.open(`${base}:section:${id}`),pubStatus=one(panel,'[data-section-ai-publication-status]'),pubLink=one(panel,'[data-section-ai-publication-link]'),unsent=pubStatus?.textContent||'';
+      // An open edit holds text that is saved nowhere: nothing may close it but its own buttons.
+      function mayLeaveEdit(){if(!edit||edit.hidden)return true;announce('Save or cancel your edit first.');shown(openId);edit.elements.body.focus();return false;}
+      const shown=kept?.bindShown(edit,{store,published:originalBody?'Published text':'Nothing published yet',revision,show:value=>{if(!mayLeaveEdit())return;show(value);announce(value?'Your draft is shown. The published text is unchanged.':'The published text is shown.');}});
+      const again=kept?.bindAgain(one(panel,'[data-section-ai-status]'),{open:value=>{show(value);status('Nothing was sent.');content.scrollIntoView({block:'nearest'});},make:()=>workflow?.generate(true)});
+      /** Show one draft in the place of the published text, or the published text. */
+      function show(value){
+        const row=store.rows().find(item=>item.id===value),next=row?safeRecord(row.draft):null,other=(next?row.id:'')!==openId;
+        if(other){if(edit)edit.hidden=true;if(pubStatus)pubStatus.textContent=row?.message||unsent;if(pubLink){pubLink.hidden=true;pubLink.replaceChildren();}}
+        openId=next?row.id:'';draft=next;shown(openId);apply();if(other)restoreForm();
+      }
+      async function keep(next,more={}){
         next=safeRecord(next);if(!next)throw new Error('The AI draft is incomplete or exceeds the local text limits.');
-        let current;try{current=localStorage.getItem(key);}catch{throw new Error('Browser storage is unavailable.');}
-        if(current!==expectedRaw)throw new Error('This AI draft changed in another tab. Copy your work before reloading.');
-        const raw=JSON.stringify(next);try{localStorage.setItem(key,raw);}catch{throw new Error('Browser storage is unavailable; the AI section draft was not saved.');}loadedRaw=raw;draft=next;pageDrafts.set(id,draft);apply();
+        const row=await store.add({title:next.title,draft:next,model:next.provenance.model,base_revision:revision,...more});show(row.id);return row;
       }
       function selectedLensProfile(){return window.AI_LEARN_GENERATION_UI?.readLensProfile?.(panel,'section-ai')||{audiences:[],purposes:[],skills:[],roles:[]};}
       function draftProfile(selected=selectedLensProfile()){const audiences=selected.audiences||[],purposes=selected.purposes||[],skills=selected.skills||[],roles=selected.roles||[];return{audience:audiences[0]||'general',purpose:purposes[0]||'understand',audiences:audiences.length?audiences:['general'],purposes:purposes.length?purposes:['understand'],skills:skills.length?skills:['explain'],roles:roles.length?roles:['explainer'],depth:String(one(panel,'[data-section-ai-depth]')?.value||'balanced')};}
@@ -182,7 +190,10 @@
         readProfile:draftProfile,
         buildRequest:requestBody,
         getDraft:()=>draft,
-        captureRunState:()=>({storageRaw:loadedRaw,instructions:instructions()}),
+        drafts:store,again,draftId:()=>openId,
+        // A result that arrives replaces the text that is shown, so no edit starts meanwhile.
+        onSync:({running})=>{if(editButton)editButton.disabled=running;},
+        captureRunState:()=>({instructions:instructions()}),
         maxDraftChars:50000,
         status,
         stage:flow,
@@ -193,11 +204,11 @@
           const payload=response.payload||{},now=new Date().toISOString();
           return{contract:DRAFT_CONTRACT,title:originalTitle,body:response.reply,instructions:String(startState?.instructions??instructions()),expanded:true,provenance:{authorship:'ai-generated',workflow_id:spec.generation.workflow_id||WORKFLOW,skill:spec.generation.skill||'record-synthesis',agent:spec.generation.agent||'learning-section-agent',model:response.model?.model||request.model,generated_at:now,base_revision:String(data.revision||''),audience:profile.audience,purpose:profile.purpose,audiences:profile.audiences,purposes:profile.purposes,skills:profile.skills,roles:profile.roles,depth:profile.depth,request_id:typeof payload.id==='string'?payload.id.slice(0,200):''}};
         },
-        saveDraft:(next,context)=>save(next,context.startState?.storageRaw),
+        saveDraft:(next,context)=>keep(next,{request:context.wanted}),
         onGenerated:()=>{announce('AI draft generated for '+originalTitle+'. Review it before export or publication.');content.scrollIntoView({block:'nearest'});},
         publication:{
-          statusNode:one(panel,'[data-section-ai-publication-status]'),
-          linkNode:one(panel,'[data-section-ai-publication-link]'),
+          statusNode:pubStatus,
+          linkNode:pubLink,
           buildRequest:(current,contributor)=>({contract:'learn.publication-request.v1',action:'publish',draft:current,base_revision:String(data.revision||''),subject_id:String(subject.id||''),section_id:String(id||''),section_title:originalTitle,contributor})
         },
         messages:{
@@ -226,24 +237,34 @@
       if(legacyNote&&legacy&&!draft)legacyNote.hidden=false;
       one(section,'[data-copy-legacy-edit]')?.addEventListener('click',async()=>{if(!legacy)return;try{await navigator.clipboard.writeText(String(legacy.body||''));announce('Legacy browser-local text copied. It was not converted into an AI draft.');}catch{announce('Clipboard is unavailable. The legacy edit remains stored in this browser.');}});
       one(section,'[data-hide-legacy-edit]')?.addEventListener('click',()=>{if(legacyNote)legacyNote.hidden=true;});
-      generate?.addEventListener('click',()=>{panel.hidden=false;if(edit)edit.hidden=true;flow(draft?'review':'context');one(panel,'[data-section-ai-instructions]')?.focus();});
+      generate?.addEventListener('click',()=>{if(!mayLeaveEdit())return;panel.hidden=false;flow(draft?'review':'context');one(panel,'[data-section-ai-instructions]')?.focus();});
       one(panel,'[data-section-ai-close]')?.addEventListener('click',()=>{panel.hidden=true;generate?.focus();});
-      editButton?.addEventListener('click',()=>{if(!draft)return;edit.hidden=false;panel.hidden=true;edit.elements.title.value=draft.title;edit.elements.body.value=draft.body;edit.elements.instructions.value=draft.instructions;edit.elements.expanded.checked=draft.expanded;edit.elements.body.focus();});
+      let editing=null;editButton?.addEventListener('click',()=>{if(!draft)return;editing=draft;edit.hidden=false;panel.hidden=true;edit.elements.title.value=draft.title;edit.elements.body.value=draft.body;edit.elements.instructions.value=draft.instructions;edit.elements.expanded.checked=draft.expanded;edit.elements.body.focus();});
       one(section,'[data-cancel-edit]')?.addEventListener('click',()=>{edit.hidden=true;editButton?.focus();});
-      edit?.addEventListener('submit',event=>{event.preventDefault();if(!draft)return;try{const now=new Date().toISOString(),next={...draft,title:edit.elements.title.value.trim(),body:edit.elements.body.value,instructions:edit.elements.instructions.value,expanded:edit.elements.expanded.checked,provenance:{...draft.provenance,authorship:'ai-assisted',edited_at:now}};save(next);edit.hidden=true;announce('AI draft changes saved in this browser. Published catalog text is unchanged.');}catch(error){announce(error.message);}});
-      discard?.addEventListener('click',()=>{if(!draft)return;if(!window.confirm('Discard this browser-local AI draft and return to the published catalog text?'))return;try{if(localStorage.getItem(key)!==loadedRaw)throw new Error('This AI draft changed in another tab. Reload before discarding it.');localStorage.removeItem(key);loadedRaw=null;draft=null;pageDrafts.delete(id);if(edit)edit.hidden=true;if(panel)panel.hidden=true;apply();announce('AI draft discarded. Published catalog text restored.');}catch(error){announce(error.message);}});
+      edit?.addEventListener('submit',async event=>{event.preventDefault();if(!draft)return;try{
+        const next=safeRecord({...draft,title:edit.elements.title.value.trim(),body:edit.elements.body.value,instructions:edit.elements.instructions.value,expanded:edit.elements.expanded.checked,provenance:{...draft.provenance,authorship:'ai-assisted',edited_at:new Date().toISOString()}});
+        if(!next)throw new Error('The AI draft is incomplete or exceeds the local text limits.');
+        // The form was opened on `editing`. When that text changed or went away in another tab, this one becomes a draft of its own.
+        if(await store.update(openId,{draft:next,was:editing}))show(openId);else{await keep(next);announce('The draft was changed or deleted in another tab. Your text is saved as a draft of its own.');edit.hidden=true;return;}
+        edit.hidden=true;announce('AI draft changes saved in this browser. Published catalog text is unchanged.');}catch(error){announce(error.message);}});
+      discard?.addEventListener('click',async()=>{if(!draft||!window.confirm('Delete this AI draft from this browser? It cannot be brought back. The published text is shown again.'))return;if(!await store.remove(openId)){announce('This browser did not delete the draft. Try again.');return;}if(panel)panel.hidden=true;show('');status('Ready to create a private AI draft.');announce('AI draft deleted. The published text is shown.');generate?.focus();});
       const workflowAction=action=>{const fn=workflow?.[action];if(typeof fn==='function')return fn();status('AI generation runtime helpers are unavailable on this page.','warning');return false;};
       one(panel,'[data-section-ai-copy]')?.addEventListener('click',()=>workflowAction('copyRequest'));
       one(panel,'[data-section-ai-publish]')?.addEventListener('click',()=>workflowAction('publish'));
       one(panel,'[data-section-ai-cancel]')?.addEventListener('click',()=>workflowAction('cancel'));
       one(panel,'[data-section-ai-run]')?.addEventListener('click',()=>workflowAction('generate'));
-      apply();if(panel)flow(draft?'review':'draft');
+      apply();shown('');if(panel)flow('draft');
+      // Another tab may add, edit or delete: follow it, but never touch an edit in progress.
+      store.onChange(()=>{const row=store.rows().find(item=>item.id===openId);if(!edit.hidden)shown(openId);else if(openId&&!row)show('');else if(row&&JSON.stringify(row.draft)!==JSON.stringify(draft))show(openId);else shown(openId);});
+      // A draft for this build is shown again. One for an earlier build is offered only: the published text may be newer.
+      store.ready.then(()=>store.takeOver(`learn-ai-section:v2:${base}:`,':'+id,value=>{const old=safeRecord(value);return old?{title:old.title,draft:old,model:old.provenance.model}:null;})).then(()=>{
+        const rows=store.rows();if(!rows.length||openId||workflow?.isRunning())return;
+        show(rows.find(row=>row.base_revision===revision)?.id||'');flow(draft?'review':'draft');status(rows.length===1?'One draft of this section is in this browser.':`${rows.length} drafts of this section are in this browser.`);
+      });
     });
-    return{drafts:pageDrafts};
   }
 
-  function exportDrafts(page){return[...(page?._learnSectionDrafts||new Map()).entries()].map(([id,value])=>({id,...value}));}
-  window.AI_LEARN_SECTION_API={bindPage,exportDrafts,contract:DRAFT_CONTRACT,workflow:WORKFLOW};
+  window.AI_LEARN_SECTION_API={bindPage,contract:DRAFT_CONTRACT,workflow:WORKFLOW};
 
   all(document,'[data-learn-page]').forEach(page=>{const node=one(page,'.learn-page-data');if(!node)return;let data;try{data=JSON.parse(node.textContent);}catch{return;}bindPage(page,data);});
 

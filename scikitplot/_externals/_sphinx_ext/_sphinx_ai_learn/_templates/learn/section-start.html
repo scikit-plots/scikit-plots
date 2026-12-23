@@ -5,7 +5,7 @@
     <button type="button" data-collapse aria-expanded="true" aria-controls="content-{{ subject.id|e }}-{{ spec.id|e }}">Hide content</button>
     {% if spec.generation.mode|default('none') == 'chat' %}
     <button type="button" data-edit hidden>Edit section</button>
-    <button type="button" data-discard-ai hidden>Discard AI draft</button>
+    <button type="button" data-discard-ai hidden>Delete AI draft…</button>
     {% endif %}
   </div>
 </div>

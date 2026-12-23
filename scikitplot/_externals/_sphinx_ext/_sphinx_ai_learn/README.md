@@ -603,11 +603,9 @@ request returned for **Copy request** is the same object sent by `runRequest()`,
 generation adapters receive the exact request-start profile/context snapshot rather
 than rereading live controls after validation. `overview-generation.js` and
 `section-generation.js` remain domain adapters: they own their context/message,
-token budget, draft contract, revision-scoped local persistence, and publication
-target. Both local-draft paths use compare-and-save semantics: a request-start
-storage snapshot may replace only the same browser value, and discard likewise
-fails closed if another tab changed the draft. Storage/quota failures never replace
-the previously reviewed in-memory draft.
+token budget, draft contract and publication target. The shared workflow asks before
+it sends the same request again (`drafts`, `again`) and marks a sent draft
+(`draftId`).
 Their common five-button lifecycle bar is rendered by
 `text-generation-actions.html`; Overview-only result handoff actions remain in the
 Overview template. Their visible private-generation lifecycle is rendered by
@@ -617,8 +615,8 @@ Generate draft → Review → Handoff**.
 metadata remains separate request metadata; it must not masquerade as a second
 model-authority picker.
 
-**Drafts of the creation studios.** `draft-store.js` keeps every result of the
-Topic, Source, Open Problem, Skill and Topic Prompt studios as an entry of its own
+**Private drafts.** `draft-store.js` keeps every result of the text studios (Topic,
+Source, Open Problem, Skill, Topic Prompt), of a section and of an overview as an entry of its own
 (`learn.local-draft.v1`) in the browser's IndexedDB. Nothing replaces or drops an
 entry; only the reader deletes one.
 
@@ -627,11 +625,13 @@ entry; only the reader deletes one.
 | the same settings again | "You already made this on ...", before anything is sent, with **Open it** and **Make another version** |
 | the site was rebuilt | the draft is still there and says that it was made for an earlier build |
 | two tabs | both add their drafts and show each other's |
+| a section or an overview has drafts | **Text shown** offers each draft and the published text; a draft of a section for an earlier build is offered, but not put over the published text |
+| an edit, while another tab changes or deletes the draft | the edit becomes a draft of its own |
 | the browser stores nothing | the result stays on the page, and the page says that it must be downloaded |
-| 200 drafts in one studio | the new result stays on the page only, and the page says why |
+| 200 drafts in one place | the new result stays on the page only, and the page says why |
 
-`base_revision` is a field of the entry and not a part of its key. Sections,
-overviews and the media studios do not use the store yet.
+`base_revision` is a field of the entry and not a part of its key. The media
+studios do not use the store yet.
 
 Action wording follows one operation vocabulary:
 

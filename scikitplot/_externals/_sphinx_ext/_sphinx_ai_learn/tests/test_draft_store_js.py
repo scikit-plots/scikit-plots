@@ -50,8 +50,10 @@ class BroadcastChannel { constructor() { this.f = []; channels.push(this); } add
   postMessage(data) { for (const c of channels) if (c !== this) setImmediate(() => c.f.forEach(f => f({data}))); } }
 let clock = 1e12;
 class Clock extends Date { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } }
+const old = {};
+const localStorage = new Proxy(old, {get: (_, k) => ({getItem: n => old[n] ?? null, removeItem: n => { delete old[n]; }})[k]});
 const tab = ({idb = true, channel = true} = {}) => {
-  const window = {}, ctx = {window, Map, Set, Promise, JSON, Object, Array, String, Number, Boolean, Math, Error, Date: Clock, crypto: globalThis.crypto};
+  const window = {}, ctx = {window, Map, Set, Promise, JSON, Object, Array, String, Number, Boolean, Math, Error, Date: Clock, localStorage, crypto: globalThis.crypto};
   if (channel) ctx.BroadcastChannel = BroadcastChannel;
   if (idb) ctx.indexedDB = {open: () => { const r = later(() => { r.result = database(); if (!disk.rows) r.onupgradeneeded(); return r.result; }); return r; }};
   ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(source, ctx); return window.AI_LEARN_DRAFTS;
@@ -187,3 +189,40 @@ def test_entries_of_an_unknown_kind_are_left_alone():
       const again = tab().open('s'); await again.ready; await make(again, 'two');
       return [again.rows().map(r => r.title), Object.keys(disk.rows).length];
     """) == [["two", "one"], 4]
+
+
+def test_an_edit_does_not_overwrite_the_edit_of_another_tab():
+    out = run("""
+      const a = tab().open('s'), one = await make(a, 'one'); const b = tab().open('s'); await b.ready;
+      const mine = {title: 'mine'}, first = await a.update(one.id, {draft: {title: 'theirs'}, was: one.draft}); await wait(40);
+      const second = await b.update(one.id, {draft: mine, was: one.draft});
+      return {first, second, title: disk.rows[one.id].title, seen: b.rows()[0].draft};
+    """)
+    assert out == {"first": True, "second": False, "title": "theirs", "seen": {"title": "theirs"}}
+
+
+def test_a_change_of_state_keeps_the_newer_text_of_another_tab():
+    # The second tab hears nothing of the edit and marks the draft as sent.
+    assert run("""
+      const a = tab().open('s'), one = await make(a, 'one'); const b = tab({channel: false}).open('s'); await b.ready;
+      await a.update(one.id, {draft: {title: 'edited'}}); await b.update(one.id, {state: 'sent'});
+      const row = disk.rows[one.id]; return [row.draft.title, row.state, b.rows()[0].draft.title];
+    """) == ["edited", "sent", "edited"]
+
+
+TAKE = """
+  Object.assign(old, {'p:r1:x': '{"t":"kept","generated_at":"2026-12-01T00:00:00Z"}', 'p:r2:x': 'damaged', 'p:r3:y': '{"t":"other place"}'});
+  const s = tab().open('s'), take = () => s.takeOver('p:', ':x', v => v.t ? {title: v.t, draft: v} : null);
+"""
+
+
+def test_old_drafts_are_taken_over_once_with_their_build():
+    assert run(TAKE + """
+      await take(); await take(); return [s.rows().map(r => [r.title, r.base_revision, r.created_at]), Object.keys(old)];
+    """) == [[["kept", "r1", "2026-12-01T00:00:00Z"]], ["p:r3:y"]]
+
+
+def test_an_old_draft_stays_where_it_is_when_the_store_fails():
+    assert run(TAKE + """
+      disk.broken = true; await take(); return [s.rows()[0].stored, Object.keys(old).sort()];
+    """) == [False, ["p:r1:x", "p:r3:y"]]

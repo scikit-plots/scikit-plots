@@ -614,8 +614,58 @@
     "open | a topic",
     "click | css: [data-generate]",
     "click | css: [data-section-ai-run]",
-    "wait | 2",
+    "says | css: [data-section-ai-status] | AI draft ready",
     "sent | chat | 1"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "learn.section-again",
+   "title": "The same section again: the reader is asked, and both drafts stay",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-generate]",
+    "click | css: [data-section-ai-run]",
+    "says | css: [data-section-ai-status] | AI draft ready",
+    "click | css: [data-section-ai-run]",
+    "see | text: You already made this",
+    "sent | chat | 1",
+    "click | button: Make another version",
+    "says | css: .learn-drafts-shown | Draft 2",
+    "says | css: .learn-drafts-shown | Draft 1",
+    "sent | chat | 2",
+    "reload",
+    "says | css: .learn-drafts-shown | Draft 2",
+    "says | css: .learn-drafts-shown | Draft 1",
+    "says | css: .learn-section[data-state=ai-draft] [data-state-label] | AI draft"
+   ]
+  },
+  {
+   "id": "learn.section-edit",
+   "title": "An edit is not closed by another button, and it is saved",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-generate]",
+    "click | css: [data-section-ai-run]",
+    "says | css: [data-section-ai-status] | AI draft ready",
+    "click | button: Edit section",
+    "fill | css: .learn-section[data-state=ai-draft] [name=body] | My own words",
+    "click | css: [data-generate]",
+    "says | css: .learn-message | Save or cancel your edit first",
+    "click | button: Save changes",
+    "says | css: .learn-section[data-state=ai-draft] .learn-prose | My own words",
+    "reload",
+    "says | css: .learn-section[data-state=ai-draft] .learn-prose | My own words",
+    "click | button: Delete AI draft…",
+    "says | css: .learn-message | The published text is shown",
+    "not-see | css: .learn-section[data-state=ai-draft]"
    ]
   },
   {
@@ -627,8 +677,29 @@
     "open | a topic",
     "click | css: [data-overview-generate]",
     "click | css: [data-overview-run]",
-    "wait | 2",
+    "says | css: [data-overview-status] | AI overview ready",
     "sent | chat | 1"
+   ]
+  },
+  {
+   "id": "learn.overview-again",
+   "title": "The same overview again: the reader is asked, and both drafts stay",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | a topic",
+    "click | css: [data-overview-generate]",
+    "click | css: [data-overview-run]",
+    "says | css: [data-overview-status] | AI overview ready",
+    "click | css: [data-overview-run]",
+    "see | text: You already made this",
+    "sent | chat | 1",
+    "click | button: Make another version",
+    "says | css: [data-overview] .learn-drafts-shown | Draft 2",
+    "reload",
+    "click | css: [data-overview-generate]",
+    "says | css: [data-overview] .learn-drafts-shown | Draft 1",
+    "see | css: [data-overview-result]"
    ]
   },
   {
