@@ -1,0 +1,113 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_section_generation_js.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests"
+  ],
+  "mutations": [
+    {
+      "label": "names in the page exist twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "node.setAttribute(name, `${node.getAttribute(name)}-${id}`)",
+      "new": "node"
+    },
+    {
+      "label": "every section gets a desk at once",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "    let draft = null, openId = '', desk = null;",
+      "new": "    let draft = null, openId = '', desk = null; setTimeout(() => openDesk());"
+    },
+    {
+      "label": "each press makes another desk",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "      if (!desk) {\n        desk = makeDesk();",
+      "new": "      {\n        desk = makeDesk();"
+    },
+    {
+      "label": "a draft of an earlier build covers the published text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "store.rows().find(row => row.base_revision === revision)?.id",
+      "new": "store.rows()[0]?.id"
+    },
+    {
+      "label": "an open edit is closed by the next press",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "if (!desk || desk.edit.hidden) return true;",
+      "new": "return true;"
+    },
+    {
+      "label": "an edit overwrites the one of another tab",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "{draft: next, was: edited}",
+      "new": "{draft: next}"
+    },
+    {
+      "label": "an edit that could not be saved is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "if (same) show(openId); else await keep(next);",
+      "new": "show(openId);"
+    },
+    {
+      "label": "the published text does not come back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "        prose.replaceChildren(...built.nodes);\n",
+      "new": ""
+    },
+    {
+      "label": "the settings of a draft are forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "        if (draft.instructions) instructions.value = draft.instructions;\n",
+      "new": ""
+    },
+    {
+      "label": "the depth of a draft is forgotten",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "        if ([...depth.options].some(option => option.value === p.depth)) depth.value = p.depth;\n",
+      "new": ""
+    },
+    {
+      "label": "a cut draft counts as complete",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "{request: context.wanted, cut: context.cut}",
+      "new": "{request: context.wanted}"
+    },
+    {
+      "label": "what another tab does is not followed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "      else show(openId);\n",
+      "new": ""
+    },
+    {
+      "label": "the heading keeps its old words",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "        setTitle(draft.title);\n",
+      "new": ""
+    },
+    {
+      "label": "the instructions of the published text are lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "instructions.value = String((subject.sections || []).find(row => row.id === id)?.instructions || '');",
+      "new": "instructions.value = '';"
+    },
+    {
+      "label": "an empty section still says that nobody wrote it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "if (empty) empty.hidden = Boolean(draft || built.body);",
+      "new": "if (empty) empty.hidden = Boolean(built.body);"
+    },
+    {
+      "label": "the keyboard is lost after a deletion",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "      announce('AI draft deleted. The published text is shown.');\n      generateButton.focus();",
+      "new": "      announce('AI draft deleted. The published text is shown.');"
+    }
+  ]
+}

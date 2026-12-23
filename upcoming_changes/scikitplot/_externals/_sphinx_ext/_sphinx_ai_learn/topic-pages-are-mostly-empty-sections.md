@@ -14,12 +14,18 @@ towncrier_fragment: ""
 
 ## Summary
 
-A reader who wants to read about a topic has to scroll past sections that hold
-nothing. Each has a full heading, a card, and four lines about its own state.
+A reader who opens a topic comes to read about it. The page gives them settings, empty cards and
+forms first, and the article last.
 
 ## Current evidence
 
-The live topic "Bayesian Regression", desktop:
+Measured in Chrome on 2026-12-23, "Bayesian Regression" as the template publishes it (32 sections, 11 of
+them written):
+
+| What | Computer | Phone |
+|---|---|---|
+| Height of the page | 12,953 px (14 screens) | 20,126 px (24 screens) |
+| Where the first text of the article begins ("What is Bayesian regression?") | after 10,200 px, below *Tweets* and *HackerNews* | after 15,200 px |
 
 | What the reader sees | Why it does not help |
 |---|---|
@@ -28,24 +34,53 @@ The live topic "Bayesian Regression", desktop:
 | **Subscribe on YouTube**, always disabled, with the name of a setting as its tooltip | a message for the site's owner, shown to readers |
 | "1 sources", "Evidence · 1 references" | grammar |
 | 18 switches for prompts and skills between the media and the texts | settings stand before the content |
+| Six lines around every text: state, "Hide content", contributor, review, rating, two buttons | the frame is larger than a short text |
+| Five questions under *Continue Learning* | they are not links: the reader has to type them again somewhere |
+
+## Root cause / current understanding
+
+Verified:
+
+- `_materialize.py` (`_render_record`) writes the sections in the order of `index.json`. New texts are
+  appended there, so the article stands behind the empty places that every topic starts with.
 
 ## Expected behavior
 
-- Sections with a text come first and complete. Empty ones are one line each in a
-  group "Not written yet", with their **Generate** action.
-- No action that cannot work is shown to a reader.
-- One sentence for each state. Counts agree with their noun.
-- The switches are one closed group after the texts.
-- A link to a section of an empty group still opens it.
+1. **The article comes first**: summary, the texts of the topic, then published media, then the texts from
+   prompts and skills, then questions to go on with, then the sources.
+2. **What is not written yet is one group at the end**, one line each, with one action. A place that a
+   reader cannot fill (open problems, tweets, HackerNews) is not shown while it is empty.
+3. The switches for prompts and skills are one closed group after the texts.
+4. **One quiet line below a text**: its sources, who wrote it, was it helpful, and a menu for the rest. A state
+   is shown only when it is not "published".
+5. A question under *Continue Learning* is one press away from an answer.
+6. A link to a section still opens it, also in the group.
+7. No action that cannot work is shown. One sentence for each state. Counts agree with their noun.
+
+## Proposed direction
+
+One pull request each. The first one is done: the desk for writing a section is in the page once
+(#1379); it was there 25 times and made up 60 % of the page.
+
+1. The order and the group (1, 2, 3, 6).
+2. The line below a text, the questions and the sources (4, 5, 7). The form for a detailed rating stands 11
+   times in the page (60 of 312 KB) and can be a template too.
 
 ## Affected paths and ownership
 
-`_pages.py`, `_materialize.py`, `_templates/learn/section-start.html`,
-`section-end.html`, `overview.html`, `_static/topic.js`, `topic.css`.
+`_pages.py`, `_materialize.py`, `_templates/learn/section-start.html`, `section-end.html`,
+`generation-feedback.html`, `overview.html`, `_static/section-generation.js`, `topic.js`, `topic.css`.
+
+## Edge cases to cover
+
+A topic with every text, with one and with none; a draft in a section of the group; two sections that generate
+at the same time; a link with a section's anchor; no JavaScript; no AI service; a page opened from the
+browser's back button; the own page of each section.
 
 ## Verification / acceptance criteria
 
-UI cases on a topic with one text, with all texts and with none, on desktop and phone.
+- UI cases on a topic with one text, with all texts and with none, on desktop and phone.
+- "Bayesian Regression": less than 250 KB, and the article begins on the second screen.
 
 ## Release-note promotion
 

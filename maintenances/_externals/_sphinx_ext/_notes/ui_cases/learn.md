@@ -399,6 +399,28 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>learn.section-desk</code> (normal) A section gets its desk when it is opened, and two can be written side by side</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *a topic*
+2. → there are 0 of `[data-section-ai-panel]`
+3. Press `[data-section=summary] [data-generate]`
+4. → `[data-section=summary] h4` says `Generate Summary`
+5. Press `[data-section=glossary] [data-generate]`
+6. → there are 2 of `[data-section-ai-panel]`
+7. Press `[data-section=summary] [data-section-ai-run]`
+8. Press `[data-section=glossary] [data-section-ai-run]`
+9. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+10. → `[data-section=glossary] [data-section-ai-status]` says `AI draft ready`
+11. → 2 request(s) went to the chat service since the page was opened
+12. Reload the page
+13. → there are 0 of `[data-section-ai-panel]`
+14. → `[data-section=summary] [data-state-label]` says `AI draft`
+15. → `[data-section=glossary] [data-state-label]` says `AI draft`
+
+</details>
+
 <details><summary><code>learn.section-lists</code> (normal) A list is a list: published, in a draft, and after going back to the published text</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model

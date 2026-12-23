@@ -1,0 +1,215 @@
+/* A page without a browser: enough DOM to run the scripts of AI Learn in Node, on the
+ * real templates. There is no layout, no style and no network, and a selector that it
+ * does not know throws. How a page looks and feels is tested in a real browser
+ * (tools/maint_tools/docs_stack_ui_data/cases/learn.json).
+ *
+ * `new Page(html)` gives {document, Event}; `page.press(selector)` clicks as a reader does.
+ */
+'use strict';
+
+const VOID = new Set(['input', 'br', 'img', 'hr', 'meta', 'link']), RAW = new Set(['script', 'style', 'textarea']);
+const ENTITIES = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0'};
+const decode = text => text.replace(/&(?:#(\d+)|(\w+));/g, (all, code, name) => code ? String.fromCodePoint(Number(code)) : ENTITIES[name] ?? all);
+const camel = name => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+const dashes = name => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+
+// Selectors: lists, descendants, children, and in one part a tag, .class, #id, [attribute], :checked, :scope and :not().
+const PART = /^(?:([a-z][\w-]*|\*)|\.([\w-]+)|#([\w-]+)|\[([\w-]+)(?:([\^*]?=)["']?([^"'\]]*)["']?)?\]|:(checked|scope)|:not\(([^)]*)\))/i;
+function compile(selector) {
+  return selector.split(/,(?![^[(]*[\])])/).map(one => one.trim().split(/\s*(>)\s*|\s+(?![^[]*\])/).filter(Boolean).map(part => {
+    if (part === '>') return part;
+    const tests = [];
+    for (let rest = part, found; rest; rest = rest.slice(found[0].length)) {
+      found = PART.exec(rest);
+      if (!found) throw new Error(`This page does not know the selector ${selector}`);
+      const [, tag, name, id, attribute, how, value, state, not] = found;
+      if (tag) tests.push(node => tag === '*' || node.tagName === tag.toUpperCase());
+      else if (name) tests.push(node => node.className.split(/\s+/).includes(name));
+      else if (id) tests.push(node => node.id === id);
+      else if (attribute) {
+        tests.push(node => {
+          const now = node.getAttribute(attribute);
+          return now !== null && (!how || (how === '=' ? now === value : how === '^=' ? now.startsWith(value) : now.includes(value)));
+        });
+      } else if (state) tests.push((node, scope) => state === 'scope' ? node === scope : node.checked);
+      else { const no = compile(not); tests.push((node, scope) => !matches(node, no, scope)); }
+    }
+    return (node, scope) => tests.every(test => test(node, scope));
+  }));
+}
+function matches(node, compiled, scope) {
+  const fits = (at, steps) => {
+    const step = steps[steps.length - 1], before = steps.slice(0, -1);
+    if (!(at instanceof Element) || !step(at, scope)) return false;
+    if (!before.length) return true;
+    if (before[before.length - 1] === '>') return fits(at.parentNode, before.slice(0, -1));
+    for (let up = at.parentNode; up; up = up.parentNode) if (fits(up, before)) return true;
+    return false;
+  };
+  return compiled.some(steps => fits(node, steps));
+}
+
+class Parent {
+  constructor(document) { this.ownerDocument = document; this.childNodes = []; this.parentNode = null; this.listeners = {}; }
+  get children() { return this.childNodes.filter(node => node instanceof Element); }
+  get firstElementChild() { return this.children[0] || null; }
+  get textContent() { return this.childNodes.map(node => node.textContent).join(''); }
+  set textContent(text) { this.replaceChildren(...(text === '' || text == null ? [] : [String(text)])); }
+  get parentElement() { return this.parentNode instanceof Element ? this.parentNode : null; }
+  * walk() { for (const child of this.children) { yield child; yield* child.walk(); } }
+  querySelectorAll(selector) { const compiled = compile(selector); return [...this.walk()].filter(node => matches(node, compiled, this)); }
+  querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
+  contains(node) { for (let at = node; at; at = at.parentNode) if (at === this) return true; return false; }
+  insertBefore(node, before) {
+    const nodes = node instanceof Fragment ? [...node.childNodes] : [typeof node === 'object' ? node : new Text(String(node))];
+    for (const item of nodes) {
+      item.remove?.();
+      this.childNodes.splice(before ? this.childNodes.indexOf(before) : this.childNodes.length, 0, item);
+      item.parentNode = this;
+    }
+    return node;
+  }
+  append(...nodes) { for (const node of nodes) this.insertBefore(node, null); }
+  replaceChildren(...nodes) { for (const node of [...this.childNodes]) node.remove(); this.append(...nodes); }
+  addEventListener(type, listener) { (this.listeners[type] ||= new Set()).add(listener); }
+  removeEventListener(type, listener) { this.listeners[type]?.delete(listener); }
+  dispatchEvent(event) {
+    event.target = this;
+    for (let at = this; at; at = event.bubbles && !event.stopped ? at.parentNode : null) for (const listener of at.listeners[event.type] || []) listener.call(at, event);
+    return !event.defaultPrevented;
+  }
+}
+const withPlace = Base => class extends Base {
+  remove() { if (this.parentNode) this.parentNode.childNodes = this.parentNode.childNodes.filter(node => node !== this); this.parentNode = null; }
+  before(...nodes) { for (const node of nodes) this.parentNode.insertBefore(node, this); }
+};
+class Text extends withPlace(class {}) {
+  constructor(text) { super(); this.textContent = text; this.parentNode = null; }
+  cloneNode() { return new Text(this.textContent); }
+}
+class Fragment extends Parent {
+  cloneNode(deep) { const copy = new Fragment(this.ownerDocument); if (deep) copy.append(...this.childNodes.map(node => node.cloneNode(true))); return copy; }
+}
+class Element extends withPlace(Parent) {
+  constructor(document, tag) {
+    super(document);
+    this.tagName = tag.toUpperCase(); this.attributes = {};
+    if (tag === 'template') this.content = new Fragment(document);
+    // data-state <-> dataset.state
+    this.dataset = new Proxy({}, {
+      get: (_, name) => typeof name === 'string' ? this.attributes[`data-${dashes(name)}`] : undefined,
+      set: (_, name, value) => { this.attributes[`data-${dashes(name)}`] = String(value); return true; },
+      deleteProperty: (_, name) => { delete this.attributes[`data-${dashes(name)}`]; return true; },
+      ownKeys: () => Object.keys(this.attributes).filter(name => name.startsWith('data-')).map(name => camel(name.slice(5))),
+      getOwnPropertyDescriptor: () => ({enumerable: true, configurable: true}),
+    });
+    this.classList = {
+      add: name => { this.className = [...new Set([...this.className.split(/\s+/), name])].filter(Boolean).join(' '); },
+      remove: name => { this.className = this.className.split(/\s+/).filter(item => item !== name).join(' '); },
+      contains: name => this.className.split(/\s+/).includes(name),
+    };
+  }
+  getAttribute(name) { return this.attributes[name] ?? null; }
+  hasAttribute(name) { return name in this.attributes; }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  removeAttribute(name) { delete this.attributes[name]; }
+  matches(selector) { return matches(this, compile(selector), this); }
+  closest(selector) { const compiled = compile(selector); for (let at = this; at instanceof Element; at = at.parentNode) if (matches(at, compiled, this)) return at; return null; }
+  cloneNode(deep) {
+    const copy = new Element(this.ownerDocument, this.tagName.toLowerCase());
+    Object.assign(copy.attributes, this.attributes);
+    if (this.content) copy.content = this.content.cloneNode(true);
+    if (deep) copy.append(...this.childNodes.map(node => node.cloneNode(true)));
+    return copy;
+  }
+  get nextElementSibling() { const all = this.parentNode.children; return all[all.indexOf(this) + 1] || null; }
+  get type() { return this.attributes.type || (this.tagName === 'BUTTON' ? 'submit' : this.tagName === 'INPUT' ? 'text' : ''); }
+  set type(value) { this.attributes.type = value; }
+  get options() { return this.querySelectorAll('option'); }
+  get checked() { return this.isChecked ?? this.hasAttribute('checked'); }
+  set checked(on) { this.isChecked = Boolean(on); }
+  get value() {
+    if (this.tagName === 'SELECT') { const {options} = this; return (options.find(node => node.isSelected) || options.find(node => node.hasAttribute('selected')) || options[0])?.value ?? ''; }
+    return this.typed ?? (this.tagName === 'TEXTAREA' ? this.textContent : this.attributes.value ?? (this.tagName === 'OPTION' ? this.textContent.trim() : ''));
+  }
+  set value(value) {
+    if (this.tagName === 'SELECT') for (const node of this.options) node.isSelected = node.value === String(value);
+    else this.typed = String(value);
+  }
+  get elements() {
+    const fields = this.querySelectorAll('*').filter(node => ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(node.tagName));
+    return Object.assign(fields, Object.fromEntries(fields.filter(node => node.name).map(node => [node.name, node])));
+  }
+  focus() { if (!this.disabled && !this.closest('[hidden]')) this.ownerDocument.activeElement = this; }
+  scrollIntoView() {}
+  setCustomValidity(text) { this.validity = text; }
+  requestSubmit() { this.dispatchEvent(new Event('submit', {bubbles: true})); }
+  click() {
+    if (this.disabled) return;
+    if (this.type === 'checkbox' && this.tagName === 'INPUT') { this.checked = !this.checked; this.dispatchEvent(new Event('change', {bubbles: true})); }
+    if (this.dispatchEvent(new Event('click', {bubbles: true})) && this.type === 'submit') this.closest('form')?.requestSubmit();
+  }
+}
+for (const name of ['id', 'name', 'title', 'href', 'src', 'alt', 'className', 'max', 'start']) {
+  const attribute = name === 'className' ? 'class' : name;
+  Object.defineProperty(Element.prototype, name, {get() { return this.attributes[attribute] ?? ''; }, set(value) { this.attributes[attribute] = String(value); }});
+}
+for (const name of ['hidden', 'disabled', 'open', 'selected']) {
+  Object.defineProperty(Element.prototype, name, {get() { return name in this.attributes; }, set(on) { if (on) this.attributes[name] = ''; else delete this.attributes[name]; }});
+}
+class Event {
+  constructor(type, {bubbles = false} = {}) { this.type = type; this.bubbles = bubbles; this.defaultPrevented = false; }
+  preventDefault() { this.defaultPrevented = true; }
+  stopPropagation() { this.stopped = true; }
+}
+
+function parse(html, document, root) {
+  const open = [root], TOKEN = /<!--[^]*?-->|<\/([a-z][\w-]*)\s*>|<([a-z][\w-]*)((?:\s+[^\s=>"']+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*(\/?)>|[^<]+|</gi;
+  const top = () => { const node = open[open.length - 1]; return node.content || node; };
+  for (let token; (token = TOKEN.exec(html));) {
+    const [all, closed, tag, attributes, self] = token;
+    if (closed) {
+      if (open[open.length - 1].tagName !== closed.toUpperCase()) throw new Error(`</${closed}> ends <${open[open.length - 1].tagName}> near ${html.slice(token.index - 80, token.index + 20)}`);
+      open.pop();
+    } else if (tag) {
+      const node = new Element(document, tag.toLowerCase());
+      for (const [, name, , double, single, bare] of attributes.matchAll(/([^\s=>"']+)(\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) node.attributes[name] = decode(double ?? single ?? bare ?? '');
+      top().append(node);
+      if (RAW.has(tag.toLowerCase())) {
+        const end = html.toLowerCase().indexOf(`</${tag.toLowerCase()}`, TOKEN.lastIndex), text = html.slice(TOKEN.lastIndex, end);
+        node.append(tag.toLowerCase() === 'textarea' ? decode(text) : text);
+        TOKEN.lastIndex = html.indexOf('>', end) + 1;
+      } else if (!VOID.has(tag.toLowerCase()) && !self) open.push(node);
+    } else if (!all.startsWith('<!--')) top().append(decode(all));
+  }
+  if (open.length > 1) throw new Error(`<${open[open.length - 1].tagName}> has no end`);
+}
+
+class Page {
+  constructor(html) {
+    const document = new Parent(null);
+    Object.assign(document, {
+      createElement: tag => new Element(document, tag), createTextNode: text => new Text(text),
+      getElementById: id => document.querySelectorAll('*').find(node => node.id === id) || null,
+    });
+    this.document = document;
+    this.Event = Event;
+    this.CustomEvent = class extends Event { constructor(type, more = {}) { super(type, more); this.detail = more.detail; } };
+    const body = new Element(document, 'body');
+    document.append(body);
+    Object.assign(document, {body, activeElement: body});
+    parse(html, document, body);
+  }
+  press(selector) {
+    const node = this.document.querySelector(selector);
+    if (!node || node.disabled || node.closest('[hidden]')) throw new Error(`Nobody can press ${selector}`);
+    node.focus();
+    node.click();
+  }
+  /** What a reader sees of an element: hidden parts, scripts and templates are left out. */
+  words(selector) {
+    const read = node => !(node instanceof Element) ? node.textContent : node.hidden || ['SCRIPT', 'TEMPLATE', 'STYLE'].includes(node.tagName) ? '' : ` ${node.childNodes.map(read).join('')} `;
+    const node = this.document.querySelector(selector);
+    return node && !node.closest('[hidden]') ? read(node).replace(/\s+/g, ' ').trim() : null;
+  }
+}

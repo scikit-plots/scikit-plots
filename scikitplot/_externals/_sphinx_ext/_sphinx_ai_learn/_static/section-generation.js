@@ -1,4 +1,11 @@
-/* AI Learn inline section generation: provenance-aware, browser-local AI drafts. */
+/* Write a section of a record with AI, where its text stands.
+ *
+ * Every result is an entry of the reader's drafts (draft-store.js). It is shown in the
+ * place of the published text, which stays as it is. The desk (the request, the form to
+ * edit a draft and the way to a pull request) is in the page once, as a template. A
+ * section gets a copy of it when somebody opens it, so a page stays small and two
+ * sections can be written at the same time.
+ */
 (() => {
   'use strict';
   const CHAT_CONTRACT='scikitplot-chat-v1';
@@ -6,13 +13,8 @@
   const WORKFLOW='learn.section-generation.v2';
   const one=(root,selector)=>root?.querySelector?.(selector)||null;
   const all=(root,selector)=>root?.querySelectorAll?[...root.querySelectorAll(selector)]:[];
-  const readStorage=key=>{try{return localStorage.getItem(key);}catch{return null;}};
-  const textRuntime=()=>window.AI_LEARN_TEXT_GENERATION_API||null;
+  const text=window.AI_LEARN_TEXT_GENERATION_API,ui=window.AI_LEARN_GENERATION_UI,kept=window.AI_LEARN_DRAFTS;
 
-  function activeModel(){
-    try{const value=textRuntime()?.activeModel?.();if(value&&typeof value.model==='string')return value;}catch{}
-    return{model:'',label:'Not selected',effort:null};
-  }
   function safeRecord(value){
     if(!value||typeof value!=='object'||value.contract!==DRAFT_CONTRACT)return null;
     if(typeof value.title!=='string'||!value.title.trim()||value.title.length>200)return null;
@@ -95,173 +97,272 @@
 
   function maxTokens(depth){return depth==='concise'?700:depth==='deep'?2400:1400;}
 
-  function bindPage(page,data){
-    const subject=data.subject||{};
-    const specs=new Map((Array.isArray(data.sections)?data.sections:[]).map(s=>[s.id,s]));
-    const pageMessage=one(page,'.learn-message');
-    const announce=value=>{if(pageMessage)pageMessage.textContent=String(value||'');};
+  /** One section of a page: its text, the reader's drafts of it and, once opened, its desk. */
+  function bindSection(section, spec, {page, data, template, announce}) {
+    const id = String(spec.id), subject = data.subject || {}, revision = String(data.revision || '');
+    const content = one(section, '.learn-section-content'), prose = one(section, '.learn-prose'), empty = one(content, '.learn-empty');
+    const collapse = one(section, '[data-collapse]'), stateLabel = one(section, '[data-state-label]'), review = one(section, '[data-review]');
+    const titleNode = one(section.closest('section'), ':scope > h2, :scope > h3, :scope > h4');
 
-    all(page,'.learn-section').forEach(section=>{
-      const id=section.dataset.section,spec=specs.get(id);if(!spec)return;
-      const content=one(section,'.learn-section-content'),prose=one(section,'.learn-prose'),empty=one(content,'.learn-empty');
-      const collapse=one(section,'[data-collapse]'),stateLabel=one(section,'[data-state-label]'),review=one(section,'[data-review]');
-      const generate=one(section,'[data-generate]'),editButton=one(section,'[data-edit]'),discard=one(section,'[data-discard-ai]');
-      const edit=one(section,'[data-ai-edit]'),panel=one(section,'[data-section-ai-panel]');
-      const parent=section.closest('section'),titleNode=parent&&one(parent,':scope > h2, :scope > h3, :scope > h4');
-      const originalTitle=String(spec.title||id),originalBody=textRuntime()?.plainText?.(prose)||'',published=[...(prose?.childNodes||[])];
-      const originalState=String(section.dataset.state||'empty'),originalStateLabel=stateLabel?stateLabel.textContent:'',originalReview=review?review.textContent:'';
-      const legacyKey='learn-page:v1:'+String(data.site_id||'default')+':'+String(subject.id||'record')+':'+String(data.revision||'unknown')+':'+id;
-      if(panel)window.AI_LEARN_GENERATION_UI?.bindPublicationCredit?.(panel,{storageKey:'learn-publication-credit:v1:'+String(data.site_id||'default')+':'+String(subject.id||'record')+':section:'+id});
-      let draft=null,openId='',legacy=null,workflow=null;
-      {const legacyRaw=readStorage(legacyKey);if(legacyRaw&&legacyRaw.length<=320000){try{const candidate=JSON.parse(legacyRaw);if(candidate&&typeof candidate==='object'&&typeof candidate.body==='string'&&candidate.body.length<=50000&&typeof candidate.title==='string'&&candidate.title.length<=200)legacy=candidate;}catch{}}}
+    function expanded(open) {
+      content.hidden = !open;
+      if (!collapse) return;
+      collapse.setAttribute('aria-expanded', String(open));
+      collapse.textContent = open ? 'Hide content' : 'Show content';
+    }
+    collapse?.addEventListener('click', () => expanded(content.hidden));
+    if (spec.generation?.mode !== 'chat' || !template) return;
 
-      function expanded(open){if(!content||!collapse)return;content.hidden=!open;collapse.setAttribute('aria-expanded',String(open));collapse.textContent=open?'Hide content':'Show content';}
-      function setTitle(value){if(!titleNode)return;const anchor=one(titleNode,'.headerlink');titleNode.replaceChildren(document.createTextNode(value));if(anchor)titleNode.append(anchor);all(document,'[data-toc-section]').filter(a=>a.dataset.tocSection===id).forEach(a=>a.textContent=value);}
-      function provenanceText(){
-        if(!draft)return'';
-        const p=draft.provenance||{},who=p.authorship==='ai-assisted'?'AI-assisted local draft':'AI-generated local draft';
-        return [who,p.model?'model '+p.model:'',p.generated_at?new Date(p.generated_at).toLocaleString():'',p.skill?'skill '+p.skill:'',p.agent?'agent '+p.agent:''].filter(Boolean).join(' · ');
-      }
-      function apply(){
-        if(draft){
-          setTitle(draft.title);textRuntime().renderText(prose,draft.body);if(empty)empty.hidden=true;
-          section.dataset.state='ai-draft';if(stateLabel)stateLabel.textContent=draft.provenance.authorship==='ai-assisted'?'AI-assisted draft · review pending':'AI draft · review pending';
-          if(review)review.textContent=provenanceText()+' · Published catalog text is unchanged.';
-          if(generate)generate.textContent='Regenerate Now';const panelRun=one(panel,'[data-section-ai-run]');if(panelRun)panelRun.textContent='Regenerate Now';if(editButton)editButton.hidden=false;if(discard)discard.hidden=false;expanded(draft.expanded);
-        }else{
-          setTitle(originalTitle);prose.replaceChildren(...published);if(empty)empty.hidden=!!originalBody;section.dataset.state=originalState;if(stateLabel)stateLabel.textContent=originalStateLabel;if(review)review.textContent=originalReview;
-          if(generate)generate.textContent='Generate Now';const panelRun=one(panel,'[data-section-ai-run]');if(panelRun)panelRun.textContent='Generate Now';if(editButton)editButton.hidden=true;if(discard)discard.hidden=true;expanded(true);
-        }
-        const legacyNode=one(section,'[data-section-legacy-note]');if(legacyNode)legacyNode.hidden=!!draft||!legacy;
-        workflow?.sync();
-      }
-      /** Put the settings of the shown draft back into the form. */
-      function restoreForm(){
-        if(panel&&draft){
-          const field=one(panel,'[data-section-ai-instructions]');if(field)field.value=draft.instructions||field.value;
-          const profile=draft.provenance||{};
-          const restored={
-            audiences:Array.isArray(profile.audiences)&&profile.audiences.length?profile.audiences:[profile.audience||'general'],
-            purposes:Array.isArray(profile.purposes)&&profile.purposes.length?profile.purposes:[profile.purpose||'understand'],
-            skills:Array.isArray(profile.skills)&&profile.skills.length?profile.skills:['explain'],
-            roles:Array.isArray(profile.roles)&&profile.roles.length?profile.roles:['explainer']
-          };
-          window.AI_LEARN_GENERATION_UI?.restoreLensProfile?.(panel,'section-ai',restored);
-          const depth=one(panel,'[data-section-ai-depth]');if(depth&&profile.depth&&[...depth.options].some(option=>option.value===profile.depth))depth.value=profile.depth;
-        }
-      }
-      const base=`${data.site_id||'default'}:${subject.id||'record'}`,revision=String(data.revision||''),kept=spec.generation?.mode==='chat'?window.AI_LEARN_DRAFTS:null;
-      const store=kept?.open(`${base}:section:${id}`),pubStatus=one(panel,'[data-section-ai-publication-status]'),pubLink=one(panel,'[data-section-ai-publication-link]'),unsent=pubStatus?.textContent||'';
-      // An open edit holds text that is saved nowhere: nothing may close it but its own buttons.
-      function mayLeaveEdit(){if(!edit||edit.hidden)return true;announce('Save or cancel your edit first.');shown(openId);edit.elements.body.focus();return false;}
-      const shown=kept?.bindShown(edit,{store,published:originalBody?'Published text':'Nothing published yet',revision,show:value=>{if(!mayLeaveEdit())return;show(value);announce(value?'Your draft is shown. The published text is unchanged.':'The published text is shown.');}});
-      const again=kept?.bindAgain(one(panel,'[data-section-ai-status]'),{open:value=>{show(value);status('Nothing was sent.');content.scrollIntoView({block:'nearest'});},make:()=>workflow?.generate(true)});
-      /** Show one draft in the place of the published text, or the published text. */
-      function show(value){
-        const row=store.rows().find(item=>item.id===value),next=row?safeRecord(row.draft):null,other=(next?row.id:'')!==openId;
-        if(other){if(edit)edit.hidden=true;if(pubStatus)pubStatus.textContent=row?.message||unsent;if(pubLink){pubLink.hidden=true;pubLink.replaceChildren();}}
-        openId=next?row.id:'';draft=next;shown(openId);apply();if(other)restoreForm();
-      }
-      async function keep(next,more={}){
-        next=safeRecord(next);if(!next)throw new Error('The AI draft is incomplete or exceeds the local text limits.');
-        const row=await store.add({title:next.title,draft:next,model:next.provenance.model,base_revision:revision,...more});show(row.id);return row;
-      }
-      function selectedLensProfile(){return window.AI_LEARN_GENERATION_UI?.readLensProfile?.(panel,'section-ai')||{audiences:[],purposes:[],skills:[],roles:[]};}
-      function draftProfile(selected=selectedLensProfile()){const audiences=selected.audiences||[],purposes=selected.purposes||[],skills=selected.skills||[],roles=selected.roles||[];return{audience:audiences[0]||'general',purpose:purposes[0]||'understand',audiences:audiences.length?audiences:['general'],purposes:purposes.length?purposes:['understand'],skills:skills.length?skills:['explain'],roles:roles.length?roles:['explainer'],depth:String(one(panel,'[data-section-ai-depth]')?.value||'balanced')};}
-      function instructions(){return String(one(panel,'[data-section-ai-instructions]')?.value||'').trim();}
-      function requestBody(profile=draftProfile(),startState){
-        const model=activeModel(),requestInstructions=String(startState?.instructions??instructions());
-        return{contract:CHAT_CONTRACT,model:model.model,user_message:userMessage(spec,profile,requestInstructions),context:{page_text:contextFor(data,spec,section,originalBody),page_descriptor:`AI Learn ${subject.kind||'record'} section draft · ${subject.title||subject.id||''} · ${spec.title}`},max_tokens:maxTokens(profile.depth),stream:false};
-      }
-      function status(value,state='idle') {const node=one(panel,'[data-section-ai-status]');if(!node)return;node.dataset.state=state;node.textContent=String(value||'');}
-      function flow(active){window.AI_LEARN_GENERATION_UI?.setFlowStage?.(panel,'section-ai',['context','draft','review','export'],active);}
-
-      const runtime=textRuntime();
-      workflow=runtime?.createWorkflow?.({
-        root:panel,
-        runButton:one(panel,'[data-section-ai-run]'),
-        cancelButton:one(panel,'[data-section-ai-cancel]'),
-        publishButtons:[one(panel,'[data-section-ai-publish]')],
-        readProfile:draftProfile,
-        buildRequest:requestBody,
-        getDraft:()=>draft,
-        drafts:store,again,draftId:()=>openId,
-        // A result that arrives replaces the text that is shown, so no edit starts meanwhile.
-        onSync:({running})=>{if(editButton)editButton.disabled=running;},
-        captureRunState:()=>({instructions:instructions()}),
-        maxDraftChars:50000,
-        status,
-        stage:flow,
-        generatingStage:'draft',
-        generatedStage:'review',
-        publishedStage:'export',
-        createDraft:({response,request,profile,startState})=>{
-          const payload=response.payload||{},now=new Date().toISOString();
-          return{contract:DRAFT_CONTRACT,title:originalTitle,body:response.reply,instructions:String(startState?.instructions??instructions()),expanded:true,provenance:{authorship:'ai-generated',workflow_id:spec.generation.workflow_id||WORKFLOW,skill:spec.generation.skill||'record-synthesis',agent:spec.generation.agent||'learning-section-agent',model:response.model?.model||request.model,generated_at:now,base_revision:String(data.revision||''),audience:profile.audience,purpose:profile.purpose,audiences:profile.audiences,purposes:profile.purposes,skills:profile.skills,roles:profile.roles,depth:profile.depth,request_id:typeof payload.id==='string'?payload.id.slice(0,200):''}};
-        },
-        saveDraft:(next,context)=>keep(next,{request:context.wanted,cut:context.cut}),
-        onGenerated:()=>{announce('AI draft generated for '+originalTitle+'. Review it before export or publication.');content.scrollIntoView({block:'nearest'});},
-        publication:{
-          statusNode:pubStatus,
-          linkNode:pubLink,
-          buildRequest:(current,contributor)=>({contract:'learn.publication-request.v1',action:'publish',draft:current,base_revision:String(data.revision||''),subject_id:String(subject.id||''),section_id:String(id||''),section_title:originalTitle,contributor})
-        },
-        messages:{
-          copyModelMissing:'Select an Assistant model before copying the generation request.',
-          copySuccess:'Generation request copied. No network request was sent.',
-          copyFailure:'Clipboard is unavailable. The draft settings remain editable.',
-          runtimeUnavailable:'AI generation runtime helpers are unavailable on this page.',
-          generateModelMissing:'Select an Assistant model before generating this section.',
-          generating:({model})=>'Generating a private AI draft with '+String(model?.label||'the selected model')+'…',
-          oversize:'The generated section exceeds the 50,000-character draft limit.',
-          cut:'The answer stopped at the length limit, so its end is missing. Complete it with Edit section, or choose “Deep” for more room and generate again.',
-          generated:'AI draft ready for review. Edit or regenerate it; published catalog text is unchanged.',
-          cancelled:'Generation cancelled. No draft was changed.',
-          generateFailed:({error})=>'Unable to generate this section: '+String(error?.message||error),
-          publishMissingDraft:'Generate or restore this section draft before opening a pull request.',
-          publishConfirm:'Send this reviewed section draft to the configured publication service for a JSON-only pull request?',
-          publishing:'Sending reviewed section for repository validation…',
-          published:({receipt})=>receipt.mode==='stub'?'Publication validated in stub mode; no GitHub write occurred.':'Section queued for repository validation and human review.',
-          publicationStatusFailed:({error})=>'Publication failed; this section draft remains local. '+String(error?.message||error),
-          publishFailed:({error})=>'Unable to open publication review: '+String(error?.message||error)
-        }
-      })||null;
-
-      collapse?.addEventListener('click',()=>expanded(content.hidden));
-      if(spec.generation?.mode!=='chat'){apply();return;}
-      const legacyNote=one(section,'[data-section-legacy-note]');
-      if(legacyNote&&legacy&&!draft)legacyNote.hidden=false;
-      one(section,'[data-copy-legacy-edit]')?.addEventListener('click',async()=>{if(!legacy)return;try{await navigator.clipboard.writeText(String(legacy.body||''));announce('Legacy browser-local text copied. It was not converted into an AI draft.');}catch{announce('Clipboard is unavailable. The legacy edit remains stored in this browser.');}});
-      one(section,'[data-hide-legacy-edit]')?.addEventListener('click',()=>{if(legacyNote)legacyNote.hidden=true;});
-      generate?.addEventListener('click',()=>{if(!mayLeaveEdit())return;panel.hidden=false;flow(draft?'review':'context');one(panel,'[data-section-ai-instructions]')?.focus();});
-      one(panel,'[data-section-ai-close]')?.addEventListener('click',()=>{panel.hidden=true;generate?.focus();});
-      let editing=null;editButton?.addEventListener('click',()=>{if(!draft)return;editing=draft;edit.hidden=false;panel.hidden=true;edit.elements.title.value=draft.title;edit.elements.body.value=draft.body;edit.elements.instructions.value=draft.instructions;edit.elements.expanded.checked=draft.expanded;edit.elements.body.focus();});
-      one(section,'[data-cancel-edit]')?.addEventListener('click',()=>{edit.hidden=true;editButton?.focus();});
-      edit?.addEventListener('submit',async event=>{event.preventDefault();if(!draft)return;try{
-        const next=safeRecord({...draft,title:edit.elements.title.value.trim(),body:edit.elements.body.value,instructions:edit.elements.instructions.value,expanded:edit.elements.expanded.checked,provenance:{...draft.provenance,authorship:'ai-assisted',edited_at:new Date().toISOString()}});
-        if(!next)throw new Error('The AI draft is incomplete or exceeds the local text limits.');
-        // The form was opened on `editing`. When that text changed or went away in another tab, this one becomes a draft of its own.
-        if(await store.update(openId,{draft:next,was:editing}))show(openId);else{await keep(next);announce('The draft was changed or deleted in another tab. Your text is saved as a draft of its own.');edit.hidden=true;return;}
-        edit.hidden=true;announce('AI draft changes saved in this browser. Published catalog text is unchanged.');}catch(error){announce(error.message);}});
-      discard?.addEventListener('click',async()=>{if(!draft||!window.confirm('Delete this AI draft from this browser? It cannot be brought back. The published text is shown again.'))return;if(!await store.remove(openId)){announce('This browser did not delete the draft. Try again.');return;}if(panel)panel.hidden=true;show('');status('Ready to create a private AI draft.');announce('AI draft deleted. The published text is shown.');generate?.focus();});
-      const workflowAction=action=>{const fn=workflow?.[action];if(typeof fn==='function')return fn();status('AI generation runtime helpers are unavailable on this page.','warning');return false;};
-      one(panel,'[data-section-ai-copy]')?.addEventListener('click',()=>workflowAction('copyRequest'));
-      one(panel,'[data-section-ai-publish]')?.addEventListener('click',()=>workflowAction('publish'));
-      one(panel,'[data-section-ai-cancel]')?.addEventListener('click',()=>workflowAction('cancel'));
-      one(panel,'[data-section-ai-run]')?.addEventListener('click',()=>workflowAction('generate'));
-      apply();shown('');if(panel)flow('draft');
-      // Another tab may add, edit or delete: follow it, but never touch an edit in progress.
-      store.onChange(()=>{const row=store.rows().find(item=>item.id===openId);if(!edit.hidden)shown(openId);else if(openId&&!row)show('');else if(row&&JSON.stringify(row.draft)!==JSON.stringify(draft))show(openId);else shown(openId);});
-      // A draft for this build is shown again. One for an earlier build is offered only: the published text may be newer.
-      store.ready.then(()=>store.takeOver(`learn-ai-section:v2:${base}:`,':'+id,value=>{const old=safeRecord(value);return old?{title:old.title,draft:old,model:old.provenance.model}:null;})).then(()=>{
-        const rows=store.rows();if(!rows.length||openId||workflow?.isRunning())return;
-        show(rows.find(row=>row.base_revision===revision)?.id||'');flow(draft?'review':'draft');status(rows.length===1?'One draft of this section is in this browser.':`${rows.length} drafts of this section are in this browser.`);
-      });
+    const generateButton = one(section, '[data-generate]'), editButton = one(section, '[data-edit]'), discardButton = one(section, '[data-discard-ai]');
+    // The section as it was published. It is shown whenever no draft is.
+    const built = {
+      title: String(spec.title || id), body: text.plainText(prose), nodes: [...prose.childNodes],
+      state: section.dataset.state, label: stateLabel.textContent, review: review?.textContent,
+    };
+    const site = String(data.site_id || 'default'), record = String(subject.id || 'record');
+    const store = kept.open(`${site}:${record}:section:${id}`);
+    let draft = null, openId = '', desk = null;
+    const shown = kept.bindShown(one(section, '.learn-primary-actions'), {
+      store, revision, published: built.body ? 'Published text' : 'Nothing published yet',
+      show(value) {
+        if (!mayLeaveEdit()) return;
+        show(value);
+        announce(value ? 'Your draft is shown. The published text is unchanged.' : 'The published text is shown.');
+      },
     });
+
+    // What is shown: one draft, or the published text.
+    function setTitle(value) {
+      if (!titleNode) return;
+      const anchor = one(titleNode, '.headerlink');
+      titleNode.replaceChildren(value);
+      if (anchor) titleNode.append(anchor);
+      for (const link of all(document, '[data-toc-section]')) if (link.dataset.tocSection === id) link.textContent = value;
+    }
+    function origin() {
+      const p = draft.provenance;
+      return [p.authorship === 'ai-assisted' ? 'AI-assisted local draft' : 'AI-generated local draft', p.model ? `model ${p.model}` : '',
+        p.generated_at ? new Date(p.generated_at).toLocaleString() : '', p.skill ? `skill ${p.skill}` : '', p.agent ? `agent ${p.agent}` : ''].filter(Boolean).join(' · ');
+    }
+    function render() {
+      if (draft) {
+        setTitle(draft.title);
+        text.renderText(prose, draft.body);
+        section.dataset.state = 'ai-draft';
+        stateLabel.textContent = draft.provenance.authorship === 'ai-assisted' ? 'AI-assisted draft · review pending' : 'AI draft · review pending';
+        if (review) review.textContent = `${origin()} · Published catalog text is unchanged.`;
+      } else {
+        setTitle(built.title);
+        prose.replaceChildren(...built.nodes);
+        section.dataset.state = built.state;
+        stateLabel.textContent = built.label;
+        if (review) review.textContent = built.review;
+      }
+      if (empty) empty.hidden = Boolean(draft || built.body);
+      for (const button of [generateButton, desk?.run]) if (button) button.textContent = draft ? 'Regenerate Now' : 'Generate Now';
+      editButton.hidden = discardButton.hidden = !draft;
+      expanded(draft ? draft.expanded : true);
+      desk?.workflow.sync();
+    }
+    function show(value) {
+      const row = store.rows().find(item => item.id === value), next = row ? safeRecord(row.draft) : null, another = (next ? row.id : '') !== openId;
+      openId = next ? row.id : '';
+      draft = next;
+      shown(openId);
+      render();
+      if (another) desk?.follow(row);
+    }
+    async function keep(next, more = {}) {
+      const safe = safeRecord(next);
+      if (!safe) throw new Error('The AI draft is incomplete or exceeds the local text limits.');
+      const row = await store.add({title: safe.title, draft: safe, model: safe.provenance.model, base_revision: revision, ...more});
+      show(row.id);
+      return row;
+    }
+    /** An open edit holds text that is saved nowhere: nothing may close it but its own buttons. */
+    function mayLeaveEdit() {
+      if (!desk || desk.edit.hidden) return true;
+      announce('Save or cancel your edit first.');
+      shown(openId);
+      desk.edit.elements.body.focus();
+      return false;
+    }
+
+    // The desk.
+    function makeDesk() {
+      const copy = template.content.cloneNode(true), panel = one(copy, '[data-section-ai-panel]'), edit = one(copy, '[data-ai-edit]');
+      // These names have to be unique in the page.
+      for (const name of ['id', 'aria-controls']) all(copy, `[${name}]`).forEach(node => node.setAttribute(name, `${node.getAttribute(name)}-${id}`));
+      const field = name => one(panel, `[data-section-ai-${name}]`), run = field('run'), instructions = field('instructions'), depth = field('depth');
+      const statusNode = field('status'), pubStatus = field('publication-status'), pubLink = field('publication-link'), unsent = pubStatus.textContent;
+      const {workflow_id = WORKFLOW, skill = 'record-synthesis', agent = 'learning-section-agent'} = spec.generation;
+      field('title').textContent = `Generate ${built.title}`;
+      instructions.value = String((subject.sections || []).find(row => row.id === id)?.instructions || '');
+      section.append(copy);
+      ui.bindAssistantAuthorities(panel);
+      ui.bindPublicationCredit(panel, {storageKey: `learn-publication-credit:v1:${site}:${record}:section:${id}`});
+
+      const status = (value, state = 'idle') => { statusNode.dataset.state = state; statusNode.textContent = String(value || ''); };
+      const flow = active => ui.setFlowStage(panel, 'section-ai', ['context', 'draft', 'review', 'export'], active);
+      function profile() {
+        const {audiences, purposes, skills, roles} = ui.readLensProfile(panel, 'section-ai'), or = (rows, value) => rows.length ? rows : [value];
+        return {
+          audience: audiences[0] || 'general', purpose: purposes[0] || 'understand', depth: depth.value,
+          audiences: or(audiences, 'general'), purposes: or(purposes, 'understand'), skills: or(skills, 'explain'), roles: or(roles, 'explainer'),
+        };
+      }
+      /** The desk belongs to the draft that is shown: its settings, its receipt. */
+      function follow(row) {
+        edit.hidden = true;
+        pubStatus.textContent = row?.message || unsent;
+        pubLink.hidden = true;
+        pubLink.replaceChildren();
+        if (!draft) return;
+        const p = draft.provenance, or = (rows, value) => Array.isArray(rows) && rows.length ? rows : [value];
+        if (draft.instructions) instructions.value = draft.instructions;
+        if ([...depth.options].some(option => option.value === p.depth)) depth.value = p.depth;
+        ui.restoreLensProfile(panel, 'section-ai', {
+          audiences: or(p.audiences, p.audience || 'general'), purposes: or(p.purposes, p.purpose || 'understand'), skills: or(p.skills, 'explain'), roles: or(p.roles, 'explainer'),
+        });
+      }
+      const again = kept.bindAgain(statusNode, {
+        open(value) { show(value); status('Nothing was sent.'); content.scrollIntoView({block: 'nearest'}); },
+        make: () => workflow.generate(true),
+      });
+      const workflow = text.createWorkflow({
+        root: panel, runButton: run, cancelButton: field('cancel'), publishButtons: [field('publish')],
+        readProfile: profile, getDraft: () => draft, drafts: store, again, draftId: () => openId, maxDraftChars: 50000,
+        status, stage: flow, generatingStage: 'draft', generatedStage: 'review', publishedStage: 'export',
+        // A result that arrives replaces the text that is shown, so no edit starts meanwhile.
+        onSync: ({running}) => { editButton.disabled = running; },
+        captureRunState: () => ({instructions: instructions.value.trim()}),
+        buildRequest: (chosen, start) => ({
+          contract: CHAT_CONTRACT, model: text.activeModel().model, user_message: userMessage(spec, chosen, start?.instructions ?? instructions.value.trim()),
+          context: {page_text: contextFor(data, spec, section, built.body), page_descriptor: `AI Learn ${subject.kind || 'record'} section draft · ${subject.title || record} · ${spec.title}`},
+          max_tokens: maxTokens(chosen.depth), stream: false,
+        }),
+        createDraft: ({response, request, profile: chosen, startState}) => ({
+          contract: DRAFT_CONTRACT, title: built.title, body: response.reply, instructions: startState.instructions, expanded: true,
+          provenance: {
+            authorship: 'ai-generated', workflow_id, skill, agent, model: response.model?.model || request.model, generated_at: new Date().toISOString(), base_revision: revision,
+            ...chosen, request_id: typeof response.payload?.id === 'string' ? response.payload.id.slice(0, 200) : '',
+          },
+        }),
+        saveDraft: (next, context) => keep(next, {request: context.wanted, cut: context.cut}),
+        onGenerated() { announce(`AI draft generated for ${built.title}. Review it before export or publication.`); content.scrollIntoView({block: 'nearest'}); },
+        publication: {
+          statusNode: pubStatus, linkNode: pubLink,
+          buildRequest: (current, contributor) => ({
+            contract: 'learn.publication-request.v1', action: 'publish', draft: current, base_revision: revision,
+            subject_id: String(subject.id || ''), section_id: id, section_title: built.title, contributor,
+          }),
+        },
+        messages: {
+          copyModelMissing: 'Select an Assistant model before copying the generation request.',
+          copyFailure: 'Clipboard is unavailable. The draft settings remain editable.',
+          generateModelMissing: 'Select an Assistant model before generating this section.',
+          generating: ({model}) => `Generating a private AI draft with ${model?.label || 'the selected model'}…`,
+          oversize: 'The generated section exceeds the 50,000-character draft limit.',
+          cut: 'The answer stopped at the length limit, so its end is missing. Complete it with Edit section, or choose “Deep” for more room and generate again.',
+          generated: 'AI draft ready for review. Edit or regenerate it; published catalog text is unchanged.',
+          generateFailed: ({error}) => `Unable to generate this section: ${error?.message || error}`,
+          publishMissingDraft: 'Generate or restore this section draft before opening a pull request.',
+          publishConfirm: 'Send this reviewed section draft to the configured publication service for a JSON-only pull request?',
+          publishing: 'Sending reviewed section for repository validation…',
+          published: ({receipt}) => receipt.mode === 'stub' ? 'Publication validated in stub mode; no GitHub write occurred.' : 'Section queued for repository validation and human review.',
+          publicationStatusFailed: ({error}) => `Publication failed; this section draft remains local. ${error?.message || error}`,
+          publishFailed: ({error}) => `Unable to open publication review: ${error?.message || error}`,
+        },
+      });
+
+      run.addEventListener('click', () => workflow.generate());
+      field('cancel').addEventListener('click', () => workflow.cancel());
+      field('copy').addEventListener('click', () => workflow.copyRequest());
+      field('publish').addEventListener('click', () => workflow.publish());
+      field('close').addEventListener('click', () => { panel.hidden = true; generateButton.focus(); });
+      // The form was opened on `edited`. When that text changed or went away in another tab, this one becomes a draft of its own.
+      let edited = null;
+      function startEdit() {
+        edited = draft;
+        edit.hidden = false;
+        panel.hidden = true;
+        edit.elements.title.value = draft.title;
+        edit.elements.body.value = draft.body;
+        edit.elements.instructions.value = draft.instructions;
+        edit.elements.expanded.checked = draft.expanded;
+        edit.elements.body.focus();
+      }
+      one(edit, '[data-cancel-edit]').addEventListener('click', () => { edit.hidden = true; editButton.focus(); });
+      edit.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!draft) return;
+        const {title, body, instructions: notes, expanded: open} = edit.elements;
+        const next = {...draft, title: title.value.trim(), body: body.value, instructions: notes.value, expanded: open.checked,
+          provenance: {...draft.provenance, authorship: 'ai-assisted', edited_at: new Date().toISOString()}};
+        try {
+          if (!safeRecord(next)) throw new Error('The AI draft is incomplete or exceeds the local text limits.');
+          const same = await store.update(openId, {draft: next, was: edited});
+          if (same) show(openId); else await keep(next);
+          edit.hidden = true;
+          announce(same ? 'AI draft changes saved in this browser. Published catalog text is unchanged.'
+            : 'The draft was changed or deleted in another tab. Your text is saved as a draft of its own.');
+        } catch (error) { announce(error.message); }
+      });
+
+      const drafts = store.rows().length;
+      status(drafts ? `${drafts === 1 ? 'One draft of this section is' : `${drafts} drafts of this section are`} in this browser.` : 'Ready to create a private AI draft.');
+      return {panel, edit, run, workflow, status, flow, follow, startEdit};
+    }
+    function openDesk() {
+      if (!desk) {
+        desk = makeDesk();
+        desk.follow(store.rows().find(row => row.id === openId));
+        render();
+      }
+      return desk;
+    }
+
+    generateButton.addEventListener('click', () => {
+      if (!mayLeaveEdit()) return;
+      const {panel, flow} = openDesk();
+      panel.hidden = false;
+      flow(draft ? 'review' : 'context');
+      one(panel, '[data-section-ai-instructions]').focus();
+    });
+    editButton.addEventListener('click', () => { if (draft) openDesk().startEdit(); });
+    discardButton.addEventListener('click', async () => {
+      if (!draft || !window.confirm('Delete this AI draft from this browser? It cannot be brought back. The published text is shown again.')) return;
+      if (!await store.remove(openId)) { announce('This browser did not delete the draft. Try again.'); return; }
+      show('');
+      if (desk) { desk.panel.hidden = true; desk.status('Ready to create a private AI draft.'); }
+      announce('AI draft deleted. The published text is shown.');
+      generateButton.focus();
+    });
+    shown('');
+    // Another tab may add, edit or delete: follow it, but never touch an edit in progress.
+    store.onChange(() => {
+      const row = store.rows().find(item => item.id === openId);
+      if ((desk && !desk.edit.hidden) || !openId || (row && JSON.stringify(row.draft) === JSON.stringify(draft))) shown(openId);
+      else show(openId);
+    });
+    // A draft for this build is shown again. One for an earlier build is offered only: the published text may be newer.
+    store.ready.then(() => store.takeOver(`learn-ai-section:v2:${site}:${record}:`, `:${id}`, value => {
+      const old = safeRecord(value);
+      return old ? {title: old.title, draft: old, model: old.provenance.model} : null;
+    })).then(() => { if (!openId && !desk?.workflow.isRunning()) show(store.rows().find(row => row.base_revision === revision)?.id || ''); });
   }
 
-  window.AI_LEARN_SECTION_API={bindPage,contract:DRAFT_CONTRACT,workflow:WORKFLOW};
+  function bindPage(page, data) {
+    const message = one(page, '.learn-message'), template = one(page, 'template[data-section-desk]');
+    const announce = value => { if (message) message.textContent = String(value || ''); };
+    const specs = new Map((Array.isArray(data.sections) ? data.sections : []).map(spec => [spec.id, spec]));
+    for (const section of all(page, '.learn-section')) {
+      const spec = specs.get(section.dataset.section);
+      if (spec) bindSection(section, spec, {page, data, template, announce});
+    }
+  }
 
-  all(document,'[data-learn-page]').forEach(page=>{const node=one(page,'.learn-page-data');if(!node)return;let data;try{data=JSON.parse(node.textContent);}catch{return;}bindPage(page,data);});
-
+  for (const page of all(document, '[data-learn-page]')) {
+    try { bindPage(page, JSON.parse(one(page, '.learn-page-data').textContent)); } catch (error) { console.error('AI Learn: a section could not be prepared.', error); }
+  }
 })();

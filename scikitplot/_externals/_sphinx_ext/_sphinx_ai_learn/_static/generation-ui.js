@@ -102,6 +102,8 @@
         node.checked = selected.has(String(node.getAttribute(attr) || ''));
       });
     });
+    // lens-selection.js counts the choices again.
+    root.querySelectorAll('[data-ai-lens-profile]').forEach(function (node) { node.dispatchEvent(new Event('change', {bubbles:true})); });
   }
 
   function validateLensProfile(profile) {
