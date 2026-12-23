@@ -1,0 +1,2 @@
+{# Who made a film, a recording or a picture is said only when the record knows it. #}
+{% set made_with = made.get('media', {}).get('made_with') %}{% if made_with %}<p class="learn-meta learn-made-with">Made with AI: {{ made_with|e }}</p>{% endif %}

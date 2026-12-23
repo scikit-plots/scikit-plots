@@ -763,30 +763,18 @@ def _render_design_grid(grid):
     return "\n".join(lines).rstrip() + "\n"
 
 
+#: What shows the file of a record on its own page.
+_PLAYERS = {
+    "audio": "ai-audio-player",
+    "document": "ai-document-viewer",
+    "video": "ai-video-player",
+    "whiteboard": "ai-whiteboard-gallery",
+}
+
+
 def _media_directive(subject):
-    kind = subject["kind"]
-    if kind == "audio":
-        return f".. ai-audio-player:: {subject['id']}\n\n.. ai-media-actions:: {subject['id']}\n"
-    if kind == "document":
-        return f".. ai-document-viewer:: {subject['id']}\n\n.. ai-media-actions:: {subject['id']}\n"
-    if kind == "whiteboard":
-        return f".. ai-whiteboard-gallery:: {subject['id']}\n\n.. ai-media-actions:: {subject['id']}\n"
-    if kind == "video":
-        media = subject.get("media", {})
-        youtube_id = media.get("youtube_id")
-        if youtube_id:
-            return (
-                f".. youtube:: {youtube_id}\n"
-                "   :width: 100%\n"
-                "   :aspect: 16:9\n"
-                "   :privacy_mode:\n\n"
-                f".. ai-media-actions:: {subject['id']}\n"
-            )
-        return (
-            "No playable video is attached to this record yet.\n\n"
-            + f".. ai-media-actions:: {subject['id']}\n"
-        )
-    return ""
+    player, name = _PLAYERS.get(subject["kind"]), subject["id"]
+    return f".. {player}:: {name}\n\n.. ai-media-actions:: {name}\n" if player else ""
 
 
 def _validate_page(  # ruff: ignore[too-many-branches]

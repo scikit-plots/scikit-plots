@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from sphinx.util.osutil import relative_uri
 
 from _sphinx_ext._sphinx_ai_learn._materialize import page_count
+from _sphinx_ext._sphinx_ai_learn._stores import media_stores
 
 
 def record(kind, name, day=1, **more):
@@ -17,12 +18,13 @@ def record(kind, name, day=1, **more):
     }
 
 
-def app(records, media=True, builder="html", images=None, pages=None):
+def app(records, media=True, builder="html", images=None, pages=None, stores=None):
     """
     What the lists use of Sphinx.
 
     Each record has a page. ``pages`` says how many pages each list has; it is
-    counted from the records when it is not given.
+    counted from the records when it is not given. ``stores`` is the setting
+    ``ai_learn_media_store``.
     """
     folders = {"topic": "topics", "problem": "open-problems", "source": "sources", "video": "videos", "audio": "audios",
                "document": "documents", "whiteboard": "whiteboards"}
@@ -45,5 +47,6 @@ def app(records, media=True, builder="html", images=None, pages=None):
         config=SimpleNamespace(ai_learn_content_root="learn-ai", ai_learn_media=media),
         env=SimpleNamespace(found_docs=found, images=images or {}),
         _ai_learn_catalog={"subjects": records},
+        _ai_learn_stores=media_stores(stores or {}),
         _ai_learn_routes=routes,
     )

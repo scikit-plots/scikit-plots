@@ -254,83 +254,77 @@ def test_social_links_and_trending_metrics_are_bounded():
         schema.validate_catalog(bad)
 
 
-def test_audio_accepts_only_durable_local_mp3_or_wav():
-    value = {
-        "contract": schema.CATALOG_CONTRACT,
-        "revision": "audio-1",
-        "subjects": [
-            {
-                "id": "audio-a",
-                "kind": "audio",
-                "title": "Audio",
-                "created_at": "2026-09-22T00:00:00Z",
-                "media": {
-                    "type": "audio",
-                    "src": "/_static/learn/audio/a.mp3",
-                    "mime_type": "audio/mpeg",
-                    "duration_seconds": 123,
-                },
-            }
-        ],
-    }
-    row = schema.validate_catalog(value)["subjects"][0]
-    assert row["media"]["src"] == "/_static/learn/audio/a.mp3"
-    assert row["media"]["duration_seconds"] == 123.0
-    for src, mime in [
-        ("https://example.org/a.mp3", "audio/mpeg"),
-        ("/_static/../secret.mp3", "audio/mpeg"),
-        ("/_static/audio/a.ogg", "audio/ogg"),
-        ("/_static/audio/a.wav", "audio/mpeg"),
-    ]:
-        bad = deepcopy(value)
-        bad["subjects"][0]["media"].update(src=src, mime_type=mime)
-        with pytest.raises(schema.LearnValidationError):
-            schema.validate_catalog(bad)
+SHA = "ab" * 32
 
 
-def test_document_accepts_only_passive_local_assets():
-    value = {
-        "contract": schema.CATALOG_CONTRACT,
-        "revision": "document-1",
-        "subjects": [
-            {
-                "id": "document-a",
-                "kind": "document",
-                "title": "Document",
-                "created_at": "2026-09-22T00:00:00Z",
-                "media": {
-                    "type": "document",
-                    "src": "/_static/learn/documents/a.md",
-                    "mime_type": "text/markdown",
-                },
-            }
-        ],
-    }
-    row = schema.validate_catalog(value)["subjects"][0]
-    assert row["media"] == {
-        "type": "document",
-        "src": "/_static/learn/documents/a.md",
-        "mime_type": "text/markdown",
-    }
+def with_media(kind, media, **more):
+    """A catalog with one record of *kind* that names *media*."""
+    row = {"id": f"{kind}-a", "kind": kind, "title": kind, "created_at": "2026-09-22T00:00:00Z", "media": media, **more}
+    return {"contract": schema.CATALOG_CONTRACT, "revision": "r", "subjects": [row]}
 
-    accepted = [
-        ("/_static/learn/documents/a.rst", "text/x-rst"),
-        ("/_static/learn/documents/a.txt", "text/plain"),
-        ("/_static/learn/documents/a.pdf", "application/pdf"),
-    ]
-    for src, mime in accepted:
-        candidate = deepcopy(value)
-        candidate["subjects"][0]["media"].update(src=src, mime_type=mime)
-        assert schema.validate_catalog(candidate)["subjects"][0]["media"]["src"] == src
 
-    rejected = [
-        ("https://example.org/a.md", "text/markdown"),
-        ("/_static/../secret.md", "text/markdown"),
-        ("/_static/learn/documents/a.html", "text/html"),
-        ("/_static/learn/documents/a.md", "text/plain"),
-    ]
-    for src, mime in rejected:
-        candidate = deepcopy(value)
-        candidate["subjects"][0]["media"].update(src=src, mime_type=mime)
-        with pytest.raises(schema.LearnValidationError):
-            schema.validate_catalog(candidate)
+@pytest.mark.parametrize(("kind", "media"), [
+    ("audio", {"src": "/_static/learn/a.mp3", "duration_seconds": 123}),
+    ("audio", {"src": "/_static/a.ogg"}),
+    ("audio", {"path": f"audio/ab/{SHA}.mp3", "bytes": 73421, "duration_seconds": 1.5}),
+    ("document", {"src": "/_static/a.md"}),
+    ("document", {"path": f"document/ab/{SHA}.pdf", "bytes": 1}),
+    ("video", {"youtube_id": "abcdefghijk"}),
+    ("video", {"youtube_id": "abcdefghijk", "path": f"video/ab/{SHA}.mp4", "bytes": 9, "duration_seconds": 60}),
+    ("video", {"src": "/_static/a.webm"}),
+    ("whiteboard", {"path": f"image/ab/{SHA}.png", "bytes": 9, "alt": "A", "caption": "Why"}),
+    ("whiteboard", {"image": "/_static/a.svg", "alt": "A", "images": [{"path": f"image/ab/{SHA}.webp", "bytes": 9, "alt": "B"}]}),
+])
+def test_a_file_is_in_the_site_or_in_a_store(kind, media):
+    # With a file of its own, a film or a drawing needs no page elsewhere.
+    (row,) = schema.validate_catalog(with_media(kind, media))["subjects"]
+    assert row["media"] == media
+    assert "url" not in row
+
+
+@pytest.mark.parametrize(("kind", "media", "message"), [
+    ("audio", {}, "either src"),
+    ("audio", {"src": "/_static/a.mp3", "path": f"audio/ab/{SHA}.mp3", "bytes": 9}, "either src"),
+    ("audio", {"src": "/_static/a.mp3", "bytes": 9}, "either src"),
+    ("audio", {"src": "https://example.org/a.mp3"}, "a file of this site"),
+    ("audio", {"src": "/_static/../secret.mp3"}, "a file of this site"),
+    ("audio", {"src": "/_static/a.exe"}, "one of mp3"),
+    ("audio", {"path": f"audio/ab/{SHA}.mp3"}, "bytes"),
+    ("audio", {"path": f"audio/ab/{SHA}.mp3", "bytes": 0}, "bytes"),
+    ("audio", {"path": f"audio/ab/{SHA}.mp3", "bytes": True}, "bytes"),
+    ("audio", {"path": f"video/ab/{SHA}.mp4", "bytes": 9}, "expected audio/"),
+    ("audio", {"path": f"audio/cd/{SHA}.mp3", "bytes": 9}, "sha256"),
+    ("audio", {"path": f"../audio/ab/{SHA}.mp3", "bytes": 9}, "sha256"),
+    ("audio", {"path": f"audio/ab/{SHA.upper()}.mp3", "bytes": 9}, "sha256"),
+    ("audio", {"path": f"audio/ab/{SHA}.html", "bytes": 9}, "sha256"),
+    ("audio", {"path": 7, "bytes": 9}, "sha256"),
+    ("audio", {"src": "/_static/a.mp3", "duration_seconds": 0}, "duration"),
+    ("audio", {"src": "/_static/a.mp3", "youtube_id": "abcdefghijk"}, "unexpected"),
+    ("document", {"src": "/_static/a.html"}, "one of pdf"),
+    ("document", {"src": "/_static/a.md", "duration_seconds": 3}, "unexpected"),
+    ("video", {"youtube_id": "<script>"}, "11 characters"),
+    ("video", {}, "url"),
+    ("whiteboard", {"path": f"image/ab/{SHA}.png", "bytes": 9}, "unexpected or missing"),
+    ("whiteboard", {"alt": "A"}, "either image"),
+    ("whiteboard", {"path": f"image/ab/{SHA}.png", "bytes": 9, "alt": "A",
+                    "images": [{"path": f"image/ab/{SHA}.png", "bytes": 9, "alt": "B"}]}, "same picture"),
+    ("topic", {"src": "/_static/a.mp3"}, "has no file"),
+])
+def test_a_file_that_nobody_could_find_or_trust_is_refused(kind, media, message):
+    with pytest.raises(schema.LearnValidationError, match=message):
+        schema.validate_catalog(with_media(kind, media))
+
+
+@pytest.mark.parametrize("kind", ["audio", "document"])
+def test_a_recording_and_a_document_are_nothing_without_a_file(kind):
+    value = with_media(kind, None)
+    del value["subjects"][0]["media"]
+    with pytest.raises(schema.LearnValidationError, match="needs a file"):
+        schema.validate_catalog(value)
+
+
+def test_a_film_without_a_file_is_a_link():
+    value = with_media("video", None, url="https://example.org/film")
+    del value["subjects"][0]["media"]
+    (row,) = schema.validate_catalog(value)["subjects"]
+    assert row["url"] == "https://example.org/film" and "media" not in row

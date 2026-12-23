@@ -258,7 +258,15 @@ label.learn-switch>input:focus-visible+span[aria-hidden] { outline:2px solid var
 .learn-cell-label { display:none; }
 .learn-table-tag { display:inline-block; max-width:100%; border:1px solid var(--learn-line); border-radius:999px; padding:.12rem .42rem; margin:.08rem .12rem .08rem 0; font-size:.68rem; line-height:1.35; overflow-wrap:anywhere; }
 .learn-video-frame { aspect-ratio:16/9; }
-.learn-video-frame iframe { height:100%; }
+.learn-video-frame iframe,.learn-video-frame video { display:block; width:100%; height:100%; }
+.learn-film-frame { position:relative; overflow:hidden; border-radius:9px; background:#111; }
+/* A film that is not loaded has no picture yet. The sign says that the middle can be pressed. */
+.learn-film-frame::after { content:""; position:absolute; inset:0 0 2rem; width:clamp(2.75rem,14%,4.5rem); aspect-ratio:1; margin:auto; border-radius:50%; pointer-events:none;
+  background:#000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center/70% no-repeat; border:2px solid #fff; }
+[data-player][data-started] .learn-film-frame::after { display:none; }
+.learn-picture { display:contents; }
+.learn-file-problem { margin:.35rem 0 0; font-weight:600; }
+.learn-file-problem:not(:has([data-player-again]:not([hidden]))) { margin:0; }
 .learn-social-list { margin:.7rem 0 1rem 1.2rem; }
 .learn-social-list li { padding:.2rem 0; }
 .learn-social-list a { font-weight:600; }
@@ -354,12 +362,15 @@ label.learn-switch>input:focus-visible+span[aria-hidden] { outline:2px solid var
 }
 
 /* Related media embedded directly in topic sections. */
-.learn-topic-video-list{display:grid;gap:1rem;margin:1rem 0}
-.learn-topic-video{min-width:0;padding:.75rem;border:1px solid var(--learn-line);border-radius:10px;background:var(--pst-color-background,#fff)}
+.learn-topic-media-list{display:grid;gap:1rem;margin:1rem 0}
+/* The theme takes the padding of every container away. */
+.learn-topic-media.docutils{min-width:0;padding:.75rem;border:1px solid var(--learn-line);border-radius:10px;background:var(--pst-color-background,#fff)}
+.learn-topic-media .learn-document-viewer{margin:0;padding:0;border:0}
+.learn-topic-media .learn-meta{margin:.35rem 0 0}
 .learn-inline-media-header{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin:0 0 .65rem}
 .learn-inline-media-header h4{margin:0;min-width:0}
 .learn-inline-media-header h4 a{overflow-wrap:anywhere}
-.learn-topic-video .video_wrapper{width:100%!important;max-width:none!important}
+.learn-topic-media .video_wrapper{width:100%!important;max-width:none!important}
 /* Keep the zoom target above any card-level stretched-link overlay. */
 .learn-whiteboard-openable{position:relative;z-index:3;pointer-events:auto}
 @media(max-width:520px){.learn-inline-media-header{align-items:flex-start;flex-direction:column}}
@@ -411,8 +422,6 @@ label.learn-switch>input:focus-visible+span[aria-hidden] { outline:2px solid var
 @container learn-generation-studio (max-width:42rem) { .learn-generation-library-grid{grid-template-columns:1fr}.learn-generation-library-heading{align-items:stretch;flex-direction:column}.learn-generation-library-tools{justify-content:space-between} }
 
 .learn-audio-player audio { display:block; width:100%; max-width:760px; }
-.learn-topic-audio-list { display:grid; gap:1rem; }
-.learn-topic-audio { padding:1rem; border:1px solid var(--pst-color-border,#d9d9d9); border-radius:.75rem; }
 
 /* Unified AI Learn generation studio ---------------------------------------
    All nine creation studios share navigation, context, lenses, authority,

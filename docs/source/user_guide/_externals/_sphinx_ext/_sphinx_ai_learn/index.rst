@@ -77,9 +77,54 @@ Important configuration
    * - ``ai_learn_media``
      - ``False``
      - Enables gallery/player dependencies and media presentation.
+   * - ``ai_learn_media_store``
+     - ``{}``
+     - Where recordings, films, pictures and documents are kept; see `Where media files are kept`_.
    * - ``ai_learn_buttons_ratings``
      - left/right balanced mapping
      - Controls reviewed-count placement in the compact Learn feedback buttons.
+
+Where media files are kept
+----------------------------------------------------------------------
+
+A few small files can stay in ``_static``.  Recordings and films soon fill a repository, and Git never
+forgets one.  So each kind of file can have a repository of its own, named after the site, on any platform, with as
+many copies as you want:
+
+.. code-block:: python
+
+   ai_learn_media_store = {
+       "site": "https://github.com/lab/course",
+       "image": ["github", "github"],         # lab/course-image and lab/course-image-backup
+       "audio": ["huggingface", "github"],    # lab/course-audio and lab/course-audio-backup
+       "video": ["youtube", "huggingface"],   # YouTube shows it, lab/course-video keeps the file
+   }
+
+The first place is the main one.  When it does not answer, the page plays the copy.  With only ``"site"``, documents,
+pictures and recordings are expected on the platform of the site, and films on YouTube and Hugging Face.  A repository is
+needed only when a record names a file of its kind.
+
+A place is ``github``, ``gitlab``, ``codeberg``, ``bitbucket`` or ``huggingface``, one of these with a name
+(``github:lab/sounds``), an address of any other server or cloud (``https://media.example.org/{path}``), or a folder for a
+site on a disk or without a network (``/_static/media``, ``../media``).
+
+Bring a file in with one command.  It names the file after its content, writes its record, and puts a receipt beside it that
+says which sources and which model it was made from:
+
+.. code-block:: bash
+
+   python -m scikitplot._externals._sphinx_ext._sphinx_ai_learn._media_cli add talk.mp3 \
+       --root docs/learn-ai --to ../course-audio --title "Ridge in five minutes" --about topic-ridge
+
+Every build writes ``_static/learn-media.json``, the list of all files and their places.  With it anybody can ask, without a
+checkout or a key, whether every place still has every file, and fill a copy or a folder for a site without a network:
+
+.. code-block:: bash
+
+   python -m scikitplot._externals._sphinx_ext._sphinx_ai_learn._media_cli check \
+       https://course.readthedocs.io/en/latest/_static/learn-media.json
+   python -m scikitplot._externals._sphinx_ext._sphinx_ai_learn._media_cli copy \
+       https://course.readthedocs.io/en/latest/_static/learn-media.json --to ../course-audio-backup --kind audio
 
 Canonical content contracts
 ----------------------------------------------------------------------

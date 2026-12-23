@@ -10,7 +10,7 @@
  */
 'use strict';
 
-const VOID = new Set(['input', 'br', 'img', 'hr', 'meta', 'link']), RAW = new Set(['script', 'style', 'textarea']);
+const VOID = new Set(['input', 'br', 'img', 'hr', 'meta', 'link', 'source']), RAW = new Set(['script', 'style', 'textarea']);
 const ENTITIES = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0'};
 const decode = text => text.replace(/&(?:#(\d+)|(\w+));/g, (all, code, name) => code ? String.fromCodePoint(Number(code)) : ENTITIES[name] ?? all);
 const camel = name => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
@@ -54,7 +54,7 @@ function matches(node, compiled, scope) {
 }
 
 class Parent {
-  constructor(document) { this.ownerDocument = document; this.childNodes = []; this.parentNode = null; this.listeners = {}; }
+  constructor(document) { this.ownerDocument = document; this.childNodes = []; this.parentNode = null; this.listeners = {}; this.captures = {}; }
   get children() { return this.childNodes.filter(node => node instanceof Element); }
   get firstElementChild() { return this.children[0] || null; }
   get textContent() { return this.childNodes.map(node => node.textContent).join(''); }
@@ -75,10 +75,14 @@ class Parent {
   }
   append(...nodes) { for (const node of nodes) this.insertBefore(node, null); }
   replaceChildren(...nodes) { for (const node of [...this.childNodes]) node.remove(); this.append(...nodes); }
-  addEventListener(type, listener) { (this.listeners[type] ||= new Set()).add(listener); }
+  get lastElementChild() { return this.children.pop() || null; }
+  addEventListener(type, listener, how) { ((how === true || how?.capture ? this.captures : this.listeners)[type] ||= new Set()).add(listener); }
   removeEventListener(type, listener) { this.listeners[type]?.delete(listener); }
   dispatchEvent(event) {
     event.target = this;
+    const down = [];
+    for (let at = this; at; at = at.parentNode) down.unshift(at);
+    for (const at of down) for (const listener of at.captures[event.type] || []) listener.call(at, event);
     for (let at = this; at; at = event.bubbles && !event.stopped ? at.parentNode : null) for (const listener of [...at.listeners[event.type] || [], at[`on${event.type}`] || (() => {})]) listener.call(at, event);
     return !event.defaultPrevented;
   }

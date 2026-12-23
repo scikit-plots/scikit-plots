@@ -464,7 +464,8 @@ a row shows. A detail that no record has stands nowhere: not in a row, not among
   publisher, format, status. Capital letters and accents make no difference.
 - **The address** says what is shown and can be shared: `?find=`, `category`, `timeframe`, `sort`, `dir`. Not `q`:
   the search of Sphinx takes that name on every page. The older `q` is still read.
-- **A video** has a player only where the site has `ai_learn_media = True`. A whiteboard shows its first picture.
+- **A video** shows its film: on YouTube only where the site has `ai_learn_media = True`, as a file always.
+  A whiteboard shows its first picture.
 
 `ai_learn_explorer_search_variant` chooses the look of the search field, `pill-overflow` (default) or `classic`;
 `classic` retains the rounded-rectangle field with a chevron. One `ai-topic-explorer` can choose its own with
@@ -560,6 +561,60 @@ the page says how many characters are too many.
 
 The shaping preset buttons remain additive guidance rather than selections. They
 must not be counted as lens selections.
+
+## Where media files are kept
+
+A record names a file, and the site says where files are. So a site can move them without a change to a
+record.
+
+| In a record | Means |
+|---|---|
+| `"media": {"src": "/_static/talk.mp3"}` | a file of the site itself; good for a few small ones |
+| `"media": {"path": "audio/ab/ab12….mp3", "bytes": 73421}` | a file in a store, named after its content |
+| `"media": {"youtube_id": "…"}` | a film on YouTube; it may have a `path` as well |
+
+A whiteboard has `image` for a file of the site, or `path` and `bytes`, always with `alt`, and more pictures in
+`images`. `duration_seconds` and `made_with` (the AI model) are shown when they are known.
+
+```python
+ai_learn_media_store = {
+    "site": "https://github.com/lab/course",  # the others are named after it
+    "image": ["github", "github"],  # lab/course-image, lab/course-image-backup
+    "audio": ["huggingface", "github"],  # lab/course-audio, lab/course-audio-backup
+    "video": ["youtube", "huggingface"],  # YouTube shows it, lab/course-video keeps it
+}
+```
+
+The first place is the main one, the others are copies. A page names all of them, and the browser goes on to the
+next one when a place does not answer. A kind that the setting does not name has the default of `_stores.py`; a
+site without the setting is built as before. Other ways to write a place:
+
+| Place | Means |
+|---|---|
+| `huggingface:people` | the same name, but of another owner |
+| `github:lab/sounds@files` | this repository, this branch |
+| `https://media.example.org/{path}` | any other server or cloud |
+| `/_static/media`, `../media` | a folder, seen from the root of the site; for a disk, or a site without a network |
+
+The build stops when a record names a file in a store and the setting names none for its kind, and warns when a
+file that belongs into `_static` is missing or has another size. It asks no server. Nothing is fetched from a store
+before the reader presses play; pictures are fetched with the page.
+
+Bring a file in, ask every place for every file, fill a copy:
+
+```bash
+python -m scikitplot._externals._sphinx_ext._sphinx_ai_learn._media_cli add talk.mp3 \
+    --root docs/learn-ai --to ../course-audio --title "Ridge in five minutes" \
+    --about topic-ridge --from source-hoerl@"p. 55" --made-with hexgrad/Kokoro-82M
+python -m scikitplot._externals._sphinx_ext._sphinx_ai_learn._media_cli check \
+    https://course.readthedocs.io/en/latest/_static/learn-media.json
+python -m scikitplot._externals._sphinx_ext._sphinx_ai_learn._media_cli copy \
+    https://course.readthedocs.io/en/latest/_static/learn-media.json --to ../course-audio-backup --kind audio
+```
+
+`add` writes the record, the file and its receipt into folders; `git push` is yours. `check` and `copy` need no
+checkout and no key. The rules behind all this, the limits of each platform and what the receipt holds are in
+`maintenances/_externals/_sphinx_ext/_notes/STORAGE.md`.
 
 ## Unified generation studio architecture
 

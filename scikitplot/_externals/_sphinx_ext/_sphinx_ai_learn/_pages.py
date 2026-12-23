@@ -34,6 +34,16 @@ from ._generation import (
     section_generation_id,
 )
 from ._materialize import page_size
+from ._media import (
+    FILE_LIST,
+    addresses,
+    file_list,
+    files,
+    film,
+    in_words,
+    mime_type,
+    whiteboard_images,
+)
 from ._registry import (
     canonical_detail_section_id,
     detail_sections,
@@ -313,95 +323,130 @@ def source_records(subject, catalog):
     return [s for s in catalog.values() if s["id"] in identities]
 
 
-def whiteboard_images(subject):
-    """Return the ordered, schema-validated image set for one whiteboard."""
-    if subject.get("kind") != "whiteboard":
-        return []
-    media = subject.get("media", {})
-    result = []
-    if media.get("image"):
-        result.append(
-            {
-                "image": media["image"],
-                "alt": media["alt"],
-                "caption": media.get("caption", ""),
-            }
-        )
-    result.extend(media.get("images", []))
-    return result
+def _stores(app):
+    """Return the stores of the site, by kind of file."""
+    return getattr(app, "_ai_learn_stores", {})
 
 
-def audio_media(subject):
-    """Return validated published audio metadata for one Audio record."""
-    if subject.get("kind") != "audio":
-        return {}
-    media = subject.get("media", {})
-    if media.get("type") != "audio":
-        return {}
-    return dict(media)
+def _from_page(app, docname, places):
+    """Return addresses as a page needs them: relative, unless on another server.
+
+    "/_static/…" is right only for a site at the root of its host, and most are
+    below a path, such as "/en/latest/".
+    """
+    here = app.builder.get_target_uri(docname)
+    return [place if "://" in place else relative_uri(here, place) for place in places]
 
 
-def document_media(subject):
-    """Return validated published document metadata for one Document record."""
-    if subject.get("kind") != "document":
-        return {}
-    media = subject.get("media", {})
-    if media.get("type") != "document":
-        return {}
-    return dict(media)
+def file_component(app, template, record, words):
+    """
+    Return a player or a link for the file of *record*.
+
+    :func:`resolve` adds where the file is, seen from the page. *words* name the
+    link in a PDF or a manual page, which have no players.
+    """
+    row = files(record)[0]
+    root = component(
+        template,
+        {
+            "subject": record,
+            "file": row,
+            "words": in_words(row),
+            "type": mime_type(row),
+        },
+        replace=True,
+    )
+    root["has_file"] = True
+    line = nodes.paragraph()
+    line += nodes.reference(
+        text=words, refuri=next(iter(addresses(_stores(app), record, row)), "")
+    )
+    root += line
+    return root
+
+
+def add_film(directive, block, record):
+    """Put a film into *block*, and return whether there is one to show."""
+    app = directive.env.app
+    youtube, places = film(_stores(app), record, app.config.ai_learn_media)
+    if youtube:
+        lines = [
+            f".. youtube:: {youtube}",
+            "   :width: 100%",
+            "   :aspect: 16:9",
+            "   :privacy_mode:",
+            "",
+        ]
+        directive.state.nested_parse(StringList(lines), 0, block)
+    elif places:
+        block += file_component(app, "video-player.html", record, "Watch the film")
+    return bool(youtube or places)
+
+
+def picture(app, record, row, classes):
+    """
+    Return one picture of a whiteboard.
+
+    With copies, it stands in an element that names them: ``media-player.js``
+    takes the next one when a place does not answer.
+    """
+    main, *copies = addresses(_stores(app), record, row)
+    image = nodes.image(uri=main, alt=row["alt"], classes=classes)
+    if main.startswith("_static/"):
+        image["uri"] = "/" + main
+    elif "://" not in main:
+        # A folder beside the site. Sphinx would look for it among the sources,
+        # so it gets the address when the page is written.
+        image["uri"], image["learn_place"] = "site://" + main, main
+    if not copies:
+        return image, image
+    holder = component("picture-start.html", {"copies": copies}, "picture-end.html")
+    holder["has_copies"] = True
+    holder += image
+    return holder, image
 
 
 class AudioPlayerDirective(SphinxDirective):
-    """Render one passive published Audio record without autoplay."""
+    """Place the recording of an Audio record. Nothing plays by itself."""
 
     required_arguments = 1
 
     def run(self):
         subject = find(self, self.arguments[0])
-        if subject.get("kind") != "audio":
+        if subject["kind"] != "audio":
             raise self.error("ai-audio-player requires an audio subject")
-        media = audio_media(subject)
-        if not media:
-            return [
-                nodes.paragraph(
-                    text="No playable audio is attached to this record yet."
-                )
-            ]
-        root = component(
-            "audio-player.html",
-            {"subject": subject, "media": media},
-            replace=True,
-        )
-        root["audio_player"] = True
-        return [root]
+        return [_file_of(self.env.app, subject)]
+
+
+class VideoPlayerDirective(SphinxDirective):
+    """Place the film of a Video record: on YouTube, or as a file of a store."""
+
+    required_arguments = 1
+
+    def run(self):
+        subject = find(self, self.arguments[0])
+        if subject["kind"] != "video":
+            raise self.error("ai-video-player requires a video subject")
+        block = nodes.container(classes=["learn-film"])
+        if add_film(self, block, subject):
+            return [block]
+        if subject.get("media", {}).get("youtube_id"):
+            return []  # The site shows no players of others; its button leads there.
+        return [
+            nodes.paragraph(text="No playable video is attached to this record yet.")
+        ]
 
 
 class DocumentViewerDirective(SphinxDirective):
-    """Render one passive published Document record as a safe local link."""
+    """Place the link to the file of a Document record."""
 
     required_arguments = 1
 
     def run(self):
         subject = find(self, self.arguments[0])
-        if subject.get("kind") != "document":
+        if subject["kind"] != "document":
             raise self.error("ai-document-viewer requires a document subject")
-        media = document_media(subject)
-        if not media:
-            return [
-                nodes.paragraph(
-                    text="No published document is attached to this record yet."
-                )
-            ]
-        root = component(
-            "document-viewer.html",
-            {"subject": subject, "media": media},
-            replace=True,
-        )
-        root["document_viewer"] = True
-        fallback = nodes.paragraph()
-        fallback += nodes.reference(text="Open document", refuri=media["src"])
-        root += fallback
-        return [root]
+        return [_file_of(self.env.app, subject)]
 
 
 class PageDirective(SphinxDirective):
@@ -801,13 +846,8 @@ class SectionDirective(SphinxDirective):
         if self.content:
             self.state.nested_parse(self.content, self.content_offset, root)
         if related:
-            if spec["id"] == "video":
-                embedded = add_inline_videos(self, root, related)
-            elif spec["id"] == "audio":
-                embedded = add_inline_audio(self, root, related)
-            else:
-                embedded = set()
-            remaining = [record for record in related if record["id"] not in embedded]
+            shown = add_media(self, root, related)
+            remaining = [record for record in related if record["id"] not in shown]
             if remaining:
                 add_cards(self, root, remaining)
         if not filled:
@@ -1015,13 +1055,11 @@ class WhiteboardGalleryDirective(SphinxDirective):
         root["whiteboard_gallery"] = True
         for index, item in enumerate(images):
             figure = nodes.figure(classes=["learn-whiteboard-figure"])
-            image = nodes.image(
-                uri=item["image"],
-                alt=item["alt"],
-                classes=["learn-whiteboard-image"],
+            holder, image = picture(
+                self.env.app, subject, item, ["learn-whiteboard-image"]
             )
             image["ids"].append(f"learn-whiteboard-{subject['id']}-{index + 1}")
-            figure += image
+            figure += holder
             if item.get("caption"):
                 figure += nodes.caption(text=item["caption"])
             root += figure
@@ -1041,68 +1079,42 @@ def record_href(app, docname, subject):
     return subject.get("url", "#")
 
 
-def add_inline_videos(directive, root, records):
-    """
-    Embed related YouTube videos directly inside a topic section.
+def _file_of(app, record):
+    """Return the player of a recording, or the link to a document."""
+    if record["kind"] == "audio":
+        return file_component(
+            app, "audio-player.html", record, "Listen to the recording"
+        )
+    return file_component(app, "document-viewer.html", record, "Open document")
 
-    The catalog relationship remains the source of truth.  Only records with a
-    validated ``media.youtube_id`` are embedded; records without a playable
-    asset fall back to ordinary related cards instead of inventing media.
+
+def add_media(directive, root, records):
     """
-    playable = [
-        record for record in records if record.get("media", {}).get("youtube_id")
-    ]
-    if not playable:
-        return set()
-    listing = nodes.container(classes=["learn-topic-video-list"])
-    root += listing
-    for record in playable:
-        block = nodes.container(classes=["learn-topic-video"])
-        listing += block
+    Put the films, recordings and documents among *records* into a section.
+
+    Returns the identifiers of those that are shown. A film that has no file and is
+    not on YouTube stays an ordinary card, like all other records.
+    """
+    listing, shown = nodes.container(classes=["learn-topic-media-list"]), set()
+    for record in records:
+        block = nodes.container(classes=["learn-topic-media"])
         header = component(
-            "inline-media-header.html",
-            {"item": {**record, "href": "#"}},
-            replace=True,
+            "inline-media-header.html", {"item": {**record, "href": "#"}}, replace=True
         )
         header["inline_media_header"] = True
         block += header
-        youtube_id = record["media"]["youtube_id"]
-        lines = [
-            f".. youtube:: {youtube_id}",
-            "   :width: 100%",
-            "   :aspect: 16:9",
-            "   :privacy_mode:",
-            "",
-        ]
-        directive.state.nested_parse(StringList(lines), 0, block)
-    return {record["id"] for record in playable}
-
-
-def add_inline_audio(directive, root, records):
-    """Embed related published Audio records directly inside a topic section."""
-    playable = [record for record in records if audio_media(record)]
-    if not playable:
-        return set()
-    listing = nodes.container(classes=["learn-topic-audio-list"])
-    for record in playable:
-        block = nodes.container(classes=["learn-topic-audio"])
-        header = component(
-            "inline-media-header.html",
-            {"item": {**record, "href": "#"}, "label": "Audio details"},
-            replace=True,
-        )
-        header["inline_media_header"] = True
-        block += header
-        player = component(
-            "audio-player.html",
-            {"subject": record, "media": audio_media(record)},
-            replace=True,
-        )
-        player["audio_player"] = True
-        block += player
+        if record["kind"] == "video":
+            if not add_film(directive, block, record):
+                continue
+        elif record["kind"] in {"audio", "document"}:
+            block += _file_of(directive.env.app, record)
+        else:
+            continue
         listing += block
-    root += listing
-    return {record["id"] for record in playable}
+        shown.add(record["id"])
+    if shown:
+        root += listing
+    return shown
 
 
 def add_cards(directive, root, records):
@@ -1118,7 +1130,7 @@ def add_cards(directive, root, records):
             "href": "#",
             "source_count": len(source_records(record, catalog)),
         }
-        # A whiteboard shows itself. Videos are embedded by add_inline_videos.
+        # A whiteboard shows itself. Other media are placed by add_media.
         preview = (
             whiteboard_images(record)[0]
             if record.get("kind") == "whiteboard" and whiteboard_images(record)
@@ -1131,13 +1143,14 @@ def add_cards(directive, root, records):
                 "media-card-end.html",
             )
             entry += card
-            image = nodes.image(
-                uri=preview["image"],
-                alt=preview["alt"],
-                classes=["learn-whiteboard-image", "learn-whiteboard-index-image"],
+            holder, image = picture(
+                directive.env.app,
+                record,
+                preview,
+                ["learn-whiteboard-image", "learn-whiteboard-index-image"],
             )
             image["width"] = "100%"
-            card += image
+            card += holder
             continue
 
         card = component("card.html", {"item": item}, replace=True)
@@ -1300,21 +1313,23 @@ def resolve(  # ruff: ignore[too-many-branches]
             }
             for s in catalog.values()
         ]
+    for image in doctree.findall(nodes.image):
+        if image.get("learn_place"):
+            (image["uri"],) = _from_page(app, docname, [image["learn_place"]])
     for item in doctree.findall(Component):
         ctx = item["context"]
         if "related" in ctx:
             ctx["related"] = [
                 {**s, "href": record_href(app, docname, s)} for s in ctx["related"]
             ]
-        if item.get("audio_player") or item.get("document_viewer"):
-            # "/_static/…" is right only for a site at the root of its host, and most
-            # are below a path, such as "/en/latest/".
-            ctx["media"] = {
-                **ctx["media"],
-                "src": relative_uri(
-                    app.builder.get_target_uri(docname), ctx["media"]["src"].lstrip("/")
-                ),
-            }
+        if item.get("has_file"):
+            ctx["places"] = _from_page(
+                app,
+                docname,
+                addresses(_stores(app), ctx["subject"], ctx["file"]),
+            )
+        if item.get("has_copies"):
+            ctx["copies"] = _from_page(app, docname, ctx["copies"])
         if item.get("overview_component"):
             subject = ctx["subject"]
             ctx["contents"] = _contents(subject, sections(subject, app), doctree)
@@ -1346,6 +1361,13 @@ def resolve(  # ruff: ignore[too-many-branches]
                     app, docname, mode=subject["kind"], id=subject["id"]
                 )
         if item.get("media_actions"):
+            if film(_stores(app), ctx["subject"], app.config.ai_learn_media)[0]:
+                # YouTube shows it; the file is one press away, too.
+                rows = files(ctx["subject"])
+                places = rows and addresses(_stores(app), ctx["subject"], rows[0])
+                ctx["file_href"] = next(
+                    iter(_from_page(app, docname, places or ())), ""
+                )
             if ctx.get("subject", {}).get("kind") == "video":
                 ctx["video_generation_href"] = _video_generation_href(
                     app, docname, **{"from": "video", "id": ctx["subject"]["id"]}
@@ -1605,9 +1627,32 @@ def _contents(subject, specs, doctree):
     )
 
 
+def _shows_files(node):
+    """Tell whether a component shows a film, a recording or a picture of a store."""
+    return (
+        node.get("has_file")
+        or node.get("has_copies")
+        or (node.get("explorer") and node["context"]["kind"] in {"video", "whiteboard"})
+    )
+
+
+def write_file_list(app, exception):
+    """Write :data:`_media.FILE_LIST` at the end of a build, if there is something in it."""
+    if exception or app.builder.format != "html":
+        return
+    found = file_list(app._ai_learn_catalog["subjects"], _stores(app))
+    if found:
+        target = Path(app.outdir, "_static", FILE_LIST)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        text = json.dumps(found, ensure_ascii=False, indent=1) + "\n"
+        target.write_text(text, encoding="utf-8")
+
+
 def page_context(app, pagename, templatename, context, doctree):
     if doctree is None:
         return None
+    if any(_shows_files(node) for node in doctree.findall(Component)):
+        app.add_js_file("media-player.js", defer="defer", priority=612)
     markers = list(doctree.findall(PageMarker))
     components = any(doctree.findall(Component))
     if not markers and not components:
@@ -1680,6 +1725,7 @@ def setup_pages(app):
         app.add_directive(f"ai-{kind}-generation", MediaGenerationDirective)
     app.add_directive("ai-record-generation", RecordGenerationDirective)
     app.add_directive("ai-audio-player", AudioPlayerDirective)
+    app.add_directive("ai-video-player", VideoPlayerDirective)
     app.add_directive("ai-document-viewer", DocumentViewerDirective)
     app.add_directive("ai-topic-section", SectionDirective)
     app.add_directive("ai-topic-prompts", PromptGroupDirective)
@@ -1693,3 +1739,4 @@ def setup_pages(app):
     app.add_directive("ai-index-explorer-header", IndexExplorerHeaderDirective)
     app.connect("doctree-resolved", resolve)
     app.connect("html-page-context", page_context, priority=900)
+    app.connect("build-finished", write_file_list)

@@ -15,6 +15,11 @@ When a subsystem changes, update its corresponding file in place instead of addi
 [`UI_TESTING.md`](UI_TESTING.md) says how to use every site, page and button like a reader, by hand and
 automatically.
 
+## Where things are kept
+
+[`STORAGE.md`](STORAGE.md) says where media, ratings and chats belong, how a place is named and copied, and what
+proves what a file is.
+
 ## Old and new Sphinx
 
 [`SPHINX_VERSIONS.md`](SPHINX_VERSIONS.md) says which versions are supported, how they are tested and what to do

@@ -18,11 +18,13 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 7 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
 | 8 | `_sphinx_ai_assistant/focus-moves-behind-the-open-panel.md` | keyboard and touch in the open panel |
 | 9 | `_sphinx_ai_learn/one-template-for-any-subject-domain.md` | room to grow, then domain packs, lineage, sources, tracking |
-| 10 | `_sphinx_ai_learn/media-files-need-a-place-outside-the-repository.md` | audio only fits into Git, video only on YouTube; a store for each kind of file |
+| 10 | `_sphinx_ai_learn/media-files-need-a-place-outside-the-repository.md` | a reader cannot store what a studio made; nothing makes copies by itself |
 | 11 | `_sphinx_ai_learn/publication-works-only-with-github.md` | a site on GitLab, Bitbucket or Hugging Face takes no contribution |
-| 12 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md` | dedicated feedback repositories |
-| 13 | `../../../tools/maint_tools/docs-stack-status-misses-the-main-docs.md` | the main documentation falls weeks behind and nothing says so |
-| 14 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
+| 12 | `_sphinx_ai_assistant/a-shared-link-ends-with-the-server.md` | every restart ends all shared links and forgets who may take back what |
+| 13 | `_sphinx_ai_assistant/a-chat-ends-with-its-tab.md` | no list of earlier chats; one press or a closed tab ends them |
+| 14 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md`, steps 7-8 | a place takes ten lines of JSON, a copy that failed stays missing |
+| 15 | `_sphinx_ai_assistant/records-of-all-sites-are-kept-together.md` | ratings and given chats of all sites in one dataset |
+| 16 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
 
 The notes about the studios (`studio-…`, `studios-…`, `drafts-…`) touch the same scripts: one person at a
 time.

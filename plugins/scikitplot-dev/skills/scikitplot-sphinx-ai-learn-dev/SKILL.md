@@ -25,6 +25,7 @@ canonical content contract      -> _schema.py
 JSON -> RST                     -> _materialize.py
 directives, pages               -> _pages.py, _templates/learn/
 lists of records, their catalog -> _explorer.py, _static/explorer.js
+files of records, stores, copies -> _stores.py, _media.py, _media_cli.py, _static/media-player.js
 generation ids, feedback stats  -> _generation.py
 publication planning            -> _publication.py, _publication_cli.py, _publication_request_cli.py
 shared registries               -> _registry.py

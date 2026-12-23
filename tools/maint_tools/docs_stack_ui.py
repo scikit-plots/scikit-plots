@@ -115,6 +115,7 @@ VERBS = {
     "answer": (2, 2, "Let {0} answer `{1}`"),
     "answer-normally": (0, 0, "Let every service answer normally again"),
     "connection": (1, 1, "Switch the internet connection {0}"),
+    "play": (1, 1, "Press play on {0}"),
     "store": (2, 2, "Put `{1}` into the browser storage entry `{0}` (`name…`: into every entry that begins so; there must be one)"),
     "elsewhere": (2, 2, "In another tab, put `{1}` into the browser storage entry `{0}`"),
     "microphone": (1, 1, "Have a microphone at the computer: `{0}`"),
@@ -134,6 +135,7 @@ VERBS = {
     "sent-text": (2, 2, "→ what went to {0} contains `{1}`"),
     "not-sent-text": (2, 2, "→ what went to {0} does not contain `{1}`"),
     "fetched": (2, 2, "→ the page fetched {1} address(es) with `{0}` since it was opened"),
+    "comes-from": (2, 2, "→ {0} plays or is shown, and comes from an address with `{1}`"),
     "copied": (1, 1, "→ the clipboard holds `{0}`"),
     "downloaded": (1, 1, "→ a file named `{0}` was saved"),
     "new-tab": (1, 1, "→ a new tab opened at `{0}`"),
@@ -148,6 +150,7 @@ VERBS = {
 AIMED = (
     "see", "not-see", "click", "double-click", "click-if", "click-then", "hold", "point", "enabled", "disabled", "focus-in",
     "reachable", "whole", "fits", "high", "drag", "scroll", "compose", "fill", "choose", "says", "not-says", "holds", "count",
+    "play", "comes-from",
 )
 ROLES = (
     "button", "link", "textbox", "searchbox", "tab", "menuitem", "menuitemradio",
@@ -639,7 +642,8 @@ def build(out, template, root=ROOT, python=sys.executable):
     ----------
     out : pathlib.Path
         Receives ``main``, ``template`` and ``learn``, and the template with
-        ``many`` records and ``empty`` (``stack/records.py``).
+        ``many`` records, ``empty``, and with files in ``stores``
+        (``stack/records.py``).
     template : pathlib.Path
         Checkout of ``sphinx-ai-learn-template``: the AI Learn content.
     root : pathlib.Path
@@ -689,7 +693,7 @@ def build(out, template, root=ROOT, python=sys.executable):
     env = {**os.environ, "SPHINX_EXT_SOURCE": str(package / EXTENSIONS), "AI_PROXY_BASE": proxy,
            "FEEDBACK_PROXY_BASE": proxy, "PYTHONPATH": str(package)}
     grown = []
-    for name in ("many", "empty"):
+    for name in ("many", "empty", "stores"):
         copy = out / f"_{name}"
         shutil.rmtree(copy, ignore_errors=True)
         shutil.copytree(content, copy)
@@ -752,12 +756,12 @@ class Stack:
     """
 
     def __init__(self, python=sys.executable, root=ROOT):
-        self.python, self.root, self.running = python, root, []
+        self.python, self.root, self.running, self.work = python, root, [], None
 
     def __enter__(self):
         for port in (PROVIDER_PORT, PROXY_PORT):
             free(port)
-        work = Path(tempfile.mkdtemp(prefix="docs-stack-"))
+        work = self.work = Path(tempfile.mkdtemp(prefix="docs-stack-"))
         nowhere = "http://127.0.0.1:9"
         env = {name: value for name, value in os.environ.items()
                if not re.search(r"TOKEN|SECRET|API_KEY|PASSWORD", name)}
@@ -812,6 +816,7 @@ class Stack:
                 process.wait(10)
             except subprocess.TimeoutExpired:
                 process.kill()
+        shutil.rmtree(self.work, ignore_errors=True)
 
 
 class _Quiet(SimpleHTTPRequestHandler):
@@ -1194,6 +1199,20 @@ class Reader:
         found = sum(text in url for url in self.asked)
         if found != int(number):
             raise Failed(f"{found} address(es) with {text!r} were fetched, not {number}")
+
+    def do_play(self, target):
+        # The button of a recording is at its left end, that of a film in the middle.
+        found = self._use(target)
+        box, sound = found.bounding_box(), found.evaluate("element => element.tagName === 'AUDIO'")
+        found.click(position={"x": 28 if sound else box["width"] / 2, "y": box["height"] / 2})
+
+    def do_comes_from(self, target, text):
+        def address():
+            return self._find(target).first.evaluate(
+                "element => (element.tagName === 'IMG' ? element.complete && element.naturalWidth > 0 : element.currentTime > 0)"
+                " ? element.currentSrc : ''")
+
+        self._until(lambda: text in address(), lambda: f"{target} comes from {address()!r}, not from an address with {text!r}")
 
     def do_copied(self, text):
         self._until(lambda: text in self.page.evaluate("() => navigator.clipboard.readText()"),

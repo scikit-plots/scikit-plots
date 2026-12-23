@@ -41,14 +41,8 @@ from sphinx.util.osutil import relative_uri
 from .._search_variant import resolve_search_variant, search_variant_option
 from .._sphinx_collection.show_more import setup_show_more, show_more_option, way_of
 from ._materialize import page_count, page_size
-from ._pages import (
-    Component,
-    component,
-    lookup,
-    record_docname,
-    safe_json,
-    whiteboard_images,
-)
+from ._media import addresses, film, whiteboard_images
+from ._pages import Component, component, lookup, record_docname, safe_json
 
 #: The catalog in ``_static``. A script, not JSON: a browser loads it also for a
 #: page that was opened from a disk, where it refuses ``fetch``.
@@ -157,13 +151,15 @@ def _uses(records):
 
 
 def _picture(app, record):
-    """Return address, from the root of the site, and text of the first picture."""
+    """Return the places of the first picture, from the root of the site, and its text."""
     first = next(iter(whiteboard_images(record)), None)
     if not first:
-        return "", ""
-    path = first["image"].lstrip("/")
-    copied = app.env.images.get(path)
-    return f"{app.builder.imagedir}/{copied[1]}" if copied else path, first["alt"]
+        return (), ""
+    places = addresses(app._ai_learn_stores, record, first)
+    copied = app.env.images.get(places[0])
+    if copied:
+        places = (f"{app.builder.imagedir}/{copied[1]}", *places[1:])
+    return places, first["alt"]
 
 
 def describe(app, record, sources=(), users=()):
@@ -184,13 +180,16 @@ def describe(app, record, sources=(), users=()):
     Returns
     -------
     dict
-        Only what the record has. ``href`` and ``image`` are addresses from the
-        root of the site; ``original`` is the address of a source elsewhere.
+        Only what the record has. ``href``, ``image`` with its ``copies`` and the
+        places of a ``film`` are addresses from the root of the site, or on another
+        server; ``original`` is the address of a source elsewhere.
     """
     docname, users = record_docname(app, record), list(users)
     # A player of another site stands only where the site has switched them on.
-    video = app.config.ai_learn_media and record.get("media", {}).get("youtube_id", "")
-    image, alt = _picture(app, record)
+    youtube, reel = "", ()
+    if record["kind"] == "video":
+        youtube, reel = film(app._ai_learn_stores, record, app.config.ai_learn_media)
+    pictures, alt = _picture(app, record)
     counted = [
         f"{users.count(name)} {words.one if users.count(name) == 1 else words.many}"
         for name, words in KINDS.items()
@@ -209,9 +208,11 @@ def describe(app, record, sources=(), users=()):
             else record.get("url", "")
         ),
         "original": record.get("url", "") if record["kind"] == "source" else "",
-        "image": image,
+        "image": pictures[0] if pictures else "",
+        "copies": list(pictures[1:]),
         "alt": alt,
-        "embed": video and "https://www.youtube-nocookie.com/embed/" + video,
+        "embed": youtube and "https://www.youtube-nocookie.com/embed/" + youtube,
+        "film": list(reel),
         "sources": len(sources),
         "status": spoken(record.get("status", "")),
         "publisher": record.get("publisher", ""),
@@ -347,12 +348,14 @@ def list_context(app, docname, kind, offset=0):
     }
 
     def from_here(row):
-        near = {
-            field: relative_uri(here, row[field])
-            for field in ("href", "image")
-            if "://" not in row.get(field, "://")
-        }
-        return {**row, **near}
+        def near(address):
+            return address if "://" in address else relative_uri(here, address)
+
+        moved = {name: near(row[name]) for name in ("href", "image") if name in row}
+        for name in ("copies", "film"):
+            if name in row:
+                moved[name] = [near(address) for address in row[name]]
+        return {**row, **moved}
 
     return {
         "words": KINDS[kind],
