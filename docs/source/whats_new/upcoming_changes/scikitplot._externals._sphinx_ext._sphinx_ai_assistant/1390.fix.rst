@@ -1,0 +1,3 @@
+- The AI assistant keeps all its buttons in one row on every device, shows the
+  name of the model, and leaves room for the conversation in a low window, on a
+  phone held sideways and at a high zoom.
