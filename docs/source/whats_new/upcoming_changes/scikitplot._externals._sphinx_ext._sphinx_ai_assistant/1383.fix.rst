@@ -1,0 +1,3 @@
+- AI assistant: the page you are on goes with every question, not only with the
+  first one, and pinned pages go along on every page. Each has a small line above
+  the question field; its × leaves the page out.

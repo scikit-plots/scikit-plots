@@ -286,47 +286,6 @@ On 2026-12-22 the models of one provider seemed to be gone as soon as a second p
 
 </details>
 
-<details><summary><code>assistant.preview-page</code> (normal) See exactly what would be sent of the page</summary>
-
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
-
-1. Open the page *guide*
-2. Press the button **Open AI Assistant**
-3. Press the button **Preview Plotting a ROC curve**
-4. → `.ai-assistant-panel-attachment-preview-sheet` says `draws one line per class.`
-5. Press the button **Close attachment preview**
-6. → `.ai-assistant-panel-attachment-preview-sheet` is not visible
-
-</details>
-
-<details><summary><code>assistant.attach-menu</code> (normal) The + menu: take the page out and pin it</summary>
-
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
-
-1. Open the page *guide*
-2. Press the button **Open AI Assistant**
-3. Press the button **Add files or context**
-4. Press the menuitem **Remove current page…**
-5. → the button **Remove Plotting a ROC curve** is not visible
-6. Press the button **Add files or context**
-7. → the menuitem **Add files or photos…** is visible
-8. Press the key `Escape`
-9. → the menuitem **Add files or photos…** is not visible
-
-</details>
-
-<details><summary><code>assistant.pin-page</code> (normal) Pin the page for later questions</summary>
-
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
-
-1. Open the page *guide*
-2. Press the button **Open AI Assistant**
-3. Press the button **Add files or context**
-4. Press the menuitem **Pin current page…**
-5. → `.ai-assistant-notification` says `Current page saved as a pin`
-
-</details>
-
 <details><summary><code>assistant.activity</code> (normal) See what was done for an answer</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
@@ -434,20 +393,6 @@ On 2026-12-22 the models of one provider seemed to be gone as soon as a second p
 6. Press the button **Feedback options**
 7. Press the button **Show detailed feedback form**
 8. → the button **Excellent! (+5)** is visible
-
-</details>
-
-<details><summary><code>assistant.remove-page</code> (edge) Without the page the question goes alone</summary>
-
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
-
-1. Open the page *guide*
-2. Press the button **Open AI Assistant**
-3. Press the button **Remove Plotting a ROC curve**
-4. Type into the field **Your question**: `What is 2 + 2?`
-5. Press the key `Enter`
-6. → `#ai-assistant-panel-body` says `of the test model.`
-7. → what went to the chat service does not contain `draws one line per class`
 
 </details>
 

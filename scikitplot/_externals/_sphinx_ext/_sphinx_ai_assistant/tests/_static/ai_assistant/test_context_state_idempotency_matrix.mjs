@@ -1,6 +1,6 @@
-// Run 98 regression: exhaustive saved-source/current-default state matrix plus
-// idempotency/race hardening. Run 109 supersedes persistent transport: saved
-// pins may persist, while PAGE/MD staging is consumed after each Send.
+// The settings about pages and the conversation when storage is blocked, when
+// they are pressed twice, and when a page is pinned while something else happens.
+// What goes with a question: test_pages_go_along.mjs.
 import fs from 'node:fs';
 const src = fs.readFileSync(process.argv[2], 'utf8');
 let passed = 0, failed = 0;
@@ -18,13 +18,10 @@ function extract(name) {
 
 const enabledSrc = extract('_currentPageContextEnabled');
 const setCurrentSrc = extract('_setCurrentPageContextInTab');
-const shelfSrc = extract('_contextShelfItems');
-const outboundSrc = extract('_privacyPrepareDocumentationContext');
 const pinRevisionSrc = extract('_pageContextPinRevision');
 const invalidatePinSrc = extract('_invalidatePageContextPin');
 const pinSrc = extract('_pinCurrentPageContext');
 const removePinSrc = extract('_removePinnedPageContext');
-const removeCurrentSrc = extract('_removeCurrentPageFromConversationContext');
 const clearSrc = extract('clearConversation');
 
 ok(src.includes('var _currentPageContextPermissionMemory = null'), 'current-page preference has an in-memory fallback');
@@ -35,16 +32,9 @@ ok(src.includes('var _pageContextPinRevisions = Object.create(null)'), 'page pin
 ok(pinSrc.includes('expectedConversationGeneration') && pinSrc.includes('expectedPinRevision'), 'async pin captures both conversation and URL revision guards');
 ok(pinSrc.includes("throw new Error('PAGE_CONTEXT_PIN_STALE')"), 'stale async pin completion is explicitly cancellable');
 ok(removePinSrc.includes('_invalidatePageContextPin(target)'), 'unpin invalidates an in-flight pin for the same page');
-ok(!removeCurrentSrc.includes('_invalidatePageContextPin(target)') && removeCurrentSrc.includes('_setPageContextConsumed(target, true, true)'), 'one-turn page unstage does not mutate or invalidate the saved pin lifecycle');
 ok(clearSrc.includes('_pageContextConversationGeneration += 1'), 'New Chat invalidates every prior async page-context mutation');
 ok(clearSrc.includes('_pageContextPinRevisions = Object.create(null)'), 'New Chat resets URL-scoped pin revisions');
 ok(src.includes("err.message === 'PAGE_CONTEXT_PIN_STALE'"), 'stale pin cancellation does not produce a false failure toast');
-ok(src.includes('Conversation persistence is disabled by site configuration.'), 'pin notification does not tell readers to enable a site-disabled persistence feature');
-ok(src.includes('Save a bounded Markdown snapshot and stage it once. Turn on Remember conversation to retain the saved source after navigation.'), 'pin menu copy distinguishes saved-source persistence from one-turn staging');
-ok(src.includes('Conversation persistence is disabled by site configuration.'), 'pin menu copy reflects site-disabled persistence authority');
-ok(shelfSrc.includes('_currentPageContextActive()') && outboundSrc.includes('_currentPageContextActive()'), 'visible shelf and outbound context share one active-page authority');
-ok(shelfSrc.includes('if (currentActive && sourceUrl === currentUrl) return'), 'visible shelf deduplicates current+pin identity after consumed-state filtering');
-ok(outboundSrc.includes('if (currentActive && sourceUrl === currentUrl) return'), 'outbound context deduplicates current+pin identity identically after consumed-state filtering');
 
 // ----- Storage-unavailable preference fallback -----
 {
@@ -59,7 +49,6 @@ var _currentPageContextPermissionMemory = null;
 function _cfg(){ return { panelCurrentPageContext: true }; }
 function _currentContextPageUrl(){ return 'https://docs.test/A.html'; }
 function _setCurrentPageContextExcluded(){ return false; }
-function _stagePageContextForNextTurn(){}
 function _prepareCurrentPageContextItem(){ return Promise.resolve({}); }
 function _renderComposerAttachments(){}
 var document = { getElementById(){ return null; } };
@@ -92,19 +81,17 @@ ok(enabledFn() === false, 'when storage becomes readable, explicit stored tab pr
   var _CONVERSATION_ID_KEY='conv';
   var _TRANSCRIPT_KEY='transcript', _DRAFT_KEY = 'ai-assistant-draft', _FEEDBACK_STATE_KEY = 'feedback';
   var _TRANSCRIPT_COUNT_KEY = 'ai-assistant-transcript-count';
-  var _PINNED_PAGE_CONTEXT_KEY='pins', _CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY='exclusions', _CONSUMED_PAGE_CONTEXT_KEY='consumed';
+  var _PINNED_PAGE_CONTEXT_KEY='pins', _CURRENT_PAGE_CONTEXT_EXCLUSIONS_KEY='exclusions';
   var _conversationId='conv-live';
   let loads=0, saves=0, deletes=[];
   function _cfg(){ return {panelPersist:true}; }
   function _loadPinnedPageContexts(){ loads++; return [{sourceUrl:'A'}]; }
   function _loadCurrentPageContextExclusions(){ loads++; return []; }
-  function _loadConsumedPageContexts(){ loads++; return {}; }
   function _saveTranscript(){ saves++; }
   const _transcript = []; function _unkeepAnswerFiles(){} function _answerFileKeys(){ return []; }
   function _saveFeedbackState(){ saves++; }
   function _savePinnedPageContexts(){ saves++; }
   function _saveCurrentPageContextExclusions(){ saves++; }
-  function _saveConsumedPageContexts(){ saves++; }
   function _ssSet(k,v){ storage.set(k,String(v)); }
   function _ssDel(k){ storage.delete(k); deletes.push(k); }
   var document={getElementById(){return null;}};
@@ -112,57 +99,28 @@ ok(enabledFn() === false, 'when storage becomes readable, explicit stored tab pr
   const setRememberFn=eval('('+rememberSrc+')');
   setRememberFn(true);
   ok(storage.get('remember-pref')==='true', 'Remember OFF→ON stores explicit ON permission');
-  ok(loads===3 && saves===5, 'Remember ON hydrates saved pins, exclusions, and consumed one-turn state before saving conversation state');
+  ok(loads===2 && saves===4, 'Remember ON reads the pins and the pages left out before it saves');
   ok(storage.get('ctx-pref')==='false', 'Remember toggle does not mutate independent current-page ON/OFF preference');
   const savesAfterFirstOn=saves;
   setRememberFn(true);
-  ok(storage.get('remember-pref')==='true' && saves===savesAfterFirstOn+5, 'repeated Remember ON is state-idempotent and safely refreshes persistence');
+  ok(storage.get('remember-pref')==='true' && saves===savesAfterFirstOn+4, 'repeated Remember ON is state-idempotent and safely refreshes persistence');
   setRememberFn(false);
   ok(storage.get('remember-pref')==='false', 'Remember ON→OFF stores explicit OFF permission');
-  ok(!storage.has('pins') && !storage.has('exclusions') && !storage.has('consumed'), 'Remember OFF removes persisted page-source and consumed-transport state');
+  ok(!storage.has('pins') && !storage.has('exclusions'), 'Remember OFF removes the pins and the pages left out');
   ok(storage.get('ctx-pref')==='false', 'Remember OFF leaves current-page preference untouched');
   const deleteCount=deletes.length;
   setRememberFn(false);
-  // Nine: the unsent question goes too. The transcript integrity marker is pruned with the
+  // Eight: the unsent question goes too. The transcript integrity marker is pruned with the
   // transcript it describes. A marker left behind would make the next restore
   // compare a fresh conversation against a stale expected length and report a
   // shortfall that never happened.
-  ok(storage.get('remember-pref')==='false' && deletes.length===deleteCount+9 && deletes.includes('ai-assistant-draft'), 'repeated Remember OFF remains state-idempotent while pruning persisted conversation state');
+  ok(storage.get('remember-pref')==='false' && deletes.length===deleteCount+8 && deletes.includes('ai-assistant-draft'), 'repeated Remember OFF remains state-idempotent while pruning persisted conversation state');
   ok(deletes.includes('ai-assistant-transcript-count'), 'the transcript integrity marker is pruned alongside the transcript');
   setRememberFn(true);
   ok(storage.get('remember-pref')==='true', 'Remember OFF→ON can be re-enabled after repeated OFF without corrupting control state');
 }
 
-// ----- Four-state visibility/context matrix -----
 function norm(v){ return String(v || '').split('#')[0].split('?')[0]; }
-function matrixState({remember, current, page='B', storedPins=['A'], livePins=[]}) {
-  // A fresh navigation document has only persisted pins when Remember is ON.
-  const pins = (remember ? storedPins : livePins).map(name => ({
-    kind:'page', contextRole:'pinned', name,
-    sourceUrl:`https://docs.test/${name}.html`, text:`${name} context`
-  }));
-  const currentUrl = `https://docs.test/${page}.html`;
-  const visible = [];
-  if (current) visible.push({kind:'page', contextRole:'current', name:page, sourceUrl:currentUrl});
-  for (const p of pins) {
-    if (current && norm(p.sourceUrl) === norm(currentUrl)) continue;
-    visible.push(p);
-  }
-  const outbound = visible.filter(x => x.kind === 'page').map(x => `${x.contextRole}:${x.name}`);
-  return {visible, outbound};
-}
-let m = matrixState({remember:false,current:false,storedPins:['A']});
-ok(m.visible.length === 0, 'matrix OFF/OFF: no current page and no previous persisted pins after navigation');
-m = matrixState({remember:false,current:true,storedPins:['A'],page:'B'});
-ok(m.visible.map(x=>x.contextRole+':'+x.name).join(',') === 'current:B', 'matrix Remember OFF / Current ON: only new live current page is present after navigation');
-m = matrixState({remember:true,current:false,storedPins:['A','C'],page:'B'});
-ok(m.visible.map(x=>x.name).join(',') === 'A,C', 'matrix Remember ON / Current OFF: all previous pins are visible without a PAGE card');
-m = matrixState({remember:true,current:true,storedPins:['A','C'],page:'B'});
-ok(m.visible.map(x=>x.contextRole+':'+x.name).join(',') === 'current:B,pinned:A,pinned:C', 'matrix ON/ON: current page plus all previous pins are visible');
-m = matrixState({remember:true,current:true,storedPins:['B','A'],page:'B'});
-ok(m.visible.map(x=>x.contextRole+':'+x.name).join(',') === 'current:B,pinned:A', 'matrix ON/ON: current page already pinned is represented once');
-ok(m.outbound.join(',') === 'current:B,pinned:A', 'matrix ON/ON: outbound context matches visible deduplicated shelf');
-
 // ----- Async pin race runtime using the production functions -----
 {
 var _pageContextConversationGeneration = 0;
@@ -184,7 +142,6 @@ function _sanitizePinnedPageContext(raw){
   return { ...raw, id:'page:'+norm(raw.sourceUrl), kind:'page', contextRole:'pinned', sourceUrl:norm(raw.sourceUrl), previewText:raw.text };
 }
 function _savePinnedPageContexts(){ saveCount++; }
-function _stagePageContextForNextTurn(){}
 function _renderComposerAttachments(){ renderCount++; }
 const _pageContextPinRevision = eval('(' + pinRevisionSrc + ')');
 const _invalidatePageContextPin = eval('(' + invalidatePinSrc + ')');

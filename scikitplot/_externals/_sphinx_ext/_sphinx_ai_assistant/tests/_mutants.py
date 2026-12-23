@@ -128,7 +128,7 @@ MUTANTS: list[dict[str, str]] = [
             "A silent redaction protects the secret and leaves the reader "
             "never learning their key is published on the page."
         ),
-        "find": "        _announceRedaction(_redacted.findings);\n",
+        "find": "        _tellAboutPage(_redactionSummary(_redacted.findings));\n",
         "replace": "",
         "harness": "_static/ai_assistant/test_untrusted_context.mjs",
     },

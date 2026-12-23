@@ -87,21 +87,6 @@
    ]
   },
   {
-   "id": "assistant.remove-page",
-   "title": "Without the page the question goes alone",
-   "kind": "edge",
-   "effect": "model",
-   "steps": [
-    "open | guide",
-    "click | button: Open AI Assistant",
-    "click | button: Remove Plotting a ROC curve",
-    "fill | label: Your question | What is 2 + 2?",
-    "press | Enter",
-    "says | css: #ai-assistant-panel-body | of the test model.",
-    "not-sent-text | chat | draws one line per class"
-   ]
-  },
-  {
    "id": "assistant.other-model",
    "title": "Another model answers after it is chosen",
    "kind": "normal",
@@ -626,47 +611,6 @@
     "click | button: Share this page",
     "click | button: Copy link",
     "copied | guide.html"
-   ]
-  },
-  {
-   "id": "assistant.preview-page",
-   "title": "See exactly what would be sent of the page",
-   "kind": "normal",
-   "steps": [
-    "open | guide",
-    "click | button: Open AI Assistant",
-    "click | button: Preview Plotting a ROC curve",
-    "says | css: .ai-assistant-panel-attachment-preview-sheet | draws one line per class.",
-    "click | button: Close attachment preview",
-    "not-see | css: .ai-assistant-panel-attachment-preview-sheet"
-   ]
-  },
-  {
-   "id": "assistant.attach-menu",
-   "title": "The + menu: take the page out and pin it",
-   "kind": "normal",
-   "steps": [
-    "open | guide",
-    "click | button: Open AI Assistant",
-    "click | button: Add files or context",
-    "click | menuitem: Remove current page…",
-    "not-see | button: Remove Plotting a ROC curve",
-    "click | button: Add files or context",
-    "see | menuitem: Add files or photos…",
-    "press | Escape",
-    "not-see | menuitem: Add files or photos…"
-   ]
-  },
-  {
-   "id": "assistant.pin-page",
-   "title": "Pin the page for later questions",
-   "kind": "normal",
-   "steps": [
-    "open | guide",
-    "click | button: Open AI Assistant",
-    "click | button: Add files or context",
-    "click | menuitem: Pin current page…",
-    "says | css: .ai-assistant-notification | Current page saved as a pin"
    ]
   },
   {

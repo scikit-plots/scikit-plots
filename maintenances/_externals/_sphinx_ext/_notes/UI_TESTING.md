@@ -213,6 +213,7 @@ Only on this computer: `many`, the template with sixteen topics; `empty`, the te
 | audios |  | [learn-ai/audios/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/audios/index.html) | [learn-ai/audios/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/audios/index.html) |
 | bookmarks |  | [learn-ai/bookmarks/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/bookmarks/index.html) | [learn-ai/bookmarks/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/bookmarks/index.html) |
 | completed |  | [learn-ai/collections/completed/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/collections/completed/index.html) | [learn-ai/collections/completed/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/collections/completed/index.html) |
+| contact | local build only |  | local build only |
 | guide | local build only |  | local build only |
 | home | [index.html](https://scikit-plots.github.io/dev/index.html) | [index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/index.html) | [index.html](https://scikit-plots-learn.readthedocs.io/en/latest/index.html) |
 | hostile | local build only |  | local build only |

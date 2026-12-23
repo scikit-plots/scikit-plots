@@ -19533,18 +19533,51 @@ a.ai-assistant-panel-ep-route-url:focus-visible {
     letter-spacing: 0.035em;
 }
 
-/* Visible documentation-context cards share the attachment shelf while
- * remaining semantically distinct from one-turn file uploads. */
-.ai-assistant-panel-attachment-tile[data-kind="page"] .ai-assistant-panel-attachment-card {
-    background: color-mix(in srgb, var(--pst-color-primary, #2980b9) 5%, var(--pst-color-surface, #fff));
-    border-color: color-mix(in srgb, var(--pst-color-primary, #2980b9) 30%, var(--pst-color-border, #d8dce1));
+/* The pages that go with the questions: always there, so a line for each and not a card. */
+.ai-assistant-panel-pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    max-height: 5.8rem;
+    overflow-y: auto;
+    padding: 0.45rem 0.55rem 0;
 }
-.ai-assistant-panel-attachment-tile[data-context-role="current"] .ai-assistant-panel-attachment-card {
-    border-style: dashed;
+.ai-assistant-panel-pages[hidden] { display: none; }
+.ai-assistant-panel-page-chip {
+    display: inline-flex;
+    align-items: stretch;
+    max-width: 100%;
+    height: 1.75rem;
+    border: 1px solid var(--pst-color-border, var(--color-foreground-border, #d8dce1));
+    border-radius: 0.45rem;
+    color: var(--pst-color-text-muted, var(--color-foreground-secondary, #57606a));
+    font-size: 0.75rem;
 }
-.ai-assistant-panel-attachment-tile[data-kind="page"] .ai-assistant-panel-attachment-card-badge {
-    background: color-mix(in srgb, var(--pst-color-primary, #2980b9) 12%, transparent);
-    color: var(--pst-color-primary, var(--color-brand-primary, #2980b9));
+.ai-assistant-panel-page-chip button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.ai-assistant-panel-page-chip button:hover { color: var(--pst-color-text-base, var(--color-foreground-primary, #1f2328)); }
+.ai-assistant-panel-page-chip .ai-assistant-panel-page-chip-name { gap: 0.35rem; min-width: 0; padding: 0 0.5rem; }
+.ai-assistant-panel-page-chip-name:not(:last-child) { padding-inline-end: 0.15rem; }
+.ai-assistant-panel-page-chip-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-assistant-panel-page-chip .ai-assistant-panel-page-chip-leave { flex: none; width: 1.75rem; }
+.ai-assistant-panel-page-chip svg { flex: none; width: 0.85rem; height: 0.85rem; }
+.ai-assistant-panel-bubble--user .ai-assistant-panel-pages { padding: 0 0 0.4rem; }
+.ai-assistant-panel-bubble--user .ai-assistant-panel-page-chip { border-color: currentColor; color: inherit; }
+.ai-assistant-panel-bubble--user .ai-assistant-panel-page-chip button:hover { color: inherit; text-decoration: underline; }
+@media (pointer: coarse) {
+    .ai-assistant-panel-pages { max-height: 6.5rem; }
+    .ai-assistant-panel-page-chip { height: 2.75rem; }
+    .ai-assistant-panel-page-chip .ai-assistant-panel-page-chip-leave { width: 2.75rem; }
 }
 .ai-assistant-panel-page-context-note {
     border-inline-start: 3px solid color-mix(in srgb, var(--pst-color-primary, #2980b9) 45%, transparent);

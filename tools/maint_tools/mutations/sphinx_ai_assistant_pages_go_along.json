@@ -1,0 +1,89 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_pages_go_along or test_untrusted_context or test_slash_command_anywhere_actions or test_privacy_preflight"
+  ],
+  "mutations": [
+    {
+      "label": "a pinned page that is left out comes back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var unpinned = _removePinnedPageContext(target);\n",
+      "new": "        var unpinned = false;\n"
+    },
+    {
+      "label": "a page that was left out goes anyway",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        return _currentPageContextEnabled() && !_isCurrentPageContextExcluded(_currentContextPageUrl());",
+      "new": "        return _currentPageContextEnabled();"
+    },
+    {
+      "label": "a pinned page goes twice on its own page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (currentActive && sourceUrl === currentUrl) return;\n            sources.push(item);",
+      "new": "            sources.push(item);"
+    },
+    {
+      "label": "a pinned page is shown twice on its own page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!sourceUrl || (currentActive && sourceUrl === currentUrl)) return;",
+      "new": "            if (!sourceUrl) return;"
+    },
+    {
+      "label": "pinned pages stay at home",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            sources.push(item);\n        });\n",
+      "new": "        });\n"
+    },
+    {
+      "label": "the rest of an answer gets the page that is open now",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        var currentActive = pages ? pages.indexOf(currentUrl) >= 0 : _currentPageContextActive();",
+      "new": "        var currentActive = _currentPageContextActive();"
+    },
+    {
+      "label": "the rest of an answer gets pages that its question did not have",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!sourceUrl || (pages && pages.indexOf(sourceUrl) < 0)) return;",
+      "new": "            if (!sourceUrl) return;"
+    },
+    {
+      "label": "switching pages on leaves out the one the reader sees",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _setCurrentPageContextExcluded(_currentContextPageUrl(), false, false);\n",
+      "new": ""
+    },
+    {
+      "label": "a warning comes with every question",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (told[i].textContent === text && told[i].getAttribute('data-page') === page) return;\n",
+      "new": ""
+    },
+    {
+      "label": "a warning about one page hides that of another",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "told[i].textContent === text && told[i].getAttribute('data-page') === page",
+      "new": "told[i].textContent === text"
+    },
+    {
+      "label": "the reader is asked about the same page every time",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "page_context: reviewed ? '' : preparedPageContext.text",
+      "new": "page_context: preparedPageContext.text"
+    },
+    {
+      "label": "adding a page with the setting off does nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            else _setCurrentPageContextInTab(true);\n",
+      "new": ""
+    }
+  ]
+}

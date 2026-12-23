@@ -45,12 +45,9 @@ ok(match(files,'files'),'non-leading command word can filter');
 ok(match(files,'photo'),'keyword prefix filters file action');
 ok(!match(files,'pin'),'unrelated command is excluded');
 
-const defs=extract('_localSlashCommandDefinitions');
 ok(src.indexOf("id: 'add-current-page-context'") < src.indexOf("id: 'pin-current-page'"),'current-page command precedes pin in static registry');
 ok(src.indexOf("id: 'pin-current-page'") < src.indexOf("id: 'add-files'"),'pin precedes files in static registry');
 ok(src.indexOf("id: 'add-files'") < src.indexOf("id: 'skill-creator'"),'files precede skill creator in static registry');
-ok(defs.includes("current.badge = currentStaged ? 'Staged' : 'Context'"),'current context exposes one-turn staged state badge');
-ok(defs.includes("pin.badge = currentPinned ? (currentConsumed ? 'Saved' : 'Staged') : 'Save'"),'pin command distinguishes saved source from one-turn staged state');
 ok(src.includes("badge: 'Local'"),'file picker exposes local-only badge in static command catalog');
 
 const replaceSrc=extract('_replaceActiveSlashCommand');
@@ -60,22 +57,46 @@ const removeSrc=extract('_removeActiveSlashPhrase');
 ok(removeSrc.includes('value.slice(0, active.start) + value.slice(active.end)'),'executing a utility removes only its slash phrase');
 
 const execSrc=extract('_executeSlashCommand');
-ok(execSrc.includes("commandId === 'add-current-page-context'") && execSrc.includes('_addCurrentPageContextFromCommand()'),'current-page command routes to local context authority');
-ok(execSrc.includes("commandId === 'pin-current-page'") && execSrc.includes('_pinCurrentPageFromCommand()'),'pin command routes to local pin authority');
+ok(execSrc.includes("commandId === 'add-current-page-context'") && execSrc.includes('_addThisPage()'),'current-page command routes to local context authority');
+ok(execSrc.includes("commandId === 'pin-current-page'") && execSrc.includes('_pinThisPage()'),'pin command routes to local pin authority');
 ok(execSrc.includes("commandId === 'add-files'") && execSrc.includes('_openAttachmentPicker()'),'file command routes directly to native picker');
 ok(execSrc.includes("commandId === 'skill-creator'") && execSrc.includes('_requestSkillGeneratorOpen'),'skill command routes to Skill Studio');
 ok(execSrc.includes("var goal = String(remaining.text || '').trim()"),'surrounding composer draft becomes Skill Creator goal');
 ok(execSrc.includes('selectComposerFiles: true'),'Skill Creator keeps staged composer files selected');
 ok(!execSrc.includes('fetch('),'local slash execution introduces no network authority');
 
-const addCtxSrc=extract('_addCurrentPageContextFromCommand');
-ok(addCtxSrc.includes("'Current page is already staged for the next question.'"),'Add current page is idempotent when already staged');
-ok(addCtxSrc.includes('_setCurrentPageContextInTab(true)'),'Add current page can enable the existing tab preference when globally off');
-ok(addCtxSrc.includes('_setCurrentPageContextExcluded(sourceUrl, false, false)'),'Add current page reverses a per-page exclusion');
-const pinSrc=extract('_pinCurrentPageFromCommand');
-ok(pinSrc.includes("'Current page is already pinned and staged for the next question.'"),'Pin current page is idempotent when already pinned and staged');
-ok(pinSrc.includes('_pinCurrentPageContext()'),'Pin uses canonical async pin lifecycle');
-ok(pinSrc.includes("err.message === 'PAGE_CONTEXT_PIN_STALE'"),'Pin respects stale async cancellation authority');
+// The command and the entry of the menu "+" are one function.
+for (const name of ['_addThisPage', '_pinThisPage']) {
+  ok(src.split(name + '();').length === 3, name + ' is what the command and the menu call');
+}
+{
+  const said = [];
+  let goes = false, on = false, pinned = false, outcome = null;
+  const run = new Function('api', `with (api) {
+    var _PINNED_PAGE_CONTEXT_MAX_ITEMS = 6, currentPageItem = {};
+    ${extract('_addThisPage')}
+    ${extract('_pinThisPage')}
+    return { add: _addThisPage, pin: _pinThisPage };
+  }`)({
+    _currentPageContextActive: () => goes, _currentPageContextEnabled: () => on, _currentContextPageUrl: () => 'u',
+    _setCurrentPageContextExcluded: () => { goes = true; }, _setCurrentPageContextInTab: () => { on = goes = true; },
+    _prepareCurrentPageContextItem: () => Promise.resolve(), _renderComposerAttachments() {}, _syncCurrentPageAttachMenuItem() {},
+    _findPinnedPageContext: () => pinned, _persistEnabled: () => true, showNotification: text => said.push(text),
+    _pinCurrentPageContext: () => outcome ? Promise.reject(new Error(outcome)) : Promise.resolve(pinned = true),
+  });
+  const rest = () => new Promise(resolve => setTimeout(resolve));
+  run.add(); run.add();
+  ok(on && goes && said.join('|') === 'This page goes with your questions now.|This page goes with your questions already.', 'adding a page with the setting off, and twice');
+  goes = false; said.length = 0; run.add();
+  ok(goes && said.length === 1, 'adding a page that was left out');
+  said.length = 0; run.pin(); await rest(); run.pin(); await rest();
+  ok(said.join('|') === 'Pinned. This page also goes along when you open other pages.|This page is pinned already.', 'pinning, and twice');
+  for (const [error, text] of [['PINNED_PAGE_CONTEXT_LIMIT', 'More than 6 pages cannot be pinned. Unpin one first.'],
+    ['CURRENT_PAGE_CONTEXT_EMPTY', 'This page could not be pinned.'], ['PAGE_CONTEXT_PIN_STALE', '']]) {
+    pinned = false; outcome = error; said.length = 0; run.pin(); await rest();
+    ok(said.join('|') === text, error + ' is told in words');
+  }
+}
 
 const renderSrc=extract('_renderSlashCommandPalette');
 const rowBuilderSrc=extract('_buildSlashCommandPaletteRows');
