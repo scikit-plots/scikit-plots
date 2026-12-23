@@ -10,7 +10,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 1. Open the page *topics*
 2. Type into the searchbox **Search**: `gaussian`
 3. Press the key `Enter`
-4. → `section#topics` says `Showing 1 of 1 matching topic`
+4. → `section#topics` says `1 topic matches “gaussian”`
 5. → `section#topics` says `Gaussian Processes`
 6. → `section#topics` does not say `Bayesian linear regression`
 
@@ -359,7 +359,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 3. Choose `Machine Learning` in the field **Category…**
 4. Press `[data-explorer-search]`
 5. → the address contains `category=`
-6. Press the button **Reset**
+6. Press the button **Clear search and filters**
 7. → `section#topics` says `Bayesian Regression`
 
 </details>
@@ -542,18 +542,6 @@ End`
 7. Wait 1.5 s
 8. → 1 request(s) went to the publication service since the page was opened
 9. → what went to the publication service contains `Clear.`
-
-</details>
-
-<details><summary><code>learn.explore-nothing</code> (edge) A search without a result says so</summary>
-
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
-
-1. Open the page *topics*
-2. Type into the searchbox **Search**: `zzzzzz`
-3. Press the key `Enter`
-4. → `section#topics` says `Showing 0 of 0 matching topics`
-5. → `section#topics` does not say `Gaussian Processes`
 
 </details>
 

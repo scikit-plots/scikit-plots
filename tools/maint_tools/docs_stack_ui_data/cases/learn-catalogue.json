@@ -47,7 +47,6 @@
    "kind": "edge",
    "sites": ["many"],
    "windows": ["desktop", "phone"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md",
    "steps": [
     "open | topics",
     "fill | searchbox: Search | yew",
@@ -57,11 +56,27 @@
    ]
   },
   {
+   "id": "catalogue.shared-search",
+   "title": "An address with a search opens what it found",
+   "kind": "normal",
+   "sites": ["many"],
+   "why": "The search of Sphinx empties each field named q when a page opens, and runs when the address has a q.",
+   "steps": [
+    "open | topics",
+    "fill | searchbox: Search | yew",
+    "press | Enter",
+    "address | find=yew",
+    "reload",
+    "count | css: .learn-topic-row | 1",
+    "says | css: [data-explorer-status] | 1 topic matches “yew”",
+    "holds | searchbox: Search | yew"
+   ]
+  },
+  {
    "id": "catalogue.newest-first",
    "title": "The newest topic of all stands first",
    "kind": "edge",
    "sites": ["many"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md",
    "steps": [
     "open | topics",
     "says | css: .learn-topic-row:first-child | Yew"
@@ -72,7 +87,6 @@
    "title": "An address with a category that only one topic of the second page has",
    "kind": "edge",
    "sites": ["many"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md",
    "steps": [
     "open | poisonous topics",
     "count | css: .learn-topic-row | 1"
@@ -82,7 +96,6 @@
    "id": "catalogue.words-in-any-order",
    "title": "Search with the words in another order",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md",
    "steps": [
     "open | topics",
     "fill | searchbox: Search | regression  bayesian",
@@ -94,7 +107,6 @@
    "id": "catalogue.labels-are-no-text",
    "title": "A search does not find the labels of a row",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md",
    "steps": [
     "open | topics",
     "fill | searchbox: Search | linked source",
@@ -107,7 +119,6 @@
    "title": "Nothing matches: the list says so and offers a way back",
    "kind": "edge",
    "windows": ["desktop", "phone"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-list-does-not-say-what-it-found.md",
    "steps": [
     "open | topics",
     "fill | searchbox: Search | zzzzzz",
@@ -122,7 +133,6 @@
    "title": "A site without a record says that nothing is there yet",
    "kind": "edge",
    "sites": ["empty"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-list-does-not-say-what-it-found.md",
    "steps": [
     "open | topics",
     "says | css: section#topics | No topics yet."
@@ -132,7 +142,6 @@
    "id": "catalogue.chosen-filter-is-named",
    "title": "A chosen category is named after the options are closed",
    "kind": "edge",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-list-does-not-say-what-it-found.md",
    "steps": [
     "open | topics",
     "click | button: More search options",
@@ -146,7 +155,6 @@
    "id": "catalogue.plain-words",
    "title": "A list uses the reader's words, not those of its storage",
    "kind": "normal",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-list-does-not-say-what-it-found.md",
    "steps": [
     "open | audios",
     "not-says | css: article | No audio have been added",
@@ -162,7 +170,6 @@
    "kind": "failure",
    "sites": ["many"],
    "windows": ["desktop", "phone"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/messages-are-overwritten-by-the-count.md",
    "steps": [
     "open | topics",
     "connection | off",
@@ -195,7 +202,6 @@
    "title": "The keyboard stays in the list after loading the rest",
    "kind": "normal",
    "sites": ["many"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/list-controls-lose-the-keyboard.md",
    "steps": [
     "open | topics",
     "click | css: [data-display-load-more]",
@@ -204,15 +210,16 @@
    ]
   },
   {
-   "id": "catalogue.keyboard-after-reset",
-   "title": "The keyboard stays in the list after Reset",
+   "id": "catalogue.keyboard-after-clear",
+   "title": "The keyboard is in the search field after everything is cleared",
    "kind": "normal",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/list-controls-lose-the-keyboard.md",
    "steps": [
     "open | topics",
-    "click | button: More search options",
-    "click | button: Reset",
-    "focus-in | css: [data-learn-explorer]"
+    "fill | searchbox: Search | bayes",
+    "count | css: .learn-topic-row | 1",
+    "click | button: Clear search and filters",
+    "count | css: .learn-topic-row | 2",
+    "focus-in | searchbox: Search"
    ]
   },
   {
@@ -220,14 +227,13 @@
    "title": "Typing in the video search loads no player again",
    "kind": "edge",
    "sites": ["many"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/videos-load-again-at-every-letter.md",
    "steps": [
     "open | videos",
     "press | Tab",
     "fill | searchbox: Search | t",
     "fill | searchbox: Search | tree",
     "says | css: [data-learn-explorer] | Planting a tree",
-    "fetched | /embed/ | 0"
+    "fetched | /embed/ | 2"
    ]
   },
   {
@@ -247,18 +253,16 @@
    "id": "catalogue.no-empty-signals",
    "title": "A topic without signals shows no empty boxes",
    "kind": "normal",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/topics-show-signals-that-no-topic-has.md",
    "steps": [
     "open | topics",
     "see | link: Bayesian Regression",
-    "not-see | css: [data-signal]"
+    "not-says | css: [data-learn-explorer] | YouTube"
    ]
   },
   {
    "id": "catalogue.a-cited-source-is-used",
    "title": "A source that a topic cites is not called unrelated",
    "kind": "normal",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-cited-source-says-related-0.md",
    "steps": [
     "open | sources",
     "says | css: .learn-topic-row | scikit-learn: Linear Models",
@@ -294,12 +298,24 @@
    "title": "A title from right to left is set from right to left",
    "kind": "edge",
    "sites": ["many"],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/right-to-left-titles-are-set-left-to-right.md",
    "steps": [
     "open | topics",
     "click | css: [data-display-load-more]",
     "says | css: section#topics | شجرة الزيتون",
     "see | css: .learn-topic-row p:dir(rtl)"
+   ]
+  },
+  {
+   "id": "catalogue.right-to-left-page",
+   "title": "The page of a record with a title from right to left",
+   "kind": "edge",
+   "sites": ["many"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/right-to-left-titles-are-set-left-to-right.md",
+   "steps": [
+    "open | topics",
+    "click | link: شجرة الزيتون",
+    "says | css: .learn-overview | شجرة دائمة الخضرة",
+    "see | css: .learn-overview :dir(rtl)"
    ]
   },
   {

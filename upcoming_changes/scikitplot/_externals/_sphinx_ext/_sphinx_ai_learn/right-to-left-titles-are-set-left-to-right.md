@@ -22,7 +22,7 @@ Confuses: a sentence that mixes scripts is read in the wrong order. The template
 
 ## Current evidence
 
-Main commit `add5799f`, Chrome, test site *many*, topic "شجرة الزيتون". Seen twice: the computed `direction` of title and summary is `ltr`. The same in cards, collections and the head of a record.
+Main commit `add5799f`, Chrome, test site *many*, topic "شجرة الزيتون". Seen twice: the computed `direction` of title and summary is `ltr` in the head of a record, in the cards of a section and in collections. Lists are repaired.
 
 ## Root cause / current understanding
 
@@ -34,11 +34,11 @@ The templates print the text of a record without `dir`. The page's language deci
 
 ## Affected paths and ownership
 
-`topic-explorer.html`, `catalog-explorer.html`, `card.html`, `media-card-start.html`, `overview.html`; `makeItem` in `topic.js`. The Assistant has its own note, `text-direction-is-always-left-to-right.md`.
+`card.html`, `media-card-start.html`, `overview.html`; `makeItem` in `topic.js`. The heading of the page is written by Sphinx. The Assistant has its own note, `text-direction-is-always-left-to-right.md`.
 
 ## Verification / acceptance criteria
 
-Remove `known` from `catalogue.right-to-left`.
+Remove `known` from `catalogue.right-to-left-page`.
 
 ## Release-note promotion
 
