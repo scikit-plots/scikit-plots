@@ -127,7 +127,7 @@ eq(EP.resolveEndpoint('chat'), 'https://runtime.example.com/base/v2/generate', '
 // their own fixed paths after the registry has resolved the route.
 ok(/_EP\.resolveEndpoint \? _EP\.resolveEndpoint\('share'\)/.test(src), 'share path uses complete endpoint resolver');
 ok(/_EP\.resolveEndpoint \? _EP\.resolveEndpoint\('training'\)/.test(src), 'training path uses complete endpoint resolver');
-ok(/function _modelEndpoint\(model, cfg\) \{[\s\S]{0,260}_EP\.resolveEndpoint\('chat'\)/.test(src) && /endpoint = _modelEndpoint\(activeModel, cfg\);\s*modelName/.test(src), 'chat path uses complete endpoint resolver');
+ok(/function _modelEndpoint\(model, cfg\) \{(?:(?!\n    \}\n)[\s\S])*_EP\.resolveEndpoint\('chat'\)/.test(src) && /endpoint = _modelEndpoint\(activeModel, cfg\);\s*modelName/.test(src), 'chat path uses complete endpoint resolver');
 ok(!/base \+ '\/v1\/share'/.test(src), 'share collection endpoint is not double-suffixed');
 ok(!/_trBase\.replace\([^\n]+\) \+ '\/v1\/contribute'/.test(src), 'training endpoint is not double-suffixed');
 

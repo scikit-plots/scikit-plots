@@ -6778,6 +6778,10 @@ def add_ai_assistant_context(
         "panelModelDiscovery": _cfg_bool(
             app.config, "ai_assistant_panel_model_discovery", True
         ),
+        # Readers may add a model of a server on their own computer.
+        "panelLocalModels": _cfg_bool(
+            app.config, "ai_assistant_panel_local_models", True
+        ),
         "panelApiModels": _filter_panel_models(
             _with_stub_models(
                 _panel_models_raw,
@@ -7409,6 +7413,14 @@ def setup(app: Sphinx) -> dict[str, Any]:
     #     and is not used; models that only the proxy lists are added after the
     #     configured ones. False uses the configured list as it is.
     #
+    # ``ai_assistant_panel_local_models``
+    #     When True (default), readers can add a model that runs on their own
+    #     computer (Ollama, LM Studio, Jan, llama.cpp, vLLM). The page asks that
+    #     server itself, at localhost only and only after a press; the question
+    #     does not pass the proxy. A Content-Security-Policy of the site has to
+    #     allow it in ``connect-src``. False removes the form and stops models
+    #     that were added before.
+    #
     # ``ai_assistant_panel_stub_models``
     #     When True, three test-only models are appended to the model picker:
     #     ``Stub · echo request``, ``Stub · canned answers``, and
@@ -7472,6 +7484,7 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.add_config_value("ai_assistant_panel_effort_default", "", "html")
     app.add_config_value("ai_assistant_panel_stub_models", True, "html")
     app.add_config_value("ai_assistant_panel_model_discovery", True, "html")
+    app.add_config_value("ai_assistant_panel_local_models", True, "html")
     app.add_config_value("ai_assistant_panel_injection_notice", True, "html")
     app.add_config_value("ai_assistant_panel_model_editing", True, "html")
 

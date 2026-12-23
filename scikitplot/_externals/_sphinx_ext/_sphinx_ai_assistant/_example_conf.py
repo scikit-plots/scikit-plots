@@ -1117,6 +1117,8 @@ ai_assistant_panel_effort_default = ""
 ai_assistant_panel_stub_models = True
 # Ask the proxy which models can answer now; the list above is the starting point.
 ai_assistant_panel_model_discovery = True
+# Readers may use a model on their own computer (Ollama, LM Studio, ...).
+ai_assistant_panel_local_models = True
 
 # Type:    bool
 # Default: True

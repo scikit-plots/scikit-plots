@@ -1,0 +1,65 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_local_model or test_what_leaves"
+  ],
+  "mutations": [
+    {
+      "label": "a name that begins like this computer is accepted",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "/^(?:localhost|127\\.0\\.0\\.1|\\[::1\\])$/.test(url.hostname) ? url.origin",
+      "new": "/^(?:localhost|127\\.0\\.0\\.1|\\[::1\\])/.test(url.hostname) ? url.origin"
+    },
+    {
+      "label": "a damaged address goes to the site",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (model && model.local !== undefined) {\n            return",
+      "new": "if (model && model.local) {\n            return"
+    },
+    {
+      "label": "the site cannot switch it off",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "model.local && cfg.panelLocalModels !== false ?",
+      "new": "model.local ?"
+    },
+    {
+      "label": "the server is probed when a page opens",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (!origin || _isLocalServer(origin)) return null;\n\n        var cached",
+      "new": "        if (!origin) return null;\n\n        var cached"
+    },
+    {
+      "label": "a redirect takes the key along",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "{ Authorization: 'Bearer ' + key } : {}, redirect: 'error' }",
+      "new": "{ Authorization: 'Bearer ' + key } : {}, redirect: 'follow' }"
+    },
+    {
+      "label": "a stopped question is a failure",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "        if (error && error.name === 'AbortError') return error;\n        var status",
+      "new": "        var status"
+    },
+    {
+      "label": "the privacy sheet names the site",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "if (local && model.local && cfg.panelApiEnabled) {",
+      "new": "if (false) {"
+    },
+    {
+      "label": "an imported model keeps its key",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                delete safe.own_key;\n",
+      "new": ""
+    }
+  ]
+}

@@ -317,6 +317,7 @@ def _make_config(**overrides: Any) -> MagicMock:
     cfg.ai_assistant_panel_stub_models = True
     cfg.ai_assistant_panel_injection_notice = True
     cfg.ai_assistant_panel_model_discovery = True
+    cfg.ai_assistant_panel_local_models = True
     cfg.ai_assistant_panel_model_editing = True
     cfg.ai_assistant_panel_persist = True
     cfg.ai_assistant_panel_remember_conversation = True

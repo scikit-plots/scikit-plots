@@ -874,6 +874,119 @@
     "desktop"
    ],
    "effect": "model"
+  },
+  {
+   "id": "models.local-answers",
+   "title": "A model on this computer answers, and remembers the conversation",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use a model on this computer",
+    "choose | css: #ai-assistant-local-server | Another server",
+    "fill | css: #ai-assistant-local-address | 127.0.0.1:9201",
+    "click | button: Show its models",
+    "wait | 1",
+    "says | css: .ai-assistant-panel-local-model .ai-assistant-panel-own-key-status | models. Choose one",
+    "fill | css: #ai-assistant-local-model | demo/writer",
+    "click | css: .ai-assistant-panel-local-model button[type=submit]",
+    "wait | 0.5",
+    "fill | textbox: Your question | Hello?",
+    "press | Enter",
+    "wait | 1",
+    "says | css: .ai-assistant-panel-bubble--assistant | Thinking",
+    "wait | 2.5",
+    "says | css: .ai-assistant-panel-bubble--assistant | on this computer to 2 messages",
+    "fill | textbox: Your question | And now?",
+    "press | Enter",
+    "wait | 3.5",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=-1 | on this computer to 4 messages"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "effect": "model"
+  },
+  {
+   "id": "models.local-server-is-off",
+   "title": "A server that does not run is said at the form, with what to do",
+   "kind": "failure",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use a model on this computer",
+    "says | css: .ai-assistant-panel-local-command | OLLAMA_ORIGINS=",
+    "fill | css: #ai-assistant-local-address | localhost:9",
+    "click | button: Show its models",
+    "wait | 1",
+    "says | css: .ai-assistant-panel-local-model .ai-assistant-panel-own-key-status | It may not be running"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "models.local-server-stopped",
+   "title": "After a failed question one press leads to the server's form",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use a model on this computer",
+    "fill | css: #ai-assistant-local-address | localhost:9",
+    "fill | css: #ai-assistant-local-model | demo/writer",
+    "click | css: .ai-assistant-panel-local-model button[type=submit]",
+    "wait | 0.5",
+    "fill | textbox: Your question | Hello?",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-bubble--error | No answer from the server on this computer",
+    "click | button: Check the server",
+    "wait | 0.6",
+    "focus-in | css: #ai-assistant-local-address",
+    "holds | css: #ai-assistant-local-model | demo/writer"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "effect": "model"
+  },
+  {
+   "id": "models.local-is-only-this-computer",
+   "title": "An address that is not this computer is refused before anything is sent",
+   "kind": "hostile",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 1",
+    "click | button: Model Configuration…",
+    "wait | 0.6",
+    "click | button: Use a model on this computer",
+    "fill | css: #ai-assistant-local-address | https://evil.example",
+    "click | button: Show its models",
+    "says | css: .ai-assistant-panel-local-model .ai-assistant-panel-own-key-status | Only this computer",
+    "fill | css: #ai-assistant-local-address | localhost.evil.example:11434",
+    "click | button: Show its models",
+    "says | css: .ai-assistant-panel-local-model .ai-assistant-panel-own-key-status | Only this computer",
+    "fill | css: #ai-assistant-local-address | 192.168.1.5:11434",
+    "click | button: Show its models",
+    "says | css: .ai-assistant-panel-local-model .ai-assistant-panel-own-key-status | Only this computer"
+   ],
+   "windows": [
+    "desktop"
+   ]
   }
  ]
 }
