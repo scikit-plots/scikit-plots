@@ -14,7 +14,7 @@ towncrier_fragment: ""
 
 ## Summary
 
-A topic page has its order and its cards (#1402, "The page of a record" in the README). Two things on it still promise more than they do:
+A topic page has its order and its cards (#1414, "The page of a record" in the README). Two things on it still promise more than they do:
 the questions under *Continue Learning*, and the search box at the top.
 
 ## Current evidence

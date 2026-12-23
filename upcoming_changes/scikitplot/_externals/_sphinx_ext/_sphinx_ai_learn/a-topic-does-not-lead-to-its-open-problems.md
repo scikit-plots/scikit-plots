@@ -3,7 +3,7 @@ title: "_sphinx_ai_learn: a reader cannot add an open problem from its topic"
 status: open
 kind: "enhancement"
 area: "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn"
-discovered_during: "the order of a topic page (#1402)"
+discovered_during: "the order of a topic page (#1414)"
 release_note: "required"
 towncrier_section: "scikitplot._externals._sphinx_ext._sphinx_ai_learn"
 towncrier_type: "enhancement"
