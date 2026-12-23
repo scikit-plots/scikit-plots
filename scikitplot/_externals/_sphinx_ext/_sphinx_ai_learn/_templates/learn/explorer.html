@@ -1,5 +1,5 @@
 {# The list of one kind: _explorer.py says what is in it, explorer.js answers what a reader asks for. #}
-<div class="learn-explorer learn-list learn-list--{{ words.layout }}" data-learn-explorer data-kind="{{ kind|e }}" data-one="{{ words.one|e }}" data-many="{{ words.many|e }}" data-total="{{ total }}" data-offset="{{ offset }}" data-size="{{ size }}" data-catalog="{{ catalog|e }}">
+<div class="learn-explorer learn-list learn-list--{{ words.layout }}" data-learn-explorer data-kind="{{ kind|e }}" data-one="{{ words.one|e }}" data-many="{{ words.many|e }}" data-total="{{ total }}" data-offset="{{ offset }}" data-size="{{ size }}" data-show-more="{{ show_more|e }}" data-catalog="{{ catalog|e }}">
 {% if total %}
 {% set filter_panel_id = "learn-" ~ kind ~ "-filter-options" %}
 {% set search_input_id = "learn-" ~ kind ~ "-search" %}
@@ -30,8 +30,7 @@
 {% set blank = true %}{% set item = {"categories": [""]} %}
 <template data-explorer-blank>{% if words.layout == "table" %}{% include "learn/explorer-row.html" %}{% else %}{% include "learn/explorer-card.html" %}{% endif %}</template>
 <div class="learn-display-pager">
-  <span class="learn-meta learn-display-summary" data-explorer-shown></span>
-  <button type="button" class="learn-button learn-display-load-more" data-display-load-more hidden></button>
+{% include "learn/show-more.html" %}
   <span class="learn-display-fallback-links" data-explorer-pages>
     {% if previous %}<a href="{{ previous|e }}">← Previous page</a>{% endif %}
     {% if next %}<a href="{{ next|e }}">Next page →</a>{% endif %}

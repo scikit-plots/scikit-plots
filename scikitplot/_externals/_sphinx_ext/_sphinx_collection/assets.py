@@ -16,11 +16,13 @@ SEARCH_VARIANTS = ("pill-overflow", "classic")
 
 ASSET_CSS = r"""/* Compact collection controls share one inline shell across gallery consumers. */
 .sk-collection-data,.sk-collection-label { display:none !important; }
-.sk-collection-searchable { container:sk-gallery / inline-size; min-inline-size:0; }
-.sk-collection-controls {
+.sk-collection-searchable {
   --sk-collection-line:var(--pst-color-border,#888);
   --sk-collection-accent:var(--pst-color-primary,Highlight);
   --sk-collection-soft:var(--pst-color-surface,var(--pst-color-background,Canvas));
+  container:sk-gallery / inline-size; min-inline-size:0;
+}
+.sk-collection-controls {
   display:grid; grid-template-columns:minmax(0,1fr); gap:.58rem; margin:.75rem 0 .65rem;
   padding:.8rem; border:1px solid var(--sk-collection-line); border-radius:10px;
   min-inline-size:0; max-inline-size:100%; box-sizing:border-box;
@@ -210,7 +212,7 @@ ASSET_CSS = r"""/* Compact collection controls share one inline shell across gal
 }
 .sk-collection-pager[hidden],.sk-collection-load-more[hidden] { display:none !important; }
 .sk-collection-display-summary {
-  margin:0; flex:1 1 12rem; min-inline-size:0; font-size:.8rem; line-height:1.45; text-align:center;
+  margin:0; min-inline-size:0; font-size:.8rem; line-height:1.45;
   color:var(--pst-color-text-muted,var(--pst-color-text-base,CanvasText)); overflow-wrap:anywhere;
 }
 .sk-collection-load-more {
@@ -240,7 +242,6 @@ ASSET_CSS = r"""/* Compact collection controls share one inline shell across gal
 ASSET_JS = r"""/* Local gallery controls with optional, explicit saved additions. */
 (function () {
   var UI_CONTRACT='__SK_COLLECTION_UI_CONTRACT__';
-  var DISPLAY_SIZES=[12,25,50,75,100,125,150],DISPLAY_STEP=12;
   'use strict';
   function text(value) { return value == null ? '' : String(value); }
   function fold(value) { return text(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
@@ -346,11 +347,6 @@ ASSET_JS = r"""/* Local gallery controls with optional, explicit saved additions
       var wrap = element('label','sk-collection-control');
       wrap.append(element('span','sk-collection-control-label',caption),el);viewGrid.append(wrap);return el;
     }
-    var displayDefault=DISPLAY_SIZES.includes(12)?12:DISPLAY_SIZES[0],displayPreset=displayDefault,visibleLimit=displayDefault;
-    var displaySelect=element('select');displaySelect.setAttribute('aria-label','Maximum cards displayed');
-    DISPLAY_SIZES.forEach(function(value){var option=element('option',null,String(value));option.value=String(value);displaySelect.append(option);});
-    displaySelect.value=String(displayPreset);control('Display up to',displaySelect);
-    var displayControl=displaySelect.closest('.sk-collection-control');
     var searchWrap=element('form','sk-collection-search');searchWrap.setAttribute('role','search');searchWrap.setAttribute('aria-label',searchLabel);
     var searchField=element('div','sk-collection-search-field'+(searchVariant==='pill-overflow'?' sk-collection-search-field--pill':''));
     var input = element('input');input.type='search';input.maxLength=1024;input.autocomplete='off';input.placeholder=searchLabel;
@@ -359,7 +355,7 @@ ASSET_JS = r"""/* Local gallery controls with optional, explicit saved additions
     var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
     var path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d','M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm5.5 10 5.2 5.2-1.4 1.4-5.2-5.2Z');svg.append(path);searchButton.append(svg);
     searchField.append(input,searchButton);searchWrap.append(searchField);primary.append(searchWrap);
-    searchWrap.addEventListener('submit',function(event){event.preventDefault();apply();input.focus();});
+    searchWrap.addEventListener('submit',function(event){event.preventDefault();ask();input.focus();});
     var toggle=element('button','sk-collection-disclosure '+(searchVariant==='pill-overflow'?'sk-collection-disclosure--overflow':'sk-collection-disclosure--chevron'),'');toggle.type='button';
     toggle.setAttribute('aria-label','More gallery options');toggle.setAttribute('aria-haspopup','true');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',panel.id);toggle.title='More options';
     var toggleSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');toggleSvg.setAttribute('viewBox','0 0 24 24');toggleSvg.setAttribute('aria-hidden','true');toggleSvg.setAttribute('focusable','false');
@@ -393,10 +389,12 @@ ASSET_JS = r"""/* Local gallery controls with optional, explicit saved additions
       control('Sort',sort);
     }
     var reset=element('button','sk-collection-reset','Reset view');reset.type='button';viewActions.append(reset);
-    var pager=element('div','sk-collection-pager');pager.setAttribute('role','group');pager.setAttribute('aria-label','Gallery display controls');
+    var pager=element('div','sk-collection-pager');
     var displaySummary=element('p','sk-collection-display-summary');
-    var loadMore=element('button','sk-collection-load-more','Load '+DISPLAY_STEP+' more');loadMore.type='button';loadMore.setAttribute('aria-label','Load '+DISPLAY_STEP+' more gallery cards');
+    var loadMore=element('button','sk-collection-load-more');loadMore.type='button';
     pager.append(displaySummary,loadMore);
+    // How a long gallery goes on: sk-show-more.js, as in the lists of AI Learn.
+    var more=window.SK_SHOW_MORE({button:loadMore,count:displaySummary,row:'.sd-card',way:config.showMore,size:12,draw:function(){return apply();}});
     var initialCards=cards.slice(), added=[];
     var revert=element('button','sk-collection-revert','Restore original gallery');revert.type='button';
     revert.title='Restore the published cards and order, and clear saved additions and view preferences';
@@ -757,30 +755,30 @@ ASSET_JS = r"""/* Local gallery controls with optional, explicit saved additions
         var viewStorageKey='sk-gallery-view:v1:'+encodeURIComponent(location.pathname)+':'+scope;
         var viewControls=element('div','sk-collection-storage sk-collection-view-storage');
         var viewLabel=element('label','sk-collection-remember');rememberView=element('input');rememberView.type='checkbox';
-        viewLabel.append(rememberView,element('span',null,'Remember my filters, sorting & display'));
+        viewLabel.append(rememberView,element('span',null,'Remember my filters and sorting'));
         var viewFeedback=element('p','sk-collection-note','Off. Search text is never remembered.');viewFeedback.setAttribute('role','status');
         viewForget=element('button',null,'Forget saved view');viewForget.type='button';viewForget.hidden=true;
         viewControls.append(viewLabel,viewFeedback,viewForget);preferencesBody.append(viewControls);preferencesDetails.append(preferencesBody);toolsGrid.append(preferencesDetails);
         var lastViewSaved=null;
         function viewFailed(message){rememberView.checked=false;viewStorageDirty=true;viewForget.hidden=false;viewFeedback.textContent=message;}
-        function viewPayload(){var facets={};facetControls.forEach(function(f){if(f.select.value)facets[f.field]=f.select.value;});return {version:1,remember:true,facets:facets,sort:sort?sort.value:'',display:displayPreset};}
+        function viewPayload(){var facets={};facetControls.forEach(function(f){if(f.select.value)facets[f.field]=f.select.value;});return {version:1,remember:true,facets:facets,sort:sort?sort.value:''};}
         function validView(raw){
           if(typeof raw!=='string'||raw.length>16384)throw Error('Saved view is too large.');var payload=JSON.parse(raw);
           if(!payload||payload.version!==1||payload.remember!==true||!payload.facets||typeof payload.facets!=='object'||typeof payload.sort!=='string')throw Error('Unsupported saved view.');
           var valuesByField={};facetControls.forEach(function(f){valuesByField[f.field]=new Set(Array.from(f.select.options).map(function(o){return o.value;}));});
           Object.keys(payload.facets).forEach(function(field){if(!valuesByField[field]||!valuesByField[field].has(payload.facets[field]))delete payload.facets[field];});
-          if(sort&&!Array.from(sort.options).some(function(o){return o.value===payload.sort;}))payload.sort='';var savedDisplay=Number(payload.display);payload.display=DISPLAY_SIZES.includes(savedDisplay)?savedDisplay:displayDefault;return payload;
+          if(sort&&!Array.from(sort.options).some(function(o){return o.value===payload.sort;}))payload.sort='';return payload;
         }
         saveView=function(){
           if(!rememberView.checked)return;try{
             if(localStorage.getItem(viewStorageKey)!==lastViewSaved){viewFailed('Saved view changed in another tab. Saving is paused; turn remembering on again to use this view.');return;}
-            var raw=JSON.stringify(viewPayload());localStorage.setItem(viewStorageKey,raw);lastViewSaved=raw;viewStorageDirty=false;viewForget.hidden=false;viewFeedback.textContent='Filters, sorting and display size are saved in this browser. Search text stays private to this visit.';
+            var raw=JSON.stringify(viewPayload());localStorage.setItem(viewStorageKey,raw);lastViewSaved=raw;viewStorageDirty=false;viewForget.hidden=false;viewFeedback.textContent='Filters and sorting are saved in this browser. Search text stays private to this visit.';
           }catch(_){viewFailed('Could not save this view. The visible gallery is unchanged.');}
         };
         forgetView=function(){rememberView.checked=false;try{localStorage.removeItem(viewStorageKey);lastViewSaved=null;viewStorageDirty=false;viewForget.hidden=true;viewFeedback.textContent='Saved view cleared. Remembering is off.';}catch(_){viewFailed('Could not clear the saved view. Use Forget saved view to retry.');}};
         rememberView.addEventListener('change',function(){if(rememberView.checked){try{lastViewSaved=localStorage.getItem(viewStorageKey);}catch(_){viewFailed('Browser storage is unavailable. The visible gallery is unchanged.');return;}saveView();}else forgetView();apply();});
         viewForget.addEventListener('click',function(){forgetView();apply();});
-        restoreView=function(){try{var raw=localStorage.getItem(viewStorageKey);if(raw===null)return;lastViewSaved=raw;var state=validView(raw);facetControls.forEach(function(f){f.select.value=state.facets[f.field]||'';});if(sort)sort.value=state.sort;displayPreset=state.display;visibleLimit=state.display;displaySelect.value=String(state.display);rememberView.checked=true;viewForget.hidden=false;viewFeedback.textContent='Saved filters, sorting and display size restored. Search text is not stored.';}catch(_){viewFailed('Saved view could not be restored. The published gallery is still available.');}};
+        restoreView=function(){try{var raw=localStorage.getItem(viewStorageKey);if(raw===null)return;lastViewSaved=raw;var state=validView(raw);facetControls.forEach(function(f){f.select.value=state.facets[f.field]||'';});if(sort)sort.value=state.sort;rememberView.checked=true;viewForget.hidden=false;viewFeedback.textContent='Saved filters and sorting restored. Search text is not stored.';}catch(_){viewFailed('Saved view could not be restored. The published gallery is still available.');}};
         window.addEventListener('storage',function(event){if(event.key!==viewStorageKey&&event.key!==null)return;rememberView.checked=false;lastViewSaved=null;viewStorageDirty=event.key!==null&&event.newValue!==null;viewForget.hidden=!viewStorageDirty;viewFeedback.textContent='Saved view changed in another tab. Current controls remain usable; saving is off.';apply();});
         function storageFailed(message){remember.checked=false;storageDirty=true;forget.hidden=false;storageFeedback.textContent=message;}
         function checkPayload(raw){
@@ -931,10 +929,14 @@ ASSET_JS = r"""/* Local gallery controls with optional, explicit saved additions
         });
       });
     }
+    // Something else is asked for: it begins with its first cards.
+    function ask() { more.first();return apply(); }
+    // Returns the first card that is new.
     function apply() {
       tokens=fold(input.value).trim().split(/\s+/).filter(Boolean);
       var matching=displayOrder.filter(function(c){return matches(c);});
-      var visible=new Set(matching.slice(0,visibleLimit)),shown=visible.size,alive=new Map();
+      var visible=new Set(matching.slice(0,more.of(matching.length))),alive=new Map();
+      var fresh=Array.from(visible).find(function(c){return c.node.classList.contains('sk-collection-hidden');});
       cards.forEach(function(c){var hit=visible.has(c);c.node.classList.toggle('sk-collection-hidden',!hit);if(c.owner)alive.set(c.owner,(alive.get(c.owner)||false)||hit);});
       alive.forEach(function(hit,heading){heading.classList.toggle('sk-collection-section-hidden',!hit);});
       facetControls.forEach(function(facet){
@@ -945,14 +947,14 @@ ASSET_JS = r"""/* Local gallery controls with optional, explicit saved additions
         });
       });
       var hasFilter=!!tokens.length||facetControls.some(function(f){return f.select.value;});
-      var noun=hasFilter?' matching cards':' cards',summary='Showing '+shown+' of '+matching.length+noun+'.';
-      status.textContent=summary;displaySummary.textContent=summary;empty.hidden=matching.length!==0;
-      var expandable=cards.length>displayDefault;displayControl.hidden=!expandable;pager.hidden=!expandable||matching.length===0;
-      loadMore.hidden=matching.length<=visibleLimit;loadMore.disabled=matching.length<=visibleLimit;loadMore.textContent='Load '+DISPLAY_STEP+' more';
-      reset.disabled=!input.value && !facetControls.some(function(f){return f.select.value;}) && !(sort && sort.value) && displayPreset===displayDefault && visibleLimit===displayPreset;
+      // What was found. How many of them are shown stands at the end, where more can be asked for.
+      status.textContent=(hasFilter?matching.length+' of ':'')+cards.length+(cards.length===1?' card':' cards');empty.hidden=matching.length!==0;
+      more.drawn(visible.size,matching.length);pager.hidden=!displaySummary.textContent;
+      reset.disabled=!input.value && !facetControls.some(function(f){return f.select.value;}) && !(sort && sort.value);
       revert.disabled=reset.disabled && !added.length && !storageDirty && !viewStorageDirty && !(youtubeGallery && remember && remember.checked) && !(rememberView&&rememberView.checked);
       if(youtubeGallery)additionsSection.hidden=!added.length;
       renderChips();renderSuggestions();refreshAdditions();
+      return fresh ? fresh.node : null;
     }
     var chips=element('div','sk-collection-chips');chips.setAttribute('role','group');chips.setAttribute('aria-label','Active filters and sorting');
     var suggestions=element('div','sk-collection-suggestions');suggestions.setAttribute('role','group');suggestions.setAttribute('aria-label','Suggested searches, filters and sorting');
@@ -963,14 +965,13 @@ ASSET_JS = r"""/* Local gallery controls with optional, explicit saved additions
       if(input.value)active.push({key:'search',caption:'Search: '+input.value,clear:function(){input.value='';}});
       facetControls.forEach(function(f){if(f.select.value)active.push({key:'facet:'+f.field,caption:label(f.field)+': '+f.select.value,clear:function(){f.select.value='';}});});
       if(sort && sort.value)active.push({key:'sort',caption:sort.options[sort.selectedIndex].textContent,clear:function(){sort.value='';applySort();}});
-      if(visibleLimit!==displayDefault)active.push({key:'display',caption:(visibleLimit===displayPreset?'Display: '+displayPreset:'Visible: '+visibleLimit),clear:function(){displayPreset=displayDefault;visibleLimit=displayDefault;displaySelect.value=String(displayDefault);}});
       var live=new Set(active.map(function(c){return c.key;}));
       chipCache.forEach(function(button,key){if(!live.has(key)){button.remove();chipCache.delete(key);}});
       active.forEach(function(entry){
         var button=chipCache.get(entry.key);
         if(!button){button=element('button','sk-collection-chip');button.type='button';chips.append(button);chipCache.set(entry.key,button);}
         button.textContent=entry.caption+' ×';button.title='Clear '+entry.caption;button.setAttribute('aria-label','Clear '+entry.caption);
-        button.onclick=function(){entry.clear();saveView();apply();var next=chips.querySelector('button');if(next)next.focus();else input.focus();};
+        button.onclick=function(){entry.clear();saveView();ask();var next=chips.querySelector('button');if(next)next.focus();else input.focus();};
       });
       chips.hidden=!active.length;
       var optionsLabel=active.length?'More gallery options, '+active.length+' active settings':'More gallery options';toggle.setAttribute('aria-label',optionsLabel);toggle.title=active.length?'More options ('+active.length+' active settings)':'More options';
@@ -983,26 +984,24 @@ ASSET_JS = r"""/* Local gallery controls with optional, explicit saved additions
       suggestions.replaceChildren(suggestionLabel);var made=0,query=fold(input.value).trim();
       if(query.length>=2){
         var seenTitles=new Set();cards.filter(function(c){return fold(c.title).includes(query)&&fold(c.title)!==query;}).slice(0,3).forEach(function(c){
-          if(seenTitles.has(c.title)||made>=3)return;seenTitles.add(c.title);suggestionButton('Search',c.title,function(){input.value=c.title;apply();input.focus();});made++;
+          if(seenTitles.has(c.title)||made>=3)return;seenTitles.add(c.title);suggestionButton('Search',c.title,function(){input.value=c.title;ask();input.focus();});made++;
         });
       }
       var facetCandidates=[];facetControls.forEach(function(f){if(f.select.value)return;var counts=new Map();cards.forEach(function(c){if(matches(c,f.field))values(c,f.field).forEach(function(v){counts.set(v,(counts.get(v)||0)+1);});});counts.forEach(function(count,value){facetCandidates.push({facet:f,value:value,count:count});});});
       facetCandidates.sort(function(a,b){return b.count-a.count||a.value.localeCompare(b.value,undefined,{numeric:true,sensitivity:'base'});});
-      facetCandidates.slice(0,Math.max(0,5-made)).forEach(function(entry){if(made>=5)return;suggestionButton(label(entry.facet.field),entry.value,function(){entry.facet.select.value=entry.value;saveView();apply();entry.facet.select.focus();});made++;});
+      facetCandidates.slice(0,Math.max(0,5-made)).forEach(function(entry){if(made>=5)return;suggestionButton(label(entry.facet.field),entry.value,function(){entry.facet.select.value=entry.value;saveView();ask();entry.facet.select.focus();});made++;});
       if(sort&&!sort.value&&made<6){
         var preferred=Array.from(sort.options).find(function(o){return o.value==='published:desc';})||Array.from(sort.options).find(function(o){return o.value==='title:asc';});
-        if(preferred&&preferred.value){var caption=preferred.value==='published:desc'?'Newest first':preferred.textContent;suggestionButton('Sort',caption,function(){sort.value=preferred.value;applySort();saveView();apply();sort.focus();});made++;}
+        if(preferred&&preferred.value){var caption=preferred.value==='published:desc'?'Newest first':preferred.textContent;suggestionButton('Sort',caption,function(){sort.value=preferred.value;applySort();saveView();ask();sort.focus();});made++;}
       }
       suggestions.hidden=made===0;
     }
-    input.addEventListener('input',function(event){if(!event.isComposing)apply();});
-    input.addEventListener('compositionend',apply);
-    input.addEventListener('keydown',function(event){if(event.key==='Escape'){input.value='';apply();}});
-    facetControls.forEach(function(f){f.select.addEventListener('change',function(){saveView();apply();});});
-    if(sort)sort.addEventListener('change',function(){applySort();saveView();apply();});
-    displaySelect.addEventListener('change',function(){var value=Number(displaySelect.value);if(!DISPLAY_SIZES.includes(value)){displaySelect.value=String(displayPreset);return;}displayPreset=value;visibleLimit=value;saveView();apply();});
-    loadMore.addEventListener('click',function(){visibleLimit+=DISPLAY_STEP;apply();});
-    function resetView(){input.value='';facetControls.forEach(function(f){f.select.value='';});if(sort)sort.value='';displayPreset=displayDefault;visibleLimit=displayDefault;displaySelect.value=String(displayDefault);applySort();saveView();apply();input.focus();}
+    input.addEventListener('input',function(event){if(!event.isComposing)ask();});
+    input.addEventListener('compositionend',ask);
+    input.addEventListener('keydown',function(event){if(event.key==='Escape'){input.value='';ask();}});
+    facetControls.forEach(function(f){f.select.addEventListener('change',function(){saveView();ask();});});
+    if(sort)sort.addEventListener('change',function(){applySort();saveView();ask();});
+    function resetView(){input.value='';facetControls.forEach(function(f){f.select.value='';});if(sort)sort.value='';applySort();saveView();ask();input.focus();}
     reset.addEventListener('click',resetView);
     revert.addEventListener('click',function(){
       if(youtubeGallery){additionGeneration++;pendingSources.clear();}

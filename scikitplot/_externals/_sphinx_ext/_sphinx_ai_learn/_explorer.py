@@ -20,7 +20,8 @@ cannot differ. What a list shows of a kind is one entry of :data:`KINDS`.
 Notes
 -----
 **User note** -- A list needs no setting. ``ai_learn_explorer_search_variant``
-chooses how its search field looks.
+chooses how its search field looks, ``ai_learn_show_more`` how a long list goes
+on: at each press, by itself, or by itself after one press.
 
 **Developer note** -- A new detail is a field of :func:`describe` and a line in
 :data:`KINDS`. It then stands in the rows, in the orders and in the catalog
@@ -38,7 +39,8 @@ from sphinx.util.docutils import SphinxDirective
 from sphinx.util.osutil import relative_uri
 
 from .._search_variant import resolve_search_variant, search_variant_option
-from ._materialize import page_size
+from .._sphinx_collection.show_more import setup_show_more, show_more_option, way_of
+from ._materialize import page_count, page_size
 from ._media import addresses, film, whiteboard_images
 from ._pages import Component, component, lookup, record_docname, safe_json
 
@@ -104,6 +106,9 @@ KINDS = {
     "document": Kind("document", "documents", "cards"),
     "whiteboard": Kind("whiteboard", "whiteboards", "cards"),
 }
+
+#: Every list that can grow long. ``ai_learn_show_more`` may name them.
+LISTS = (*KINDS, "prompt", "skill", "library")
 
 
 class Catalog(NamedTuple):
@@ -263,6 +268,7 @@ class ExplorerDirective(SphinxDirective):
         "offset": directives.nonnegative_int,
         "search-variant": search_variant_option,
         "search_variant": search_variant_option,
+        "show-more": show_more_option,
     }
 
     def run(self):
@@ -284,6 +290,10 @@ class ExplorerDirective(SphinxDirective):
                 "kind": kind,
                 "offset": self.options.get("offset", 0),
                 "search_control_variant": variant,
+                "show_more": (
+                    self.options.get("show-more")
+                    or way_of(self.config.ai_learn_show_more, kind)
+                ),
             },
             replace=True,
         )
@@ -322,9 +332,11 @@ def list_context(app, docname, kind, offset=0):
         details and orders that occur in the whole list.
     """
     here, size = app.builder.get_target_uri(docname), page_size(kind)
-    number, end = offset // size, offset + size
+    number = offset // size
     site, address = catalog(app), relative_uri(here, "_static/" + CATALOG)
     rows = [row for row in site.rows if row["kind"] == kind]
+    last = number + 1 >= page_count(len(rows), size)
+    end = len(rows) if last else offset + size
     details = [d for d in KINDS[kind].details if any(d.field in row for row in rows)]
     categories = {name for row in rows for name in row.get("categories", ())}
     orders = {
@@ -354,7 +366,7 @@ def list_context(app, docname, kind, offset=0):
         "names": {name: spoken(name) for name in categories},
         "orders": orders,
         "previous": _page_of_list(app, docname, number - 1) if number else "",
-        "next": _page_of_list(app, docname, number + 1) if end < len(rows) else "",
+        "next": "" if last else _page_of_list(app, docname, number + 1),
         "catalog": f"{address}?v={site.version}",
     }
 
@@ -373,6 +385,7 @@ def fill_lists(app, doctree, docname):
 
 def setup_explorer(app):
     """Register the lists."""
+    setup_show_more(app)
     app.add_js_file("explorer.js", defer="defer", priority=611)
     app.add_directive("ai-topic-explorer", ExplorerDirective)
     app.connect("doctree-resolved", fill_lists)

@@ -43,8 +43,8 @@
     {
       "label": "the newest topic is on the first page",
       "file": "tools/maint_tools/docs_stack_ui_data/stack/records.py",
-      "old": "f\"2026-10-{day:02d}T08:00:00Z\"",
-      "new": "f\"2026-10-{15 - day:02d}T08:00:00Z\""
+      "old": "NEWEST - timedelta(days=age)",
+      "new": "NEWEST + timedelta(days=age)"
     },
     {
       "label": "empty also removes the pages",

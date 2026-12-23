@@ -46,7 +46,7 @@ look at which commit it runs: `python tools/maint_tools/docs_stack_status.py`.
    `--browser ""` to `run`.
 5. `build` makes six small sites in about a minute. The main site gets test pages and the
    real settings of `docs/source/conf.py`; a full build of it takes an hour and is not needed here.
-   Three are the template once more: with sixteen topics (`many`: a list is written in pages of
+   Three are the template once more: with forty-two topics (`many`: a list is written in pages of
    twelve), without a record (`empty`: what an author has who begins), and with its files in stores,
    of which one is away (`stores`: a page has to go on to the copy).
 
@@ -202,7 +202,7 @@ from the cases, and the two tables below from `sites.json`. Do not edit them.
 | `_ansi_sanitizer` |  |  |  | nothing: cleans console output at build time |
 | `_sphinx_llm` |  |  |  | nothing: frozen copy of a vendor's extension; no site loads it |
 
-Only on this computer: `many`, the template with sixteen topics; `empty`, the template without a record; `stores`, the template with files in stores.
+Only on this computer: `many`, the template with forty-two topics; `empty`, the template without a record; `stores`, the template with files in stores.
 
 ### Pages used by the cases
 
@@ -216,10 +216,13 @@ Only on this computer: `many`, the template with sixteen topics; `empty`, the te
 | collections |  | [learn-ai/collections/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/collections/index.html) | [learn-ai/collections/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/collections/index.html) |
 | completed |  | [learn-ai/collections/completed/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/collections/completed/index.html) | [learn-ai/collections/completed/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/collections/completed/index.html) |
 | contact | local build only |  | local build only |
+| endless gallery | local build only |  |  |
+| gallery with a button | local build only |  |  |
 | guide | local build only |  | local build only |
 | home | [index.html](https://scikit-plots.github.io/dev/index.html) | [index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/index.html) | [index.html](https://scikit-plots-learn.readthedocs.io/en/latest/index.html) |
 | hostile | local build only |  | local build only |
 | learn home |  | [learn-ai/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/index.html) | [learn-ai/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/index.html) |
+| long gallery | local build only |  |  |
 | media | local build only |  |  |
 | new audio |  | [learn-ai/audios/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/audios/new.html) | [learn-ai/audios/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/audios/new.html) |
 | new document |  | [learn-ai/documents/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/documents/new.html) | [learn-ai/documents/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/documents/new.html) |

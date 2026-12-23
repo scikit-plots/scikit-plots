@@ -69,7 +69,7 @@ The directive supports build-time operations including:
 * ``:offset:`` and ``:limit:`` for build-time slicing;
 * ``:show-count:`` for an honest selected/total count.
 
-Build-time ``limit`` is distinct from the browser's bounded display window.
+Build-time ``limit`` decides what is in the page, not how much of it is shown at first.
 Once records are omitted by the build-time selection, browser controls cannot
 recover them.
 
@@ -83,8 +83,26 @@ override it with ``:search-variant:``.  The current variants are
 
 Useful controls include ``:filter-fields:``, ``:sort-fields:``,
 ``:search-fields:``, ``:search-label:`` and a stable ``:collection-id:``.
-Interactive views use the shared bounded-card display controller rather than
-rendering a second gallery implementation.
+
+A gallery with these controls shows its first twelve cards.  ``:show-more:``
+says how the others come:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Way
+     - What a reader sees
+   * - ``press-then-scroll``
+     - **Show 12 more**.  After one press the rest comes by itself while the reader scrolls.  The default.
+   * - ``press``
+     - **Show 12 more** at each press.
+   * - ``scroll``
+     - The gallery goes on by itself, as a feed does.  What stands below it is reached when it ends.
+
+``collection_show_more`` in ``conf.py`` sets the way of all galleries of a site::
+
+   collection_show_more = "press"
 
 Presentation customization
 ----------------------------------------------------------------------

@@ -23,6 +23,7 @@ from .contract import (
     STATUS_SOURCE_DOCUMENT,
 )
 from .select import get_field
+from .show_more import USUAL
 
 
 def collection_id(argument):
@@ -161,6 +162,7 @@ def metadata_node(records, options):
         "version": 1,
         "interactive": "interactive" in options,
         "searchVariant": options.get("search-variant", "pill-overflow"),
+        "showMore": options.get("show-more", USUAL),
         "facets": list(_field_tuple(options.get("filter-fields", ()))),
         "sorts": list(_field_tuple(options.get("sort-fields", ("title",)))),
         "records": records,

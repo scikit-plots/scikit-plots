@@ -91,33 +91,6 @@
     storagePrefix:'learn-skills:v1:',label:'skill'
   });
 
-
-  // Bounded presentation for static card libraries (Topic Prompts, Skills, and
-  // the Collections landing grid).  All cards remain semantic HTML so native
-  // links/toggles and no-JS behavior stay intact; JavaScript progressively
-  // limits the visible window to a safe 12-item default.
-  all(document,'[data-local-display]').forEach(root=>{
-    const host=one(root,'[data-display-items]'), select=one(root,'[data-display-size]');
-    const button=one(root,'[data-display-load-more]'), summary=one(root,'[data-display-summary]');
-    const toolbar=one(root,'[data-local-display-toolbar]'), pager=one(root,'[data-local-display-pager]');
-    if(!host||!select||!button||!summary)return;
-    const items=all(host,'[data-display-item]'), sizes=new Set([...select.options].map(option=>Number(option.value)).filter(Number.isFinite));
-    const defaultLimit=sizes.has(12)?12:Math.min(...sizes), requested=Number(new URLSearchParams(location.search).get('limit'));
-    let preset=sizes.has(requested)?requested:defaultLimit, visibleLimit=preset;
-    select.value=String(preset);
-    function updateUrl(){const url=new URL(location.href);if(preset===defaultLimit)url.searchParams.delete('limit');else url.searchParams.set('limit',String(preset));history.replaceState(null,'',url);}
-    function render(){
-      items.forEach((item,index)=>{item.hidden=index>=visibleLimit;});
-      const shown=Math.min(visibleLimit,items.length), expandable=items.length>defaultLimit;
-      if(toolbar)toolbar.hidden=!expandable;if(pager)pager.hidden=!expandable;
-      button.hidden=shown>=items.length;button.textContent='Load 12 more';
-      summary.textContent=expandable?'Showing '+shown+' of '+items.length+' items.':'';
-    }
-    select.addEventListener('change',()=>{const value=Number(select.value);if(!sizes.has(value))return;preset=value;visibleLimit=value;updateUrl();render();});
-    button.addEventListener('click',()=>{visibleLimit+=12;render();});
-    window.addEventListener('popstate',()=>{const value=Number(new URLSearchParams(location.search).get('limit'));preset=sizes.has(value)?value:defaultLimit;visibleLimit=preset;select.value=String(preset);render();});
-    render();
-  });
   all(document, '[data-learn-page]').forEach(page => {
     try {
     const dataNode=one(page,'.learn-page-data');
@@ -185,17 +158,11 @@
     const grid=one(library,'.learn-library-grid');
     const gridControl=one(library,'[data-library-grid-control]');
     const validGridColumns=new Set(['2','3','4','5']);
-    const displaySelect=data.mode==='collections'?null:one(library,'[data-display-size]');
-    const displayButton=data.mode==='collections'?null:one(library,'[data-display-load-more]');
-    const displaySummary=data.mode==='collections'?null:one(library,'[data-display-summary]');
-    const displayToolbar=data.mode==='collections'?null:one(library,'[data-local-display-toolbar]');
-    const displayPager=data.mode==='collections'?null:one(library,'[data-local-display-pager]');
-    const displaySizes=new Set(displaySelect?[...displaySelect.options].map(option=>Number(option.value)).filter(Number.isFinite):[12]);
-    const defaultDisplayLimit=displaySizes.has(12)?12:Math.min(...displaySizes);
-    const requestedDisplayLimit=Number(new URLSearchParams(location.search).get('limit'));
-    let displayPreset=displaySizes.has(requestedDisplayLimit)?requestedDisplayLimit:defaultDisplayLimit;
-    let displayLimit=displayPreset;
-    if(displaySelect)displaySelect.value=String(displayPreset);
+    const more=data.mode==='collections'?null:window.SK_SHOW_MORE({
+      button:one(library,'[data-display-load-more]'),count:one(library,'[data-display-summary]'),
+      row:'.learn-library-item',way:library.dataset.showMore,size:Number(library.dataset.size),
+      draw:()=>{const before=grid.children.length;render();return grid.children[before]||null;}
+    });
     function gridColumns(){
       try {const value=localStorage.getItem(gridKey);return validGridColumns.has(value)?value:'2';}
       catch {return '2';}
@@ -211,18 +178,6 @@
     }
     all(gridControl,'[data-library-grid]').forEach(button=>button.addEventListener('click',()=>applyGridColumns(button.dataset.libraryGrid,true)));
     applyGridColumns();
-    function updateDisplayUrl(){
-      const url=new URL(location.href);if(displayPreset===defaultDisplayLimit)url.searchParams.delete('limit');else url.searchParams.set('limit',String(displayPreset));history.replaceState(null,'',url);
-    }
-    function updateDisplayControls(total){
-      if(!displaySelect||!displayButton||!displaySummary)return;
-      const expandable=total>defaultDisplayLimit, shown=Math.min(displayLimit,total);
-      if(displayToolbar)displayToolbar.hidden=!expandable;if(displayPager)displayPager.hidden=!expandable;
-      displayButton.hidden=shown>=total;displayButton.textContent='Load 12 more';
-      displaySummary.textContent=expandable?'Showing '+shown+' of '+total+' items.':'';
-    }
-    displaySelect?.addEventListener('change',()=>{const value=Number(displaySelect.value);if(!displaySizes.has(value))return;displayPreset=value;displayLimit=value;updateDisplayUrl();render();});
-    displayButton?.addEventListener('click',()=>{displayLimit+=12;render();});
     function migrate(record) {
       const legacy='learn-page:v1:'+data.site_id+':'+record.id+':'+data.revision+':';
       try {
@@ -260,32 +215,24 @@
       }
       if(data.mode==='bookmarks'){
         const host=one(library,'[data-bookmarks-list]'), empty=one(library,'[data-bookmarks-empty]');host.replaceChildren();
-        const saved=data.records.filter(record=>getState(record).bookmark), visible=saved.slice(0,displayLimit);
-        visible.forEach(record=>host.append(makeItem(record)));empty.hidden=saved.length>0;updateDisplayControls(saved.length);
-        status.textContent='Showing '+visible.length+' of '+saved.length+' bookmark'+(saved.length===1?'':'s')+' in this browser.';
+        const saved=data.records.filter(record=>getState(record).bookmark), visible=saved.slice(0,more.of(saved.length));
+        visible.forEach(record=>host.append(makeItem(record)));empty.hidden=saved.length>0;more.drawn(visible.length,saved.length);
+        status.textContent=saved.length+' bookmark'+(saved.length===1?'':'s')+' in this browser.';
         return;
       }
       const host=one(library,'[data-collection-items]'), empty=one(library,'[data-collection-empty]');
       host.replaceChildren();
-      const matches=data.records.filter(record=>getState(record).reading===data.collection_name), visible=matches.slice(0,displayLimit);
-      visible.forEach(record=>host.append(makeItem(record)));empty.hidden=matches.length>0;updateDisplayControls(matches.length);
-      status.textContent='Showing '+visible.length+' of '+matches.length+' record'+(matches.length===1?'':'s')+' in '+data.collection_name+'.';
+      const matches=data.records.filter(record=>getState(record).reading===data.collection_name), visible=matches.slice(0,more.of(matches.length));
+      visible.forEach(record=>host.append(makeItem(record)));empty.hidden=matches.length>0;more.drawn(visible.length,matches.length);
+      status.textContent=matches.length+' record'+(matches.length===1?'':'s')+' in '+data.collection_name+'.';
     }
     window.addEventListener('storage',event=>{
       if(event.key===gridKey)applyGridColumns();
       if(event.key?.startsWith(prefix))render();
     });
-    if(data.mode!=='collections')window.addEventListener('popstate',()=>{const requested=Number(new URLSearchParams(location.search).get('limit'));displayPreset=displaySizes.has(requested)?requested:defaultDisplayLimit;displayLimit=displayPreset;if(displaySelect)displaySelect.value=String(displayPreset);render();});
     render();
   });
 
-  // Every catalog explorer shares one bounded search/disclosure/paging
-  // controller.  Static RST/HTML shards remain 12 records each.  The display
-  // selector can progressively fetch enough same-origin shards to satisfy one
-  // bounded preset (max 150), while each explicit Load More action advances by
-  // exactly one 12-record shard.  Filtering continues to describe the loaded
-  // snapshot honestly rather than pretending client-side search covers records
-  // that have not been fetched.
   // Whiteboard viewer: no external lightbox dependency. The modal is built from
   // the rendered Sphinx images so versioned documentation paths keep working.
   function whiteboardHost(image) {

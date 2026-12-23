@@ -7,7 +7,7 @@ they must not create a second search toolbar.
 ## UI ownership
 
 - `_sphinx_collection`: search/disclosure shell, local filtering, facets, sorting,
-  bounded display presets, progressive Load 12 more, chips/suggestions, optional
+  how a long list goes on, chips/suggestions, optional
   saved view/additions, add/export/revert controls.
 - `_sphinx_gallery_grid`: static card/grid rendering and the single
   `sk-collection` DOM root.
@@ -77,8 +77,7 @@ predicate rather than inspecting ``rawsource``: for ``nodes.raw`` the raw source
 and rendered payload are distinct fields, and older code created the payload
 with an intentionally empty raw-source string.
 The expanded panel follows the same information hierarchy as AI Learn rather
-than presenting every control at one visual level. **View** owns the bounded
-**Display up to** selector (`12/25/50/75/100/125/150`), facets, sort, and Reset. Domain-specific capabilities live under **Gallery tools** as compact
+than presenting every control at one visual level. **View** owns facets, sort, and Reset. Domain-specific capabilities live under **Gallery tools** as compact
 nested panels such as Add, Browser preferences, and Export; a tool expands
 across the available width when opened and collapses back into the tool grid
 when closed. **Restore original gallery** is visually separated from ordinary
@@ -90,30 +89,45 @@ remains the primary explicit open/close control. The panel does not auto-close o
 outside pointer activity.
 
 
-## Bounded card display
+## How a long list goes on
 
-Searchable and interactive `gallery-grid` roots use the same reader-side bounded
-presentation contract as AI Learn: **12 cards are visible by default**, the
-expanded **View** panel can select `12`, `25`, `50`, `75`, `100`, `125`, or `150`,
-and a grid-end **Load 12 more** action expands only the current view by one fixed
-step. Selecting a preset replaces the current visible window; loading more does
-not invent a new preset value.
+A gallery with `:searchable:` or `:interactive:` shows its first twelve cards. The others come in one of three ways. The
+lists of AI Learn use the same code and the same words.
 
-This is deliberately presentation state, distinct from the directives' existing
-build-time `:limit:` and `:offset:` options. Build-time selection decides which
-records belong to the rendered collection; the bounded browser view decides how
-many of those rendered, locally searchable cards are currently painted. Search,
-facets, and sort still operate over the whole rendered collection, while status
-text reports the visible count against the current matching count. Group headings
-are hidden when none of their cards fall inside the current visible window.
+| Way | What the reader sees | Choose it when |
+|---|---|---|
+| `press-then-scroll` (default) | **Show 12 more**; after one press the rest comes by itself | in doubt: whatever stands below the list can be reached, and nobody presses twice |
+| `press` | **Show 12 more** at each press | something important stands below, or each card is expensive |
+| `scroll` | it goes on by itself from the start, as a feed does | the list is the page |
 
-The selector and pager are progressive enhancement. With JavaScript disabled or
-if enhancement fails, all statically rendered cards remain available. The shared
-YAML loader still enforces its documented resource ceiling, so this UI is not a
-claim that one static Sphinx document can safely contain 100K/1B/1T cards. Truly
-large catalogs need source-side shards or a cursor/index service; the bounded
-`display preset + load-more` interaction is intentionally compatible with that
-future backend boundary.
+```python
+collection_show_more = "press-then-scroll"  # conf.py: every gallery
+```
+
+```rst
+.. gallery-grid:: trees.yaml
+   :interactive:
+   :show-more: scroll
+```
+
+The rules, in `_static/sk-show-more.js`:
+
+- The next cards come when the end is less than one window away, so nobody waits at the end.
+- **A short rest comes along.** Up to half a step (six cards) is never left for a press of its own.
+- **Whoever walks with Tab is not overtaken.** The button stays the next stop after the last card, and after it the rest of
+  the page. A press leads the keyboard to the first new card. Whoever scrolls on, also with Page Down, goes on.
+- **Back leads to the card that was left.** The number of cards is kept in the history entry of the page, not in its address.
+- Another search, filter or order begins with its first twelve.
+- What failed is not tried again by itself. The button waits.
+- The line above the cards says how many were found and does not change when more are shown, so a screen reader does not
+  repeat it.
+
+A list hands `SK_SHOW_MORE` its button and a function that draws. It never counts, watches the scrolling or remembers a
+place itself.
+
+This is separate from the build-time options `:limit:` and `:offset:`, which decide what is in the page at all. Search,
+filters and sorting work on every card of the page. Without scripts all cards are shown. One page still holds all its
+cards (at most 5,000), so a larger collection needs pages of its own.
 
 ## Progressive-enhancement invariant
 

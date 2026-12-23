@@ -15,7 +15,7 @@ package UI-free lets catalog tooling, the gallery adapter, and the standalone
 player share one provider contract without creating an extension dependency
 cycle. Result-count placement is likewise outside this provider layer: the
 shared collection/gallery renderer owns the V4 controls -> status -> cards
-structure and its bounded 12-card display/load-more controller; this provider
+structure and how a long gallery goes on; this provider
 layer must never create, paginate, hide, or reposition collection cards itself.
 """
 

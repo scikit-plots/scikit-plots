@@ -357,12 +357,13 @@ def test_one_studio_serves_every_medium(tmp_path):
 @pytest.mark.parametrize("builder", ["html", "dirhtml"])
 def test_a_list_leads_to_every_record_and_so_does_its_catalog(tmp_path, builder):
     topics = [{"id": f"topic-{number}", "kind": "topic", "title": f"Topic {number}", "created_at": f"2026-10-{number:02d}T08:00:00Z",
-               "domains": ["mlops"], "sections": []} for number in range(1, 14)]
+               "domains": ["mlops"], "sections": []} for number in range(1, 20)]
     pages = {f"learn-ai/topics/{name}.json": json.dumps({"contract": "learn.page.v1", "view": view, "kind": "topic", "title": name,
              "hide_secondary_sidebar": True}).encode() for name, view in (("index", "explorer"), ("new", "record-create"))}
     pages["all.rst"] = b":orphan:\n\nAll\n===\n\n.. toctree::\n\n   learn-ai/topics/index\n"
     result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=topics, files=pages, builder=builder,
-                                extra="ai_learn_domains = ['mlops']\nai_learn_explorer_search_variant = 'classic'\n")
+                                extra="ai_learn_domains = ['mlops']\nai_learn_explorer_search_variant = 'classic'\n"
+                                      "ai_learn_show_more = {'topic': 'scroll', '*': 'press'}\n")
     assert result.returncode == 0, result.stderr
 
     def words(page, tag):
@@ -370,18 +371,20 @@ def test_a_list_leads_to_every_record_and_so_does_its_catalog(tmp_path, builder)
 
     first = out / "learn-ai" / "topics" / "index.html"
     second = first.with_name("page-2.html") if builder == "html" else first.parent / "page-2" / "index.html"
-    # The newest is first, and the page after it holds the rest: number 1, and the topic of build().
-    assert [title for _, title in words(first, "a")] == [f"Topic {number}" for number in range(13, 1, -1)]
-    assert [title for _, title in words(second, "a")] == ["Topic 1"]
+    # The newest is first, and the page after it holds the rest, also the topic of build().
+    assert [title for _, title in words(first, "a")] == [f"Topic {number}" for number in range(19, 7, -1)]
+    assert [title for _, title in words(second, "a")] == [f"Topic {number}" for number in range(7, 0, -1)]
     for page in (first, second):
         assert all((page.parent / href / ("" if href.endswith(".html") else "index.html")).is_file() for href, _ in words(page, "a"))
         html = page.read_text(encoding="utf-8")
-        assert 'data-explorer-search-variant="classic"' in html and "explorer.js" in html
+        assert 'data-explorer-search-variant="classic"' in html and 'data-show-more="scroll"' in html
+        assert html.index("sk-show-more.js") < html.index("topic.js") < html.index("explorer.js") and html.count("sk-show-more.js") == 1
         address = re.search(r'data-catalog="([^"?]+)\?v=([0-9a-f]{8})"', html)
         raw = (page.parent / address[1]).resolve().read_bytes()
         assert hashlib.sha256(raw).hexdigest()[:8] == address[2]
     rows = json.loads(raw.split(b"=", 1)[1].rstrip(b";\n"))
-    assert len(rows) == 14 and all((out / row["href"] / ("" if row["href"].endswith(".html") else "index.html")).is_file() for row in rows)
+    assert (out / "_static" / "sk-show-more.js").is_file()
+    assert len(rows) == 20 and all((out / row["href"] / ("" if row["href"].endswith(".html") else "index.html")).is_file() for row in rows)
     assert 'href="' + ("page-2.html" if builder == "html" else "page-2/") + '">Next page' in first.read_text(encoding="utf-8")
 
 

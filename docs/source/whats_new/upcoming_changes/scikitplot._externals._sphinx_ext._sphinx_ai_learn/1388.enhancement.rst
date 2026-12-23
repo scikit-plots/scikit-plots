@@ -1,0 +1,3 @@
+- The lists of AI Learn, also prompts, skills and bookmarks, go on by themselves after one press of *Show 12 more*.
+  ``ai_learn_show_more`` can ask for a press each time or for none, for all lists or for each kind. A short rest comes
+  along without a press, and *Back* leads to the row that was left.

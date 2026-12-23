@@ -1,0 +1,258 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_collection/tests/test_show_more_js.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_collection/tests/test_show_more.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_collection/tests/test_gallery_js.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_collection/tests/test__browser.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_gallery_grid/tests/test_directive.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_youtube_gallery/tests/test_directive.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "-c",
+    "/dev/null",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext"
+  ],
+  "mutations": [
+    {
+      "label": "press goes on by itself",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "if (pressed) flows = way !== 'press';",
+      "new": "if (pressed) flows = true;"
+    },
+    {
+      "label": "scroll waits for a press",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "let flows = way === 'scroll' || (",
+      "new": "let flows = ("
+    },
+    {
+      "label": "one press is not enough",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "if (pressed) flows = way !== 'press';",
+      "new": ""
+    },
+    {
+      "label": "the keyboard is overtaken in a row",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "(at === button || at.closest(row))",
+      "new": "(at === button)"
+    },
+    {
+      "label": "the keyboard is overtaken at the button",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "(at === button || at.closest(row))",
+      "new": "at.closest(row)"
+    },
+    {
+      "label": "the search field counts as a row",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": " || !(at === button || at.closest(row))",
+      "new": ""
+    },
+    {
+      "label": "a mouse counts as a keyboard",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "!at?.matches(':focus-visible') || ",
+      "new": ""
+    },
+    {
+      "label": "whoever scrolls with the keys counts as walking",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "      return bottom > 0 && top < innerHeight;\n",
+      "new": "      return true;\n"
+    },
+    {
+      "label": "whoever walked is never looked at again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "if (walking()) addEventListener('scroll', look, {once: true, passive: true, capture: true}); else next(false);",
+      "new": "if (!walking()) next(false);"
+    },
+    {
+      "label": "the end is looked at only once",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "      end.unobserve(button);\n",
+      "new": ""
+    },
+    {
+      "label": "it goes on after a failure",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "          flows = false;\n",
+      "new": ""
+    },
+    {
+      "label": "a failed step counts",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "          if (more.limit === before + size) more.limit = before;\n",
+      "new": ""
+    },
+    {
+      "label": "a failed step takes a new search back",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "          if (more.limit === before + size) more.limit = before;\n",
+      "new": "          more.limit = before;\n"
+    },
+    {
+      "label": "an error stops the list for good",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "      try { fresh = await draw(pressed); } finally {\n        busy = false;\n",
+      "new": "      fresh = await draw(pressed); {\n        busy = false;\n"
+    },
+    {
+      "label": "two steps at once",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "      if (busy) return;\n",
+      "new": ""
+    },
+    {
+      "label": "Back forgets the place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "Math.max(size, Number(kept()[name]) || 0)",
+      "new": "size"
+    },
+    {
+      "label": "Back leads to a list that waits again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "(way === 'press-then-scroll' && more.limit > size)",
+      "new": "false"
+    },
+    {
+      "label": "two lists share one place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "`list-${lists++}`",
+      "new": "'list-0'"
+    },
+    {
+      "label": "the history of others is lost",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "{...history.state, skShown:",
+      "new": "{skShown:"
+    },
+    {
+      "label": "every letter calls the history",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "      if ((kept()[name] || size) === more.limit) return;\n",
+      "new": ""
+    },
+    {
+      "label": "a refused history stops the list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "      try {\n        history.replaceState({...history.state, skShown: {...kept(), [name]: more.limit}}, '');\n      } catch { /* Some browsers refuse too many calls. Then Back leads to the first rows, no more is lost. */ }\n",
+      "new": "      history.replaceState({...history.state, skShown: {...kept(), [name]: more.limit}}, '');\n"
+    },
+    {
+      "label": "one more row needs a press",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "(total - limit <= size / 2 ? total : limit)",
+      "new": "limit"
+    },
+    {
+      "label": "the button names another number",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "`Show ${upTo(shown + size, total) - shown} more`",
+      "new": "`Show ${size} more`"
+    },
+    {
+      "label": "a short list counts itself",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "count.textContent = upTo(size, total) < total ? `${shown} of ${total} shown` : '';",
+      "new": "count.textContent = `${shown} of ${total} shown`;"
+    },
+    {
+      "label": "the keyboard stays behind",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "      goal.focus({preventScroll: true});\n",
+      "new": ""
+    },
+    {
+      "label": "rows that come by themselves take the focus",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "      if (!pressed || !fresh) return;\n",
+      "new": "      if (!fresh) return;\n"
+    },
+    {
+      "label": "a card without a link cannot hold the focus",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_static/sk-show-more.js",
+      "old": "      if (goal === fresh) fresh.tabIndex = -1;\n",
+      "new": ""
+    },
+    {
+      "label": "a gallery search begins where the last one ended",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/assets.py",
+      "old": "    function ask() { more.first();return apply(); }\n",
+      "new": "    function ask() { return apply(); }\n"
+    },
+    {
+      "label": "a gallery filter begins where the last one ended",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/assets.py",
+      "old": "f.select.addEventListener('change',function(){saveView();ask();});",
+      "new": "f.select.addEventListener('change',function(){saveView();apply();});"
+    },
+    {
+      "label": "a gallery hides nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/assets.py",
+      "old": "matching.slice(0,more.of(matching.length))",
+      "new": "matching"
+    },
+    {
+      "label": "a gallery has an empty end",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/assets.py",
+      "old": "pager.hidden=!displaySummary.textContent;",
+      "new": ""
+    },
+    {
+      "label": "a gallery does not say of how many",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/assets.py",
+      "old": "(hasFilter?matching.length+' of ':'')+cards.length",
+      "new": "matching.length"
+    },
+    {
+      "label": "the author's way does not reach the browser",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/_browser.py",
+      "old": "        \"showMore\": options.get(\"show-more\", USUAL),\n",
+      "new": "        \"showMore\": USUAL,\n"
+    },
+    {
+      "label": "the site's way is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_gallery_grid/directive.py",
+      "old": "        browser_options.setdefault(\"show-more\", self.config.collection_show_more)\n",
+      "new": ""
+    },
+    {
+      "label": "the video gallery keeps the way for itself",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_youtube_gallery/directive.py",
+      "old": "for key in (\"search-label\", \"collection-id\", \"show-more\"):",
+      "new": "for key in (\"search-label\", \"collection-id\"):"
+    },
+    {
+      "label": "any word is a way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/show_more.py",
+      "old": "    if value not in WAYS:\n        raise ValueError",
+      "new": "    if not value:\n        raise ValueError"
+    },
+    {
+      "label": "any kind is a kind",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/show_more.py",
+      "old": "        if kind != \"*\" and kind not in kinds:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "the script is loaded twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/show_more.py",
+      "old": "    if getattr(app, \"_sk_show_more\", False):\n        return\n",
+      "new": ""
+    },
+    {
+      "label": "the list of the site is changed in place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_collection/show_more.py",
+      "old": "    config.html_static_path = [*config.html_static_path, folder]\n",
+      "new": "    config.html_static_path.append(folder)\n"
+    }
+  ]
+}

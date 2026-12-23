@@ -810,6 +810,7 @@ class FakeApp:
         self.config_values = {}
         self.directives = {}
         self.events = []
+        self.scripts = []
 
     def setup_extension(self, name):
         self.loaded.append(name)
@@ -819,6 +820,9 @@ class FakeApp:
 
     def add_directive(self, name, cls):
         self.directives[name] = cls
+
+    def add_js_file(self, name, **options):
+        self.scripts.append(name)
 
     def connect(self, event, callback):
         self.events.append(event)
@@ -832,7 +836,11 @@ class TestSetup:
         assert app.directives == {"gallery-grid": GalleryGridDirective}
         assert app.loaded == ["sphinx_design"]
         assert app.config_values["collection_search_variant"] == ("pill-overflow", "env")
+        assert app.config_values["collection_show_more"] == ("press-then-scroll", "env")
+        assert app.scripts == ["sk-show-more.js"]
         assert app.events == [
+            "config-inited",
+            "config-inited",
             "config-inited",
             "env-before-read-docs",
             "builder-inited",
@@ -872,6 +880,11 @@ class TestSetup:
         config = SimpleNamespace(collection_search_variant=variant)
         with pytest.raises(ConfigError, match="collection_search_variant must be"):
             directive_module._validate_collection_search_variant(None, config)
+
+    def test_a_way_for_long_galleries_is_checked_too(self):
+        directive_module._validate_collection_show_more(None, SimpleNamespace(collection_show_more="scroll"))
+        with pytest.raises(ConfigError, match="collection_show_more: 'endless' must be one of press, scroll"):
+            directive_module._validate_collection_show_more(None, SimpleNamespace(collection_show_more="endless"))
 
 
 class TestPackage:
@@ -1053,6 +1066,7 @@ class TestBuildCards:
             "version": 1,
             "interactive": False,
             "searchVariant": "pill-overflow",
+            "showMore": "press-then-scroll",
             "facets": [],
             "sorts": ["title"],
             "records": {
@@ -1073,6 +1087,16 @@ class TestBuildCards:
         assert result.warnings == ""
         assert result.payloads[0]["searchVariant"] == "classic"
         assert result.payloads[0]["interactive"] is False
+
+    def test_the_way_of_one_gallery_goes_before_that_of_the_site(self, build):
+        body = ".. gallery-grid::\n   :interactive:\n{}\n   - title: One\n"
+        conf = "collection_show_more = 'scroll'\n"
+        assert build(body.format(""), conf=conf).payloads[0]["showMore"] == "scroll"
+        assert build(body.format("   :show-more: press\n"), conf=conf).payloads[0]["showMore"] == "press"
+
+    def test_a_way_that_does_not_exist_is_a_located_error(self, build):
+        result = build(".. gallery-grid::\n   :interactive:\n   :show-more: endless\n\n   - title: One\n")
+        assert "index.rst" in result.warnings and "choose one of press, scroll, press-then-scroll" in result.warnings
 
     def test_interactive_controls_emit_label_metadata_status_then_cards(self, build):
         result = build(

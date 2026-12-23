@@ -8,16 +8,56 @@
  "cases": [
   {
    "id": "catalogue.the-rest",
-   "title": "Load the rest of a list that has two pages",
-   "kind": "edge",
+   "title": "One press, and the rest of a long list comes while the reader scrolls",
+   "kind": "normal",
+   "sites": ["many"],
+   "windows": ["desktop", "phone"],
+   "why": "Nobody has to press again for every twelve records. Before the first press the end of the page can be reached.",
+   "steps": [
+    "open | topics",
+    "press | End",
+    "wait | 0.5",
+    "count | css: .learn-topic-row | 12",
+    "click | button: Show 12 more",
+    "press | End",
+    "wait | 0.5",
+    "press | End",
+    "wait | 0.5",
+    "press | End",
+    "count | css: .learn-topic-row | 42",
+    "says | css: .learn-display-summary | 42 of 42 shown",
+    "not-see | css: [data-display-load-more]"
+   ]
+  },
+  {
+   "id": "catalogue.back-to-the-row",
+   "title": "Back from a topic leads to the row that was left",
+   "kind": "normal",
    "sites": ["many"],
    "windows": ["desktop", "phone"],
    "steps": [
     "open | topics",
-    "count | css: .learn-topic-row | 12",
-    "click | css: [data-display-load-more]",
-    "count | css: .learn-topic-row | 16",
-    "says | css: section#topics | Yew",
+    "click | button: Show 12 more",
+    "press | End",
+    "wait | 0.5",
+    "press | End",
+    "wait | 0.5",
+    "press | End",
+    "count | css: .learn-topic-row | 42",
+    "click | css: .learn-topic-link:text-is('Alder')",
+    "says | css: h1 | Alder",
+    "back",
+    "count | css: .learn-topic-row | 42",
+    "reachable | css: .learn-topic-link:text-is('Alder')"
+   ]
+  },
+  {
+   "id": "catalogue.a-short-rest",
+   "title": "Thirteen prompts are all shown, without a button for the last one",
+   "kind": "edge",
+   "steps": [
+    "open | topic prompts",
+    "count | css: .learn-prompt-card | 13",
     "not-see | css: [data-display-load-more]"
    ]
   },
@@ -176,10 +216,11 @@
     "click | css: [data-display-load-more]",
     "wait | 1",
     "count | css: .learn-topic-row | 12",
-    "says | css: [data-learn-explorer] | Try again",
+    "reachable | text: The list of all 42 topics could not be loaded…",
     "connection | on",
     "click | button: Try again",
-    "count | css: .learn-topic-row | 16"
+    "not-see | css: [data-explorer-problem]",
+    "see | css: .learn-topic-link:text-is('Maple')"
    ]
   },
   {
@@ -205,7 +246,7 @@
    "steps": [
     "open | topics",
     "click | css: [data-display-load-more]",
-    "count | css: .learn-topic-row | 16",
+    "see | css: .learn-topic-link:text-is('Maple')",
     "focus-in | css: [data-learn-explorer]"
    ]
   },

@@ -3,6 +3,48 @@
 Written by `docs_stack_ui.py guide` from `tools/maint_tools/docs_stack_ui_data/cases/learn-catalogue.json`. Do not edit it.
 How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
+<details><summary><code>catalogue.the-rest</code> (normal) One press, and the rest of a long list comes while the reader scrolls</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+Nobody has to press again for every twelve records. Before the first press the end of the page can be reached.
+
+1. Open the page *topics*
+2. Press the key `End`
+3. Wait 0.5 s
+4. → there are 12 of `.learn-topic-row`
+5. Press the button **Show 12 more**
+6. Press the key `End`
+7. Wait 0.5 s
+8. Press the key `End`
+9. Wait 0.5 s
+10. Press the key `End`
+11. → there are 42 of `.learn-topic-row`
+12. → `.learn-display-summary` says `42 of 42 shown`
+13. → `[data-display-load-more]` is not visible
+
+</details>
+
+<details><summary><code>catalogue.back-to-the-row</code> (normal) Back from a topic leads to the row that was left</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+
+1. Open the page *topics*
+2. Press the button **Show 12 more**
+3. Press the key `End`
+4. Wait 0.5 s
+5. Press the key `End`
+6. Wait 0.5 s
+7. Press the key `End`
+8. → there are 42 of `.learn-topic-row`
+9. Press `.learn-topic-link:text-is('Alder')`
+10. → `h1` says `Alder`
+11. Go back in the browser
+12. → there are 42 of `.learn-topic-row`
+13. → `.learn-topic-link:text-is('Alder')` is inside the window and nothing covers it
+
+</details>
+
 <details><summary><code>catalogue.viewer-by-keyboard</code> (normal) Look at whiteboards with the keyboard alone</summary>
 
 `_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
@@ -72,7 +114,7 @@ The search of Sphinx empties each field named q when a page opens, and runs when
 
 1. Open the page *topics*
 2. Press `[data-display-load-more]`
-3. → there are 16 of `.learn-topic-row`
+3. → `.learn-topic-link:text-is('Maple')` is visible
 4. → the keyboard is in `[data-learn-explorer]`
 
 </details>
@@ -141,16 +183,13 @@ The search of Sphinx empties each field named q when a page opens, and runs when
 
 </details>
 
-<details><summary><code>catalogue.the-rest</code> (edge) Load the rest of a list that has two pages</summary>
+<details><summary><code>catalogue.a-short-rest</code> (edge) Thirteen prompts are all shown, without a button for the last one</summary>
 
-`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
-1. Open the page *topics*
-2. → there are 12 of `.learn-topic-row`
-3. Press `[data-display-load-more]`
-4. → there are 16 of `.learn-topic-row`
-5. → `section#topics` says `Yew`
-6. → `[data-display-load-more]` is not visible
+1. Open the page *topic prompts*
+2. → there are 13 of `.learn-prompt-card`
+3. → `[data-display-load-more]` is not visible
 
 </details>
 
@@ -296,10 +335,11 @@ The search of Sphinx empties each field named q when a page opens, and runs when
 3. Press `[data-display-load-more]`
 4. Wait 1 s
 5. → there are 12 of `.learn-topic-row`
-6. → `[data-learn-explorer]` says `Try again`
+6. → “The list of all 42 topics could not be loaded…” is inside the window and nothing covers it
 7. Switch the internet connection on
 8. Press the button **Try again**
-9. → there are 16 of `.learn-topic-row`
+9. → `[data-explorer-problem]` is not visible
+10. → `.learn-topic-link:text-is('Maple')` is visible
 
 </details>
 

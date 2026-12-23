@@ -46,18 +46,18 @@ function visit(name, {address = '', network = {answer: 'here'}, history = null} 
   function Option(text, value) { const node = document.createElement('option'); node.textContent = text; node.setAttribute('value', value); return node; }
   const ctx = {
     window, document, location, URL, URLSearchParams, Option, CustomEvent: page.CustomEvent, setTimeout, clearTimeout, console, Intl, Date, WeakMap, Map, Set,
-    localStorage: {getItem: () => null, setItem() {}}, HTMLImageElement: {[Symbol.hasInstance]: node => node?.tagName === 'IMG'},
-    history: history || {replaceState(_state, _title, url) { location.href = String(url); }},
+    IntersectionObserver: page.IntersectionObserver, innerHeight: 10, addEventListener: page.addEventListener, localStorage: {getItem: () => null, setItem() {}}, HTMLImageElement: {[Symbol.hasInstance]: node => node?.tagName === 'IMG'},
+    history: history || {state: null, replaceState(state, _title, url) { this.state = state; if (url) location.href = String(url); }},
   };
   vm.createContext(ctx);
   const host = document.querySelector('[data-explorer-items]');
   const insert = host.insertBefore; host.insertBefore = function (...all) { moves.push(all[0].dataset.id); return insert.apply(this, all); };
-  for (const name of ['topic', 'explorer']) vm.runInContext(fs.readFileSync(`${process.argv[2]}/${name}.js`, 'utf8'), ctx);
+  for (const name of ['../../_sphinx_collection/_static/sk-show-more', 'topic', 'explorer']) vm.runInContext(fs.readFileSync(`${process.argv[2]}/${name}.js`, 'utf8'), ctx);
   const one = selector => document.querySelector(selector);
   const list = {
-    page, one, host, moves, opened, network, location, lists: window.AI_LEARN_LISTS,
+    page, one, host, moves, opened, network, location, history: ctx.history, lists: window.AI_LEARN_LISTS,
     rows: () => host.children.filter(node => !node.hidden).map(node => node.querySelector('[data-text="title"]').textContent),
-    says: () => page.words('[data-explorer-status]'), problem: () => page.words('[data-explorer-problem]'), more: () => page.words('[data-display-load-more]'),
+    count: () => page.words('[data-display-summary]'), says: () => page.words('[data-explorer-status]'), problem: () => page.words('[data-explorer-problem]'), more: () => page.words('[data-display-load-more]'),
     query: () => decodeURIComponent(location.search.replaceAll('+', ' ')),
     async type(text) { const field = one('input'); field.focus(); field.value = text; field.dispatchEvent(new page.Event('input', {bubbles: true})); await wait(10); },
     async choose(name, value) { const field = one(`select[name=${name}]`); field.value = value; field.dispatchEvent(new page.Event('input', {bubbles: true})); await wait(10); },
@@ -97,7 +97,8 @@ def tell(story, records, kind="topic", offsets=(0,)):
 
 
 TREES = [record("topic", name, day + 1, summary=f"How to know the {name.lower()}.", domains=["trees"])
-         for day, name in enumerate(["Alder", "Ash", "Beech", "Birch", "Cedar", "Elm", "Fir", "Hazel", "Larch", "Maple", "Oak", "Olive", "Pine", "Yew"])]
+         for day, name in enumerate(["Alder", "Ash", "Beech", "Birch", "Cedar", "Cherry", "Cypress", "Elm", "Fig", "Fir", "Hazel", "Larch",
+                                     "Lime", "Maple", "Oak", "Olive", "Pear", "Pine", "Willow", "Yew"])]
 TREES[-1]["domains"] = ["trees", "poisonous-plants"]
 
 
@@ -109,7 +110,7 @@ def test_a_search_knows_every_record_and_loads_the_catalog_once():
       await list.type(''); await list.type('YEW  know');
       return [...out, list.rows(), list.query(), list.network.asked];
     """, TREES) == [
-        0, 12, "14 topics", "Show 2 more",
+        0, 12, "20 topics", "Show 8 more",
         ["Alder"], "1 topic matches “alder”", "?find=alder",
         ["https://learn.example/en/latest/_static/learn-catalog.js?v=" + E.catalog(app(TREES)).version],
         ["Yew"], "?find=YEW  know", 1,
@@ -157,7 +158,7 @@ def test_filters_orders_and_the_way_back():
     """, TREES) == [
         "1 topic in Poisonous Plants", ["Yew"], "?category=poisonous-plants",
         "No topic matches “zzz” in Poisonous Plants.", [],
-        "14 topics", 12, "", "find", True,
+        "20 topics", 12, "", "find", True,
         "Alder", "?sort=title&dir=asc", "Yew", "?sort=title&dir=desc", "descending",
         "Alder", "Yew", "",
     ]
@@ -177,37 +178,89 @@ def test_an_address_opens_what_it_says():
         ["1 topic matches “yew”", "Yew", "?find=yew", True],
         ["1 topic in Poisonous Plants", "Yew", "?category=poisonous-plants", False],
         ["No topic in gone.", "", "?category=gone", False],
-        ["14 topics", "Yew", "?sort=title&dir=desc", False],
-        ["14 topics", "Alder", "?sort=title&dir=asc", False],
-        ["14 topics", "Yew", "", True],
-        ["14 topics", "Yew", "", True],
+        ["20 topics", "Yew", "?sort=title&dir=desc", False],
+        ["20 topics", "Alder", "?sort=title&dir=asc", False],
+        ["20 topics", "Yew", "", True],
+        ["20 topics", "Yew", "", True],
         ["No topic matches “<img src=x>”.", "", "?find=<img src=x>", True],
     ]
 
 
-def test_more_goes_on_with_the_keyboard():
+def test_a_press_shows_twelve_more_and_goes_on_there():
     assert tell("""
       const list = visit(0), out = [];
-      await list.press('[data-display-load-more]'); out.push(list.rows().length, list.focus(), list.more());
-      await list.type('e'); out.push(list.more(), list.page.words('[data-explorer-shown]'));
+      await list.press('[data-display-load-more]'); out.push(list.rows().length, list.focus(), list.more(), list.says());
+      await list.type('e'); out.push(list.more(), list.count());
       return out;
-    """, [*TREES, *(record("topic", f"T{number:02d}", 1, summary="tree") for number in range(30))]) == [
-        24, "Ash", "Show 12 more", "Show 12 more", "12 of 44 shown",
+    """, [*TREES, *(record("topic", f"T{number:02d}", 1, summary="tree") for number in range(40))]) == [
+        24, "Elm", "Show 12 more", "60 topics", "Show 12 more", "12 of 60 shown",
     ]
 
 
-def test_without_a_connection_the_reader_is_told_and_can_go_on():
+def test_the_rest_comes_by_itself_after_one_press():
+    """The catalog is loaded when somebody wants more than the page holds, and once."""
+    many = [record("topic", f"T{number:02d}", 28 - number // 3) for number in range(60)]
+    assert tell("""
+      const list = visit(0), out = []; let last = 12;
+      list.page.near = () => list.rows().length - last <= 10;
+      list.page.scrolled(); await wait(10); out.push(list.rows().length, list.network.asked);
+      await list.press('[data-display-load-more]'); out.push(list.rows().length);
+      for (last of [30, 48, 60]) { list.page.scrolled(); await wait(10); out.push(list.rows().length); }
+      return [...out, list.more(), list.count(), list.network.asked];
+    """, many) == [12, 0, 24, 48, 60, 60, None, "60 of 60 shown", 1]
+
+
+def test_back_leads_to_the_row_that_was_left():
+    many = [record("topic", f"T{number:02d}", 28 - number // 3) for number in range(60)]
+    assert tell("""
+      const list = visit(0), {history} = list, out = [];
+      history.state = {theirs: 1};
+      await list.press('[data-display-load-more]'); await list.press('[data-display-load-more]');
+      await list.type('t'); await list.press('[data-display-load-more]'); out.push(list.query(), list.rows().length);
+      const back = visit(0, {address: list.query(), history}); await wait(10); out.push(back.rows().length, back.query());
+      await back.type('t0'); out.push(back.rows().length, visit(0, {address: '', history}).rows().length);
+      return [...out, history.state.theirs];
+    """, many) == ["?find=t", 24, 24, "?find=t", 10, 12, 1]
+
+
+def test_without_a_connection_the_reader_is_told_beside_the_button():
+    assert tell("""
+      const network = {answer: 'offline'}, list = visit(0, {network}), out = [];
+      const place = () => list.one('[data-explorer-problem]').nextElementSibling.className;
+      await list.press('[data-display-load-more]');
+      out.push(list.problem(), list.rows().length, list.says(), list.page.words('[data-explorer-pages]'), list.focus(), place());
+      await list.press('[data-display-load-more]'); out.push(list.problem() === out[0], list.focus());
+      network.answer = 'here';
+      await list.press('[data-display-load-more]'); out.push(list.problem(), list.rows().length, list.focus());
+      return out;
+    """, TREES) == [
+        "The list of all 20 topics could not be loaded, so nothing was changed. Check your connection.",
+        12, "20 topics", "Next page →", "Try again", "learn-display-pager", True, "Try again", None, 20, "Elm",
+    ]
+
+
+def test_a_press_that_failed_is_not_counted():
+    many = [record("topic", f"T{number:02d}", 28 - number // 3) for number in range(60)]
+    assert tell("""
+      const network = {answer: 'offline'}, list = visit(0, {network}); list.page.near = () => true;
+      await list.press('[data-display-load-more]'); await wait(60);
+      const asked = network.asked; network.answer = 'here'; list.page.near = () => false;
+      await list.press('[data-display-load-more]'); return [asked, list.rows().length];
+    """, many) == [1, 24]
+
+
+def test_without_a_connection_a_search_is_told_above_the_list():
     assert tell("""
       const network = {answer: 'offline'}, list = visit(0, {network}), out = [];
       await list.press('[data-display-load-more]');
-      out.push(list.problem(), list.rows().length, list.says(), list.page.words('[data-explorer-pages]'), list.focus());
+      await list.type('yew'); out.push(list.problem(), list.one('[data-explorer-problem]').previousElementSibling.className, list.more());
       await list.press('[data-explorer-retry]'); out.push(list.problem() === out[0], list.focus());
       network.answer = 'here';
-      await list.press('[data-explorer-retry]'); out.push(list.problem(), list.rows().length, list.focus());
+      await list.press('[data-explorer-retry]'); out.push(list.problem(), list.rows(), list.focus());
       return out;
     """, TREES) == [
-        "The list of all 14 topics could not be loaded, so nothing was changed. Check your connection. Try again",
-        12, "14 topics", "Next page →", "Show 2 more", True, "Try again", None, 14, "Ash",
+        "The list of all 20 topics could not be loaded, so nothing was changed. Check your connection. Try again",
+        "learn-list-status", "Show 8 more", True, "find", None, ["Yew"], "find",
     ]
 
 
@@ -216,21 +269,22 @@ def test_while_the_catalog_is_on_its_way():
       const network = {answer: 'never'}, list = visit(0, {network}), out = [];
       await list.press('[data-display-load-more]'); out.push(list.says(), list.more(), list.focus(), list.rows().length);
       await list.press('[data-display-load-more]');  // A second press asks for nothing more.
-      await list.type('ash');
+      await list.type('ash'); out.push(list.says());
       network.later(); await wait(10);
       out.push(list.rows(), list.says(), network.asked, list.focus());  // The reader is still typing.
       return out;
-    """, TREES) == ["Loading…", "Loading…", "Loading…", 12, ["Ash"], "1 topic matches “ash”", 1, "find"]
+    """, TREES) == ["20 topics", "Loading…", "Loading…", 12, "Loading…", ["Ash"], "1 topic matches “ash”", 1, "find"]
 
 
 def test_a_later_page_keeps_its_records_until_something_is_asked():
+    rest = ["Elm", "Cypress", "Cherry", "Cedar", "Birch", "Beech", "Ash", "Alder"]
     assert tell("""
-      const list = visit(12), out = [list.says(), list.rows(), list.more(), list.page.words('[data-explorer-pages]')];
+      const list = visit(12), out = [list.says(), list.rows(), list.more(), list.count(), list.page.words('[data-explorer-pages]')];
       await list.type('yew'); out.push(list.rows(), list.page.words('[data-explorer-pages]'));
       await list.press('[data-explorer-clear]'); out.push(list.rows(), list.page.words('[data-explorer-pages]'));
       return out;
     """, TREES, offsets=(12,)) == [
-        "Topics 13 to 14 of 14", ["Ash", "Alder"], None, "← Previous page", ["Yew"], None, ["Ash", "Alder"], "← Previous page",
+        "Topics 13 to 20 of 20", rest, None, "", "← Previous page", ["Yew"], None, rest, "← Previous page",
     ]
 
 
@@ -247,11 +301,11 @@ def test_a_row_that_stays_is_not_moved():
 
 
 def test_a_whiteboard_that_came_later_opens_the_viewer_too():
-    boards = [record("whiteboard", f"B{number:02d}", 14 - number, media={"image": f"/_static/{number}.svg", "alt": ""}) for number in range(13)]
+    boards = [record("whiteboard", f"B{number:02d}", 21 - number, media={"image": f"/_static/{number}.svg", "alt": ""}) for number in range(20)]
     assert tell("""
       const list = visit(0), names = () => list.host.querySelectorAll('img[role="button"]').map(image => image.getAttribute('aria-label')), before = names().length;
       await list.press('[data-display-load-more]'); return [before, names().length, names()[12]];
-    """, boards, "whiteboard") == [12, 13, "Open whiteboard image viewer: B12"]
+    """, boards, "whiteboard") == [12, 20, "Open whiteboard image viewer: B12"]
 
 
 def test_a_browser_that_refuses_to_change_the_address_shows_the_list_all_the_same():
@@ -272,16 +326,15 @@ FULL = {
 
 @pytest.mark.parametrize("kind", sorted(FULL))
 def test_the_browser_makes_the_rows_of_the_build(kind):
-    """Rows 13 to 26 are written by the template on pages 2 and 3, and made by the script on page 1."""
+    """Rows 13 to 26 are written by the template on page 2, and made by the script on page 1."""
     texts = {"summary": "Two <b>words</b> & a “quote”.", "domains": ["machine-learning", "art"]}
     rows = [record(kind, f"R{number:02d}", 27 - number, **(FULL[kind] if number % 2 else {}), **(texts if number % 3 else {}))
             for number in range(26)]
     made, written = tell("""
       const first = visit(0), base = first.location.href;
-      await first.press('[data-display-load-more]'); await first.press('[data-display-load-more]');
-      const all = [12, 24].flatMap(offset => { const list = visit(offset); return list.host.children.map(node => plain(node, base)); });
-      return [first.host.children.slice(12).map(node => plain(node, base)), all];
-    """, [*rows, *([record("source", "S")] if kind == "topic" else [])], kind, (0, 12, 24))
+      await first.press('[data-display-load-more]');
+      return [first.host.children.slice(12).map(node => plain(node, base)), visit(12).host.children.map(node => plain(node, base))];
+    """, [*rows, *([record("source", "S")] if kind == "topic" else [])], kind, (0, 12))
     assert len(made) == len(written) == 14
     for one, other in zip(made, written):
         assert one == other

@@ -94,6 +94,7 @@ WINDOWS = {"desktop": (1280, 900), "phone": (390, 844)}
 VERBS = {
     "open": (1, 1, "Open {0}"),
     "reload": (0, 0, "Reload the page"),
+    "back": (0, 0, "Go back in the browser"),
     "click": (1, 1, "Press {0}"),
     "double-click": (1, 1, "Press {0} twice, quickly"),
     "click-if": (1, 1, "Press {0} if it is shown"),
@@ -988,6 +989,10 @@ class Reader:
 
     def do_reload(self):
         self.page.reload(wait_until="load")
+        self.page.wait_for_timeout(1200)
+
+    def do_back(self):
+        self.page.go_back(wait_until="load")
         self.page.wait_for_timeout(1200)
 
     def _use(self, target):

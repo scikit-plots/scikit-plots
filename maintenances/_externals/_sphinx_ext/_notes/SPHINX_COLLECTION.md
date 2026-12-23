@@ -32,8 +32,7 @@ Owns:
 - shared section rendering;
 - browser metadata serialization;
 - search/disclosure/filter/sort/add/export controls;
-- bounded display presets (`12/25/50/75/100/125/150`) and grid-end `Load 12 more`;
-- optional persisted display preset when the visitor opts into saved view state;
+- how a long list goes on, for galleries and for AI Learn;
 - collection CSS/JS asset lifecycle;
 - the live result-status contract.
 
@@ -91,28 +90,25 @@ The shared presentation names are:
 Changing search presentation must not change status ownership: both variants use the same `controls -> status -> results` structure.
 
 
-## Bounded display contract
+## How a long list goes on
 
-Enhanced `gallery-grid` roots use a reader-side bounded window owned only by
-`_sphinx_collection`. The default is 12 visible cards. The expanded **View**
-panel offers `12/25/50/75/100/125/150`, while a grid-end **Load 12 more** action
-adds exactly one 12-card step to the current session view. A selected preset and
-manual expansion are deliberately separate: selecting 25 replaces the current
-window with 25; loading more then shows up to 37 without inventing a new preset.
+The same three ways everywhere: `press-then-scroll` (default), `press`, `scroll`. What they do, and the rules that hold for
+all of them, stand in `_sphinx_collection/README.md`, "How a long list goes on". To change them, change one of these:
 
-This layer must remain distinct from `gallery-grid` / `youtube-gallery`
-build-time `:limit:` and `:offset:`. Those options decide which records are
-rendered into the document. The browser window only decides how many rendered
-matching cards are visible. Search/facet/sort therefore operate over the full
-rendered collection, and the bounded subset follows the actual visual order,
-including `sd-flex-row-reverse` grids and live sorting.
+| What | Where |
+|---|---|
+| the behavior in the browser | `_sphinx_collection/_static/sk-show-more.js` (`SK_SHOW_MORE`) |
+| the names of the ways, the check of a setting, the script tag | `_sphinx_collection/show_more.py` |
+| galleries | `collection_show_more`, `:show-more:` on `gallery-grid` and `youtube-gallery`; `assets.py` draws |
+| AI Learn: catalog lists, prompts, skills | `ai_learn_show_more`, one way or one for each kind; `explorer.js` draws |
+| AI Learn: bookmarks and collections | the same setting, kind `library`; `topic.js` draws |
+| the pages that the build cuts | `page_count()` in `_sphinx_ai_learn/_materialize.py`: the same rule for a short rest |
 
-`youtube-gallery` gets this behavior only by delegation through `gallery-grid`;
-`_sphinx_youtube_core` stays UI-free. The selector/pager must fail open: with
-JavaScript unavailable, static cards remain visible. The current bounded YAML
-input ceiling still applies, so very large catalogs require source-side shards
-or a cursor/index backend rather than attempting to place 100K+ cards into one
-static HTML document.
+Tests: `test_show_more_js.py` (each rule), `test_gallery_js.py`, `test_explorer_js.py`, `test_long_lists_js.py`; in a browser
+the cases `gallery.*` and `catalogue.*`; mutations `sphinx_collection_show_more.json`.
+
+`_sphinx_youtube_core` stays free of UI. `youtube-gallery` only hands the option on. Build-time `:limit:` and `:offset:`
+decide which records are in the page; this decides how many of them are shown.
 
 ## Asset and incremental-build lifecycle
 
@@ -165,5 +161,5 @@ Unknown/new URL shapes should fail or degrade explicitly rather than silently re
 5. Use structural Docutils markers/predicates for cross-directive contracts, not brittle raw HTML scraping.
 6. Update asset/UI revision contracts when incompatible generated output changes.
 7. Test both `classic` and `pill-overflow` without changing their semantics accidentally.
-8. Keep bounded display separate from build-time selection and preserve visual-order semantics.
+8. Keep how many cards are shown separate from build-time selection, and preserve visual-order semantics.
 9. Keep this file current-state only; do not add build/debug chronology.

@@ -14,7 +14,7 @@ towncrier_fragment: ""
 
 ## Summary
 
-**Bookmarks** and **Collections** above each list are made as buttons and look like loose words. **Load 12 more** below the prompts is a grey button of the browser, too pale in dark mode.
+**Bookmarks** and **Collections** above each list are made as buttons and look like loose words.
 
 ## Why it matters
 
@@ -22,10 +22,9 @@ Confuses: nothing shows that these can be pressed.
 
 ## Current evidence
 
-Main commit `add5799f`, Chrome, template and learn. Each seen twice.
+Main commit `add5799f`, Chrome, template and learn. Seen twice.
 
 - The two links have the class `learn-button`, whose border is `1px solid var(--learn-line)`. Computed: `border: 0px`.
-- Topic Prompts in dark mode, **Load 12 more**: contrast 3.62 to 1, axe-core 4.14. WCAG 2.2, 1.4.3 asks for 4.5.
 
 ## Root cause / current understanding
 
