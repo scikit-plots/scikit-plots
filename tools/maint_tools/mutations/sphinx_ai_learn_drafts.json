@@ -35,14 +35,14 @@
     {
       "label": "a full studio takes one more",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
-      "old": "full = others.length >= MAX_ROWS;",
-      "new": "full = others.length > MAX_ROWS;"
+      "old": "others.length >= MAX_ROWS",
+      "new": "others.length > MAX_ROWS"
     },
     {
       "label": "the size has no limit",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
-      "old": "if (JSON.stringify(row).length > MAX_CHARS)",
-      "new": "if (false)"
+      "old": "if (bytesOf(row) > MAX_BYTES) throw new Error('large');",
+      "new": ""
     },
     {
       "label": "a result that was not stored is thrown away",
@@ -53,8 +53,8 @@
     {
       "label": "news from another tab drops what is only here",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
-      "old": "...known.filter(row => !row.stored), ",
-      "new": ""
+      "old": "newestFirst([...here, ...stored",
+      "new": "newestFirst([...stored"
     },
     {
       "label": "the other tab hears nothing",
@@ -71,14 +71,14 @@
     {
       "label": "a failed deletion is claimed",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
-      "old": "catch { return false; }\n      }\n      known",
-      "new": "catch { }\n      }\n      known"
+      "old": "catch { if (row?.stored) return false; }",
+      "new": "catch { }"
     },
     {
       "label": "an archived draft counts as the same",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
-      "old": "row.request === request && row.state !== 'archived'",
-      "new": "row.request === request"
+      "old": "!['archived', 'failed'].includes(row.state)",
+      "new": "row.state !== 'failed'"
     },
     {
       "label": "an unknown state is stored",
@@ -89,8 +89,8 @@
     {
       "label": "all studios share one list",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
-      "old": ".index('scope').getAll(scope)));\n        known",
-      "new": ".index('scope').getAll('s')));\n        known"
+      "old": ".index('scope').getAll(scope)));\n        const here",
+      "new": ".index('scope').getAll('s')));\n        const here"
     },
     {
       "label": "entries of an unknown kind are used",
@@ -155,8 +155,44 @@
     {
       "label": "a completed draft stays marked as cut",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
-      "old": "changes.cut = false;",
+      "old": "changes.cut = fields.cut === true;",
       "new": ""
+    },
+    {
+      "label": "something that was not made counts as made",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "!['archived', 'failed'].includes(row.state)",
+      "new": "row.state !== 'archived'"
+    },
+    {
+      "label": "a file is not counted in the size",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "+ (file ? file.size : 0)",
+      "new": ""
+    },
+    {
+      "label": "the result of a finished job is lost when the disk is full",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "fields.keep ? {...next, stored: false, lost: lossOf(error)} : null",
+      "new": "null"
+    },
+    {
+      "label": "the place forgets what is only on the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "place([...others, ...known.filter(row => !row.stored)])",
+      "new": "place(others)"
+    },
+    {
+      "label": "the reader is told the wrong reason",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "stored: false, lost: lossOf(error)};\n        known",
+      "new": "stored: false, lost: 'full'};\n        known"
+    },
+    {
+      "label": "a stored version stays although the reader deleted the newer one",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/draft-store.js",
+      "old": "try { await change(store => asked(store.delete(id))); }",
+      "new": "try { if (row?.stored) await change(store => asked(store.delete(id))); }"
     }
   ]
 }

@@ -52,7 +52,6 @@
     </fieldset>
 
     {% set generation_kind = 'record' %}
-    {% set advanced_record_kind = creation_kind %}
     {% set advanced_record_label = creation_label %}
     {% include "learn/generation-advanced.html" %}
 
@@ -97,12 +96,9 @@
   </section>
 
   {% set generation_kind = creation_kind %}
-  {% set library_kicker = 'Private AI draft library' %}
   {% set library_title = {'topic':'Your Topics','source':'Your Sources','problem':'Your Open Problems','skill':'Your Skills','topic-prompt':'Your Topic Prompts'}[creation_kind] %}
-  {% set library_singular = {'topic':'topic draft','source':'source draft','problem':'open problem draft','skill':'skill draft','topic-prompt':'topic prompt draft'}[creation_kind] %}
   {% set library_plural = {'topic':'topic drafts','source':'source drafts','problem':'open problem drafts','skill':'skill drafts','topic-prompt':'topic prompt drafts'}[creation_kind] %}
-  {% set library_empty_title = {'topic':'No generated topics are known to this browser yet.','source':'No generated sources are known to this browser yet.','problem':'No generated open problems are known to this browser yet.','skill':'No generated skills are known to this browser yet.','topic-prompt':'No generated topic prompts are known to this browser yet.'}[creation_kind] %}
-  {% set library_empty_help = 'Every draft you generate is kept here, in this browser only, until you delete it. Open one to read, copy, download or send it for review.' %}
-  {% set library_refresh_title = '' %}
+  {% set library_empty_title = 'You have not made ' ~ {'topic':'a topic','source':'a source','problem':'an open problem','skill':'a skill','topic-prompt':'a topic prompt'}[creation_kind] ~ ' in this browser yet.' %}
+  {% set library_empty_help = 'Every draft you generate stays here until you delete it. Open one to read, copy, download or send it for review.' %}
   {% include "learn/generation-library.html" %}
 </section>

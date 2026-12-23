@@ -4,12 +4,16 @@
  * drops one: a second result is a second entry, a rebuilt site finds the entries
  * of the older build, and another tab adds to them instead of overwriting them.
  * Only the reader removes an entry. Nothing is sent anywhere.
+ *
+ * An entry is a text or a file (`file`, a Blob) with what belongs to it (`draft`).
+ * A job that takes minutes is an entry from its start (`state: 'running'`).
  */
 (() => {
   'use strict';
   const DB = 'ai-learn-drafts', STORE = 'drafts', CONTRACT = 'learn.local-draft.v1';
-  const MAX_ROWS = 200, MAX_CHARS = 1024 * 1024;
-  const STATES = ['draft', 'sent', 'archived'];
+  // The largest file that the AI service sends has 64 MiB.
+  const MAX_ROWS = 200, MAX_BYTES = 72 * 1024 * 1024;
+  const STATES = ['draft', 'sent', 'archived', 'running', 'failed'];
   const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(DB) : null;
 
   const asked = request => new Promise((resolve, reject) => {
@@ -44,20 +48,26 @@
       transaction.oncomplete = resolve;
       transaction.onerror = transaction.onabort = () => reject(transaction.error || new Error('storage'));
     });
+    done.catch(() => { /* `work` may fail first, and then its reason counts. */ });
     const result = await work(transaction.objectStore(STORE));
     await done;
     return result;
   }
   const readable = row => Boolean(row) && row.contract === CONTRACT && typeof row.id === 'string' &&
     Number.isFinite(row.order) && STATES.includes(row.state) && Boolean(row.draft) && typeof row.draft === 'object';
+  const isFile = value => typeof Blob === 'function' && value instanceof Blob;
+  const bytesOf = ({file, ...rest}) => new Blob([JSON.stringify(rest)]).size + (file ? file.size : 0);
+  /** Why an entry is only on the page. */
+  const lossOf = error => ['full', 'large'].includes(error?.message) ? error.message
+    : error?.name === 'QuotaExceededError' ? 'no-room' : 'blocked';
   const newestFirst = rows => rows.filter(readable).sort((a, b) => b.order - a.order);
 
   /**
    * The drafts of one studio on one site.
    *
    * `rows()` is what this tab knows now, newest first; `ready` is settled once the
-   * stored ones are read. Where the browser stores nothing, the entries live as
-   * long as the page and carry `stored: false`.
+   * stored ones are read. What the browser does not store lives as long as the
+   * page and carries `stored: false` and the reason (`lost`).
    */
   function open(scope) {
     scope = String(scope);
@@ -68,16 +78,18 @@
       try {
         const db = await database();
         const stored = newestFirst(await asked(db.transaction(STORE).objectStore(STORE).index('scope').getAll(scope)));
-        known = newestFirst([...known.filter(row => !row.stored), ...stored.map(row => ({...row, stored: true}))]);
+        const here = known.filter(row => !row.stored);
+        known = newestFirst([...here, ...stored.filter(row => !here.some(mine => mine.id === row.id)).map(row => ({...row, stored: true}))]);
       } catch { /* The page keeps what it has. */ }
       tell();
     }
     const changed = () => { channel?.postMessage(scope); tell(); };
     channel?.addEventListener('message', event => { if (event.data === scope) read(); });
 
-    async function add({title, draft, request = '', model = '', base_revision = '', created_at = '', cut = false}) {
+    async function add({title, draft, file = null, state = 'draft', request = '', model = '', base_revision = '', created_at = '', cut = false}) {
       const row = {
-        contract: CONTRACT, scope, state: 'draft', title: String(title).slice(0, 200), draft,
+        contract: CONTRACT, scope, state: STATES.includes(state) ? state : 'draft', title: String(title).slice(0, 200), draft,
+        ...(isFile(file) ? {file} : {}),
         request: String(request), model: String(model).slice(0, 200), base_revision: String(base_revision).slice(0, 200),
         id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
         created_at: Number.isNaN(Date.parse(created_at)) ? new Date().toISOString() : created_at, message: '',
@@ -87,31 +99,30 @@
       // not from the clock, which can go back.
       const place = others => ({...row, order: Math.max(0, ...others.map(other => other.order)) + 1,
         version: others.filter(other => other.request === row.request).length + 1});
-      let full = false;
       try {
-        if (JSON.stringify(row).length > MAX_CHARS) throw new Error('too large');
+        if (bytesOf(row) > MAX_BYTES) throw new Error('large');
         const saved = await change(async store => {
           const others = newestFirst(await asked(store.index('scope').getAll(scope)));
-          full = others.length >= MAX_ROWS;
-          if (full) throw new Error('full');
-          const next = place(others);
+          if (others.length >= MAX_ROWS) throw new Error('full');
+          const next = place([...others, ...known.filter(row => !row.stored)]);
           await asked(store.put(next));
           return next;
         });
         known = newestFirst([{...saved, stored: true}, ...known]);
         changed();
         return known.find(item => item.id === row.id);
-      } catch {
-        const kept = {...place(known), stored: false, full};
+      } catch (error) {
+        const kept = {...place(known), stored: false, lost: lossOf(error)};
         known = newestFirst([kept, ...known]);
         tell();
         return kept;
       }
     }
     /**
-     * Change the state, the message or the text of an entry; the answer is false when
-     * nothing was changed. With `was`, the text changes only if it is still that one:
-     * an edit in another tab is not overwritten.
+     * Change the state, the message, the text or the file of an entry; the answer is
+     * false when nothing was changed. With `was`, the text changes only if it is still
+     * that one: an edit in another tab is not overwritten. With `keep`, a change that
+     * the browser cannot store stays on the page: the result of a finished job.
      */
     async function update(id, fields) {
       const row = known.find(item => item.id === id);
@@ -119,14 +130,16 @@
       const changes = {};
       if (STATES.includes(fields.state)) changes.state = fields.state;
       if (typeof fields.message === 'string') changes.message = fields.message.slice(0, 1200);
+      if (isFile(fields.file)) changes.file = fields.file;
       if (fields.draft && typeof fields.draft === 'object') {
         changes.draft = fields.draft;
-        changes.cut = false;  // The reader has worked on the text.
+        changes.cut = fields.cut === true;  // Without a word about it, the reader has worked on the text.
         if (typeof fields.draft.title === 'string') changes.title = fields.draft.title.slice(0, 200);
       }
       let next = {...row, ...changes};
       if (row.stored) {
         try {
+          if (bytesOf(next) > MAX_BYTES) throw new Error('large');
           next = await change(async store => {
             const there = await asked(store.get(id));
             // Deleted in another tab meanwhile: it stays deleted.
@@ -135,7 +148,7 @@
             await asked(store.put(merged));
             return {...merged, stored: true};
           });
-        } catch { next = null; }
+        } catch (error) { next = fields.keep ? {...next, stored: false, lost: lossOf(error)} : null; }
       }
       if (!next) { await read(); return false; }
       known = known.map(item => item.id === id ? next : item);
@@ -144,9 +157,8 @@
     }
     async function remove(id) {
       const row = known.find(item => item.id === id);
-      if (row?.stored) {
-        try { await change(store => asked(store.delete(id))); } catch { return false; }
-      }
+      // An older version of an entry that is only on the page may still be stored.
+      try { await change(store => asked(store.delete(id))); } catch { if (row?.stored) return false; }
       known = known.filter(item => item.id !== id);
       changed();
       return true;
@@ -166,8 +178,8 @@
     }
     return {
       add, update, remove, takeOver, ready: read(), rows: () => known.slice(),
-      /** The newest entry made with exactly these settings, archived ones left out. */
-      same: request => known.find(row => row.request === request && row.state !== 'archived') || null,
+      /** The newest entry made with exactly these settings; an archived or a failed one does not count. */
+      same: request => known.find(row => row.request === request && !['archived', 'failed'].includes(row.state)) || null,
       onChange: listener => { listeners.add(listener); return () => listeners.delete(listener); },
     };
   }
@@ -175,9 +187,10 @@
     try { return new Date(row.created_at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}); } catch { return ''; }
   };
   /** Why a result is only on the page, in the reader's words. */
-  const notStored = row => row.full
+  const notStored = row => row.lost === 'full'
     ? `It is not saved: this place holds ${MAX_ROWS} drafts. Copy or download it, or delete another draft and generate again.`
-    : 'This browser did not save it. Copy or download it before you leave the page.';
+    : `${{large: 'It is too large to be saved in the browser.', 'no-room': 'It is not saved: this browser has no more room for this site.'}[row.lost]
+      || 'This browser did not save it.'} Copy or download it before you leave the page.`;
   const button = (label, press) => {
     const node = document.createElement('button');
     node.type = 'button'; node.textContent = label; node.addEventListener('click', press);
@@ -192,7 +205,10 @@
     box.append(text, first, button('Make another version', () => { box.hidden = true; make(); }));
     before?.before?.(box);
     return {
-      ask(row) { id = row.id; text.textContent = `You already made this on ${dateOf(row)}. Nothing was sent.`; box.hidden = false; first.focus(); },
+      ask(row) {
+        id = row.id; box.hidden = false; first.focus();
+        text.textContent = `${row.state === 'running' ? 'This is being made since' : 'You already made this on'} ${dateOf(row)}. Nothing was sent.`;
+      },
       hide() { box.hidden = true; },
     };
   }

@@ -131,15 +131,6 @@
     // Legacy revision-scoped keys remain readable only for bookmark/reading migration.
     // Section bodies are now owned by the provenance-aware AI draft controller.
     const prefix='learn-page:v1:'+data.site_id+':'+subject.id+':'+data.revision+':';
-    const mediaActions=one(page,'[data-media-actions]'), mediaGeneration=mediaActions&&one(mediaActions,'[data-media-generation]');
-    one(mediaActions,'[data-media-create]')?.addEventListener('click',()=>{mediaGeneration.hidden=false;one(mediaGeneration,'textarea').focus();});
-    one(mediaActions,'[data-media-close]')?.addEventListener('click',()=>{mediaGeneration.hidden=true;one(mediaActions,'[data-media-create]').focus();});
-    one(mediaActions,'[data-media-copy-request]')?.addEventListener('click',async()=>{
-      try {
-        const request={contract:'learn.media-request.v1',subject_id:subject.id,media_kind:subject.kind,base_revision:data.revision,instructions:one(mediaGeneration,'textarea').value};
-        await navigator.clipboard.writeText(JSON.stringify(request,null,2));announce('Media generation request copied. No AI service was called.');
-      } catch {announce('Clipboard unavailable. The media instruction remains editable above.');}
-    });
     const bookmark=one(page,'[data-bookmark]'), reading=one(page,'[data-reading]');
     const userPrefix='learn-user:v1:'+data.site_id+':';
     const bookmarkKey=userPrefix+'bookmark:'+subject.id, readingKey=userPrefix+'reading:'+subject.id;

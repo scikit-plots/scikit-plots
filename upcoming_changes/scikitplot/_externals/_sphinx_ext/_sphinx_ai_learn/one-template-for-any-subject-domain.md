@@ -169,10 +169,9 @@ Design rules:
 
 ## Proposed direction
 
-Phases, each a set of one-root-cause pull requests. The drafts and
-publication note's increments 1-2 are done; phase 3 also needs
-`studio-drafts-are-lost.md` (a re-made section must not replace the reader's
-draft):
+Phases, each a set of one-root-cause pull requests. The
+publication note's increments 1-2 are done, and so is what phase 3 needs besides: a
+re-made section does not replace the reader's draft.
 
 0. **Room to grow.** Split the page catalog so that its size is per kind and
    page instead of one 2 MiB document; raise the file and subject limits with

@@ -76,13 +76,15 @@ the service's own answers, never from the page's settings alone:
 | Chip | Studios | Values |
 |---|---|---|
 | Mode | all nine | Online, Local (a service on this computer), Offline (no endpoint), Unreachable |
-| Generation | Topic, Source, Open Problem, Skill, Topic Prompt | Ready, Test model, Model not listed, Unavailable, Unknown |
-| Publishes to | the same five | the repository, Test only, Not ready, Off for this site, Site not registered, Unknown |
+| Generation | Topic, Source, Open Problem, Skill, Topic Prompt, Document | Ready, Test model, Model not listed, Unavailable, Unknown |
+| Generation | Audio, Whiteboard, Video | Ready, Test only, Not available |
+| Publishes to | Topic, Source, Open Problem, Skill, Topic Prompt | the repository, Test only, Not ready, Off for this site, Site not registered, Unknown |
 
 "Ready" means the service lists the selected model as live; it does not promise
 that the next request is within its quota. "Unknown" never disables anything:
-the service decides when the reader tries. The media studios keep their own
-Endpoint, Generation and Publishing chips; they have no route into the catalog.
+the service decides when the reader tries. A test service is named before the
+reader starts and again beside each result, so a sample picture or a test tone is
+never taken for the real thing.
 
 ### A models and endpoints page
 
@@ -543,22 +545,18 @@ selected-label list.
 pass reflects browser-restored draft state. User checkbox changes then update the
 group and profile summaries live.
 
-All creation studios now share the same numbered flow contract:
+All creation studios share the same numbered steps:
 
 1. **Choose context**
 2. **Shape the draft** for Topic/Source/Open Problem/Skill/Topic Prompt creation,
    or **Shape the explanation** for Video/Audio/Document/Whiteboard generation
 3. **Choose AI lenses**
-4. **Output settings** on media studios only
+4. **Output settings** for a Document, a Whiteboard and a Video
 
-The four media studios reuse `learn/generation-lenses.html`, which wraps the same
-`ai-lens-profile.html` component used elsewhere. Audience and Purpose remain
-required groups; Supporting skills and Role lenses may be empty. Media draft
-state persists the selected lens profile, and request construction deterministically
-compiles that profile into the existing bounded instructions/prompt field. Do not
-add ad-hoc `lenses` keys to provider request contracts merely for UI symmetry.
-Video instructions remain capped at the server's 4,000-character contract limit;
-free-form guidance is trimmed before the deterministic lens block when necessary.
+The media studios write the lens profile into the text of the request. Do not add
+`lenses` keys to provider requests merely for symmetry. Nothing that the reader
+wrote is cut without a word: a text above the limit of the service is not sent, and
+the page says how many characters are too many.
 
 The shaping preset buttons remain additive guidance rather than selections. They
 must not be counted as lens selections.
@@ -583,10 +581,8 @@ scrolling is not the navigation contract.
 
 Generation authority is one shared Assistant contract. `generation-authority.html`
 and the global authority manager in `generation-ui.js` own model configuration,
-quick model switching, effort/readout state, and synchronization. Video no longer
-has a private model picker, and Audio/Document do not read `AI_ASSISTANT_MODEL_API`
-directly just to reconstruct model provenance. Studio controllers consume
-`assistantModelSnapshot()` instead. One model API subscription updates every
+quick model switching, effort/readout state, and synchronization. A studio reads
+the chosen model with `assistantModelSnapshot()`. One model API subscription updates every
 visible authority picker, including hidden nested generation panels; do not create
 one subscription per section.
 
@@ -615,10 +611,10 @@ Generate draft → Review → Handoff**.
 metadata remains separate request metadata; it must not masquerade as a second
 model-authority picker.
 
-**Private drafts.** `draft-store.js` keeps every result of the text studios (Topic,
-Source, Open Problem, Skill, Topic Prompt), of a section and of an overview as an entry of its own
-(`learn.local-draft.v1`) in the browser's IndexedDB. Nothing replaces or drops an
-entry; only the reader deletes one.
+**Private drafts.** `draft-store.js` keeps every result of the nine studios, of a
+section and of an overview as an entry of its own (`learn.local-draft.v1`) in the
+browser's IndexedDB: a text, or a file with the settings that made it. Nothing
+replaces or drops an entry; only the reader deletes one.
 
 | Situation | What the reader gets |
 |---|---|
@@ -627,35 +623,33 @@ entry; only the reader deletes one.
 | two tabs | both add their drafts and show each other's |
 | a section or an overview has drafts | **Text shown** offers each draft and the published text; a draft of a section for an earlier build is offered, but not put over the published text |
 | an edit, while another tab changes or deletes the draft | the edit becomes a draft of its own |
+| audio or a video takes minutes | the job is an entry from its start; after a reload, or in another tab, the page goes on asking for it |
+| the answer to a request gets lost | the next press asks for the same job, not for a second one |
+| the page is left while a document or a picture is being made | the browser asks first: no later page could go on with it |
 | the browser stores nothing | the result stays on the page, and the page says that it must be downloaded |
-| 200 drafts in one place | the new result stays on the page only, and the page says why |
+| 200 drafts in one place, or a file above 72 MiB | the new result stays on the page only, and the page says why |
 
-`base_revision` is a field of the entry and not a part of its key. The media
-studios do not use the store yet.
+`base_revision` is a field of the entry and not a part of its key. The key of a
+running job is in its entry until the job ends. It is sent only to the address that
+gave it, and never to one without HTTPS other than this computer.
 
 Action wording follows one operation vocabulary:
 
 - page overview: **Generate AI Overview** / **Regenerate AI Overview**;
 - in-place section generation: **Generate Now** / **Regenerate Now**;
-- creation studios: **Generate Now**, **Save draft**, **Copy request**.
+- creation studios: **Generate Now**, **Save form**, **Copy request**.
 
-Provider/runtime ownership stays explicit. Video, Audio, Document, and Whiteboard
-controllers remain thin modality adapters for endpoint/capability discovery,
-output settings, provider request shape, artifact rendering, and lifecycle. Do
-not merge those contracts into a universal request controller merely to reduce
-line count. Shared UI state belongs in shared primitives; provider semantics stay
-in provider-specific adapters.
+The four media studios are one template (`media-generation.html`) and one script
+(`media-generation.js`). What differs between them is an entry of `KINDS` in that
+script: what the request holds, whether the result comes at once or from a job, and
+the words for a sample of a test service. A new medium is a new entry there, a line
+in `STUDIO_DEFINITIONS` and its words in the template. Keep the request of each
+service in its entry; the form, the list, the drafts and the jobs are shared.
 
-`generation-ui.js` owns the common browser transport for those adapters. Runtime
-requests are byte-bounded and timeout-bounded, omit browser credentials/referrers,
-disable caching, reject redirects, require HTTPS except for loopback development,
-and verify successful binary artifact MIME types before creating object URLs.
-Private runtime-library persistence stores an allow-listed display-only receipt
-schema; bearer generation/artifact capabilities and unknown authority fields are
-never persisted by the shared library. If browser storage is unavailable, safe
-receipt summaries remain available for the current tab only. Page disposal is
-BFCache-aware: `pagehide.persisted` freezes keep listeners and object URLs alive,
-while a true disposal releases subscriptions, timers, and generated URLs.
-
-These changes are presentation/runtime orchestration only. Canonical Learn JSON
-and materialized RST must remain byte-stable under this refactor.
+`generation-ui.js` owns the requests of all studios. They are bounded in bytes and
+time, omit browser credentials and referrers, disable caching, reject redirects,
+require HTTPS except for this computer, and accept a file only with the type that
+was asked for. `bindPrivateLibrary()` shows the entries of a studio; it stores
+nothing itself. Page disposal is BFCache-aware: `pagehide.persisted` freezes keep
+listeners and object URLs alive, while a true disposal releases subscriptions,
+timers, and generated URLs.

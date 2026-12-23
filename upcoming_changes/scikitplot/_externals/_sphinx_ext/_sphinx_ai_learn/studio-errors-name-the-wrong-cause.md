@@ -23,7 +23,6 @@ Observed in a real browser with a fake provider for each case:
 
 | What happened | What the studio says |
 |---|---|
-| No Topic chosen in a media studio, instructions written | "Choose context and provide document instructions." |
 | A document was cut by the length limit (`finish_reason: length`) | nothing: it is reported as "ready" |
 | GitHub refuses the publication (403) | the button stays enabled and invites the same failure |
 
@@ -32,14 +31,12 @@ The text studios, sections and overviews read the reason since #1369. The proxy'
 
 ## Root cause / current understanding
 
-Verified: the validators return one sentence for several conditions. Since #1297 an error keeps the proxy's `code` and `status`
+Since #1297 an error keeps the proxy's `code` and `status`
 (`runtimeError` in `generation-ui.js`); refusals by a provider and the default model
 are repaired there.
 
 ## Expected behavior
 
-- Each condition has its own message with the next step, next to the field it is
-  about, and the field gets the focus.
 - A cut document is said to be cut, is kept, and is not published before the reader
   completes it, as a section is.
 - After `destination-refused`, *Propose for publication* gives way to *Download the
@@ -47,7 +44,7 @@ are repaired there.
 
 ## Affected paths and ownership
 
-`_static/text-generation-ui.js`, `record-generation.js`, the four media scripts,
+`_static/generation-ui.js`, `record-generation.js`, `media-generation.js`,
 `section-generation.js`, `endpoint-runtime.js`; the proxy's `_document_generation.py`
 (return the finish reason).
 

@@ -64,24 +64,6 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
       "old": "? row.preferred : null;\n",
       "new": ": row.preferred || null;\n"
-    },
-    {
-      "label": "catalog ignored when picking a renderer",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
-      "old": "    if (entry) {\n      if (!entry.preferred) return null;\n",
-      "new": "    if (false) {\n      if (!entry.preferred) return null;\n"
-    },
-    {
-      "label": "unavailable modality still picks a renderer",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
-      "old": "      if (!entry.preferred) return null;\n",
-      "new": "      if (!entry.preferred) return rows[0] || null;\n"
-    },
-    {
-      "label": "old rule takes list order",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/generation-ui.js",
-      "old": "    return rows.find(function (g) { return g.diagnostic !== true; }) || rows[0] || null;\n",
-      "new": "    return rows[0] || null;\n"
     }
   ]
 }

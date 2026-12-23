@@ -42,9 +42,12 @@ SINKS = {
     ("ai-learn.js", "src", '"https://www.youtube-nocookie.com/embed/" + videoId'): "fixed origin; id matches ^[a-zA-Z0-9_-]{11}$",
     ("ai-learn.js", "src", "audioSrc"): "safeHref(subject.media.src)",
     ("ai-learn.js", "href", 'fragment(instance + "-" + id + "-" + section.id)'): "an encoded #fragment",
-    ("audio-generation.js", "src", "objectUrl"): "blob: URL from URL.createObjectURL",
-    ("document-generation.js", "href", "u"): "blob: URL from URL.createObjectURL",
+    ("generation-ui.js", "src", "address"): "blob: URL from URL.createObjectURL (the picture on a card)",
     ("generation-ui.js", "href", "href"): "safeWorkflowUrl(): https://github.com/<owner>/<repo>/actions/runs/<id> only",
+    ("media-generation.js", "src", "link"): "blob: URL from URL.createObjectURL",
+    ("media-generation.js", "href", "url"): "blob: URL from URL.createObjectURL (download)",
+    ("media-generation.js", "href", "address"): "safeLink(): https, or http on this computer",
+    ("media-generation.js", "href", "earlier.href"): "a page of this site, written by the build",
     ("overview-generation.js", "href", "url"): "blob: URL from URL.createObjectURL",
     ("record-generation.js", "href", "url"): "blob: URL from URL.createObjectURL",
     ("topic.js", "href", "href"): "safeHref(target) in safeLink",
@@ -52,11 +55,6 @@ SINKS = {
     ("topic.js", "href", "nextHref"): "rebase(): http(s) resolved against the fetched page, else removed",
     ("topic.js", "src", "source.currentSrc||source.src"): "an image already on the page (resolved by the browser)",
     ("topic.js", "src", "images[at].currentSrc||images[at].src"): "an image already on the page (resolved by the browser)",
-    ("video-generation.js", "href", "href"): "safeHref(video.href)",
-    ("video-generation.js", "src", "thumbnail"): "safeHref(job.result.thumbnail_url)",
-    ("video-generation.js", "href", "videoHref"): "safeHref(job.result.url)",
-    ("whiteboard-generation.js", "src", "objectUrl"): "blob: URL from URL.createObjectURL",
-    ("whiteboard-generation.js", "href", "objectUrl"): "blob: URL from URL.createObjectURL",
 }
 
 _SINK = re.compile(
@@ -96,7 +94,7 @@ def test_every_url_sink_is_reviewed():
 def test_no_data_url_reaches_a_sink_unchecked(name):
     # The values CodeQL traced: none may be the right-hand side of a sink.
     raw = {"catalog": ("subject.url", "subject.media.src", "video.href"),
-           "proxy": ("job.result.url", "job.result.thumbnail_url")}[name]
+           "proxy": ("video.url", "result(row).link")}[name]
     rhs = {r for _f, _a, r in _sinks()}
     assert not rhs & set(raw)
 
@@ -154,14 +152,14 @@ CASES = [
 
 @pytest.mark.skipif(NODE is None, reason="needs Node.js")
 def test_safe_href_and_rebase_refuse_every_non_http_scheme():
-    files = [str(STATIC / f) for f in ("ai-learn.js", "topic.js", "video-generation.js")]
+    files = [str(STATIC / f) for f in ("ai-learn.js", "topic.js")]
     out = subprocess.run(
         [NODE, "-e", HARNESS, json.dumps(files), json.dumps([c for c, _ in CASES]), str(STATIC / "topic.js")],
         capture_output=True, text=True, encoding="utf-8", timeout=60, check=True,
     )
     got = json.loads(out.stdout)
     expected = [e for _, e in CASES]
-    for name in ("ai-learn.js", "topic.js", "video-generation.js"):
+    for name in ("ai-learn.js", "topic.js"):
         assert got[name] == expected, name
     # rebase resolves against the fetched page and removes what is refused.
     strings = [(c, e) for c, e in CASES if isinstance(c, str)]

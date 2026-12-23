@@ -19,10 +19,10 @@ STORE = Path(__file__).resolve().parents[1] / "_static" / "draft-store.js"
 NODE = shutil.which("node")
 pytestmark = pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
 
-HARNESS = r"""
+#: One browser: its disk, its clock and the channel between its tabs.
+BROWSER = r"""
 const fs = require('fs'), vm = require('vm');
-const source = fs.readFileSync(process.argv[1], 'utf8');
-const disk = {rows: null, broken: false};
+const disk = {rows: null, broken: false, open: 0};  // `open`: transactions that are not finished
 const later = work => { const r = {}; setImmediate(() => { try { r.result = work(); r.onsuccess && r.onsuccess(); }
   catch (e) { r.error = e; r.onerror && r.onerror(); } }); return r; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -31,15 +31,15 @@ const database = () => ({
   createObjectStore: () => { disk.rows = {}; return {createIndex() {}}; }, close() {},
   transaction: (name, mode) => {
     const before = last, copy = {}; let open = 0, began = false, release, t;
-    last = new Promise(r => { release = r; });
+    last = new Promise(r => { release = r; }); disk.open += 1; last.then(() => { disk.open -= 1; });
     const ask = work => { const r = {}; open += 1; before.then(() => {
       if (!began) { began = true; Object.assign(copy, disk.rows); }
       setImmediate(() => { try { r.result = work(); r.onsuccess && r.onsuccess(); } catch (e) { r.error = e; r.onerror && r.onerror(); }
         open -= 1; setTimeout(() => { if (open || t.done) return; t.done = true;
-          if (disk.broken && mode) { t.error = new Error('QuotaExceededError'); t.onabort && t.onabort(); }
+          if (disk.broken && mode) { t.error = Object.assign(new Error('no'), {name: disk.broken}); t.onabort && t.onabort(); }
           else { if (mode) disk.rows = {...copy}; t.oncomplete && t.oncomplete(); }
           release(); }, 2); }); }); return r; };
-    const clone = v => v && JSON.parse(JSON.stringify(v));
+    const clone = v => v && structuredClone(v);  // As a browser does: a file stays a file.
     t = {objectStore: () => ({
       index: () => ({getAll: scope => ask(() => Object.values(copy).filter(r => r.scope === scope).map(clone))}),
       get: id => ask(() => clone(copy[id])), put: row => ask(() => { copy[row.id] = clone(row); }), delete: id => ask(() => { delete copy[id]; })})};
@@ -50,10 +50,13 @@ class BroadcastChannel { constructor() { this.f = []; channels.push(this); } add
   postMessage(data) { for (const c of channels) if (c !== this) setImmediate(() => c.f.forEach(f => f({data}))); } }
 let clock = 1e12;
 class Clock extends Date { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } }
+"""
+HARNESS = BROWSER + r"""
+const source = fs.readFileSync(process.argv[1], 'utf8');
 const old = {};
 const localStorage = new Proxy(old, {get: (_, k) => ({getItem: n => old[n] ?? null, removeItem: n => { delete old[n]; }})[k]});
 const tab = ({idb = true, channel = true} = {}) => {
-  const window = {}, ctx = {window, Map, Set, Promise, JSON, Object, Array, String, Number, Boolean, Math, Error, Date: Clock, localStorage, crypto: globalThis.crypto};
+  const window = {}, ctx = {window, Map, Set, Promise, JSON, Object, Array, String, Number, Boolean, Math, Error, Blob, Date: Clock, localStorage, crypto: globalThis.crypto};
   if (channel) ctx.BroadcastChannel = BroadcastChannel;
   if (idb) ctx.indexedDB = {open: () => { const r = later(() => { r.result = database(); if (!disk.rows) r.onupgradeneeded(); return r.result; }); return r; }};
   ctx.globalThis = ctx; vm.createContext(ctx); vm.runInContext(source, ctx); return window.AI_LEARN_DRAFTS;
@@ -111,12 +114,12 @@ def test_the_newest_is_first_even_when_the_clock_goes_back():
 @pytest.mark.parametrize("broken", ["idb: false", "idb: true"])
 def test_without_storage_the_result_stays_on_the_page_and_says_so(broken):
     assert run(f"""
-      const s = tab({{{broken}}}).open('s'); await s.ready; disk.broken = true;
+      const s = tab({{{broken}}}).open('s'); await s.ready; disk.broken = 'Error';
       const row = await make(s, 'one'); await make(s, 'two');
       const kept = brief(s.rows()); await s.update(row.id, {{state: 'archived'}}); const archived = brief(s.rows());
-      await s.remove(row.id); return {{stored: row.stored, full: row.full, kept, archived, left: brief(s.rows())}};
+      await s.remove(row.id); return {{stored: row.stored, lost: row.lost, kept, archived, left: brief(s.rows())}};
     """) == {
-        "stored": False, "full": False,
+        "stored": False, "lost": "blocked",
         "kept": [["two", 2, "draft", False], ["one", 1, "draft", False]],
         "archived": [["two", 2, "draft", False], ["one", 1, "archived", False]],
         "left": [["two", 2, "draft", False]],
@@ -126,7 +129,7 @@ def test_without_storage_the_result_stays_on_the_page_and_says_so(broken):
 def test_a_result_that_could_not_be_stored_survives_news_from_another_tab():
     assert run("""
       const a = tab().open('s'), b = tab().open('s'); await a.ready; await b.ready;
-      disk.broken = true; await make(a, 'only here'); disk.broken = false;
+      disk.broken = 'Error'; await make(a, 'only here'); disk.broken = false;
       await make(b, 'stored'); await wait(60); return a.rows().map(r => r.title).sort();
     """) == ["only here", "stored"]
 
@@ -136,16 +139,62 @@ def test_a_full_studio_drops_nothing_and_says_that_it_is_full():
       const all = tab(), s = all.open('s'); await s.ready;
       disk.rows = {}; for (let i = 1; i <= all.MAX_ROWS; i += 1) disk.rows['r' + i] = {contract: 'learn.local-draft.v1', id: 'r' + i, scope: 's', order: i, state: 'draft', draft: {}};
       const row = await make(s, 'one more');
-      return {stored: row.stored, full: row.full, disk: Object.keys(disk.rows).length, max: all.MAX_ROWS};
+      return {stored: row.stored, lost: row.lost, disk: Object.keys(disk.rows).length, max: all.MAX_ROWS};
     """)
-    assert out == {"stored": False, "full": True, "disk": out["max"], "max": out["max"]}
+    assert out == {"stored": False, "lost": "full", "disk": out["max"], "max": out["max"]}
 
 
-def test_a_very_large_draft_is_kept_on_the_page_only():
+def test_a_file_is_kept_with_its_draft():
+    out = run("""
+      const s = tab().open('s'), file = new Blob(['picture'], {type: 'image/png'}); await make(s, 'one', 'A', {file}); await make(s, 'two', 'A', {file: 'no file'});
+      const again = tab().open('s'); await again.ready; const [two, one] = again.rows();
+      return {type: one.file.type, text: await one.file.text(), draft: one.draft, none: 'file' in two};
+    """)
+    assert out == {"type": "image/png", "text": "picture", "draft": {"title": "one"}, "none": False}
+
+
+def test_a_file_that_is_too_large_is_kept_on_the_page_only():
     assert run("""
-      const s = tab().open('s'); const row = await s.add({title: 'big', draft: {t: 'x'.repeat(1100000)}});
-      return [row.stored, Object.keys(disk.rows || {}).length, s.rows().length];
-    """) == [False, 0, 1]
+      const file = new Blob([new Uint8Array(73 * 1024 * 1024)]), s = tab().open('s'), one = await make(s, 'big', 'A', {file});
+      const two = await make(s, 'small', 'A'), grown = [await s.update(two.id, {file}), s.rows()[0].stored, await s.update(two.id, {file, keep: true}), s.rows()[0].lost];
+      return [one.stored, one.lost, Object.keys(disk.rows).length, grown, s.rows().map(r => [r.title, r.version])];
+    """) == [False, "large", 1, [False, True, True, "large"], [["small", 2], ["big", 1]]]
+
+
+@pytest.mark.parametrize(("why", "text"), [
+    ("QuotaExceededError", "no more room for this site"), ("Error", "did not save it"),
+])
+def test_the_reader_hears_why_a_result_is_only_on_the_page(why, text):
+    out = run(f"""
+      const all = tab(), s = all.open('s'); await s.ready; disk.broken = {json.dumps(why)}; return all.notStored(await make(s, 'one'));
+    """)
+    assert text in out
+    assert out.endswith("Copy or download it before you leave the page.")
+
+
+def test_a_running_job_becomes_its_result_or_a_failure():
+    out = run("""
+      const s = tab().open('s'), one = await make(s, 'one', 'A', {state: 'running', draft: {job: {id: 'j'}}}), two = await make(s, 'two', 'A', {state: 'nonsense'});
+      const states = brief(s.rows()).map(r => r[2]), same = [s.same('A').title]; await s.remove(two.id); same.push(s.same('A').title);
+      await s.update(one.id, {state: 'draft', file: new Blob(['x']), draft: {done: true}}); const row = disk.rows[one.id];
+      await s.update(one.id, {state: 'failed', message: 'why'}); same.push(s.same('A'));
+      return {states, same, draft: row.draft, size: row.file.size, now: [disk.rows[one.id].state, disk.rows[one.id].message]};
+    """)
+    assert out == {"states": ["draft", "running"], "same": ["two", "one", None], "draft": {"done": True}, "size": 1, "now": ["failed", "why"]}
+
+
+def test_the_result_of_a_job_stays_on_the_page_when_the_disk_is_full():
+    assert run("""
+      const a = tab().open('s'), b = tab().open('s'), one = await make(a, 'one', 'A', {state: 'running'}); await b.ready; disk.broken = 'QuotaExceededError';
+      const refused = await a.update(one.id, {state: 'draft', message: 'x'}), before = brief(a.rows())[0], kept = await a.update(one.id, {state: 'draft', file: new Blob(['x']), keep: true});
+      const row = a.rows()[0], here = [row.state, row.stored, row.lost, row.file.size]; disk.broken = false;
+      await make(b, 'news'); await wait(60); const after = a.rows().map(r => [r.title, r.state]); await a.remove(one.id);
+      return {refused, before, kept, here, after, left: Object.values(disk.rows).map(r => r.title)};
+    """) == {
+        "refused": False, "before": ["one", 1, "running", True], "kept": True, "here": ["draft", False, "no-room", 1],
+        # News from another tab brings back neither the older entry nor, after its deletion, a leftover of it.
+        "after": [["news", "draft"], ["one", "draft"]], "left": ["news"],
+    }
 
 
 def test_the_same_settings_are_found_unless_archived():
@@ -176,7 +225,7 @@ def test_a_deleted_draft_does_not_come_back():
 
 def test_a_deletion_that_fails_is_not_claimed():
     assert run("""
-      const s = tab().open('s'), one = await make(s, 'one'); disk.broken = true;
+      const s = tab().open('s'), one = await make(s, 'one'); disk.broken = 'Error';
       return [await s.remove(one.id), s.rows().length, await s.update(one.id, {state: 'archived'}), s.rows()[0].state];
     """) == [False, 1, False, "draft"]
 
@@ -224,7 +273,7 @@ def test_old_drafts_are_taken_over_once_with_their_build():
 
 def test_an_old_draft_stays_where_it_is_when_the_store_fails():
     assert run(TAKE + """
-      disk.broken = true; await take(); return [s.rows()[0].stored, Object.keys(old).sort()];
+      disk.broken = 'Error'; await take(); return [s.rows()[0].stored, Object.keys(old).sort()];
     """) == [False, ["p:r1:x", "p:r3:y"]]
 
 
@@ -232,5 +281,6 @@ def test_a_draft_without_its_end_is_marked_until_the_reader_edits_it():
     assert run("""
       const s = tab().open('s'), one = await make(s, 'one', 'A', {cut: true}), two = await make(s, 'two', 'A', {cut: 'yes'});
       const marks = [one.cut, two.cut]; await s.update(one.id, {state: 'archived'}); marks.push(disk.rows[one.id].cut);
+      await s.update(one.id, {draft: {title: 'still cut'}, cut: true}); marks.push(disk.rows[one.id].cut);
       await s.update(one.id, {draft: {title: 'complete'}}); return [...marks, disk.rows[one.id].cut];
-    """) == [True, False, True, False]
+    """) == [True, False, True, True, False]

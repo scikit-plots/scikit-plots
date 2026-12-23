@@ -206,6 +206,27 @@ class _Addresses(HTMLParser):
             self._link = None
 
 
+def test_one_studio_serves_every_medium(tmp_path):
+    record = {"id": "audio-a", "kind": "audio", "title": "Older audio", "created_at": "2026-09-20T12:10:00Z",
+              "related": ["topic-a"], "sections": [], **MEDIA["audio"]}
+    kinds = ("document", "audio", "whiteboard", "video")
+    result, _, out = build(tmp_path, theme=_BUNDLED_THEME, subjects=[record], files={
+        f"{kind}.rst": f":orphan:\n\n{kind}\n{'=' * len(kind)}\n\n.. AI-{kind}-generation::\n".encode() for kind in kinds})
+    assert result.returncode == 0, result.stderr
+    for kind in kinds:
+        html = (out / f"{kind}.html").read_text(encoding="utf-8")
+        assert html.count(f'data-media-generation="{kind}"') == 1
+        assert "_static/media-generation.js" in html
+        # Text of a record stays data: it cannot end the script element that holds it.
+        data = json.loads(html.split("data-media-payload>", 1)[1].split("</script>", 1)[0])
+        assert data["contract"] == "learn.media-generation-page.v1"
+        assert [row["summary"] for row in data["topics"]] == ["</script><script>window.INJECTED=true</script>"]
+        assert data["sources"] == []
+        # Earlier results of the same kind, for "a new version of".
+        assert [(row["id"], row["related"]) for row in data["made"]] == ([("audio-a", ["topic-a"])] if kind == "audio" else [])
+        assert all((out / row["href"]).is_file() for row in data["made"])
+
+
 def test_vendored_namespace_fixture(tmp_path):
     result, _, _ = build(tmp_path, namespace="scikitplot._externals._sphinx_ext")
     assert result.returncode == 0, result.stdout + result.stderr

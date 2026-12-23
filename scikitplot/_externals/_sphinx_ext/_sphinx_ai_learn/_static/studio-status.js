@@ -1,18 +1,21 @@
 /* Live studio status: what this page can do now, and where a draft would go.
  *
- * Every creation studio's header holds one [data-studio-status] list. This
- * script owns its Mode chip on all nine studios; on the text studios
+ * Every creation studio's header holds one [data-studio-status] list with a
+ * Mode and a Generation chip, and a status line in plain words. A text studio
  * (data-studio-publishes="true": Topic, Source, Open Problem, Skill, Topic
- * Prompt) it also owns Generation, Publication and the status line. The media
- * studios' own scripts keep their Endpoint, Generation and Publishing chips.
+ * Prompt) also says where a draft is published. What a media studio makes
+ * (document, audio, whiteboard, video) stays in the browser.
  *
  * Facts come from the proxy only: its capability document (shared request,
  * see discoverCapabilities) and GET /v1/learn, which answers for the calling
  * site. What cannot be read is shown as unknown, never as ready.
  *
  *   window.AI_LEARN_STUDIO_STATUS
- *     describeMode, describeGeneration, describePublication   pure functions
+ *     describeMode, describeGeneration, describeMedia, describePublication   pure functions
+ *     generation(root)    what the studio can make now, with `endpoint`, `renderer` and
+ *                         `can` (false: a request cannot give a result)
  *     publication(root)   the last publication description of a studio
+ *     refresh(root)       ask again; a promise of generation(root)
  *   event 'ai-learn-studio-status' on the list, bubbling, after each update
  *
  * A description is {state, label, detail}: state is pending | ready | test |
@@ -96,6 +99,28 @@
     return describe('ready', 'Ready', 'Drafts are written by ' + model + '.');
   }
 
+  /** What a reader gets from the services that make pictures, speech and videos. */
+  var MEDIA = {
+    document: {ready: 'Documents are written by '},
+    audio: {ready: 'Audio is spoken by ', test: 'This site has no voice service yet: you get a short test tone, not speech.', off: 'This site has no voice service yet.'},
+    image: {ready: 'Whiteboards are drawn by ', test: 'This site has no picture service yet: you get a sample picture, not a whiteboard.', off: 'This site has no picture service yet.'},
+    video: {ready: 'Videos are made by ', test: 'Video is in test mode: every step runs, but no video is made.', off: 'This site does not make videos yet.'}
+  };
+
+  /**
+   * What a media studio can make now.
+   *
+   * A document is written by the chosen text model. The other media have a service
+   * of their own (`renderer`), or an address that the site's owner set (`own`).
+   */
+  function describeMedia(feature, entry, renderer, own) {
+    var words = MEDIA[feature];
+    if (own) return describe('ready', 'Ready', words.ready + 'a service that this site\'s owner chose.');
+    if (!renderer) return describe('off', 'Not available', words.off);
+    if (entry.state === 'test') return describe('test', 'Test only', words.test);
+    return describe('ready', 'Ready', words.ready + (renderer.model || renderer.id) + '.');
+  }
+
   /**
    * Where a reviewed draft goes. canPublish is true, false, or null when
    * unknown (the server still decides when the reader tries).
@@ -143,6 +168,20 @@
     return api && typeof api.resolveEndpoint === 'function' ? api : null;
   }
 
+  /**
+   * True when the site's owner gave a feature an address apart from the service.
+   * It says nothing about itself, so it is used as it is. A picture needs the name
+   * of its renderer, which only the service tells.
+   */
+  function ownRoute(feature) {
+    if (['audio', 'video', 'document'].indexOf(feature) === -1) return false;
+    try {
+      var api = endpointApi(), profile = api.getProfile(api.getActiveProfile()) || {};
+      var route = String(profile[feature] || '').trim().replace(/\/+$/, '');
+      return !!route && route !== String(profile.base || '').replace(/\/+$/, '') + '/v1/' + feature;
+    } catch (_) { return false; }
+  }
+
   function resolve(feature) {
     try { return String((endpointApi() ? endpointApi().resolveEndpoint(feature) : '') || '').trim(); } catch (_) { return ''; }
   }
@@ -158,24 +197,29 @@
     var feature = list.dataset.studioFeature || 'chat';
     var line = list.parentElement ? list.parentElement.querySelector('[data-studio-status-line]') : null;
     var serial = 0, started = Date.now(), unsubscribe = [], waitTimer = 0;
-    var facts = {endpoint: '', waiting: true, reachable: null, entry: null, publication: 'pending', doc: null};
+    var facts = {endpoint: '', waiting: true, reachable: null, entry: null, renderer: null, own: false, publication: 'pending', doc: null};
+    var media = feature !== 'document' && Object.prototype.hasOwnProperty.call(MEDIA, feature);
 
     function render() {
       var waiting = facts.waiting && !facts.endpoint;
       var mode = waiting ? describe('pending', 'Checking', 'Looking for this site\'s AI endpoint.') : describeMode(facts.endpoint, facts.reachable);
       paint(list, 'mode', mode);
-      var publication = null;
-      if (publishes) {
-        var generation = mode.state !== 'ready'
-          ? describe(mode.state, mode.state === 'pending' ? 'Checking' : 'Unavailable', mode.detail)
+      var generation = mode.state !== 'ready'
+        ? describe(mode.state, mode.state === 'pending' ? 'Checking' : 'Unavailable', mode.detail)
+        : media || facts.own ? describeMedia(feature, facts.entry, facts.renderer, facts.own)
           : describeGeneration(facts.entry, selectedModel(), facts.providers);
-        publication = describePublication(waiting ? 'pending' : facts.publication, facts.doc);
-        paint(list, 'generation', generation);
-        paint(list, 'publication', publication);
-        // One plain sentence per fact; the mode alone when nothing else works.
-        var text = mode.state === 'ready' ? generation.detail + ' ' + publication.detail : mode.detail;
-        if (line && line.textContent !== text) line.textContent = text;
-      }
+      var publication = publishes ? describePublication(waiting ? 'pending' : facts.publication, facts.doc) : null;
+      paint(list, 'generation', generation);
+      if (publication) paint(list, 'publication', publication);
+      // One plain sentence per fact; the mode alone when nothing else works.
+      var text = mode.state === 'ready'
+        ? generation.detail + ' ' + (publication ? publication.detail : 'What you make stays in this browser.') : mode.detail;
+      if (line && line.textContent !== text) line.textContent = text;
+      list._aiLearnGeneration = Object.assign({}, generation, {
+        endpoint: facts.endpoint, renderer: facts.renderer,
+        // A text model that refuses is replaced by the next one; a missing renderer is not.
+        can: mode.state === 'ready' && (!media || generation.state === 'ready' || generation.state === 'test')
+      });
       list._aiLearnPublication = publication;
       list.dispatchEvent(new CustomEvent('ai-learn-studio-status', {bubbles: true}));
     }
@@ -185,16 +229,19 @@
       var current = ++serial;
       facts.endpoint = resolve(feature);
       facts.waiting = !endpointApi() && list.dataset.studioRuntime !== 'none' && Date.now() - started < AUTHORITY_WAIT_MS;
-      facts.reachable = null; facts.entry = null; facts.doc = null;
+      facts.reachable = null; facts.entry = null; facts.doc = null; facts.renderer = null;
+      facts.own = ownRoute(feature);
       facts.publication = facts.endpoint ? 'pending' : 'offline';
       render();
-      if (!facts.endpoint || !ui()) return;
-      ui().discoverCapabilities(facts.endpoint, {label: 'Studio status'}).then(function (packet) {
+      if (!facts.endpoint || !ui()) return Promise.resolve(list._aiLearnGeneration);
+      if (facts.own) { facts.reachable = true; render(); return Promise.resolve(list._aiLearnGeneration); }
+      var known = ui().discoverCapabilities(facts.endpoint, {label: 'Studio status'}).then(function (packet) {
         if (current !== serial) return;
         facts.reachable = true;
-        facts.entry = ui().catalogEntry(packet.body, 'text');
+        facts.entry = ui().catalogEntry(packet.body, media ? feature : 'text');
         var choice = facts.entry && packet.body.capabilities.generation_catalog.text_choice;
         facts.providers = choice && Array.isArray(choice.providers) ? choice.providers : [];
+        facts.renderer = (media && facts.entry && facts.entry.backends.filter(function (b) { return b.id === facts.entry.preferred; })[0]) || null;
         render();
       }).catch(function (error) {
         if (current !== serial) return;
@@ -202,10 +249,10 @@
         // capability document (a plain chat endpoint, for example).
         facts.reachable = /^HTTP \d/.test(String((error && error.message) || ''));
         render();
-      });
-      if (!publishes) return;
+      }).then(function () { return list._aiLearnGeneration; });
+      if (!publishes) return known;
       var target = ui().publicationEndpoint();
-      if (!target) { facts.publication = 'offline'; render(); return; }
+      if (!target) { facts.publication = 'offline'; render(); return known; }
       ui().fetchJson(target, {headers: {'Accept': 'application/json'}}, {
         label: 'Publication status', timeoutMs: 12000, maxBytes: 64 * 1024
       }).then(function (packet) {
@@ -218,6 +265,7 @@
         facts.publication = 'unreachable';
         render();
       });
+      return known;
     }
 
     function connect() {
@@ -247,7 +295,12 @@
   window.AI_LEARN_STUDIO_STATUS = Object.freeze({
     describeMode: describeMode,
     describeGeneration: describeGeneration,
+    describeMedia: describeMedia,
     describePublication: describePublication,
+    generation: function (root) {
+      var list = root && root.querySelector ? root.querySelector('[data-studio-status]') : null;
+      return (list && list._aiLearnGeneration) || null;
+    },
     publication: function (root) {
       var list = root && root.querySelector ? root.querySelector('[data-studio-status]') : null;
       return (list && list._aiLearnPublication) || null;
@@ -255,7 +308,7 @@
     /** Ask the AI service again, for example after it refused something. */
     refresh: function (root) {
       var list = root && root.querySelector ? root.querySelector('[data-studio-status]') : null;
-      if (list && typeof list._aiLearnRefresh === 'function') list._aiLearnRefresh();
+      return list && typeof list._aiLearnRefresh === 'function' ? list._aiLearnRefresh() : Promise.resolve(null);
     }
   });
 

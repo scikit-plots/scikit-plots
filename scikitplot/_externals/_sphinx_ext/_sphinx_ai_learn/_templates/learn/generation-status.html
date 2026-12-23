@@ -3,8 +3,6 @@
 {% set status_initial_message = status_initial_message|default('Ready to generate.') %}
 <div class="learn-generation-activity"
      data-generation-status
-     data-{{ generation_kind }}-status
-     {% if generation_kind == 'video' %}data-video-form-status{% endif %}
      data-state="{{ status_initial_state|e }}"
      role="status"
      aria-live="polite"

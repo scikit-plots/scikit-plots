@@ -33,13 +33,6 @@ CATALOG = {
         {"modality": "text", "state": "bogus", "backends": []},
     ],
 }
-GENERATORS = [
-    # Listed before the live one on purpose: the old studio rule took list order.
-    {"id": "stub-image", "kind": "image", "diagnostic": True},
-    {"id": "aaa-image", "kind": "image"},
-    {"id": "openai-images", "kind": "image"},
-    {"id": "stub-audio", "kind": "audio", "diagnostic": True},
-]
 
 HARNESS = r"""
 const fs = require('node:fs'), vm = require('node:vm');
@@ -73,9 +66,6 @@ const ui = window.AI_LEARN_GENERATION_UI;
     out.video = ui.catalogEntry(body, 'video');
     out.text = ui.catalogEntry(body, 'text');
     out.missing = ui.catalogEntry(body, 'whiteboard');
-    out.pickImage = (ui.preferredGenerator(body, 'image') || {}).id || null;
-    out.pickAudio = (ui.preferredGenerator(body, 'audio') || {}).id || null;
-    out.pickVideo = ui.preferredGenerator(body, 'video');
   } else {
     const results = [];
     for (const step of scenario.steps) {
@@ -104,11 +94,8 @@ def run(**scenario):
     return json.loads(result.stdout)
 
 
-def body(catalog=CATALOG, generators=GENERATORS):
-    caps = {"provider_artifact_output": {"generators": generators}}
-    if catalog is not None:
-        caps["generation_catalog"] = catalog
-    return {"capabilities": caps}
+def body(catalog=CATALOG):
+    return {"capabilities": {"generation_catalog": catalog}}
 
 
 OK = {"body": body()}
@@ -126,25 +113,9 @@ def test_catalog_rows_are_validated_per_modality():
 
 
 @needs_node
-def test_the_catalog_names_the_renderer_not_the_list_order():
-    out = run(pure=body())
-    assert out["pickImage"] == "openai-images"
-    assert out["pickAudio"] == "stub-audio"  # test state: the diagnostic renderer is the choice
-    assert out["pickVideo"] is None
-
-
-@needs_node
-def test_an_older_proxy_keeps_the_first_non_diagnostic_rule():
-    out = run(pure=body(catalog=None))
-    assert out["image"] is None
-    assert out["pickImage"] == "aaa-image"
-    assert out["pickAudio"] == "stub-audio"  # only a diagnostic one: it is still the choice
-
-
-@needs_node
-def test_a_foreign_catalog_contract_is_ignored():
-    out = run(pure=body(catalog={**CATALOG, "contract": "other-v9"}))
-    assert out["image"] is None and out["pickImage"] == "aaa-image"
+@pytest.mark.parametrize("catalog", [None, {**CATALOG, "contract": "other-v9"}])
+def test_no_catalog_or_a_foreign_one_says_nothing(catalog):
+    assert run(pure=body(catalog=catalog))["image"] is None
 
 
 @needs_node
@@ -153,7 +124,7 @@ def test_a_preferred_id_without_a_backend_row_is_not_trusted():
         {"modality": "image", "state": "live", "preferred": "ghost", "backends": [
             {"id": "openai-images", "execution": "live"}]}]}
     out = run(pure=body(catalog=catalog))
-    assert out["image"]["preferred"] is None and out["pickImage"] is None
+    assert out["image"]["preferred"] is None
 
 
 @needs_node
@@ -201,24 +172,3 @@ def test_no_base_is_refused_without_a_request():
     out = run(answers=[OK], steps=[{"base": ""}])
     assert out["results"] == [{"ok": False, "error": "No runtime base to discover."}]
     assert out["requests"] == []
-
-
-STUDIOS = {
-    "whiteboard-generation.js": ("preferredGenerator",),
-    "audio-generation.js": ("preferredGenerator", "catalogEntry"),
-    "document-generation.js": (),
-    "video-generation.js": ("catalogEntry",),
-}
-
-
-@pytest.mark.parametrize("name", sorted(STUDIOS))
-def test_every_studio_discovers_through_the_shared_reader(name):
-    """No studio fetches the capability document itself or picks a renderer by its own rule."""
-    import re
-
-    source = (STATIC / name).read_text(encoding="utf-8")
-    assert "discoverCapabilities(base" in source
-    assert not re.search(r"runtimeJson\(\s*base\s*\+\s*'/'", source)
-    assert "diagnostic !== true" not in source
-    for helper in STUDIOS[name]:
-        assert helper in source
