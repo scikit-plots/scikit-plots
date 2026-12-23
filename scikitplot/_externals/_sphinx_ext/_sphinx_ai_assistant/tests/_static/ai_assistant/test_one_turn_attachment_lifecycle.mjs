@@ -27,7 +27,7 @@ const render = extract('_renderBubble');
 const append = extract('_appendPanelMessage');
 const record = extract('_recordMessage');
 const load = extract('_loadTranscript');
-const submit = extract('handleAIPanelSubmit');
+const submit = extract('_sendQuestion');
 const effective = extract('_prepareComposerEffectiveAttachmentPlan');
 const attachmentContext = extract('_prepareComposerAttachmentPlan');
 

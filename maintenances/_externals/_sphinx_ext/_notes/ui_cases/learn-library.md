@@ -1,0 +1,123 @@
+# What is tested: learn-library
+
+Written by `docs_stack_ui.py guide` from `tools/maint_tools/docs_stack_ui_data/cases/learn-library.json`. Do not edit it.
+How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
+
+<details><summary><code>library.saved-everywhere</code> (normal) What a reader marked is counted and found, also after a reload</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a topic*
+2. Press the button **Bookmark**
+3. Choose `Completed` in `[data-reading]`
+4. Open the page *collections*
+5. → `[data-collection-link="Completed"]` says `1`
+6. → `[data-collection-link="Bookmarks"]` says `1`
+7. → `[data-collection-link="Want to Read"]` says `0`
+8. Press `[data-collection-link="Completed"]`
+9. → the link **Bayesian Regression** is visible
+10. Reload the page
+11. → the link **Bayesian Regression** is visible
+
+</details>
+
+<details><summary><code>library.archive-and-back</code> (normal) A draft goes to the archive of a studio and comes back, also after a reload</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Press `[data-generation-library] summary`
+6. Press the button **Archive**
+7. Press `[role=group][aria-label^='Archive this'] button:not(:has-text('Cancel'))`
+8. Reload the page
+9. → `[data-generation-library-status]` says `0 topic drafts`
+10. Choose `All` in `[data-generation-library-filter]`
+11. → `[data-generation-library]` says `Gradient descent, draft`
+12. Press `[data-generation-library] summary`
+13. Press the button **Restore**
+14. Choose `Active` in `[data-generation-library-filter]`
+15. → `[data-generation-library-status]` says `1 topic draft shown`
+
+</details>
+
+<details><summary><code>library.newest-first</code> (normal) The bookmark of today stands above that of yesterday</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-bookmark-keeps-neither-name-nor-date.md`
+
+1. Open the page *topics*
+2. Press `[data-display-load-more]`
+3. Press the link **Alder**
+4. Press the button **Bookmark**
+5. Open the page *a topic with videos*
+6. Press the button **Bookmark**
+7. Open the page *bookmarks*
+8. → there are 2 of `.learn-library-item`
+9. → `.learn-library-item:first-child` says `Yew`
+
+</details>
+
+<details><summary><code>library.keyboard-stays</code> (normal) The keyboard stays in a collection after a bookmark is removed</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/list-controls-lose-the-keyboard.md`
+
+1. Open the page *completed*
+2. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:topic-bayesian-regression` (`name…`: into every entry that begins so; there must be one)
+3. Put `Completed` into the browser storage entry `learn-user:v1:learn-hub:reading:topic-bayesian-regression` (`name…`: into every entry that begins so; there must be one)
+4. Reload the page
+5. Press the button **Remove bookmark**
+6. → the keyboard is in `[data-user-library]`
+
+</details>
+
+<details><summary><code>library.gone</code> (edge) A saved record that the site no longer has is named</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-bookmark-keeps-neither-name-nor-date.md`
+
+1. Open the page *bookmarks*
+2. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:topic-gone` (`name…`: into every entry that begins so; there must be one)
+3. Reload the page
+4. → `[data-user-library]` says `No longer on this site`
+
+</details>
+
+<details><summary><code>library.other-tab</code> (edge) A bookmark that is removed in another tab is removed here</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-record-page-does-not-see-another-tab.md`
+
+1. Open the page *a topic*
+2. Press the button **Bookmark**
+3. → the button **Bookmarked** is visible
+4. In another tab, put `false` into the browser storage entry `learn-user:v1:learn-hub:bookmark:topic-bayesian-regression`
+5. → the button **Bookmark** is visible
+
+</details>
+
+<details><summary><code>library.not-kept</code> (failure) The browser is full: a reading status that was not kept is not shown as chosen</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-switch-says-done-when-nothing-was-stored.md`
+
+1. Open the page *learn home*
+2. Let the browser refuse to store entries that begin with `learn` from the next page on, as when it is full
+3. Open the page *a topic*
+4. Choose `Completed` in `[data-reading]`
+5. → `[data-reading]` holds `Unread`
+
+</details>
+
+<details><summary><code>library.strange-storage</code> (hostile) Broken and hostile values in the storage are no records and run no script</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *bookmarks*
+2. Put `true` into the browser storage entry `learn-user:v1:learn-hub:bookmark:` (`name…`: into every entry that begins so; there must be one)
+3. Put `<img src=x onerror=window.__canary=1>` into the browser storage entry `learn-user:v1:learn-hub:bookmark:topic-bayesian-regression` (`name…`: into every entry that begins so; there must be one)
+4. Put `<img src=x onerror=window.__canary=1>` into the browser storage entry `learn-user:v1:learn-hub:reading:topic-gaussian-processes` (`name…`: into every entry that begins so; there must be one)
+5. Reload the page
+6. → `[data-user-library]` says `You do not have any bookmarks yet.`
+7. Open the page *completed*
+8. → `.learn-library-item` is not visible
+
+</details>

@@ -137,7 +137,7 @@ def fit(points):
 4. Type into the textbox **Your question**: `sample:long`
 5. Press the key `Enter`
 6. Wait 2.5 s
-7. Press the button **Stop current assistant response**
+7. Press the button **Stop this answer**
 8. Wait 0.5 s
 9. → `.ai-assistant-panel-answer-end` says `You stopped this answer.`
 10. → `.ai-assistant-panel-bubble--assistant` says `Step 1`

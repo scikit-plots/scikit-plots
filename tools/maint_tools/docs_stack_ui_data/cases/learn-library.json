@@ -1,0 +1,137 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_ai_learn",
+ "sites": [
+  "template",
+  "learn"
+ ],
+ "cases": [
+  {
+   "id": "library.saved-everywhere",
+   "title": "What a reader marked is counted and found, also after a reload",
+   "kind": "normal",
+   "windows": ["desktop", "phone"],
+   "steps": [
+    "open | a topic",
+    "click | button: Bookmark",
+    "choose | css: [data-reading] | Completed",
+    "open | collections",
+    "says | css: [data-collection-link=\"Completed\"] | 1",
+    "says | css: [data-collection-link=\"Bookmarks\"] | 1",
+    "says | css: [data-collection-link=\"Want to Read\"] | 0",
+    "click | css: [data-collection-link=\"Completed\"]",
+    "see | link: Bayesian Regression",
+    "reload",
+    "see | link: Bayesian Regression"
+   ]
+  },
+  {
+   "id": "library.strange-storage",
+   "title": "Broken and hostile values in the storage are no records and run no script",
+   "kind": "hostile",
+   "steps": [
+    "open | bookmarks",
+    "store | learn-user:v1:learn-hub:bookmark: | true",
+    "store | learn-user:v1:learn-hub:bookmark:topic-bayesian-regression | <img src=x onerror=window.__canary=1>",
+    "store | learn-user:v1:learn-hub:reading:topic-gaussian-processes | <img src=x onerror=window.__canary=1>",
+    "reload",
+    "says | css: [data-user-library] | You do not have any bookmarks yet.",
+    "open | completed",
+    "not-see | css: .learn-library-item"
+   ]
+  },
+  {
+   "id": "library.archive-and-back",
+   "title": "A draft goes to the archive of a studio and comes back, also after a reload",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "click | css: [data-generation-library] summary",
+    "click | button: Archive",
+    "click | css: [role=group][aria-label^='Archive this'] button:not(:has-text('Cancel'))",
+    "reload",
+    "says | css: [data-generation-library-status] | 0 topic drafts",
+    "choose | css: [data-generation-library-filter] | All",
+    "says | css: [data-generation-library] | Gradient descent, draft",
+    "click | css: [data-generation-library] summary",
+    "click | button: Restore",
+    "choose | css: [data-generation-library-filter] | Active",
+    "says | css: [data-generation-library-status] | 1 topic draft shown"
+   ]
+  },
+  {
+   "id": "library.gone",
+   "title": "A saved record that the site no longer has is named",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-bookmark-keeps-neither-name-nor-date.md",
+   "steps": [
+    "open | bookmarks",
+    "store | learn-user:v1:learn-hub:bookmark:topic-gone | true",
+    "reload",
+    "says | css: [data-user-library] | No longer on this site"
+   ]
+  },
+  {
+   "id": "library.newest-first",
+   "title": "The bookmark of today stands above that of yesterday",
+   "kind": "normal",
+   "sites": ["many"],
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-bookmark-keeps-neither-name-nor-date.md",
+   "steps": [
+    "open | topics",
+    "click | css: [data-display-load-more]",
+    "click | link: Alder",
+    "click | button: Bookmark",
+    "open | a topic with videos",
+    "click | button: Bookmark",
+    "open | bookmarks",
+    "count | css: .learn-library-item | 2",
+    "says | css: .learn-library-item:first-child | Yew"
+   ]
+  },
+  {
+   "id": "library.other-tab",
+   "title": "A bookmark that is removed in another tab is removed here",
+   "kind": "edge",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-record-page-does-not-see-another-tab.md",
+   "steps": [
+    "open | a topic",
+    "click | button: Bookmark",
+    "see | button: Bookmarked",
+    "elsewhere | learn-user:v1:learn-hub:bookmark:topic-bayesian-regression | false",
+    "see | button: Bookmark"
+   ]
+  },
+  {
+   "id": "library.keyboard-stays",
+   "title": "The keyboard stays in a collection after a bookmark is removed",
+   "kind": "normal",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/list-controls-lose-the-keyboard.md",
+   "steps": [
+    "open | completed",
+    "store | learn-user:v1:learn-hub:bookmark:topic-bayesian-regression | true",
+    "store | learn-user:v1:learn-hub:reading:topic-bayesian-regression | Completed",
+    "reload",
+    "click | button: Remove bookmark",
+    "focus-in | css: [data-user-library]"
+   ]
+  },
+  {
+   "id": "library.not-kept",
+   "title": "The browser is full: a reading status that was not kept is not shown as chosen",
+   "kind": "failure",
+   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-switch-says-done-when-nothing-was-stored.md",
+   "steps": [
+    "open | learn home",
+    "no-room | learn",
+    "open | a topic",
+    "choose | css: [data-reading] | Completed",
+    "holds | css: [data-reading] | Unread"
+   ]
+  }
+ ]
+}

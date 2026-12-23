@@ -684,10 +684,10 @@
     "click | menuitem: Stub · slow…",
     "fill | label: Your question | Take your time",
     "press | Enter",
-    "click | button: Stop current assistant response",
+    "click | button: Stop this answer",
     "enabled | label: Your question",
     "says | css: #ai-assistant-panel-body | Stopped by reader",
-    "not-see | button: Stop current assistant response"
+    "not-see | button: Stop this answer"
    ],
    "why": "From 13 September to 22 December 2026 “Stop” failed on an unknown name before it ended the request, and the answer was paid for."
   },

@@ -627,10 +627,10 @@ From 13 September to 22 December 2026 “Stop” failed on an unknown name befor
 4. Press the menuitem **Stub · slow…**
 5. Type into the field **Your question**: `Take your time`
 6. Press the key `Enter`
-7. Press the button **Stop current assistant response**
+7. Press the button **Stop this answer**
 8. → the field **Your question** can be used
 9. → `#ai-assistant-panel-body` says `Stopped by reader`
-10. → the button **Stop current assistant response** is not visible
+10. → the button **Stop this answer** is not visible
 
 </details>
 

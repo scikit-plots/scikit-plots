@@ -34,6 +34,30 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>panel.write-during-an-answer</code> (normal) The next question can be written while an answer comes</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+The field was locked. The keyboard then stood on another button, and what was typed pressed it.
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:long`
+5. Press the key `Enter`
+6. → the button **Stop this answer** is visible
+7. → the textbox **Your question** can be used
+8. Type into the textbox **Your question**: `And how do I save it?`
+9. → the button **Stop this answer** is visible
+10. Wait 9 s
+11. → `.ai-assistant-panel-bubble--assistant[data-raw$='The end of the long answer.']` is visible
+12. Wait 1 s
+13. → the button **Send question** is visible
+14. → the textbox **Your question** holds `And how do I save it?`
+15. → there are 1 of `.ai-assistant-panel-bubble--user`
+
+</details>
+
 <details><summary><code>panel.reopen-at-once</code> (edge) Closing and opening again at once leaves the panel open</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
@@ -237,6 +261,92 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>panel.question-waits</code> (edge) Enter during an answer does not end it: the question goes when the answer is complete</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:long`
+5. Press the key `Enter`
+6. → the button **Stop this answer** is visible
+7. → the keyboard is in the textbox **Your question**
+8. Type into the textbox **Your question**: `What next?`
+9. Press the key `Enter`
+10. → `#ai-assistant-panel-wait-note` says `Goes after this answer`
+11. → there are 1 of `.ai-assistant-panel-bubble--user`
+12. Wait 9 s
+13. → `.ai-assistant-panel-bubble--assistant[data-raw$='The end of the long answer.']` is visible
+14. → `.ai-assistant-panel-bubble--assistant >> nth=1` says `of the test model.`
+15. → `#ai-assistant-panel-wait-note` is not visible
+16. → there are 2 of `.ai-assistant-panel-bubble--user`
+17. → `.ai-assistant-panel-answer-end` is not visible
+
+</details>
+
+<details><summary><code>panel.stop-sends-the-waiting-question</code> (edge) Stop ends the answer, and the question that waits goes at once</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:long`
+5. Press the key `Enter`
+6. → the button **Stop this answer** is visible
+7. Type into the textbox **Your question**: `What next?`
+8. Press the key `Enter`
+9. → `#ai-assistant-panel-wait-note` is visible
+10. Wait 0.6 s
+11. Press the button **Stop this answer**
+12. → `.ai-assistant-panel-bubble--assistant >> nth=1` says `of the test model.`
+13. → `.ai-assistant-panel-bubble--assistant >> nth=0` says `Step 1`
+14. → `.ai-assistant-panel-bubble--assistant >> nth=0` does not say `The end of the long answer.`
+
+</details>
+
+<details><summary><code>panel.waiting-question-is-taken-back</code> (edge) A question that waits can be taken back, or changed</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:long`
+5. Press the key `Enter`
+6. → the button **Stop this answer** is visible
+7. Type into the textbox **Your question**: `What next?`
+8. Press the key `Enter`
+9. Press the button **Do not send**
+10. → `#ai-assistant-panel-wait-note` is not visible
+11. → the keyboard is in the textbox **Your question**
+12. Press the key `Enter`
+13. → `#ai-assistant-panel-wait-note` is visible
+14. Type into the textbox **Your question**: `What next, please?`
+15. → `#ai-assistant-panel-wait-note` is not visible
+16. Wait 9 s
+17. → the button **Send question** is visible
+18. → the textbox **Your question** holds `What next, please?`
+19. → there are 1 of `.ai-assistant-panel-bubble--user`
+
+</details>
+
+<details><summary><code>panel.send-pressed-twice</code> (edge) Two quick presses on Send send once, and stop nothing</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Type into the textbox **Your question**: `sample:long`
+5. Press the button **Send question** twice, quickly
+6. Wait 9 s
+7. → 1 request(s) went to the chat service since the page was opened
+8. → `.ai-assistant-panel-bubble--assistant[data-raw$='The end of the long answer.']` is visible
+
+</details>
+
 <details><summary><code>panel.leave-while-answering</code> (failure) Leaving the page during an answer is not reported as a network failure</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
@@ -247,13 +357,36 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 4. Press the menuitem **Stub · slow…**
 5. Type into the field **Your question**: `Take your time`
 6. Press the key `Enter`
-7. → the button **Stop current assistant response** is visible
+7. → the button **Stop this answer** is visible
 8. Reload the page
 9. Press the button **Open AI Assistant** if it is shown
 10. → `#ai-assistant-panel-body` says `Take your time`
 11. → `#ai-assistant-panel-body` does not say `could not reach the AI endpoint`
 12. → `.ai-assistant-panel-answer-end` says `The page was left before the answer began.`
 13. → the button **Ask again** is visible
+
+</details>
+
+<details><summary><code>panel.waiting-question-after-a-failure</code> (failure) When the answer fails, the question that waits stays in the field</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. Let the chat service answer `silent`
+5. Type into the textbox **Your question**: `First?`
+6. Press the key `Enter`
+7. → the button **Stop this answer** is visible
+8. Type into the textbox **Your question**: `Second?`
+9. Press the key `Enter`
+10. → `#ai-assistant-panel-wait-note` is visible
+11. Let every service answer normally again
+12. Wait 1.5 s
+13. → `.ai-assistant-panel-bubble--error` is visible
+14. → `#ai-assistant-panel-wait-note` is not visible
+15. → the textbox **Your question** holds `Second?`
+16. → 1 request(s) went to the chat service since the page was opened
 
 </details>
 

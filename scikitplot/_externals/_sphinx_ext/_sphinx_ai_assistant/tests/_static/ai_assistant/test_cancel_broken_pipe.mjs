@@ -18,14 +18,13 @@ const delaySrc=extract('_panelTurnDelay');
 const fallbackSrc=extract('_fetchWithReasoningFallback').replace('function _fetchWithReasoningFallback','async function _fetchWithReasoningFallback');
 const streamSrc=extract('_panelApiCallStreaming');
 const stopSrc=extract('_endRunningAnswer');
-const submitSrc=extract('handleAIPanelSubmit');
+const submitSrc=extract('_sendQuestion');
 
 ok(streamSrc.includes("reader.cancel('AI_REQUEST_CANCELLED')")||stopSrc.includes("reader.cancel('AI_REQUEST_CANCELLED')"),'Stop has direct stream-reader cancellation path');
 ok(/AI_REQUEST_CANCELLED'\); \} catch \(_\) \{\}[^{}]*dropBubble\(\);\n\s*throw streamErr;/.test(streamSrc),'cancel/fallback path removes provisional stream bubble');
 ok(streamSrc.includes("streamErr : new Error('AI_STREAM_BROKEN_PIPE')"),'empty unexpected stream close has stable broken-pipe error');
 ok(streamSrc.includes('The visible partial answer was preserved; no automatic retry was attempted.'),'partial broken pipe preserves visible output without replay');
 ok(submitSrc.indexOf("_endRunningAnswer('superseded'")>0&&submitSrc.indexOf("_endRunningAnswer('superseded'")<submitSrc.indexOf('_panelActiveRequestToken = requestToken'),'new submit invalidates predecessor token and pending stream reader');
-ok(src.includes('_panelUnlockComposerAfterCancel'),'cancel can release composer before transport shutdown completes');
 ok(submitSrc.includes('stillOwnsPanelRequest')&&submitSrc.includes('if (stillOwnsPanelRequest)'),'superseded predecessor finally cannot unlock/focus newer turn UI');
 
 function buildDelayRuntime(){

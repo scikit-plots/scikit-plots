@@ -15,11 +15,10 @@ function extract(name) {
 
 // ── Stop ─────────────────────────────────────────────────────────────────
 function stop({ streaming = false, words = 'Half', before = false, running = true, reason = '' } = {}) {
-  const seen = { aborts: 0, reader: 0, focus: 0, finished: '', kept: '', unanswered: 0 };
+  const seen = { aborts: 0, reader: 0, focus: 0, finished: '', kept: '', unanswered: 0, button: 0 };
   const nodes = {
     'ai-assistant-panel-body': { id: 'body' },
-    'ai-assistant-panel-input': { disabled: true, focus() { seen.focus++; } },
-    'ai-assistant-panel-send': { disabled: true },
+    'ai-assistant-panel-input': { focus() { seen.focus++; } },
   };
   const activity = { state: 'running' };
   const token = { cancelled: before };
@@ -37,9 +36,9 @@ function stop({ streaming = false, words = 'Half', before = false, running = tru
     function _activityFinish(a, state) { a.state = state; seen.finished = state; }
     function _hideTypingIndicator(body) { seen.typing = body.id; }
     function _updateAttachmentStageUi() {}
-    function _updateSendBtnState() {}
+    function _updateSendBtnState() { seen.button++; }
     function _keepUnanswered(a) { if (a.end) seen.unanswered++; }
-    ${extract('_panelUnlockComposerAfterCancel')}
+    ${extract('_composerAfterAnswer')}
     ${extract('_endRunningAnswer')}
     ${extract('_stopActivePanelResponse')}
     return reason ? _endRunningAnswer(reason, '') : _stopActivePanelResponse();
@@ -48,13 +47,13 @@ function stop({ streaming = false, words = 'Half', before = false, running = tru
   try {
     result = run({ getElementById: id => nodes[id] || null }, seen, activity, token, running, streaming, words, reason);
   } catch (err) { ok(false, 'Stop does not fail: ' + err.message); }
-  return { ...seen, result, token, activity, input: nodes['ai-assistant-panel-input'], send: nodes['ai-assistant-panel-send'] };
+  return { ...seen, result, token, activity };
 }
 const plain = stop();
 ok(plain.result === true && plain.aborts === 1, 'Stop ends the request');
 ok(plain.token.cancelled && plain.finished === 'cancelled', 'the turn is marked as cancelled');
-ok(plain.input.disabled === false && plain.send.disabled === false, 'the reader can type and send again');
-ok(plain.focus === 1 && plain.typing === 'body', 'focus is back and the typing dots are gone');
+ok(plain.button === 1 && plain.typing === 'body', 'the button sends again and the typing dots are gone');
+ok(plain.focus === 0, 'the keyboard stays where the reader has it');
 const live = stop({ streaming: true });
 ok(live.reader === 1 && live.aborts === 1, 'a streamed answer is closed as well');
 ok(live.kept === 'stopped cancelled' && live.unanswered === 0, 'and what it has written stays, with its mark');
@@ -66,7 +65,7 @@ ok(stop({ streaming: true, reason: 'superseded' }).kept === 'stopped cancelled',
 const cleared = stop({ streaming: true, reason: 'conversation-cleared' });
 ok(cleared.kept === '' && cleared.unanswered === 0 && cleared.aborts === 1 && cleared.reader === 1, 'a new chat ends it and keeps nothing of it');
 const idle = stop({ running: false });
-ok(idle.result === false && idle.input.disabled === true, 'nothing to stop: nothing changes');
+ok(idle.result === false && idle.button === 0, 'nothing to stop: nothing changes');
 
 // ── The menu and its boundary ────────────────────────────────────────────
 const rect = (left, top, width, height) =>

@@ -230,7 +230,7 @@
     "click | menuitem: Stub · slow…",
     "fill | label: Your question | Take your time",
     "press | Enter",
-    "see | button: Stop current assistant response",
+    "see | button: Stop this answer",
     "reload",
     "click-if | button: Open AI Assistant",
     "says | css: #ai-assistant-panel-body | Take your time",
@@ -354,6 +354,156 @@
     "press | Escape",
     "focus-in | css: #ai-assistant-panel-hamburger",
     "see | label: Your question"
+   ]
+  },
+  {
+   "id": "panel.write-during-an-answer",
+   "title": "The next question can be written while an answer comes",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "The field was locked. The keyboard then stood on another button, and what was typed pressed it.",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:long",
+    "press | Enter",
+    "see | button: Stop this answer",
+    "enabled | textbox: Your question",
+    "fill | textbox: Your question | And how do I save it?",
+    "see | button: Stop this answer",
+    "wait | 9",
+    "see | css: .ai-assistant-panel-bubble--assistant[data-raw$='The end of the long answer.']",
+    "wait | 1",
+    "see | button: Send question",
+    "holds | textbox: Your question | And how do I save it?",
+    "count | css: .ai-assistant-panel-bubble--user | 1"
+   ]
+  },
+  {
+   "id": "panel.question-waits",
+   "title": "Enter during an answer does not end it: the question goes when the answer is complete",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:long",
+    "press | Enter",
+    "see | button: Stop this answer",
+    "focus-in | textbox: Your question",
+    "fill | textbox: Your question | What next?",
+    "press | Enter",
+    "says | css: #ai-assistant-panel-wait-note | Goes after this answer",
+    "count | css: .ai-assistant-panel-bubble--user | 1",
+    "wait | 9",
+    "see | css: .ai-assistant-panel-bubble--assistant[data-raw$='The end of the long answer.']",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=1 | of the test model.",
+    "not-see | css: #ai-assistant-panel-wait-note",
+    "count | css: .ai-assistant-panel-bubble--user | 2",
+    "not-see | css: .ai-assistant-panel-answer-end"
+   ]
+  },
+  {
+   "id": "panel.stop-sends-the-waiting-question",
+   "title": "Stop ends the answer, and the question that waits goes at once",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:long",
+    "press | Enter",
+    "see | button: Stop this answer",
+    "fill | textbox: Your question | What next?",
+    "press | Enter",
+    "see | css: #ai-assistant-panel-wait-note",
+    "wait | 0.6",
+    "click | button: Stop this answer",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=1 | of the test model.",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=0 | Step 1",
+    "not-says | css: .ai-assistant-panel-bubble--assistant >> nth=0 | The end of the long answer."
+   ]
+  },
+  {
+   "id": "panel.waiting-question-is-taken-back",
+   "title": "A question that waits can be taken back, or changed",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:long",
+    "press | Enter",
+    "see | button: Stop this answer",
+    "fill | textbox: Your question | What next?",
+    "press | Enter",
+    "click | button: Do not send",
+    "not-see | css: #ai-assistant-panel-wait-note",
+    "focus-in | textbox: Your question",
+    "press | Enter",
+    "see | css: #ai-assistant-panel-wait-note",
+    "fill | textbox: Your question | What next, please?",
+    "not-see | css: #ai-assistant-panel-wait-note",
+    "wait | 9",
+    "see | button: Send question",
+    "holds | textbox: Your question | What next, please?",
+    "count | css: .ai-assistant-panel-bubble--user | 1"
+   ]
+  },
+  {
+   "id": "panel.waiting-question-after-a-failure",
+   "title": "When the answer fails, the question that waits stays in the field",
+   "kind": "failure",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "answer | chat | silent",
+    "fill | textbox: Your question | First?",
+    "press | Enter",
+    "see | button: Stop this answer",
+    "fill | textbox: Your question | Second?",
+    "press | Enter",
+    "see | css: #ai-assistant-panel-wait-note",
+    "answer-normally",
+    "wait | 1.5",
+    "see | css: .ai-assistant-panel-bubble--error",
+    "not-see | css: #ai-assistant-panel-wait-note",
+    "holds | textbox: Your question | Second?",
+    "sent | chat | 1"
+   ]
+  },
+  {
+   "id": "panel.send-pressed-twice",
+   "title": "Two quick presses on Send send once, and stop nothing",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | sample:long",
+    "double-click | button: Send question",
+    "wait | 9",
+    "sent | chat | 1",
+    "see | css: .ai-assistant-panel-bubble--assistant[data-raw$='The end of the long answer.']"
    ]
   }
  ]

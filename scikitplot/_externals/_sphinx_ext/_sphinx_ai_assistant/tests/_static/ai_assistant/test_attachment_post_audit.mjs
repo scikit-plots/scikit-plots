@@ -15,10 +15,10 @@ t('pending counter exists', js.includes('var _attachmentStagePending = 0'));
 t('queue marks staging pending before async work', /function _queueComposerFiles[\s\S]*?_attachmentStagePending\+\+[\s\S]*?_updateAttachmentStageUi\(\)/.test(js));
 t('pending count clears in finally for current generation', js.includes('_attachmentStagePending = Math.max(0, _attachmentStagePending - 1)'));
 t('clear invalidates pending staging state', /function _clearComposerAttachments[\s\S]*?_attachmentStagePending = 0/.test(js));
-t('send refuses to race pending attachment reads', /async function handleAIPanelSubmit[\s\S]*?if \(_attachmentStagePending > 0\)[\s\S]*?Attachments are still being prepared/.test(js));
+t('send refuses to race pending attachment reads', /async function _sendQuestion[\s\S]*?if \(_attachmentStagePending > 0\)[\s\S]*?Attachments are still being prepared/.test(js));
 t('composer exposes accessible staging status', js.includes("attachmentStageStatus.setAttribute('role', 'status')") && js.includes("'Preparing attachments\\u2026'"));
 t('send button exposes pending state', js.includes("sendBtn.toggleAttribute('data-attachment-pending', pending)"));
-t('request completion respects pending staging', js.includes('sendBtn.disabled = _attachmentStagePending > 0'));
+t('request completion respects pending staging', js.includes('sendBtn.disabled = pending && !_answerRuns()'));
 t('pending status has styling', css.includes('.ai-assistant-panel-attachment-stage-status'));
 
 t('canonical attachment split helper exists', js.includes('function _splitQuestionWithAttachments(canonicalText)'));

@@ -51,6 +51,12 @@
       "file": "tools/maint_tools/docs_stack_ui_data/stack/records.py",
       "old": ".glob(\"*/2*Z-*/index.json\")",
       "new": ".glob(\"*/index.json\")"
+    },
+    {
+      "label": "a change elsewhere is made in the reader's own tab",
+      "file": "tools/maint_tools/docs_stack_ui.py",
+      "old": "        tab = self.context.new_page()\n",
+      "new": "        tab = self.page\n"
     }
   ]
 }
