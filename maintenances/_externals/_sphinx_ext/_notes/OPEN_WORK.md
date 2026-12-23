@@ -9,7 +9,7 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 
 | # | Note, under `upcoming_changes/scikitplot/_externals/_sphinx_ext/` | In one line |
 |---|---|---|
-| 1 | `_sphinx_ai_learn/studio-drafts-are-lost.md` | generating again, a site rebuild, a second tab or a reload loses a paid draft |
+| 1 | `_sphinx_ai_learn/studio-drafts-are-lost.md` | sections, overviews and media studios: generating again, a site rebuild or a reload loses a paid draft (the text studios are done) |
 | 2 | `_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md` | cut replies, missing fields and refusals are misreported |
 | 3 | `_sphinx_ai_learn/drafts-duplicate-subjects-and-publish-to-one-repo.md`, steps 4b-4e | "Download handoff" cannot be imported, so there is no way around a refused publication |
 | 4 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |

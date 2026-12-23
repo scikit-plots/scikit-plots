@@ -57,7 +57,10 @@ const window = {setTimeout: (f, ms) => { timers.push({f, ms}); return timers.len
   confirm: text => { confirms.push(text); return scenario.confirm !== false; }};
 if (!scenario.late) { window.AI_ASSISTANT_ENDPOINT_API = endpointApi; window.AI_ASSISTANT_MODEL_API = modelApi; }
 const draft = {contract: 'learn.record-creation-draft.v1', kind: 'topic', title: 'T', provenance: {generated_at: '2026-12-22T00:00:00.000Z'}};
-const store = {getItem: () => JSON.stringify(draft), setItem() {}, removeItem() {}};
+// The draft was kept by an earlier version of the studio; there is no database here.
+const store = {'learn-record-result:v1:s:topic:old': JSON.stringify(draft)};
+for (const [name, value] of Object.entries({getItem: key => store[key] ?? null, setItem(key, value) { store[key] = value; }, removeItem(key) { delete store[key]; }}))
+  Object.defineProperty(store, name, {value});
 const fetchFake = (url, init) => {
   const method = (init && init.method) || 'GET';
   requests.push(method + ' ' + url);
@@ -67,8 +70,9 @@ const fetchFake = (url, init) => {
   return Promise.resolve(new Response(JSON.stringify(answer.body), {status: answer.status || 200, headers: {'Content-Type': 'application/json'}}));
 };
 class Event_ { constructor(type, init) { this.type = type; this.bubbles = !!(init && init.bubbles); } }
+let drafts = null;
 const doc = {querySelectorAll: s => s === '[data-studio-status]' ? [list] : (s === '[data-record-generation]' && scenario.record ? [root] : []),
-  querySelector: () => null, addEventListener() {}, removeEventListener() {}, createElement: () => node()};
+  querySelector: () => null, addEventListener() {}, removeEventListener() {}, createElement: () => node({append() {}, focus() {}})};
 const ctx = {window, document: doc, console, URL, URLSearchParams, Map, Set, Promise, Date, JSON, Object, Array, String, Number, Boolean,
   RegExp, Error, AbortController, TextDecoder, Response, Headers, Blob, setTimeout, clearTimeout, fetch: fetchFake,
   CustomEvent: Event_, localStorage: store, location: {search: ''}, navigator: {}};
@@ -79,7 +83,9 @@ const settle = () => new Promise(r => setTimeout(r, 15));
 const snap = () => Object.assign({line: line.textContent, button: button.disabled, target: target.textContent},
   ...Object.entries(chips).map(([k, c]) => ({[k]: [c.strong.textContent, c.dataset.state || '']})));
 (async () => {
-  load('generation-ui.js'); load('studio-status.js'); if (scenario.record) load('record-generation.js');
+  load('generation-ui.js'); load('studio-status.js'); if (scenario.record) {
+    load('draft-store.js'); const open = window.AI_LEARN_DRAFTS.open;
+    window.AI_LEARN_DRAFTS.open = scope => (drafts = open(scope)); load('record-generation.js'); }
   const out = {first: snap()};
   await settle(); out.settled = snap();
   if (scenario.late) {
@@ -90,6 +96,7 @@ const snap = () => Object.assign({line: line.textContent, button: button.disable
   }
   if (scenario.nextModel !== undefined) { model = scenario.nextModel; const n = requests.length; models.forEach(f => f({})); out.changed = snap(); out.extra = requests.length - n; }
   if (scenario.click) { const done = button.fire('click'); if (scenario.learnAfter) scenario.learn = scenario.learnAfter; await done; await settle(); out.clicked = snap(); out.pubStatus = pubStatus.textContent; }
+  if (drafts) out.drafts = drafts.rows().map(row => [row.title, row.state, row.message]);
   out.requests = requests; out.confirms = confirms;
   process.stdout.write(JSON.stringify(out));
 })().catch(e => { console.error(e); process.exit(1); });
@@ -271,6 +278,15 @@ def test_publishing_names_the_target_before_it_sends():
     assert "pull request in owner/site" in question
     assert out["requests"].count(f"POST {BASE}/v1/learn") == 1
     assert out["clicked"]["button"] is False  # usable again afterwards
+    # The draft stays, and the list of drafts knows that it was sent.
+    assert out["drafts"] == [["T", "sent", "Queued."]]
+
+
+@needs_node
+def test_a_test_receipt_does_not_mark_the_draft_as_sent():
+    stub = {"body": {**RECEIPT["body"], "mode": "stub", "state": "simulated"}}
+    out = run(base=BASE, caps=caps(), learn=learn(), post=stub, record=True, click=True)
+    assert out["drafts"] == [["T", "draft", ""]]
 
 
 @needs_node
@@ -298,6 +314,7 @@ def test_a_refused_publication_is_not_offered_again():
               learnAfter=learn(ready=False, reason="destination-refused"))
     assert out["settled"]["button"] is False
     assert "403" in out["pubStatus"]
+    assert out["drafts"] == [["T", "draft", ""]]
     assert out["clicked"]["button"] is True
     assert "refused this site's publishing key for owner/site" in out["clicked"]["target"]
     assert "copy or download" in out["clicked"]["target"]

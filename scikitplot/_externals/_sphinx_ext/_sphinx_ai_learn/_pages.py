@@ -1986,6 +1986,7 @@ def setup_pages(app):
     app.add_css_file("topic.css")
     app.add_js_file("generation-ui.js", defer="defer", priority=606)
     app.add_js_file("text-generation-ui.js", defer="defer", priority=607)
+    app.add_js_file("draft-store.js", defer="defer", priority=607)
     app.add_js_file("evidence-review.js", defer="defer", priority=608)
     app.add_js_file("section-generation.js", defer="defer", priority=609)
     app.add_js_file("overview-generation.js", defer="defer", priority=610)

@@ -308,6 +308,9 @@
     var singular = String(options.singular || section.dataset.generationLibrarySingular || 'generation');
     var plural = String(options.plural || section.dataset.generationLibraryPlural || singular + 's');
     var renderCard = typeof options.renderCard === 'function' ? options.renderCard : null;
+    // Entries that can be opened and deleted: {rows, open, archive, remove}. Without
+    // it the library is a list of receipts that it stores itself.
+    var entries = options.entries || null;
     var refreshHandler = typeof options.refresh === 'function' ? options.refresh : null;
     var maxRows = boundedInteger(options.maxRows, 50, 1, 100);
     var maxStorage = boundedInteger(options.maxStorage, 250000, 10000, 1000000);
@@ -340,6 +343,7 @@
       return Array.isArray(value) ? value.map(safeLibraryRow).filter(Boolean).slice(0, maxRows) : [];
     }
     function read() {
+      if (entries) return entries.rows().map(safeLibraryRow).filter(Boolean);
       if (!storageKey) return volatileRows.slice();
       try {
         var raw = localStorage.getItem(storageKey);
@@ -388,6 +392,13 @@
       announce(count + ' ' + noun + ' shown from this browser.');
     }
     function archive(id, archived) {
+      if (entries) {
+        return entries.archive(id, archived).then(function (ok) {
+          render();
+          announce(ok ? (archived ? 'Archived ' : 'Restored ') + singular + '.' : 'This browser did not store the change.');
+          return ok;
+        });
+      }
       var rows = read();
       var changed = false;
       rows = rows.map(function (row) {
@@ -452,6 +463,11 @@
         time.textContent = date;
         body.append(time);
       }
+      if (entries) {
+        var openButton = button('Open', function () { entries.open(row.id); }, 'learn-generation-secondary');
+        openButton.setAttribute('aria-label', 'Open ' + row.title);
+        body.append(openButton);
+      }
       var menu = document.createElement('details');
       menu.className = 'learn-generation-library-menu';
       var summary = document.createElement('summary');
@@ -485,6 +501,7 @@
         pending.textContent = 'Archive is available when generation finishes.';
         menuBody.append(pending);
       }
+      if (entries) menuBody.append(button('Delete…', function () { menu.open = false; entries.remove(row.id); }, 'learn-destructive'));
       menu.append(summary, menuBody);
       card.append(preview, body, menu);
       if (confirm) card.append(confirm);
@@ -554,6 +571,8 @@
     filter.addEventListener('change', render);
     refresh.addEventListener('click', runRefresh);
     setRefreshEnabled(!!refreshHandler, refresh.title);
+    // Entries of a store are always current: a button that can never work is not shown.
+    refresh.hidden = !!entries;
     render();
     return api;
   }

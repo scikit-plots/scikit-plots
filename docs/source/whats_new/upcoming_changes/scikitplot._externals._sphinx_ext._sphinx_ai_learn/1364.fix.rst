@@ -1,0 +1,4 @@
+- The Topic, Source, Open Problem, Skill and Topic Prompt studios keep every
+  generated draft in the browser. Generating again, a rebuilt site or a second
+  tab no longer replaces or drops one. Each draft can be opened, sent and deleted
+  from the list, and the studio says so before it sends the same settings again.

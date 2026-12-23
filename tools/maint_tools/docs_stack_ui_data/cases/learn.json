@@ -62,7 +62,7 @@
   },
   {
    "id": "learn.generate-topic",
-   "title": "Write a topic draft, copy it, save it, discard it",
+   "title": "Write a topic draft, copy it, download it, delete it",
    "kind": "normal",
    "effect": "model",
    "windows": [
@@ -79,13 +79,13 @@
     "copied | Gradient descent, draft",
     "click | button: Download handoff",
     "downloaded | .*json",
-    "click | button: Discard draft",
+    "click | button: Delete draft…",
     "not-see | css: [data-record-result]"
    ]
   },
   {
    "id": "learn.generate-open-problem",
-   "title": "Write a open problem draft, copy it, save it, discard it",
+   "title": "Write an open problem draft, copy it, download it, delete it",
    "kind": "normal",
    "effect": "model",
    "windows": [
@@ -101,13 +101,13 @@
     "copied | Gradient descent, draft",
     "click | button: Download handoff",
     "downloaded | .*json",
-    "click | button: Discard draft",
+    "click | button: Delete draft…",
     "not-see | css: [data-record-result]"
    ]
   },
   {
    "id": "learn.generate-skill",
-   "title": "Write a skill draft, copy it, save it, discard it",
+   "title": "Write a skill draft, copy it, download it, delete it",
    "kind": "normal",
    "effect": "model",
    "windows": [
@@ -123,13 +123,13 @@
     "copied | Gradient descent, draft",
     "click | button: Download handoff",
     "downloaded | .*json",
-    "click | button: Discard draft",
+    "click | button: Delete draft…",
     "not-see | css: [data-record-result]"
    ]
   },
   {
    "id": "learn.generate-topic-prompt",
-   "title": "Write a topic prompt draft, copy it, save it, discard it",
+   "title": "Write a topic prompt draft, copy it, download it, delete it",
    "kind": "normal",
    "effect": "model",
    "windows": [
@@ -145,7 +145,7 @@
     "copied | Gradient descent, draft",
     "click | button: Download handoff",
     "downloaded | .*json",
-    "click | button: Discard draft",
+    "click | button: Delete draft…",
     "not-see | css: [data-record-result]"
    ]
   },
@@ -179,18 +179,70 @@
   },
   {
    "id": "learn.again",
-   "title": "Generating again must not throw the first draft away",
+   "title": "The same settings again: the reader is told before anything is sent",
    "kind": "edge",
    "effect": "model",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studio-drafts-are-lost.md",
    "steps": [
     "open | new topic",
     "fill | label: Creation brief… | Explain gradient descent to a beginner",
     "click | button: Generate Now",
     "says | css: [data-record-result] | Gradient descent, draft",
     "click | button: Generate Now",
-    "wait | 2",
-    "see | text: You already made this"
+    "see | text: You already made this",
+    "sent | chat | 1",
+    "click | button: Open it",
+    "not-see | button: Open it",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "click | button: Generate Now",
+    "click | button: Make another version",
+    "says | css: [data-generation-library] | Version 2 with these settings",
+    "says | css: [data-generation-library] | Version 1 with these settings",
+    "sent | chat | 2",
+    "reload",
+    "says | css: [data-generation-library] | Version 2 with these settings",
+    "says | css: [data-generation-library] | Version 1 with these settings"
+   ]
+  },
+  {
+   "id": "learn.library-open",
+   "title": "Open an older draft from the list, then delete the newer one",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | new topic",
+    "fill | label: Creation brief… | Explain gradient descent to a beginner",
+    "click | button: Generate Now",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "fill | label: Creation brief… | Explain something else",
+    "click | button: Generate Now",
+    "says | css: [data-generation-library-status] | 2 topic drafts",
+    "click | css: [data-generation-library-id]:last-child button:has-text('Open')",
+    "says | css: [data-record-result] | Gradient descent, draft",
+    "click | css: [data-generation-library-id]:first-child summary",
+    "click | css: [data-generation-library-id]:first-child .learn-generation-library-menu .learn-destructive",
+    "says | css: [data-generation-library-status] | 1 topic draft shown",
+    "see | css: [data-record-result]",
+    "reload",
+    "says | css: [data-generation-library-status] | 1 topic draft shown"
+   ]
+  },
+  {
+   "id": "learn.old-draft",
+   "title": "A draft kept by an earlier version of the site is still there",
+   "kind": "edge",
+   "steps": [
+    "open | new topic",
+    "store | learn-record-result:v1:learn-hub:topic:old | {\"contract\":\"learn.record-creation-draft.v1\",\"kind\":\"topic\",\"title\":\"From before\",\"sections\":[]}",
+    "store | learn-record-result:v1:scikit-plots:topic:old | {\"contract\":\"learn.record-creation-draft.v1\",\"kind\":\"topic\",\"title\":\"From before\",\"sections\":[]}",
+    "reload",
+    "says | css: [data-record-result] | From before",
+    "says | css: [data-generation-library] | Made for an earlier build of this site",
+    "reload",
+    "says | css: [data-generation-library-status] | 1 topic draft shown"
    ]
   },
   {
@@ -341,15 +393,13 @@
    "id": "learn.tampered-storage",
    "title": "A damaged draft in the browser storage does not break the studio",
    "kind": "hostile",
-   "effect": "model",
    "steps": [
     "open | new topic",
-    "fill | label: Creation brief… | Explain gradient descent to a beginner",
-    "click | button: Generate Now",
-    "says | css: [data-record-result] | Gradient descent, draft",
-    "store | learn-ai | {\"title\":\"<img src=x onerror=window.__canary=1>\",\"sections\":\"no list\"}",
+    "store | learn-record-result:v1:learn-hub:topic:old | {\"title\":\"<img src=x onerror=window.__canary=1>\",\"sections\":\"no list\"}",
+    "store | learn-record-result:v1:scikit-plots:topic:old | {\"title\":\"<img src=x onerror=window.__canary=1>\",\"sections\":\"no list\"}",
     "reload",
-    "enabled | button: Generate Now"
+    "enabled | button: Generate Now",
+    "says | css: [data-generation-library-status] | 0 topic drafts"
    ]
   },
   {

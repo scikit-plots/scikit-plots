@@ -26,7 +26,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>learn.generate-topic</code> (normal) Write a topic draft, copy it, save it, discard it</summary>
+<details><summary><code>learn.generate-topic</code> (normal) Write a topic draft, copy it, download it, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
@@ -39,12 +39,12 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 7. → the clipboard holds `Gradient descent, draft`
 8. Press the button **Download handoff**
 9. → a file named `.*json` was saved
-10. Press the button **Discard draft**
+10. Press the button **Delete draft…**
 11. → `[data-record-result]` is not visible
 
 </details>
 
-<details><summary><code>learn.generate-open-problem</code> (normal) Write a open problem draft, copy it, save it, discard it</summary>
+<details><summary><code>learn.generate-open-problem</code> (normal) Write an open problem draft, copy it, download it, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
@@ -57,12 +57,12 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 7. → the clipboard holds `Gradient descent, draft`
 8. Press the button **Download handoff**
 9. → a file named `.*json` was saved
-10. Press the button **Discard draft**
+10. Press the button **Delete draft…**
 11. → `[data-record-result]` is not visible
 
 </details>
 
-<details><summary><code>learn.generate-skill</code> (normal) Write a skill draft, copy it, save it, discard it</summary>
+<details><summary><code>learn.generate-skill</code> (normal) Write a skill draft, copy it, download it, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
@@ -75,12 +75,12 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 7. → the clipboard holds `Gradient descent, draft`
 8. Press the button **Download handoff**
 9. → a file named `.*json` was saved
-10. Press the button **Discard draft**
+10. Press the button **Delete draft…**
 11. → `[data-record-result]` is not visible
 
 </details>
 
-<details><summary><code>learn.generate-topic-prompt</code> (normal) Write a topic prompt draft, copy it, save it, discard it</summary>
+<details><summary><code>learn.generate-topic-prompt</code> (normal) Write a topic prompt draft, copy it, download it, delete it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
@@ -93,7 +93,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 7. → the clipboard holds `Gradient descent, draft`
 8. Press the button **Download handoff**
 9. → a file named `.*json` was saved
-10. Press the button **Discard draft**
+10. Press the button **Delete draft…**
 11. → `[data-record-result]` is not visible
 
 </details>
@@ -109,6 +109,28 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 5. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
 6. Press the button **Generate Now**
 7. → `[data-record-result]` says `Gradient descent, draft`
+
+</details>
+
+<details><summary><code>learn.library-open</code> (normal) Open an older draft from the list, then delete the newer one</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Type into the field **Creation brief…**: `Explain something else`
+6. Press the button **Generate Now**
+7. → `[data-generation-library-status]` says `2 topic drafts`
+8. Press `[data-generation-library-id]:last-child button:has-text('Open')`
+9. → `[data-record-result]` says `Gradient descent, draft`
+10. Press `[data-generation-library-id]:first-child summary`
+11. Press `[data-generation-library-id]:first-child .learn-generation-library-menu .learn-destructive`
+12. → `[data-generation-library-status]` says `1 topic draft shown`
+13. → `[data-record-result]` is visible
+14. Reload the page
+15. → `[data-generation-library-status]` says `1 topic draft shown`
 
 </details>
 
@@ -386,17 +408,43 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>learn.again</code> (edge) Generating again must not throw the first draft away</summary>
+<details><summary><code>learn.again</code> (edge) The same settings again: the reader is told before anything is sent</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/studio-drafts-are-lost.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *new topic*
 2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
 3. Press the button **Generate Now**
 4. → `[data-record-result]` says `Gradient descent, draft`
 5. Press the button **Generate Now**
-6. Wait 2 s
-7. → “You already made this” is visible
+6. → “You already made this” is visible
+7. → 1 request(s) went to the chat service since the page was opened
+8. Press the button **Open it**
+9. → the button **Open it** is not visible
+10. → `[data-record-result]` says `Gradient descent, draft`
+11. Press the button **Generate Now**
+12. Press the button **Make another version**
+13. → `[data-generation-library]` says `Version 2 with these settings`
+14. → `[data-generation-library]` says `Version 1 with these settings`
+15. → 2 request(s) went to the chat service since the page was opened
+16. Reload the page
+17. → `[data-generation-library]` says `Version 2 with these settings`
+18. → `[data-generation-library]` says `Version 1 with these settings`
+
+</details>
+
+<details><summary><code>learn.old-draft</code> (edge) A draft kept by an earlier version of the site is still there</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *new topic*
+2. Put `{"contract":"learn.record-creation-draft.v1","kind":"topic","title":"From before","sections":[]}` into the browser storage entry `learn-record-result:v1:learn-hub:topic:old` (`name…`: into every entry that begins so; there must be one)
+3. Put `{"contract":"learn.record-creation-draft.v1","kind":"topic","title":"From before","sections":[]}` into the browser storage entry `learn-record-result:v1:scikit-plots:topic:old` (`name…`: into every entry that begins so; there must be one)
+4. Reload the page
+5. → `[data-record-result]` says `From before`
+6. → `[data-generation-library]` says `Made for an earlier build of this site`
+7. Reload the page
+8. → `[data-generation-library-status]` says `1 topic draft shown`
 
 </details>
 
@@ -546,15 +594,14 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>learn.tampered-storage</code> (hostile) A damaged draft in the browser storage does not break the studio</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *new topic*
-2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
-4. → `[data-record-result]` says `Gradient descent, draft`
-5. Put `{"title":"<img src=x onerror=window.__canary=1>","sections":"no list"}` into the browser storage entry learn-ai
-6. Reload the page
-7. → the button **Generate Now** can be used
+2. Put `{"title":"<img src=x onerror=window.__canary=1>","sections":"no list"}` into the browser storage entry `learn-record-result:v1:learn-hub:topic:old` (`name…`: into every entry that begins so; there must be one)
+3. Put `{"title":"<img src=x onerror=window.__canary=1>","sections":"no list"}` into the browser storage entry `learn-record-result:v1:scikit-plots:topic:old` (`name…`: into every entry that begins so; there must be one)
+4. Reload the page
+5. → the button **Generate Now** can be used
+6. → `[data-generation-library-status]` says `0 topic drafts`
 
 </details>
 
