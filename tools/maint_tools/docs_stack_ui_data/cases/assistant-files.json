@@ -1,0 +1,205 @@
+{
+ "contract": "docs-stack.ui-cases.v1",
+ "extension": "_sphinx_ai_assistant",
+ "sites": [
+  "main",
+  "learn"
+ ],
+ "cases": [
+  {
+   "id": "pages.every-question-has-the-page",
+   "title": "The page goes with every question, not with the first one only",
+   "kind": "normal",
+   "effect": "model",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "The service keeps nothing between two questions. A page that went once is unknown the second time, and the model guesses.",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "says | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip | Plotting a ROC curve",
+    "fill | textbox: Your question | sample:find figure",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=0 | to draw into an existing figure",
+    "fill | textbox: Your question | sample:find class",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=1 | draws one line per class",
+    "count | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip | 1",
+    "count | css: .ai-assistant-panel-bubble--user .ai-assistant-panel-page-chip | 1"
+   ]
+  },
+  {
+   "id": "pages.left-out",
+   "title": "A page that was left out is not sent, also after a reload, until it is added again",
+   "kind": "edge",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Leave this page out: Plotting a ROC curve",
+    "not-see | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip",
+    "focus-in | textbox: Your question",
+    "fill | textbox: Your question | sample:find figure",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=0 | The page does not say.",
+    "not-sent-text | chat | draws one line per class",
+    "reload",
+    "click-if | button: Open AI Assistant",
+    "wait | 1",
+    "not-see | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip",
+    "click | button: Add files or context",
+    "click | menuitem: Add this page",
+    "see | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip",
+    "fill | textbox: Your question | sample:find figure",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=1 | to draw into an existing figure"
+   ]
+  },
+  {
+   "id": "pages.pinned-goes-along",
+   "title": "A pinned page goes with the questions on other pages too",
+   "kind": "normal",
+   "effect": "model",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Add files or context",
+    "click | menuitem: Pin this page",
+    "says | css: .ai-assistant-notification | Pinned.",
+    "count | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip | 1",
+    "open | home",
+    "click-if | button: Open AI Assistant",
+    "wait | 1",
+    "count | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip | 2",
+    "fill | textbox: Your question | sample:find figure",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=0 | to draw into an existing figure",
+    "click | button: Unpin this page: Plotting a ROC curve",
+    "count | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip | 1",
+    "fill | textbox: Your question | sample:find figure",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=1 | The page does not say."
+   ]
+  },
+  {
+   "id": "pages.new-chat-brings-it-back",
+   "title": "A new chat starts with the page that the reader is on",
+   "kind": "edge",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Leave this page out: Plotting a ROC curve",
+    "not-see | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip",
+    "click | button: Start a new chat",
+    "wait | 0.8",
+    "see | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip"
+   ]
+  },
+  {
+   "id": "pages.menu",
+   "title": "The + menu says what it does with the page, and does it",
+   "kind": "normal",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Add files or context",
+    "click | menuitem: Leave this page out",
+    "not-see | css: #ai-assistant-panel-pages .ai-assistant-panel-page-chip",
+    "click | button: Add files or context",
+    "see | menuitem: Add this page",
+    "see | menuitem: Pin this page",
+    "see | menuitem: Add files or photos…",
+    "press | Escape",
+    "not-see | menuitem: Add files or photos…"
+   ]
+  },
+  {
+   "id": "pages.show-what-goes",
+   "title": "The name of the page opens the text that goes along",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Preview Plotting a ROC curve",
+    "says | css: .ai-assistant-panel-attachment-preview | This text of the page goes with your questions.",
+    "says | css: .ai-assistant-panel-attachment-preview | draws one line per class",
+    "press | Escape",
+    "not-see | css: .ai-assistant-panel-attachment-preview",
+    "click | button: Preview Plotting a ROC curve",
+    "click | button: Close attachment preview",
+    "not-see | css: .ai-assistant-panel-attachment-preview"
+   ]
+  },
+  {
+   "id": "pages.warned-once",
+   "title": "What is wrong with a page is told once, not with every question",
+   "kind": "hostile",
+   "effect": "model",
+   "steps": [
+    "open | hostile",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | What is this page?",
+    "press | Enter",
+    "wait | 1.5",
+    "count | css: .ai-assistant-panel-redaction-notice[data-page] | 3",
+    "says | css: .ai-assistant-panel-redaction-notice | 2 credentials removed from this page",
+    "fill | textbox: Your question | And what else?",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=1 | of the test model.",
+    "count | css: .ai-assistant-panel-redaction-notice[data-page] | 3",
+    "not-sent-text | chat | sk-proj-"
+   ]
+  },
+  {
+   "id": "pages.asked-once",
+   "title": "What the reader decides about the addresses on a page holds for the next questions",
+   "kind": "edge",
+   "effect": "model",
+   "why": "Every page with a mail address asks before the first question. Asked every time, readers learn to press it away.",
+   "steps": [
+    "open | contact",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fill | textbox: Your question | Who answers?",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-privacy-preflight-dialog | Email address",
+    "click | button: Redact & continue",
+    "wait | 1.5",
+    "says | css: .ai-assistant-panel-bubble--assistant | of the test model.",
+    "fill | textbox: Your question | sample:find office",
+    "press | Enter",
+    "wait | 1.5",
+    "not-see | css: .ai-assistant-privacy-preflight-dialog",
+    "says | css: .ai-assistant-panel-bubble--assistant >> nth=1 | The office answers on weekdays.",
+    "not-sent-text | chat | maintainers@example.org",
+    "click | button: Start a new chat",
+    "wait | 0.8",
+    "fill | textbox: Your question | Who answers?",
+    "press | Enter",
+    "wait | 1.5",
+    "says | css: .ai-assistant-privacy-preflight-dialog | Email address"
+   ]
+  }
+ ]
+}

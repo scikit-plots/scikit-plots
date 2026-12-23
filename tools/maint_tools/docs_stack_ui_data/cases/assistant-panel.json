@@ -281,7 +281,6 @@
    "windows": [
     "desktop"
    ],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/send-is-outside-a-low-panel.md",
    "steps": [
     "open | guide",
     "window | 640 | 360",
@@ -297,7 +296,6 @@
    "windows": [
     "phone"
    ],
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/send-is-outside-a-low-panel.md",
    "steps": [
     "open | guide",
     "window | 667 | 375",

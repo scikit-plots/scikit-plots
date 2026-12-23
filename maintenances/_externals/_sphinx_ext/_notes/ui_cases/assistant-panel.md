@@ -173,7 +173,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>panel.low-window</code> (edge) Send can be reached in a low window</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/send-is-outside-a-low-panel.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
 2. Make the window 640 px wide and 360 px high
@@ -185,7 +185,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 <details><summary><code>panel.phone-on-its-side</code> (edge) Send can be reached on a small phone held sideways</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/send-is-outside-a-low-panel.md`
+`_sphinx_ai_assistant` · sites: main, learn · windows: phone · effect: none
 
 1. Open the page *guide*
 2. Make the window 667 px wide and 375 px high

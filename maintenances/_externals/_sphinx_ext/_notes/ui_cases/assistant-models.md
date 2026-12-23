@@ -110,7 +110,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 10. Type into `#ai-assistant-own-key-model`: `own/picture-image`
 11. Press `.ai-assistant-panel-own-key button[type=submit]`
 12. Wait 0.5 s
-13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+13. → `#ai-assistant-panel-pages .ai-assistant-panel-page-chip` is not visible
 14. Type into the textbox **Your question**: `A red fox`
 15. Press the key `Enter`
 16. Wait 2 s
@@ -144,7 +144,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 11. Type into `#ai-assistant-own-key-voice`: `Puck`
 12. Press `.ai-assistant-panel-own-key button[type=submit]`
 13. Wait 0.5 s
-14. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+14. → `#ai-assistant-panel-pages .ai-assistant-panel-page-chip` is not visible
 15. Type into the textbox **Your question**: `Hello there`
 16. Press the key `Enter`
 17. Wait 2 s
@@ -173,7 +173,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 11. Press `.ai-assistant-panel-own-key-keep input`
 12. Press `.ai-assistant-panel-own-key button[type=submit]`
 13. Wait 0.5 s
-14. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+14. → `#ai-assistant-panel-pages .ai-assistant-panel-page-chip` is not visible
 15. Type into the textbox **Your question**: `A red fox runs`
 16. Press the key `Enter`
 17. Wait 1 s
@@ -477,7 +477,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 10. Type into `#ai-assistant-own-key-model`: `own/picture-image`
 11. Press `.ai-assistant-panel-own-key button[type=submit]`
 12. Wait 0.5 s
-13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+13. → `#ai-assistant-panel-pages .ai-assistant-panel-page-chip` is not visible
 14. Type into the textbox **Your question**: `A red fox`
 15. Press the key `Enter`
 16. Wait 2 s
@@ -506,7 +506,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 11. Type into `#ai-assistant-own-key-voice`: `alloy`
 12. Press `.ai-assistant-panel-own-key button[type=submit]`
 13. Wait 0.5 s
-14. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+14. → `#ai-assistant-panel-pages .ai-assistant-panel-page-chip` is not visible
 15. Type into the textbox **Your question**: `Hello there`
 16. Press the key `Enter`
 17. Wait 2 s
@@ -536,7 +536,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 11. Press `.ai-assistant-panel-own-key-keep input`
 12. Press `.ai-assistant-panel-own-key button[type=submit]`
 13. Wait 0.5 s
-14. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+14. → `#ai-assistant-panel-pages .ai-assistant-panel-page-chip` is not visible
 15. Type into the textbox **Your question**: `A red fox runs`
 16. Press the key `Enter`
 17. Wait 4 s
@@ -566,7 +566,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 11. Press `.ai-assistant-panel-own-key-keep input`
 12. Press `.ai-assistant-panel-own-key button[type=submit]`
 13. Wait 0.5 s
-14. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+14. → `#ai-assistant-panel-pages .ai-assistant-panel-page-chip` is not visible
 15. Type into the textbox **Your question**: `sample:slow`
 16. Press the key `Enter`
 17. Wait 1 s
@@ -659,7 +659,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 10. Type into `#ai-assistant-own-key-model`: `own/picture-image`
 11. Press `.ai-assistant-panel-own-key button[type=submit]`
 12. Wait 0.5 s
-13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+13. → `#ai-assistant-panel-pages .ai-assistant-panel-page-chip` is not visible
 14. Type into the textbox **Your question**: `sample:quota`
 15. Press the key `Enter`
 16. Wait 2 s
@@ -683,7 +683,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 10. Type into `#ai-assistant-own-key-model`: `own/voice-tts`
 11. Press `.ai-assistant-panel-own-key button[type=submit]`
 12. Wait 0.5 s
-13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+13. → `#ai-assistant-panel-pages .ai-assistant-panel-page-chip` is not visible
 14. Type into the textbox **Your question**: `語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語語`
 15. Press the key `Enter`
 16. Wait 1 s
@@ -708,7 +708,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 10. Type into `#ai-assistant-own-key-model`: `own/film-video`
 11. Press `.ai-assistant-panel-own-key button[type=submit]`
 12. Wait 0.5 s
-13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+13. → `#ai-assistant-panel-pages .ai-assistant-panel-page-chip` is not visible
 14. Type into the textbox **Your question**: `A red fox runs`
 15. Press the key `Enter`
 16. Wait 4 s
@@ -760,7 +760,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 10. Type into `#ai-assistant-own-key-model`: `own/picture-image`
 11. Press `.ai-assistant-panel-own-key button[type=submit]`
 12. Wait 0.5 s
-13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+13. → `#ai-assistant-panel-pages .ai-assistant-panel-page-chip` is not visible
 14. Type into the textbox **Your question**: `sample:svg`
 15. Press the key `Enter`
 16. Wait 2 s
@@ -785,7 +785,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 10. Type into `#ai-assistant-own-key-model`: `own/voice-tts`
 11. Press `.ai-assistant-panel-own-key button[type=submit]`
 12. Wait 0.5 s
-13. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+13. → `#ai-assistant-panel-pages .ai-assistant-panel-page-chip` is not visible
 14. Type into the textbox **Your question**: `sample:svg`
 15. Press the key `Enter`
 16. Wait 2 s
@@ -811,7 +811,7 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 11. Press `.ai-assistant-panel-own-key-keep input`
 12. Press `.ai-assistant-panel-own-key button[type=submit]`
 13. Wait 0.5 s
-14. → `#ai-assistant-panel-attachments .ai-assistant-panel-attachment-tile` is not visible
+14. → `#ai-assistant-panel-pages .ai-assistant-panel-page-chip` is not visible
 15. Type into the textbox **Your question**: `sample:svg`
 16. Press the key `Enter`
 17. Wait 12 s
