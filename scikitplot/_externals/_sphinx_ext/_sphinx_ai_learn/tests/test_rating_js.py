@@ -30,8 +30,8 @@ def page(votes=("", ""), sides=SIDES, can_send=True):
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(HERE.parent / "_templates")), autoescape=False)  # noqa: S701 - as Sphinx does
     html = ['<div class="learn-page" data-learn-page>']
     for spec in SPECS:
-        # `section-end.html` closes what `section-start.html` opens: the section and its text.
-        html += [f'<section><div class="learn-section" data-section="{spec["id"]}"><div>', env.get_template("learn/section-end.html").render(
+        # `section-end.html` closes what `section-start.html` opens.
+        html += [f'<section><div class="learn-section" data-section="{spec["id"]}">', env.get_template("learn/section-end.html").render(
             subject=SUBJECT, spec=spec, content={}, citations=[], review=None, filled=True, state="ready", can_send=can_send,
             generation_id=f"generation-{spec['id']}", feedback_section_id=spec["id"], ai_learn_buttons_ratings=sides,
             votes={"not_helpful": votes[0], "helpful": votes[1]}), "</section>"]

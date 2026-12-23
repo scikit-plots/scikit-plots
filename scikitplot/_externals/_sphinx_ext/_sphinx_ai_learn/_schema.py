@@ -565,7 +565,6 @@ def validate_subject(  # ruff: ignore[too-many-branches]
                 "citations",
                 "links",
                 "instructions",
-                "expanded",
                 "review",
                 "contributors",
                 "active_generation_id",
@@ -600,10 +599,6 @@ def validate_subject(  # ruff: ignore[too-many-branches]
                 empty=True,
                 multiline=True,
             )
-        if "expanded" in section:
-            if not isinstance(section["expanded"], bool):
-                raise LearnValidationError("section.expanded: expected boolean")
-            normalized["expanded"] = section["expanded"]
         if "contributors" in section:
             normalized["contributors"] = _public_credits(
                 section["contributors"], "section.contributors", 32

@@ -127,7 +127,6 @@
       const closed=target.closest('details') || (next?.matches('details') ? next : null);
       if (closed) closed.open=true;
       if (place) place.hidden=false;
-      if (one(place,':scope > .learn-section > .learn-section-content')?.hidden) one(place,':scope > .learn-section [data-collapse]')?.click();
       target.scrollIntoView();
     }
     window.addEventListener('hashchange',revealHash);revealHash();

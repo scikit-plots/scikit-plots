@@ -268,6 +268,21 @@ of the record. Every part keeps its label, and a link to a closed or switched-of
 order of `index.json` counts inside each group. The contents list is read from the finished page
 (`_contents()`), so it cannot disagree with it.
 
+### Below a text
+
+The text comes first, then only what helps to trust it and to go on:
+
+1. **Its sources**, numbered, each with the place in it (`add_sources()`). They are part of the document, so a
+   PDF and a printed page have them, too.
+2. **One line**: who wrote it and when (`byline()` in `_generation.py`). A text of a model is "Written by AI", with
+   the name of the model; when it names no source, the line says so. "Anonymous" is not a name.
+3. **Was this text helpful?**, one press.
+4. **More**: write a new version, make another medium, look at the sources, add one, and read the earlier versions.
+
+What nobody has written yet has its description and one button. A draft of the reader stands in the place of
+the text, with a bar that says so; the sources, the line and the question of the published text go until it is put
+away. No state is shown for what is as it should be.
+
 ### Default: include composition
 
 The record `index.rst` is the navigable page. It owns public headings/labels and
@@ -696,7 +711,7 @@ gave it, and never to one without HTTPS other than this computer.
 Action wording follows one operation vocabulary:
 
 - page overview: **Generate AI Overview** / **Regenerate AI Overview**;
-- in-place section generation: **Generate Now** / **Regenerate Now**;
+- in-place section generation: **Generate Now**, and **Write a new version** below a text;
 - creation studios: **Generate Now**, **Save form**, **Copy request**.
 
 The four media studios are one template (`media-generation.html`) and one script

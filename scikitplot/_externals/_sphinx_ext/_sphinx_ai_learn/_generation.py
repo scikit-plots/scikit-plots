@@ -71,6 +71,37 @@ def section_generation_id(subject, section):
     return generation["id"] if generation else ""
 
 
+def byline(section):
+    """
+    Say who wrote a text and when, as far as its record tells it.
+
+    Parameters
+    ----------
+    section : dict
+        A section of a record, or one generation of it.
+
+    Returns
+    -------
+    dict
+        ``by_ai`` and ``edited`` (bool), ``model`` (str), ``names`` (list of str, without
+        "Anonymous") and ``date`` (``YYYY-MM-DD``, or ``""``).
+    """
+    rows = section.get("generations", [section])
+    row = next(
+        (row for row in rows if row.get("id") == section.get("active_generation_id")),
+        section,
+    )
+    provenance = row.get("provenance", {})
+    authorship = provenance.get("authorship", "")
+    return {
+        "by_ai": authorship in {"ai-generated", "ai-assisted"},
+        "edited": authorship == "ai-assisted",
+        "model": provenance.get("model", ""),
+        "names": [name for name in row.get("contributors", ()) if name != "Anonymous"],
+        "date": row.get("created_at", "")[:10],
+    }
+
+
 def compact_feedback_count(value):
     """Return deterministic K/M/B/T display text for a non-negative count.
 

@@ -19,7 +19,7 @@
     if(!value||typeof value!=='object'||value.contract!==DRAFT_CONTRACT)return null;
     if(typeof value.title!=='string'||!value.title.trim()||value.title.length>200)return null;
     if(typeof value.body!=='string'||!value.body.trim()||value.body.length>50000)return null;
-    if(typeof value.instructions!=='string'||value.instructions.length>4000||typeof value.expanded!=='boolean')return null;
+    if(typeof value.instructions!=='string'||value.instructions.length>4000)return null;
     const p=value.provenance;if(!p||typeof p!=='object'||!['ai-generated','ai-assisted'].includes(p.authorship)||p.workflow_id!==WORKFLOW)return null;
     for(const key of ['skill','agent','model','generated_at','base_revision','audience','purpose','depth','request_id','edited_at'])if(p[key]!=null&&(typeof p[key]!=='string'||p[key].length>240))return null;
     for(const key of ['audiences','purposes','skills','roles'])if(p[key]!=null&&(!Array.isArray(p[key])||p[key].length>12||p[key].some(item=>typeof item!=='string'||item.length>120)))return null;
@@ -100,29 +100,17 @@
   /** One section of a page: its text, the reader's drafts of it and, once opened, its desk. */
   function bindSection(section, spec, {page, data, template, announce}) {
     const id = String(spec.id), subject = data.subject || {}, revision = String(data.revision || '');
-    const content = one(section, '.learn-section-content'), prose = one(section, '.learn-prose'), empty = one(content, '.learn-empty');
-    const collapse = one(section, '[data-collapse]'), stateLabel = one(section, '[data-state-label]'), review = one(section, '[data-review]');
+    const prose = one(section, '.learn-prose'), empty = one(section, '.learn-empty'), bar = one(section, '[data-draft-bar]');
     const titleNode = one(section.closest('section'), ':scope > h2, :scope > h3, :scope > h4');
+    if (!bar || !template) return;
 
-    function expanded(open) {
-      content.hidden = !open;
-      if (!collapse) return;
-      collapse.setAttribute('aria-expanded', String(open));
-      collapse.textContent = open ? 'Hide content' : 'Show content';
-    }
-    collapse?.addEventListener('click', () => expanded(content.hidden));
-    if (spec.generation?.mode !== 'chat' || !template) return;
-
-    const generateButton = one(section, '[data-generate]'), editButton = one(section, '[data-edit]'), discardButton = one(section, '[data-discard-ai]');
+    const generateButton = one(section, '[data-generate]'), editButton = one(bar, '[data-edit]'), discardButton = one(bar, '[data-discard-ai]');
     // The section as it was published. It is shown whenever no draft is.
-    const built = {
-      title: String(spec.title || id), body: text.plainText(prose), nodes: [...prose.childNodes],
-      state: section.dataset.state, label: stateLabel.textContent, review: review.textContent, reviewed: !review.hidden,
-    };
+    const built = {title: String(spec.title || id), body: text.plainText(prose), nodes: [...prose.childNodes], state: section.dataset.state};
     const site = String(data.site_id || 'default'), record = String(subject.id || 'record');
     const store = kept.open(`${site}:${record}:section:${id}`);
     let draft = null, openId = '', desk = null;
-    const shown = kept.bindShown(one(section, '.learn-primary-actions'), {
+    const shown = kept.bindShown(bar, {
       store, revision, published: built.body ? 'Published text' : 'Nothing published yet',
       show(value) {
         if (!mayLeaveEdit()) return;
@@ -140,29 +128,25 @@
       for (const link of all(document, '[data-toc-section]')) if (link.dataset.tocSection === id) link.textContent = value;
     }
     function origin() {
-      const p = draft.provenance;
-      return [p.authorship === 'ai-assisted' ? 'AI-assisted local draft' : 'AI-generated local draft', p.model ? `model ${p.model}` : '',
-        p.generated_at ? new Date(p.generated_at).toLocaleString() : '', p.skill ? `skill ${p.skill}` : '', p.agent ? `agent ${p.agent}` : ''].filter(Boolean).join(' · ');
+      const {model, generated_at: made} = draft.provenance;
+      return [model, made && kept.dateOf({created_at: made}), `Only in this browser. ${built.body ? 'The published text is unchanged.' : 'Nothing is published here yet.'}`].filter(Boolean).join(' · ');
     }
     function render() {
       if (draft) {
         setTitle(draft.title);
         text.renderText(prose, draft.body);
         section.dataset.state = 'ai-draft';
-        stateLabel.textContent = draft.provenance.authorship === 'ai-assisted' ? 'AI-assisted draft · review pending' : 'AI draft · review pending';
-        review.textContent = `${origin()} · Published catalog text is unchanged.`;
+        one(bar, '[data-state-label]').textContent = draft.provenance.authorship === 'ai-assisted' ? 'Your edited AI draft' : 'Your AI draft';
+        one(bar, '[data-draft-origin]').textContent = origin();
       } else {
         setTitle(built.title);
         prose.replaceChildren(...built.nodes);
         section.dataset.state = built.state;
-        stateLabel.textContent = built.label;
-        review.textContent = built.review;
       }
-      review.hidden = !draft && !built.reviewed;
+      bar.hidden = !draft;
       if (empty) empty.hidden = Boolean(draft || built.body);
-      for (const button of [generateButton, desk?.run]) if (button) button.textContent = draft ? 'Regenerate Now' : 'Generate Now';
-      editButton.hidden = discardButton.hidden = !draft;
-      expanded(draft ? draft.expanded : true);
+      generateButton.textContent = draft || built.body ? 'Write a new version' : 'Generate Now';
+      if (desk) desk.run.textContent = draft ? 'Regenerate Now' : 'Generate Now';
       desk?.workflow.sync();
     }
     function show(value) {
@@ -179,6 +163,12 @@
       const row = await store.add({title: safe.title, draft: safe, model: safe.provenance.model, base_revision: revision, ...more});
       show(row.id);
       return row;
+    }
+    /** The keyboard goes back to the button that opens the desk. Below a text it is under *More*. */
+    function toWriting() {
+      const more = generateButton.closest('details');
+      if (more) more.open = true;
+      generateButton.focus();
     }
     /** An open edit holds text that is saved nowhere: nothing may close it but its own buttons. */
     function mayLeaveEdit() {
@@ -227,7 +217,7 @@
         });
       }
       const again = kept.bindAgain(statusNode, {
-        open(value) { show(value); status('Nothing was sent.'); content.scrollIntoView({block: 'nearest'}); },
+        open(value) { show(value); status('Nothing was sent.'); prose.scrollIntoView({block: 'nearest'}); },
         make: () => workflow.generate(true),
       });
       const workflow = text.createWorkflow({
@@ -243,14 +233,14 @@
           max_tokens: maxTokens(chosen.depth), stream: false,
         }),
         createDraft: ({response, request, profile: chosen, startState}) => ({
-          contract: DRAFT_CONTRACT, title: built.title, body: response.reply, instructions: startState.instructions, expanded: true,
+          contract: DRAFT_CONTRACT, title: built.title, body: response.reply, instructions: startState.instructions,
           provenance: {
             authorship: 'ai-generated', workflow_id, skill, agent, model: response.model?.model || request.model, generated_at: new Date().toISOString(), base_revision: revision,
             ...chosen, request_id: typeof response.payload?.id === 'string' ? response.payload.id.slice(0, 200) : '',
           },
         }),
         saveDraft: (next, context) => keep(next, {request: context.wanted, cut: context.cut}),
-        onGenerated() { announce(`AI draft generated for ${built.title}. Review it before export or publication.`); content.scrollIntoView({block: 'nearest'}); },
+        onGenerated() { announce(`AI draft generated for ${built.title}. Review it before export or publication.`); prose.scrollIntoView({block: 'nearest'}); },
         publication: {
           statusNode: pubStatus, linkNode: pubLink,
           buildRequest: (current, contributor) => ({
@@ -280,7 +270,7 @@
       field('cancel').addEventListener('click', () => workflow.cancel());
       field('copy').addEventListener('click', () => workflow.copyRequest());
       field('publish').addEventListener('click', () => workflow.publish());
-      field('close').addEventListener('click', () => { panel.hidden = true; generateButton.focus(); });
+      field('close').addEventListener('click', () => { panel.hidden = true; toWriting(); });
       // The form was opened on `edited`. When that text changed or went away in another tab, this one becomes a draft of its own.
       let edited = null;
       function startEdit() {
@@ -290,15 +280,14 @@
         edit.elements.title.value = draft.title;
         edit.elements.body.value = draft.body;
         edit.elements.instructions.value = draft.instructions;
-        edit.elements.expanded.checked = draft.expanded;
         edit.elements.body.focus();
       }
       one(edit, '[data-cancel-edit]').addEventListener('click', () => { edit.hidden = true; editButton.focus(); });
       edit.addEventListener('submit', async event => {
         event.preventDefault();
         if (!draft) return;
-        const {title, body, instructions: notes, expanded: open} = edit.elements;
-        const next = {...draft, title: title.value.trim(), body: body.value, instructions: notes.value, expanded: open.checked,
+        const {title, body, instructions: notes} = edit.elements;
+        const next = {...draft, title: title.value.trim(), body: body.value, instructions: notes.value,
           provenance: {...draft.provenance, authorship: 'ai-assisted', edited_at: new Date().toISOString()}};
         try {
           if (!safeRecord(next)) throw new Error('The AI draft is incomplete or exceeds the local text limits.');
@@ -337,7 +326,7 @@
       show('');
       if (desk) { desk.panel.hidden = true; desk.status('Ready to create a private AI draft.'); }
       announce('AI draft deleted. The published text is shown.');
-      generateButton.focus();
+      toWriting();
     });
     shown('');
     // Another tab may add, edit or delete: follow it, but never touch an edit in progress.

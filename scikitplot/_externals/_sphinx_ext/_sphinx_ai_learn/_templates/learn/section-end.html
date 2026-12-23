@@ -1,25 +1,42 @@
-</div>
-{% if citations %}<details class="learn-evidence"><summary>Evidence · {{ citations|length }} references</summary><ol>{% for citation in citations %}<li><a href="{{ citation.url|e }}" target="_blank" rel="noopener noreferrer">{{ citation.title|e }}</a> — {{ citation.locator|e }}</li>{% endfor %}</ol></details>{% endif %}
+{% macro who(row) %}{% if row.by_ai %}Written by AI{% if row.model %} (<span title="{{ row.model|e }}">{{ row.model.split('/')[-1]|e }}</span>){% endif %}{% if row.edited %} and edited by a person{% endif %}{% if row.names %}, proposed by {{ row.names|join(', ')|e }}{% endif %}{% elif row.names %}Written by {{ row.names|join(', ')|e }}{% endif %}{% endmacro %}
+{% macro when(row) %}{% if row.date %}<time datetime="{{ row.date|e }}">{{ row.date|e }}</time>{% endif %}{% endmacro %}
+{% set byline = byline|default({}) %}
+{% set facts = [who(byline), when(byline), 'It names no source: check it before you rely on it' if unsourced else '', 'Sources checked by ' ~ review.by|e ~ ' on ' ~ review.at[:10] if review else '']|select|list %}
+{% if who(byline) or unsourced or review %}<p class="learn-byline">{{ facts|join(' · ') }}</p>{% endif %}
 {% if citations %}{% include "learn/evidence-review.html" %}{% endif %}
-{% if content.contributors|default([]) %}<p class="learn-meta" data-contributors>Contributed by {% for contributor in content.contributors %}{% if not loop.first %}, {% endif %}{{ contributor|e }}{% endfor %}</p>{% endif %}
-{% if review %}<p class="learn-meta" data-review>Evidence reviewed by {{ review.by|e }} · {{ review.at|e }} · catalog revision {{ review.revision|e }}{% if state == 'stale' %} · Catalog changed; review again.{% endif %}</p>{% elif citations %}<p class="learn-meta" data-review>Evidence review pending · {{ citations|length }} reference{{ '' if citations|length == 1 else 's' }} attached.</p>{% elif filled %}<p class="learn-meta" data-review>No references attached · evidence review not applicable.</p>{% else %}<p class="learn-meta" data-review hidden></p>{% endif %}
-{% if can_send and generation_id|default('') %}{% include "learn/rating.html" %}{% endif %}
-{% if generation_history|default([])|length > 1 %}<details class="learn-versions"><summary>Versions · {{ generation_history|length }}</summary><ol>{% for row in generation_history %}<li>{{ row.created_at|e }}{% if row.contributors %} · {{ row.contributors|join(', ')|e }}{% endif %}{% if row.ratings %} · {{ row.ratings }} rating{{ '' if row.ratings == 1 else 's' }}, sum {{ '%+d'|format(row.score) }}{% endif %}{% if row.active %} · published{% endif %} · <code>{{ row.id|e }}</code></li>{% endfor %}</ol></details>{% endif %}
 {# A medium is made in its studio; `list` shows all of them. #}
 {% set studio = {
-  'video': {'make': video_generation_href, 'list': videos_href, 'all': 'All videos'},
-  'audio': {'make': audio_generation_href, 'list': audio_href, 'all': 'All audio'},
-  'document': {'make': document_generation_href, 'list': document_href, 'all': 'All documents'},
-  'whiteboard': {'make': whiteboard_generation_href, 'list': whiteboard_href, 'all': 'All whiteboards'},
+  'video': {'make': video_generation_href, 'list': videos_href, 'another': 'Make another video', 'all': 'All videos'},
+  'audio': {'make': audio_generation_href, 'list': audio_href, 'another': 'Make another audio', 'all': 'All audio'},
+  'document': {'make': document_generation_href, 'list': document_href, 'another': 'Make another document', 'all': 'All documents'},
+  'whiteboard': {'make': whiteboard_generation_href, 'list': whiteboard_href, 'another': 'Make another whiteboard', 'all': 'All whiteboards'},
 }.get(spec.id) %}
 {% set writable = spec.generation.mode|default('none') == 'chat' %}
-<div class="learn-actions next-steps-container learn-primary-actions">
-{% if studio %}
-{% if studio.make != '#' %}<a class="learn-button learn-primary next-step-button" href="{{ studio.make|e }}">{{ 'Generate Another' if filled else 'Generate Now' }}</a>{% endif %}
-{% if filled and studio.list != '#' %}<a class="learn-button next-step-button" href="{{ studio.list|e }}">{{ studio.all }}</a>{% endif %}
-{% elif writable %}
-<button type="button" class="learn-primary next-step-button" data-generate data-enhanced hidden>Generate Now</button>
-{% endif %}
-{% if citations %}<span data-enhanced hidden><button type="button" data-verify>Review sources</button></span>{% elif filled and source_creation_href|default('#') != '#' and (writable or spec.id in ['evidence', 'references']) %}<span data-enhanced hidden><a class="learn-button" href="{{ source_creation_href|e }}">Add evidence</a></span>{% endif %}
+{% set add_source = source_creation_href|default('#') != '#' and (writable or spec.id in ['evidence', 'references']) %}
+{% if filled %}
+<div class="learn-foot">
+{% if can_send and generation_id|default('') %}{% include "learn/rating.html" %}{% endif %}
+{% if writable or citations or add_source or versions or (studio and (studio.make != '#' or studio.list != '#')) %}
+<details class="learn-more"><summary>More</summary>
+<div class="learn-actions">
+{% if studio and studio.make != '#' %}<a class="learn-button" href="{{ studio.make|e }}">{{ studio.another }}</a>{% endif %}
+{% if studio and studio.list != '#' %}<a class="learn-button" href="{{ studio.list|e }}">{{ studio.all }}</a>{% endif %}
+{% if writable %}<button type="button" data-generate data-enhanced hidden>Write a new version</button>{% endif %}
+{% if citations %}<span data-enhanced hidden><button type="button" data-verify>Review sources</button></span>{% elif add_source %}<a class="learn-button" href="{{ source_creation_href|e }}">Add a source</a>{% endif %}
 </div>
+{% for row in versions %}
+<details class="learn-version"><summary>Earlier version{% if when(row) %} of {{ when(row) }}{% endif %}</summary>
+{% if who(row) %}<p class="learn-byline">{{ who(row) }}</p>{% endif %}
+{% for kind, first, parts in row.blocks %}{% if kind == 'text' %}<p>{{ parts[0]|e }}</p>{% else %}<{{ 'ul' if kind == 'bullets' else 'ol start="%d"' % first }}>{% for part in parts %}<li>{{ part|e }}</li>{% endfor %}</{{ 'ul' if kind == 'bullets' else 'ol' }}>{% endif %}{% endfor %}
+</details>
+{% endfor %}
+</details>
+{% endif %}
+</div>
+{% else %}
+<div class="learn-actions learn-write">
+{% if studio and studio.make != '#' %}<a class="learn-button learn-primary" href="{{ studio.make|e }}">Generate Now</a>
+{% elif writable %}<button type="button" class="learn-primary" data-generate data-enhanced hidden>Generate Now</button>{% endif %}
+</div>
+{% endif %}
 </div>

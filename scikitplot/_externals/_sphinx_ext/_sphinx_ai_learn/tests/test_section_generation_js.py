@@ -43,8 +43,7 @@ def page(revision="r1"):
     html = ['<nav><a data-toc-section="summary">Summary</a></nav><div class="learn-page" data-learn-page>']
     for spec, content in zip(SPECS, SUBJECT["sections"]):
         body = content["body"]
-        context = {"subject": SUBJECT, "spec": spec, "content": content, "citations": [], "review": None, "filled": bool(body),
-                   "state": "ready" if body else "empty", "state_label": "Published" if body else "AI draft not generated"}
+        context = {"subject": SUBJECT, "spec": spec, "filled": bool(body), "byline": {}, "can_send": False}
         html += [f"<section><h2>{spec['title']}<a class=\"headerlink\" href=\"#x\">#</a></h2>",
                  env.get_template("learn/section-start.html").render(**context),
                  f'<div class="learn-prose">{f"<p>{body}</p>" if body else ""}</div>' + ("" if body else '<p class="learn-empty">Nobody wrote it yet.</p>'),
@@ -81,9 +80,9 @@ async function tab({revision = 'r1', confirm = () => true} = {}) {
   const inside = (id, part) => `[data-section="${id}"] ${part}`;
   return {
     page, document,
-    press: async (id, part) => { page.press(inside(id, part)); await tick(); },
+    press: async (id, part) => { const more = inside(id, '.learn-more'); if (part === OPEN && document.querySelector(more)?.open === false) page.press(`${more} > summary`); page.press(inside(id, part)); await tick(); },
     find: (id, part) => document.querySelector(inside(id, part)), count: selector => document.querySelectorAll(selector).length,
-    shown: id => ({text: page.words(inside(id, '.learn-prose')), state: page.words(inside(id, '[data-state-label]')), button: page.words(inside(id, '[data-generate]'))}),
+    shown: id => ({text: page.words(inside(id, '.learn-prose')), state: page.words(inside(id, '[data-state-label]')), button: document.querySelector(inside(id, '[data-generate]')).textContent}),
     says: (id, part = '[data-section-ai-status]') => page.words(inside(id, part)), message: () => page.words('.learn-message'),
     type: (id, part, value) => { document.querySelector(inside(id, part)).value = value; },
   };
@@ -122,17 +121,18 @@ def test_a_draft_stands_in_the_place_of_the_published_text_until_it_is_deleted()
       t.find('summary', '[data-section-ai-audience="expert"]').click(); await t.press('summary', RUN); const made = t.shown('summary'), says = t.says('summary');
       const later = await tab(), again = later.shown('summary'), desks = later.count('[data-section-ai-panel]'); await later.press('summary', OPEN);
       const form = [later.says('summary'), later.find('summary', '[data-section-ai-instructions]').value, later.find('summary', '[data-section-ai-depth]').value, later.says('summary', '[data-ai-lens-profile-count]')];
-      await later.press('summary', '[data-discard-ai]'); const row = sent[0].body;
-      return {published, made, says, again, desks, form, gone: [later.shown('summary'), t.shown('summary'), drafts().length, later.document.activeElement === later.find('summary', OPEN)],
+      const more = later.find('summary', '.learn-more'); more.open = false; await later.press('summary', '[data-discard-ai]'); const row = sent[0].body;
+      return {published, made, says, again, desks, form, gone: [later.shown('summary'), t.shown('summary'), drafts().length, later.document.activeElement === later.find('summary', OPEN), more.open],
         request: [row.model, row.max_tokens, /Use a story/.test(row.user_message), /expert/.test(row.user_message), /The published text/.test(row.context.page_text)]};
     """)
-    assert out["published"] == {"text": "The published text.", "state": "Published", "button": "Generate Now"}
-    assert out["made"] == out["again"] == {"text": "Text 1", "state": "AI draft · review pending", "button": "Regenerate Now"}
+    assert out["published"] == {"text": "The published text.", "state": None, "button": "Write a new version"}
+    assert out["made"] == out["again"] == {"text": "Text 1", "state": "Your AI draft", "button": "Write a new version"}
     assert out["says"] == "AI draft ready for review. Edit or regenerate it; published catalog text is unchanged."
     # The draft is there after a reload; its desk only when the reader wants it, with the settings that made the draft.
     assert out["desks"] == 0
     assert out["form"] == ["One draft of this section is in this browser.", "Use a story.", "deep", "5 selections"]
-    assert out["gone"] == [out["published"], out["published"], 0, True]
+    # The keyboard is on the button that opens the desk, and the menu that holds it is open.
+    assert out["gone"] == [out["published"], out["published"], 0, True, True]
     assert out["request"] == ["lab/small", 2400, True, True, True]
 
 
@@ -154,7 +154,7 @@ def test_an_edit_is_kept_and_nothing_closes_it_by_accident():
     """)
     assert out["stays"] == ["Save or cancel your edit first.", False, "My own words"]
     assert out["heading"] == ["In short #", "In short"]
-    assert out["shown"] == {"text": "My own words", "state": "AI-assisted draft · review pending", "button": "Regenerate Now"}
+    assert out["shown"] == {"text": "My own words", "state": "Your edited AI draft", "button": "Write a new version"}
     assert out["entries"] == 1
 
 

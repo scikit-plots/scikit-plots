@@ -106,8 +106,20 @@
     {
       "label": "the keyboard is lost after a deletion",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
-      "old": "      announce('AI draft deleted. The published text is shown.');\n      generateButton.focus();",
+      "old": "      announce('AI draft deleted. The published text is shown.');\n      toWriting();",
       "new": "      announce('AI draft deleted. The published text is shown.');"
+    },
+    {
+      "label": "the keyboard goes to a button inside a closed menu",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "      if (more) more.open = true;\n",
+      "new": ""
+    },
+    {
+      "label": "the bar of a draft stands over a published text",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/section-generation.js",
+      "old": "      bar.hidden = !draft;",
+      "new": "      bar.hidden = false;"
     }
   ]
 }

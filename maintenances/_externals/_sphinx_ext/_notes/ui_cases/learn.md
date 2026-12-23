@@ -391,18 +391,6 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>learn.collapse</code> (normal) Fold a section and open it again</summary>
-
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
-
-1. Open the page *a topic*
-2. Press the button **Hide content**
-3. → the button **Show content** is visible
-4. Press the button **Show content**
-5. → the button **Show content** is not visible
-
-</details>
-
 <details><summary><code>learn.reading</code> (normal) Mark a topic as wanted, also after a reload</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
@@ -430,6 +418,35 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 10. → the heading **Glossary…** is inside the window and nothing covers it
 11. Press the link **Not written yet**
 12. → the heading **Not written yet…** is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>learn.below-a-text</code> (normal) Below a text: its sources, who wrote it, and nothing else in the way</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
+
+1. Open the page *a topic*
+2. → `[data-section=summary] .learn-sources` says `1.1.10. Bayesian Regression`
+3. → `[data-section=summary] .learn-byline` says `Written by AI`
+4. → `[data-section=summary] .learn-byline` does not say `names no source`
+5. → `[data-section=what-is-bayesian-regression] .learn-byline` says `It names no source`
+6. → the button **Write a new version** is not visible
+7. → “Contributed by” is not visible
+8. Press `[data-section=summary] .learn-more > summary`
+9. → `[data-section=summary] [data-generate]` is inside the window and nothing covers it
+
+</details>
+
+<details><summary><code>learn.earlier-version</code> (normal) Read the text that stood there before</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *a topic*
+2. Press `[data-section=summary] .learn-more > summary`
+3. → `[data-section=summary] .learn-version ol, [data-section=summary] .learn-version p` is not visible
+4. Press `[data-section=summary] .learn-version > summary`
+5. → `[data-section=summary] .learn-version` says `Earlier version of 2026-09-19`
+6. → `[data-section=summary] .learn-version` says `Bayesian linear regression places probability`
 
 </details>
 
@@ -494,10 +511,11 @@ YouTube keeps the videos; the catalog holds their numbers.
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
 
 1. Open the page *a topic*
-2. Press `[data-generate]`
-3. Press `[data-section-ai-run]`
-4. → `[data-section-ai-status]` says `AI draft ready`
-5. → 1 request(s) went to the chat service since the page was opened
+2. Press `.learn-more > summary`
+3. Press `[data-generate]`
+4. Press `[data-section-ai-run]`
+5. → `[data-section-ai-status]` says `AI draft ready`
+6. → 1 request(s) went to the chat service since the page was opened
 
 </details>
 
@@ -507,19 +525,21 @@ YouTube keeps the videos; the catalog holds their numbers.
 
 1. Open the page *a topic*
 2. → there are 0 of `[data-section-ai-panel]`
-3. Press `[data-section=summary] [data-generate]`
-4. → `[data-section=summary] h4` says `Generate Summary`
-5. Press `[data-section=glossary] [data-generate]`
-6. → there are 2 of `[data-section-ai-panel]`
-7. Press `[data-section=summary] [data-section-ai-run]`
-8. Press `[data-section=glossary] [data-section-ai-run]`
-9. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
-10. → `[data-section=glossary] [data-section-ai-status]` says `AI draft ready`
-11. → 2 request(s) went to the chat service since the page was opened
-12. Reload the page
-13. → there are 0 of `[data-section-ai-panel]`
-14. → `[data-section=summary] [data-state-label]` says `AI draft`
-15. → `[data-section=glossary] [data-state-label]` says `AI draft`
+3. Press `[data-section=summary] .learn-more > summary`
+4. Press `[data-section=summary] [data-generate]`
+5. → `[data-section=summary] h4` says `Generate Summary`
+6. Press `[data-section=glossary] .learn-more > summary`
+7. Press `[data-section=glossary] [data-generate]`
+8. → there are 2 of `[data-section-ai-panel]`
+9. Press `[data-section=summary] [data-section-ai-run]`
+10. Press `[data-section=glossary] [data-section-ai-run]`
+11. → `[data-section=summary] [data-section-ai-status]` says `AI draft ready`
+12. → `[data-section=glossary] [data-section-ai-status]` says `AI draft ready`
+13. → 2 request(s) went to the chat service since the page was opened
+14. Reload the page
+15. → there are 0 of `[data-section-ai-panel]`
+16. → `[data-section=summary] [data-state-label]` says `AI draft`
+17. → `[data-section=glossary] [data-state-label]` says `AI draft`
 
 </details>
 
@@ -529,18 +549,19 @@ YouTube keeps the videos; the catalog holds their numbers.
 
 1. Open the page *a topic*
 2. → there are 5 of `[data-section=continue-learning] .learn-prose li`
-3. Press `[data-section=continue-learning] [data-generate]`
-4. Press `[data-section=continue-learning] [data-section-ai-run]`
-5. → `[data-section=continue-learning] [data-section-ai-status]` says `AI draft ready`
-6. Press `[data-section=continue-learning] [data-edit]`
-7. Type into `[data-section=continue-learning] [name=body]`: `- one
+3. Press `[data-section=continue-learning] .learn-more > summary`
+4. Press `[data-section=continue-learning] [data-generate]`
+5. Press `[data-section=continue-learning] [data-section-ai-run]`
+6. → `[data-section=continue-learning] [data-section-ai-status]` says `AI draft ready`
+7. Press `[data-section=continue-learning] [data-edit]`
+8. Type into `[data-section=continue-learning] [name=body]`: `- one
 - two
 
 End`
-8. Press `[data-section=continue-learning] [data-ai-edit] [type=submit]`
-9. → there are 2 of `[data-section=continue-learning] .learn-prose li`
-10. Choose `Published text` in `[data-section=continue-learning] .learn-drafts-shown select`
-11. → there are 5 of `[data-section=continue-learning] .learn-prose li`
+9. Press `[data-section=continue-learning] [data-ai-edit] [type=submit]`
+10. → there are 2 of `[data-section=continue-learning] .learn-prose li`
+11. Choose `Published text` in `[data-section=continue-learning] .learn-drafts-shown select`
+12. → there are 5 of `[data-section=continue-learning] .learn-prose li`
 
 </details>
 
@@ -742,20 +763,21 @@ End`
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *a topic*
-2. Press `[data-generate]`
-3. Press `[data-section-ai-run]`
-4. → `[data-section-ai-status]` says `AI draft ready`
-5. Press `[data-section-ai-run]`
-6. → “You already made this” is visible
-7. → 1 request(s) went to the chat service since the page was opened
-8. Press the button **Make another version**
-9. → `.learn-drafts-shown` says `Draft 2`
-10. → `.learn-drafts-shown` says `Draft 1`
-11. → 2 request(s) went to the chat service since the page was opened
-12. Reload the page
-13. → `.learn-drafts-shown` says `Draft 2`
-14. → `.learn-drafts-shown` says `Draft 1`
-15. → `.learn-section[data-state=ai-draft] [data-state-label]` says `AI draft`
+2. Press `.learn-more > summary`
+3. Press `[data-generate]`
+4. Press `[data-section-ai-run]`
+5. → `[data-section-ai-status]` says `AI draft ready`
+6. Press `[data-section-ai-run]`
+7. → “You already made this” is visible
+8. → 1 request(s) went to the chat service since the page was opened
+9. Press the button **Make another version**
+10. → `.learn-drafts-shown` says `Draft 2`
+11. → `.learn-drafts-shown` says `Draft 1`
+12. → 2 request(s) went to the chat service since the page was opened
+13. Reload the page
+14. → `.learn-drafts-shown` says `Draft 2`
+15. → `.learn-drafts-shown` says `Draft 1`
+16. → `.learn-section[data-state=ai-draft] [data-state-label]` says `AI draft`
 
 </details>
 
@@ -764,20 +786,21 @@ End`
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: model
 
 1. Open the page *a topic*
-2. Press `[data-generate]`
-3. Press `[data-section-ai-run]`
-4. → `[data-section-ai-status]` says `AI draft ready`
-5. Press the button **Edit section**
-6. Type into `.learn-section[data-state=ai-draft] [name=body]`: `My own words`
-7. Press `[data-generate]`
-8. → `.learn-message` says `Save or cancel your edit first`
-9. Press the button **Save changes**
-10. → `.learn-section[data-state=ai-draft] .learn-prose` says `My own words`
-11. Reload the page
-12. → `.learn-section[data-state=ai-draft] .learn-prose` says `My own words`
-13. Press the button **Delete AI draft…**
-14. → `.learn-message` says `The published text is shown`
-15. → `.learn-section[data-state=ai-draft]` is not visible
+2. Press `.learn-more > summary`
+3. Press `[data-generate]`
+4. Press `[data-section-ai-run]`
+5. → `[data-section-ai-status]` says `AI draft ready`
+6. Press the button **Edit section**
+7. Type into `.learn-section[data-state=ai-draft] [name=body]`: `My own words`
+8. Press `[data-generate]`
+9. → `.learn-message` says `Save or cancel your edit first`
+10. Press the button **Save changes**
+11. → `.learn-section[data-state=ai-draft] .learn-prose` says `My own words`
+12. Reload the page
+13. → `.learn-section[data-state=ai-draft] .learn-prose` says `My own words`
+14. Press the button **Delete AI draft…**
+15. → `.learn-message` says `The published text is shown`
+16. → `.learn-section[data-state=ai-draft]` is not visible
 
 </details>
 
@@ -980,19 +1003,20 @@ End`
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
 
 1. Open the page *a topic*
-2. Press `[data-generate]`
-3. Press `[data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']`
-4. Press the menuitem **demo/short…**
-5. Press `[data-section-ai-run]`
-6. → `[data-section-ai-status]` says `its end is missing`
-7. → `.learn-drafts-shown` says `the end is missing`
-8. Press `[data-section-ai-publish]`
-9. → `[data-section-ai-status]` says `This draft is not sent`
-10. → 0 request(s) went to the publication service since the page was opened
-11. Press the button **Edit section**
-12. Type into `.learn-section[data-state=ai-draft] [name=body]`: `A complete text.`
-13. Press the button **Save changes**
-14. → `.learn-drafts-shown` does not say `the end is missing`
+2. Press `.learn-more > summary`
+3. Press `[data-generate]`
+4. Press `[data-section-ai-panel]:not([hidden]) [aria-label='Try a different model']`
+5. Press the menuitem **demo/short…**
+6. Press `[data-section-ai-run]`
+7. → `[data-section-ai-status]` says `its end is missing`
+8. → `.learn-drafts-shown` says `the end is missing`
+9. Press `[data-section-ai-publish]`
+10. → `[data-section-ai-status]` says `This draft is not sent`
+11. → 0 request(s) went to the publication service since the page was opened
+12. Press the button **Edit section**
+13. Type into `.learn-section[data-state=ai-draft] [name=body]`: `A complete text.`
+14. Press the button **Save changes**
+15. → `.learn-drafts-shown` does not say `the end is missing`
 
 </details>
 
