@@ -1,29 +1,25 @@
-<form class="learn-trending-controls learn-explorer-controls" data-explorer-controls>
+<form class="learn-trending-controls learn-explorer-controls" data-explorer-controls autocomplete="off">
   {% include "learn/explorer-search-primary.html" %}
   <div id="{{ filter_panel_id|e }}" class="learn-filter-options" data-explorer-filter-options>
     <label>Category
       <select name="category">
         <option value="">All categories</option>
-        {% for tag in tags %}<option value="{{ tag|e }}">{{ tag|replace('-', ' ')|title|e }}</option>{% endfor %}
+        {% for name, words_of_name in names|dictsort %}<option value="{{ name|e }}">{{ words_of_name|e }}</option>{% endfor %}
       </select>
     </label>
-    <label>Timeframe
+    <label>Added
       <select name="timeframe">
-        <option value="all">All time</option>
-        <option value="7d">Last 7 days</option>
-        <option value="14d">Last 14 days</option>
-        <option value="30d">Last 30 days</option>
-        <option value="365d">Last year</option>
+        <option value="all">At any time</option>
+        <option value="7d">In the last 7 days</option>
+        <option value="14d">In the last 14 days</option>
+        <option value="30d">In the last 30 days</option>
+        <option value="365d">In the last year</option>
       </select>
     </label>
-    <label>Sort by
-      <select name="sort" data-explorer-sort>
-        {% for option in sort_options %}<option value="{{ option.value|e }}">{{ option.label|e }}</option>{% endfor %}
+    <label>Order
+      <select name="order">
+        {% for value, name in orders.items() %}<option value="{{ value|e }}">{{ name|e }}</option>{% endfor %}
       </select>
     </label>
-    {% set display_name = "limit" %}
-    {% include "learn/display-size-select.html" %}
-    <button type="button" class="learn-sort-direction" data-explorer-direction aria-label="Reverse sort order">↓ Desc</button>
-    <button type="button" data-explorer-reset>Reset</button>
   </div>
 </form>

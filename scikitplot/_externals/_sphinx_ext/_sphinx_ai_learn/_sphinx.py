@@ -24,6 +24,7 @@ from sphinx.util.docutils import SphinxDirective
 from .._search_variant import SEARCH_VARIANTS
 from . import __version__
 from ._endpoint import RUNTIMES, EndpointError, normalize_endpoint, page_script
+from ._explorer import setup_explorer
 from ._generation import feedback_outdated_documents
 from ._materialize import materialize
 from ._models_page import ModelsDirective
@@ -49,7 +50,7 @@ _AI_LEARN_BUTTONS_RATINGS_DEFAULT = {
 }
 _ASSETS = Path(__file__).parent / "_static"
 _ENV_SCHEMA_REVISION = "learn-json-materializer-v3"
-_ENV_VERSION = 1
+_ENV_VERSION = 2
 
 
 class LearnRoot(nodes.General, nodes.Element):
@@ -508,6 +509,7 @@ def setup_extension(app):
         texinfo=(_visit_other, _visit_other),
     )
     setup_pages(app)
+    setup_explorer(app)
     app.add_directive("ai-learn", LearnDirective)
     app.add_directive("ai-learn-models", ModelsDirective)
     app.connect("config-inited", _configure)

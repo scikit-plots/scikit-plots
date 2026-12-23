@@ -27,17 +27,16 @@ axe-core and layout checks, 2026-12-22:
 | Text contrast 4.17 (`#0a7d91` on `#e4f1f3`) | the selected context tab, light mode |
 | Text contrast 4.37 (`#0a7d91` on `#f3f4f5`) | tags on Topic pages |
 | Heading levels skipped | Topic pages and their skills, prompts and evidence pages |
-| Touch targets under 24 px | `summary` on "Continue Learning", buttons on the Open Problems list |
+| Touch targets under 24 px | `summary` on "Continue Learning" |
 | Sideways scrolling at 390 px | `audios/new.html` and two others |
 | Reason for a disabled button only in `title` | all nine studios, YouTube button |
 
-UI audit `learn-catalogue`, 2026-12-23, axe-core 4.14, all lists in light and dark, computer and phone:
+UI audit `learn-catalogue`, 2026-12-23, axe-core 4.14, light and dark, computer and phone. The lists of the catalog have no
+violation left:
 
 | Finding | Where |
 |---|---|
-| The spoken name is not the visible one (WCAG 2.5.3): "Display up to" is "Maximum items displayed", "↓ Desc" is "Descending order; activate to reverse" | the options of every list; prompts, skills and collections |
-| The head of a column is spoken as "Sort by topic title", without `aria-sort` | Topics, Open Problems, Sources |
-| "Added2026-10-01" is read as one word | rows of a list on a phone |
+| The spoken name is not the visible one (WCAG 2.5.3): "Display up to" is "Maximum items displayed" | prompts, skills and collections |
 
 ## Expected behavior
 

@@ -18,7 +18,8 @@ The build-time materializer is intentionally local and deterministic. It perform
 
 - `_schema.py` — validates public/canonical content contracts and local media references.
 - `_materialize.py` — loads canonical trees and deterministically emits RST.
-- `_pages.py` — Sphinx directives and page/explorer/generation presentation.
+- `_pages.py` — Sphinx directives and page/generation presentation.
+- `_explorer.py` — the lists of records and the catalog behind them.
 - `_generation.py` — generation identifiers, active-generation projection, feedback statistics, and scoped invalidation helpers.
 - `_publication.py` — validates publication operations and projects canonical JSON changes.
 - `_publication_cli.py` / `_publication_request_cli.py` — reviewed publication command boundaries.
@@ -54,13 +55,15 @@ Include-based composition is the normal nested-content path. Toctree composition
 
 Included generated RST must follow the Sphinx orphan/include contract so pages used only through `include` do not produce avoidable orphan warnings.
 
-## Shared explorer contract
+## Lists of records
 
-Index explorer pages share one masthead/search/results model. Page-specific JSON provides current copy such as kicker/title/create label, while reusable directives own layout and interaction.
+`README.md` of the extension, "Lists of records", is the contract. In short:
 
-Search presentation can be `pill-overflow` or `classic` where supported, but the page data should not duplicate browser-control implementation.
+- one description of a record (`describe` in `_explorer.py`) for the rows of a page, for the empty row that the browser copies and for `_static/learn-catalog.js`;
+- the page alone is enough to read; the catalog is loaded when a reader asks for something, never before;
+- a kind is one entry of `KINDS`, not a template or a script of its own.
 
-Catalog/media indexes use deterministic 12-record presentation shards. `index.rst` owns offset 0; the materializer derives owned `page-N.rst` overflow pages from the same canonical index JSON. The shared filter panel exposes display presets `12/25/50/75/100/125/150`, while the end-of-results control advances by exactly 12 records per explicit press. Keep selector, progressive loader, no-JS next/previous links, table/grid adapters, and URL `limit` validation in the shared explorer contract rather than modality-specific code. Prompt/Skill and browser-local library grids reuse the same 12-item visible-window UX; their underlying canonical/local-storage semantics remain separate.
+Page-specific JSON provides the texts above a list (`explorer_header`). Prompt and Skill libraries and the reader's own collections are not lists of the catalog; they still show twelve cards at a time by themselves (`topic.js`).
 
 Secondary sidebar behavior is a canonical page-level choice, not a template accident. Keep that policy centralized when adding a new page type.
 

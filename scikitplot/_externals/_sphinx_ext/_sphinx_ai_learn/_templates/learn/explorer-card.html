@@ -1,0 +1,10 @@
+{# One card, for records that are something to see or hear. The data attributes are those of explorer-row.html. #}
+<div class="learn-entry" data-id="{{ item.id|e }}">
+<article class="learn-card learn-{{ kind|e }}-card{% if kind in ("video", "whiteboard") %} learn-media-card{% endif %}">
+  <p class="learn-meta">{% include "learn/explorer-categories.html" %} {% if item.format or blank %}<span dir="auto" data-need="format" data-text="format">{{ item.format|e }}</span>{% endif %} {% if item.created or blank %}<time data-need="created" data-text="created">{{ (item.created or '')[:10]|e }}</time>{% endif %}</p>
+  <h3><a dir="auto" data-href="href" data-text="title" {% if item.href %}href="{{ item.href|e }}"{% endif %}>{{ item.title|e }}</a></h3>
+  {% if kind not in ("video", "whiteboard") and (item.summary or blank) %}<p dir="auto" data-need="summary" data-text="summary">{{ item.summary|e }}</p>{% endif %}
+  {% if item.embed or blank %}<div class="learn-media-card-content learn-video-frame" data-need="embed"><iframe data-src="embed" data-title="title" {% if item.embed %}src="{{ item.embed|e }}" title="{{ item.title|e }}"{% endif %} loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>{% endif %}
+  {% if item.image or blank %}<div class="learn-media-card-content" data-need="image"><img class="learn-whiteboard-image learn-whiteboard-index-image" data-src="image" data-alt="alt" {% if item.image %}src="{{ item.image|e }}" alt="{{ item.alt|e }}"{% endif %} loading="lazy"></div>{% endif %}
+</article>
+</div>

@@ -1,0 +1,4 @@
+- Search, filters and orders of an AI Learn list know all its records. They knew the twelve on the page, so a topic
+  could be called missing that was there. The newest record is first, a row shows only what its record has, and a list
+  says in words what it found. Without a connection it says so and offers another try. The keyboard keeps its place.
+- A search can be shared as ``?find=…``; the older ``?q=…`` still works. *Display up to* is gone: *Show more* does it.

@@ -6,12 +6,11 @@ A URL in the published catalog (``subject.url``, ``subject.media.src``,
 ``job.result.thumbnail_url``) came from data, not from this code. Assigned
 unchecked to an ``href`` or a ``src``, a ``javascript:`` URL runs when clicked
 (CodeQL ``js/xss-through-dom``, alerts 228, 229, 230). Each script checks such a
-URL with ``safeHref`` (``topic.js``'s fetched pages with ``rebase``), which
-keeps ``http:`` and ``https:`` and refuses the rest.
+URL with ``safeHref``, which keeps ``http:`` and ``https:`` and refuses the rest.
 
 Two checks:
 
-- the rule: every shipped copy of ``safeHref``, and ``rebase``, run in Node with
+- the rule: every shipped copy of ``safeHref``, run in Node with
   hostile values;
 - the inventory: every ``href`` / ``src`` assignment and every HTML-parsing
   call in the scripts is listed in :data:`SINKS` with the reason it is safe. A
@@ -42,6 +41,9 @@ SINKS = {
     ("ai-learn.js", "src", '"https://www.youtube-nocookie.com/embed/" + videoId'): "fixed origin; id matches ^[a-zA-Z0-9_-]{11}$",
     ("ai-learn.js", "src", "audioSrc"): "safeHref(subject.media.src)",
     ("ai-learn.js", "href", 'fragment(instance + "-" + id + "-" + section.id)'): "an encoded #fragment",
+    ("explorer.js", "src", "address"): "the catalog of this site; its address is written by the build",
+    ("explorer.js", "href", "link"): "safeHref(value, root)",
+    ("explorer.js", "src", "link"): "safeHref(value, root)",
     ("generation-ui.js", "src", "address"): "blob: URL from URL.createObjectURL (the picture on a card)",
     ("generation-ui.js", "href", "href"): "safeWorkflowUrl(): https://github.com/<owner>/<repo>/actions/runs/<id> only",
     ("media-generation.js", "src", "link"): "blob: URL from URL.createObjectURL",
@@ -52,7 +54,6 @@ SINKS = {
     ("record-generation.js", "href", "url"): "blob: URL from URL.createObjectURL",
     ("topic.js", "href", "href"): "safeHref(target) in safeLink",
     ("topic.js", "href", "url"): "blob: URL from URL.createObjectURL (download)",
-    ("topic.js", "href", "nextHref"): "rebase(): http(s) resolved against the fetched page, else removed",
     ("topic.js", "src", "source.currentSrc||source.src"): "an image already on the page (resolved by the browser)",
     ("topic.js", "src", "images[at].currentSrc||images[at].src"): "an image already on the page (resolved by the browser)",
 }
@@ -119,17 +120,10 @@ function extract(src, name) {
 for (const file of files) {
   const src = fs.readFileSync(file, 'utf8');
   // Each script defines the same rule; take its own text and run it.
-  const document = {baseURI: 'https://learn.test/topics/page.html'};
-  const fn = new Function('document', extract(src, 'safeHref') + '\nreturn safeHref;')(document);
+  const document = {baseURI: 'https://learn.test/topics/page.html'}, location = new URL(document.baseURI);
+  const fn = new Function('document', 'location', extract(src, 'safeHref') + '\nreturn safeHref;')(document, location);
   out[path.basename(file)] = raw.map(v => fn(v));  // any OS's separators
 }
-const rebase = new Function(extract(fs.readFileSync(process.argv[3], 'utf8'), 'rebase') + '\nreturn rebase;')();
-out.rebase = raw.filter(v => typeof v === 'string').map(v => {
-  const attrs = {href: v};
-  const el = {getAttribute: a => attrs[a], setAttribute: (a, x) => { attrs[a] = x; }, removeAttribute: a => { delete attrs[a]; }};
-  rebase(el, 'href', 'https://learn.test/topics/page2.html');
-  return attrs.href === undefined ? null : attrs.href;
-});
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -151,20 +145,11 @@ CASES = [
 
 
 @pytest.mark.skipif(NODE is None, reason="needs Node.js")
-def test_safe_href_and_rebase_refuse_every_non_http_scheme():
-    files = [str(STATIC / f) for f in ("ai-learn.js", "topic.js")]
+def test_safe_href_refuses_every_non_http_scheme():
+    names = [path.name for path in sorted(STATIC.glob("*.js")) if re.search(r"\bsafeHref\s*=|function\s+safeHref\b", path.read_text(encoding="utf-8"))]
+    assert {"ai-learn.js", "explorer.js", "topic.js"} <= set(names)
     out = subprocess.run(
-        [NODE, "-e", HARNESS, json.dumps(files), json.dumps([c for c, _ in CASES]), str(STATIC / "topic.js")],
+        [NODE, "-e", HARNESS, json.dumps([str(STATIC / name) for name in names]), json.dumps([c for c, _ in CASES])],
         capture_output=True, text=True, encoding="utf-8", timeout=60, check=True,
     )
-    got = json.loads(out.stdout)
-    expected = [e for _, e in CASES]
-    for name in ("ai-learn.js", "topic.js"):
-        assert got[name] == expected, name
-    # rebase resolves against the fetched page and removes what is refused.
-    strings = [(c, e) for c, e in CASES if isinstance(c, str)]
-    # The relative link resolves against page2's folder (the same one here);
-    # an empty href means "this document", which is the fetched page itself.
-    want = [e or None for _c, e in strings]
-    want[[c for c, _e in strings].index("")] = "https://learn.test/topics/page2.html"
-    assert got["rebase"] == want
+    assert json.loads(out.stdout) == dict.fromkeys(names, [e for _, e in CASES])

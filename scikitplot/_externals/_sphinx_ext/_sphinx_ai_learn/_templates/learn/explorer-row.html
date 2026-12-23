@@ -1,0 +1,15 @@
+{# One row. With `blank` it is the empty row that explorer.js copies: an element with data-need="field" stands only
+   for a record that has the field; data-text, data-href, data-src, data-alt and data-title say what belongs there. #}
+<tr class="learn-topic-row" data-id="{{ item.id|e }}">
+  <td class="learn-topic-main">
+    <a class="learn-topic-link" dir="auto" data-text="title" data-href="href"{% if item.href %} href="{{ item.href|e }}"{% endif %}>{{ item.title|e }}</a>
+    {% if item.summary or blank %}<p class="learn-topic-summary" dir="auto" data-need="summary" data-text="summary">{{ item.summary|e }}</p>{% endif %}
+    <p class="learn-topic-facts">
+      {% for fact in details if item[fact.field] or blank %}<span data-need="{{ fact.field|e }}">{{ fact.label|e }} <strong data-text="{{ fact.field|e }}">{{ item[fact.field]|e }}</strong></span>
+      {% endfor %}
+      {% if item.original or blank %}<a data-need="original" data-href="original"{% if item.original %} href="{{ item.original|e }}"{% endif %} target="_blank" rel="noopener noreferrer">Open original source ↗</a>{% endif %}
+    </p>
+  </td>
+  <td class="learn-topic-category">{% include "learn/explorer-categories.html" %}</td>
+  <td class="learn-topic-added">{% if item.created or blank %}<span class="learn-cell-label" data-need="created">Added</span> <time data-need="created" data-text="created">{{ (item.created or '')[:10]|e }}</time>{% endif %}</td>
+</tr>

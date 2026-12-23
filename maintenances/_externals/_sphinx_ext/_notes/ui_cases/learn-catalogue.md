@@ -23,9 +23,26 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 </details>
 
+<details><summary><code>catalogue.shared-search</code> (normal) An address with a search opens what it found</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
+
+The search of Sphinx empties each field named q when a page opens, and runs when the address has a q.
+
+1. Open the page *topics*
+2. Type into the searchbox **Search**: `yew`
+3. Press the key `Enter`
+4. → the address contains `find=yew`
+5. Reload the page
+6. → there are 1 of `.learn-topic-row`
+7. → `[data-explorer-status]` says `1 topic matches “yew”`
+8. → the searchbox **Search** holds `yew`
+
+</details>
+
 <details><summary><code>catalogue.plain-words</code> (normal) A list uses the reader's words, not those of its storage</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-list-does-not-say-what-it-found.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *audios*
 2. → `article` does not say `No audio have been added`
@@ -51,7 +68,7 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 <details><summary><code>catalogue.keyboard-after-load-more</code> (normal) The keyboard stays in the list after loading the rest</summary>
 
-`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/list-controls-lose-the-keyboard.md`
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
 
 1. Open the page *topics*
 2. Press `[data-display-load-more]`
@@ -60,14 +77,16 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 </details>
 
-<details><summary><code>catalogue.keyboard-after-reset</code> (normal) The keyboard stays in the list after Reset</summary>
+<details><summary><code>catalogue.keyboard-after-clear</code> (normal) The keyboard is in the search field after everything is cleared</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/list-controls-lose-the-keyboard.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *topics*
-2. Press the button **More search options**
-3. Press the button **Reset**
-4. → the keyboard is in `[data-learn-explorer]`
+2. Type into the searchbox **Search**: `bayes`
+3. → there are 1 of `.learn-topic-row`
+4. Press the button **Clear search and filters**
+5. → there are 2 of `.learn-topic-row`
+6. → the keyboard is in the searchbox **Search**
 
 </details>
 
@@ -84,17 +103,17 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 <details><summary><code>catalogue.no-empty-signals</code> (normal) A topic without signals shows no empty boxes</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/topics-show-signals-that-no-topic-has.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *topics*
 2. → the link **Bayesian Regression** is visible
-3. → `[data-signal]` is not visible
+3. → `[data-learn-explorer]` does not say `YouTube`
 
 </details>
 
 <details><summary><code>catalogue.a-cited-source-is-used</code> (normal) A source that a topic cites is not called unrelated</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-cited-source-says-related-0.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *sources*
 2. → `.learn-topic-row` says `scikit-learn: Linear Models`
@@ -137,7 +156,7 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 <details><summary><code>catalogue.search-all</code> (edge) Find a topic that is on the second page of the list</summary>
 
-`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md`
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
 
 1. Open the page *topics*
 2. Type into the searchbox **Search**: `yew`
@@ -149,7 +168,7 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 <details><summary><code>catalogue.newest-first</code> (edge) The newest topic of all stands first</summary>
 
-`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md`
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
 
 1. Open the page *topics*
 2. → `.learn-topic-row:first-child` says `Yew`
@@ -158,7 +177,7 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 <details><summary><code>catalogue.shared-category</code> (edge) An address with a category that only one topic of the second page has</summary>
 
-`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md`
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
 
 1. Open the page *poisonous topics*
 2. → there are 1 of `.learn-topic-row`
@@ -167,7 +186,7 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 <details><summary><code>catalogue.words-in-any-order</code> (edge) Search with the words in another order</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *topics*
 2. Type into the searchbox **Search**: `regression  bayesian`
@@ -178,7 +197,7 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 <details><summary><code>catalogue.labels-are-no-text</code> (edge) A search does not find the labels of a row</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/lists-know-only-their-first-twelve-records.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *topics*
 2. Type into the searchbox **Search**: `linked source`
@@ -189,7 +208,7 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 <details><summary><code>catalogue.no-match</code> (edge) Nothing matches: the list says so and offers a way back</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-list-does-not-say-what-it-found.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
 
 1. Open the page *topics*
 2. Type into the searchbox **Search**: `zzzzzz`
@@ -202,7 +221,7 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 <details><summary><code>catalogue.nothing-yet</code> (edge) A site without a record says that nothing is there yet</summary>
 
-`_sphinx_ai_learn` · sites: empty · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-list-does-not-say-what-it-found.md`
+`_sphinx_ai_learn` · sites: empty · windows: desktop · effect: none
 
 1. Open the page *topics*
 2. → `section#topics` says `No topics yet.`
@@ -211,7 +230,7 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 <details><summary><code>catalogue.chosen-filter-is-named</code> (edge) A chosen category is named after the options are closed</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/a-list-does-not-say-what-it-found.md`
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
 
 1. Open the page *topics*
 2. Press the button **More search options**
@@ -224,25 +243,36 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 <details><summary><code>catalogue.players-stay</code> (edge) Typing in the video search loads no player again</summary>
 
-`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/videos-load-again-at-every-letter.md`
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
 
 1. Open the page *videos*
 2. Press the key `Tab`
 3. Type into the searchbox **Search**: `t`
 4. Type into the searchbox **Search**: `tree`
 5. → `[data-learn-explorer]` says `Planting a tree`
-6. → the page fetched 0 address(es) with `/embed/` since it was opened
+6. → the page fetched 2 address(es) with `/embed/` since it was opened
 
 </details>
 
 <details><summary><code>catalogue.right-to-left</code> (edge) A title from right to left is set from right to left</summary>
 
-`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/right-to-left-titles-are-set-left-to-right.md`
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none
 
 1. Open the page *topics*
 2. Press `[data-display-load-more]`
 3. → `section#topics` says `شجرة الزيتون`
 4. → `.learn-topic-row p:dir(rtl)` is visible
+
+</details>
+
+<details><summary><code>catalogue.right-to-left-page</code> (edge) The page of a record with a title from right to left</summary>
+
+`_sphinx_ai_learn` · sites: many · windows: desktop · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/right-to-left-titles-are-set-left-to-right.md`
+
+1. Open the page *topics*
+2. Press the link **شجرة الزيتون**
+3. → `.learn-overview` says `شجرة دائمة الخضرة`
+4. → `.learn-overview :dir(rtl)` is visible
 
 </details>
 
@@ -259,7 +289,7 @@ The viewer takes the keyboard, and gives it back to the picture it came from.
 
 <details><summary><code>catalogue.offline</code> (failure) Load the rest without a connection, then with one</summary>
 
-`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none · **known defect:** `scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/messages-are-overwritten-by-the-count.md`
+`_sphinx_ai_learn` · sites: many · windows: desktop, phone · effect: none
 
 1. Open the page *topics*
 2. Switch the internet connection off
