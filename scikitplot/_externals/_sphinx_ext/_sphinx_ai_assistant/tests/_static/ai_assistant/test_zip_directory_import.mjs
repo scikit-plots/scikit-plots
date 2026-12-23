@@ -41,7 +41,7 @@ ok(src.includes('Inventory is metadata-only. ZIP payload bytes are extracted onl
 ok(src.includes("add.textContent = 'Add selected'"),'import requires explicit commit action');
 ok(src.includes("if (e.key !== 'Tab' || layer.hidden) return") && src.includes("dialog.querySelectorAll('button:not([disabled])"),'import dialog traps Tab focus');
 ok(src.includes('var trigger = st.trigger') && src.includes('trigger.focus()'),'import dialog restores trigger focus when queue closes');
-ok(src.includes("e.dataTransfer.dropEffect = 'copy'") && src.includes('Composer full · ZIP/folder inventory still available'),'full composer still permits metadata-only folder/ZIP drops');
+ok(src.includes("e.dataTransfer.dropEffect = 'copy'") && src.includes('You can still drop a folder and look into it.'),'full composer still permits metadata-only folder/ZIP drops');
 ok(src.includes('ZIP_DUPLICATE_LOCAL_HEADER') && src.includes('localOffsets[localOffsetKey]'),'ZIP inventory blocks duplicate local-header targets');
 ok(src.includes('var remaining = Math.max(0, room - selectedNow)'),'bulk inventory selection respects remaining composer slots');
 ok(/function _queueAttachmentImportCommit[\s\S]*?entry\.selected[\s\S]*?_extractZipEntry/.test(src),'ZIP extraction is downstream of explicit selected entries');

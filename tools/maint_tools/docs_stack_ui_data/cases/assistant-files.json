@@ -250,6 +250,64 @@
     "says | css: .ai-assistant-panel-bubble--assistant >> nth=-1 | of the test model.",
     "sent | chat | 1"
    ]
+  },
+  {
+   "id": "pages.menu-has-only-what-works",
+   "title": "The + menu offers only what works, and Escape goes back one step at a time",
+   "kind": "normal",
+   "windows": [
+    "desktop",
+    "phone"
+   ],
+   "why": "One entry only answered that it is off, and a phone was told to press Alt and U (until 23 December 2026).",
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Add files or context",
+    "see | menuitem: Add folder…",
+    "not-says | css: #ai-assistant-panel-attach-menu | Page attachment hook",
+    "click | menuitem: Skills…",
+    "see | menuitem: Open Skill Generator…",
+    "press | ArrowDown",
+    "press | Escape",
+    "press | Escape",
+    "not-see | css: #ai-assistant-panel-attach-menu",
+    "see | textbox: Your question"
+   ]
+  },
+  {
+   "id": "pages.menu-on-a-phone",
+   "title": "The + menu on a phone names no keys",
+   "kind": "edge",
+   "windows": [
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Add files or context",
+    "see | menuitem: Add files or photos…",
+    "not-see | css: .ai-assistant-panel-attach-menu-shortcut"
+   ]
+  },
+  {
+   "id": "pages.menu-page-events",
+   "title": "The entry for scripts of the page is there when the reader allows it",
+   "kind": "edge",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "store | ai-assistant-page-integration-consent | {\"enabled\":true,\"version\":\"2.0.0\",\"changedAt\":1}",
+    "reload",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "click | button: Add files or context",
+    "see | menuitem: Page attachment hook…"
+   ]
   }
  ]
 }

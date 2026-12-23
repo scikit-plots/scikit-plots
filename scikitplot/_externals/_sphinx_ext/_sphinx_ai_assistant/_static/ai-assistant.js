@@ -41845,9 +41845,7 @@
         attachmentDropIcon.setAttribute('aria-hidden', 'true');
         attachmentDropIcon.innerHTML = ICONS.upload;
         var attachmentDropTitle = document.createElement('strong');
-        attachmentDropTitle.textContent = 'Drop files to add';
         var attachmentDropHint = document.createElement('span');
-        attachmentDropHint.textContent = 'Up to ' + _ATTACHMENT_MAX_FILES + ' staged files · folders and ZIPs inventory first · bounded safe text may be included only when you send';
         attachmentDropCard.appendChild(attachmentDropIcon);
         attachmentDropCard.appendChild(attachmentDropTitle);
         attachmentDropCard.appendChild(attachmentDropHint);
@@ -42252,7 +42250,7 @@
         uploadItem.setAttribute('role', 'menuitem');
         uploadItem.setAttribute('aria-keyshortcuts', 'Alt+U');
         uploadItem.innerHTML = '<span class="ai-assistant-panel-attach-menu-icon" aria-hidden="true">' + ICONS.upload + '</span>' +
-            '<span class="ai-assistant-panel-attach-menu-copy"><strong>Add files or photos</strong><small>Choose files or drag them into the assistant. Bounded safe text may be included on send; other files stay local.</small></span>' +
+            '<span class="ai-assistant-panel-attach-menu-copy"><strong>Add files or photos</strong><small>Or drag them in. They go with your question when you send it, if the model can read them.</small></span>' +
             '<span class="ai-assistant-panel-attach-menu-shortcut" aria-hidden="true"><kbd>Alt</kbd><kbd>U</kbd></span>';
         attachMenu.appendChild(uploadItem);
 
@@ -42261,7 +42259,7 @@
         folderItem.className = 'ai-assistant-panel-attach-menu-item';
         folderItem.setAttribute('role', 'menuitem');
         folderItem.innerHTML = '<span class="ai-assistant-panel-attach-menu-icon" aria-hidden="true">' + ICONS.plus + '</span>' +
-            '<span class="ai-assistant-panel-attach-menu-copy"><strong>Add folder</strong><small>Inventory a folder locally, then explicitly choose which files to stage. No file contents are read during inventory.</small></span>';
+            '<span class="ai-assistant-panel-attach-menu-copy"><strong>Add folder</strong><small>Choose which of its files to add. None is read before that.</small></span>';
         attachMenu.appendChild(folderItem);
 
         // Skills — inline submenu before Integration.  The disclosure mirrors
@@ -42325,8 +42323,14 @@
         integrationItem.className = 'ai-assistant-panel-attach-menu-item';
         integrationItem.setAttribute('role', 'menuitem');
         integrationItem.innerHTML = '<span class="ai-assistant-panel-attach-menu-icon" aria-hidden="true">' + ICONS.plus + '</span>' +
-            '<span class="ai-assistant-panel-attach-menu-copy"><strong>Page attachment hook</strong><small>Optional same-origin integration for documentation authors.</small></span>';
+            '<span class="ai-assistant-panel-attach-menu-copy"><strong>Page attachment hook</strong><small>Tell the scripts of this page that you want to add something.</small></span>';
         attachMenu.appendChild(integrationItem);
+
+        // It only sends an event to the scripts of the page, so it is there only
+        // while the reader lets the page have such events.
+        function _syncIntegrationItem() {
+            integrationLabel.hidden = integrationItem.hidden = !_feedbackDomIntegrationEnabled;
+        }
 
         function _setAttachSkillsOpen(open, focusChild) {
             if (!skillsItem || !skillsSubmenu) return;
@@ -42403,6 +42407,7 @@
         function _openAttachMenu() {
             _closeSlashCommandPalette(false);
             _syncCurrentPageAttachMenuItem();
+            _syncIntegrationItem();
             _positionAttachMenu();
             attachMenu.hidden = false;
             attachMenu.setAttribute('data-open', 'true');
@@ -42825,10 +42830,7 @@
         folderItem.addEventListener('click', _openFolderPicker);
         integrationItem.addEventListener('click', function () {
             _closeAttachMenu(false);
-            if (!_feedbackDomIntegrationEnabled) {
-                showNotification('Attachment integration is off. Enable page integration events first.', false);
-                return;
-            }
+            if (!_feedbackDomIntegrationEnabled) return;
             panel.dispatchEvent(new CustomEvent('ai-assistant-attach', {
                 detail: { kind: 'page-integration' }, bubbles: true, cancelable: true,
             }));
@@ -42905,10 +42907,10 @@
             _positionAttachmentDropOverlay();
             var full = _composerAttachments.length >= _ATTACHMENT_MAX_FILES;
             attachmentDropOverlay.setAttribute('data-full', full ? 'true' : 'false');
-            attachmentDropTitle.textContent = full ? 'Composer full · ZIP/folder inventory still available' : 'Drop files, folders, or ZIPs';
+            attachmentDropTitle.textContent = full ? 'No room for more files' : 'Drop files, folders, or ZIPs';
             attachmentDropHint.textContent = full
-                ? 'Direct files need a free slot. You may still inspect a folder or ZIP inventory, then remove files before importing selected entries.'
-                : 'Up to ' + _ATTACHMENT_MAX_FILES + ' staged files · folders and ZIPs inventory first · bounded safe text may be included only when you send';
+                ? 'Remove some first. You can still drop a folder and look into it.'
+                : 'Up to ' + _ATTACHMENT_MAX_FILES + ' files. Nothing is sent before you press Send.';
             attachmentDropOverlay.hidden = false;
             panel.setAttribute('data-attachment-drag', 'true');
         }

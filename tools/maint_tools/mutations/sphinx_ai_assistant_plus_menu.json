@@ -1,0 +1,47 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_plus_menu"
+  ],
+  "mutations": [
+    {
+      "label": "the entry stays when it does nothing",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            integrationLabel.hidden = integrationItem.hidden = !_feedbackDomIntegrationEnabled;\n",
+      "new": ""
+    },
+    {
+      "label": "the menu does not look when it opens",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            _syncIntegrationItem();\n",
+      "new": ""
+    },
+    {
+      "label": "a hidden entry is still drawn",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": ".ai-assistant-panel-attach-menu-item[hidden] { display: none; }\n",
+      "new": ""
+    },
+    {
+      "label": "a phone shows Alt U",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.css",
+      "old": "    .ai-assistant-panel-attach-menu-shortcut { display: none; }\n",
+      "new": ""
+    },
+    {
+      "label": "a press sends the event without permission",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (!_feedbackDomIntegrationEnabled) return;\n            panel.dispatchEvent(",
+      "new": "            panel.dispatchEvent("
+    }
+  ]
+}

@@ -929,7 +929,7 @@ released LIFO, with cleanup shielded through cancellation and partial failures.
 This common ownership state machine is shared by the OpenAI, Anthropic, Gemini, and
 Hugging Face executors and remains the required base for later self-hosted/task-specific
 executors.
-Historical/export state persists metadata and provenance, not raw local bytes. Same-page previews use a bounded, evictable runtime capability cache, and UI actions derive from live byte authority so an evicted/reloaded PDF/image/media resource cannot keep stale Open/Download controls. Retry/Edit can reuse bounded text context, while raw-file reuse requires bytes still owned by the current runtime or an explicit restage. The legacy `ai-assistant-attach` page-integration event remains a separate **Page attachment hook** action with its independent permission boundary.
+Historical/export state persists metadata and provenance, not raw local bytes. Same-page previews use a bounded, evictable runtime capability cache, and UI actions derive from live byte authority so an evicted/reloaded PDF/image/media resource cannot keep stale Open/Download controls. Retry/Edit can reuse bounded text context, while raw-file reuse requires bytes still owned by the current runtime or an explicit restage. The `ai-assistant-attach` page-integration event has its own entry, **Page attachment hook**, which is in the menu only while **Allow page integration events** is on.
 
 
 ### Panel Escape shortcut

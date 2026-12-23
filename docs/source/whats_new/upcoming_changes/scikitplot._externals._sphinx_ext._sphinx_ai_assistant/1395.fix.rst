@@ -1,0 +1,2 @@
+- The "+" menu of the AI assistant offers only entries that work, names no keys
+  on touch screens, and says correctly which files go with a question.
