@@ -1,12 +1,13 @@
-<details class="learn-prompt-group" data-skill-controls data-site="{{ site_id|e }}">
-<summary>Skills <span class="learn-meta" data-shown-count></span></summary>
-<p>Each skill checks a topic step by step and writes down the result. Switch on what you want to see on topic pages. Your choice stays in this browser.</p>
+<div class="learn-prompt-group" data-skill-controls data-site="{{ site_id|e }}">
+<p>Apply reusable community skills to this topic.</p>
+<p>Enabled skills appear in their own generated-result sections below this one. Your choice stays in this browser.</p>
+<h4>Reusable Skills</h4>
 <div class="learn-prompt-toggle-list">
 {% for skill in skills %}
 <div class="learn-prompt-toggle-row">
 <a class="learn-prompt-link" target="_blank" rel="noopener" href="{{ skill.href|e }}">{{ skill.title|e }} <span aria-hidden="true">↗</span></a>
 <label class="learn-switch" title="Show on topic pages">
-<input type="checkbox" data-skill-toggle="{{ skill.id|e }}" data-default="{{ 'true' if skill.default_enabled else 'false' }}" aria-label="Show {{ skill.title|e }} on topic pages">
+<input type="checkbox" data-skill-toggle="{{ skill.id|e }}" data-default="{{ 'true' if skill.default_enabled else 'false' }}"{{ ' checked' if skill.default_enabled else '' }} aria-label="Show {{ skill.title|e }} on topic pages">
 <span aria-hidden="true"><span>off</span><span>on</span></span>
 </label>
 </div>
@@ -18,4 +19,4 @@
 <span class="message-action-button-text">View All Skills</span>
 </a>
 </div>
-</details>
+</div>

@@ -1,8 +1,15 @@
-{# The page holds this once. A text gets a copy when a reader answers. #}
+{# The page holds this once. A text gets a copy when a reader opens its arrow. #}
 <template data-rating-form>
 <form class="learn-rating-form">
-<label><span data-rating-question></span> <span class="learn-meta">(optional)</span><textarea name="reason" rows="2" maxlength="2000"></textarea></label>
-<p class="learn-meta" data-rating-place>What you send becomes public after a review, without your name. Do not write anything private.</p>
-<div class="learn-actions"><button type="submit" class="learn-primary">Send to the maintainers (public)</button><button type="button" data-rating-later>Not now</button></div>
+<div class="learn-rating-faces" role="group" aria-label="How helpful was it, from minus five to plus five?">
+{% for value, label, face in [(-5,'Terrible','😡'),(-4,'Poor','😞'),(-3,'Unsatisfied','😟'),(-2,'No','🙁'),(-1,'Not really','😑'),(0,'Neutral','😐'),(1,'Somewhat','🙂'),(2,'Mostly yes','😊'),(3,'Good','😄'),(4,'Very good','😁'),(5,'Excellent!','🤩')] %}
+{% set number = '%+d'|format(value) if value else '0' %}
+<button type="button" data-rating-face="{{ value }}" aria-pressed="false" aria-label="{{ label }} ({{ number }})" title="{{ label }} ({{ number }})"><span aria-hidden="true">{{ face }}</span><span class="learn-rating-value" aria-hidden="true">{{ number }}</span></button>
+{% endfor %}
+</div>
+<label><span data-rating-ask>Optional details</span><textarea name="comment" rows="3" maxlength="2000" placeholder="What worked, what did not, or what should improve?"></textarea></label>
+<label>Public credit · optional<input name="credit" type="text" maxlength="80" autocomplete="off" placeholder="Nickname or name"></label>
+<p class="learn-meta">Anonymous unless you enter a name. What you send becomes public<span data-rating-place></span> after a review: the rating, your text and the name. Do not enter an email address or anything private.</p>
+<div class="learn-actions"><button type="submit" class="learn-primary">Send feedback</button></div>
 </form>
 </template>

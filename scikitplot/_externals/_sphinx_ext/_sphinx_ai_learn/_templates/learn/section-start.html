@@ -1,8 +1,13 @@
+{% set writable = spec.generation.mode|default('none') == 'chat' %}
 <div class="learn-section" data-section="{{ spec.id|e }}" data-state="{{ 'ready' if filled else 'empty' }}">
-{% if spec.generation.mode|default('none') == 'chat' %}
-{# Shown while a draft of the reader stands in the place of the text. #}
-<div class="learn-draft-bar" data-draft-bar hidden>
-  <p><strong data-state-label></strong> <span class="learn-meta" data-draft-origin></span></p>
-  <div class="learn-actions"><button type="button" data-edit>Edit section</button><button type="button" data-discard-ai>Delete AI draft…</button></div>
+<div class="learn-section-bar">
+  <span class="learn-state" data-state-label>{{ 'Published' if filled else 'AI draft not generated' if writable else 'Not available' }}</span>
+  <div class="learn-actions" data-enhanced hidden>
+    <button type="button" data-collapse aria-expanded="true" aria-controls="content-{{ subject.id|e }}-{{ spec.id|e }}">Hide content</button>
+    {% if writable %}
+    {# Shown while a draft of the reader stands in the place of the text. #}
+    <button type="button" data-edit hidden>Edit section</button>
+    <button type="button" data-discard-ai hidden>Delete AI draft…</button>
+    {% endif %}
+  </div>
 </div>
-{% endif %}

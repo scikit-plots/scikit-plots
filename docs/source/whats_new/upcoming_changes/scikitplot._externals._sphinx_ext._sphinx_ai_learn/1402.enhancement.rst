@@ -1,0 +1,5 @@
+- Every topic page of AI Learn has the same order: the topic, its summary and the texts written for it, whiteboard, video, audio and
+  document, the topic prompts and the skills with their texts, open problems, and the questions to go on with. A new prompt or skill is
+  on every topic page at once, the list *Content* in the first card leads to every part, and the page of a source has a link to its
+  source. "Was This Helpful?" below a text works like the feedback at the end of a page: one press on a thumb sends the answer, the
+  details hold a face, a text and a name, and after a press a reader can say why. That text counts as no second vote.

@@ -43,10 +43,11 @@ def page(revision="r1"):
     html = ['<nav><a data-toc-section="summary">Summary</a></nav><div class="learn-page" data-learn-page>']
     for spec, content in zip(SPECS, SUBJECT["sections"]):
         body = content["body"]
-        context = {"subject": SUBJECT, "spec": spec, "filled": bool(body), "byline": {}, "can_send": False}
+        context = {"subject": SUBJECT, "spec": spec, "filled": bool(body), "byline": {}, "studio": {}, "source_creation_href": "#"}
         html += [f"<section><h2>{spec['title']}<a class=\"headerlink\" href=\"#x\">#</a></h2>",
                  env.get_template("learn/section-start.html").render(**context),
-                 f'<div class="learn-prose">{f"<p>{body}</p>" if body else ""}</div>' + ("" if body else '<p class="learn-empty">Nobody wrote it yet.</p>'),
+                 f'<div class="learn-section-content" id="content-{SUBJECT["id"]}-{spec["id"]}"><div class="learn-prose">{f"<p>{body}</p>" if body else ""}</div>'
+                 + ("" if body else '<p class="learn-empty">Nobody wrote it yet.</p>') + "</div>",
                  env.get_template("learn/section-end.html").render(**context), "</section>"]
     payload = {"site_id": "site", "revision": revision, "subject": SUBJECT, "sections": SPECS, "search": [], "evidence_sources": []}
     html += ['<p class="learn-message"></p>', env.get_template("learn/page-data.html").render(payload=json.dumps(payload), has_desk=True), "</div>"]
@@ -80,7 +81,7 @@ async function tab({revision = 'r1', confirm = () => true} = {}) {
   const inside = (id, part) => `[data-section="${id}"] ${part}`;
   return {
     page, document,
-    press: async (id, part) => { const more = inside(id, '.learn-more'); if (part === OPEN && document.querySelector(more)?.open === false) page.press(`${more} > summary`); page.press(inside(id, part)); await tick(); },
+    press: async (id, part) => { page.press(inside(id, part)); await tick(); },
     find: (id, part) => document.querySelector(inside(id, part)), count: selector => document.querySelectorAll(selector).length,
     shown: id => ({text: page.words(inside(id, '.learn-prose')), state: page.words(inside(id, '[data-state-label]')), button: document.querySelector(inside(id, '[data-generate]')).textContent}),
     says: (id, part = '[data-section-ai-status]') => page.words(inside(id, part)), message: () => page.words('.learn-message'),
@@ -117,23 +118,53 @@ def test_a_page_has_one_desk_and_a_section_gets_its_own_when_it_is_opened():
 
 def test_a_draft_stands_in_the_place_of_the_published_text_until_it_is_deleted():
     out = run("""
-      const t = await tab(), published = t.shown('summary'); await t.press('summary', OPEN); t.type('summary', '[data-section-ai-instructions]', 'Use a story.'); t.type('summary', '[data-section-ai-depth]', 'deep');
+      const buttons = page => ['[data-edit]', '[data-discard-ai]'].map(part => page.find('summary', part).hidden);
+      const t = await tab(), published = t.shown('summary'), none = buttons(t); await t.press('summary', OPEN); t.type('summary', '[data-section-ai-instructions]', 'Use a story.'); t.type('summary', '[data-section-ai-depth]', 'deep');
       t.find('summary', '[data-section-ai-audience="expert"]').click(); await t.press('summary', RUN); const made = t.shown('summary'), says = t.says('summary');
       const later = await tab(), again = later.shown('summary'), desks = later.count('[data-section-ai-panel]'); await later.press('summary', OPEN);
       const form = [later.says('summary'), later.find('summary', '[data-section-ai-instructions]').value, later.find('summary', '[data-section-ai-depth]').value, later.says('summary', '[data-ai-lens-profile-count]')];
-      const more = later.find('summary', '.learn-more'); more.open = false; await later.press('summary', '[data-discard-ai]'); const row = sent[0].body;
-      return {published, made, says, again, desks, form, gone: [later.shown('summary'), t.shown('summary'), drafts().length, later.document.activeElement === later.find('summary', OPEN), more.open],
+      const told = later.says('summary', '[data-review]'), both = buttons(later); await later.press('summary', '[data-discard-ai]'); const row = sent[0].body;
+      return {published, made, says, again, desks, form, told, buttons: [none, both, buttons(later)], gone: [later.shown('summary'), t.shown('summary'), drafts().length, later.document.activeElement === later.find('summary', OPEN), later.says('summary', '[data-review]')],
         request: [row.model, row.max_tokens, /Use a story/.test(row.user_message), /expert/.test(row.user_message), /The published text/.test(row.context.page_text)]};
     """)
-    assert out["published"] == {"text": "The published text.", "state": None, "button": "Write a new version"}
-    assert out["made"] == out["again"] == {"text": "Text 1", "state": "Your AI draft", "button": "Write a new version"}
+    assert out["published"] == {"text": "The published text.", "state": "Published", "button": "Generate Now"}
+    assert out["made"] == out["again"] == {"text": "Text 1", "state": "Your AI draft", "button": "Regenerate Now"}
     assert out["says"] == "AI draft ready for review. Edit or regenerate it; published catalog text is unchanged."
     # The draft is there after a reload; its desk only when the reader wants it, with the settings that made the draft.
     assert out["desks"] == 0
     assert out["form"] == ["One draft of this section is in this browser.", "Use a story.", "deep", "5 selections"]
-    # The keyboard is on the button that opens the desk, and the menu that holds it is open.
-    assert out["gone"] == [out["published"], out["published"], 0, True, True]
+    assert out["told"].startswith("lab/small · ")
+    assert out["told"].endswith(" · Only in this browser. The published text is unchanged.")
+    # A draft can be edited and deleted, a published text can not.
+    assert out["buttons"] == [[True, True], [False, False], [True, True]]
+    # The keyboard is on the button that opens the desk.
+    assert out["gone"] == [out["published"], out["published"], 0, True, "No references attached · evidence review not applicable."]
     assert out["request"] == ["lab/small", 2400, True, True, True]
+
+
+def test_the_text_of_a_part_can_be_hidden_and_a_draft_or_a_link_shows_it():
+    out = run("""
+      const HIDE = '[data-collapse]', open = id => [t.find(id, '.learn-section-content').hidden, t.says(id, HIDE), t.find(id, HIDE).getAttribute('aria-expanded')];
+      const t = await tab(), start = open('summary'); await t.press('summary', HIDE); const hidden = open('summary'); await t.press('video', HIDE); const video = open('video');
+      await t.press('summary', OPEN); await t.press('summary', RUN); const made = open('summary'); await t.press('summary', HIDE); await t.press('summary', HIDE); return {start, hidden, video, made, again: open('summary')};
+    """)
+    shown, hidden = [False, "Hide content", "true"], [True, "Show content", "false"]
+    assert out == {"start": shown, "hidden": hidden, "video": hidden, "made": shown, "again": shown}
+
+
+def test_a_draft_of_a_part_that_nobody_published_is_shown_again_after_a_new_build():
+    out = run("""
+      const t = await tab(), before = t.shown('pitfalls'); await t.press('pitfalls', OPEN); await t.press('pitfalls', RUN); const later = await tab({revision: 'r2'});
+      const shown = later.shown('pitfalls'), told = later.says('pitfalls', '[data-review]'), empty = later.find('pitfalls', '.learn-empty').hidden; await later.press('pitfalls', '[data-discard-ai]');
+      return {before, shown, told, empty, asked, message: later.message(), after: later.shown('pitfalls'), again: later.find('pitfalls', '.learn-empty').hidden};
+    """)
+    assert out["before"] == out["after"] == {"text": "", "state": "AI draft not generated", "button": "Generate Now"}
+    assert out["shown"] == {"text": "Text 1", "state": "Your AI draft", "button": "Regenerate Now"}
+    assert out["told"].endswith("Only in this browser. Nothing is published here yet.")
+    assert [out["empty"], out["again"]] == [True, False]
+    # Nothing was published, so no word promises that it comes back.
+    assert out["asked"] == ["Delete this AI draft from this browser? It cannot be brought back."]
+    assert out["message"] == "AI draft deleted. Nothing is published here yet."
 
 
 def test_two_sections_can_be_written_at_the_same_time():
@@ -154,7 +185,7 @@ def test_an_edit_is_kept_and_nothing_closes_it_by_accident():
     """)
     assert out["stays"] == ["Save or cancel your edit first.", False, "My own words"]
     assert out["heading"] == ["In short #", "In short"]
-    assert out["shown"] == {"text": "My own words", "state": "Your edited AI draft", "button": "Write a new version"}
+    assert out["shown"] == {"text": "My own words", "state": "Your edited AI draft", "button": "Regenerate Now"}
     assert out["entries"] == 1
 
 

@@ -50,6 +50,7 @@ from ._registry import (
     SOURCE_SECTIONS,
     canonical_detail_section_id,
     detail_sections,
+    page_order,
     topic_sections,
 )
 
@@ -71,6 +72,14 @@ STUDIO_DEFINITIONS = (
 )
 _STUDIO_LEAF_BY_KIND = {kind: leaf for kind, _label, leaf in STUDIO_DEFINITIONS}
 
+
+#: Where all media of a kind are, and the name of that list.
+_MEDIA_LISTS = {
+    "video": ("videos", "All videos"),
+    "audio": ("audios", "All audio"),
+    "document": ("documents", "All documents"),
+    "whiteboard": ("whiteboards", "All whiteboards"),
+}
 
 #: What the scripts of a page know of each section.
 _SECTION_FIELDS = ("id", "title", "description", "generation")
@@ -249,9 +258,17 @@ def paragraphs(container, text):
 
 
 def add_sources(container, citations):
-    """Show the sources of a text, numbered, each with the place in it."""
+    """
+    Add the sources of a text, numbered, each with the place in it.
+
+    They are in the document once: closed on a screen, open in print, in a PDF and in
+    plain text.
+    """
     if not citations:
         return
+    block = component(
+        "evidence-start.html", {"count": len(citations)}, "evidence-end.html"
+    )
     rows = nodes.enumerated_list(
         classes=["learn-sources"], enumtype="arabic", prefix="", suffix="."
     )
@@ -261,7 +278,20 @@ def add_sources(container, citations):
         if citation["locator"]:
             source += nodes.Text(", " + citation["locator"])
         rows += nodes.list_item("", source)
-    container += rows
+    block += rows
+    container += block
+
+
+def _votes(events):
+    """Return the votes on a text as a page shows them."""
+    number = count_votes(events)
+    total = sum(number.values())
+    balance = number["helpful"] - number["not_helpful"]
+    return {
+        **{answer: compact_feedback_count(count) for answer, count in number.items()},
+        "total": f"{compact_feedback_count(total)} rating{'' if total == 1 else 's'}",
+        "tone": "positive" if balance > 0 else "negative" if balance < 0 else "neutral",
+    }
 
 
 def _prompts(app):
@@ -315,15 +345,16 @@ def find(directive, identity):
 
 
 def sections(subject, app=None):
-    return (
-        topic_sections(
+    """Return all parts of a record, written or not, in the order of its page."""
+    if subject["kind"] == "topic":
+        specs = topic_sections(
             subject,
             prompts=_prompts(app) if app is not None else None,
             skills=_skills(app) if app is not None else None,
         )
-        if subject["kind"] == "topic"
-        else detail_sections(subject)
-    )
+    else:
+        specs = detail_sections(subject)
+    return page_order(subject, specs)
 
 
 def related_records(subject, catalog):
@@ -508,7 +539,15 @@ class PageDirective(SphinxDirective):
             "site_id": self.config.ai_learn_site_id,
             "revision": self.env.app._ai_learn_catalog["revision"],
         }
-        return [node]
+        if subject["kind"] != "source":
+            return [node]
+        original = component("original-source.html", {"source": subject}, replace=True)
+        original += nodes.paragraph(
+            "",
+            "",
+            nodes.reference(text="Open the original source", refuri=subject["url"]),
+        )
+        return [node, original]
 
 
 class OverviewDirective(SphinxDirective):
@@ -748,24 +787,32 @@ class SectionDirective(SphinxDirective):
             or content.get("links")
             or (spec["id"] in SOURCE_SECTIONS and citations)
         )
-        # An answer to "Was this text helpful?" belongs to one published text. A medium
-        # or a source fills a section, too, but there is no text to answer about.
+        # A rating belongs to one published text. A medium or a source fills a part,
+        # too, but there is no text to rate.
         generation_id = (
             section_generation_id(subject, content) if content["body"].strip() else ""
         )
-        votes = getattr(self.env.app, "_ai_learn_generation_feedback", {}).get(
-            (subject["id"], content.get("id"), generation_id), ()
-        )
-        written = byline(content) if generation_id else {}
-        versions = [
-            {**byline(row), "blocks": text_blocks(row["body"])}
+        ratings = getattr(self.env.app, "_ai_learn_generation_feedback", {})
+
+        def votes(generation):
+            events = ratings.get((subject["id"], content.get("id"), generation), ())
+            return _votes(events)
+
+        generations = [
+            {
+                **byline(row),
+                "votes": votes(row["id"]),
+                "published": row["id"] == generation_id,
+                "blocks": text_blocks(row["body"]),
+            }
             for row in sorted(
                 content.get("generations", ()),
-                key=lambda row: row["created_at"],
+                key=lambda row: (row["id"] == generation_id, row["created_at"]),
                 reverse=True,
             )
-            if row["id"] != generation_id and row["body"].strip()
+            if row["body"].strip()
         ]
+        written = byline(content) if generation_id else {}
         root = component(
             "section-start.html",
             {
@@ -781,30 +828,25 @@ class SectionDirective(SphinxDirective):
                     and spec["id"] != "continue-learning"
                 ),
                 "review": content.get("review"),
-                "versions": versions,
+                "generations": generations,
                 "generation_id": generation_id,
                 "feedback_section_id": content.get("id", spec["id"]),
-                # The number beside each thumb, as text; nothing while there is none.
-                "votes": {
-                    answer: compact_feedback_count(number) if number else ""
-                    for answer, number in count_votes(votes).items()
-                },
-                "videos_href": "#",
-                "video_generation_href": "#",
-                "audio_href": "#",
-                "audio_generation_href": "#",
-                "document_href": "#",
-                "document_generation_href": "#",
-                "whiteboard_href": "#",
-                "whiteboard_generation_href": "#",
+                "votes": votes(generation_id),
+                "studio": {},
                 "source_creation_href": "#",
             },
             "section-end.html",
         )
         root["section_component"] = True
+        # What *Hide content* hides. The sources and the actions stay.
+        text = nodes.container(
+            ids=[f"content-{subject['id']}-{spec['id']}"],
+            classes=["learn-section-content"],
+        )
+        root += text
         prose = nodes.container(classes=["learn-prose"])
         paragraphs(prose, content["body"])
-        root += prose
+        text += prose
         if spec["kind"] == "social" and content.get("links"):
             social = nodes.enumerated_list(classes=["learn-social-list"])
             for link in content["links"]:
@@ -815,19 +857,17 @@ class SectionDirective(SphinxDirective):
                     para += nodes.Text(" " + link["meta"])
                 item += para
                 social += item
-            root += social
+            text += social
         if self.content:
-            self.state.nested_parse(self.content, self.content_offset, root)
+            self.state.nested_parse(self.content, self.content_offset, text)
         if related:
-            shown = add_media(self, root, related)
+            shown = add_media(self, text, related)
             remaining = [record for record in related if record["id"] not in shown]
             if remaining:
-                add_cards(self, root, remaining)
+                add_cards(self, text, remaining)
         if not filled:
-            # In the group "Not written yet" a reader wants to know what it would be.
-            alone = not self.env.docname.endswith("/index")
-            root += nodes.paragraph(
-                text=(alone and spec.get("empty_message")) or spec["description"],
+            text += nodes.paragraph(
+                text=spec.get("empty_message") or spec["description"],
                 classes=["learn-empty"],
             )
         add_sources(root, citations)
@@ -1257,12 +1297,28 @@ def _source_creation_href(app, docname, **params):
     return _generation_href(app, docname, "source", **params)
 
 
+def _for_paper(doctree):
+    """Leave out what does nothing on paper: the switches, and parts that nobody has written."""
+    touched = []
+    for node in list(doctree.findall(Component)):
+        empty = node.get("section_component") and not node["context"]["filled"]
+        if empty or node.get("prompt_group") or node.get("skill_group"):
+            touched.append(node.parent)
+            node.parent.remove(node)
+    for part in reversed(touched):
+        if isinstance(part, nodes.section) and all(
+            isinstance(child, (nodes.title, nodes.target)) for child in part.children
+        ):
+            part.parent.remove(part)
+
+
 def resolve(  # ruff: ignore[too-many-branches]
     app,
     doctree,
     docname,
 ):
     if app.builder.format != "html":
+        _for_paper(doctree)
         return
     catalog = {s["id"]: s for s in app._ai_learn_catalog["subjects"]}
     for marker in doctree.findall(PageMarker):
@@ -1297,8 +1353,7 @@ def resolve(  # ruff: ignore[too-many-branches]
         if item.get("has_copies"):
             ctx["copies"] = _from_page(app, docname, ctx["copies"])
         if item.get("overview_component"):
-            subject = ctx["subject"]
-            ctx["contents"] = _contents(subject, sections(subject, app), doctree)
+            ctx["contents"] = _contents(app, ctx["subject"], doctree)
         if item.get("overview_component") or item.get("index_explorer_header"):
             for key, leaf in (
                 ("bookmarks_href", "bookmarks/index"),
@@ -1427,58 +1482,24 @@ def resolve(  # ruff: ignore[too-many-branches]
         if "item" in ctx:
             ctx["item"]["href"] = record_href(app, docname, ctx["item"])
         if item.get("section_component"):
+            spec, record = ctx["spec"], ctx["subject"]["id"]
             ctx["source_creation_href"] = _source_creation_href(
-                app,
-                docname,
-                subject=ctx.get("subject", {}).get("id", ""),
-                section=ctx.get("spec", {}).get("id", ""),
+                app, docname, subject=record, section=spec["id"]
             )
-        if item.get("section_component") and ctx.get("spec", {}).get("id") == "video":
-            target = app.config.ai_learn_content_root + "/videos/index"
-            ctx["videos_href"] = (
-                app.builder.get_relative_uri(docname, target)
-                if target in app.env.found_docs
-                else "#"
-            )
-            ctx["video_generation_href"] = _video_generation_href(
-                app, docname, mode="topic", id=ctx["subject"]["id"]
-            )
-        if item.get("section_component") and ctx.get("spec", {}).get("id") == "audio":
-            target = app.config.ai_learn_content_root + "/audios/index"
-            ctx["audio_href"] = (
-                app.builder.get_relative_uri(docname, target)
-                if target in app.env.found_docs
-                else "#"
-            )
-            ctx["audio_generation_href"] = _audio_generation_href(
-                app, docname, mode="topic", id=ctx["subject"]["id"]
-            )
-        if (
-            item.get("section_component")
-            and ctx.get("spec", {}).get("id") == "document"
-        ):
-            target = app.config.ai_learn_content_root + "/documents/index"
-            ctx["document_href"] = (
-                app.builder.get_relative_uri(docname, target)
-                if target in app.env.found_docs
-                else "#"
-            )
-            ctx["document_generation_href"] = _document_generation_href(
-                app, docname, mode="topic", id=ctx["subject"]["id"]
-            )
-        if (
-            item.get("section_component")
-            and ctx.get("spec", {}).get("id") == "whiteboard"
-        ):
-            target = app.config.ai_learn_content_root + "/whiteboards/index"
-            ctx["whiteboard_href"] = (
-                app.builder.get_relative_uri(docname, target)
-                if target in app.env.found_docs
-                else "#"
-            )
-            ctx["whiteboard_generation_href"] = _whiteboard_generation_href(
-                app, docname, mode="topic", id=ctx["subject"]["id"]
-            )
+            if spec["kind"] == "media":
+                leaf, name = _MEDIA_LISTS[spec["id"]]
+                target = f"{app.config.ai_learn_content_root}/{leaf}/index"
+                ctx["studio"] = {
+                    "make": _generation_href(
+                        app, docname, spec["id"], mode="topic", id=record
+                    ),
+                    "all": (
+                        app.builder.get_relative_uri(docname, target)
+                        if target in app.env.found_docs
+                        else "#"
+                    ),
+                    "name": name,
+                }
         if item.get("prompt_group") or item.get("prompt_library"):
             for prompt in ctx.get("prompts", []):
                 target = (
@@ -1558,37 +1579,28 @@ def resolve(  # ruff: ignore[too-many-branches]
             )
 
 
-def _contents(subject, specs, doctree):
-    """List what is on the page of a record, in the order of the page.
-
-    What nobody has written yet is one entry, and so are the switches.
-    """
+def _contents(app, subject, doctree):
+    """List the parts on the page of a record. An author can place only some of them."""
     place = {
         identity: number
         for number, node in enumerate(doctree.findall(nodes.Element))
         for identity in node.get("ids", [])
     }
-    empty = {
-        node["context"]["spec"]["id"]
-        for node in doctree.findall(Component)
-        if node.get("section_component") and not node["context"]["filled"]
+    off = {
+        row["id"]
+        for row in (*_prompts(app), *_skills(app))
+        if not row["default_enabled"]
     }
-    groups = (
-        {"id": "missing", "title": "Not written yet"},
-        {"id": "choices", "title": "Prompts and skills"},
-    )
     rows = [
-        spec
-        for spec in specs
-        if spec["id"] not in empty
-        and spec["kind"] not in {"overview", "prompt-group", "skill-group"}
-    ]
-    found = [
-        {**row, "anchor": f"learn-{subject['id']}-{row['id']}"}
-        for row in (*rows, *groups)
+        {
+            **spec,
+            "anchor": f"learn-{subject['id']}-{spec['id']}",
+            "off": spec["id"] in off,
+        }
+        for spec in sections(subject, app)
     ]
     return sorted(
-        (row for row in found if row["anchor"] in place),
+        (row for row in rows if row["anchor"] in place),
         key=lambda row: place[row["anchor"]],
     )
 
@@ -1626,7 +1638,6 @@ def page_context(app, pagename, templatename, context, doctree):
     if not markers:
         return None
     subject = markers[0]["subject"]
-    contents = _contents(subject, sections(subject, app), doctree)
     catalog = {s["id"]: s for s in app._ai_learn_catalog["subjects"]}
     related_kind = "topic"
     related = [
@@ -1634,7 +1645,7 @@ def page_context(app, pagename, templatename, context, doctree):
     ][:6]
     context.update(
         learn_subject=subject,
-        learn_sections=contents,
+        learn_sections=_contents(app, subject, doctree),
         learn_revision=app._ai_learn_catalog["revision"],
         learn_site=app.config.ai_learn_site_id,
         learn_related=[{**s, "href": record_href(app, pagename, s)} for s in related],

@@ -1,3 +1,1 @@
-- A topic page is an article: the summary and its texts come first, with a list of contents at the head. What nobody has
-  written yet is one list after them, and the switches for prompts and skills are closed below it. A link to a part that
-  a reader has switched off still opens it. An AI draft can be made for each missing part, as before.
+- A link to a part of a topic page that a reader has switched off shows that part.

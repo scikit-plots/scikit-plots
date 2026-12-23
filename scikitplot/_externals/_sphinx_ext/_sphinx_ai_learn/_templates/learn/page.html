@@ -4,6 +4,7 @@
 {% include "learn/search.html" %}
 {{ super() }}
 <p class="learn-message" role="status" aria-live="polite"></p>
-{% if learn_related %}<section class="learn-related-mobile"><h2>Related Topics</h2>{% include "learn/related.html" %}</section>{% endif %}
+{# Some records have a part for them already. #}
+{% if learn_related and 'related' not in learn_sections|map(attribute='id')|list %}<section class="learn-related-mobile"><h2>Related Topics</h2>{% include "learn/related.html" %}</section>{% endif %}
 </div>
 {% endblock %}

@@ -1,6 +1,8 @@
 {
   "tests": [
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__registry.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__materialize.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__pages.py",
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/_integration/test_sphinx_build.py"
   ],
   "pytest_args": [
@@ -13,56 +15,86 @@
     "--rootdir=.",
     "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests",
     "-k",
-    "registry or article"
+    "registry or lists or contents_follow or every_part or another_record"
   ],
   "mutations": [
     {
       "label": "the texts of a topic stay at its end",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_registry.py",
-      "old": "        article = [*start, *own, *rest]\n",
-      "new": "        article = [*start, *rest, *own]\n"
+      "old": "            return 1, 0\n",
+      "new": "            return 4, 0\n"
     },
     {
-      "label": "a part without a text counts as written",
+      "label": "the media have the order of the JSON",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_registry.py",
-      "old": "or row.get(\"body\", \"\").strip()",
-      "new": "or row.get(\"body\", \"\")"
+      "old": "return (2, MEDIA.index(spec[\"id\"]))",
+      "new": "return (2, 0)"
     },
     {
-      "label": "a linked video counts as missing",
+      "label": "the summary has no fixed place",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_registry.py",
-      "old": "            or RELATED_KINDS.get(identity) in linked\n",
+      "old": "if spec[\"id\"] in {\"topic\", \"summary\"}:",
+      "new": "if spec[\"id\"] in {\"topic\"}:"
+    },
+    {
+      "label": "another record gets the order of a topic",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_registry.py",
+      "old": "    if subject[\"kind\"] != \"topic\":\n        return specs\n",
       "new": ""
     },
     {
-      "label": "posts count as missing",
+      "label": "a reader is asked for what only the catalog has",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_registry.py",
-      "old": "            or row.get(\"links\")\n",
-      "new": ""
+      "old": "DETAIL_EMPTY_MESSAGES.get(\n                    key, \"No one has generated this part yet.\"\n                )",
+      "new": "\"No one has generated this part yet.\""
     },
     {
-      "label": "a part that nobody can make is promised",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_registry.py",
-      "old": "elif kind == \"media\" or spec[\"generation\"][\"mode\"] == \"chat\":",
-      "new": "else:\n            missing.append(spec)\n        if False:"
+      "label": "the author cannot leave a part out",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "if spec[\"id\"] not in empty and (spec[\"id\"] in listed or spec[\"id\"] in brought)",
+      "new": "if spec[\"id\"] not in empty"
     },
     {
-      "label": "sources do not fill the references",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_registry.py",
-      "old": "            or (identity in SOURCE_SECTIONS and cited)\n",
-      "new": ""
+      "label": "a new prompt is not on the page of an old topic",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "(spec[\"id\"] in listed or spec[\"id\"] in brought)",
+      "new": "(spec[\"id\"] in listed)"
     },
     {
-      "label": "links count in one direction only",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_registry.py",
-      "old": "                kinds[other].add(subject[\"kind\"])\n",
-      "new": ""
+      "label": "the texts of the prompts come without their switches",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "for group, rows in groups if group in listed for row in rows",
+      "new": "for group, rows in groups for row in rows"
     },
     {
-      "label": "the contents list what is not written",
+      "label": "a list without a switch is shown",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "spec[\"id\"] not in empty and (",
+      "new": "("
+    },
+    {
+      "label": "a part without a file is included",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "    if source is None:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a text that is off flashes up",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "*([\".. rst-class:: learn-off\", \"\"] if off else []),",
+      "new": "*[],"
+    },
+    {
+      "label": "every text of a prompt starts hidden",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "if not row[\"default_enabled\"]}\n        for spec",
+      "new": "}\n        for spec"
+    },
+    {
+      "label": "the script of a page knows another order",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "        if spec[\"id\"] not in empty\n        and spec[\"kind\"]",
-      "new": "        if spec[\"kind\"]"
+      "old": "    return page_order(subject, specs)\n",
+      "new": "    return specs\n"
     },
     {
       "label": "the contents have the order of the registry",
@@ -71,16 +103,52 @@
       "new": "        key=lambda row: 0,\n"
     },
     {
-      "label": "a link to a part without a heading leads nowhere",
+      "label": "the contents lead to a part that is not there",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "        f'<span id=\"{escape(identity)}\"></span>' for identity in node.get(\"ids\", [])\n",
-      "new": "        \"\" for identity in node.get(\"ids\", [])\n"
+      "old": "if row[\"anchor\"] in place),",
+      "new": "),"
     },
     {
-      "label": "an empty part says only that it is empty",
+      "label": "the contents show what is off",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
-      "old": "text=(alone and spec.get(\"empty_message\")) or spec[\"description\"],",
-      "new": "text=spec.get(\"empty_message\") or spec[\"description\"],"
+      "old": "\"off\": spec[\"id\"] in off,",
+      "new": "\"off\": False,"
+    },
+    {
+      "label": "a link to a part without a heading leads nowhere",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "for identity in node.get(\"ids\", [])\n    )\n    translator",
+      "new": "for identity in ()\n    )\n    translator"
+    },
+    {
+      "label": "a source page does not lead to its source",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "        if subject[\"kind\"] != \"source\":\n",
+      "new": "        if True:\n"
+    },
+    {
+      "label": "a medium has no way to its studio",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "                    \"make\": _generation_href(\n                        app, docname, spec[\"id\"], mode=\"topic\", id=record\n                    ),\n",
+      "new": "                    \"make\": \"#\",\n"
+    },
+    {
+      "label": "paper says what nobody has written",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "empty = node.get(\"section_component\") and not node[\"context\"][\"filled\"]",
+      "new": "empty = False"
+    },
+    {
+      "label": "the heading of an empty part stays on paper",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "            part.parent.remove(part)\n",
+      "new": "            pass\n"
+    },
+    {
+      "label": "the switches stay on paper",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_pages.py",
+      "old": "if empty or node.get(\"prompt_group\") or node.get(\"skill_group\"):",
+      "new": "if empty:"
     }
   ]
 }

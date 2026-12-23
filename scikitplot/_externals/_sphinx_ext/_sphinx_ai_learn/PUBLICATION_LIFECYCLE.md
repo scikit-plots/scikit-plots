@@ -292,10 +292,11 @@ page. This lets independent feedback PRs touch independent files, avoids a popul
 section becoming a permanent Git hot file, and prevents a community vote from
 invalidating unrelated authored drafts or evidence-review freshness.
 
-A page sends ``-1`` or ``+1`` (``feedback_mode`` ``quick``) with an optional plain text and no
-name. The contract also holds ratings from ``-5`` to ``+5`` with a public name, which earlier
-pages sent; they count as helpful above zero and as not helpful below. The numbers on a page
-come from merged events only.
+A press on a thumb sends ``-1`` or ``+1`` (``feedback_mode`` ``quick``) without a text and a name.
+The form sends ``-5`` to ``+5`` (``detailed``) with an optional plain text and an optional public
+name. A rating counts as helpful above zero and as not helpful below. A zero is no vote: it is a
+neutral face, or a text that a reader added to an answer that had arrived, as an event of its own.
+The numbers on a page come from merged events only.
 
 Feedback is append-only and generation-bound, so it has a narrower concurrency
 contract than authored content. A static page may submit feedback using an older

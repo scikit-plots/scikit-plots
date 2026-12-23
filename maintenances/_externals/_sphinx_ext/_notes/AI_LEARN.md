@@ -104,9 +104,9 @@ Sections may contain accepted generation records and reviewed feedback. Active-g
 
 Feedback sidecars are canonical scoped data. Changes should invalidate only the documents that depend on the affected feedback/content when possible.
 
-Below a text stand *Not helpful* and *Helpful* (`rating.html`, `rating-form.html`, `rating.js`). A press
-stays in the browser; sending is a second press. On which side the numbers stand is
-`ai_learn_buttons_ratings`: it is checked in `_sphinx.py`, given to the template when the page is written
+Below a text stands "Was This Helpful?" (`rating.html`, `rating-form.html`, `rating.js`), the same bar as at the
+end of a page: a thumb sends at once, the arrow opens the details. Change both or none. On which side the
+numbers stand is `ai_learn_buttons_ratings`: it is checked in `_sphinx.py`, given to the template when the page is written
 (`render` in `_pages.py`), and never part of a stored answer.
 
 Do not derive participant identity from network address, browser history, or a stable tracking identifier merely to support feedback counts.

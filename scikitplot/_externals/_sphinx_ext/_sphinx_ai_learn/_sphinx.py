@@ -54,7 +54,8 @@ _AI_LEARN_BUTTONS_RATINGS_DEFAULT = {
 }
 _ASSETS = Path(__file__).parent / "_static"
 _ENV_SCHEMA_REVISION = "learn-json-materializer-v3"
-_ENV_VERSION = 3
+# Raise it when a template needs something new from `_pages.py`: a cached page holds what the older code gave it.
+_ENV_VERSION = 4
 
 
 class LearnRoot(nodes.General, nodes.Element):
