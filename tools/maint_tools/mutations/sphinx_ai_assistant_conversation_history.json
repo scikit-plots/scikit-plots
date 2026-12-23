@@ -1,0 +1,59 @@
+{
+ "tests": [
+  "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+ ],
+ "pytest_args": [
+  "-x",
+  "-q",
+  "--noconftest",
+  "-p",
+  "no:randomly",
+  "--rootdir=.",
+  "-k",
+  "test_conversation_history"
+ ],
+ "mutations": [
+  {
+   "label": "a long turn is left out again",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            var room = Math.min(limits.maxTurnChars, limits.maxTotalChars - total);\n",
+   "new": "            var room = Math.min(limits.maxTurnChars, limits.maxTotalChars - total);\n            if (text.length > room) { dropped++; continue; }\n"
+  },
+  {
+   "label": "the end of a long answer is lost",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "text.slice(0, head) + '\\n[\\u2026 '",
+   "new": "text.slice(0, limit - 48) + '\\n[\\u2026 '"
+  },
+  {
+   "label": "nothing says that a part is missing",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": " + '\\n[\\u2026 ' + (tail - head) + ' characters left out \\u2026]\\n' + ",
+   "new": " + "
+  },
+  {
+   "label": "half a character is sent",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "        if (/[\\udc00-\\udfff]/.test(text.charAt(tail))) tail++;\n",
+   "new": ""
+  },
+  {
+   "label": "the conversation has a gap",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "if (dropped || picked.length >= limits.maxTurns ||",
+   "new": "if (picked.length >= limits.maxTurns ||"
+  },
+  {
+   "label": "more is sent than the proxy accepts",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "limits.maxTotalChars - total);",
+   "new": "limits.maxTotalChars);"
+  },
+  {
+   "label": "the reader is not told that a turn was shortened",
+   "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+   "old": "            if (text.length > room) shortened++;\n",
+   "new": ""
+  }
+ ]
+}

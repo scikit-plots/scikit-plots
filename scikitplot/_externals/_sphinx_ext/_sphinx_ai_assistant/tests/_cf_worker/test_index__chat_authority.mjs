@@ -30,8 +30,6 @@ ok(src.includes("if (contract === _CHAT_CONTRACT_V2 && !bounds) contract = _CHAT
 ok(src.includes("entry.role !== 'user' && entry.role !== 'assistant'"),
    'only user and assistant turns can enter history');
 ok(src.includes('picked.reverse();'), 'history is selected newest-first but sent oldest-first');
-ok(!/bodyObj\.history\s*=\s*[^;]*slice\(0,/.test(src),
-   'an oversized turn is dropped whole, never truncated into the request');
 ok(src.includes("credentials: 'omit'"), 'contract discovery sends no browser credentials');
 ok(src.includes('user_message: question'), 'structured request carries typed user_message');
 ok(src.includes('page_text: _redacted.text.slice(0, contextLimit)'), 'structured request sends redacted page data');
