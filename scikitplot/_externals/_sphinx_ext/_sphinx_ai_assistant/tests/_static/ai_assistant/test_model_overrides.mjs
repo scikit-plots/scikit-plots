@@ -60,8 +60,9 @@ globalThis._OVERRIDE_KEY = 'ai-assistant-model-overrides';
   globalThis._OVERRIDABLE = (0, eval)('([' + m[1] + '])');
 }
 globalThis._overrides = Object.create(null);
+globalThis._unstored = Object.create(null);
 for (const name of [
-  '_sanitizePatch', '_persistOverrides', 'setOverride',
+  '_storeRecord', '_sanitizePatch', '_persistOverrides', 'setOverride',
   'clearOverride', 'getOverride', 'listOverrides', 'applyOverrides',
 ]) {
   globalThis[name] = (0, eval)('(' + extract(name) + ')');

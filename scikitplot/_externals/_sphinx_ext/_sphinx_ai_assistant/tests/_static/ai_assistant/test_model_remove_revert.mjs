@@ -46,11 +46,12 @@ globalThis._builtin = Object.create(null);
 globalThis._builtin.site = true;
 globalThis._hiddenBuiltin = Object.create(null);
 globalThis._trim = (v) => typeof v === 'string' ? v.trim() : '';
+globalThis._unstored = Object.create(null);
 globalThis._isStr = (v) => typeof v === 'string';
 globalThis._safeId = (id) => /^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$/.test(globalThis._trim(id));
 
 for (const name of [
-  '_persistHiddenBuiltin', 'hideBuiltin', 'isHiddenBuiltin',
+  '_storeRecord', '_persistHiddenBuiltin', 'hideBuiltin', 'isHiddenBuiltin',
   'listHiddenBuiltins', 'clearHiddenBuiltins',
 ]) {
   globalThis[name] = (0, eval)('(' + extract(name) + ')');
@@ -133,6 +134,26 @@ t('filter snapshot excludes tombstoned rows',
   /data-model-removed'[\s\S]*?!== 'true'/.test(filter), true);
 t('live filter reindex also excludes tombstoned rows',
   (filter.match(/data-model-removed/g) || []).length >= 2, true);
+
+// ── a browser that does not take it ───────────────────────────────────────
+{
+  const isStored = () => !Object.keys(_unstored).length;   // as the store says it
+  t('the store says whether the newest state is kept', /isStored\s+: function \(\) \{ return !Object\.keys\(_unstored\)\.length; \}/.test(src), true);
+  _models.full = { id: 'full' };
+  for (const save of [_persistCustom, _persistOverrides, _persistHiddenBuiltin]) { save(); }
+  t('all is kept', isStored(), true);
+  const works = localStorage.setItem;
+  localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
+  for (const save of [_persistCustom, _persistOverrides, _persistHiddenBuiltin]) {
+    save();
+    t(save.name + ' notices that it was not kept', isStored(), false);
+    localStorage.setItem = works; save();
+    t('and that it is now', isStored(), true);
+    localStorage.setItem = () => { throw new Error('QuotaExceededError'); };
+  }
+  _persistCustom(); localStorage.setItem = works; _persistOverrides();
+  t('one that is kept says nothing about another', isStored(), false);
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

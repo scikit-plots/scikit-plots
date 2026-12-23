@@ -1,0 +1,41 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/tests/_architecture/test_js_harnesses.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=.",
+    "-k",
+    "test_model_remove_revert or test_custom_section_dom"
+  ],
+  "mutations": [
+    {
+      "label": "a refusal is not noticed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            } catch (_) { _unstored[key] = true; }\n",
+      "new": "            } catch (_) {}\n"
+    },
+    {
+      "label": "it is said for ever",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "                delete _unstored[key];\n            } catch",
+      "new": "            } catch"
+    },
+    {
+      "label": "another entry hides it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            } catch (_) { _unstored[key] = true; }\n        }\n\n        function _persistCustom",
+      "new": "            } catch (_) { _unstored.x = true; }\n        }\n\n        function _persistCustom"
+    },
+    {
+      "label": "the sheet does not say it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_assistant/_static/ai-assistant.js",
+      "old": "            if (storeNote.textContent !== text) storeNote.textContent = text;\n",
+      "new": ""
+    }
+  ]
+}
