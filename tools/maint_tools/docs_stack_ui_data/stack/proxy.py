@@ -58,7 +58,7 @@ for kind, maker in _server.OWN_KEY_MEDIA.items():
         name: replace(row, models_url=None, url=f"{provider}/own/{name}/v1/" + (
             "interactions" if name == "gemini" else path))
         for name, row in maker.providers.items()})
-_server._learn_publication_workflow_api_url = lambda _policy: f"{provider}/dispatches/x"
+_server._learn_publication_workflow_api_url = lambda policy: f"{provider}/repos/{policy.repository}"
 
 
 @_server.app.post("/test/forget")

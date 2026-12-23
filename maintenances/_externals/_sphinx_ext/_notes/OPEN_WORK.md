@@ -12,7 +12,7 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 1 | `_sphinx_ai_learn/studio-errors-name-the-wrong-cause.md` | cut documents and refusals are misreported |
 | 2 | `_sphinx_ai_learn/drafts-duplicate-subjects-and-publish-to-one-repo.md`, steps 4b-4f | "Download handoff" cannot be imported, so there is no way around a refused publication |
 | 3 | `_sphinx_ai_learn/studios-hide-the-main-action.md` | one text box and one button, buried under 45 controls |
-| 4 | `_sphinx_ai_learn/topic-pages-are-mostly-empty-sections.md` | six lines around every text, and none says that an AI wrote it |
+| 4 | `_sphinx_ai_learn/topic-pages-are-mostly-empty-sections.md` | five lines around every text, and none says that an AI wrote it |
 | 5 | `_sphinx_ai_assistant/new-chat-deletes-at-once.md` | one press on a small icon deletes the conversation for good |
 | 6 | `_sphinx_ai_assistant/proxy-capabilities-not-scoped-per-site.md`, steps 3-8 and pictures per site | enforcement, per-site limits, image providers |
 | 7 | `_sphinx_ai_learn/accessibility-of-learn-pages.md` | contrast, targets, headings |
@@ -21,9 +21,8 @@ Order: what leaks or loses a reader's data, work or money, then what stops them,
 | 10 | `_sphinx_ai_learn/media-files-need-a-place-outside-the-repository.md` | audio only fits into Git, video only on YouTube; a store for each kind of file |
 | 11 | `_sphinx_ai_learn/publication-works-only-with-github.md` | a site on GitLab, Bitbucket or Hugging Face takes no contribution |
 | 12 | `_sphinx_feedback/feedback-stored-per-site-and-channel.md` | dedicated feedback repositories |
-| 13 | `_sphinx_ai_learn/section-feedback-can-count-one-reader-twice.md` | a changed rating after a lost reply is counted next to the first |
-| 14 | `../../../tools/maint_tools/docs-stack-status-misses-the-main-docs.md` | the main documentation falls weeks behind and nothing says so |
-| 15 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
+| 13 | `../../../tools/maint_tools/docs-stack-status-misses-the-main-docs.md` | the main documentation falls weeks behind and nothing says so |
+| 14 | `../../../tools/maint_tools/docs-stack-audit-harness-not-in-repo.md` | crawl every page at four sizes, with axe-core |
 
 The notes about the studios (`studio-…`, `studios-…`, `drafts-…`) touch the same scripts: one person at a
 time.

@@ -1,2 +1,3 @@
 <script type="application/json" class="learn-page-data">{{ payload }}</script>
 {% if has_desk %}{% include "learn/section-desk.html" %}{% endif %}
+{% if can_send %}{% include "learn/rating-form.html" %}{% endif %}

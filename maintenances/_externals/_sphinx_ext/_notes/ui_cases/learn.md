@@ -160,6 +160,21 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>learn.publish-accepted</code> (normal) Publish a draft: a pull request is on its way, and the page links the run</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *new topic*
+2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
+3. Press the button **Generate Now**
+4. → `[data-record-result]` says `Gradient descent, draft`
+5. Press the button **Open pull request**
+6. → `[data-record-publication-status]` says `Publication queued`
+7. → 1 request(s) went to the publication service since the page was opened
+8. → the link **Review GitHub Actions run** is visible
+
+</details>
+
 <details><summary><code>learn.whiteboard</code> (normal) Draw a whiteboard from a topic</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: model
@@ -262,14 +277,26 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
-<details><summary><code>learn.section-feedback</code> (normal) Rate a section</summary>
+<details><summary><code>learn.rating</code> (normal) Say whether a text was helpful: the first press sends nothing, the second one does</summary>
 
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: publish
 
 1. Open the page *a topic*
-2. Press the button **Helpful (+1)**
-3. Wait 1.5 s
-4. → 1 request(s) went to the publication service since the page was opened
+2. Press the button **Not helpful**
+3. → 0 request(s) went to the publication service since the page was opened
+4. Type into the field **What was missing or wrong?…**: `An example.`
+5. → `[data-rating-place]` says `becomes public in`
+6. → the button **Send to the maintainers (public)** is inside the window and nothing covers it
+7. Press the button **Send to the maintainers (public)**
+8. → `[data-rating-status]` says `Sent.`
+9. → 1 request(s) went to the publication service since the page was opened
+10. → what went to the publication service contains `An example.`
+11. → `.learn-rating-form` is not visible
+12. → the keyboard is in `[data-rate='-1']`
+13. Reload the page
+14. → there are 1 of `[data-rate][aria-pressed=true]`
+15. → the button **Helpful** cannot be used
+16. → the button **Not helpful** cannot be used
 
 </details>
 
@@ -529,22 +556,6 @@ End`
 
 </details>
 
-<details><summary><code>learn.section-feedback-detail</code> (normal) Rate a section in detail</summary>
-
-`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
-
-1. Open the page *a topic*
-2. Press `[data-learn-feedback-expand]`
-3. → the button **Send feedback** cannot be used
-4. Press the button **Good (+3)**
-5. Type into the field **Optional details…**: `Clear.`
-6. Press the button **Send feedback**
-7. Wait 1.5 s
-8. → 1 request(s) went to the publication service since the page was opened
-9. → what went to the publication service contains `Clear.`
-
-</details>
-
 <details><summary><code>learn.empty-form</code> (edge) Generate without any input says what is missing</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
@@ -693,6 +704,28 @@ End`
 
 </details>
 
+<details><summary><code>learn.rating-not-now</code> (edge) An answer that is not sent stays in the browser with its text</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: none
+
+1. Open the page *a topic*
+2. Press the button **Helpful**
+3. Type into the field **What helped you?…**: `The picture.`
+4. Reload the page
+5. → there are 1 of `[data-rate][aria-pressed=true]`
+6. → `.learn-rating-form` is not visible
+7. Press the button **Helpful**
+8. → the field **What helped you?…** holds `The picture.`
+9. Press the button **Not now**
+10. → `[data-rating-status]` says `Nothing was sent.`
+11. → the keyboard is in `[data-rate='1']`
+12. Press the button **Helpful**
+13. Press the button **Helpful**
+14. → `[data-rating-status]` says `Your answer is removed.`
+15. → there are 0 of `[data-rate][aria-pressed=true]`
+
+</details>
+
 <details><summary><code>learn.topic-link-to-hidden</code> (edge) A link to a part that the reader has switched off still shows it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop, phone · effect: none
@@ -774,13 +807,14 @@ End`
 
 1. Open the page *new topic*
 2. Type into the field **Creation brief…**: `Explain gradient descent to a beginner`
-3. Press the button **Generate Now**
-4. → `[data-record-result]` says `Gradient descent, draft`
-5. Press the button **Open pull request**
-6. → `[data-record-publication-status]` says `Publication failed; this draft is still local.`
-7. → the button **Open pull request** cannot be used
-8. → `[data-studio-status]` says `Refused`
-9. → `[data-record-result]` says `Gradient descent, draft`
+3. Type into `[data-publication-credit]`: `sample:refuse`
+4. Press the button **Generate Now**
+5. → `[data-record-result]` says `Gradient descent, draft`
+6. Press the button **Open pull request**
+7. → `[data-record-publication-status]` says `Publication failed; this draft is still local.`
+8. → the button **Open pull request** cannot be used
+9. → `[data-studio-status]` says `Refused`
+10. → `[data-record-result]` says `Gradient descent, draft`
 
 </details>
 
@@ -911,6 +945,36 @@ End`
 
 </details>
 
+<details><summary><code>learn.rating-lost-reply</code> (failure) The reply is lost: the answer can be sent again and counts once</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *a topic*
+2. Press the button **Helpful**
+3. → `[data-rating-place]` says `becomes public in`
+4. Let the publication service answer `lost`
+5. Press the button **Send to the maintainers (public)**
+6. → `[data-rating-status]` says `it counts once.`
+7. Let every service answer normally again
+8. Press the button **Send to the maintainers (public)**
+9. → `[data-rating-status]` says `Sent.`
+
+</details>
+
+<details><summary><code>learn.rating-refused</code> (failure) GitHub refuses the site's key: the answer stays, and no button pretends</summary>
+
+`_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
+
+1. Open the page *a topic*
+2. Press the button **Not helpful**
+3. Type into the field **What was missing or wrong?…**: `sample:refuse`
+4. Press the button **Send to the maintainers (public)**
+5. → `[data-rating-status]` says `This site cannot receive answers at the moment`
+6. → `.learn-rating-form` is not visible
+7. → there are 1 of `[data-rate][aria-pressed=true]`
+
+</details>
+
 <details><summary><code>learn.section-cut</code> (failure) A section whose end is missing is not published until the reader completes it</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
@@ -993,16 +1057,15 @@ Drafts become pull requests in a public repository.
 
 </details>
 
-<details><summary><code>learn.secret-in-section-feedback</code> (hostile) A key in a comment on a section is refused</summary>
+<details><summary><code>learn.secret-in-rating</code> (hostile) A key in the text of a rating is refused, and the text stays</summary>
 
 `_sphinx_ai_learn` · sites: template, learn · windows: desktop · effect: publish
 
 1. Open the page *a topic*
-2. Press `[data-learn-feedback-expand]`
-3. Press the button **Good (+3)**
-4. Type into the field **Optional details…**: `my key @TOKEN@`
-5. Press the button **Send feedback**
-6. Wait 1 s
-7. → `[data-learn-generation-feedback]` says `looks like it holds a GitHub token`
+2. Press the button **Not helpful**
+3. Type into the field **What was missing or wrong?…**: `my key @TOKEN@`
+4. Press the button **Send to the maintainers (public)**
+5. → `[data-rating-status]` says `looks like it holds a GitHub token`
+6. → the field **What was missing or wrong?…** holds `my key`
 
 </details>

@@ -103,12 +103,10 @@ Sections may contain accepted generation records and reviewed feedback. Active-g
 
 Feedback sidecars are canonical scoped data. Changes should invalidate only the documents that depend on the affected feedback/content when possible.
 
-Quick-feedback count placement is presentation-only and is configured with
-`ai_learn_buttons_ratings` (`left_button_rating` for thumbs-down,
-`right_button_rating` for thumbs-up). Keep `_sphinx.py` validation, `_pages.py`
-HTML-time config injection, `generation-feedback.html` DOM order, and
-`topic.css` logical dividers synchronized. Do not persist this UI preference in
-canonical generation/feedback JSON or publication requests.
+Below a text stand *Not helpful* and *Helpful* (`rating.html`, `rating-form.html`, `rating.js`). A press
+stays in the browser; sending is a second press. On which side the numbers stand is
+`ai_learn_buttons_ratings`: it is checked in `_sphinx.py`, given to the template when the page is written
+(`render` in `_pages.py`), and never part of a stored answer.
 
 Do not derive participant identity from network address, browser history, or a stable tracking identifier merely to support feedback counts.
 

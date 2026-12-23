@@ -755,10 +755,7 @@
       maxBytes:65536
     });
     var response = result.response, doc = result.body || {};
-    if (!response.ok) {
-      var detail = doc && (doc.detail || doc.message);
-      throw new Error(String(detail || ('Publication service returned HTTP ' + response.status + '.')));
-    }
+    if (!response.ok) throw runtimeError(result);
     if (!doc || doc.contract !== 'learn.publication-receipt.v1') throw new Error('Publication service returned an unexpected receipt.');
     if (doc.workflow_url) {
       var workflowUrl = safeWorkflowUrl(doc.workflow_url);

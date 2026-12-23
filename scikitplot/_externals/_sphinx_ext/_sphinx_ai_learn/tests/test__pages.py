@@ -20,7 +20,7 @@ import _learn_site
 from jinja2 import Environment, FileSystemLoader
 
 from _sphinx_ext._sphinx_ai_learn._materialize import load_content_tree, _media_directive
-from _sphinx_ext._sphinx_ai_learn._generation import compact_feedback_count, section_generation_feedback_stats
+from _sphinx_ext._sphinx_ai_learn._generation import compact_feedback_count, count_votes
 from _sphinx_ext._sphinx_ai_learn._registry import (
     TOPIC_EMPTY_MESSAGES,
     canonical_detail_section_id,
@@ -95,7 +95,6 @@ def test_topic_empty_states_match_topic_language():
     assert TOPIC_EMPTY_MESSAGES["continue-learning"] == "We haven't generated follow-up questions for this topic yet."
 
 
-
 def test_context_aware_detail_sections_are_canonical_without_legacy_aliases():
     problem = {
         "kind": "problem",
@@ -138,7 +137,6 @@ def test_inline_ai_section_generation_policy_is_explicit_and_kind_safe():
         assert {key for key, row in specs.items() if row["generation"]["mode"] == "chat"} == generated
         assert owned <= {key for key, row in specs.items() if row["generation"]["mode"] == "none"}
     assert "must not be hallucinated" in detail_sections({"kind": "video", "sections": []})[2]["generation"]["reason"]
-
 
 
 def test_site_custom_css_is_backed_by_a_configured_static_source():
@@ -200,125 +198,11 @@ def test_compact_feedback_count_scale_and_rollover():
     assert {value: compact_feedback_count(value) for value in cases} == cases
 
 
-def test_generation_feedback_stats_keep_sign_distribution_explicit():
-    section = {
-        "active_generation_id": "generation-current",
-        "generations": [{"id": "generation-current"}],
-    }
-    stats = section_generation_feedback_stats(
-        section,
-        [
-            {"rating": 5},
-            {"rating": 1},
-            {"rating": -4},
-            {"rating": 0},
-            {"rating": -1},
-            {"rating": 2},
-        ],
-    )
-    assert stats == {
-        "score": 3,
-        "count": 6,
-        "positive_count": 3,
-        "negative_count": 2,
-        "neutral_count": 1,
-    }
+def test_the_sign_of_a_rating_is_the_answer():
+    """Earlier pages sent ratings from -5 to 5; a zero says neither."""
+    assert count_votes([{"rating": rating} for rating in (5, 1, -4, 0, -1, 2)]) == {"helpful": 3, "not_helpful": 2}
+    assert count_votes([]) == {"helpful": 0, "not_helpful": 0}
 
-
-def test_generation_feedback_reuses_quick_and_eleven_point_reviewed_publication_flow():
-    templates = EXT / '_sphinx_ext/_sphinx_ai_learn/_templates/learn'
-    feedback = (templates / 'generation-feedback.html').read_text(encoding='utf-8')
-    end = (templates / 'section-end.html').read_text(encoding='utf-8')
-    js = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/generation-feedback.js').read_text(encoding='utf-8')
-    pages = (EXT / '_sphinx_ext/_sphinx_ai_learn/_pages.py').read_text(encoding='utf-8')
-    css = (EXT / '_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding='utf-8')
-    assert 'learn/generation-feedback.html' in end
-    assert '>Was This Helpful?</span>' in feedback
-    assert '<span class="learn-generation-feedback-label">Community feedback</span>' not in feedback
-    assert 'data-learn-feedback-quick="-1"' in feedback
-    assert 'data-learn-feedback-quick="1"' in feedback
-    assert 'data-learn-feedback-quick-count="-1"' in feedback
-    assert 'data-learn-feedback-quick-count="1"' in feedback
-    assert 'feedback_negative_count|default(0)' in feedback
-    assert 'feedback_positive_count|default(0)' in feedback
-    assert 'learn-generation-feedback-rating-emoji' in feedback
-    assert 'learn-generation-feedback-rating-value' in feedback
-    assert 'data-feedback-tone="negative"' in feedback
-    assert 'data-feedback-tone="positive"' in feedback
-    assert "else 'neutral'" in feedback
-    assert 'data-learn-feedback-rating="{{ value }}"' in feedback
-    assert "(-5,'Terrible','😡')" in feedback and "(5,'Excellent!','🤩')" in feedback
-    assert 'data-learn-feedback-comment' in feedback and 'maxlength="2000"' in feedback
-    assert 'data-learn-feedback-contributor' in feedback and 'maxlength="80"' in feedback
-    assert 'data-learn-generation-order' in feedback
-    assert 'data-feedback-section-id=' in feedback
-    assert 'Published first' in feedback and 'Highest rated' in feedback and 'Newest generated' in feedback
-    assert 'become public canonical metadata' in feedback
-    assert 'learn-generation-feedback-score learn-sr-only' in feedback
-    assert 'Browser, device, account, IP/network, and telemetry fields are not written' in feedback
-    assert 'public page/generation routing identifiers' in feedback
-    assert 'transient network information only for abuse-rate limiting' in feedback
-    assert "root.dataset.feedbackSectionId||section?.dataset.section" in js
-    assert "action:'feedback'" in js
-    assert "feedback_mode:mode" in js
-    assert "crypto.randomUUID" not in js
-    assert "crypto.getRandomValues" in js
-    assert "new Uint8Array(24)" in js
-    assert "Math.random" not in js
-    assert "navigator." not in js and "userAgent" not in js and "screen." not in js
-    assert "Secure feedback event nonce is unavailable" in js
-    assert "rating < -5||rating > 5" in js
-    assert "submitPublication(pending.request)" in js
-    assert "button.getAttribute('aria-pressed')==='true'" in js
-    assert "mode==='quick'" in js and "setAttribute('aria-pressed'" in js
-    assert "feedbackId()" in js
-    assert "pending={fingerprint,request};writePending(pending)" in js
-    assert "pendingMatches(pending,fingerprint,rating,clean,displayName,mode)" in js
-    assert "A pending feedback retry may outlive an unrelated catalog rebuild" in js
-    assert "request.base_revision===String(data.revision||'')" not in js
-    assert "normalizeComment(textValue)" in js
-    assert "Optional details must be at most 2000 characters." in js
-    assert "sessionStorage.setItem(pendingKey" in js
-    assert "sessionStorage.removeItem(pendingKey)" in js
-    assert "pending=readPending()" in js
-    assert "learn-ai-feedback-quick:v1:" in js
-    assert "const priorQuick=readQuick()" in js
-    assert "writeQuick(rating)" in js
-    assert "Retry will reuse the same feedback id." in js
-    assert "Community ratings update only after merge and rebuild." in js
-    assert "function formatCompactCount" in js
-    assert "1,000,000,000,000" in js
-    assert "rounded>=1000" in js
-    assert 'normalizePublicationCredit' in js
-    assert "function orderHistory(mode)" in js
-    assert "mode==='rating'" in js and "mode==='newest'" in js
-    assert 'app.add_js_file("generation-feedback.js", defer="defer", priority=612)' in pages
-    assert '.learn-generation-feedback-options' in css
-    assert 'grid-template-areas:' in css and '"prompt quick spacer summary"' in css
-    assert 'row-gap:0' in css
-    assert '@media (max-width:720px)' in css and '@media (max-width:430px)' in css
-    assert '[data-feedback-tone="negative"][aria-pressed="true"]' in css
-    assert '[data-feedback-tone="positive"][aria-pressed="true"]' in css
-    assert '[data-feedback-tone="neutral"][aria-pressed="true"]' in css
-    assert '.learn-generation-feedback-rating-emoji' in css
-    assert '.learn-generation-feedback-rating-value' in css
-    assert '.learn-generation-feedback-quick-count' in css
-    assert 'border-inline-start' in css
-    assert '[data-learn-feedback-rating="-5"]' in css and '--learn-rating-bg:#7f1d1d' in css
-    assert '[data-learn-feedback-rating="0"]' in css and '--learn-rating-bg:#6b7280' in css
-    assert '[data-learn-feedback-rating="5"]' in css and '--learn-rating-bg:#15803d' in css
-    assert '[aria-pressed="true"] .learn-generation-feedback-rating-value { display:inline; }' in css
-    assert '--learn-feedback-bg:var(--learn-gen-bg,var(--pst-color-background,#fff));' in css
-    assert '--learn-feedback-accent-line:var(--learn-gen-accent-line,color-mix(in srgb,var(--learn-accent) 48%,var(--learn-line)));' in css
-    assert 'html[data-theme="dark"] .learn-generation-feedback,body[data-theme="dark"] .learn-generation-feedback' in css
-    assert 'var(--pst-color-background,#15191f)' in css
-    assert '.learn-generation-feedback-field textarea,.learn-generation-feedback-field input {' in css
-    assert 'background:transparent; color:inherit; font:inherit; line-height:1.45;' in css
-    assert 'border:1px solid var(--learn-line); border-radius:.5rem;' in css
-    assert '.learn-generation-feedback-field textarea { resize:vertical; }' in css
-    assert '.learn-generation-feedback-field :is(textarea,input):hover { border-color:var(--learn-feedback-accent-line); }' in css
-    assert '.learn-generation-feedback-field :is(textarea,input):focus-visible' in css
-    assert '@media (forced-colors:active)' in css and 'background:Canvas; color:CanvasText; border-color:CanvasText;' in css
 
 def test_a_section_names_its_state_and_its_request_sets_limits():
     """What the script does with them is tested in ``test_section_generation_js.py``."""
@@ -934,8 +818,6 @@ def test_evidence_review_controls_are_local_non_verifying_and_feed_ai_context():
     assert "filled and source_creation_href|default('#') != '#' and (writable or spec.id in ['evidence', 'references'])" in end
 
 
-
-
 def test_shared_generation_context_component_supports_composable_and_exclusive_policies():
     template_root = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates'
     source = (template_root/'learn/generation-context.html').read_text(encoding="utf-8")
@@ -1224,7 +1106,6 @@ def test_reviewed_publication_ui_is_explicit_and_shared_across_private_drafts():
     assert 'Generate Now' in section  # generation remains distinct from publication
 
 
-
 def test_every_studio_uses_one_bounded_redirect_safe_transport():
     static = EXT/'_sphinx_ext/_sphinx_ai_learn/_static'
     shared = (static/'generation-ui.js').read_text(encoding="utf-8")
@@ -1299,79 +1180,6 @@ def test_index_explorer_header_template_escapes_dynamic_copy_and_links():
     assert 'Exploring &#34;Sources&#34; &amp; more' in rendered
     assert '?x=1&amp;y=2' in rendered
     assert rendered.count('class="learn-button"') == 2
-
-
-def test_generation_feedback_quick_count_placement_is_per_button_configurable():
-    template_root = EXT / '_sphinx_ext/_sphinx_ai_learn/_templates'
-    env = Environment(loader=FileSystemLoader(str(template_root)), autoescape=False)
-    template = env.get_template('learn/generation-feedback.html')
-    common = {
-        'generation_id': 'generation-' + 'a' * 20,
-        'feedback_section_id': 'description',
-        'feedback_score': 0,
-        'feedback_count': 7,
-        'feedback_negative_count': 3,
-        'feedback_positive_count': 4,
-        'feedback_negative_count_display': '3',
-        'feedback_positive_count_display': '4',
-        'feedback_count_display': '7',
-        'generation_history': [],
-    }
-
-    def button_fragment(rendered, value):
-        marker = f'data-learn-feedback-quick="{value}"'
-        return rendered.split(marker, 1)[1].split('</button>', 1)[0]
-
-    # No explicit template variable still uses the public balanced default.
-    rendered = template.render(**common)
-    negative = button_fragment(rendered, -1)
-    positive = button_fragment(rendered, 1)
-    assert negative.index('data-rating-position="left"') < negative.index('<svg') < negative.index('Not helpful</span>')
-    assert positive.index('<svg') < positive.index('Helpful</span>') < positive.index('data-rating-position="right"')
-
-    cases = {
-        ('left', 'right'): ('left', 'right'),
-        ('right', 'right'): ('right', 'right'),
-        ('left', 'left'): ('left', 'left'),
-        ('right', 'left'): ('right', 'left'),
-    }
-    for (left_setting, right_setting), (negative_position, positive_position) in cases.items():
-        rendered = template.render(
-            **common,
-            ai_learn_buttons_ratings={
-                'left_button_rating': left_setting,
-                'right_button_rating': right_setting,
-            },
-        )
-        negative = button_fragment(rendered, -1)
-        positive = button_fragment(rendered, 1)
-        assert negative.count('data-learn-feedback-quick-count="-1"') == 1
-        assert positive.count('data-learn-feedback-quick-count="1"') == 1
-        assert f'data-rating-position="{negative_position}"' in negative
-        assert f'data-rating-position="{positive_position}"' in positive
-        if negative_position == 'left':
-            assert negative.index('data-learn-feedback-quick-count="-1"') < negative.index('<svg')
-        else:
-            assert negative.index('Not helpful</span>') < negative.index('data-learn-feedback-quick-count="-1"')
-        if positive_position == 'left':
-            assert positive.index('data-learn-feedback-quick-count="1"') < positive.index('<svg')
-        else:
-            assert positive.index('Helpful</span>') < positive.index('data-learn-feedback-quick-count="1"')
-
-
-def test_generation_feedback_count_placement_uses_logical_dividers_and_html_time_config():
-    extension_root = EXT / '_sphinx_ext/_sphinx_ai_learn'
-    css = (extension_root / '_static/topic.css').read_text(encoding='utf-8')
-    pages = (extension_root / '_pages.py').read_text(encoding='utf-8')
-    template = (extension_root / '_templates/learn/generation-feedback.html').read_text(encoding='utf-8')
-    assert '.learn-generation-feedback-quick-count[data-rating-position="left"]' in css
-    assert '.learn-generation-feedback-quick-count[data-rating-position="right"]' in css
-    assert 'border-inline-end' in css and 'border-inline-start' in css
-    assert 'forced-colors:active' in css
-    assert '"ai_learn_buttons_ratings": dict(buttons_ratings)' in pages
-    assert '_ai_learn_buttons_ratings' in pages
-    assert 'data-rating-position="left"' in template
-    assert 'data-rating-position="right"' in template
 
 
 def test_a_video_is_opened_on_youtube():

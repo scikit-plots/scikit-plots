@@ -292,22 +292,20 @@ page. This lets independent feedback PRs touch independent files, avoids a popul
 section becoming a permanent Git hot file, and prevents a community vote from
 invalidating unrelated authored drafts or evidence-review freshness.
 
-Quick feedback submits only ``-1`` or ``+1``. Detailed feedback uses the same
-eleven-value scale as the Assistant, from ``-5`` through ``+5`` inclusive, with
-optional bounded plain-text details and self-declared public credit. The displayed
-community score is derived from merged canonical events; browsers never increment it
-optimistically. A neutral ``0`` still counts as one reviewed rating event. Generation
-history can be viewed with published first, highest-score, or newest-generated
-ordering without changing canonical order.
+A page sends ``-1`` or ``+1`` (``feedback_mode`` ``quick``) with an optional plain text and no
+name. The contract also holds ratings from ``-5`` to ``+5`` with a public name, which earlier
+pages sent; they count as helpful above zero and as not helpful below. The numbers on a page
+come from merged events only.
 
 Feedback is append-only and generation-bound, so it has a narrower concurrency
 contract than authored content. A static page may submit feedback using an older
 catalog revision if the exact ``generation_id`` still exists in the current tree.
-If the generation does not exist, the repository boundary fails closed. Browser
-retries reuse the same ``feedback_id`` after an ambiguous transport failure; the
-browser keeps that pending envelope in session-scoped storage so a same-tab reload can
-continue the same idempotent request. The repository treats that ID as an idempotency
-key, preventing a dispatch whose response was lost from being counted twice.
+If the generation does not exist, the repository boundary fails closed. An answer gets its
+``feedback_id`` at the first attempt to send it. The browser keeps the ID, also over a reload,
+until the arrival is confirmed, and uses it again even when the reader changes the answer in
+between. The repository holds one file for an ID: an equal event is a no-op and a different one is
+refused, so whatever got lost on the way, a reader counts once. After the confirmation the browser
+only remembers that this text was answered.
 Browser-authored timestamps are accepted only for legacy transport compatibility and
 are not persisted as canonical review time; Git history/PR review remains the
 acceptance chronology.

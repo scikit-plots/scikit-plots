@@ -3,7 +3,8 @@
 {% if citations %}{% include "learn/evidence-review.html" %}{% endif %}
 {% if content.contributors|default([]) %}<p class="learn-meta" data-contributors>Contributed by {% for contributor in content.contributors %}{% if not loop.first %}, {% endif %}{{ contributor|e }}{% endfor %}</p>{% endif %}
 {% if review %}<p class="learn-meta" data-review>Evidence reviewed by {{ review.by|e }} · {{ review.at|e }} · catalog revision {{ review.revision|e }}{% if state == 'stale' %} · Catalog changed; review again.{% endif %}</p>{% elif citations %}<p class="learn-meta" data-review>Evidence review pending · {{ citations|length }} reference{{ '' if citations|length == 1 else 's' }} attached.</p>{% elif filled %}<p class="learn-meta" data-review>No references attached · evidence review not applicable.</p>{% else %}<p class="learn-meta" data-review hidden></p>{% endif %}
-{% if filled and generation_id|default('') %}{% include "learn/generation-feedback.html" %}{% endif %}
+{% if can_send and generation_id|default('') %}{% include "learn/rating.html" %}{% endif %}
+{% if generation_history|default([])|length > 1 %}<details class="learn-versions"><summary>Versions · {{ generation_history|length }}</summary><ol>{% for row in generation_history %}<li>{{ row.created_at|e }}{% if row.contributors %} · {{ row.contributors|join(', ')|e }}{% endif %}{% if row.ratings %} · {{ row.ratings }} rating{{ '' if row.ratings == 1 else 's' }}, sum {{ '%+d'|format(row.score) }}{% endif %}{% if row.active %} · published{% endif %} · <code>{{ row.id|e }}</code></li>{% endfor %}</ol></details>{% endif %}
 {# A medium is made in its studio; `list` shows all of them. #}
 {% set studio = {
   'video': {'make': video_generation_href, 'list': videos_href, 'all': 'All videos'},
