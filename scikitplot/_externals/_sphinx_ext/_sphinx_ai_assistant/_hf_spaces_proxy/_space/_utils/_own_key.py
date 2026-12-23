@@ -20,6 +20,9 @@ address from the browser would make this proxy a relay to any host, its own
 network included. Every entry speaks the same OpenAI-compatible protocol, so a
 new provider is one line here, with the page that documents it.
 
+**Developer note** -- Alibaba (Qwen) is not here: its address holds the
+reader's own workspace id. Its models are at OpenRouter and other hosts.
+
 **Developer note** -- What a provider answers to one reader's key says nothing
 about the next reader's. The refusals made here therefore have no ``scope``
 and are never remembered (see :mod:`._availability`).
@@ -33,6 +36,14 @@ References
 .. [5] https://api-docs.deepseek.com/
 .. [6] https://platform.kimi.ai/docs/api/overview.md
 .. [7] https://openrouter.ai/docs/guides/features/compatibility
+.. [8] https://docs.x.ai/docs/api-reference
+.. [9] https://docs.z.ai/api-reference/introduction
+.. [10] https://platform.minimax.io/docs/api-reference/text-openai-api
+.. [11] https://console.groq.com/docs/openai
+.. [12] https://inference-docs.cerebras.ai/resources/openai
+.. [13] https://docs.together.ai/docs/openai-api-compatibility
+.. [14] https://docs.fireworks.ai/tools-sdks/openai-compatibility
+.. [15] https://docs.ollama.com/openai
 """
 
 from __future__ import annotations
@@ -163,6 +174,24 @@ PROVIDERS: dict[str, OwnKeyProvider] = {
             "https://platform.kimi.ai/console/api-keys",
         ),
         OwnKeyProvider(
+            "xai",
+            "xAI (Grok)",
+            "https://api.x.ai/v1/chat/completions",
+            "https://x.ai/api",
+        ),
+        OwnKeyProvider(
+            "zai",
+            "Z.ai (GLM)",
+            "https://api.z.ai/api/paas/v4/chat/completions",
+            "https://docs.z.ai/guides/overview/quick-start",
+        ),
+        OwnKeyProvider(
+            "minimax",
+            "MiniMax",
+            "https://api.minimax.io/v1/chat/completions",
+            "https://platform.minimax.io/docs/api-reference/text-openai-api",
+        ),
+        OwnKeyProvider(
             "openrouter",
             "OpenRouter",
             "https://openrouter.ai/api/v1/chat/completions",
@@ -179,6 +208,38 @@ PROVIDERS: dict[str, OwnKeyProvider] = {
             "Nebius",
             "https://api.tokenfactory.nebius.com/v1/chat/completions",
             "https://tokenfactory.nebius.com/",
+        ),
+        OwnKeyProvider(
+            "groq",
+            "Groq",
+            "https://api.groq.com/openai/v1/chat/completions",
+            "https://console.groq.com/keys",
+            limit_field="max_completion_tokens",
+        ),
+        OwnKeyProvider(
+            "cerebras",
+            "Cerebras",
+            "https://api.cerebras.ai/v1/chat/completions",
+            "https://cloud.cerebras.ai/",
+            limit_field="max_completion_tokens",
+        ),
+        OwnKeyProvider(
+            "together",
+            "Together AI",
+            "https://api.together.ai/v1/chat/completions",
+            "https://docs.together.ai/docs/administration/api-keys",
+        ),
+        OwnKeyProvider(
+            "fireworks",
+            "Fireworks AI",
+            "https://api.fireworks.ai/inference/v1/chat/completions",
+            "https://app.fireworks.ai/api-keys",
+        ),
+        OwnKeyProvider(
+            "ollama",
+            "Ollama Cloud",
+            "https://ollama.com/v1/chat/completions",
+            "https://ollama.com/settings/keys",
         ),
     )
 }
@@ -318,7 +379,12 @@ def own_models(payload: Any) -> list[str]:
     --------
     >>> own_models({"data": [{"id": "models/gemini-x"}, {"id": "gpt-x"}]})
     ['gemini-x', 'gpt-x']
+    >>> own_models([{"id": "org/chat"}])
+    ['org/chat']
     """
+    # Together sends the bare list.
+    if isinstance(payload, list):
+        payload = {"data": payload}
     ids = parse_model_ids(payload, max_models=MAX_OWN_MODELS)
     # Gemini lists "models/<id>" and takes "<id>".
     return list(dict.fromkeys(i.removeprefix("models/") for i in ids))

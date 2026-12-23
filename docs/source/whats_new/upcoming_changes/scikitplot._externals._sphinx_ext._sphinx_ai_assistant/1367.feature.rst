@@ -1,0 +1,2 @@
+- AI assistant: readers can use their own key for xAI (Grok), Z.ai (GLM),
+  MiniMax, Groq, Cerebras, Together AI, Fireworks AI and Ollama Cloud, too.

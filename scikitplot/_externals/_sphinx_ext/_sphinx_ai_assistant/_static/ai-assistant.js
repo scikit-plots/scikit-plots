@@ -7848,7 +7848,9 @@
             var safe      = Object.create(null);
             safe.id       = String(id).slice(0, 64);
             safe.label    = _trim(m.label).slice(0, _MAX_LABEL) || safe.id;
-            safe.provider = (_ALLOWED_PROVIDERS.indexOf(_trim(m.provider)) !== -1)
+            // A provider of the proxy is known by what the proxy says of it.
+            safe.provider = _ALLOWED_PROVIDERS.indexOf(_trim(m.provider)) !== -1 ||
+                (/^[a-z0-9_-]{1,40}$/.test(_trim(m.own_key)) && m.provider === m.own_key)
                 ? _trim(m.provider) : 'custom';
             safe.model       = _trim(m.model).slice(0, 256);
             safe.description = _trim(m.description).slice(0, _MAX_DESC);
@@ -26957,7 +26959,8 @@
     function _providerNameOf(id) {
         var name = '';
         Object.keys(_modelCatalogs).forEach(function (origin) {
-            ((_modelCatalogs[origin] || {}).providers || []).forEach(function (p) { if (p.id === id) name = p.name; });
+            var catalog = _modelCatalogs[origin] || {};
+            (catalog.ownKey || []).concat(catalog.providers || []).forEach(function (p) { if (p.id === id) name = p.name; });
         });
         return name || _quickModelProviderLabel(id);
     }

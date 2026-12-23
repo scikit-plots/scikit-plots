@@ -84,6 +84,12 @@ const saved = m._sanitizeModel('x', { label: 'X', own_key: 'mistral', key: KEY, 
 t('a saved model names the provider', saved.own_key, 'mistral');
 t('never the key', JSON.stringify(saved).includes(KEY), false);
 t('and no address of its own', saved.endpoint, '');
+t('a provider that this script does not know keeps its name', m._sanitizeModel('x', { label: 'X', own_key: 'zai', provider: 'zai' }).provider, 'zai');
+t('without a key of its own it does not', m._sanitizeModel('x', { label: 'X', provider: 'zai' }).provider, 'custom');
+p = page(); p._quickModelProviderLabel = (id) => id; const nf = js.indexOf('    function _providerNameOf(');
+p._modelCatalogs[HERE] = { ownKey: [{ id: 'zai', name: 'Z.ai (GLM)' }] };
+vm.runInContext(js.slice(nf, js.indexOf('\n    }\n', nf) + 6), p);
+t('a provider has the name that the proxy gives it', p._providerNameOf('zai') + p._providerNameOf('else'), 'Z.ai (GLM)else');
 const kept = (more) => { const row = m._sanitizeModel('x', { label: 'X', own_key: 'mistral', ...more }); return [row.answers, row.voice].join(); };
 t('it keeps its voice', kept({ answers: 'speech', voice: 'Kore' }), 'speech,Kore');
 t('a strange voice is dropped', kept({ answers: 'speech', voice: '<b>' }), 'speech,');
