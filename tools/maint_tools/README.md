@@ -822,4 +822,6 @@ python tools/maint_tools/docs_stack_ui.py check                     # records an
 python tools/maint_tools/docs_stack_ui.py build /tmp/sites --template ../sphinx-ai-learn-template
 python tools/maint_tools/docs_stack_ui.py run --html /tmp/sites --case feedback --show
 python tools/maint_tools/docs_stack_ui.py run --html /tmp/sites --gaps    # controls no case uses
+python tools/maint_tools/docs_stack_ui.py run --html /tmp/sites --part 2/6 --json > 2.json   # a sixth
+python tools/maint_tools/docs_stack_ui.py report 1.json 2.json --gaps     # the parts together
 ```

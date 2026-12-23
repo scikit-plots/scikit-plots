@@ -174,7 +174,7 @@
   },
   {
    "id": "assistant.export",
-   "title": "Save the conversation as a file",
+   "title": "The export menu names every format, and Escape closes it",
    "kind": "normal",
    "effect": "model",
    "steps": [
@@ -184,8 +184,11 @@
     "press | Enter",
     "says | css: #ai-assistant-panel-body | of the test model.",
     "click | button: Export conversation",
-    "click | menuitemcheckbox: Export action mode…",
-    "see | menuitem: JSON…"
+    "see | menuitem: Save as JSON…",
+    "see | menuitem: Share a link…",
+    "press | Escape",
+    "not-see | menuitem: Save as JSON…",
+    "focus-in | button: Export conversation"
    ]
   },
   {
@@ -709,20 +712,19 @@
     "press | Enter",
     "says | css: #ai-assistant-panel-body | of the test model.",
     "click | button: Export conversation",
-    "click | menuitemcheckbox: Export action mode…",
-    "click | menuitem: JSON…",
+    "click | menuitem: Save as JSON…",
     "downloaded | .*json",
     "click | button: Export conversation",
-    "click | menuitem: HTML…",
+    "click | menuitem: Save as HTML…",
     "downloaded | .*html",
     "click | button: Export conversation",
-    "click | menuitem: Text…",
+    "click | menuitem: Save as Text…",
     "downloaded | .*txt",
     "click | button: Export conversation",
-    "click | menuitem: YAML…",
+    "click | menuitem: Save as YAML…",
     "downloaded | .*yaml",
     "click | button: Export conversation",
-    "click | menuitem: TOML…",
+    "click | menuitem: Save as TOML…",
     "downloaded | .*toml"
    ]
   },
