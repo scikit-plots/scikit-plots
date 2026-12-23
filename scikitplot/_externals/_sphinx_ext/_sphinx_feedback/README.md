@@ -108,8 +108,10 @@ reviewed event of its channel, and there is nothing to regenerate.
 - Blank means no counters (hidden, unknown).
 - An incremental build rewrites the pages whose count changed, even when their source
   did not.
-- A store outside the docs repository (SQLite, a webhook, another repository) is
-  exported into such a folder first with `export` (below).
+- Answers in a repository of their own are cloned into that folder before the build,
+  for example `git clone --depth 1 https://github.com/lab/course-feedback docs/_feedback`
+  as a `post_checkout` job of Read the Docs. A database or a webhook is exported into it
+  with `export` (below).
 
 Automatic placement uses semantic/theme-compatible candidates and falls back to the
 main content/body rather than disappearing on an unknown theme. `.. feedback::` is an
@@ -193,38 +195,68 @@ The package includes a dependency-free ASGI adapter:
 uvicorn _sphinx_ext._sphinx_feedback._service.app:app
 ```
 
-The reusable service defaults to **no storage targets**. A deployment must explicitly
-choose a review/storage mode. SQLite is the deterministic local/private backend:
+Feedback is off until a place is named. One word is enough for a usual site; the names of
+the repositories follow from the address of the site:
 
 ```bash
-FEEDBACK_REVIEW_MODE=sqlite
-FEEDBACK_SQLITE_PATH=/srv/feedback/feedback.sqlite3
-FEEDBACK_ALLOWED_SITE_IDS=my-docs
+FEEDBACK_SITE=https://github.com/lab/course     # answers go to lab/course-feedback
+FEEDBACK_GITHUB_TOKEN=...                       # may open pull requests there, nothing else
+FEEDBACK_ALLOWED_SITE_IDS=course
+```
+
+`FEEDBACK_STORAGE` names another place, and copies after a comma. The first place is the main
+one: an answer is accepted when it is there.
+
+| Place | Answers are kept in | What happens |
+| --- | --- | --- |
+| `github`, `gitlab`, `bitbucket` | `<owner>/<site>-feedback`, a folder for each channel | a pull request for each answer |
+| `github:lab`, `github:lab/answers`, `gitlab:https://git.example.org/lab/answers` | the same name of another owner; this repository; one on your own server | the same |
+| `site@main:docs/_feedback/{channel}` | a folder in the repository of the site | the same |
+| `sqlite`, `sqlite:/srv/feedback.sqlite3` | a database file | no network at all |
+| `/srv/feedback` | a folder on this server, under Git | a commit for each answer, no network |
+| `https://ingest.example.org/v1/events` | another service | a signed request for each answer |
+| `off` | nowhere | every answer is refused, whatever else is set |
+
+Every repository can have a branch and a folder, `github:lab/answers@main:all/{site_id}/{channel}`.
+What comes after the first place depends on what it is:
+
+- **A Git platform is a copy that the main repository fills by itself**, with one small job
+  ([how](../../../../maintenances/_externals/_sphinx_ext/_notes/STORAGE.md#how-a-copy-is-filled)).
+  `FEEDBACK_STORAGE=github, gitlab` means `lab/course-feedback` and
+  `lab/course-feedback-backup`. The service has no key for the copy and does not write to it:
+  every answer is a proposal that a person merges, and nobody wants to merge it twice.
+- **A database, a folder or another service gets each answer along with the main place**,
+  within `FEEDBACK_MIRROR_TIMEOUT_SECONDS` or not at all.
+
+Look at it before you switch it on. This writes nothing:
+
+```bash
+python -m _sphinx_ext._sphinx_feedback check-provider
 ```
 
 `FEEDBACK_ALLOWED_SITE_IDS` is an optional exact server-side allowlist. It prevents a
 direct client from changing the browser-supplied `site_id` to pollute another logical
 site; any other `site_id` is answered with `422 site_not_allowed`. Blank accepts any
-site with a static topology; with routes (below) it defaults to the routed sites.
+site; with routes (below) it defaults to the routed sites.
 
 ## Routing by site and channel
 
-`FEEDBACK_ROUTES_FILE` names a route table (contract `page.feedback-routes.v1`) that
-decides, per event, where the feedback of one site and one docs channel is stored. It
-replaces `FEEDBACK_STORAGE_TARGETS` and the one-target shorthands: setting any of them
+One service can take the answers of many sites. `FEEDBACK_ROUTES_FILE` names a route table
+(contract `page.feedback-routes.v1`) that decides, per event, where the answers of one site
+and one docs channel are kept. It replaces `FEEDBACK_STORAGE` and `FEEDBACK_SITE`: one of them
 beside it stops the service at start, so no setting is silently ignored.
 
 ```json
 {
   "contract": "page.feedback-routes.v1",
   "routes": [
+    {"id": "course", "site_id": "course", "channels": ["*"],
+     "site": "https://github.com/lab/course"},
     {"id": "docs-dev", "site_id": "my-docs", "channels": ["dev"],
-     "storage": [{"id": "review", "provider": "github", "role": "primary",
-                  "repo": "org/my-docs", "paths": {"feedback": "feedback/dev"}}]},
+     "site": "https://github.com/org/my-docs",
+     "storage": "site@main:docs/_feedback/{channel}"},
     {"id": "docs-releases", "site_id": "my-docs", "channels": ["*"],
-     "storage": [{"id": "review", "provider": "github", "role": "primary",
-                  "repo": "org/my-docs-feedback", "branch": "main",
-                  "paths": {"feedback": "{site_id}/{channel}"}}]}
+     "site": "https://github.com/org/my-docs", "storage": ["github", "gitlab"]}
   ]
 }
 ```
@@ -232,22 +264,23 @@ beside it stops the service at start, so no setting is silently ignored.
 - Routes are tried in file order; the first whose `site_id` matches and whose channel
   pattern matches wins. `*` matches one or more channel characters. A pattern that an
   earlier route always wins is refused.
-- `repo`, `branch`, `database`, `repository_path`, `url` and `paths.feedback` may use
-  `{site_id}` and `{channel}`: a folder per channel, a branch per channel (for example a
-  maintenance branch), or a repository per site are the same mechanism.
+- `site` and `storage` are the two settings above, for one route. One of them is needed.
+- The folder of a word may use `{site_id}` and `{channel}`. So may `repo`, `branch`,
+  `database`, `repository_path`, `url` and `paths.feedback` of a target that is
+  [written out](#storage-providers).
 - A site or channel with no route is answered with `422 route_not_found` before the
   request uses rate-limit budget; it is never stored somewhere by default.
-- Each route is rendered for one sample channel at start and must pass every target rule
-  and the review mode. A channel that still renders an invalid target (a name too long,
+- Each route is rendered for one sample channel at start and must pass every target rule.
+  A channel that still renders an invalid target (a name too long,
   say) is answered with `503`, code `route_target_invalid`, and nothing is stored.
 - The table is public data: credentials are named by `token_env`, never written in it.
-  `custom` targets cannot be routed (their adapter is imported once at start).
 
 The Scikit-Plots proxy ships `page_feedback_routes.json`: feedback on
 `scikit-plots.github.io` (`scikit-plots`) opens a pull request in
 `scikit-plots/scikit-plots`, feedback on `scikit-plots-learn.readthedocs.io`
 (`scikit-plots-learn`) one in `scikit-plots/learn`, each under
-`docs/source/_feedback/<channel>`. A Space that sets its own topology uses that instead.
+`docs/source/_feedback/<channel>`. A Space that sets one of the three settings uses that
+instead.
 
 ## Supporting any site
 
@@ -298,14 +331,13 @@ non-empty revision must match exactly. An explicitly configured empty manifest a
 zero pages; it never falls back to unrestricted mode. The manifest is server-side policy,
 not participant identity.
 
-SQLite mode is local-only: every configured target must use SQLite, so selecting the
-local/private mode cannot silently acquire a network mirror. SQLite uses WAL, full
+SQLite uses WAL, full
 synchronization, a bounded busy timeout, lock-aware first-open initialization, and an
 idempotent primary key on the event nonce. Readback cross-checks the stored feedback ID,
 site/channel/page index metadata, request commitment, and canonical event JSON before
 aggregation. The database records its schema version (`PRAGMA user_version`, now 2);
 a file written by an older store is refused with that reason rather than half-read, so
-point `FEEDBACK_SQLITE_PATH` at a new file after upgrading.
+name a new file after upgrading.
 No participant, network-identity, or timestamp column is stored by this provider.
 
 GitHub pull-request review is implemented as the external reviewed provider. Its
@@ -332,16 +364,14 @@ the event file. Those are the reviewed-change guarantees, so there is no native 
 Deliver feedback to the Hub through `webhook` (a receiver that writes there, with its own
 review policy) or `custom`.
 
-Provider topology is deliberately simple: exactly one primary is authoritative; zero
-or more mirrors are durability-only. Mirrors fan out concurrently and are bounded by
-`FEEDBACK_MIRROR_TIMEOUT_SECONDS` (8 seconds by default); a primary success plus mirror
-failure/timeout is accepted with a degraded mirror receipt. If the parent request is
-cancelled after primary acceptance, unfinished mirror tasks are cancelled and joined rather
-than left detached. A primary failure is never converted into success by a mirror. Provider
-paths derive from a digest of
-`site_id + page_id`, not a browser-controlled repository path. The convenience GitHub
-environment shorthand keeps review links private by default; deployments that intentionally
-want public provider links can opt in with an explicit storage-target registry.
+Exactly one place is the main one. Mirrors (a database, a folder or another service after it)
+fan out concurrently and are bounded by `FEEDBACK_MIRROR_TIMEOUT_SECONDS` (8 seconds by
+default); a primary success plus mirror failure/timeout is accepted with a degraded mirror
+receipt. If the parent request is cancelled after primary acceptance, unfinished mirror tasks
+are cancelled and joined rather than left detached. A primary failure is never converted into
+success by a mirror. Provider paths derive from a digest of `site_id + page_id`, not a
+browser-controlled repository path. A word keeps review links private; a target that is
+written out can show them with `expose_links`.
 
 For cross-origin static sites, configure an exact `FEEDBACK_ALLOWED_ORIGINS` allowlist.
 `FEEDBACK_ORIGIN_POLICY` (same values as `feedback_endpoint_policy`, default `strict`)
@@ -400,24 +430,23 @@ policy says.
 
 ## Storage providers
 
-Exactly one primary is authoritative; up to four mirrors are durability-only. Configure
-with `FEEDBACK_STORAGE_TARGETS` (a JSON list), a one-target shorthand, or per site and
-channel with routes (above).
+[Words](#standalone-service) say what a usual site needs. For the rest, `FEEDBACK_STORAGE` and
+the `storage` of a route also take a list of targets that are written out: exactly one
+`primary` and up to four `mirror`s.
 
-| Provider | Where events go | Network | Shorthand (`FEEDBACK_REVIEW_MODE` + env) |
+| Provider | Where events go | Network | In one word |
 | --- | --- | --- | --- |
-| `sqlite` | one SQLite file | none | `sqlite` + `FEEDBACK_SQLITE_PATH` |
-| `git` | one commit per event in a local working tree | none | `local` + `FEEDBACK_GIT_REPOSITORY_PATH` (+ `FEEDBACK_GIT_PATH`) |
-| `github` | branch + reviewed pull request on github.com or GitHub Enterprise | HTTPS | `provider-pr` + `FEEDBACK_GITHUB_REPOSITORY` (+ `FEEDBACK_GITHUB_API_URL`) |
-| `gitlab` | branch + merge request on gitlab.com or self-managed GitLab | HTTPS | `provider-pr` + `FEEDBACK_STORAGE_TARGETS` |
-| `bitbucket` | branch + pull request on Bitbucket Cloud, or on Bitbucket Data Center (`api_url`) | HTTPS | `provider-pr` + `FEEDBACK_STORAGE_TARGETS` |
-| `webhook` | HMAC-signed POST to any receiver | HTTP(S) | `custom` + `FEEDBACK_WEBHOOK_URL` (+ `FEEDBACK_WEBHOOK_ALLOW_HTTP`) |
-| `custom` | your own Python adapter (`factory: "pkg.mod:make"`) | yours | `custom` + `FEEDBACK_STORAGE_TARGETS` |
-| `huggingface` | not supported: refused at start (reason above) | | use `webhook` or `custom` |
+| `github` | branch + reviewed pull request on github.com or GitHub Enterprise | HTTPS | `github`, `github:https://ghe.example/lab/answers` |
+| `gitlab` | branch + merge request on gitlab.com or self-managed GitLab | HTTPS | `gitlab`, `gitlab:https://git.example.org/lab/answers` |
+| `bitbucket` | branch + pull request on Bitbucket Cloud, or on Bitbucket Data Center (`api_url`) | HTTPS | `bitbucket` (Cloud) |
+| `sqlite` | one SQLite file | none | `sqlite:/srv/feedback.sqlite3` |
+| `git` | one commit per event in a local working tree | none | `/srv/feedback` |
+| `webhook` | HMAC-signed POST to any receiver | HTTP(S) | `https://ingest.example.org/v1/events` |
+| `custom` | your own Python adapter (`factory: "pkg.mod:make"`) | yours | – |
+| `huggingface` | a copy only (reason above) | | `github, huggingface` |
 
-Review modes bind provider families: `sqlite` (all SQLite), `local` (all SQLite or git:
-the service makes no network request), `provider-pr` (primary opens a reviewed
-pull/merge request), `custom` (any implemented provider). Each target accepts only its own
+A mirror on `github`, `gitlab` or `bitbucket` is refused: it would open a second review for
+every answer. Write the platform as a second word instead. Each target accepts only its own
 keys, so a key meant for another provider fails at start instead of being ignored:
 
 ```json
@@ -449,8 +478,8 @@ certificate comes from a private CA is trusted by setting `SSL_CERT_FILE` (or
 default CA bundle, so it must also hold the CAs of every other host the service reaches
 (a GitHub or webhook target, say); certificate verification is never disabled. Review
 URLs must be on the forge's own host and under the configured repository. `git` needs an absolute `repository_path` that is the top of a
-working tree; commits use the identity `sphinx-feedback <sphinx-feedback@localhost>` and
-leave pushing to you. `custom` options are short non-secret scalars; secrets come from
+working tree; commits use the identity `sphinx-feedback <sphinx-feedback@localhost>`,
+whatever the server's own Git settings say, and leave pushing to you. `custom` options are short non-secret scalars; secrets come from
 `token_env`. The adapter contract is in `_service/_custom.py`.
 
 ## Webhook delivery and Cloudflare
@@ -512,7 +541,7 @@ counter source, events folder, and the files read, counted and skipped.
 
 ```bash
 python -m scikitplot._externals._sphinx_ext._sphinx_feedback init \
-    --site-id my-docs --endpoint /v1/feedback --mode sqlite
+    --site-id my-docs --endpoint /v1/feedback --site https://github.com/lab/course
 python -m scikitplot._externals._sphinx_ext._sphinx_feedback export \
     --site-id my-docs --channel dev --events review-repo/feedback \
     --sqlite feedback.sqlite3 --out docs/source/_feedback/dev

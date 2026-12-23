@@ -174,7 +174,4 @@ def test_shipped_routes_send_each_sites_feedback_to_its_own_repository():
 
 def test_proxy_defaults_to_the_shipped_routes_only_without_an_operator_topology():
     assert 'with_name("page_feedback_routes.json")' in PROXY_TEXT
-    assert '("FEEDBACK_ROUTES_FILE", *PAGE_FEEDBACK_STATIC_TOPOLOGY_ENVS)' in PROXY_TEXT
-    # The old single-target defaults would conflict with the routes file.
-    assert "FEEDBACK_GITHUB_REPOSITORY" not in PROXY_TEXT
-    assert "FEEDBACK_GITHUB_PATH" not in PROXY_TEXT
+    assert "for name in PAGE_FEEDBACK_PLACE_ENVS" in PROXY_TEXT

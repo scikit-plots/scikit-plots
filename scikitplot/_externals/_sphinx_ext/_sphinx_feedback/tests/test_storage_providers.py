@@ -148,60 +148,6 @@ def test_git_and_custom_target_rules(tmp_path):
         )
 
 
-def test_review_modes_bind_provider_families(tmp_path):
-    git_target = json.dumps(
-        [{"id": "g", "provider": "git", "role": "primary", "repository_path": str(tmp_path)}]
-    )
-    hook_target = json.dumps(
-        [{"id": "h", "provider": "webhook", "role": "primary", "url": "https://h.example"}]
-    )
-    assert load_service_config(
-        {"FEEDBACK_REVIEW_MODE": "local", "FEEDBACK_STORAGE_TARGETS": git_target}
-    ).primary.provider == "git"
-    with pytest.raises(FeedbackServiceConfigError, match="no network requests"):
-        load_service_config(
-            {"FEEDBACK_REVIEW_MODE": "local", "FEEDBACK_STORAGE_TARGETS": hook_target}
-        )
-    with pytest.raises(FeedbackServiceConfigError, match="provider primary"):
-        load_service_config(
-            {"FEEDBACK_REVIEW_MODE": "provider-pr", "FEEDBACK_STORAGE_TARGETS": git_target}
-        )
-    assert load_service_config(
-        {"FEEDBACK_REVIEW_MODE": "custom", "FEEDBACK_STORAGE_TARGETS": hook_target}
-    ).primary.provider == "webhook"
-
-
-def test_environment_shorthands(tmp_path):
-    local = load_service_config(
-        {"FEEDBACK_REVIEW_MODE": "local", "FEEDBACK_GIT_REPOSITORY_PATH": str(tmp_path)}
-    )
-    assert local.primary.provider == "git"
-    custom = load_service_config(
-        {
-            "FEEDBACK_REVIEW_MODE": "custom",
-            "FEEDBACK_WEBHOOK_URL": "http://ingest.internal/feedback",
-            "FEEDBACK_WEBHOOK_ALLOW_HTTP": "true",
-        }
-    )
-    assert custom.primary.url == "http://ingest.internal/feedback"
-    ghe = load_service_config(
-        {
-            "FEEDBACK_REVIEW_MODE": "provider-pr",
-            "FEEDBACK_GITHUB_REPOSITORY": "org/repo",
-            "FEEDBACK_GITHUB_API_URL": "https://ghe.example/api/v3/",
-        }
-    )
-    assert ghe.primary.api_url == "https://ghe.example/api/v3"
-    with pytest.raises(FeedbackServiceConfigError, match="true or false"):
-        load_service_config(
-            {
-                "FEEDBACK_REVIEW_MODE": "custom",
-                "FEEDBACK_WEBHOOK_URL": "https://h.example",
-                "FEEDBACK_WEBHOOK_ALLOW_HTTP": "maybe",
-            }
-        )
-
-
 # ---------------------------------------------------------------- git
 
 git_missing = shutil.which("git") is None
@@ -217,7 +163,7 @@ def test_git_provider_commits_once_replays_and_refuses_conflicts(tmp_path):
     repo = _git_repo(tmp_path / "feedback-repo")
     service = PageFeedbackService(
         load_service_config(
-            {"FEEDBACK_REVIEW_MODE": "local", "FEEDBACK_GIT_REPOSITORY_PATH": str(repo)}
+            {"FEEDBACK_STORAGE": str(repo)}
         )
     )
     first = asyncio.run(service.submit(request()))
@@ -235,6 +181,41 @@ def test_git_provider_commits_once_replays_and_refuses_conflicts(tmp_path):
 
 
 @pytest.mark.skipif(git_missing, reason="git is not installed")
+def test_an_answer_never_carries_the_name_of_the_operator(tmp_path, monkeypatch):
+    """Whoever starts the server may work with Git, or be a Git hook."""
+    repo, other = _git_repo(tmp_path / "feedback-repo"), _git_repo(tmp_path / "other")
+    settings = tmp_path / "gitconfig"
+    settings.write_text(
+        "[user]\n name = Ada Operator\n email = ada@example.org\n"
+        "[author]\n name = Ada Operator\n email = ada@example.org\n"
+        "[committer]\n name = Ada Operator\n email = ada@example.org\n",
+        encoding="utf-8",
+    )
+    for name, value in {
+        "GIT_CONFIG_GLOBAL": str(settings),
+        "GIT_AUTHOR_NAME": "Ada Operator",
+        "GIT_COMMITTER_EMAIL": "ada@example.org",
+        "GIT_AUTHOR_DATE": "2001-01-01T00:00:00Z",
+        "GIT_DIR": str(other / ".git"),
+        "GIT_WORK_TREE": str(other),
+        "GIT_INDEX_FILE": str(other / ".git" / "index"),
+    }.items():
+        monkeypatch.setenv(name, value)
+    service = PageFeedbackService(load_service_config({"FEEDBACK_STORAGE": str(repo)}))
+    assert asyncio.run(service.submit(request()))["status"] == "accepted"
+    with monkeypatch.context() as plain:
+        for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+            plain.delenv(name)
+        said = subprocess.run(  # noqa: S603,S607
+            ["git", "-C", str(repo), "log", "--format=%an %ae %cn %ce %as"],
+            check=True, capture_output=True, text=True,
+        ).stdout
+        assert not list((other / ".git").glob("objects/??"))
+    assert "Ada" not in said and "ada@" not in said and "2001" not in said
+    assert said.count("sphinx-feedback@localhost") == 2
+
+
+@pytest.mark.skipif(git_missing, reason="git is not installed")
 def test_git_layout_matches_the_github_layout(tmp_path):
     target = StorageTarget(id="t", label="t", provider="git", role="primary", feedback_path="fb")
     event = build_feedback_event(request())
@@ -248,7 +229,7 @@ def test_git_provider_refuses_a_path_inside_another_repository(tmp_path):
     inner.mkdir()
     service = PageFeedbackService(
         load_service_config(
-            {"FEEDBACK_REVIEW_MODE": "local", "FEEDBACK_GIT_REPOSITORY_PATH": str(inner)}
+            {"FEEDBACK_STORAGE": str(inner)}
         )
     )
     with pytest.raises(FeedbackServiceUnavailable) as caught:
@@ -290,8 +271,7 @@ class Receiver:
 def _webhook_service(receiver, *, secret=SECRET, mirror=False):
     targets = [{"id": "hook", "provider": "webhook", "role": "primary", "url": "https://hook.example/in"}]
     env = {
-        "FEEDBACK_REVIEW_MODE": "custom",
-        "FEEDBACK_STORAGE_TARGETS": json.dumps(targets),
+        "FEEDBACK_STORAGE": json.dumps(targets),
     }
     if secret:
         env["FEEDBACK_WEBHOOK_TOKEN"] = secret
@@ -387,7 +367,7 @@ def _custom_service(factory="feedback_test_adapter:make"):
     ]
     return PageFeedbackService(
         load_service_config(
-            {"FEEDBACK_REVIEW_MODE": "custom", "FEEDBACK_STORAGE_TARGETS": json.dumps(targets)}
+            {"FEEDBACK_STORAGE": json.dumps(targets)}
         )
     )
 
@@ -439,9 +419,7 @@ def test_github_enterprise_api_url_and_review_host(tmp_path):
         return reply
 
     env = {
-        "FEEDBACK_REVIEW_MODE": "provider-pr",
-        "FEEDBACK_GITHUB_REPOSITORY": "org/repo",
-        "FEEDBACK_GITHUB_API_URL": "https://ghe.example/api/v3",
+        "FEEDBACK_STORAGE": "github:https://ghe.example/org/repo@main:feedback",
         "FEEDBACK_GITHUB_TOKEN": "server-only",
     }
     service = PageFeedbackService(load_service_config(env), credential_env=env)
@@ -484,12 +462,9 @@ def test_readme_storage_example_is_a_valid_configuration():
     readme = (Path(__file__).resolve().parents[1] / "README.md").read_text("utf-8")
     section = readme.split("## Storage providers", 1)[1].split("\n## ", 1)[0]
     block = section.split("```json", 1)[1].split("```", 1)[0]
-    targets = parse_storage_targets(block)
+    targets = load_service_config({"FEEDBACK_STORAGE": block}).all_targets
     assert [t.provider for t in targets] == ["github", "webhook", "custom"]
-    config = load_service_config(
-        {"FEEDBACK_REVIEW_MODE": "provider-pr", "FEEDBACK_STORAGE_TARGETS": block}
-    )
-    assert config.primary.api_url == "https://ghe.example/api/v3"
+    assert targets[0].api_url == "https://ghe.example/api/v3"
 
 
 @pytest.mark.parametrize("value", ["feedback", 10, 2.5, True, 0])

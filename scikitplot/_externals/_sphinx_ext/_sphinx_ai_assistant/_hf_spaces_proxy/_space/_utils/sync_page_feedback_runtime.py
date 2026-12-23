@@ -24,7 +24,9 @@ TOP_LEVEL_FILES = (
     "_contracts.py",
     "_credentials.py",
     "_network.py",
+    "_places.py",
     "_routes.py",
+    "_stores.py",
 )
 SERVICE_FILES = (
     "__init__.py",
@@ -44,7 +46,8 @@ SERVICE_FILES = (
 
 
 #: Also carried by AI Learn, which a site may use without page feedback.
-LEARN_COPY = SPHINX_EXT / "_sphinx_ai_learn" / "_credentials.py"
+LEARN = SPHINX_EXT / "_sphinx_ai_learn"
+LEARN_FILES = ("_credentials.py", "_stores.py")
 
 
 def sync(source: Path = SOURCE, dest: Path = DEST) -> None:
@@ -70,6 +73,12 @@ def sync(source: Path = SOURCE, dest: Path = DEST) -> None:
         shutil.copyfile(source / "_service" / name, dest / "_service" / name)
 
 
+def sync_learn(source: Path = SOURCE, dest: Path = LEARN) -> None:
+    """Copy the files that AI Learn shares with page feedback."""
+    for name in LEARN_FILES:
+        shutil.copyfile(source / name, dest / name)
+
+
 if __name__ == "__main__":
     sync()
-    shutil.copyfile(SOURCE / "_credentials.py", LEARN_COPY)
+    sync_learn()

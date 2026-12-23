@@ -204,8 +204,10 @@ feedback_counter_source = "embedded"
 # merged (pages/<digest>/<feedback id>.json), so it is the complete reviewed
 # set: a page with no event shows 0 / 0, and a channel with no folder yet
 # shows 0 everywhere. Events of other sites or channels in it are skipped.
-# It may not leave this directory. A store that is not a folder of this
-# repository (SQLite, another repository) is exported into one first:
+# It may not leave this directory. Answers in a repository of their own are
+# cloned into it before the build:
+#   git clone --depth 1 https://github.com/lab/course-feedback docs/source/_feedback
+# A database is exported into it:
 #   python -m scikitplot._externals._sphinx_ext._sphinx_feedback export \
 #       --site-id my-docs --channel dev --sqlite feedback.sqlite3 \
 #       --out docs/source/_feedback/dev
@@ -251,28 +253,30 @@ feedback_events_dir = ""
 # Generate both halves for your site, validated:
 #
 #   python -m scikitplot._externals._sphinx_ext._sphinx_feedback init \
-#       --site-id my-docs --endpoint /v1/feedback --mode sqlite
+#       --site-id my-docs --endpoint /v1/feedback --site https://github.com/lab/course
 #
 # Standalone ASGI adapter shipped with the extension:
 #
 #   uvicorn scikitplot._externals._sphinx_ext._sphinx_feedback._service.app:app
 #
-# Where events go (pick one FEEDBACK_REVIEW_MODE):
+# Where answers are kept. The address of the repository of the site is enough:
 #
-#   sqlite       FEEDBACK_SQLITE_PATH=/srv/feedback/feedback.sqlite3
-#   local        FEEDBACK_GIT_REPOSITORY_PATH=/srv/feedback/repo   (a commit per
-#                event; no network at all)
-#   provider-pr  FEEDBACK_GITHUB_REPOSITORY=org/repo  (+ FEEDBACK_GITHUB_API_URL
-#                for GitHub Enterprise; token FEEDBACK_GITHUB_TOKEN), or
-#                FEEDBACK_STORAGE_TARGETS with "gitlab" (gitlab.com or
-#                self-managed via "api_url"; FEEDBACK_GITLAB_TOKEN) or
-#                "bitbucket" (Bitbucket Cloud, or Data Center with "api_url":
-#                "https://<host>[/<context>]/rest/api/1.0"; FEEDBACK_BITBUCKET_TOKEN)
-#   custom       FEEDBACK_WEBHOOK_URL=https://ingest.example/v1/events  (+ signing
-#                secret FEEDBACK_WEBHOOK_TOKEN): Cloudflare Worker + D1 (reference
-#                receiver in _service/receivers/), GitLab/Bitbucket pipelines,
-#                intranet systems; or FEEDBACK_STORAGE_TARGETS with a "custom"
-#                Python adapter
+#   FEEDBACK_SITE=https://github.com/lab/course     # -> lab/course-feedback
+#   FEEDBACK_GITHUB_TOKEN=...                       # its key, in the secret store
+#
+# Another place, in one word; more after a comma are copies:
+#
+#   FEEDBACK_STORAGE=github, gitlab                 # and lab/course-feedback-backup
+#   FEEDBACK_STORAGE=site@main:docs/_feedback/{channel}      # a folder of the site
+#   FEEDBACK_STORAGE=gitlab:https://git.example.org/lab/answers   # an own server
+#   FEEDBACK_STORAGE=sqlite:/srv/feedback/feedback.sqlite3   # no network
+#   FEEDBACK_STORAGE=/srv/feedback/repo             # a commit per event, no network
+#   FEEDBACK_STORAGE=https://ingest.example/v1/events        # (+ signing secret
+#       FEEDBACK_WEBHOOK_TOKEN): Cloudflare Worker + D1 (reference receiver in
+#       _service/receivers/), pipelines, intranet systems
+#   FEEDBACK_STORAGE=[{"id": ..., "provider": ...}]  # written out, for a Python
+#       adapter of your own or a Bitbucket Data Center (README, "Storage providers")
+#   FEEDBACK_ROUTES_FILE=/srv/feedback/routes.json  # instead: many sites, one service
 #
 # Common settings:
 #
@@ -291,8 +295,7 @@ feedback_events_dir = ""
 #   python -m scikitplot._externals._sphinx_ext._sphinx_feedback check-provider
 #
 # Counters: a merged review adds an event file that the next build counts
-# (feedback_events_dir); a store outside the docs repository is exported
-# into that folder first with the "export" command (section 6).
+# (feedback_events_dir, section 6).
 #
 # On the Scikit-Plots Hugging Face proxy the same FEEDBACK_ALLOWED_SITE_IDS
 # variable overrides its default, and ALLOWED_ORIGINS adds browser origins.

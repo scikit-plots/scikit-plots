@@ -33,8 +33,7 @@
 //   database_id = "<from wrangler d1 create>"
 //
 // Service side:
-//   FEEDBACK_REVIEW_MODE=custom
-//   FEEDBACK_WEBHOOK_URL=https://page-feedback-ingest.<account>.workers.dev/v1/events
+//   FEEDBACK_STORAGE=https://page-feedback-ingest.<account>.workers.dev/v1/events
 //   FEEDBACK_WEBHOOK_TOKEN=<secret>
 //
 // Counters: export the reviewed rows with

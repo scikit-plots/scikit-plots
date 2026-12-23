@@ -106,7 +106,7 @@ class SQLiteFeedbackStore:
                 raise sqlite3.DatabaseError(
                     f"feedback database {self.path.name!r} has schema version "
                     f"{version}; this store reads version {SCHEMA_VERSION} only. "
-                    "Point FEEDBACK_SQLITE_PATH at a new file."
+                    "Name a new file: FEEDBACK_STORAGE=sqlite:<file>."
                 )
             if version == 0:
                 for statement in _SCHEMA:

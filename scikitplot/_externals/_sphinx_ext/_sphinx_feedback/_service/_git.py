@@ -21,9 +21,10 @@ different content it is a conflict. Nothing is ever overwritten.
 checked with ``git rev-parse --show-toplevel``, so a typo cannot commit into
 an enclosing repository. The commit names only the event file
 (``git commit -- <path>``), leaving anything else staged in that tree alone.
-Commits use a fixed identity and ``commit.gpgsign=false`` so a server's
-global signing configuration cannot block on a passphrase; repository hooks
-still run. A per-repository thread lock serializes writers in one process,
+Commits use a fixed identity, whatever the server's own Git settings and
+variables say: an answer must never carry the name of the operator. With
+``commit.gpgsign=false`` a global signing configuration cannot block on a
+passphrase; repository hooks still run. A per-repository thread lock serializes writers in one process,
 and git's own ``index.lock`` (retried for a bounded time) serializes
 processes.
 """
@@ -31,6 +32,7 @@ processes.
 from __future__ import annotations
 
 import os
+import re
 import subprocess  # noqa: S404 - fixed argument vectors, no shell
 import tempfile
 import threading
@@ -50,6 +52,12 @@ from ._config import StorageTarget
 from ._github import ProviderWriteError, _event_content_matches
 
 GIT_AUTHOR = ("sphinx-feedback", "sphinx-feedback@localhost")
+#: Variables that name another repository or person than this module does. A server
+#: that is started by a Git hook, or by somebody who works with Git, has them.
+_FOREIGN_ENV = re.compile(
+    r"GIT_(?:(?:AUTHOR|COMMITTER)_\w+|DIR|WORK_TREE|COMMON_DIR|INDEX_FILE|PREFIX"
+    r"|NAMESPACE|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES)\Z"
+)
 _COMMAND_TIMEOUT_SECONDS = 30.0
 _LOCK_RETRY_SECONDS = 10.0
 _LOCKS: dict[str, threading.Lock] = {}
@@ -63,19 +71,11 @@ def event_relative_path(target: StorageTarget, event: dict[str, Any]) -> str:
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
-    command = [
-        "git",
-        "-c",
-        f"user.name={GIT_AUTHOR[0]}",
-        "-c",
-        f"user.email={GIT_AUTHOR[1]}",
-        "-c",
-        "commit.gpgsign=false",
-        "-C",
-        str(repo),
-        *args,
-    ]
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    command = ["git", "-c", "commit.gpgsign=false", "-C", str(repo), *args]
+    env = {k: v for k, v in os.environ.items() if not _FOREIGN_ENV.match(k)}
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    for role in ("AUTHOR", "COMMITTER"):
+        env[f"GIT_{role}_NAME"], env[f"GIT_{role}_EMAIL"] = GIT_AUTHOR
     deadline = time.monotonic() + _LOCK_RETRY_SECONDS
     while True:
         try:

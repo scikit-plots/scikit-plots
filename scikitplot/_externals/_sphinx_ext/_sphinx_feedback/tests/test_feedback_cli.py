@@ -165,13 +165,14 @@ def test_init_prints_settings_the_build_accepts(capsys):
                 "--site-id", "intranet-docs",
                 "--endpoint", "http://feedback.internal:8080/v1/feedback",
                 "--policy", "private-network",
-                "--mode", "local",
+                "--storage", "/srv/feedback",
                 "--site-origin", "http://docs.internal:8000",
             ]
         )
         == 0
     )
     out = capsys.readouterr().out
+    assert "FEEDBACK_STORAGE=/srv/feedback" in out
     assert "FEEDBACK_ORIGIN_POLICY=private-network" in out
     assert "FEEDBACK_ALLOWED_ORIGINS=http://docs.internal:8000" in out
     namespace: dict = {"extensions": []}
@@ -182,6 +183,25 @@ def test_init_prints_settings_the_build_accepts(capsys):
     normalized = validate_config(SimpleNamespace(release="1.2.0", **values))
     assert normalized["endpoint"] == "http://feedback.internal:8080/v1/feedback"
     assert normalized["channel"] == "1.2"
+
+
+def test_init_needs_only_the_address_of_the_site(capsys):
+    """It names the repositories that a person has to create, and the key to set."""
+    assert main(["init", "--site-id", "course", "--endpoint", "/v1/feedback",
+                 "--site", "https://gitlab.com/lab/course", "--storage", "gitlab, github", "--format", "env"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "# --- feedback service environment (generated) ---",
+        "FEEDBACK_SITE=https://gitlab.com/lab/course",
+        "FEEDBACK_STORAGE=gitlab, github",
+        "# GitLab: lab/course-feedback",
+        "# copy: GitHub: lab/course-feedback-backup",
+        "# FEEDBACK_GITLAB_TOKEN=...   (secret store, never conf.py)",
+        "FEEDBACK_ALLOWED_SITE_IDS=course",
+    ]
+    assert main(["init", "--site-id", "course", "--endpoint", "/v1/feedback", "--site", "https://github.com/lab/course"]) == 0
+    assert "# GitHub: lab/course-feedback\n" in capsys.readouterr().out
+    assert main(["init", "--site-id", "course", "--endpoint", "/v1/feedback", "--storage", "github"]) == 2
+    assert "give its address as 'site'" in capsys.readouterr().err
 
 
 def test_init_writes_a_fixed_channel_that_the_build_accepts(capsys):
@@ -221,14 +241,15 @@ def test_check_provider_runs_read_only_lookups_against_each_forge(tmp_path):
 
     gitlab_repo, bitbucket_repo = Repo(), Repo()
     gitlab, bitbucket = GitLabFake(gitlab_repo), BitbucketFake(bitbucket_repo)
-    targets = [
-        {"id": "gl", "provider": "gitlab", "role": "primary", "repo": GitLabFake.project},
-        {"id": "bb", "provider": "bitbucket", "role": "mirror", "repo": BitbucketFake.project},
-        {"id": "hook", "provider": "webhook", "role": "mirror", "url": "https://h.example/x"},
+    routes = [
+        {"id": "docs", "site_id": "docs", "channels": ["*"],
+         "storage": [f"gitlab:{GitLabFake.project}", "github:lab/backup", "https://h.example/x"]},
+        {"id": "learn", "site_id": "learn", "channels": ["*"], "storage": f"bitbucket:{BitbucketFake.project}"},
     ]
+    file = tmp_path / "routes.json"
+    file.write_text(json.dumps({"contract": "page.feedback-routes.v1", "routes": routes}), encoding="utf-8")
     env = {
-        "FEEDBACK_REVIEW_MODE": "provider-pr",
-        "FEEDBACK_STORAGE_TARGETS": json.dumps(targets),
+        "FEEDBACK_ROUTES_FILE": str(file),
         "FEEDBACK_GITLAB_TOKEN": "t",
         "FEEDBACK_BITBUCKET_TOKEN": "t",
     }
@@ -241,7 +262,8 @@ def test_check_provider_runs_read_only_lookups_against_each_forge(tmp_path):
             return await check_targets(load_service_config(env), env, client=client)
 
     results = asyncio.run(run())
-    assert [(r[0], r[1]) for r in results] == [("gl", "ok"), ("bb", "ok"), ("hook", "skip")]
+    assert [(r[0], r[1]) for r in results] == [
+        ("docs/gitlab", "ok"), ("docs/webhook", "skip"), ("docs/copy", "skip"), ("learn/bitbucket", "ok")]
     writes = [c for c in gitlab.calls + bitbucket.calls if c[0] != "GET"]
     assert writes == []
 
@@ -262,8 +284,7 @@ def test_check_provider_checks_bitbucket_data_center_read_only():
          "repo": BitbucketDataCenterFake.project, "api_url": DC_API},
     ]
     env = {
-        "FEEDBACK_REVIEW_MODE": "provider-pr",
-        "FEEDBACK_STORAGE_TARGETS": json.dumps(targets),
+        "FEEDBACK_STORAGE": json.dumps(targets),
         "FEEDBACK_BITBUCKET_TOKEN": "server-only",
     }
 

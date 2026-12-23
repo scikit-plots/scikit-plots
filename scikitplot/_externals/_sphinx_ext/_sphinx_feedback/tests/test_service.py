@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
@@ -65,17 +66,25 @@ def target(**overrides):
     return data
 
 
-def test_disabled_service_is_default_and_has_no_targets():
-    cfg = load_service_config({})
-    assert cfg.review_mode == "disabled"
-    assert cfg.targets == ()
+@pytest.mark.parametrize("env", [
+    {},
+    {"FEEDBACK_STORAGE": " "},
+    {"FEEDBACK_STORAGE": "off"},
+    {"FEEDBACK_STORAGE": "Off", "FEEDBACK_SITE": "https://github.com/org/docs"},
+    {"FEEDBACK_STORAGE": "off", "FEEDBACK_ROUTES_FILE": "/none.json"},
+])
+def test_feedback_is_off_until_a_place_is_named(env):
+    cfg = load_service_config(env)
+    assert cfg.routes is None
+    assert cfg.all_targets == ()
+    with pytest.raises(FeedbackServiceUnavailable) as caught:
+        asyncio.run(PageFeedbackService(cfg).submit(request()))
+    assert caught.value.code == "feedback_disabled"
 
 
-def test_disabled_mode_accepts_explicit_empty_target_json():
-    cfg = load_service_config(
-        {"FEEDBACK_REVIEW_MODE": "disabled", "FEEDBACK_STORAGE_TARGETS": "[]"}
-    )
-    assert cfg.targets == ()
+def test_an_empty_list_names_no_place():
+    with pytest.raises(FeedbackServiceConfigError, match="at least one place"):
+        load_service_config({"FEEDBACK_STORAGE": "[]"})
 
 
 def test_storage_target_json_rejects_duplicate_fields():
@@ -85,7 +94,7 @@ def test_storage_target_json_rejects_duplicate_fields():
         '"repo":"org/repo","branch":"main"}]'
     )
     with pytest.raises(FeedbackServiceConfigError, match="duplicate JSON field"):
-        parse_storage_targets(raw)
+        load_service_config({"FEEDBACK_STORAGE": raw})
 
 
 def test_sqlite_target_rejects_network_only_configuration():
@@ -108,27 +117,13 @@ def test_sqlite_target_rejects_network_only_configuration():
             parse_storage_targets([{**base, **extra}])
 
 
-def test_sqlite_review_mode_is_strictly_local_only(tmp_path):
-    raw = json.dumps(
-        [
-            {
-                "id": "primary",
-                "label": "SQLite",
-                "authority": "feedback",
-                "provider": "sqlite",
-                "role": "primary",
-                "database": str(tmp_path / "feedback.db"),
-            },
-            target(id="github-mirror", role="mirror"),
-        ]
-    )
-    with pytest.raises(FeedbackServiceConfigError, match="local-only"):
-        load_service_config(
-            {
-                "FEEDBACK_REVIEW_MODE": "sqlite",
-                "FEEDBACK_STORAGE_TARGETS": raw,
-            }
-        )
+@pytest.mark.parametrize("provider", ["github", "gitlab", "bitbucket"])
+def test_a_mirror_on_a_git_platform_is_refused_with_the_way_out(provider):
+    """It would open a second review for every answer, and nobody merges both."""
+    targets = [target(), target(id="second", provider=provider, role="mirror", repo="org/other", token_env=None)]
+    with pytest.raises(FeedbackServiceConfigError, match="second review for every answer") as caught:
+        load_service_config({"FEEDBACK_STORAGE": json.dumps(targets)})
+    assert "FEEDBACK_STORAGE=github,gitlab" in str(caught.value)
 
 
 def test_invalid_credential_value_fails_closed_without_transport_call():
@@ -140,9 +135,9 @@ def test_invalid_credential_value_fails_closed_without_transport_call():
             parsed.resolve_token({"FEEDBACK_GITHUB_TOKEN": invalid})
 
 
-def test_sqlite_mode_builds_local_primary(tmp_path):
-    cfg = load_service_config({"FEEDBACK_REVIEW_MODE": "sqlite", "FEEDBACK_SQLITE_PATH": str(tmp_path / "f.db")})
-    assert cfg.primary.provider == "sqlite"
+def test_one_word_is_enough_for_a_database(tmp_path):
+    (primary,) = load_service_config({"FEEDBACK_STORAGE": f"sqlite:{tmp_path}/f.db"}).all_targets
+    assert (primary.provider, primary.role, primary.database) == ("sqlite", "primary", f"{tmp_path}/f.db")
 
 
 def test_github_fallback_token_chain_is_server_side():
@@ -219,7 +214,7 @@ def test_storage_target_count_is_bounded():
 )
 def test_security_limits_fail_closed_instead_of_silent_clamping(name, value):
     with pytest.raises(FeedbackServiceConfigError):
-        load_service_config({"FEEDBACK_REVIEW_MODE": "sqlite", name: value})
+        load_service_config({"FEEDBACK_STORAGE": "sqlite", name: value})
 
 
 def test_sqlite_accept_replay_and_conflict(tmp_path):
@@ -283,7 +278,7 @@ def test_sqlite_schema_has_no_participant_identity_or_timestamp_columns(tmp_path
 
 
 def test_page_feedback_service_sqlite_roundtrip(tmp_path):
-    cfg = load_service_config({"FEEDBACK_REVIEW_MODE": "sqlite", "FEEDBACK_SQLITE_PATH": str(tmp_path / "f.db")})
+    cfg = load_service_config({"FEEDBACK_STORAGE": f"sqlite:{tmp_path}/f.db"})
     service = PageFeedbackService(cfg)
     first = asyncio.run(service.submit(request()))
     second = asyncio.run(service.submit(request()))
@@ -303,14 +298,9 @@ def test_unsafe_git_branches_rejected(branch):
         parse_storage_targets([target(branch=branch)])
 
 
-def test_provider_shorthand_is_validated_not_trusted():
-    with pytest.raises(FeedbackServiceConfigError, match="owner/repo"):
-        load_service_config(
-            {
-                "FEEDBACK_REVIEW_MODE": "provider-pr",
-                "FEEDBACK_GITHUB_REPOSITORY": "not a repo",
-            }
-        )
+def test_a_word_is_validated_not_trusted():
+    with pytest.raises(FeedbackServiceConfigError, match="not a place"):
+        load_service_config({"FEEDBACK_STORAGE": "github:not a repo"})
 
 
 def test_unsupported_provider_fails_at_service_configuration_boundary_with_its_reason():
@@ -325,7 +315,7 @@ def test_unsupported_provider_fails_at_service_configuration_boundary_with_its_r
     as_primary = [hf]
     as_mirror = [target(), dict(hf, id="hub", role="mirror")]  # a mirror is never dropped silently
     for targets in (as_primary, as_mirror):
-        env = {"FEEDBACK_REVIEW_MODE": "provider-pr", "FEEDBACK_STORAGE_TARGETS": json.dumps(targets)}
+        env = {"FEEDBACK_STORAGE": json.dumps(targets)}
         with pytest.raises(FeedbackServiceConfigError, match="feedback provider huggingface is not supported") as caught:
             load_service_config(env)
         assert "no lookup by feedback ID" in str(caught.value)
@@ -334,22 +324,22 @@ def test_unsupported_provider_fails_at_service_configuration_boundary_with_its_r
 
 def test_provider_without_an_adapter_is_refused_at_dispatch_too(tmp_path):
     cfg = load_service_config(
-        {"FEEDBACK_REVIEW_MODE": "sqlite", "FEEDBACK_SQLITE_PATH": str(tmp_path / "f.db")}
+        {"FEEDBACK_STORAGE": f"sqlite:{tmp_path}/f.db"}
     )
     service = PageFeedbackService(cfg, credential_env={"FEEDBACK_HF_TOKEN": "token"})
-    hf = parse_storage_targets([target(provider="huggingface", token_env=["FEEDBACK_HF_TOKEN"])])[0]
+    hf = dataclasses.replace(parse_storage_targets([target()])[0], provider="huggingface")
     item = request()
     event = build_feedback_event(item)
     with pytest.raises(FeedbackServiceUnavailable, match="'huggingface' has no adapter") as caught:
         asyncio.run(
-            service._write_target(hf, request=item, event=event, request_hash=feedback_request_hash(item))
+            service._write_target(hf, route_id="storage", event=event, request_hash=feedback_request_hash(item))
         )
     assert caught.value.code == "provider_not_implemented"
 
 
 def test_primary_provider_receipt_status_is_fail_closed(tmp_path, monkeypatch):
     cfg = load_service_config(
-        {"FEEDBACK_REVIEW_MODE": "sqlite", "FEEDBACK_SQLITE_PATH": str(tmp_path / "f.db")}
+        {"FEEDBACK_STORAGE": f"sqlite:{tmp_path}/f.db"}
     )
     service = PageFeedbackService(cfg)
 
@@ -364,10 +354,8 @@ def test_primary_provider_receipt_status_is_fail_closed(tmp_path, monkeypatch):
 def test_mirrors_run_concurrently_and_timeout_as_degraded(tmp_path):
     cfg = load_service_config(
         {
-            "FEEDBACK_REVIEW_MODE": "sqlite",
-            "FEEDBACK_SQLITE_PATH": str(tmp_path / "primary.db"),
             "FEEDBACK_MIRROR_TIMEOUT_SECONDS": "0.5",
-            "FEEDBACK_STORAGE_TARGETS": json.dumps(
+            "FEEDBACK_STORAGE": json.dumps(
                 [
                     {
                         "id": "primary", "label": "Primary", "authority": "feedback",
@@ -430,14 +418,13 @@ def test_storage_targets_pathological_integer_is_wrapped_as_config_error():
           '"provider":"sqlite","role":"primary","database":"feedback.db",' \
           '"unexpected":' + "9" * 5000 + '}]'
     with pytest.raises(FeedbackServiceConfigError, match="not valid JSON"):
-        parse_storage_targets(raw)
+        load_service_config({"FEEDBACK_STORAGE": raw})
 
 
 def test_invalid_mirror_receipt_is_reported_degraded(tmp_path, monkeypatch):
     cfg = load_service_config(
         {
-            "FEEDBACK_REVIEW_MODE": "sqlite",
-            "FEEDBACK_STORAGE_TARGETS": json.dumps(
+            "FEEDBACK_STORAGE": json.dumps(
                 [
                     {
                         "id": "primary", "label": "Primary", "authority": "feedback",
@@ -470,19 +457,13 @@ def test_invalid_mirror_receipt_is_reported_degraded(tmp_path, monkeypatch):
 def test_storage_target_json_has_explicit_size_bound():
     raw = '[{"id":"primary","label":"' + ("x" * (64 * 1024)) + '"}]'
     with pytest.raises(FeedbackServiceConfigError, match="64 KiB"):
-        parse_storage_targets(raw)
+        load_service_config({"FEEDBACK_STORAGE": raw})
 
 
-def test_github_environment_shorthand_does_not_expose_review_link_by_default():
-    cfg = load_service_config(
-        {
-            "FEEDBACK_REVIEW_MODE": "provider-pr",
-            "FEEDBACK_GITHUB_REPOSITORY": "org/repo",
-        }
-    )
-    assert cfg.primary is not None
-    assert cfg.primary.provider == "github"
-    assert cfg.primary.expose_links is False
+def test_a_word_does_not_expose_the_review_link():
+    (primary,) = load_service_config({"FEEDBACK_STORAGE": "github:org/repo"}).all_targets
+    assert primary.provider == "github"
+    assert primary.expose_links is False
 
 
 @pytest.mark.parametrize(
@@ -516,8 +497,8 @@ def test_literal_secret_rejection_is_explicit_before_unknown_field_handling():
 
 
 def test_storage_target_json_rejects_invalid_unicode_before_json_parse():
-    with pytest.raises(FeedbackServiceConfigError, match="invalid Unicode"):
-        parse_storage_targets("[\ud800]")
+    with pytest.raises(FeedbackServiceConfigError, match="not valid JSON"):
+        load_service_config({"FEEDBACK_STORAGE": "[\ud800]"})
 
 
 def test_sqlite_events_validate_site_id_and_fail_closed_on_noncanonical_tamper(tmp_path):
@@ -550,8 +531,7 @@ def test_sqlite_events_validate_site_id_and_fail_closed_on_noncanonical_tamper(t
 def test_server_side_site_allowlist_rejects_foreign_site_before_storage(tmp_path):
     cfg = load_service_config(
         {
-            "FEEDBACK_REVIEW_MODE": "sqlite",
-            "FEEDBACK_SQLITE_PATH": str(tmp_path / "f.db"),
+            "FEEDBACK_STORAGE": f"sqlite:{tmp_path}/f.db",
             "FEEDBACK_ALLOWED_SITE_IDS": "docs,api-docs",
         }
     )
@@ -567,7 +547,7 @@ def test_allowed_site_ids_are_strict_bounded_and_canonical():
         with pytest.raises(FeedbackServiceConfigError):
             load_service_config(
                 {
-                    "FEEDBACK_REVIEW_MODE": "sqlite",
+                    "FEEDBACK_STORAGE": "sqlite",
                     "FEEDBACK_ALLOWED_SITE_IDS": value,
                 }
             )
@@ -644,8 +624,7 @@ def test_optional_page_authority_manifest_binds_page_and_revision(tmp_path):
     )
     cfg = load_service_config(
         {
-            "FEEDBACK_REVIEW_MODE": "sqlite",
-            "FEEDBACK_SQLITE_PATH": str(tmp_path / "f.db"),
+            "FEEDBACK_STORAGE": f"sqlite:{tmp_path}/f.db",
             "FEEDBACK_ALLOWED_SITE_IDS": "docs",
             "FEEDBACK_PAGE_AUTHORITY_FILE": str(manifest),
         }
@@ -688,7 +667,7 @@ def test_page_authority_manifest_rejects_duplicate_noncanonical_and_oversized_sh
     with pytest.raises(FeedbackServiceConfigError, match="duplicate JSON field"):
         load_service_config(
             {
-                "FEEDBACK_REVIEW_MODE": "sqlite",
+                "FEEDBACK_STORAGE": "sqlite",
                 "FEEDBACK_PAGE_AUTHORITY_FILE": str(duplicate),
             }
         )
@@ -706,7 +685,7 @@ def test_page_authority_manifest_rejects_duplicate_noncanonical_and_oversized_sh
     with pytest.raises(FeedbackServiceConfigError, match="already be canonicalized"):
         load_service_config(
             {
-                "FEEDBACK_REVIEW_MODE": "sqlite",
+                "FEEDBACK_STORAGE": "sqlite",
                 "FEEDBACK_PAGE_AUTHORITY_FILE": str(noncanonical),
             }
         )
@@ -716,7 +695,7 @@ def test_page_authority_manifest_rejects_duplicate_noncanonical_and_oversized_sh
     with pytest.raises(FeedbackServiceConfigError, match="unsupported contract"):
         load_service_config(
             {
-                "FEEDBACK_REVIEW_MODE": "sqlite",
+                "FEEDBACK_STORAGE": "sqlite",
                 "FEEDBACK_PAGE_AUTHORITY_FILE": str(wrong_contract),
             }
         )
@@ -730,8 +709,7 @@ def test_explicit_empty_page_authority_manifest_denies_all_pages(tmp_path):
     )
     cfg = load_service_config(
         {
-            "FEEDBACK_REVIEW_MODE": "sqlite",
-            "FEEDBACK_SQLITE_PATH": str(tmp_path / "f.db"),
+            "FEEDBACK_STORAGE": f"sqlite:{tmp_path}/f.db",
             "FEEDBACK_PAGE_AUTHORITY_FILE": str(manifest),
         }
     )
@@ -756,7 +734,7 @@ def test_network_provider_rejects_explicit_empty_credential_alias_list():
 )
 def test_primary_provider_receipt_must_match_provider_event_and_commitment(tmp_path, monkeypatch, bad_receipt):
     cfg = load_service_config(
-        {"FEEDBACK_REVIEW_MODE": "sqlite", "FEEDBACK_SQLITE_PATH": str(tmp_path / "f.db")}
+        {"FEEDBACK_STORAGE": f"sqlite:{tmp_path}/f.db"}
     )
     service = PageFeedbackService(cfg)
 
@@ -776,11 +754,10 @@ def test_github_base_feedback_namespace_is_rejected_at_configuration_time():
 def test_mirror_children_are_cancelled_and_joined_with_parent(tmp_path, monkeypatch):
     cfg = load_service_config(
         {
-            "FEEDBACK_REVIEW_MODE": "provider-pr",
-            "FEEDBACK_STORAGE_TARGETS": json.dumps(
+            "FEEDBACK_STORAGE": json.dumps(
                 [
                     target(id="primary", role="primary"),
-                    target(id="mirror", role="mirror", repo="org/mirror"),
+                    {"id": "mirror", "provider": "sqlite", "role": "mirror"},
                 ]
             ),
             "FEEDBACK_GITHUB_TOKEN": "token",
@@ -793,7 +770,7 @@ def test_mirror_children_are_cancelled_and_joined_with_parent(tmp_path, monkeypa
     # (or refused) in the loop ``asyncio.run`` creates.
     signals = {}
 
-    async def fake_write(target_obj, *, request, event, request_hash, http_client=None):
+    async def fake_write(target_obj, *, route_id, event, request_hash, http_client=None):
         if target_obj.role == "primary":
             return {
                 "status": "accepted",
@@ -827,11 +804,10 @@ def test_mirror_children_are_cancelled_and_joined_with_parent(tmp_path, monkeypa
 def test_independently_cancelled_mirror_is_degraded_not_primary_failure(monkeypatch):
     cfg = load_service_config(
         {
-            "FEEDBACK_REVIEW_MODE": "provider-pr",
-            "FEEDBACK_STORAGE_TARGETS": json.dumps(
+            "FEEDBACK_STORAGE": json.dumps(
                 [
                     target(id="primary", role="primary"),
-                    target(id="mirror", role="mirror", repo="org/mirror"),
+                    {"id": "mirror", "provider": "sqlite", "role": "mirror"},
                 ]
             ),
             "FEEDBACK_GITHUB_TOKEN": "token",
@@ -839,7 +815,7 @@ def test_independently_cancelled_mirror_is_degraded_not_primary_failure(monkeypa
     )
     service = PageFeedbackService(cfg, credential_env={"FEEDBACK_GITHUB_TOKEN": "token"})
 
-    async def fake_write(target_obj, *, request, event, request_hash, http_client=None):
+    async def fake_write(target_obj, *, route_id, event, request_hash, http_client=None):
         if target_obj.role == "mirror":
             raise asyncio.CancelledError()
         return {

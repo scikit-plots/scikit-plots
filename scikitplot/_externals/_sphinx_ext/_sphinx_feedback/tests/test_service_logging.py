@@ -53,8 +53,7 @@ def test_outcomes_are_logged_without_comment_or_credit(
 ):
     config = load_service_config(
         {
-            "FEEDBACK_REVIEW_MODE": "sqlite",
-            "FEEDBACK_SQLITE_PATH": str(tmp_path / "f.sqlite3"),
+            "FEEDBACK_STORAGE": f"sqlite:{tmp_path}/f.sqlite3",
             "FEEDBACK_ALLOWED_SITE_IDS": "docs",
         }
     )
@@ -67,7 +66,7 @@ def test_outcomes_are_logged_without_comment_or_credit(
         with pytest.raises(FeedbackValidationError):
             asyncio.run(service.submit({**request(), "site_id": "elsewhere"}))
     events = [getattr(r, "feedback", {}).get("event") for r in caplog.records]
-    assert events == ["service_ready", "stored", "stored", "conflict", "rejected"]
+    assert events == ["service_ready", "routed", "stored", "routed", "stored", "routed", "conflict", "rejected"]
     rejected = caplog.records[-1].feedback
     assert rejected["code"] == "site_not_allowed"
     text = _everything(caplog.records)
@@ -90,7 +89,7 @@ def test_failure_detail_stays_at_debug(monkeypatch, captured_logger, caplog):
     targets = [{"id": "c", "provider": "custom", "role": "primary", "factory": "feedback_log_adapter:make"}]
     service = PageFeedbackService(
         load_service_config(
-            {"FEEDBACK_REVIEW_MODE": "custom", "FEEDBACK_STORAGE_TARGETS": json.dumps(targets)}
+            {"FEEDBACK_STORAGE": json.dumps(targets)}
         )
     )
     # The exception is asserted through the log below.

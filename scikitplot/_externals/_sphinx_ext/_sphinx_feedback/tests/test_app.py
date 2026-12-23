@@ -59,8 +59,7 @@ async def call(
 def sqlite_app(tmp_path, *, rate=20, origins=(), allowed_sites="", trusted_proxies=()):
     cfg = load_service_config(
         {
-            "FEEDBACK_REVIEW_MODE": "sqlite",
-            "FEEDBACK_SQLITE_PATH": str(tmp_path / "feedback.sqlite3"),
+            "FEEDBACK_STORAGE": f"sqlite:{tmp_path}/feedback.sqlite3",
             "FEEDBACK_PAGE_RATE_LIMIT_PER_HOUR": str(rate),
             "FEEDBACK_ALLOWED_SITE_IDS": allowed_sites,
         }

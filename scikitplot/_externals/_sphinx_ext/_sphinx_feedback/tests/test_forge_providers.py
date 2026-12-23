@@ -563,8 +563,7 @@ def test_service_end_to_end_with_provider_pr_mode(forge):
     _fake, _submit, provider, fields = FORGES[name]
     targets = [{"id": name, "provider": provider, "role": "primary", "repo": fake.project, **fields}]
     env = {
-        "FEEDBACK_REVIEW_MODE": "provider-pr",
-        "FEEDBACK_STORAGE_TARGETS": json.dumps(targets),
+        "FEEDBACK_STORAGE": json.dumps(targets),
         f"FEEDBACK_{provider.upper()}_TOKEN": "server-only",
     }
     service = PageFeedbackService(load_service_config(env), credential_env=env)

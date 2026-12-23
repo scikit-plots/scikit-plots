@@ -152,8 +152,7 @@ def test_origins_follow_the_same_policy():
 
 def test_create_app_reads_origin_policy_from_the_environment(tmp_path):
     env = {
-        "FEEDBACK_REVIEW_MODE": "sqlite",
-        "FEEDBACK_SQLITE_PATH": str(tmp_path / "f.sqlite3"),
+        "FEEDBACK_STORAGE": f"sqlite:{tmp_path}/f.sqlite3",
         "FEEDBACK_ORIGIN_POLICY": "private-network",
         "FEEDBACK_PRIVATE_HOST_SUFFIXES": "corp.example",
         "FEEDBACK_ALLOWED_ORIGINS": "http://docs.corp.example:8000",

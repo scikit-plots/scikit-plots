@@ -1,4 +1,4 @@
-# scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_stores.py
+# scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_stores.py
 #
 # flake8: noqa: D213
 #
@@ -13,6 +13,7 @@ grow for ever have a repository of their own for each kind, named after the
 site::
 
     scikit-plots/learn                  the site
+    scikit-plots/learn-feedback         what its readers answered
     scikit-plots/learn-audio            its recordings
     scikit-plots/learn-audio-backup     a copy, on this platform or on another
 
@@ -24,8 +25,12 @@ is the main place, the others are copies. :func:`stores` lists every way to
 write a place.
 
 **Developer notes.** Pure functions: no network, no files, nothing guessed. The
-rules, and what they were made from, are in
-``maintenances/_externals/_sphinx_ext/_notes/STORAGE.md``.
+rules, and what they were made from:
+https://github.com/scikit-plots/scikit-plots/blob/main/maintenances/_externals/_sphinx_ext/_notes/STORAGE.md
+
+This is the file to change. AI Learn and the proxy, which are used without page
+feedback, carry equal copies; ``_space/_utils/sync_page_feedback_runtime.py`` of the
+proxy writes them, and a test compares them.
 
 Examples
 --------
@@ -43,7 +48,7 @@ from __future__ import annotations
 import ipaddress
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
@@ -74,28 +79,36 @@ KINDS = {
 
 
 class Platform(NamedTuple):
-    """A platform with public repositories. ``raw`` is the address of a file."""
+    """
+    A platform with repositories.
+
+    ``raw`` is the address of a file, ``web`` of the page of a repository. ``own`` is
+    the address of a file on a server of one's own, or "" when there are none.
+    """
 
     label: str
     host: str
     raw: str
     web: str
+    own: str = ""
 
 
 #: Platforms that have a short name. Each one was tried with a sound and a film
-#: from a page of another site; the results are in ``STORAGE.md``.
+#: from a page of another site; the results stand beside the rules.
 PLATFORMS = {
     "github": Platform(
         "GitHub",
         "github.com",
         "https://raw.githubusercontent.com/{repository}/{branch}/{path}",
         "https://github.com/{repository}",
+        "{server}/{repository}/raw/{branch}/{path}",
     ),
     "gitlab": Platform(
         "GitLab",
         "gitlab.com",
         "https://gitlab.com/{repository}/-/raw/{branch}/{path}",
         "https://gitlab.com/{repository}",
+        "{server}/{repository}/-/raw/{branch}/{path}",
     ),
     "codeberg": Platform(
         "Codeberg",
@@ -118,6 +131,8 @@ PLATFORMS = {
 }
 #: Shows films, and gives no file back: a film on it needs a store as well.
 PLAYER = "youtube"
+#: The repository of the site itself, for a few small things.
+SITE = "site"
 #: Platforms whose free accounts have room for many recordings.
 _ROOM_FOR_AUDIO = frozenset({"github", "gitlab", "huggingface"})
 
@@ -126,7 +141,11 @@ _MAX_NAME = 96
 _NAME_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?\Z")
 _BRANCH_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,127}\Z")
 _FOLDER_RE = re.compile(r"(?:/|\.\.?/)[A-Za-z0-9._/-]*\Z")
-_PLACE_RE = re.compile(r"([a-z]+)(?::([^@\s]+))?(?:@([^\s]+))?\Z")
+_PLACE_RE = re.compile(r"([a-z]+)(?::([^@\s]+))?(?:@([^\s:]+)(?::(\S+))?)?\Z")
+#: A folder in a repository; ``{channel}`` and ``{site_id}`` are filled in later.
+_INNER_FOLDER_RE = re.compile(
+    r"(?!.*(?:/|\A)\.\.?(?:/|\Z))[A-Za-z0-9._{][A-Za-z0-9._/{}-]*(?<!/)\Z"
+)
 _PATH_RE = re.compile(r"([a-z]+)/([0-9a-f]{2})/(\2[0-9a-f]{62})\.([a-z0-9]+)\Z")
 
 
@@ -154,6 +173,11 @@ class Store:
         root of the site. Empty for a player.
     repository : str
         ``owner/name``; empty when the place is not a repository.
+    branch, folder : str
+        Where in the repository. Both are empty when the place is none; the folder
+        is empty when the files are at the top.
+    server : str
+        ``https://host`` when the repository is on a server of one's own.
     """
 
     kind: str
@@ -161,6 +185,9 @@ class Store:
     platform: str
     template: str = ""
     repository: str = ""
+    branch: str = ""
+    folder: str = ""
+    server: str = ""
 
     def address(self, path: str) -> str:
         """Return where the file at *path* is; see :func:`file_path`."""
@@ -169,6 +196,8 @@ class Store:
     @property
     def label(self) -> str:
         """The place in words, for a message or a link."""
+        if self.server:
+            return self.web
         if self.platform in PLATFORMS:
             return f"{PLATFORMS[self.platform].label}: {self.repository}"
         if self.platform == PLAYER:
@@ -179,6 +208,8 @@ class Store:
     def web(self) -> str:
         """The page of the repository, or ""."""
         known = PLATFORMS.get(self.platform)
+        if self.server:
+            return f"{self.server}/{self.repository}"
         return known.web.format(repository=self.repository) if known else ""
 
 
@@ -329,29 +360,47 @@ def _is_near(host: str) -> bool:
         return False
 
 
-def _address(text: str) -> str:
-    """Return the address of a store on any other server."""
+def _is_safe(text: str) -> bool:
+    """Tell whether nobody can read along on the way to an address."""
     try:
         parts = urlsplit(text)
         port_is_a_number = parts.port is None or parts.port > 0
     except ValueError:
-        parts, port_is_a_number = urlsplit(""), False
+        return False
     secure = parts.scheme == "https" or (
         parts.scheme == "http" and _is_near(parts.hostname or "")
     )
-    plain = re.sub(r"\{path\}", "", text, count=1)
-    if (
-        not (secure and port_is_a_number and parts.hostname)
-        or parts.username is not None
-        or parts.fragment
-        or text.count("{path}") != 1
-        or re.search(r"[{}\s\"'<>\\]", plain)
-    ):
+    return bool(
+        secure
+        and port_is_a_number
+        and parts.hostname
+        and parts.username is None
+        and not parts.fragment
+        and not re.search(r"[{}\s\"'<>\\]", text)
+    )
+
+
+def _address(text: str) -> str:
+    """Return the address of a store on any other server."""
+    if text.count("{path}") != 1 or not _is_safe(text.replace("{path}", "")):
         raise StoreError(
             f"{text!r}: write an https:// address with {{path}} where the name of "
             "the file belongs, for example https://media.example.org/{path}"
         )
     return text
+
+
+def _own_server(platform: str, address: str) -> tuple[str, str]:
+    """Return the server and the repository that an address names."""
+    known, parts = PLATFORMS[platform], urlsplit(address)
+    if not known.own:
+        raise StoreError(f"there is one {known.label}; write {platform}:<owner>/<name>")
+    if not _is_safe(address) or parts.query:
+        raise StoreError(
+            f"{address!r}: write the https:// address of the page of the repository"
+        )
+    server = "" if parts.hostname == known.host else f"{parts.scheme}://{parts.netloc}"
+    return server, parts.path.strip("/")
 
 
 def stores(kind: str, places=None, *, site: str = "") -> tuple[Store, ...]:
@@ -369,7 +418,11 @@ def stores(kind: str, places=None, *, site: str = "") -> tuple[Store, ...]:
           ``"huggingface"``: the repository is named after the site;
         - ``"huggingface:lab"``: the same name, but of the owner ``lab``;
         - ``"github:lab/sounds"``: this repository;
-        - any of these with a branch, ``"github@files"``; the default is ``main``;
+        - ``"gitlab:https://git.example.org/lab/sounds"``: this repository on a
+          server of one's own, GitLab or GitHub Enterprise;
+        - ``"site"``: the repository of the site itself;
+        - any of these with a branch, ``"github@files"``, and a folder,
+          ``"site@main:docs/_feedback"``; the default is ``main``;
         - ``"youtube"``, for films;
         - ``"https://media.example.org/{path}"``: any other server or cloud;
         - ``"/_static/media/"`` or ``"../media/"``: a folder, from the root of the
@@ -398,7 +451,7 @@ def stores(kind: str, places=None, *, site: str = "") -> tuple[Store, ...]:
     >>> [s.repository for s in stores("image", ["gitlab", "gitlab"], site="lab/a")]
     ['lab/a-image', 'lab/a-image-backup']
     """
-    platform, repository = site_repository(site) if site else ("", "")
+    platform = site_repository(site)[0] if site else ""
     if places is None:
         places = default_places(kind, platform)
         if not places:
@@ -413,7 +466,7 @@ def stores(kind: str, places=None, *, site: str = "") -> tuple[Store, ...]:
             raise StoreError(f"{kind}: a place is a text such as 'github'")
         role = "copy" if any(store.role == "main" for store in result) else "main"
         try:
-            store = _place(kind, role, text.strip(), repository, copies)
+            store = _place(kind, role, text.strip(), site, copies)
         except StoreError as exc:
             raise StoreError(f"{kind}: {exc}") from None
         same = {(other.platform, other.template) for other in result}
@@ -429,45 +482,76 @@ def stores(kind: str, places=None, *, site: str = "") -> tuple[Store, ...]:
 
 def _place(kind: str, role: str, text: str, site: str, copies: Counter) -> Store:
     """Read one place. *copies* counts the copies that were named after the site."""
-    if "://" in text:
+    if re.search(r"://[^/\s]*@", text):
+        # Without the address: a message may end in a log.
+        raise StoreError("an address must not hold a name or a password")
+    if re.match(r"[a-z]+://", text):
         return Store(kind, role, "address", _address(text))
     if _FOLDER_RE.match(text):
         return Store(kind, role, "folder", text.rstrip("/") + "/{path}")
-    match = _PLACE_RE.match(text)
-    platform, name, branch = match.groups() if match else ("", None, None)
-    if platform == PLAYER and name is branch is None:
+    if text == PLAYER:
         if kind != "video":
             raise StoreError("YouTube keeps films only")
         return Store(kind, "player", PLAYER)
-    if platform not in PLATFORMS:
+    match = _PLACE_RE.match(text)
+    platform, name, branch, folder = match.groups() if match else ("", *[None] * 3)
+    if platform not in PLATFORMS and (platform, name) != (SITE, None):
         raise StoreError(
-            f"{text!r} is not a place; write one of {', '.join(PLATFORMS)}, an "
-            "address with {path}, or a folder that begins with / or ../"
+            f"{text!r} is not a place; write one of {', '.join(PLATFORMS)}, {SITE}, "
+            "an address with {path}, or a folder that begins with / or ../"
         )
-    if name is None or "/" not in name:
-        if not site:
+    server = ""
+    if platform == SITE:
+        platform, name = site_repository(site) if site else ("", "")
+        if not platform:
             raise StoreError(
-                f"{text!r} is named after the site; give its address as 'site', "
-                f"or write {platform}:<owner>/<name>"
+                f"{text!r} is the repository of the site; give its address as 'site'"
             )
-        owner, _slash, short = site.rpartition("/")
-        owner = name or owner
-        if "/" in owner and platform != "gitlab":
-            raise StoreError(
-                f"only GitLab has groups in groups; write {platform}:<owner>"
-            )
-        name = f"{owner}/{short}-{kind}"
+    elif name and "://" in name:
+        server, name = _own_server(platform, name)
+    elif not name or "/" not in name:
+        name = _named_after(site, kind, platform, name)
         if role == "copy":
             copies[platform, name] += 1
             number = copies[platform, name]
             name += "-backup" if number == 1 else f"-backup-{number}"
-    name = _repository(platform, name)
-    branch = branch or "main"
+    return _in_repository(
+        Store(kind, role, platform, "", name, branch or "main", folder or "", server)
+    )
+
+
+def _in_repository(store: Store) -> Store:
+    """Check a repository, its branch and its folder. Add the address of its files."""
+    _repository(store.platform, store.repository)
+    branch, folder = store.branch, store.folder
     if not _BRANCH_RE.match(branch) or ".." in branch or branch.endswith("/"):
         raise StoreError(f"{branch!r} is not the name of a branch")
-    raw = PLATFORMS[platform].raw
-    template = raw.replace("{repository}", name).replace("{branch}", branch)
-    return Store(kind, role, platform, template, name)
+    if folder and not _INNER_FOLDER_RE.match(folder):
+        raise StoreError(f"{folder!r} is not a folder in a repository")
+    known = PLATFORMS[store.platform]
+    template = known.own if store.server else known.raw
+    for word, value in (
+        ("{server}", store.server),
+        ("{repository}", store.repository),
+        ("{branch}", branch),
+        ("{path}", f"{folder}/{{path}}" if folder else "{path}"),
+    ):
+        template = template.replace(word, value)
+    return replace(store, template=template)
+
+
+def _named_after(site, kind, platform, owner):
+    """Return the name of a repository that follows from the one of the site."""
+    if not site:
+        raise StoreError(
+            f"{platform!r} is named after the site; give its address as 'site', or "
+            f"write {platform}:<owner>/<name>"
+        )
+    own, _slash, short = site_repository(site)[1].rpartition("/")
+    owner = owner or own
+    if "/" in owner and platform != "gitlab":
+        raise StoreError(f"only GitLab has groups in groups; write {platform}:<owner>")
+    return f"{owner}/{short}-{kind}"
 
 
 def media_stores(setting) -> dict[str, tuple[Store, ...]]:

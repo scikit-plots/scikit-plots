@@ -285,7 +285,7 @@ from ._page_feedback._routes import (
     load_routes as load_page_feedback_routes,
 )
 from ._page_feedback._service import (
-    STATIC_TOPOLOGY_ENVS as PAGE_FEEDBACK_STATIC_TOPOLOGY_ENVS,
+    PLACE_ENVS as PAGE_FEEDBACK_PLACE_ENVS,
 )
 from ._page_feedback._service import (
     FeedbackServiceConfigError as PageFeedbackServiceConfigError,
@@ -1687,9 +1687,9 @@ if (
 # https://scikit-plots-learn.readthedocs.io (``scikit-plots-learn``) one in
 # scikit-plots/learn, each under ``docs/source/_feedback/<channel>``. A site or
 # channel with no route is refused (422 ``route_not_found``), never stored
-# somewhere by default. A Space that sets FEEDBACK_ROUTES_FILE, or any static
-# topology variable (FEEDBACK_STORAGE_TARGETS or a one-target shorthand), uses
-# that instead; invalid configuration fails startup.
+# somewhere by default. A Space that sets FEEDBACK_ROUTES_FILE, FEEDBACK_STORAGE or
+# FEEDBACK_SITE uses that instead, and FEEDBACK_STORAGE=off takes no page feedback;
+# invalid configuration fails startup.
 #: The route table this proxy ships.
 PAGE_FEEDBACK_ROUTES_FILE = (
     Path(__file__).resolve().with_name("page_feedback_routes.json")
@@ -1700,26 +1700,18 @@ _PAGE_FEEDBACK_DEFAULT_SITE_IDS: tuple[str, ...] = (
     "scikit-plots-learn",
 )
 _page_feedback_env = dict(os.environ)
-_page_feedback_env.setdefault(
-    "FEEDBACK_REVIEW_MODE",
-    "provider-pr",
-)
-_PAGE_FEEDBACK_OPERATOR_TOPOLOGY = any(
-    str(_page_feedback_env.get(name, "") or "").strip()
-    for name in ("FEEDBACK_ROUTES_FILE", *PAGE_FEEDBACK_STATIC_TOPOLOGY_ENVS)
-)
-if (
-    not _PAGE_FEEDBACK_OPERATOR_TOPOLOGY
-    and str(_page_feedback_env["FEEDBACK_REVIEW_MODE"]).strip().lower() != "disabled"
+if any(
+    str(_page_feedback_env.get(name) or "").strip() for name in PAGE_FEEDBACK_PLACE_ENVS
 ):
+    # FEEDBACK_STORAGE takes answers for any site_id unless it is bound; keep the
+    # public Space bound to the two Scikit-Plots sites. A route table names its own.
+    if not str(_page_feedback_env.get("FEEDBACK_ROUTES_FILE") or "").strip():
+        _page_feedback_env.setdefault(
+            "FEEDBACK_ALLOWED_SITE_IDS",
+            ",".join(_PAGE_FEEDBACK_DEFAULT_SITE_IDS),
+        )
+else:
     _page_feedback_env["FEEDBACK_ROUTES_FILE"] = str(PAGE_FEEDBACK_ROUTES_FILE)
-elif not str(_page_feedback_env.get("FEEDBACK_ROUTES_FILE", "") or "").strip():
-    # A static topology serves any site_id unless it is bound; keep the
-    # public Space bound to the two Scikit-Plots sites.
-    _page_feedback_env.setdefault(
-        "FEEDBACK_ALLOWED_SITE_IDS",
-        ",".join(_PAGE_FEEDBACK_DEFAULT_SITE_IDS),
-    )
 try:
     PAGE_FEEDBACK_SERVICE_CONFIG = load_page_feedback_service_config(_page_feedback_env)
 except PageFeedbackServiceConfigError as exc:
@@ -1744,14 +1736,14 @@ def _load_site_registry(path: Path) -> SiteRegistry:
     """Load the site registry and check its references, or stop startup.
 
     Feedback route references are checked against the route table the
-    feedback service uses; when the service has none (review disabled or a
-    static topology), against the shipped route table, so a disabled
-    feedback service never hides a wrong reference.
+    feedback service uses; when it is another one than a file, against the shipped
+    route table, so a service that is switched off never hides a wrong reference.
     """
     try:
         registry = load_site_profiles(path)
         routes = PAGE_FEEDBACK_SERVICE_CONFIG.routes
-        if routes is None:
+        file = str(_page_feedback_env.get("FEEDBACK_ROUTES_FILE") or "").strip()
+        if routes is None or not file:
             routes = load_page_feedback_routes(PAGE_FEEDBACK_ROUTES_FILE)
         check_references(
             registry,
@@ -4685,32 +4677,26 @@ def _page_feedback_public_status() -> dict[str, Any]:
     """
     config = PAGE_FEEDBACK_SERVICE_CONFIG
     allowed = tuple(config.allowed_site_ids)
-    if config.routes is None:
-        primary = config.primary
-        primary_providers = [primary.provider] if primary else []
-        mirror_count = len(config.mirrors)
-    else:
-        # Rendered for each route's sample channel at start: providers and
-        # counts only, never repositories, paths or URLs.
-        probes = [targets for _route_id, targets in config.route_probes]
-        primary_providers = sorted(
-            {t.provider for targets in probes for t in targets if t.role == "primary"}
-        )
-        mirror_count = max(
-            (sum(t.role == "mirror" for t in targets) for targets in probes),
-            default=0,
-        )
+    # Rendered for each route's sample channel at start: providers and counts only,
+    # never repositories, paths or URLs.
+    probes = [targets for _route_id, targets in config.route_probes]
+    primary_providers = sorted(
+        {t.provider for targets in probes for t in targets if t.role == "primary"}
+    )
     return {
-        "review_mode": config.review_mode,
+        "enabled": config.routes is not None,
         "primary_provider": (
             primary_providers[0]
             if len(primary_providers) == 1
             else ("mixed" if primary_providers else None)
         ),
-        "mirror_count": mirror_count,
-        "route_count": None if config.routes is None else len(config.routes.routes),
+        "mirror_count": max(
+            (sum(t.role == "mirror" for t in targets) for targets in probes),
+            default=0,
+        ),
+        "route_count": 0 if config.routes is None else len(config.routes.routes),
         "default_site_ids_routed": {
-            site_id: config.routes is not None and site_id in config.routes.site_ids
+            site_id: config.routes is not None and config.routes.serves(site_id)
             for site_id in _PAGE_FEEDBACK_DEFAULT_SITE_IDS
         },
         "any_site_id": not allowed,

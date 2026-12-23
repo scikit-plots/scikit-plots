@@ -1,0 +1,154 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test__places.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test__stores.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_service_routes.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_service.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_storage_providers.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_feedback_cli.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "-p",
+    "no:randomly",
+    "-p",
+    "no:cacheprovider",
+    "--rootdir=.",
+    "--confcutdir=scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests"
+  ],
+  "mutations": [
+    {
+      "label": "the service writes to every copy",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_places.py",
+      "old": "        if _is_git(place) and index:\n            continue\n",
+      "new": ""
+    },
+    {
+      "label": "a database can be the main place of a copy on GitHub",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_places.py",
+      "old": "    if not _is_git(main):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a folder of the site can have a copy of its own",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_places.py",
+      "old": "    if main.startswith(SITE):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "answers can go to the top of the repository of the site",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_places.py",
+      "old": "    if of_the_site and not store.folder:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "answers can be proposed where no proposal can be found again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_places.py",
+      "old": "    if store.platform not in _WRITTEN:\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "two databases have one name",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_places.py",
+      "old": "        if numbers[target[\"id\"]] > 1:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a password in an address reaches a log",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_stores.py",
+      "old": "    if re.search(r\"://[^/\\s]*@\", text):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a folder can lead out of the repository",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_stores.py",
+      "old": "    if folder and not _INNER_FOLDER_RE.match(folder):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "a server of one's own is asked without encryption",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_stores.py",
+      "old": "    if not _is_safe(address) or parts.query:\n",
+      "new": "    if parts.query:\n"
+    },
+    {
+      "label": "two settings for the place are taken, and one is ignored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "    if file and (storage or site):\n",
+      "new": "    if False:\n"
+    },
+    {
+      "label": "off does not switch off",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "    if storage.lower() == OFF or not (file or storage or site):\n",
+      "new": "    if not (file or storage or site):\n"
+    },
+    {
+      "label": "a mirror opens a second review for every answer",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "        if target.role == \"mirror\" and target.provider in REVIEW_PROVIDERS:\n",
+      "new": "        if False:\n"
+    },
+    {
+      "label": "a site without a route is let in",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_config.py",
+      "old": "if not routes.serves(site_id)]",
+      "new": "if False]"
+    },
+    {
+      "label": "two routes share one adapter",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_core.py",
+      "old": "            (route_id, target.id): load_custom_adapter(target, self._credential_env)",
+      "new": "            (\"storage\", target.id): load_custom_adapter(target, self._credential_env)"
+    },
+    {
+      "label": "a commit carries the name of the operator",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_git.py",
+      "old": "    for role in (\"AUTHOR\", \"COMMITTER\"):\n",
+      "new": "    for role in ():\n"
+    },
+    {
+      "label": "a commit goes to the repository of the environment",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_service/_git.py",
+      "old": "if not _FOREIGN_ENV.match(k)}",
+      "new": "if True}"
+    },
+    {
+      "label": "a route for every site hides the ones after it",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_routes.py",
+      "old": "[*for_all, *earlier]",
+      "new": "[*earlier]"
+    },
+    {
+      "label": "a copy has the name of the main place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_stores.py",
+      "old": "name += \"-backup\" if number == 1 else f\"-backup-{number}\"",
+      "new": "name += \"\""
+    },
+    {
+      "label": "a copy may be in the main place",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_stores.py",
+      "old": "if (store.platform, store.template) in same:",
+      "new": "if False:"
+    },
+    {
+      "label": "a store is open to anybody on the way",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_stores.py",
+      "old": "parts.scheme == \"http\" and _is_near(parts.hostname or \"\")",
+      "new": "parts.scheme == \"http\""
+    },
+    {
+      "label": "recordings go where they have no room",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_stores.py",
+      "old": "if kind == \"audio\" and platform and platform not in _ROOM_FOR_AUDIO:",
+      "new": "if False:"
+    },
+    {
+      "label": "a path can lead out of the store",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_stores.py",
+      "old": "if not match or match.group(4) not in KINDS.get(match.group(1), {}):",
+      "new": "if not match:"
+    }
+  ]
+}
