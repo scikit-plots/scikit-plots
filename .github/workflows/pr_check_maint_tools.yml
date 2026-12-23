@@ -16,6 +16,7 @@
 # Locally:
 #   python -m pytest -q -c /dev/null --rootdir . tools/maint_tools/tests
 #   python -B tools/maint_tools/area_evidence.py check
+#   git ls-files -z "docs/source/**/test_*.py" | xargs -0 python -m pytest -q -c /dev/null --rootdir . --noconftest --import-mode=importlib
 ---
 name: "PRs 🧰 Maintenance helpers (tools/maint_tools tests)"
 
@@ -70,6 +71,15 @@ jobs:
 
       - name: "🧪 tools/maint_tools tests"
         run: python -m pytest -q -c /dev/null --rootdir . tools/maint_tools/tests
+
+      # Beside each user guide lies a check that its pages, names and links
+      # exist. The ones that need the built package skip themselves here. Some
+      # run examples of the package, which is written for newer Pythons than 3.8.
+      - name: "📖 The user guides fit the code"
+        if: matrix.python != '3.8'
+        run: |
+          git ls-files -z 'docs/source/test_*.py' 'docs/source/**/test_*.py' |
+            xargs -0 python -m pytest -q -c /dev/null --rootdir . --noconftest --import-mode=importlib -rs
 
       # No two install rules put the same file at one place in the wheel
       # (meson-python would write it twice: "Duplicate name").

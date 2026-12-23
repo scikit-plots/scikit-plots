@@ -3,9 +3,15 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-import scikitplot.corpus as corpus
+import pytest
 
 HERE = Path(__file__).parent
+
+
+@pytest.fixture(scope="module")
+def corpus():
+    """Return the package where it is built. What asks only the text runs everywhere."""
+    return pytest.importorskip("scikitplot.corpus")
 
 
 def _text(name: str) -> str:
@@ -32,7 +38,7 @@ def test_index_lists_every_guide_page() -> None:
         assert page in index
 
 
-def test_documented_new_public_contracts_exist() -> None:
+def test_documented_new_public_contracts_exist(corpus) -> None:
     for name in (
         "ASRBackend",
         "ASRRequest",
@@ -111,7 +117,7 @@ def test_policy_and_generator_docs_cover_new_contracts() -> None:
     assert "score_cutoff" in retrieval
 
 
-def test_evaluation_page_names_resolve() -> None:
+def test_evaluation_page_names_resolve(corpus) -> None:
     """Every evaluation function the guide links is a public Corpus name."""
     text = _text("evaluation.rst")
     names = {
@@ -126,7 +132,7 @@ def test_evaluation_page_names_resolve() -> None:
         assert hasattr(corpus, name), name
 
 
-def test_llm_evaluation_page_names_resolve() -> None:
+def test_llm_evaluation_page_names_resolve(corpus) -> None:
     """Every judge, harness and agreement name the LLM page links is public."""
     text = _text("llm_evaluation.rst")
     names = {
@@ -140,7 +146,7 @@ def test_llm_evaluation_page_names_resolve() -> None:
         assert hasattr(corpus, name), name
 
 
-def test_export_page_lists_the_loadable_formats() -> None:
+def test_export_page_lists_the_loadable_formats(corpus) -> None:
     """The load-back table names every text format and the functions exist."""
     text = _text("formats_and_export.rst")
     for name in ("export_documents", "load_documents"):
@@ -151,7 +157,7 @@ def test_export_page_lists_the_loadable_formats() -> None:
         assert hasattr(corpus.ExportFormat, member), member
 
 
-def test_identity_section_names_resolve() -> None:
+def test_identity_section_names_resolve(corpus) -> None:
     """The document-identity section names public schemes and functions."""
     text = _text("formats_and_export.rst")
     for name in ("assign_doc_ids", "uuid7"):
@@ -166,7 +172,7 @@ def test_identity_section_names_resolve() -> None:
         assert f'``"{member.value}"``' in text, member
 
 
-def test_fusion_section_names_resolve() -> None:
+def test_fusion_section_names_resolve(corpus) -> None:
     """The hybrid-fusion section names the public contract and its users."""
     text = _text("retrieval_and_similarity.rst")
     assert ":class:`FusionPolicy`" in text
@@ -175,7 +181,7 @@ def test_fusion_section_names_resolve() -> None:
     assert hasattr(corpus, "fuse_by_rank")
 
 
-def test_routing_section_names_resolve() -> None:
+def test_routing_section_names_resolve(corpus) -> None:
     """The routing section names public rules, policies and functions."""
     text = _text("retrieval_and_similarity.rst")
     for name in ("route", "query_tokens"):
@@ -189,7 +195,7 @@ def test_routing_section_names_resolve() -> None:
         assert f"``{shape.value}``" in text, shape
 
 
-def test_filter_section_names_resolve() -> None:
+def test_filter_section_names_resolve(corpus) -> None:
     """The filtering section names public expressions and functions."""
     text = _text("retrieval_and_similarity.rst")
     for name in ("filter_from_dict", "filter_to_dict"):
@@ -200,7 +206,7 @@ def test_filter_section_names_resolve() -> None:
         assert hasattr(corpus, name), name
 
 
-def test_embedding_cache_section_holds() -> None:
+def test_embedding_cache_section_holds(corpus) -> None:
     """The embedding-cache section names public objects and true defaults."""
     text = _text("retrieval_and_similarity.rst")
     for name in ("CachePolicy", "CacheStatus", "EmbeddingEngine"):
@@ -218,7 +224,7 @@ def test_embedding_cache_section_holds() -> None:
     }
 
 
-def test_segmenter_notice_section_holds() -> None:
+def test_segmenter_notice_section_holds(corpus) -> None:
     """The segmenter section's report call and its claims are true."""
     text = _text("troubleshooting.rst")
     assert 'component_capabilities(role="segmentation")' in text
@@ -229,7 +235,7 @@ def test_segmenter_notice_section_holds() -> None:
         assert {"status", "remedy"} <= set(record)
 
 
-def test_unclosed_database_section_holds(tmp_path) -> None:
+def test_unclosed_database_section_holds(corpus, tmp_path) -> None:
     """The resource section's example works and closes the store."""
     text = _text("troubleshooting.rst")
     assert "with SQLiteStorage(" in text
@@ -243,7 +249,7 @@ def test_unclosed_database_section_holds(tmp_path) -> None:
         raise AssertionError("the store is still open after the with block")
 
 
-def test_recursive_section_holds(tmp_path) -> None:
+def test_recursive_section_holds(corpus, tmp_path) -> None:
     """The recursive / parent-child section's names and example hold."""
     text = _text("customization.rst")
     for name in ("RecursiveChunker", "ParentChildChunker"):
@@ -265,7 +271,7 @@ def test_recursive_section_holds(tmp_path) -> None:
     assert all(d.parent_doc_id in parents for d in children)
 
 
-def test_structure_section_holds() -> None:
+def test_structure_section_holds(corpus) -> None:
     """The structure-aware paragraph's names and metadata keys are true."""
     text = _text("customization.rst")
     assert ":class:`StructureChunker`" in text
@@ -280,7 +286,7 @@ def test_structure_section_holds() -> None:
     assert chunks[0].text.startswith("Title")  # include_heading
 
 
-def test_fallback_section_names_resolve() -> None:
+def test_fallback_section_names_resolve(corpus) -> None:
     """The fallback-vocabulary section names public objects and the four names."""
     text = _text("readers_and_backends.rst")
     for name in ("requested_backend", "backend", "fallback_reason", "allow_fallback"):
@@ -294,7 +300,7 @@ def test_fallback_section_names_resolve() -> None:
     assert hasattr(corpus.RetrievalIndex, "backend_provenance")
 
 
-def test_chunker_names_section_resolves() -> None:
+def test_chunker_names_section_resolves(corpus) -> None:
     """The names-and-configs section names public objects and every built-in."""
     text = _text("customization.rst")
     for name in ("ComponentRegistry", "ProtocolChunkerBridge"):
@@ -306,7 +312,7 @@ def test_chunker_names_section_resolves() -> None:
     assert corpus.registry.build_chunker("sentence", overlap=1).config.overlap == 1
 
 
-def test_chunk_spans_section_holds() -> None:
+def test_chunk_spans_section_holds(corpus) -> None:
     """The chunk-spans section's example is true."""
     text = _text("customization.rst")
     for name in (
@@ -327,7 +333,7 @@ def test_chunk_spans_section_holds() -> None:
     assert source[slice(*chunk.anchor_span)] == "Beta two."
 
 
-def test_execution_plan_section_holds() -> None:
+def test_execution_plan_section_holds(corpus) -> None:
     """The execution-plan section names public objects, stages and statuses."""
     text = _text("retrieval_and_similarity.rst")
     for name in (
@@ -349,7 +355,7 @@ def test_execution_plan_section_holds() -> None:
     assert corpus.RetrievalExecutionPlan().on_error == "degrade"
 
 
-def test_corrective_retrieval_section_holds() -> None:
+def test_corrective_retrieval_section_holds(corpus) -> None:
     """The corrective-retrieval section names real objects, grades and verdicts."""
     text = _text("retrieval_and_similarity.rst")
     section = text[text.index("Corrective retrieval\n") :]

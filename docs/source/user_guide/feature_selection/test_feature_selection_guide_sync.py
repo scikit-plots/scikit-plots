@@ -71,9 +71,8 @@ def test_every_python_example_runs_in_order(tmp_path):
 
 
 def test_the_toml_example_is_a_valid_policy():
-    from scikitplot.feature_selection import FeaturePolicy
-
+    selection = pytest.importorskip("scikitplot.feature_selection")
     (toml,) = _blocks("configuration", "toml")
-    policy = FeaturePolicy.loads(toml, "toml")
+    policy = selection.FeaturePolicy.loads(toml, "toml")
     assert policy.binning.rule == "knuth"
     assert policy.overrides_map == {"income": {"skewed": True}}

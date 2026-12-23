@@ -198,7 +198,6 @@ from the cases, and the two tables below from `sites.json`. Do not edit them.
 | `_pydata_component_list` | yes |  | yes | nothing: a list of links written at build time |
 | `_sphinx_jinja_render` | yes |  |  | nothing: renders templates at build time |
 | `_sphinx_gallery_jupyterlite` | yes |  |  | nothing: build helper; the notebooks belong to JupyterLite |
-| `_sphinx_rawfiles` |  |  |  | nothing: copies files at build time |
 | `_ansi_sanitizer` |  |  |  | nothing: cleans console output at build time |
 | `_sphinx_llm` |  |  |  | nothing: frozen copy of a vendor's extension; no site loads it |
 

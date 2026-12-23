@@ -62,6 +62,11 @@ RETIRED_MEMBERS: dict[str, str] = {
         "_pydata_component_list for component-list, remove the obsolete "
         "_pydata_sphinx_theme directory, and rebuild with -E."
     ),
+    "_sphinx_rawfiles": (
+        "_sphinx_rawfiles was removed, because Sphinx copies files by itself. "
+        "Take this extension entry out, list the files in html_extra_path, "
+        "and rebuild with -E."
+    ),
 }
 
 #: Attribute on the Sphinx application that records the accepted root.

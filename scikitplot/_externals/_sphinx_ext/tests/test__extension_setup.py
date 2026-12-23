@@ -106,6 +106,7 @@ class TestRetiredNames:
             (LOCAL + ".collection", "_sphinx_collection"),
             (LOCAL + "._pydata_sphinx_theme", "_sphinx_gallery_grid"),
             (LOCAL + "._pydata_sphinx_theme.gallery_grid", "_pydata_component_list"),
+            (LOCAL + "._sphinx_rawfiles", "html_extra_path"),
         ],
     )
     def test_a_retired_entry_is_refused_with_its_replacement(self, name, replacement):

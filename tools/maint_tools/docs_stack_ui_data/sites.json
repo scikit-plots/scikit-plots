@@ -184,10 +184,6 @@
    "surface": "",
    "why": "build helper; the notebooks belong to JupyterLite"
   },
-  "_sphinx_rawfiles": {
-   "surface": "",
-   "why": "copies files at build time"
-  },
   "_ansi_sanitizer": {
    "surface": "",
    "why": "cleans console output at build time"

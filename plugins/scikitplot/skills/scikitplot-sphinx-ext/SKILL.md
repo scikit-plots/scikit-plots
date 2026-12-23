@@ -63,7 +63,6 @@ python -c "import scikitplot._externals._sphinx_ext._ansi_sanitizer as m; help(m
 | `scikitplot._externals._sphinx_ext._sphinx_gallery_jupyterlite` | Sphinx Gallery doc-build utilities for scikit-plots. | yes |
 | `scikitplot._externals._sphinx_ext._sphinx_jinja_render` | This package provides: | yes |
 | `scikitplot._externals._sphinx_ext._sphinx_llm` | Sphinx extension for static, machine-consumable documentation artifacts. | yes |
-| `scikitplot._externals._sphinx_ext._sphinx_rawfiles` |  | |
 | `scikitplot._externals._sphinx_ext._sphinx_youtube_core` | Dependency-free YouTube provider primitives shared by Sphinx adapters. | |
 | `scikitplot._externals._sphinx_ext._sphinx_youtube_gallery` | Render YouTube catalogs as Sphinx galleries with optional local reader controls. | yes |
 | `scikitplot._externals._sphinx_ext._sphinxcontrib_youtube` | Sphinx "youtube" extension. | yes |

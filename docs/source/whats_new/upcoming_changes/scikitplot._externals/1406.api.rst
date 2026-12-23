@@ -1,0 +1,3 @@
+- The Sphinx extension ``_sphinx_rawfiles`` is gone. Nothing used it, a second
+  build stopped at a folder that the first one had copied, and Sphinx does the same
+  by itself with ``html_extra_path``.

@@ -125,10 +125,6 @@
       "tests-file:api.py",
       "tests-init"
     ],
-    "scikitplot/_externals/_sphinx_ext/_sphinx_rawfiles": [
-      "readme",
-      "tests"
-    ],
     "scikitplot/_externals/_sphinx_ext/_sphinx_youtube_core": [
       "readme"
     ],
