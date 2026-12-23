@@ -14,6 +14,7 @@ import importlib.util
 import json
 import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -65,6 +66,7 @@ class Records(unittest.TestCase):
             ({"steps": ["open | guide", "click | Save"]}, "unknown target 'Save'"),
             ({"steps": ["open | guide", "sent | mail | 1"]}, "unknown service 'mail'"),
             ({"steps": ["open | guide", "answer | chat | 200"]}, "4xx/5xx"),
+            ({"steps": ["open | guide", "connection | slow"]}, "connection is 'on' or 'off'"),
             ({"steps": ["open | guide", "click | button: A"]}, "cannot fail"),
             ({"steps": ["click | button: A"]}, "the first step opens a page"),
             ({"steps": ["open | nowhere"]}, "has no page 'nowhere'"),
@@ -115,6 +117,12 @@ class Guide(unittest.TestCase):
         new = UI.guide_text(text, UI.load()[0])
         self.assertTrue(new.startswith("before ") and new.endswith(" after"))
         self.assertFalse("OUTDATED" in new)
+
+    def test_a_site_of_this_computer_is_named_but_has_no_column(self):
+        text = UI.tables(UI.load()[0])
+        heads = [line for line in text.splitlines() if line.startswith(("| Extension", "| Page"))]
+        self.assertEqual([head.count(" | ") for head in heads], [4, 3])  # three public sites in both
+        self.assertRegex(text, r"\nOnly on this computer: `many`, .+; `empty`, .+\.\n")
 
     def test_two_areas_never_share_a_written_file(self):
         """Every audit changed one file, so each second pull request had a conflict (2026-12-22)."""
@@ -200,6 +208,75 @@ class Safety(unittest.TestCase):
                 self.assertTrue(writes or "answer | feedback" in steps, case["id"])
 
 
+class Grown(unittest.TestCase):
+    """The template with many records, and without any."""
+
+    def setUp(self):
+        path = UI.DATA / "stack" / "records.py"
+        spec = importlib.util.spec_from_file_location("docs_stack_records", path)
+        assert spec is not None and spec.loader is not None
+        self.module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.module)
+
+    def test_the_second_page_holds_what_goes_wrong_there(self):
+        records = self.module.records()
+        self.assertEqual(len({row["id"] for row in records}), len(records))
+        topics = {row["id"]: row for row in records if row["kind"] == "topic"}
+        order = sorted([*topics, "topic-bayesian-regression", "topic-gaussian-processes"])
+        self.assertEqual(len(order), 16)
+        first, second = ([topics[name] for name in part if name in topics] for part in (order[:12], order[12:]))
+        self.assertGreater(max(row["created_at"] for row in second), max(row["created_at"] for row in first))
+        tags = [{tag for row in part for tag in row["domains"]} for part in (first, second)]
+        self.assertEqual(tags[1] - tags[0], {"poisonous"})
+        self.assertTrue(any("\u0600" <= row["title"][0] <= "\u06ff" for row in second))
+
+    def test_empty_keeps_the_pages(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            learn = Path(scratch) / "docs" / "learn-ai"
+            for name in ("topics/20260919T121000Z-3034d9c9e8aa7e29", "topics", "skills/skill-a"):
+                (learn / name).mkdir(parents=True, exist_ok=True)
+                (learn / name / "index.json").write_text("{}", encoding="utf-8")
+            self.module.clear(Path(scratch))
+            left = sorted(path.relative_to(learn).as_posix() for path in learn.rglob("index.json"))
+            self.assertEqual(left, ["skills/skill-a/index.json", "topics/index.json"])
+
+
+class Asked(unittest.TestCase):
+    """What a page fetched."""
+
+    def test_the_addresses_are_counted(self):
+        reader = UI.Reader.__new__(UI.Reader)
+        reader.page = type("Page", (), {"wait_for_timeout": lambda self, _time: None})()
+        reader.asked = ["http://a/topic.js?v=1", "http://b/embed/1", "http://b/embed/1"]
+        reader.do_fetched("/embed/", "2")
+        with self.assertRaisesRegex(UI.Failed, "2 address"):
+            reader.do_fetched("/embed/", "0")
+
+
+class NoRoom(unittest.TestCase):
+    """A browser that is full."""
+
+    def test_only_the_named_entries_are_refused(self):
+        written = []
+        reader = UI.Reader.__new__(UI.Reader)
+        reader.context = type("Context", (), {"add_init_script": staticmethod(written.append)})()
+        reader.do_no_room("learn-'")
+        script = """
+          class Storage { constructor() { this.kept = {}; } setItem(name, text) { this.kept[name] = text; } }
+          globalThis.Storage = Storage;
+        """ + written[0] + """
+          const box = new Storage(); let refused = "";
+          box.setItem("mode", "dark");
+          try { box.setItem("learn-'a", "1"); } catch (error) { refused = error.name; }
+          console.log(JSON.stringify([box.kept, refused]));
+        """
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("node is not installed")
+        out = subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout
+        self.assertEqual(json.loads(out), [{"mode": "dark"}, "QuotaExceededError"])
+
+
 class Report(unittest.TestCase):
     """The controls that no case uses."""
 
@@ -219,6 +296,7 @@ class CommandLine(unittest.TestCase):
 
     def test_wrong_calls_are_2(self):
         self.assertEqual(UI.main(["run", "--live", "nowhere"]), 2)
+        self.assertEqual(UI.main(["run", "--live", "many"]), 2, "it has no public address")
         self.assertEqual(UI.main(["build", tempfile.gettempdir(), "--template", "/nowhere"]), 2)
 
 

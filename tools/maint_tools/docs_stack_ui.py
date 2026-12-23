@@ -104,8 +104,10 @@ VERBS = {
     "wait": (1, 1, "Wait {0} s"),
     "answer": (2, 2, "Let {0} answer `{1}`"),
     "answer-normally": (0, 0, "Let every service answer normally again"),
+    "connection": (1, 1, "Switch the internet connection {0}"),
     "store": (2, 2, "Put `{1}` into the browser storage entry `{0}` (`name…`: into every entry that begins so; there must be one)"),
     "refuse-storage": (0, 0, "Let the browser refuse its database from now on, as some private windows do"),
+    "no-room": (1, 1, "Let the browser refuse to store entries that begin with `{0}` from the next page on, as when it is full"),
     "see": (1, 1, "→ {0} is visible"),
     "not-see": (1, 1, "→ {0} is not visible"),
     "says": (2, 2, "→ {0} says `{1}`"),
@@ -117,6 +119,7 @@ VERBS = {
     "sent": (2, 2, "→ {1} request(s) went to {0} since the page was opened"),
     "sent-text": (2, 2, "→ what went to {0} contains `{1}`"),
     "not-sent-text": (2, 2, "→ what went to {0} does not contain `{1}`"),
+    "fetched": (2, 2, "→ the page fetched {1} address(es) with `{0}` since it was opened"),
     "copied": (1, 1, "→ the clipboard holds `{0}`"),
     "downloaded": (1, 1, "→ a file named `{0}` was saved"),
     "new-tab": (1, 1, "→ a new tab opened at `{0}`"),
@@ -194,6 +197,8 @@ def split_step(step):
         raise UIError(f"unknown service {rest[0]!r} in {step!r}; one of {', '.join(SERVICES)}")
     if verb == "answer" and rest[1] not in ANSWERS and not re.fullmatch(r"[45]\d\d", rest[1]):
         raise UIError(f"{step!r}: answer is a 4xx/5xx status or one of {', '.join(ANSWERS)}")
+    if verb == "connection" and rest[0] not in ("on", "off"):
+        raise UIError(f"{step!r}: connection is 'on' or 'off'")
     if verb in AIMED:
         split_target(rest[0])
     return verb, rest
@@ -372,17 +377,20 @@ def tables(sites):
     str
         Markdown.
     """
+    public = [row for row in sites["sites"].values() if row["url"]]
     out = ["### Which site runs what", "",
-           "| Extension | " + " | ".join(row["name"] for row in sites["sites"].values()) + " | What a reader can press |",
-           "|---|" + "---|" * (len(sites["sites"]) + 1)]
+           "| Extension | " + " | ".join(row["name"] for row in public) + " | What a reader can press |",
+           "|---|" + "---|" * (len(public) + 1)]
     for name, row in sites["extensions"].items():
-        marks = ["yes" if name in site["extensions"] else "" for site in sites["sites"].values()]
+        marks = ["yes" if name in site["extensions"] else "" for site in public]
         out.append(f"| `{name}` | {' | '.join(marks)} | {row['surface'] or 'nothing: ' + row['why']} |")
+    out += ["", "Only on this computer: " + "; ".join(
+        f"`{name}`, {row['name']}" for name, row in sites["sites"].items() if not row["url"]) + "."]
     out += ["", "### Pages used by the cases", "", "| Page | " + " | ".join(
-        row["name"] for row in sites["sites"].values()) + " |", "|---|" + "---|" * len(sites["sites"])]
-    for page in sorted({page for row in sites["sites"].values() for page in row["pages"]}):
+        row["name"] for row in public) + " |", "|---|" + "---|" * len(public)]
+    for page in sorted({page for row in public for page in row["pages"]}):
         cells = []
-        for row in sites["sites"].values():
+        for row in public:
             path = row["pages"].get(page, "")
             cells.append(f"[{path}]({row['url']}{path})" if path and not path.startswith("!")
                          else ("local build only" if path else ""))
@@ -523,12 +531,13 @@ feedback_events_dir = ""
 
 def build(out, template, root=ROOT, python=sys.executable):
     """
-    Build small versions of the three sites from this checkout.
+    Build small versions of the sites from this checkout.
 
     Parameters
     ----------
     out : pathlib.Path
-        Receives ``main``, ``template`` and ``learn``.
+        Receives ``main``, ``template`` and ``learn``, and the template with
+        ``many`` records and ``empty`` (``stack/records.py``).
     template : pathlib.Path
         Checkout of ``sphinx-ai-learn-template``: the AI Learn content.
     root : pathlib.Path
@@ -577,8 +586,16 @@ def build(out, template, root=ROOT, python=sys.executable):
         encoding="utf-8")
     env = {**os.environ, "SPHINX_EXT_SOURCE": str(package / EXTENSIONS), "AI_PROXY_BASE": proxy,
            "FEEDBACK_PROXY_BASE": proxy, "PYTHONPATH": str(package)}
+    grown = []
+    for name in ("many", "empty"):
+        copy = out / f"_{name}"
+        shutil.rmtree(copy, ignore_errors=True)
+        shutil.copytree(content, copy)
+        subprocess.run([python, "-B", str(DATA / "stack" / "records.py"), name, str(copy)], env=env, check=True)
+        grown.append((name, copy / "docs", copy / "docs", "endpoint"))
     for name, source, conf, runtime in (("main", main_src, main_src, "none"),
                                         ("template", content / "docs", content / "docs", "endpoint"),
+                                        *grown,
                                         ("learn", content / "docs", learn_src, "assistant")):
         html = out / name
         shutil.rmtree(html, ignore_errors=True)
@@ -765,6 +782,7 @@ class Reader:
         self.context, self.base, self.pages, self.allow, self.live = context, base, pages, allow, live
         self.host = re.sub(r"^https?://|[:/].*$", "", base)
         self.errors, self.dialogs, self.requests, self.blocked, self.files = [], [], [], [], []
+        self.asked = []
         self.controls, self.used, self.answers, self.unanswered = set(), set(), {}, []
         context.route("**/*", self._route)
         self.page = context.new_page()
@@ -785,6 +803,7 @@ class Reader:
         request = route.request
         service = next((name for name, path in SERVICES.items() if path and path in request.url), "")
         writes = request.method not in ("GET", "HEAD", "OPTIONS")
+        self.asked.append(request.url)
         if writes:
             self.requests.append((service or "other", request.url, request.post_data or ""))
         host = re.sub(r"^https?://|[:/].*$", "", request.url)
@@ -857,6 +876,7 @@ class Reader:
 
     def do_open(self, name):
         self.requests.clear()
+        self.asked.clear()
         self.page.goto(self.base + self.pages[name].lstrip("!"), wait_until="load")
         self.page.wait_for_timeout(1200)
 
@@ -938,6 +958,9 @@ class Reader:
             with suppress(Exception):  # The page may have given up on it already.
                 self.unanswered.pop().abort("connectionreset")
 
+    def do_connection(self, state):
+        self.context.set_offline(state == "off")
+
     def do_store(self, name, text):
         if not name.endswith("…"):
             self.page.evaluate("([n, t]) => localStorage.setItem(n, t)", [name, text])
@@ -951,6 +974,13 @@ class Reader:
     def do_refuse_storage(self):
         self.context.add_init_script(
             "Object.defineProperty(window, 'indexedDB', {get() { throw new DOMException('refused', 'SecurityError'); }})")
+
+    def do_no_room(self, start):
+        # Only these entries: the theme does not catch the error for its own.
+        self.context.add_init_script(
+            "{ const keep = Storage.prototype.setItem; Storage.prototype.setItem = function (name, text) {"
+            f" if (String(name).startsWith({json.dumps(start)})) throw new DOMException('full', 'QuotaExceededError');"
+            " keep.call(this, name, text); }; }")
 
     def do_see(self, target):
         found = self._find(target)
@@ -1003,6 +1033,12 @@ class Reader:
             raise Failed(f"nothing was sent to {service}, so this proves nothing")
         if any(text in body for body in self._bodies(service)):
             raise Failed(f"{text!r} was sent to {service}")
+
+    def do_fetched(self, text, number):
+        self.page.wait_for_timeout(400)
+        found = sum(text in url for url in self.asked)
+        if found != int(number):
+            raise Failed(f"{found} address(es) with {text!r} were fetched, not {number}")
 
     def do_copied(self, text):
         self._until(lambda: text in self.page.evaluate("() => navigator.clipboard.readText()"),
@@ -1180,7 +1216,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check", help="validate the records and the guide")
     commands.add_parser("guide", help="rewrite the generated part of the guide")
-    make = commands.add_parser("build", help="build small versions of the three sites")
+    make = commands.add_parser("build", help="build small versions of the sites")
     make.add_argument("out", type=Path)
     make.add_argument("--template", type=Path, required=True, help="checkout of sphinx-ai-learn-template")
     go = commands.add_parser("run", help="perform the cases in a real browser")
@@ -1219,8 +1255,9 @@ def main(argv=None):
                               + "\nrun: python tools/maint_tools/docs_stack_ui.py guide")
             print(f"docs stack UI cases: PASS ({len(cases)} cases, {len(sites['sites'])} sites)")  # noqa: T201
             return 0
-        if args.live and args.live not in sites["sites"]:
-            raise UIError(f"unknown site {args.live!r}; one of {', '.join(sites['sites'])}")
+        public = [name for name, row in sites["sites"].items() if row["url"]]
+        if args.live and args.live not in public:
+            raise UIError(f"no public site {args.live!r}; one of {', '.join(public)}")
         rows = run(sites, cases, args)
     except UIError as exc:
         print(f"docs_stack_ui: {exc}", file=sys.stderr)  # noqa: T201

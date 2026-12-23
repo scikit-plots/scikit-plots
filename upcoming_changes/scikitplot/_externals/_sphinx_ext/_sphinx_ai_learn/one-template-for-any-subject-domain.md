@@ -56,6 +56,12 @@ code to become anything else.
   come `MAX_JSON_FILES` 20,000 (about 620 such Topics) and `MAX_SUBJECTS` 1,000.
   Speed is not the limit: 400 Topics load in 1.8 s and write in 4.9 s with a
   104 MiB peak.
+  That is the materializer alone. The whole build, measured on 2026-12-23 with
+  402 generated Sources of 5 files each: 285 s, a peak of 3.6 GiB, 2,171 pages,
+  419 MiB. The content of the public Learn site, 50 records: 35 s, 0.5 GiB,
+  697 pages, 74 MiB. Every record page holds a search index of the whole
+  catalog, 149 of its 271 KiB with 402 Sources, so a site grows with the square
+  of its records.
 - **Years of re-generation.** `MAX_SECTION_GENERATIONS` is 32 per section. A
   section re-made monthly is full in under three years, and nothing says what
   happens then.

@@ -43,8 +43,10 @@ look at which commit it runs: `python tools/maint_tools/docs_stack_status.py`.
 
 4. The tool uses the Chrome that is installed. Without one: `playwright install chromium`, and add
    `--browser ""` to `run`.
-5. `build` makes three small sites in about half a minute. The main site gets test pages and the
+5. `build` makes five small sites in less than a minute. The main site gets test pages and the
    real settings of `docs/source/conf.py`; a full build of it takes an hour and is not needed here.
+   Two are the template once more, with sixteen topics (`many`: a list is written in pages of
+   twelve) and without a record (`empty`: what an author has who begins).
 
 If the proxy needs another Python than the pages, name it with `--python`.
 
@@ -195,13 +197,17 @@ from the cases, and the two tables below from `sites.json`. Do not edit them.
 | `_ansi_sanitizer` |  |  |  | nothing: cleans console output at build time |
 | `_sphinx_llm` |  |  |  | nothing: frozen copy of a vendor's extension; no site loads it |
 
+Only on this computer: `many`, the template with sixteen topics; `empty`, the template without a record.
+
 ### Pages used by the cases
 
 | Page | Main documentation | Template | Learn |
 |---|---|---|---|
 | a page | [devel/index.html](https://scikit-plots.github.io/dev/devel/index.html) |  |  |
 | a topic |  | local build only | local build only |
+| audios |  | [learn-ai/audios/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/audios/index.html) | [learn-ai/audios/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/audios/index.html) |
 | bookmarks |  | [learn-ai/bookmarks/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/bookmarks/index.html) | [learn-ai/bookmarks/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/bookmarks/index.html) |
+| completed |  | [learn-ai/collections/completed/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/collections/completed/index.html) | [learn-ai/collections/completed/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/collections/completed/index.html) |
 | guide | local build only |  | local build only |
 | home | [index.html](https://scikit-plots.github.io/dev/index.html) | [index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/index.html) | [index.html](https://scikit-plots-learn.readthedocs.io/en/latest/index.html) |
 | hostile | local build only |  | local build only |
@@ -216,6 +222,8 @@ from the cases, and the two tables below from `sites.json`. Do not edit them.
 | new topic prompt |  | [learn-ai/topic-prompts/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/topic-prompts/new.html) | [learn-ai/topic-prompts/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/topic-prompts/new.html) |
 | new video |  | [learn-ai/videos/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/videos/new.html) | [learn-ai/videos/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/videos/new.html) |
 | new whiteboard |  | [learn-ai/whiteboards/new.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/whiteboards/new.html) | [learn-ai/whiteboards/new.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/whiteboards/new.html) |
+| sources |  | [learn-ai/sources/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/sources/index.html) | [learn-ai/sources/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/sources/index.html) |
+| topic prompts |  | [learn-ai/topic-prompts/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/topic-prompts/index.html) | [learn-ai/topic-prompts/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/topic-prompts/index.html) |
 | topics |  | [learn-ai/topics/index.html](https://sphinx-ai-learn-template.readthedocs.io/en/latest/learn-ai/topics/index.html) | [learn-ai/topics/index.html](https://scikit-plots-learn.readthedocs.io/en/latest/learn-ai/topics/index.html) |
 
 <!-- generated: end -->
