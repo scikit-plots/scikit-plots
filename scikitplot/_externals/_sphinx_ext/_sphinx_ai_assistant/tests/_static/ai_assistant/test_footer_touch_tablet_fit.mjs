@@ -1,5 +1,5 @@
-// Run 84 regression: mobile/tablet composer must be first-class, panel-bounded,
-// touch-discoverable, safe-area aware, and consistent with Run 83 panel-width fit.
+// The menus of the question area stay inside the panel, and touch devices show
+// what nothing can hover over. The row of buttons: test_footer_row.mjs.
 import fs from 'node:fs';
 
 const src = fs.readFileSync(process.argv[2], 'utf8');
@@ -24,7 +24,6 @@ function extract(name) {
 }
 
 const panel = extract('createAIPanel');
-const fit = extract('_syncFooterActionFit');
 
 // Accessibility/discoverability: no aria-hidden ancestor around a focusable mic options trigger.
 t('mic expand wrapper is not aria-hidden', !panel.includes("micExpandWrapper.setAttribute('aria-hidden', 'true')"));
@@ -33,7 +32,6 @@ t('coarse/no-hover devices expose mic options without hover', /@media \(hover: n
 t('touch path disables desktop-only invisible hover bridge', /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.ai-assistant-mic-wrapper::before\s*\{[\s\S]*?display:\s*none;/.test(css));
 
 // Dense touch target policy and shortcut de-cluttering.
-t('footer touch controls receive 40px minimum targets', /@media \(hover: none\), \(pointer: coarse\)[\s\S]*?\.ai-assistant-panel-footer-btn,[\s\S]*?min-width:\s*2\.5rem;[\s\S]*?min-height:\s*2\.5rem;/.test(css));
 t('attachment and hold rows keep 44px touch rows', /\.ai-assistant-mic-popup-row--hold,[\s\S]*?\.ai-assistant-panel-attach-menu-item[\s\S]*?min-height:\s*44px;/.test(css));
 t('touch attachment menu hides keyboard-only shortcut chrome', /\.ai-assistant-panel-attach-menu-shortcut\s*\{[\s\S]*?display:\s*none;/.test(css));
 
@@ -41,16 +39,6 @@ t('touch attachment menu hides keyboard-only shortcut chrome', /\.ai-assistant-p
 t('footer respects left safe area', css.includes('padding-left: max(0.75rem, env(safe-area-inset-left, 0px));'));
 t('footer respects right safe area', css.includes('padding-right: max(0.75rem, env(safe-area-inset-right, 0px));'));
 t('footer respects bottom home-indicator safe area', css.includes('padding-bottom: max(0.625rem, env(safe-area-inset-bottom, 0px));'));
-
-// One responsive authority: model representation follows panel fit, not device class.
-const mobileStart = css.indexOf('@media (max-width: 575px) {');
-const mobileEnd = mobileStart >= 0 ? css.indexOf('\n}', mobileStart) : -1;
-const mobile575 = mobileStart >= 0 && mobileEnd >= 0 ? css.slice(mobileStart, mobileEnd + 2) : '';
-t('575px viewport rule no longer forces composer model picker compact', !mobile575.includes('.ai-assistant-panel-inline-model-picker'));
-t('panel compact state remains canonical model-picker contraction', /data-footer-compact="true"\][\s\S]*?ai-assistant-panel-inline-model-picker/.test(css));
-t('no-ResizeObserver fallback listens to window resize', panel.includes("window.addEventListener('resize', _fallbackResponsiveSync"));
-t('fallback also follows visualViewport resize for mobile keyboard/orientation', panel.includes("window.visualViewport.addEventListener('resize', _fallbackResponsiveSync"));
-t('fallback still delegates to panel-fit controller', panel.includes('_syncFooterActionFit(w);') && panel.includes('_syncSheetHeaderOverflow(w);'));
 
 // Attachment menu uses real anchor geometry rather than body-width-only sizing.
 t('attach positioning measures wrap geometry', panel.includes('wrapRect = attachWrap.getBoundingClientRect'));
@@ -65,7 +53,6 @@ t('mic popup target width is capped at 330', panel.includes('var popupWidth = Ma
 t('mic popup right edge uses free space through send side', panel.includes('wrapperRect.right - targetRight'));
 t('mic popup fit applies vertical capacity', panel.includes("micPopup.style.maxHeight = Math.max(96, availableHeight) + 'px'"));
 t('opening mic popup synchronizes fit first', panel.includes('if (open) _syncMicPopupFit();'));
-t('panel ResizeObserver path also refreshes popup fit', fit.includes('_syncMicPopupFit();'));
 t('popup CSS has no fixed 330px min-width', !css.includes('min-width: 330px'));
 t('popup CSS has defensive viewport max and scrolling', /\.ai-assistant-mic-popup\s*\{[\s\S]*?max-width:\s*calc\(100vw - 1rem\);[\s\S]*?overflow-y:\s*auto;[\s\S]*?overscroll-behavior:\s*contain;/.test(css));
 

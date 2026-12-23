@@ -955,14 +955,6 @@ MUTANTS: list[dict[str, str]] = [
         "target": "css",
     },
     {
-        "id": "enlarged-chevron-crowds-the-mic",
-        "why": "Two adjacent thumb-sized controls with a 0.1rem gap and no wrapping means the reader aims at one and hits the other. Wrapping is the right failure: two rows of reachable controls beat one row of overlapping ones.",
-        "find": "        gap: 0.4rem;\n        flex-wrap: wrap;",
-        "replace": "        gap: 0.1rem;",
-        "harness": "_static/ai_assistant/test_first_message_privacy_and_quick_model.mjs",
-        "target": "css",
-    },
-    {
         "id": "expanded-hint-sits-on-an-opaque-row",
         "why": "The row needs a real paint box but must still cancel its flow cost. Replacing the negative offset with an ordinary margin restores an opaque layout row beside the expanded hint and steals transcript height.",
         "find": "    min-height: 2rem;\n    height: auto;\n    margin: -2rem 0.75rem 0;",
@@ -973,8 +965,8 @@ MUTANTS: list[dict[str, str]] = [
     {
         "id": "chevron-too-small-for-a-thumb",
         "why": "1.6rem is a cursor target, not a thumb one. Below the platform minimum the reader misses it, and on touch there is no hover to help them aim.",
-        "find": "        min-width: 2.75rem;\n        min-height: 2.75rem;\n        width: auto;",
-        "replace": "        min-width: 1.6rem;\n        min-height: 1.6rem;\n        width: auto;",
+        "find": "    .ai-assistant-panel-inline-picker-more {\n        width: 2.75rem;",
+        "replace": "    .ai-assistant-panel-inline-picker-more {\n        width: 1.6rem;",
         "harness": "_static/ai_assistant/test_first_message_privacy_and_quick_model.mjs",
         "target": "css",
     },

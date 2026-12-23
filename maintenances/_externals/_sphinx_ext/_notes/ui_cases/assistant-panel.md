@@ -34,6 +34,19 @@ How to use it: [`UI_TESTING.md`](../UI_TESTING.md).
 
 </details>
 
+<details><summary><code>panel.model-name</code> (normal) The name of the model can be read</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
+
+It was cut although the row had room (until 23 December 2026).
+
+1. Open the page *guide*
+2. Press the button **Open AI Assistant**
+3. Wait 0.8 s
+4. → the text of `.ai-assistant-panel-inline-picker-label` is not cut off
+
+</details>
+
 <details><summary><code>panel.write-during-an-answer</code> (normal) The next question can be written while an answer comes</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: model
@@ -195,27 +208,110 @@ The field was locked. The keyboard then stood on another button, and what was ty
 
 </details>
 
-<details><summary><code>panel.low-window</code> (edge) Send can be reached in a low window</summary>
+<details><summary><code>panel.low-window</code> (edge) A low window, or a page at 200 % and 400 %</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: model
+
+In a low window two lines of the conversation were left, and at 400 % Send was outside (until 23 December 2026).
+
+1. Open the page *guide*
+2. Have a microphone at the computer: `works`
+3. Make the window 1280 px wide and 900 px high
+4. Press the button **Open AI Assistant**
+5. Type into the field **Your question**: `What draws a ROC curve?`
+6. Press the key `Enter`
+7. → `.ai-assistant-panel-bubble--assistant` is visible
+8. Wait 0.5 s
+9. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+10. → at least 400 px of `#ai-assistant-panel-body` are visible from top to bottom
+11. Make the window 640 px wide and 400 px high
+12. Wait 0.5 s
+13. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+14. → at least 180 px of `#ai-assistant-panel-body` are visible from top to bottom
+15. Make the window 640 px wide and 360 px high
+16. Wait 0.5 s
+17. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+18. → at least 140 px of `#ai-assistant-panel-body` are visible from top to bottom
+19. Make the window 320 px wide and 256 px high
+20. Wait 0.5 s
+21. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+22. → at least 110 px of `#ai-assistant-panel-body` are visible from top to bottom
+
+</details>
+
+<details><summary><code>panel.phone-on-its-side</code> (edge) Phones upright and on their side</summary>
+
+`_sphinx_ai_assistant` · sites: main, learn · windows: phone · effect: model
+
+The buttons stood in two or three rows, and on its side a phone showed two lines of the conversation (until 23 December 2026).
+
+1. Open the page *guide*
+2. Have a microphone at the computer: `works`
+3. Make the window 390 px wide and 844 px high
+4. Press the button **Open AI Assistant**
+5. Type into the field **Your question**: `What draws a ROC curve?`
+6. Press the key `Enter`
+7. → `.ai-assistant-panel-bubble--assistant` is visible
+8. Wait 0.5 s
+9. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+10. → at least 290 px of `#ai-assistant-panel-body` are visible from top to bottom
+11. Make the window 360 px wide and 640 px high
+12. Wait 0.5 s
+13. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+14. → `.ai-assistant-panel-inline-picker-more` is inside the window and nothing covers it
+15. → at least 250 px of `#ai-assistant-panel-body` are visible from top to bottom
+16. Make the window 320 px wide and 568 px high
+17. Wait 0.5 s
+18. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+19. → at least 300 px of `#ai-assistant-panel-body` are visible from top to bottom
+20. Make the window 844 px wide and 390 px high
+21. Wait 0.5 s
+22. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+23. → at least 160 px of `#ai-assistant-panel-body` are visible from top to bottom
+24. Make the window 667 px wide and 375 px high
+25. Wait 0.5 s
+26. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+27. → at least 140 px of `#ai-assistant-panel-body` are visible from top to bottom
+
+</details>
+
+<details><summary><code>panel.dragged-small</code> (edge) Drag the panel as small as it gets</summary>
 
 `_sphinx_ai_assistant` · sites: main, learn · windows: desktop · effect: none
 
 1. Open the page *guide*
-2. Make the window 640 px wide and 360 px high
+2. Have a microphone at the computer: `works`
 3. Press the button **Open AI Assistant**
-4. Wait 1 s
-5. → the button **Send question** is inside the window and nothing covers it
+4. Wait 0.8 s
+5. Drag `.ai-assistant-panel-resizer` by 900 px to the right and 900 px down (less than 0: left, up)
+6. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+7. → at least 110 px of `#ai-assistant-panel-body` are visible from top to bottom
+8. Reload the page
+9. Press the button **Open AI Assistant**
+10. Wait 0.8 s
+11. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+12. → at least 110 px of `#ai-assistant-panel-body` are visible from top to bottom
+13. Type into the field **Your question**: `One line after the other, as somebody writes who has a lot to say and does not stop before the field is full of it.`
+14. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+15. → at least 80 px of `#ai-assistant-panel-body` are visible from top to bottom
 
 </details>
 
-<details><summary><code>panel.phone-on-its-side</code> (edge) Send can be reached on a small phone held sideways</summary>
+<details><summary><code>panel.row-while-listening</code> (edge) The buttons keep their place while the microphone listens</summary>
 
-`_sphinx_ai_assistant` · sites: main, learn · windows: phone · effect: none
+`_sphinx_ai_assistant` · sites: main, learn · windows: desktop, phone · effect: none
+
+The bars pushed the name of the model under the microphone (until 23 December 2026).
 
 1. Open the page *guide*
-2. Make the window 667 px wide and 375 px high
+2. Have a microphone at the computer: `works`
 3. Press the button **Open AI Assistant**
-4. Wait 1 s
-5. → the button **Send question** is inside the window and nothing covers it
+4. Wait 0.8 s
+5. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+6. Press the button **Speak your question…**
+7. Wait 0.8 s
+8. → every button in `.ai-assistant-panel-footer-actions` is inside the window, big enough, in one row and covered by nothing
+9. → the text of `.ai-assistant-panel-footer-note` is not cut off
 
 </details>
 

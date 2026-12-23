@@ -276,33 +276,137 @@
   },
   {
    "id": "panel.low-window",
-   "title": "Send can be reached in a low window",
+   "title": "A low window, or a page at 200 % and 400 %",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "microphone | works",
+    "window | 1280 | 900",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What draws a ROC curve?",
+    "press | Enter",
+    "see | css: .ai-assistant-panel-bubble--assistant",
+    "wait | 0.5",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "high | css: #ai-assistant-panel-body | 400",
+    "window | 640 | 400",
+    "wait | 0.5",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "high | css: #ai-assistant-panel-body | 180",
+    "window | 640 | 360",
+    "wait | 0.5",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "high | css: #ai-assistant-panel-body | 140",
+    "window | 320 | 256",
+    "wait | 0.5",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "high | css: #ai-assistant-panel-body | 110"
+   ],
+   "why": "In a low window two lines of the conversation were left, and at 400 % Send was outside (until 23 December 2026)."
+  },
+  {
+   "id": "panel.phone-on-its-side",
+   "title": "Phones upright and on their side",
+   "kind": "edge",
+   "effect": "model",
+   "windows": [
+    "phone"
+   ],
+   "steps": [
+    "open | guide",
+    "microphone | works",
+    "window | 390 | 844",
+    "click | button: Open AI Assistant",
+    "fill | label: Your question | What draws a ROC curve?",
+    "press | Enter",
+    "see | css: .ai-assistant-panel-bubble--assistant",
+    "wait | 0.5",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "high | css: #ai-assistant-panel-body | 290",
+    "window | 360 | 640",
+    "wait | 0.5",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "reachable | css: .ai-assistant-panel-inline-picker-more",
+    "high | css: #ai-assistant-panel-body | 250",
+    "window | 320 | 568",
+    "wait | 0.5",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "high | css: #ai-assistant-panel-body | 300",
+    "window | 844 | 390",
+    "wait | 0.5",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "high | css: #ai-assistant-panel-body | 160",
+    "window | 667 | 375",
+    "wait | 0.5",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "high | css: #ai-assistant-panel-body | 140"
+   ],
+   "why": "The buttons stood in two or three rows, and on its side a phone showed two lines of the conversation (until 23 December 2026)."
+  },
+  {
+   "id": "panel.dragged-small",
+   "title": "Drag the panel as small as it gets",
    "kind": "edge",
    "windows": [
     "desktop"
    ],
    "steps": [
     "open | guide",
-    "window | 640 | 360",
+    "microphone | works",
     "click | button: Open AI Assistant",
-    "wait | 1",
-    "reachable | button: Send question"
+    "wait | 0.8",
+    "drag | css: .ai-assistant-panel-resizer | 900 | 900",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "high | css: #ai-assistant-panel-body | 110",
+    "reload",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "high | css: #ai-assistant-panel-body | 110",
+    "fill | label: Your question | One line after the other, as somebody writes who has a lot to say and does not stop before the field is full of it.",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "high | css: #ai-assistant-panel-body | 80"
    ]
   },
   {
-   "id": "panel.phone-on-its-side",
-   "title": "Send can be reached on a small phone held sideways",
+   "id": "panel.row-while-listening",
+   "title": "The buttons keep their place while the microphone listens",
    "kind": "edge",
    "windows": [
+    "desktop",
     "phone"
    ],
    "steps": [
     "open | guide",
-    "window | 667 | 375",
+    "microphone | works",
     "click | button: Open AI Assistant",
-    "wait | 1",
-    "reachable | button: Send question"
-   ]
+    "wait | 0.8",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "click | button: Speak your question…",
+    "wait | 0.8",
+    "fits | css: .ai-assistant-panel-footer-actions",
+    "whole | css: .ai-assistant-panel-footer-note"
+   ],
+   "why": "The bars pushed the name of the model under the microphone (until 23 December 2026)."
+  },
+  {
+   "id": "panel.model-name",
+   "title": "The name of the model can be read",
+   "kind": "normal",
+   "windows": [
+    "desktop"
+   ],
+   "steps": [
+    "open | guide",
+    "click | button: Open AI Assistant",
+    "wait | 0.8",
+    "whole | css: .ai-assistant-panel-inline-picker-label"
+   ],
+   "why": "It was cut although the row had room (until 23 December 2026)."
   },
   {
    "id": "panel.keyboard-icon",

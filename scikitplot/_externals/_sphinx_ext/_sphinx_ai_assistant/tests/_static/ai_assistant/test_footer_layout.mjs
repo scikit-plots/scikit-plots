@@ -35,7 +35,7 @@ ok(!/white-space:\s*nowrap/.test(note),'it wraps rather than running off the edg
 ok(/white-space:\s*normal/.test(credit),'the credit wraps too, so the pair survives a medium panel');
 ok(!/\.ai-assistant-panel-footer-credit \{[^}]*white-space:\s*nowrap/.test(css),'it is no longer an unbreakable block deciding the layout for both');
 ok(/\.ai-assistant-panel-footer-credit-link \{ white-space: nowrap; \}/.test(css),'but the project name never breaks across lines');
-ok(/@container ai-panel-footer \(max-width: 20rem\)/.test(css),'stacking waits until two columns are genuinely too narrow');
+ok(/^@container ai-panel-footer \(max-width: 20rem\)/m.test(css),'stacking waits until two columns are genuinely too narrow');
 ok(!/@container ai-panel-footer \(max-width: 26rem\)/.test(css),'the earlier threshold is gone, not merely overridden');
 ok(/white-space:\s*normal/.test(note),'wrapping is stated, not left to inheritance');
 ok(!/\.ai-assistant-panel-footer-note[^{]*:hover[^{]*\{[^}]*(display|visibility|opacity)/.test(css),'it is not revealed on hover');
@@ -46,7 +46,7 @@ ok(!/\.ai-assistant-panel-footer-note \{[^}]*display:\s*none/.test(css),'and nev
 // viewport's are different numbers.
 ok(/\.ai-assistant-panel-footer \{[^}]*container-type:\s*inline-size/.test(css),'the footer is a query container');
 ok(/container-name:\s*ai-panel-footer/.test(css),'named, so nested descendants cannot mis-fire');
-const stack = (css.match(/@container ai-panel-footer \(max-width: 20rem\) \{[\s\S]*?\n\}/) || [''])[0];
+const stack = (css.match(/^@container ai-panel-footer \(max-width: 20rem\) \{[\s\S]*?\n\}/m) || [''])[0];
 ok(stack.length > 0,'there is a stacked fallback for narrow panels');
 ok(/flex-basis:\s*100%/.test(stack),'where the two stack rather than clipping');
 ok(/text-align:\s*center/.test(stack),'and re-centre, since neither shares the line any more');
