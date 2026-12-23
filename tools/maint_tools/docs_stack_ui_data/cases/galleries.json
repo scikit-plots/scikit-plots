@@ -69,7 +69,7 @@
     "press | Enter",
     "click | button: Clear Search: second",
     "see | text: Principal Component Analysis in Python",
-    "says | css: .sk-collection-status | 2 of 2"
+    "says | css: .sk-collection-status | 2 cards"
    ]
   },
   {
@@ -82,6 +82,77 @@
     "see | button: Reset view",
     "click | button: More gallery options",
     "not-see | button: Reset view"
+   ]
+  },
+  {
+   "id": "gallery.goes-on-after-one-press",
+   "title": "One press, and the rest of a long gallery comes while the reader scrolls",
+   "kind": "normal",
+   "windows": ["desktop", "phone"],
+   "steps": [
+    "open | long gallery",
+    "says | css: .sk-collection-status | 40 cards",
+    "press | End",
+    "wait | 0.5",
+    "count | css: .sd-card | 12",
+    "click | button: Show 12 more",
+    "press | End",
+    "wait | 0.5",
+    "press | End",
+    "count | css: .sd-card | 40",
+    "says | css: .sk-collection-pager | 40 of 40 shown",
+    "reload",
+    "count | css: .sd-card | 40"
+   ]
+  },
+  {
+   "id": "gallery.with-a-button",
+   "title": "A gallery whose author wants a press for every twelve cards",
+   "kind": "normal",
+   "windows": ["desktop", "phone"],
+   "steps": [
+    "open | gallery with a button",
+    "click | button: Show 12 more",
+    "press | End",
+    "wait | 0.5",
+    "count | css: .sd-card | 24",
+    "click | button: Show 16 more",
+    "count | css: .sd-card | 40"
+   ]
+  },
+  {
+   "id": "gallery.endless",
+   "title": "A gallery that goes on by itself to its end",
+   "kind": "normal",
+   "windows": ["desktop", "phone"],
+   "steps": [
+    "open | endless gallery",
+    "press | End",
+    "wait | 0.5",
+    "press | End",
+    "wait | 0.5",
+    "press | End",
+    "count | css: .sd-card | 40",
+    "not-see | css: .sk-collection-load-more",
+    "press | End",
+    "wait | 0.5",
+    "reachable | text: This stands below the gallery."
+   ]
+  },
+  {
+   "id": "gallery.search-begins-anew",
+   "title": "A search in a gallery that went on shows its first twelve cards again",
+   "kind": "edge",
+   "steps": [
+    "open | gallery with a button",
+    "click | button: Show 12 more",
+    "count | css: .sd-card | 24",
+    "fill | searchbox: Filter this gallery | broad",
+    "says | css: .sk-collection-status | 32 of 40 cards",
+    "count | css: .sd-card | 12",
+    "fill | searchbox: Filter this gallery | needles",
+    "count | css: .sd-card | 8",
+    "not-see | css: .sk-collection-load-more"
    ]
   }
  ]

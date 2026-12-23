@@ -79,6 +79,8 @@ Build-time query versus browser controls
 Build-time options include channel/playlist/tag/match/date predicates, sorting,
 grouping, offset and limit.  ``:interactive:``/``:searchable:`` add the shared
 local browser controls **after** the build-time record set has been selected.
+With them, ``:show-more:`` says how a gallery of more than twelve cards goes on:
+see :doc:`../_sphinx_gallery_grid/index`.
 
 The browser UI is progressive enhancement: a complete static gallery remains
 readable when JavaScript is unavailable.

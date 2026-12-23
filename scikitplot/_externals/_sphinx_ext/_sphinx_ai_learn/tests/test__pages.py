@@ -374,30 +374,6 @@ def test_whiteboard_gallery_is_ordered_local_media_and_uses_gallery_directive():
     ]
     assert ".. ai-whiteboard-gallery:: topic-one" in _media_directive(normalized)
 
-def test_bounded_display_controls_cover_the_local_grid_libraries():
-    template_root = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn'
-    select = (template_root/'display-size-select.html').read_text(encoding="utf-8")
-    prompt = (template_root/'prompt-library-start.html').read_text(encoding="utf-8") + (template_root/'prompt-library-end.html').read_text(encoding="utf-8")
-    skill = (template_root/'skill-library-start.html').read_text(encoding="utf-8") + (template_root/'skill-library-end.html').read_text(encoding="utf-8")
-    user = (template_root/'user-library.html').read_text(encoding="utf-8")
-    js = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.js').read_text(encoding="utf-8")
-    css = (EXT/'_sphinx_ext/_sphinx_ai_learn/_static/topic.css').read_text(encoding="utf-8")
-    env = Environment(loader=FileSystemLoader(str(template_root.parent)), autoescape=False)
-    rendered_select = env.get_template('learn/display-size-select.html').render(
-        display_name='limit', display_sizes=(12, 25, 50, 75, 100, 125, 150)
-    )
-    for value in (12, 25, 50, 75, 100, 125, 150):
-        assert f'value="{value}"' in rendered_select
-    assert 'display_sizes|default([12, 25, 50, 75, 100, 125, 150], true)' in select
-    assert 'for size in sizes' in select
-    assert 'data-display-size' in select and 'Maximum items displayed' in select
-    assert 'data-local-display' in prompt and 'data-display-items' in prompt
-    assert 'data-local-display' in skill and 'data-display-items' in skill
-    assert 'data-local-display' in user and 'data-bookmarks-list' in user and 'data-collection-items' in user
-    assert "const defaultLimit=sizes.has(12)?12" in js
-    assert '.learn-display-pager' in css and '.learn-display-toolbar' in css
-
-
 def test_prompt_and_skill_switches_use_native_accessible_names_without_theme_hidden_helpers():
     template_root = EXT/'_sphinx_ext/_sphinx_ai_learn/_templates/learn'
     names = (

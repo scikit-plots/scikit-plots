@@ -76,6 +76,12 @@ from .._sphinx_collection._yaml import (
     load_bounded_yaml,
     read_bounded_utf8,
 )
+from .._sphinx_collection.show_more import (
+    USUAL,
+    check_show_more,
+    setup_show_more,
+    show_more_option,
+)
 
 # -----------------------------------------------------------------------------
 
@@ -658,10 +664,11 @@ class GalleryGridDirective(SphinxDirective):
     directive with ``:search-variant:`` / ``:search_variant:``. The activating
     options also accept a shorthand value, for example ``:interactive: classic``;
     their traditional valueless form remains backward compatible. Enhanced
-    galleries use the shared bounded-view controller: 12 cards by default, a
-    12/25/50/75/100/125/150 display selector in the expanded View panel, and a
-    grid-end Load 12 more action. This reader-side window is independent of the
-    directive's build-time ``:limit:`` / ``:offset:`` selection.
+    galleries show their first 12 cards. ``:show-more:`` says how the others
+    come: ``press`` (at each press of "Show 12 more"), ``scroll`` (by themselves
+    while the reader scrolls) or ``press-then-scroll`` (by themselves after one
+    press). Its default is ``collection_show_more``. This reader-side window is
+    independent of the directive's build-time ``:limit:`` / ``:offset:`` selection.
     """
 
     name = "gallery-grid"
@@ -696,6 +703,7 @@ class GalleryGridDirective(SphinxDirective):
         "interactive": search_variant_option,
         "search-variant": search_variant_option,
         "search_variant": search_variant_option,
+        "show-more": show_more_option,
         "filter-fields": field_names,
         "sort-fields": field_names,
         "search-label": directives.unchanged,
@@ -1024,6 +1032,7 @@ class GalleryGridDirective(SphinxDirective):
             )
         except ValueError as exc:
             raise self.error(str(exc)) from exc
+        browser_options.setdefault("show-more", self.config.collection_show_more)
         wrapper += metadata_node(self._browser_records, browser_options)
         if "searchable" in self.options or "interactive" in self.options:
             # Build the live-result row into the document as a sibling of the
@@ -1154,6 +1163,11 @@ def _validate_collection_search_variant(app: Sphinx, config: Any) -> None:
         )
 
 
+def _validate_collection_show_more(app: Sphinx, config: Any) -> None:
+    """Fail early when the way a long gallery goes on is invalid."""
+    check_show_more("collection_show_more", config.collection_show_more)
+
+
 def setup(app: Sphinx) -> dict[str, Any]:  # ruff: ignore[undocumented-param]
     """
     Add custom configuration to sphinx app.
@@ -1175,8 +1189,11 @@ def setup(app: Sphinx) -> dict[str, Any]:  # ruff: ignore[undocumented-param]
     app.add_config_value(
         "collection_search_variant", "pill-overflow", "env", types=[str]
     )
+    app.add_config_value("collection_show_more", USUAL, "env", types=[str])
     register_collection_asset_revision(app)
+    setup_show_more(app)
     app.connect("config-inited", _validate_collection_search_variant)
+    app.connect("config-inited", _validate_collection_show_more)
     app.connect("env-before-read-docs", _record_confdir)
 
     app.add_directive("gallery-grid", GalleryGridDirective)

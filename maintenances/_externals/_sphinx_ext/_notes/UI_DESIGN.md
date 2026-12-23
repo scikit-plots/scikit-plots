@@ -48,6 +48,15 @@ is copied.
 - One press stores it. One line opens below: a text field "What was missing?" and, when the site can
   receive it, **Send to the maintainers (public)**. No second scale of faces.
 
+### A long list
+
+- Twelve first. **Show 12 more** names what one press gives. After one press the rest comes by itself; a site can choose
+  a button each time, or a feed. One function does this for lists and galleries (`sk-show-more.js`).
+- Never a press for a few last rows, never a second control for the same thing ("Display up to").
+- A list that grows by itself never takes the end away from somebody who walks with the keyboard, and Back leads to the
+  row that was left.
+- What was found stands above the list. How much of it is shown stands at the end, where one can ask for more.
+
 ### A menu, a sheet, a message
 
 - One function for each kind, used everywhere. A new menu is a list of entries, not new code.

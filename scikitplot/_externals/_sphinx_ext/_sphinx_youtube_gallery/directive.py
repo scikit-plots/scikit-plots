@@ -73,6 +73,7 @@ from .._sphinx_collection._yaml import (
     load_bounded_yaml,
     read_bounded_utf8,
 )
+from .._sphinx_collection.show_more import show_more_option
 from .._sphinx_youtube_core.video_options import VIDEO_SPEC, player_options
 from .model import (
     CatalogError,
@@ -268,14 +269,12 @@ class YouTubeGalleryDirective(SphinxDirective):
         Use real sections where allowed, otherwise rubrics. Explicit section
         mode warns when it must fall back; auto falls back quietly.
     searchable : flag or {"pill-overflow", "classic"}
-        Add local search plus the shared bounded display controls to emitted
-        cards without enabling facet/sort controls. Twelve cards are visible by
-        default; the expanded View panel offers 12/25/50/75/100/125/150 and the
-        grid end offers Load 12 more. An optional value selects the search-shell
-        presentation for this gallery.
+        Add local search to emitted cards without enabling facet/sort controls.
+        The first twelve cards are visible; ``show-more`` says how the others
+        come. An optional value selects the search-shell presentation for this
+        gallery.
     interactive : flag or {"pill-overflow", "classic"}
-        Add local search, available field filters, sorting, bounded display,
-        counts and Reset. An optional value selects the search-shell
+        Add local search, available field filters, sorting, counts and Reset. An optional value selects the search-shell
         presentation for this gallery. Controls act on rendered cards only and
         are not enabled in list mode. Build-time ``limit``/``offset`` selection
         remains separate from this reader-side visible window.
@@ -283,6 +282,11 @@ class YouTubeGalleryDirective(SphinxDirective):
         Presentation override for the shared collection search shell. The
         site-wide fallback is ``collection_search_variant``; this option does
         not activate controls without ``searchable`` or ``interactive``.
+    show-more : {"press-then-scroll", "press", "scroll"}
+        How a gallery of more than twelve cards goes on: by itself after one
+        press of "Show 12 more", at each press, or by itself while the reader
+        scrolls. The site-wide fallback is ``collection_show_more``. It needs
+        ``searchable`` or ``interactive``; without them every card is shown.
     filter-fields : comma-separated field names
         Metadata fields for live dropdowns, e.g. ``channel,tags``. Fields with
         no values are omitted. Multiple selected fields combine with AND.
@@ -355,6 +359,7 @@ class YouTubeGalleryDirective(SphinxDirective):
         "interactive": search_variant_option,
         "search-variant": search_variant_option,
         "search_variant": search_variant_option,
+        "show-more": show_more_option,
         "filter-fields": field_names,
         "sort-fields": field_names,
         "search-fields": field_names,
@@ -781,7 +786,7 @@ class YouTubeGalleryDirective(SphinxDirective):
         for key in ("filter-fields", "sort-fields", "search-fields"):
             if key in self.options:
                 options[key] = ",".join(self.options[key])
-        for key in ("search-label", "collection-id"):
+        for key in ("search-label", "collection-id", "show-more"):
             if key in self.options:
                 options[key] = self.options[key]
         if any(

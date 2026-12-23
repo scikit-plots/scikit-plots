@@ -1,0 +1,3 @@
+- A long gallery goes on in one of three ways: by itself after one press of *Show 12 more* (the default), at each press,
+  or by itself from the start. ``collection_show_more`` sets it for a site and ``:show-more:`` for one ``gallery-grid``
+  or ``youtube-gallery``. *Back* leads to the card that was left. The selector *Display up to* is gone.

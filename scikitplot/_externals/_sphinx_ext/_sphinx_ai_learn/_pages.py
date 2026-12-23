@@ -27,6 +27,7 @@ from docutils.statemachine import StringList
 from sphinx.util.docutils import SphinxDirective
 from sphinx.util.osutil import relative_uri
 
+from .._sphinx_collection.show_more import way_of
 from ._generation import (
     compact_feedback_count,
     count_votes,
@@ -40,7 +41,6 @@ from ._registry import (
 )
 
 TEMPLATES = Path(__file__).parent / "_templates"
-DISPLAY_SIZES = (12, 25, 50, 75, 100, 125, 150)
 
 # One renderer-owned registry defines the nine AI Learn creation studios.  The
 # same entries power the shared studio navigation and generation-route lookup so
@@ -865,8 +865,8 @@ class PromptLibraryDirective(SphinxDirective):
             {
                 "prompts": prompts,
                 "site_id": self.config.ai_learn_site_id,
-                "display_sizes": DISPLAY_SIZES,
-                "page_chunk_size": page_size("topic-prompt"),
+                "size": page_size("topic-prompt"),
+                "show_more": way_of(self.config.ai_learn_show_more, "prompt"),
             },
             "prompt-library-end.html",
         )
@@ -949,8 +949,8 @@ class SkillLibraryDirective(SphinxDirective):
             {
                 "skills": skills,
                 "site_id": self.config.ai_learn_site_id,
-                "display_sizes": DISPLAY_SIZES,
-                "page_chunk_size": page_size("skill"),
+                "size": page_size("skill"),
+                "show_more": way_of(self.config.ai_learn_show_more, "skill"),
             },
             "skill-library-end.html",
         )
@@ -1199,6 +1199,8 @@ class UserLibraryDirective(SphinxDirective):
             "bookmarks_href": "#",
             "collections_href": "#",
             "payload": "",
+            "size": page_size("library"),
+            "show_more": way_of(self.config.ai_learn_show_more, "library"),
         }
         context["payload"] = safe_json(
             {

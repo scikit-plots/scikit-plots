@@ -267,7 +267,7 @@ class TestOptionSpec:
          "until", "sort", "group-by", "limit", "offset", "mode", "view", "columns",
          "grid-columns", "show-duration", "show-count", "class-card",
          "class-container", "section-style", "searchable", "interactive",
-         "search-variant", "filter-fields", "sort-fields", "search-fields",
+         "search-variant", "show-more", "filter-fields", "sort-fields", "search-fields",
          "search-label", "collection-id", "video-width", "video-privacy-mode",
          "video-url-parameters", "grid-gutter", "card-shadow"],
     )
@@ -1025,6 +1025,7 @@ class TestRenderGrid:
                 "sort-fields": ("title", "published"),
                 "search-fields": ("description",),
                 "search-label": "Find a video",
+                "show-more": "scroll",
                 "collection-id": "learn",
                 "class-card": "my-card",
                 "class-container": "my-grid",
@@ -1047,6 +1048,7 @@ class TestRenderGrid:
             ":grid-gutter: 1",
             ":card-shadow: none",
             ":search-variant: classic",
+            ":show-more: scroll",
         ):
             assert line in options
 
@@ -1666,9 +1668,9 @@ class TestBuildErrors:
         "option",
         [":mode: grid", ":view: playlists", ":limit: -1", ":offset: x",
          ":collection-id: 9bad", ":filter-fields: a b", ":video-width: -3",
-         ":searchable: fancy", ":card-link: javascript:alert(1)"],
+         ":searchable: fancy", ":show-more: endless", ":card-link: javascript:alert(1)"],
         ids=["mode", "view", "limit", "offset", "collection-id", "filter-fields",
-             "video-width", "search-variant", "card-link-scheme"],
+             "video-width", "search-variant", "show-more", "card-link-scheme"],
     )
     def test_an_invalid_option_value_is_a_docutils_error(self, build, option):
         result = build(f".. youtube-gallery::\n   {option}\n\n   - {A}\n")

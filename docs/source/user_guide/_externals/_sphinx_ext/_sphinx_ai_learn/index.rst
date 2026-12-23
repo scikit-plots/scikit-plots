@@ -65,10 +65,15 @@ Important configuration
      - Logical site identifier used by the rendered runtime contracts.
    * - ``ai_learn_runtime``
      - ``"none"``
-     - ``"none"`` or ``"assistant"``; invalid values fail configuration.
+     - ``"none"``, ``"assistant"`` or ``"endpoint"``; invalid values fail configuration.
    * - ``ai_learn_explorer_search_variant``
      - ``"pill-overflow"``
      - How the search field of every list looks: ``"pill-overflow"`` or ``"classic"``.
+   * - ``ai_learn_show_more``
+     - ``"press-then-scroll"``
+     - How a long list goes on: by itself after one press of **Show 12 more**, at each press (``"press"``), or by
+       itself from the start (``"scroll"``).  A ``dict`` gives each kind its own way, for example
+       ``{"video": "press", "*": "scroll"}``.
    * - ``ai_learn_media``
      - ``False``
      - Enables gallery/player dependencies and media presentation.

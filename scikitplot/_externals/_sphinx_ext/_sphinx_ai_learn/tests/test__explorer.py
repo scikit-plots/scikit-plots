@@ -12,7 +12,7 @@ jinja2 = pytest.importorskip("jinja2")
 pytest.importorskip("sphinx")
 
 from _sphinx_ext._sphinx_ai_learn import _explorer as E  # noqa: E402
-from _sphinx_ext._sphinx_ai_learn._materialize import DIRECTORIES  # noqa: E402
+from _sphinx_ext._sphinx_ai_learn._materialize import DIRECTORIES, page_count  # noqa: E402
 
 from _site import app, record  # noqa: E402
 
@@ -24,7 +24,7 @@ def rendered(site, kind, offset=0, docname=None, **options):
     docname = docname or f"learn-ai/{DIRECTORIES[kind]}/{'index' if not offset else f'page-{offset // 12 + 1}'}"
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(TEMPLATES)), autoescape=False)  # noqa: S701 - as Sphinx does
     return env.get_template("learn/explorer.html").render(
-        kind=kind, offset=offset, **E.list_context(site, docname, kind, offset), **options
+        **{"kind": kind, "offset": offset, "show_more": "press-then-scroll", **E.list_context(site, docname, kind, offset), **options}
     )
 
 
@@ -102,7 +102,7 @@ def test_a_source_names_who_uses_it():
     assert "https://example.org/book" in page.links
 
 
-@pytest.mark.parametrize("count", [0, 1, 12, 13, 25])
+@pytest.mark.parametrize("count", [0, 1, 12, 13, 18, 19, 25, 30, 31])
 def test_the_pages_of_a_list_hold_every_record_once(count):
     site = app([record("topic", f"T{number:02d}", number % 28 + 1) for number in range(count)])
     seen, here, steps = [], "index", 0
@@ -114,25 +114,35 @@ def test_the_pages_of_a_list_hold_every_record_once(count):
         assert bool(context["previous"]) == (steps > 1)
         here = context["next"][: -len(".html")]
     assert sorted(seen) == sorted(row["id"] for row in site._ai_learn_catalog["subjects"])
-    assert steps == max(1, -(-count // 12))
+    assert steps == page_count(count, 12)
+
+
+@pytest.mark.parametrize(("size", "pages"), [(12, {0: 1, 12: 1, 18: 1, 19: 2, 30: 2, 31: 3, 402: 33}), (5, {5: 1, 7: 1, 8: 2}), (1, {1: 1, 2: 2})])
+def test_no_page_is_written_for_a_few_records(size, pages):
+    """The browser counts in the same way: ``test_a_short_rest_comes_along`` in ``test_show_more_js.py``."""
+    assert {total: page_count(total, size) for total in pages} == pages
 
 
 def test_a_link_never_leads_to_a_page_that_is_not_there():
-    site = app([record("topic", f"T{number}") for number in range(13)], pages=1)
+    site = app([record("topic", f"T{number}") for number in range(19)], pages=1)
     context = E.list_context(site, "learn-ai/topics/index", "topic")
     assert context["next"] == ""
 
 
 def test_the_controls_know_what_is_on_other_pages():
     site = app([
-        *(record("topic", f"T{number}", 20, domains=["data-science"]) for number in range(12)),
+        *(record("topic", f"T{number}", 20, domains=["data-science"]) for number in range(18)),
         record("topic", "Old", 1, domains=["poisonous"]),
     ])
     html = rendered(site, "topic")
     assert '<option value="poisonous">Poisonous</option>' in html
     assert "Old" not in Words(html).words
-    assert "13 topics" in Words(html).words
-    assert "Topics 13 to 13 of 13" in Words(rendered(site, "topic", 12)).words
+    assert "19 topics" in Words(html).words
+    assert "Topics 13 to 19 of 19" in Words(rendered(site, "topic", 12)).words
+
+
+def test_the_page_says_how_the_list_goes_on():
+    assert 'data-show-more="scroll"' in rendered(app([record("topic", "Pine")]), "topic", show_more="scroll")
 
 
 def test_an_empty_list_says_so_and_has_no_controls():

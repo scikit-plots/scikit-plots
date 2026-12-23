@@ -22,9 +22,10 @@ from sphinx.util import logging as logging_sphinx
 from sphinx.util.docutils import SphinxDirective
 
 from .._search_variant import SEARCH_VARIANTS
+from .._sphinx_collection.show_more import USUAL, check_show_more
 from . import __version__
 from ._endpoint import RUNTIMES, EndpointError, normalize_endpoint, page_script
-from ._explorer import setup_explorer
+from ._explorer import LISTS, setup_explorer
 from ._generation import feedback_outdated_documents
 from ._materialize import materialize
 from ._models_page import ModelsDirective
@@ -50,7 +51,7 @@ _AI_LEARN_BUTTONS_RATINGS_DEFAULT = {
 }
 _ASSETS = Path(__file__).parent / "_static"
 _ENV_SCHEMA_REVISION = "learn-json-materializer-v3"
-_ENV_VERSION = 2
+_ENV_VERSION = 3
 
 
 class LearnRoot(nodes.General, nodes.Element):
@@ -286,6 +287,7 @@ def _configure(  # ruff: ignore[too-many-branches]
     app._ai_learn_buttons_ratings = _normalize_ai_learn_buttons_ratings(
         getattr(config, "ai_learn_buttons_ratings", None)
     )
+    check_show_more("ai_learn_show_more", config.ai_learn_show_more, LISTS)
     if config.ai_learn_explorer_search_variant not in SEARCH_VARIANTS:
         raise ConfigError(
             "ai_learn_explorer_search_variant must be 'pill-overflow' or 'classic'"
@@ -480,6 +482,7 @@ def setup_extension(app):
     app.add_config_value("ai_learn_runtime", "none", "env")
     app.add_config_value("ai_learn_endpoint", {}, "html")
     app.add_config_value("ai_learn_explorer_search_variant", "pill-overflow", "env")
+    app.add_config_value("ai_learn_show_more", USUAL, "env", types=[str, dict])
     app.add_config_value("ai_learn_media", False, "env")
     app.add_config_value(
         "ai_learn_buttons_ratings",

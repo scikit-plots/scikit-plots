@@ -3,7 +3,10 @@
  * does not know throws. How a page looks and feels is tested in a real browser
  * (tools/maint_tools/docs_stack_ui_data/cases/learn.json).
  *
- * `new Page(html)` gives {document, Event}; `page.press(selector)` clicks as a reader does.
+ * `new Page(html)` gives {document, Event}; `page.press(selector)` clicks as a reader does. With
+ * `page.document.keyboard` on, the focus is one that shows. Nothing is near or far here, so a test says with
+ * `page.near = node => ...` what an IntersectionObserver would see, and with `page.scrolled()` that it may
+ * have changed. `document.place = node => ({top, bottom})` says where something stands in the window.
  */
 'use strict';
 
@@ -13,8 +16,8 @@ const decode = text => text.replace(/&(?:#(\d+)|(\w+));/g, (all, code, name) => 
 const camel = name => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
 const dashes = name => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
 
-// Selectors: lists, descendants, children, and in one part a tag, .class, #id, [attribute], :checked, :scope and :not().
-const PART = /^(?:([a-z][\w-]*|\*)|\.([\w-]+)|#([\w-]+)|\[([\w-]+)(?:([\^*]?=)["']?([^"'\]]*)["']?)?\]|:(checked|scope)|:not\(([^)]*)\))/i;
+// Selectors: lists, descendants, children, and in one part a tag, .class, #id, [attribute], :checked, :scope, :focus-visible and :not().
+const PART = /^(?:([a-z][\w-]*|\*)|\.([\w-]+)|#([\w-]+)|\[([\w-]+)(?:([\^*]?=)["']?([^"'\]]*)["']?)?\]|:(checked|scope|focus-visible)|:not\(([^)]*)\))/i;
 function compile(selector) {
   return selector.split(/,(?![^[(]*[\])])/).map(one => one.trim().split(/\s*(>)\s*|\s+(?![^[]*\])/).filter(Boolean).map(part => {
     if (part === '>') return part;
@@ -31,7 +34,8 @@ function compile(selector) {
           const now = node.getAttribute(attribute);
           return now !== null && (!how || (how === '=' ? now === value : how === '^=' ? now.startsWith(value) : now.includes(value)));
         });
-      } else if (state) tests.push((node, scope) => state === 'scope' ? node === scope : node.checked);
+      } else if (state === 'focus-visible') tests.push(node => Boolean(node.ownerDocument.keyboard) && node.ownerDocument.activeElement === node);
+      else if (state) tests.push((node, scope) => state === 'scope' ? node === scope : node.checked);
       else { const no = compile(not); tests.push((node, scope) => !matches(node, no, scope)); }
     }
     return (node, scope) => tests.every(test => test(node, scope));
@@ -75,13 +79,15 @@ class Parent {
   removeEventListener(type, listener) { this.listeners[type]?.delete(listener); }
   dispatchEvent(event) {
     event.target = this;
-    for (let at = this; at; at = event.bubbles && !event.stopped ? at.parentNode : null) for (const listener of at.listeners[event.type] || []) listener.call(at, event);
+    for (let at = this; at; at = event.bubbles && !event.stopped ? at.parentNode : null) for (const listener of [...at.listeners[event.type] || [], at[`on${event.type}`] || (() => {})]) listener.call(at, event);
     return !event.defaultPrevented;
   }
 }
 const withPlace = Base => class extends Base {
   remove() { if (this.parentNode) this.parentNode.childNodes = this.parentNode.childNodes.filter(node => node !== this); this.parentNode = null; }
   before(...nodes) { for (const node of nodes) this.parentNode.insertBefore(node, this); }
+  after(...nodes) { const next = this.nextSibling; for (const node of nodes) this.parentNode.insertBefore(node, next); }
+  get nextSibling() { const all = this.parentNode.childNodes; return all[all.indexOf(this) + 1] || null; }
   replaceWith(...nodes) { this.before(...nodes); this.remove(); }
 };
 class Text extends withPlace(class {}) {
@@ -108,6 +114,8 @@ class Element extends withPlace(Parent) {
       add: name => { this.className = [...new Set([...this.className.split(/\s+/), name])].filter(Boolean).join(' '); },
       remove: name => { this.className = this.className.split(/\s+/).filter(item => item !== name).join(' '); },
       contains: name => this.className.split(/\s+/).includes(name),
+      toggle: (name, on = !this.classList.contains(name)) => { this.classList[on ? 'add' : 'remove'](name); return on; },
+      [Symbol.iterator]: () => this.className.split(/\s+/).filter(Boolean)[Symbol.iterator](),
     };
   }
   getAttribute(name) { return this.attributes[name] ?? null; }
@@ -124,10 +132,12 @@ class Element extends withPlace(Parent) {
     return copy;
   }
   get nextElementSibling() { const all = this.parentNode.children; return all[all.indexOf(this) + 1] || null; }
+  get previousElementSibling() { const all = this.parentNode.children; return all[all.indexOf(this) - 1] || null; }
   get type() { return this.attributes.type || (this.tagName === 'BUTTON' ? 'submit' : this.tagName === 'INPUT' ? 'text' : ''); }
   set type(value) { this.attributes.type = value; }
   get options() { return this.querySelectorAll('option'); }
   get selectedOptions() { return this.options.filter(node => node.value === this.value).slice(0, 1); }
+  get selectedIndex() { return this.options.findIndex(node => node.value === this.value); }
   get text() { return this.textContent.trim(); }
   get checked() { return this.isChecked ?? this.hasAttribute('checked'); }
   set checked(on) { this.isChecked = Boolean(on); }
@@ -145,6 +155,7 @@ class Element extends withPlace(Parent) {
   }
   focus() { if (!this.disabled && !this.closest('[hidden]')) this.ownerDocument.activeElement = this; }
   scrollIntoView() {}
+  getBoundingClientRect() { return this.ownerDocument.place?.(this) || {top: 0, bottom: 1}; }
   setCustomValidity(text) { this.validity = text; }
   requestSubmit() { this.dispatchEvent(new Event('submit', {bubbles: true})); }
   click() {
@@ -193,11 +204,29 @@ class Page {
     const document = new Parent(null);
     Object.assign(document, {
       createElement: tag => new Element(document, tag), createTextNode: text => new Text(text),
+      createElementNS: (_, tag) => new Element(document, tag),
       getElementById: id => document.querySelectorAll('*').find(node => node.id === id) || null,
     });
     this.document = document;
     this.Event = Event;
     this.CustomEvent = class extends Event { constructor(type, more = {}) { super(type, more); this.detail = more.detail; } };
+    this.near = () => false;
+    const page = this, observers = new Set(), once = new Set();
+    this.scrolled = () => { const acts = [...once]; once.clear(); acts.forEach(act => act()); observers.forEach(one => one.look()); };
+    // The window: a script may ask to be told once when the reader scrolls.
+    this.addEventListener = (type, act, options) => { if (type === 'scroll' && options?.once) once.add(act); };
+    // As in a browser: it reports what it sees first, and then only what has changed.
+    this.IntersectionObserver = class {
+      constructor(report) { this.report = report; this.seen = new Map(); observers.add(this); }
+      observe(node) { if (!this.seen.has(node)) this.seen.set(node, null); setTimeout(() => this.look()); }
+      unobserve(node) { this.seen.delete(node); }
+      look() {
+        const entries = [...this.seen.keys()].map(target => ({target, isIntersecting: !target.closest('[hidden]') && page.near(target)}));
+        const news = entries.filter(entry => this.seen.get(entry.target) !== entry.isIntersecting);
+        news.forEach(entry => this.seen.set(entry.target, entry.isIntersecting));
+        if (news.length) this.report(news);
+      }
+    };
     const body = new Element(document, 'body');
     document.append(body);
     Object.assign(document, {body, activeElement: body});

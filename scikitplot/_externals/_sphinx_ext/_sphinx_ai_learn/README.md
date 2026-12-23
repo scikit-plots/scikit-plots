@@ -34,6 +34,9 @@ ai_learn_content_root = "learn-ai"
 ai_learn_site_id = "scikit-plots-learn"
 ai_learn_runtime = "assistant"  # or "none", or "endpoint" (below)
 ai_learn_explorer_search_variant = "pill-overflow"  # or "classic"
+ai_learn_show_more = (
+    "press-then-scroll"  # or "press", "scroll", or one for each kind of list
+)
 ai_learn_buttons_ratings = {
     "left_button_rating": "left",
     "right_button_rating": "right",
@@ -447,11 +450,14 @@ only selects directives and structural classes.
 a row shows. A detail that no record has stands nowhere: not in a row, not among the orders.
 
 - **In the page:** twelve records, the newest first. `page-2.html` and so on hold the older ones, with links between
-  them, so a list can be read without scripts and by a search engine.
+  them, so a list can be read without scripts and by a search engine. Up to six records never get a page of their own.
 - **In `_static/learn-catalog.js`:** every record of the site as lists show it, written at the end of a build. A page
-  loads it once, when a reader touches a control or opens an address that asks for something. Search, filters, orders
-  and **Show more** work on it, so they know all records however many there are, and also on pages that were opened
-  from a disk. A record takes about 500 bytes, 100 as sent.
+  loads it once, when a reader touches a control, wants more rows or opens an address that asks for something. Search,
+  filters, orders and more rows come from it, so they know all records however many there are, and also on pages that
+  were opened from a disk. A record takes about 500 bytes, 100 as sent.
+- **More rows** come as in every gallery: "How a long list goes on" in the README of `_sphinx_collection`. The setting
+  is `ai_learn_show_more`: one way for all lists, or one for each kind, for example `{"video": "press", "*": "scroll"}`.
+  The kinds are those of `KINDS`, and `prompt`, `skill` and `library` (bookmarks and collections).
 - **A row** is written by `explorer-row.html` or `explorer-card.html`. The same template, empty, is what the browser
   fills for the other records; `test_the_browser_makes_the_rows_of_the_build` compares the two for every kind.
 - **A search** finds the records that have all its words, in any order and place: title, summary, category,

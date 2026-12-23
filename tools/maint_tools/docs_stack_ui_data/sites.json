@@ -22,7 +22,10 @@
     "guide": "!guide.html",
     "hostile": "!hostile.html",
     "contact": "!contact.html",
-    "media": "!media.html"
+    "media": "!media.html",
+    "long gallery": "!gallery.html",
+    "gallery with a button": "!gallery-press.html",
+    "endless gallery": "!gallery-scroll.html"
    }
   },
   "template": {
@@ -95,7 +98,7 @@
    }
   },
   "many": {
-   "name": "the template with sixteen topics",
+   "name": "the template with forty-two topics",
    "url": "",
    "extensions": [
     "_sphinx_ai_learn"

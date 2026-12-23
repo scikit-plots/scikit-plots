@@ -114,6 +114,7 @@ def test_documented_core_config_names_exist_in_source_registration() -> None:
             "ai_learn_site_id",
             "ai_learn_runtime",
             "ai_learn_explorer_search_variant",
+            "ai_learn_show_more",
             "ai_learn_media",
             "ai_learn_buttons_ratings",
         },
@@ -132,7 +133,7 @@ def test_documented_core_config_names_exist_in_source_registration() -> None:
             "feedback_include",
             "feedback_exclude",
         },
-        "_sphinx_gallery_grid": {"collection_search_variant"},
+        "_sphinx_gallery_grid": {"collection_search_variant", "collection_show_more"},
         "_sphinx_jinja_render": {"index_template_kwargs"},
         "_sphinx_llm": {
             "llms_txt_enabled",

@@ -459,6 +459,7 @@ def test_metadata_defaults(browser):
         "version": 1,
         "interactive": False,
         "searchVariant": "pill-overflow",
+        "showMore": "press-then-scroll",
         "facets": [],
         "sorts": ["title"],
         "records": [],
@@ -470,6 +471,7 @@ def test_metadata_reflects_options(browser):
     options = {
         "interactive": None,  # a docutils flag: present with value None
         "search-variant": "classic",
+        "show-more": "scroll",
         "filter-fields": ("category", "tags"),
         "sort-fields": "title, stars",
         "collection-id": "videos",
@@ -480,6 +482,7 @@ def test_metadata_reflects_options(browser):
         "version": 1,
         "interactive": True,
         "searchVariant": "classic",
+        "showMore": "scroll",
         "facets": ["category", "tags"],
         "sorts": ["title", "stars"],
         "records": records,
@@ -495,6 +498,7 @@ def test_metadata_key_order_is_stable(browser):
         "version",
         "interactive",
         "searchVariant",
+        "showMore",
         "facets",
         "sorts",
         "records",

@@ -314,6 +314,16 @@ def page_size(kind):
     return EXPLORER_PAGE_SIZE
 
 
+def page_count(total, size):
+    """
+    Return on how many pages a list of *total* records stands.
+
+    A rest of up to half a page joins the page before it, as in the browser
+    (``sk-show-more.js``): nobody turns a page for one more record.
+    """
+    return max(1, (total + (size + 1) // 2 - 1) // size)
+
+
 def _heading_with(title, adornment="="):
     """Compatibility-free internal heading helper shared by page renderers."""
     return _heading(title, adornment)
@@ -2329,11 +2339,8 @@ def render_materialized(  # ruff: ignore[too-many-branches]
         kind = page["kind"]
         size = page_size(kind)
         total = subjects_by_kind.get(kind, 0)
-        if total <= size:
-            continue
         header = _owner_header(rel.as_posix(), tree.source_digests[rel])
-        page_count = (total + size - 1) // size
-        for number in range(2, page_count + 1):
+        for number in range(2, page_count(total, size) + 1):
             out = rel.parent / f"page-{number}.rst"
             if out in files:
                 raise LearnValidationError(

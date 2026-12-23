@@ -30,6 +30,25 @@ time.
 Every defect here should have a case in `tools/maint_tools/docs_stack_ui_data/cases/`; see
 [`UI_TESTING.md`](UI_TESTING.md).
 
+## Plan: lists, library, videos (2026-12-23)
+
+Done: a list knows all its records (#1384); audit of the library (#1385); three ways for a long list to go on (#1388, "How a long list goes on"
+in `_sphinx_collection/README.md`). Next, one pull request each, in this order:
+
+1. **Videos load after a press**: `_sphinxcontrib_youtube/players-load-before-a-press.md`. A link in the place of the frame, one small script.
+2. **One video after the other, with a swipe**: `_sphinx_youtube_gallery/one-video-after-the-other.md`. Needs step 1.
+3. **The reader's library** on `learn-catalog.js` instead of the catalog in five pages. Marks keep title and date, a record that is gone is
+   named, one function for marks also listens to other tabs, messages have a place of their own with **Undo**, the keyboard stays, the grid
+   buttons and the move of old marks go. Notes: `a-bookmark-keeps-neither-name-nor-date`, `a-record-page-does-not-see-another-tab`,
+   `list-controls-lose-the-keyboard`, `messages-are-overwritten-by-the-count`, `grid-buttons-do-nothing`.
+4. **Remove the first interface** (directive `ai-learn`) and `tests/_browser`: `code-that-no-site-and-no-test-uses.md`.
+5. **Scripts only where a page needs them**: `pages-carry-what-they-do-not-use.md`, in `html-page-context`, by the parts of the page.
+6. `--learn-…` variables on `:root`: `controls-outside-a-list-have-no-style.md`.
+7. Audits `learn-record`, `learn-publication`, then `gallery-video`, `site-frame`, `proxy-answers`, `same-everywhere`.
+
+For the test tool: `areas.json` watches the whole `_static` for every area, so each merge marks all of them as changed; name the files of each area.
+When #1385 and #1388 are both merged, the case `library.newest-first` needs `press | End` before it presses *Alder*.
+
 ## Working rules learned the hard way
 
 - Push every commit **before** opening the pull request, and check that the merge commit contains

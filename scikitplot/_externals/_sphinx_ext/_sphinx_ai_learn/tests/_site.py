@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 from sphinx.util.osutil import relative_uri
 
+from _sphinx_ext._sphinx_ai_learn._materialize import page_count
+
 
 def record(kind, name, day=1, **more):
     """A valid record. ``day`` is the day in October 2026 on which it was added."""
@@ -27,7 +29,7 @@ def app(records, media=True, builder="html", images=None, pages=None):
     routes = {row["id"]: f"{folders[row['kind']]}/{row['id']}/index" for row in records}
     found = {"learn-ai/" + route for route in routes.values()}
     for kind, folder in folders.items():
-        count = pages or (sum(row["kind"] == kind for row in records) + 11) // 12
+        count = pages or page_count(sum(row["kind"] == kind for row in records), 12)
         found |= {f"learn-ai/{folder}/index", *(f"learn-ai/{folder}/page-{number}" for number in range(2, count + 1))}
 
     def target(docname):

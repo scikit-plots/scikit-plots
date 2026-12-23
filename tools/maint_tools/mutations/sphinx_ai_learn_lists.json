@@ -1,7 +1,8 @@
 {
   "tests": [
     "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_explorer_js.py",
-    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__explorer.py"
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test__explorer.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/tests/test_long_lists_js.py"
   ],
   "pytest_args": [
     "-x",
@@ -77,7 +78,7 @@
     {
       "label": "an old answer replaces a new one",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "        if (mine !== turn) return;  // Something else was asked for meanwhile.\n",
+      "old": "        if (mine !== turn) return null;  // Something else was asked for meanwhile.\n",
       "new": ""
     },
     {
@@ -85,12 +86,6 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
       "old": "while (at && at !== node && at.hidden) at = at.nextElementSibling;",
       "new": ""
-    },
-    {
-      "label": "the keyboard stays behind after Show more",
-      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "update(row => row?.querySelector('a[href]')?.focus({preventScroll: true}));",
-      "new": "update();"
     },
     {
       "label": "the keyboard is lost after Clear",
@@ -101,13 +96,13 @@
     {
       "label": "a new question shows as many as the last one",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "const ask = () => { limit = size; update(); };",
+      "old": "const ask = () => { more.first(); update(); };",
       "new": "const ask = () => { update(); };"
     },
     {
       "label": "a later page shows the first records",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "found.slice(0, limit).map(record => record.id) : written;",
+      "old": "found.slice(0, more.of(found.length)).map(record => record.id) : written;",
       "new": "found.slice(0, limit).map(record => record.id) : written.slice().reverse();"
     },
     {
@@ -119,14 +114,14 @@
     {
       "label": "the address is not remembered",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "history.replaceState(null, '', url);",
+      "old": "history.replaceState(history.state, '', url);",
       "new": "url.search;"
     },
     {
       "label": "a refused address stops the list",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
-      "old": "try { if (url.href !== location.href) history.replaceState(null, '', url); } catch { /* The list works all the same. */ }",
-      "new": "if (url.href !== location.href) history.replaceState(null, '', url);"
+      "old": "try { if (url.href !== location.href) history.replaceState(history.state, '', url); } catch { /* The list works all the same. */ }",
+      "new": "if (url.href !== location.href) history.replaceState(history.state, '', url);"
     },
     {
       "label": "a category that is gone is ignored",
@@ -241,6 +236,60 @@
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/explorer-search-primary.html",
       "old": "name=\"find\"",
       "new": "name=\"q\""
+    },
+    {
+      "label": "more rows are not kept when the address changes",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "history.replaceState(history.state, '', url);",
+      "new": "history.replaceState(null, '', url);"
+    },
+    {
+      "label": "the message is always above the list",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "if (further) { button.textContent = 'Try again'; button.parentElement.before(problem); } else status.parentElement.after(problem);",
+      "new": "status.parentElement.after(problem);"
+    },
+    {
+      "label": "two buttons try again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "part('explorer-retry').hidden = Boolean(further);",
+      "new": ""
+    },
+    {
+      "label": "a failed step is told as a step that worked",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "          problem.hidden = pages.hidden = false;\n          return false;\n",
+      "new": "          problem.hidden = pages.hidden = false;\n          return null;\n"
+    },
+    {
+      "label": "loading more is announced as a new search",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "(further ? button : status).textContent = 'Loading…';",
+      "new": "status.textContent = 'Loading…';"
+    },
+    {
+      "label": "a page is written for one more record",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_materialize.py",
+      "old": "return max(1, (total + (size + 1) // 2 - 1) // size)",
+      "new": "return max(1, (total + size - 1) // size)"
+    },
+    {
+      "label": "the last page forgets the short rest",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_explorer.py",
+      "old": "    end = len(rows) if last else offset + size\n",
+      "new": "    end = offset + size\n"
+    },
+    {
+      "label": "prompts are shown all at once",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_static/explorer.js",
+      "old": "cards.forEach((card, index) => { card.hidden = index >= shown; });",
+      "new": ""
+    },
+    {
+      "label": "the way of a list does not reach the page",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_ai_learn/_templates/learn/explorer.html",
+      "old": " data-show-more=\"{{ show_more|e }}\"",
+      "new": ""
     }
   ]
 }

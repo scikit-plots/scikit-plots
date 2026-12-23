@@ -1,10 +1,11 @@
-/* The lists of AI Learn: search, filters, order and "Show more".
+/* The lists of AI Learn: search, filters, order, and how a long list goes on.
  *
  * The build writes the twelve newest records into a list; without scripts its
  * links lead to the others. Here every answer comes from learn-catalog.js, which
  * describes all records of the site. It is loaded once, when a reader touches a
- * control or opens an address that asks for something. Nothing is loaded for a
- * reader who only reads.
+ * control, wants more rows or opens an address that asks for something. Nothing is
+ * loaded for a reader who only reads. How more rows come is not decided here but in
+ * sk-show-more.js, which the galleries use too.
  *
  * A row is made from the empty one in the page: data-text, data-href, data-src,
  * data-alt and data-title name the field of the record that belongs there, and an
@@ -91,19 +92,23 @@
     const {find: field, category, timeframe, order} = form.elements, {one, many, kind} = list.dataset;
     const host = part('explorer-items'), blank = part('explorer-blank').content.firstElementChild;
     const status = part('explorer-status'), clear = part('explorer-clear'), problem = part('explorer-problem');
-    const shown = part('explorer-shown'), more = part('display-load-more'), pages = part('explorer-pages');
+    const button = part('display-load-more'), pages = part('explorer-pages');
     const options = part('explorer-filter-options'), toggle = part('explorer-filter-toggle');
     const nodes = new Map([...host.children].map(node => [node.dataset.id, node])), written = [...nodes.keys()];
     const total = Number(list.dataset.total), size = Number(list.dataset.size), opening = status.textContent;
     // A page that a link led to holds older records. It keeps them, and its links, until something is asked.
     const inside = Number(list.dataset.offset) > 0;
     const root = new URL('..', new URL(list.dataset.catalog, document.baseURI));
-    let limit = size, turn = 0, retry = null;
+    let turn = 0;
+    const more = window.SK_SHOW_MORE({
+      button, count: part('display-summary'), row: '[data-explorer-items] > *', way: list.dataset.showMore, size,
+      draw: () => update(true),
+    });
 
     const orders = [...order.options].map(option => option.value);
     const names = new Map([...category.options].map(option => [option.value, option.text]));
     const asked = () => Boolean(field.value.trim() || category.value || timeframe.value !== 'all');
-    const untouched = () => !asked() && order.value === USUAL && limit === size;
+    const untouched = () => !asked() && order.value === USUAL && more.limit === size;
     function wanted() {
       const [sort, way] = order.value.split(':');
       return {
@@ -153,19 +158,17 @@
       };
       for (const [name, value] of Object.entries(values)) if (value) url.searchParams.set(name, value); else url.searchParams.delete(name);
       // Refused for a page on a disk, and by a browser that counts how often it is done.
-      try { if (url.href !== location.href) history.replaceState(null, '', url); } catch { /* The list works all the same. */ }
+      try { if (url.href !== location.href) history.replaceState(history.state, '', url); } catch { /* The list works all the same. */ }
     }
 
-    function report(found, count, rest) {
+    function report(found, count, shown) {
       const linked = !found && inside;
       list.removeAttribute('aria-busy');
       problem.hidden = true;
       status.textContent = found ? sentence(one, many, wanted(), count) : opening;
       clear.hidden = !asked();
       pages.hidden = !linked;
-      more.hidden = linked || rest <= 0;
-      more.textContent = `Show ${Math.min(size, rest)} more`;
-      shown.textContent = more.hidden ? '' : `${count - rest} of ${count} shown`;
+      if (linked) more.drawn(0, 0); else more.drawn(shown, count);
       list.querySelectorAll('[data-sort-key]').forEach(button => {
         const [sort, way] = order.value.split(':'), head = button.closest('th');
         if (button.dataset.sortKey === sort) head.setAttribute('aria-sort', way === 'desc' ? 'descending' : 'ascending');
@@ -173,37 +176,40 @@
       });
     }
 
-    // `then` gets the first row that is new, or null.
-    async function update(then) {
+    // Returns the first row that is new, or false when the catalog did not come. `further` is true for more
+    // rows of the same answer.
+    async function update(further) {
       const mine = ++turn, address = list.dataset.catalog;
       let found = null;
       remember();
       if (!untouched()) {
         if (!window.AI_LEARN_CATALOG) {
           list.setAttribute('aria-busy', 'true');
-          more.textContent = status.textContent = 'Loading…';
+          (further ? button : status).textContent = 'Loading…';
           problem.firstElementChild.textContent = '';  // The same words are announced again only after a change.
         }
         try {
           found = find((await catalog(address)).filter(record => record.kind === kind), wanted());
         } catch {
-          if (mine !== turn) return;
-          report(null, total, total - written.length);
+          if (mine !== turn) return null;
+          report(null, total, written.length);
           problem.firstElementChild.textContent = `The list of all ${total} ${many} could not be loaded, so nothing was changed. Check your connection.`;
+          // Where the reader is: at the search, or at the end of the list, beside the button that they pressed.
+          part('explorer-retry').hidden = Boolean(further);
+          if (further) { button.textContent = 'Try again'; button.parentElement.before(problem); } else status.parentElement.after(problem);
           problem.hidden = pages.hidden = false;
-          retry = () => update(then || (() => field.focus()));
-          return;
+          return false;
         }
-        if (mine !== turn) return;  // Something else was asked for meanwhile.
+        if (mine !== turn) return null;  // Something else was asked for meanwhile.
       }
-      const ids = found ? found.slice(0, limit).map(record => record.id) : written;
+      const ids = found ? found.slice(0, more.of(found.length)).map(record => record.id) : written;
       const fresh = ids.find(id => !nodes.has(id) || nodes.get(id).hidden);
       place(ids, found);
-      report(found, found ? found.length : total, (found ? found.length : total) - ids.length);
+      report(found, found ? found.length : total, ids.length);
       list.dispatchEvent(new CustomEvent('ai-learn-list-shown', {bubbles: true}));
-      if (then) then(fresh === undefined ? null : nodes.get(fresh));
+      return fresh === undefined ? null : nodes.get(fresh);
     }
-    const ask = () => { limit = size; update(); };
+    const ask = () => { more.first(); update(); };
 
     /* What the address asks for. The search of Sphinx takes the name `q` for its own, so it is not used any more. */
     const given = new URLSearchParams(location.search), sort = given.get('sort'), way = `${sort}:${given.get('dir')}`;
@@ -236,13 +242,7 @@
       field.focus();
       ask();
     });
-    part('explorer-retry').addEventListener('click', () => retry());
-    more.addEventListener('click', () => {
-      if (list.hasAttribute('aria-busy')) return;
-      limit += size;
-      // The first new record comes next for the keyboard, too.
-      update(row => row?.querySelector('a[href]')?.focus({preventScroll: true}));
-    });
+    part('explorer-retry').addEventListener('click', () => { field.focus(); update(); });
     list.querySelectorAll('[data-sort-key]').forEach(button => button.addEventListener('click', () => {
       const ways = orders.filter(value => value.startsWith(`${button.dataset.sortKey}:`));
       order.value = ways[(ways.indexOf(order.value) + 1) % ways.length];
@@ -251,6 +251,23 @@
     update();
   }
 
+  /* Prompts and skills: all their cards are in the page, and all are shown without scripts. */
+  function startCards(list) {
+    const cards = [...list.querySelector('[data-cards]').children], size = Number(list.dataset.size);
+    const more = window.SK_SHOW_MORE({
+      button: list.querySelector('[data-display-load-more]'), count: list.querySelector('[data-display-summary]'),
+      row: '[data-cards] > *', way: list.dataset.showMore, size, draw,
+    });
+    function draw() {
+      const shown = more.of(cards.length), fresh = cards.slice(0, shown).find(card => card.hidden);
+      cards.forEach((card, index) => { card.hidden = index >= shown; });
+      more.drawn(shown, cards.length);
+      return fresh || null;
+    }
+    draw();
+  }
+
   window.AI_LEARN_LISTS = Object.freeze({find, sentence});
   document.querySelectorAll('[data-learn-explorer]').forEach(start);
+  document.querySelectorAll('[data-card-list]').forEach(startCards);
 })();

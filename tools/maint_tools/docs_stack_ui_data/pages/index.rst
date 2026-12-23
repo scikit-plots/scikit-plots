@@ -7,5 +7,8 @@ A small copy of the main documentation: the same extensions and settings, few pa
 
    guide
    media
+   gallery
+   gallery-press
+   gallery-scroll
    hostile
    contact
