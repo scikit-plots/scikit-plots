@@ -51,12 +51,43 @@
    "title": "After one press the reader can still say why",
    "kind": "normal",
    "effect": "publish",
-   "known": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/no-reason-after-one-press.md",
    "steps": [
     "open | guide",
     "click | button: Not helpful (-1)",
     "says | css: .sphinx-feedback-status | Thank you",
-    "see | button: Tell us why…"
+    "click | button: Say what was wrong…",
+    "fill | label: What was wrong or missing? | The second link is dead.",
+    "click | button: Send feedback",
+    "says | css: .sphinx-feedback-status | Your text was received",
+    "sent-text | feedback | \"mode\":\"reason\"",
+    "not-see | button: Say what was wrong…",
+    "reload",
+    "not-see | button: Say what was wrong…"
+   ],
+   "windows": [
+    "desktop",
+    "phone"
+   ]
+  },
+  {
+   "id": "feedback.reason-after-outage",
+   "title": "A reason that did not arrive can be sent again",
+   "kind": "failure",
+   "effect": "publish",
+   "steps": [
+    "open | guide",
+    "click | button: Helpful (+1)",
+    "says | css: .sphinx-feedback-status | Thank you",
+    "click | button: Say what helped…",
+    "fill | label: What helped you? | The example.",
+    "answer | feedback | offline",
+    "click | button: Send feedback",
+    "says | css: .sphinx-feedback-status | could not confirm",
+    "answer-normally",
+    "reload",
+    "holds | label: What helped you? | The example.",
+    "click | button: Try again",
+    "says | css: .sphinx-feedback-status | Your text was received"
    ]
   },
   {

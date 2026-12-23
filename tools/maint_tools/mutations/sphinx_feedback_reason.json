@@ -1,0 +1,89 @@
+{
+  "tests": [
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_static_runtime.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test_contracts.py",
+    "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/tests/test__aggregate.py"
+  ],
+  "pytest_args": [
+    "-x",
+    "-q",
+    "--noconftest",
+    "-p",
+    "no:randomly",
+    "--rootdir=."
+  ],
+  "mutations": [
+    {
+      "label": "a reason is counted as a second reader",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_contracts.py",
+      "old": "        if event[\"feedback\"].get(\"mode\") == \"reason\":\n            continue\n",
+      "new": ""
+    },
+    {
+      "label": "a reason without text is stored",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_contracts.py",
+      "old": "    if mode == \"reason\" and not comment:",
+      "new": "    if False:"
+    },
+    {
+      "label": "a reason may name itself",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_contracts.py",
+      "old": "    if value == feedback_id:",
+      "new": "    if False:"
+    },
+    {
+      "label": "a rating may name another",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_contracts.py",
+      "old": "        if value is not None:\n            raise FeedbackValidationError(\"about: only",
+      "new": "        if False:\n            raise FeedbackValidationError(\"about: only"
+    },
+    {
+      "label": "the question is asked twice",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "        this.accepted = {...this.accepted, open_id: ''};",
+      "new": "        this.accepted = {...this.accepted};"
+    },
+    {
+      "label": "the reason names no rating",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "      if (mode === 'reason') request.about = this.accepted.open_id;\n",
+      "new": ""
+    },
+    {
+      "label": "the rating is shown as changed",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "      if (request.mode !== 'reason') this.quick = request.mode",
+      "new": "      this.quick = request.mode"
+    },
+    {
+      "label": "an empty reason can be sent",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "(this.explaining ? !this.draftComment.trim() : this.selected === null)",
+      "new": "(this.explaining ? false : this.selected === null)"
+    },
+    {
+      "label": "a lost reason is not offered again",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "(waiting.mode === 'reason' && waiting.about === this.accepted.open_id)",
+      "new": "false"
+    },
+    {
+      "label": "the question comes without a text field",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "this.config.detailed_enabled && this.config.comment_enabled);",
+      "new": "this.config.detailed_enabled);"
+    },
+    {
+      "label": "the question ignores the rating",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "this.accepted?.rating < 0 ? 'Say what was wrong…'",
+      "new": "true ? 'Say what was wrong…'"
+    },
+    {
+      "label": "withdrawing drops the rating",
+      "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
+      "old": "      if (!this.accepted) this.quick = null;\n",
+      "new": "      this.quick = null;\n"
+    }
+  ]
+}

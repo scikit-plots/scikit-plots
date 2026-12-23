@@ -381,10 +381,13 @@ def review_text(event: dict[str, Any], request_hash: str) -> tuple[str, str]:
     """Return the review title and body (no browser or participant data)."""
     rating = int(event["feedback"]["rating"])
     signed = f"{rating:+d}" if rating else "0"
-    title = f"[Feedback] {signed} · {review_page_text(event['page_id'], maximum=100)}"
+    about = event["feedback"].get("about")
+    kind = "Feedback reason" if about else "Feedback"
+    title = f"[{kind}] {signed} · {review_page_text(event['page_id'], maximum=100)}"
     body = (
         "Automated page-feedback review.\n\n"
-        f"Request commitment: `{request_hash}`\n\n"
+        + (f"The reason for rating `{about}`, not counted again.\n\n" if about else "")
+        + f"Request commitment: `{request_hash}`\n\n"
         f"Page: `{review_page_text(event['page_id'])}`\n\n"
         "The reviewed JSON contains no implicit browser, device, account, network, "
         "referrer, or telemetry fields."

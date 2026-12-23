@@ -551,6 +551,17 @@ same feedback_id + different request  -> conflict
 new feedback_id                        -> independent event
 ```
 
+### Why a page was not helpful
+
+One press on a thumb stays enough. After it the widget offers one line, *Say what was wrong…*
+or *Say what helped…*. The text is an event of its own with `mode: "reason"`; its `about` holds
+the feedback ID of the rating. It is reviewed like every other event, and the counters skip it:
+a reader who rates and then writes is one reader. It can come later in the same tab, once, and
+only when `feedback_detailed_enabled` and `feedback_comment_enabled` are on.
+
+Update the **service before the pages**. An older service refuses `mode: "reason"`; the rating
+is stored all the same, and the text stays in the form.
+
 ### When delivery is uncertain
 
 A failed request does not say whether the answer was stored: the reply may have been lost. The

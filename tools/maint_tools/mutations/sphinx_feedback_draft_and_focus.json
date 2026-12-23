@@ -38,8 +38,8 @@
     {
       "label": "the form stays closed after a reload",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
-      "old": "        this.selected = draft.rating;\n        this.detailsOpen = true;",
-      "new": "        this.selected = draft.rating;"
+      "old": "          this.selected = draft.rating;\n          this.detailsOpen = true;",
+      "new": "          this.selected = draft.rating;"
     },
     {
       "label": "the draft stays after sending",
@@ -98,7 +98,7 @@
     {
       "label": "a refused text blocks the thumb",
       "file": "scikitplot/_externals/_sphinx_ext/_sphinx_feedback/_static/sphinx-feedback.js",
-      "old": "      if (mode === 'detailed') this.tried = this.words();\n",
+      "old": "      if (mode !== 'quick') this.tried = this.words();\n",
       "new": ""
     }
   ]

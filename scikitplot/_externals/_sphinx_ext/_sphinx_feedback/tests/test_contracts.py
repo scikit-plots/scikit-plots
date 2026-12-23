@@ -405,3 +405,39 @@ def test_a_path_that_stays_inside_under_both_rules_is_accepted(value):
 @pytest.mark.parametrize("value", [None, 7, b"x", "", "a\x00b"])
 def test_a_non_string_empty_or_nul_path_is_refused(value):
     assert is_contained_relative_path(value) is False
+
+
+def _reason(**changes):
+    request = {
+        "contract": "page.feedback-request.v2", "action": "submit", "site_id": "docs", "channel": "dev",
+        "page_id": "index", "feedback_id": "feedback-" + "a" * 48, "rating": -1, "mode": "reason",
+        "about": "feedback-" + "b" * 48, "comment": "The link is dead.",
+    }
+    request.update(changes)
+    return {key: value for key, value in request.items() if value is not None}
+
+
+def test_a_reason_names_its_rating_and_survives_the_round_trip():
+    request = parse_feedback_request(_reason())
+    event = build_feedback_event(request)
+    assert event["feedback"]["about"] == "feedback-" + "b" * 48
+    assert parse_feedback_event(event) == event
+    assert feedback_event_request_hash(event) == feedback_request_hash(request)
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"about": None},
+        {"about": "feedback-" + "a" * 48},
+        {"about": "feedback-zz"},
+        {"about": 5},
+        {"comment": " \n"},
+        {"rating": 3},
+        {"mode": "quick", "comment": None},
+        {"mode": "detailed"},
+    ],
+)
+def test_a_reason_without_text_or_rating_is_refused(changes):
+    with pytest.raises(FeedbackValidationError):
+        parse_feedback_request(_reason(**changes))
